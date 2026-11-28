@@ -1,0 +1,178 @@
+'use strict';
+/* LE LABO : RELEVER UN ALLIE, POTIONS A RAMASSER, BOUTON DES POTIONS EN BAS (28/11/2026, Mathieu : « quand on meurt, il faudrait qu'un de nos allies puisse nous
+   reanimer, en restant 3 secondes sur nous, avec une petite barre de chargement, ca nous ramene a la vie avec 30 % ; il faudrait qu'on puisse loot des potions de
+   vie qu'on peut utiliser sur l'ile, 3 c'est trop leger ; et les potions tout en haut a cote du bouton Fuir, il faudrait les mettre plus vers le bas, la ou on a nos
+   potions habituellement »). Chiffres de depart, a valider par Mathieu : RELEVER et POTIONS_BUTIN.
+   1. RELEVER (labo a plusieurs) : un allie debout qui reste a moins de RELEVER.rayon d'un joueur a terre pendant RELEVER.duree le releve, a RELEVER.vie de sa vie, la
+      ou il est tombe (2 s d'invincibilite) ; une barre de chargement au-dessus de lui, chez les deux ; s'eloigner remet la barre a zero. Le joueur a terre fait foi
+      (c'est son jeu qui le releve et le dit aux autres) ; le releve tout seul au bout de 10 s (au debut de la salle, a 50 %) reste en place pour l'instant.
+   2. LES POTIONS DE SOIN DU LABO (POTIONS_LABO, 29u) : on en ramasse : une chance sur chaque mutant abattu, deux sur un chef de camp, une dans chaque petit coffre de
+      l'ile ; au plus POTIONS_BUTIN.max. A plusieurs, une potion trouvee sur un monstre l'est pour tout le groupe (les monstres tournent chez le chef) ; le petit coffre
+      s'ouvre deja chez tous (29zt).
+   3. LE BOUTON : dans l'encadre de ta vie, en bas a gauche (une fiole et son nombre), au lieu d'en haut a cote de « Fuir ». Touche H inchangee.
+   4. MANGER ET BOIRE AVANT LE DEPART A PLUSIEURS : voir plus bas. */
+const RELEVER = { rayon: 1.6, duree: 3, vie: 0.3 };
+const POTIONS_BUTIN = { mutant: 0.06, chef: 2, coffre: 1, max: 8 };
+
+/* ---------- 2. LES POTIONS A RAMASSER ---------- */
+function gagnerPotionsLabo(n, ou, partage) {
+  const E = donjonEtat; if (!E || !n) return 0; const avant = potionsLabo(), apres = Math.min(POTIONS_BUTIN.max, avant + n), g = apres - avant; if (g <= 0) return 0;
+  E.potions = apres; try { if (ou && typeof chiffre === 'function') chiffre('+' + g + ' 🧪', new T.Vector3(ou.x, ou.y, ou.z), 'soin'); } catch (e) { /* rien */ }
+  toast('🧪 ' + (g > 1 ? g + ' potions de soin' : 'Une potion de soin') + (partage ? ' pour le groupe' : '') + ' ! Tu en as ' + apres + '.', 'or'); majBoutonPotionLabo(); return g;
+}
+function partagerPotions(n) { try { if (MULTI.role && MULTI.canal) MULTI.canal.send({ type: 'broadcast', event: 'potion', payload: { n, j: MULTI.moi } }).catch(() => {}); } catch (e) { /* rien */ } }
+{ const butinPot = butin; butin = function (mo) {
+    const r = butinPot.apply(this, arguments);
+    try { const c = combat; if (c && c.genre === 'donjon' && donjonEtat && mo && !mo.refletM) { const n = mo.chef ? POTIONS_BUTIN.chef : !mo.specimen && Math.random() < POTIONS_BUTIN.mutant ? 1 : 0;
+        if (n) { gagnerPotionsLabo(n, { x: mo.x, y: (mo.m ? mo.m.position.y : 0) + (mo.haut || 2) + 1.1, z: mo.z }, !!MULTI.role); partagerPotions(n); } } } catch (e) { /* rien */ }
+    return r; }; }
+{ const ocPot = ouvrirCoffreLabo; ouvrirCoffreLabo = function (C) { const neuf = !!C && !C.ouvert, r = ocPot.apply(this, arguments);
+    try { if (neuf && C.ouvert && POTIONS_BUTIN.coffre) gagnerPotionsLabo(POTIONS_BUTIN.coffre, { x: DONJON.x + C.x, y: hTerrainLabo(C.x, C.z) + 2.3, z: DONJON.z + C.z }, false); } catch (e) { /* rien */ }
+    return r; }; }
+function recevoirPotion(P) { if (!P || P.j === MULTI.moi || !MULTI.role || typeof lieu === 'undefined' || lieu !== 'donjon') return; const p = paysanMesh.position; gagnerPotionsLabo(P.n || 1, { x: p.x, y: p.y + 2.4, z: p.z }, true); }
+
+/* ---------- 3. LE BOUTON, EN BAS DANS L'ENCADRE DE LA VIE ---------- */
+majBoutonPotionLabo = function () {
+  let b = document.getElementById('b-potion-labo'); const ici = !!(combat && combat.genre === 'donjon' && donjonEtat && !combat.fin);
+  if (!ici) { if (b) b.hidden = true; return; }
+  if (b && !b.classList.contains('pot-labo')) { b.remove(); b = null; } /* (l'ancien, en haut) */
+  if (!b) { const cadre = document.querySelector('#combat .combat-perso'); if (!cadre) return;
+    cadre.insertAdjacentHTML('beforeend', '<button class="b-pots pot-labo" id="b-potion-labo" data-info="Potion de soin du labo : +' + Math.round(POTIONS_LABO.soin * 100) + ' % de vie (touche H). On en trouve sur les mutants et dans les coffres de l\'île."><img src="assets/icones/pot-grand.png?v=' + VERSION_MODELES + '" alt=""><b></b><em></em></button>');
+    b = document.getElementById('b-potion-labo'); b.addEventListener('click', (e) => { e.stopPropagation(); boirePotionLabo(); }); }
+  const E = donjonEtat, n = potionsLabo(), reste = E ? Math.ceil(POTIONS_LABO.recharge - (E.t - (E.potionT == null ? -1e9 : E.potionT))) : 0;
+  b.hidden = false; b.classList.toggle('vide', n <= 0); b.classList.toggle('attend', reste > 0); b.querySelector('b').textContent = n; b.querySelector('em').textContent = reste > 0 ? reste : '';
+};
+setInterval(() => { try { if (combat && combat.genre === 'donjon') majBoutonPotionLabo(); } catch (e) { /* rien */ } }, 500); /* (le compte a rebours de la recharge) */
+{ const st = document.createElement('style'); st.textContent = '.combat-perso .pot-labo{position:relative;align-self:stretch;width:46px;min-height:46px;margin-left:2px}.combat-perso .pot-labo img{width:32px;height:32px;object-fit:contain}'
+  + '.combat-perso .pot-labo b{position:absolute;right:-7px;top:-8px;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:#3fd14a;color:#10220c;border:2px solid var(--bord);font:400 .78rem/16px var(--f-titre);text-align:center}'
+  + '.combat-perso .pot-labo em{position:absolute;inset:0;display:grid;place-items:center;font:400 1.1rem var(--f-titre);color:#fff;text-shadow:0 2px 0 #000;font-style:normal;pointer-events:none}'
+  + '.combat-perso .pot-labo.attend img,.combat-perso .pot-labo.vide img{filter:grayscale(1) brightness(.7)}.combat-perso .pot-labo.vide b{background:#8a8a8a;color:#fff}'
+  + '@media (max-width: 720px){.combat-perso .pot-labo{width:38px;min-height:38px}.combat-perso .pot-labo img{width:26px;height:26px}}'; document.head.appendChild(st); }
+
+/* ---------- 1. RELEVER UN ALLIE (labo a plusieurs) ---------- */
+const BARRES_REL = new Map(); /* (id du joueur a terre -> la barre au-dessus de lui) */
+function barreRelever(id, pos, k) {
+  let el = BARRES_REL.get(id); if (k == null) { if (el) { el.remove(); BARRES_REL.delete(id); } return; }
+  if (!el) { el = document.createElement('div'); el.className = 'barre-relever'; el.innerHTML = '<small>Relève…</small><i></i>'; document.body.appendChild(el); BARRES_REL.set(id, el); }
+  const v = new T.Vector3(pos.x, pos.y + 2.2, pos.z).project(camera); el.style.left = ((v.x + 1) / 2 * innerWidth).toFixed(0) + 'px'; el.style.top = ((1 - v.y) / 2 * innerHeight).toFixed(0) + 'px';
+  el.hidden = v.z > 1; el.querySelector('i').style.width = Math.round(Math.min(1, k) * 100) + '%';
+}
+{ const st = document.createElement('style'); st.textContent = '.barre-relever{position:fixed;z-index:4;transform:translate(-50%,-100%);width:92px;padding:3px 5px 5px;background:rgba(20,16,12,.82);border:2px solid var(--bord);border-radius:9px;pointer-events:none;text-align:center}'
+  + '.barre-relever small{display:block;font:700 .68rem var(--f-texte);color:#ffe7a6;margin-bottom:2px}.barre-relever i{display:block;height:8px;border-radius:99px;background:linear-gradient(90deg,#3fd14a,#b6ff7a);box-shadow:0 0 6px #7dff5a}'; document.head.appendChild(st); }
+const posJoueurM = (id) => (id === MULTI.moi ? paysanMesh.position : (MULTI.avatars.get(id) || {}).W ? MULTI.avatars.get(id).W.position : null);
+const REL = { t: {}, prec: 0, par: {} }; /* (t : le temps de relevage en cours par joueur a terre ; par : qui le releve) */
+function tickRelever(dt) {
+  if (!multiCombat()) { BARRES_REL.forEach((el, id) => barreRelever(id)); REL.t = {}; return; }
+  const terre = Object.keys(MULTI_C.terre).filter((id) => MULTI_C.terre[id]);
+  BARRES_REL.forEach((el, id) => { if (!terre.includes(id)) barreRelever(id); });
+  terre.forEach((id) => { const P = posJoueurM(id); if (!P) { REL.t[id] = 0; barreRelever(id); return; }
+    const pres = [MULTI.moi].concat([...MULTI.avatars.keys()]).filter((j) => j !== id && !MULTI_C.terre[j] && (j === MULTI.moi || (MULTI.presents[j] && MULTI.presents[j].etat === 'donjon'))).find((j) => { const Q = posJoueurM(j); return Q && Math.hypot(Q.x - P.x, Q.z - P.z) < RELEVER.rayon; });
+    if (!pres) { REL.t[id] = 0; barreRelever(id); return; }
+    REL.t[id] = (REL.t[id] || 0) + dt; REL.par[id] = pres; barreRelever(id, P, REL.t[id] / RELEVER.duree);
+    if (id === MULTI.moi && REL.t[id] >= RELEVER.duree) releverMoi(pres); });
+}
+function releverMoi(par) {
+  const c = combat; if (!c || !MULTI_C.terre[MULTI.moi]) return; REL.t[MULTI.moi] = 0; barreRelever(MULTI.moi);
+  paysanMesh.rotation.z = 0; MULTI_C.terre[MULTI.moi] = false; c.pv = Math.max(1, Math.round(c.pvMax * RELEVER.vie)); invincibleMulti(c, 2); majCombatHud();
+  evtMulti({ k: 'debout', id: MULTI.moi, par }); const nom = echapper(((MULTI.presents[par] || {}).pseudo) || 'Un allié');
+  toast(nom + ' t\'a relevé ! (' + Math.round(RELEVER.vie * 100) + ' % de ta vie)', 'or');
+  try { const p = paysanMesh.position; emettre(FX_LUM, 24, { x: p.x, y: p.y + 0.4, z: p.z, r: 0.6, v: [0, 2.4, 0], dv: 0.6, vie: [0.5, 1.0], taille: [0.22, 0.04], c: ['#ffffff', '#b6ff7a', '#3fd14a'], a: 0.95, frein: 0.4 }); son('quete'); } catch (e) { /* rien */ }
+}
+/* a terre : la boucle d'avant (releve tout seul au bout de 10 s), qui s'arrete aussi si un allie l'a releve avant */
+aTerreMulti = function () {
+  const c = combat; if (!c || MULTI_C.terre[MULTI.moi]) return; MULTI_C.terre[MULTI.moi] = true; c.pv = 1; c.invincible = MC_PAS.terre + 1; chemin = []; arrivee = null; REL.t[MULTI.moi] = 0;
+  evtMulti({ k: 'terre', id: MULTI.moi }); toast('À terre ! Un allié peut te relever en restant 3 s près de toi, sinon tu te relèves dans ' + MC_PAS.terre + ' s s\'il en reste un debout.', 'alerte');
+  paysanMesh.rotation.z = Math.PI / 2.2; const c0 = combat; let t = 0;
+  effets.push((dt) => { t += dt; if (combat !== c0 || c0.fin) { paysanMesh.rotation.z = 0; return true; } if (!MULTI_C.terre[MULTI.moi]) return true; /* (releve par un allie) */
+    chemin = []; arrivee = null; c0.cdAttaque = Math.max(c0.cdAttaque || 0, 0.3);
+    if (t < MC_PAS.terre) return false; const debout = joueursDeboutTous().length > 0; if (!debout) { if (t > MC_PAS.terre + 30) { paysanMesh.rotation.z = 0; return true; } return false; }
+    paysanMesh.rotation.z = 0; MULTI_C.terre[MULTI.moi] = false; c0.pv = Math.round(c0.pvMax * 0.5); invincibleMulti(c0, 2); majCombatHud(); barreRelever(MULTI.moi);
+    try { const E = donjonEtat, P = E && E.perso; if (P && P.mode === 'salle' && P.i != null) { const S = SALLES_LABO[P.i], re = S.R - 3.4; placerPersoDonjon(DONJON.x + S.x + Math.cos(ENTREE_SALLE) * re, Y_SALLE, DONJON.z + S.z + Math.sin(ENTREE_SALLE) * re); } } catch (e) { /* rien */ }
+    evtMulti({ k: 'debout', id: MULTI.moi }); toast('Debout ! Retour au combat.', 'or'); return true; });
+  if (chefMulti()) verifierDefaite();
+};
+/* chez celui qui releve : un merci quand l'allie se releve grace a lui */
+{ const reR = recevoirEvt; recevoirEvt = function (P) { const r = reR.apply(this, arguments); try { if (P && P.k === 'debout' && P.par === MULTI.moi && P.id && !REL.dit) { REL.dit = true; setTimeout(() => { REL.dit = false; }, 2000); toast('Tu as relevé ' + echapper(((MULTI.presents[P.id] || {}).pseudo) || 'ton allié') + ' !', 'or'); } } catch (e) { /* rien */ } return r; }; }
+{ let tPrec = 0; const f = (t) => { const dt = tPrec ? Math.min(0.1, (t - tPrec) / 1000) : 0; tPrec = t; try { tickRelever(dt); } catch (e) { /* rien */ } requestAnimationFrame(f); }; requestAnimationFrame(f); }
+{ const bR = brancherCombatMulti; brancherCombatMulti = function (ch) { bR.apply(this, arguments); ch.on('broadcast', { event: 'potion' }, ({ payload }) => { try { recevoirPotion(payload); } catch (e) { /* rien */ } }); }; }
+
+/* ---------- 4. MANGER ET BOIRE AVANT LE DEPART A PLUSIEURS (28/11/2026, Mathieu : « nos boosts consommables, potion, gelee, cawotte, on peut les utiliser avant ?
+   au moment ou on lance, avant d'arriver ; une fenetre pour utiliser tes consommables une fois, apres tu peux plus ») : le labo seul avait deja sa fenetre
+   « Avant la bataille » (ouvrirPrepaLabo, 29c), le depart du groupe la sautait. Quand le chef lance, chacun voit cette fenetre (manger, boire, la defense)
+   avec PREPA_GROUPE.s secondes et « Je suis pret » ; le groupe part quand tout le monde est pret, ou au bout du temps. Ce qui est pris vaut pour la partie
+   (potsDeVague et appliquerRepas, au depart, comme en solo). Messages « prepa » et « prepa-pret » sur le canal du groupe. ---------- */
+const PREPA_GROUPE = { s: 20, id: null, fin: 0, prets: {}, attendus: [], depart: false, moiPret: false, chefId: null };
+function ouvrirPrepaGroupe() {
+  const P = PREPA_GROUPE, reste = Math.max(0, Math.ceil((P.fin - Date.now()) / 1000));
+  ouvrirModale('labo-prepa-groupe', entete('Le groupe part pour le labo') + '<p class="hdv-aide">Avant de monter dans la montgolfière : mange, bois tes potions et prépare ta défense. Ce que tu prends vaut pour toute ta partie du labo. Départ dans <b id="prepa-g-reste">' + reste + '</b> s, ou dès que tout le monde est prêt.</p>'
+    + avantBataille() + '<div class="act-bas"><small id="prepa-g-qui" style="color:#a9adb5"></small><button class="btn kamas" data-prepa-pret' + (P.moiPret ? ' disabled' : '') + '>' + (P.moiPret ? 'Prêt ✓, on attend les autres' : 'Je suis prêt') + '</button></div>');
+  majPrepaGroupe();
+}
+function majPrepaGroupe() { const P = PREPA_GROUPE; const r = document.getElementById('prepa-g-reste'); if (r) r.textContent = Math.max(0, Math.ceil((P.fin - Date.now()) / 1000));
+  const q = document.getElementById('prepa-g-qui'); if (q && P.attendus.length) { const n = P.attendus.filter((j) => P.prets[j]).length; q.textContent = n + ' sur ' + P.attendus.length + ' prêts'; } }
+{ const rafPG = rafraichirAvantCombat; rafraichirAvantCombat = function () { if (modaleOuverte === 'labo-prepa-groupe') { ouvrirPrepaGroupe(); return; } return rafPG.apply(this, arguments); }; }
+function envoyerPrepa(event, payload) { try { if (MULTI.canal) MULTI.canal.send({ type: 'broadcast', event, payload }).catch(() => {}); } catch (e) { /* rien */ } }
+function direPret() { const P = PREPA_GROUPE; if (!P.id || P.moiPret) return; P.moiPret = true; P.prets[MULTI.moi] = true; envoyerPrepa('prepa-pret', { id: P.id, j: MULTI.moi });
+  if (modaleOuverte === 'labo-prepa-groupe') ouvrirPrepaGroupe(); verifierPrepa(); }
+function verifierPrepa() { const P = PREPA_GROUPE; if (!P.id || P.chefId !== MULTI.moi || P.depart) return; if (P.attendus.every((j) => P.prets[j]) || Date.now() >= P.fin) { P.depart = true; finPrepa(); lancerPrepaGroupe0(); } }
+function finPrepa() { const P = PREPA_GROUPE; P.id = null; P.moiPret = false; P.prets = {}; P.attendus = []; if (modaleOuverte === 'labo-prepa-groupe') { try { fermerModale(); } catch (e) { /* rien */ } } }
+let lancerPrepaGroupe0 = null;
+{ const ldgP = lancerDepartGroupe; lancerPrepaGroupe0 = () => { try { ldgP(); } finally { PREPA_GROUPE.depart = false; } };
+  lancerDepartGroupe = function () {
+    if (PREPA_GROUPE.id) return; const [ok, raison] = departPossible(); if (!ok) { toast(raison || 'Pas encore.', 'alerte'); return; }
+    const g = monGroupe(), ids = (g.membres || []).map((m) => m.id), P = PREPA_GROUPE;
+    P.id = Math.random().toString(36).slice(2, 10); P.fin = Date.now() + P.s * 1000; P.prets = {}; P.attendus = ids; P.moiPret = false; P.chefId = MULTI.moi; P.depart = false;
+    envoyerPrepa('prepa', { id: P.id, chef: MULTI.moi, membres: ids, s: P.s }); try { fermerModale(); } catch (e) { /* rien */ } ouvrirPrepaGroupe(); }; }
+function recevoirPrepa(Q) {
+  if (!Q || !Q.id || Q.chef === MULTI.moi || !Array.isArray(Q.membres) || !Q.membres.includes(MULTI.moi)) return;
+  if (combat || lieu !== 'ferme') return; const P = PREPA_GROUPE; P.id = Q.id; P.fin = Date.now() + (Q.s || P.s) * 1000; P.prets = {}; P.attendus = Q.membres; P.moiPret = false; P.chefId = Q.chef;
+  try { son('quete'); } catch (e) { /* rien */ } try { fermerModale(); } catch (e) { /* rien */ } ouvrirPrepaGroupe(); toast('Ton chef lance le labo : mange et bois avant de partir !', 'or');
+}
+function recevoirPrepaPret(Q) { const P = PREPA_GROUPE; if (!Q || !P.id || Q.id !== P.id) return; P.prets[Q.j] = true; majPrepaGroupe(); verifierPrepa(); }
+document.addEventListener('click', (ev) => { const b = ev.target && ev.target.closest ? ev.target.closest('[data-prepa-pret]') : null; if (b) { ev.stopPropagation(); direPret(); } }, true);
+{ const fmP = fermerModale; fermerModale = function () { const m = modaleOuverte, r = fmP.apply(this, arguments); try { if (m === 'labo-prepa-groupe' && PREPA_GROUPE.id && !PREPA_GROUPE.moiPret) direPret(); } catch (e) { /* rien */ } return r; }; } /* (fermer la fenetre : pret, sans rien prendre) */
+setInterval(() => { try { const P = PREPA_GROUPE; if (!P.id) return; majPrepaGroupe(); verifierPrepa(); if (P.chefId !== MULTI.moi && Date.now() > P.fin + 8000) finPrepa(); } catch (e) { /* rien */ } }, 500); /* (chez un invite : si le depart ne vient jamais, la fenetre se ferme) */
+{ const rdP = recevoirDepart; recevoirDepart = function (Q) { if (Q && !Q.relance) { PREPA_GROUPE.id = null; PREPA_GROUPE.moiPret = false; } return rdP.apply(this, arguments); }; }
+{ const bP = brancherCombatMulti; brancherCombatMulti = function (ch) { bP.apply(this, arguments);
+  ch.on('broadcast', { event: 'prepa' }, ({ payload }) => { try { recevoirPrepa(payload); } catch (e) { /* rien */ } });
+  ch.on('broadcast', { event: 'prepa-pret' }, ({ payload }) => { try { recevoirPrepaPret(payload); } catch (e) { /* rien */ } }); }; }
+
+/* ---------- 5. LA CLE DU LABO POUR TOUT LE GROUPE (28/11/2026, Mathieu, sur la capture « Le Garou alpha lache la cle du labo » : « il faut que ce message et la cle
+   s'affichent pour tout le monde ») : a plusieurs, le Garou alpha tombe chez le chef (les monstres tournent chez lui) ; la cle et son message partent aux autres
+   (evtMulti : renvoye deux fois, applique une seule fois) ---------- */
+{ const butinCleM = butin; butin = function (mo) { const avait = !!(donjonEtat && donjonEtat.cleLabo), r = butinCleM.apply(this, arguments);
+    try { if (!avait && donjonEtat && donjonEtat.cleLabo && MULTI.role && MULTI.canal && mo && !mo.refletM) evtMulti({ k: 'cle', x: +(+mo.x).toFixed(2), y: +(((mo.m ? mo.m.position.y : 0) + (mo.haut || 3) + 0.8)).toFixed(2), z: +(+mo.z).toFixed(2) }); } catch (e) { /* rien */ }
+    return r; }; }
+function recevoirCle(P) {
+  const E = donjonEtat; if (!P || !MULTI.role || typeof lieu === 'undefined' || lieu !== 'donjon' || !E || E.cleLabo) return; E.cleLabo = true;
+  try { if (typeof chiffre === 'function' && isFinite(P.x)) chiffre('🔑 Clé du labo', new T.Vector3(P.x, P.y, P.z), 'gros'); } catch (e) { /* rien */ }
+  toast('🔑 Le Garou alpha lâche la clé du labo ! La première porte de la tour s\'ouvrira pour le groupe.', 'or'); son('quete'); confettis(30); majCombatHud();
+}
+{ const reC = recevoirEvt; recevoirEvt = function (P) { const r = reC.apply(this, arguments); try { if (P && P.k === 'cle') recevoirCle(P); } catch (e) { /* rien */ } return r; }; }
+
+/* ---------- 6. PAS DE MONSTRES FANTOMES CHEZ UN INVITE (28/11/2026, Mathieu : « dans la premiere salle, Mada continuait a se battre contre des monstres que je ne
+   voyais pas ») : quand le chef ouvre une salle (ou une cuve), le jeu de l'invite rejoue l'ouverture ; pendant ce rejeu, il laissait naitre les monstres de la salle
+   chez lui, en plus des reflets de ceux du chef. Chez un invite, seuls les reflets du chef naissent, toujours ---------- */
+{ const apF = apparaitre; apparaitre = function (type, pres) { if (inviteMulti() && !(pres && pres.refletM)) return; return apF.apply(this, arguments); }; }
+
+/* ---------- 7. LES MONSTRES DE LA TOUR AU BON ENDROIT CHEZ UN INVITE (28/11/2026, Mathieu : « les monstres dans la tour ne sont pas synchro, pourquoi ? ») : chez un
+   invite, la boucle du labo (tickDonjon, 29c) prenait les reflets des monstres du chef pour des monstres du sol de l'ile et les y ramenait a chaque image :
+   les monstres d'une salle de la tour se retrouvaient dehors (mesure : 5 dans la premiere salle chez le chef, 0 chez Mada). Un reflet suit maintenant seulement les
+   positions du chef : sa place n'est plus jamais corrigee ici ---------- */
+{ const apL = apparaitre; apparaitre = function (type, pres) { if (pres && pres.refletM && !pres.refletLab) { const a0 = pres.apres; pres = Object.assign({}, pres, { refletLab: true, apres: (o) => { if (a0) a0(o); o.lab = { mode: 'reflet' }; } }); } return apL.call(this, type, pres); }; }
+{ const bdR = bornerDonjon; bornerDonjon = function (x, z, m, E) { if (E && E.mode === 'reflet') return [x, z]; return bdR.apply(this, arguments); }; }
+
+/* ---------- 8. LA PAUSE POUR TOUT LE GROUPE (28/11/2026, Mathieu : « quand je fais pause, c'est pas synchro avec les autres joueurs ? ») : dans le labo a plusieurs,
+   la pause d'un joueur (bouton, touche P, barre espace, manette) met tout le groupe en pause, avec un message qui dit qui ; « Reprendre », chez n'importe qui,
+   relance pour tous. Les pauses sans ecran (la question d'une porte, une lecon de Pepito) restent a chacun ---------- */
+const PAUSE_M = { recu: false };
+const multiLabo = () => !!MULTI.role && !!MULTI.canal && typeof lieu !== 'undefined' && lieu === 'donjon' && !!combat && combat.genre === 'donjon';
+{ const mpM = mettrePause; mettrePause = function (oui, sansEcran) { const avant = enPause, r = mpM.apply(this, arguments);
+    try { if (!sansEcran && !PAUSE_M.recu && enPause !== avant && multiLabo()) MULTI.canal.send({ type: 'broadcast', event: 'pause', payload: { oui: enPause, n: pseudoMulti(), j: MULTI.moi } }).catch(() => {}); } catch (e) { /* rien */ }
+    return r; }; }
+function recevoirPause(P) {
+  if (!P || P.j === MULTI.moi || !multiLabo() || !!P.oui === enPause) return; const nom = echapper(P.n || 'Un coéquipier');
+  PAUSE_M.recu = true; try { mettrePause(!!P.oui); } finally { PAUSE_M.recu = false; }
+  toast(P.oui ? nom + ' a mis le jeu en pause pour le groupe.' : nom + ' relance le jeu.', 'or');
+}
+{ const bPa = brancherCombatMulti; brancherCombatMulti = function (ch) { bPa.apply(this, arguments); ch.on('broadcast', { event: 'pause' }, ({ payload }) => { try { recevoirPause(payload); } catch (e) { /* rien */ } }); }; }
