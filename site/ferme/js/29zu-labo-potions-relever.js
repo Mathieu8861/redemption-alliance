@@ -226,3 +226,17 @@ const PORTE_M = { tDem: 0 };
         if (E && E.salles[i]) E.salles[i].n = (E.salles[i].n || 0) + n; if (n) toast(n > 1 ? n + ' monstres de la passerelle te suivent dans la salle !' : 'Un monstre de la passerelle te suit dans la salle !', 'alerte'); } catch (e) { /* rien */ } }, 900);
     return r; }; }
 { const pcR = posterCamp; posterCamp = function (c, k, delai, repop) { try { const K = CAMPS_LABO[k]; if (repop && K && K.L.every(([t]) => t === 'wabGarde')) return; } catch (e) { /* rien */ } return pcR.apply(this, arguments); }; }
+
+/* ---------- 11. LES CAGES DES WABBITS POUR TOUT LE GROUPE (28/11/2026, Mathieu : « s'il y en a un qui ouvre, ca ouvre pour tout le monde, et s'ils ont le succes,
+   tout le monde a le succes ») : une cage ouverte par un joueur s'ouvre chez tous ceux du groupe qui sont au labo ; chacun compte ses Wabbits liberes et ses
+   cages ouvertes (le succes « Liberer tous les Wabbits » vient a chacun) ---------- */
+const CAGE_M = { recu: false };
+{ const ocL = ouvrirCageLabo; ouvrirCageLabo = function (i, k) {
+    const I = typeof ileWabbits !== 'undefined' && ileWabbits && ileWabbits.userData.salles[i], C = I && I.cages && I.cages[k], neuve = !!C && !C.ouverte, r = ocL.apply(this, arguments);
+    try { if (neuve && C.ouverte && !CAGE_M.recu && MULTI.role && MULTI.canal && lieu === 'donjon') MULTI.canal.send({ type: 'broadcast', event: 'cage', payload: { i, k, j: MULTI.moi, n: pseudoMulti() } }).catch(() => {}); } catch (e) { /* rien */ }
+    return r; }; }
+function recevoirCage(P) {
+  if (!P || P.j === MULTI.moi || !MULTI.role || typeof lieu === 'undefined' || lieu !== 'donjon' || !donjonEtat) return; const I = ileWabbits && ileWabbits.userData.salles[P.i], C = I && I.cages && I.cages[P.k]; if (!C || C.ouverte) return;
+  toast(echapper(P.n || 'Un coéquipier') + ' ouvre une cage pour le groupe !', 'or'); CAGE_M.recu = true; try { ouvrirCageLabo(P.i, P.k); } finally { CAGE_M.recu = false; }
+}
+{ const bCa = brancherCombatMulti; brancherCombatMulti = function (ch) { bCa.apply(this, arguments); ch.on('broadcast', { event: 'cage' }, ({ payload }) => { try { recevoirCage(payload); } catch (e) { /* rien */ } }); }; }
