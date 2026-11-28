@@ -132,7 +132,9 @@ function refletParUid(u) { const o = MULTI_C.reflets.get(u); return o && o.etat 
 function recevoirEtat(P) {
   if (!inviteMulti() || !P || !Array.isArray(P.m)) return; const c = combat, vus = new Set();
   if (P.n && c.n !== P.n) c.n = P.n; /* (les monstres a la force du chef : ses coups recus se calculent pareil) */
-  P.m.forEach(([u, t, x, y, z, ry, pv, pvMax, f]) => { vus.add(u); MULTI_C.etats.set(u, { x, y, z, ry, pv, pvMax, t: performance.now() });
+  const tR = performance.now(); if (MULTI_C.tEtatRecu) { const d = tR - MULTI_C.tEtatRecu; MULTI_C.arrMoy = MULTI_C.arrMoy ? MULTI_C.arrMoy * 0.9 + d * 0.1 : d; MULTI_C.arrDev = (MULTI_C.arrDev || 0) * 0.9 + Math.abs(d - MULTI_C.arrMoy) * 0.1;
+    MULTI_C.delai = Math.max(100, Math.min(300, MULTI_C.arrMoy + 2.5 * MULTI_C.arrDev)); if (typeof MESURE_L !== 'undefined' && MESURE_L.on) MESURE_L.net.push(d); } MULTI_C.tEtatRecu = tR; /* (28/11/2026 : l'ecart entre deux messages du chef, pour le retard d'affichage des reflets et la mesure) */
+  P.m.forEach(([u, t, x, y, z, ry, pv, pvMax, f]) => { vus.add(u); const E0 = MULTI_C.etats.get(u), B = E0 && E0.buf ? E0.buf : []; B.push({ t: tR, x, y, z, ry }); if (B.length > 8) B.shift(); MULTI_C.etats.set(u, { x, y, z, ry, pv, pvMax, t: tR, buf: B });
     let o = MULTI_C.reflets.get(u);
     if (o && o.etat === 'actif') { o.pvMax = pvMax; if (!(o.pv < pv && performance.now() - (o.tCoupLocal || 0) < 400)) o.pv = Math.max(1, pv); o.cacheM = !!(f & 4); return; }
     if (o || MULTI_C.vu[u] || !MONSTRES[t]) return; MULTI_C.vu[u] = true;
@@ -146,9 +148,17 @@ function recevoirEtat(P) {
   /* les chiffres des degats des autres */
   (P.d || []).forEach(([u, n, qui, g]) => { if (qui === MULTI.moi) return; const o = MULTI_C.reflets.get(u); if (!o || !o.m) return; try { chiffre('-' + fmt(n), new T.Vector3(o.x, o.m.position.y + (o.haut || 1.4) - 0.2, o.z), g ? 'gros' : ''); } catch (e) { /* rien */ } });
 }
+function posReflet(E, tR) { /* la position a l'instant tR, entre deux positions recues ; vieux : les deux dernieres sont trop espacees (monstre loin des joueurs), on glisse vers la derniere */
+  const B = E.buf, L = B && B[B.length - 1]; if (!L || B.length < 2 || L.t - B[B.length - 2].t > 600) return { x: E.x, y: E.y, z: E.z, ry: E.ry, vieux: true };
+  if (tR >= L.t) { const P = B[B.length - 2], d = L.t - P.t, ex = Math.min(tR - L.t, 120) / d; if (d <= 0 || Math.hypot(L.x - P.x, L.z - P.z) > MC_PAS.glisse) return L; return { x: L.x + (L.x - P.x) * ex, y: L.y, z: L.z + (L.z - P.z) * ex, ry: L.ry, v: Math.hypot(L.x - P.x, L.z - P.z) / (d / 1000) }; } /* (en retard : il continue un peu sur sa lancee, 0,12 s au plus) */
+  for (let i = B.length - 2; i >= 0; i--) { const A = B[i]; if (A.t > tR) continue; const C = B[i + 1], d = C.t - A.t; if (d <= 0 || d > 600 || Math.hypot(C.x - A.x, C.z - A.z) > MC_PAS.glisse) return C;
+    const f = (tR - A.t) / d; let da = C.ry - A.ry; da = Math.atan2(Math.sin(da), Math.cos(da)); return { x: A.x + (C.x - A.x) * f, y: A.y + (C.y - A.y) * f, z: A.z + (C.z - A.z) * f, ry: A.ry + da * f, v: Math.hypot(C.x - A.x, C.z - A.z) / (d / 1000) }; }
+  return B[0]; }
 function majReflet(mo, dt) { const E = MULTI_C.etats.get(mo.refletM), m = mo.m; if (!E || !m) return; m.visible = !mo.cacheM; if (mo.barre) mo.barre.hidden = !!mo.cacheM;
-  const dx = E.x - mo.x, dz = E.z - mo.z, D = Math.hypot(dx, dz), k = 1 - Math.exp(-dt * 10); if (D > MC_PAS.glisse) { mo.x = E.x; mo.z = E.z; } else { mo.x += dx * k; mo.z += dz * k; }
-  const v = dt > 0 ? Math.min(12, D * k / dt) : 0; m.position.set(mo.x, m.position.y + (E.y - m.position.y) * k, mo.z); let da = E.ry - m.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); m.rotation.y += da * k; mo.ry = m.rotation.y;
+  const Q = posReflet(E, performance.now() - (MULTI_C.delai || 150)), lisse = !Q.vieux; /* (28/11/2026, « des mobs qui buguent » : sur internet, les messages arrivent par paquets ; chaque monstre est montre ou il etait
+     il y a un instant, entre deux positions recues, comme dans les jeux en ligne ; loin des joueurs, le chef ne l'envoie que toutes les 2 s : il glisse comme avant) */
+  const dx = Q.x - mo.x, dz = Q.z - mo.z, D = Math.hypot(dx, dz), k = 1 - Math.exp(-dt * (lisse ? 30 : 10)); if (D > MC_PAS.glisse) { mo.x = Q.x; mo.z = Q.z; } else { mo.x += dx * k; mo.z += dz * k; }
+  const v = lisse && Q.v != null ? Math.min(12, Q.v) : dt > 0 ? Math.min(12, D * k / dt) : 0; m.position.set(mo.x, m.position.y + (Q.y - m.position.y) * k, mo.z); let da = Q.ry - m.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); m.rotation.y += da * k; mo.ry = m.rotation.y;
   if (m.userData.anim) { try { majSquelette(mo, v, dt); } catch (e) { /* rien */ } } if (mo.d.boss) { try { majBarreBoss(mo); } catch (e) { /* rien */ } } }
 /* les coups de l'invite partent au chef, 10 fois par seconde au plus */
 setInterval(() => { try { if (inviteMulti()) { const now = performance.now(); if (now - MULTI_C.tCoups < pasEnvoiM() - 8) return; const j = posMulti(); if (!(MULTI_C.coups.length || j || MULTI_C.sorts.length)) return;
@@ -297,3 +307,50 @@ setInterval(() => { try { if (RELANCE.id && Date.now() > RELANCE.fin) conclureRe
     else if (bas && invite) bas.insertAdjacentHTML('beforebegin', '<p class="hdv-aide">Ton chef peut relancer le labo pour tout le groupe : une carte te demandera si tu es partant.</p>');
     if (bas && (chef || invite) && (invite || !estAdmin())) { const rc = bas.querySelector('[data-donjon="partir"]'); if (rc) rc.remove(); } } } catch (e) { /* rien */ } /* (« Recommencer » ne marche que pour un compte admin : a plusieurs, c'est « Relancer pour le groupe ») */
   return r; }; }
+/* ---- LA MESURE DE FLUIDITE DU LABO A PLUSIEURS (28/11/2026, Mathieu : « j'ai peur qu'a plusieurs ca lag a mort et que personne ne prenne de plaisir »,
+   puis « pourquoi je lag a mort sur l'ile alors que j'ai un PC de fou et une bonne connexion » ; sur son PC, le labo seul tourne a 66-85 images par seconde) :
+   pendant un labo lance a plusieurs, le jeu de chacun note les images par seconde, les blocages, le temps des grandes taches (rendu, monstres, squelettes,
+   effets, messages du groupe), la regularite des messages du chef, la memoire ; chaque minute, un resume part au serveur (DAMOCLES/sql/093, ferme_mesure,
+   lu seulement par l'admin) ; la fin du labo affiche la fluidite de la partie. Rien n'est mesure hors du labo a plusieurs. */
+const MESURE_L = { on: false, boucle: false, prec: 0, ft: [], fn: {}, net: [], appels: 0, tri: 0, tDebut: 0, tEnvoi: 0, env0: {}, rec0: {}, machine: null, partie: { im: 0, ms: 0, lents: 0, pire: 0 }, attente: null };
+const FN_MESURE = ['majCombat', 'majMonstre', 'majSquelette', 'majEffets', 'majCombatHud', 'tickDonjon', 'recevoirEtat', 'recevoirCoups', 'recevoirPos', 'majCadreGroupe', 'boucleAvatars', 'persoCacheLabo'];
+FN_MESURE.forEach((n) => { const f = window[n]; if (typeof f !== 'function') return; window[n] = function () { if (!MESURE_L.on) return f.apply(this, arguments); const t0 = performance.now(); try { return f.apply(this, arguments); } finally { MESURE_L.fn[n] = (MESURE_L.fn[n] || 0) + performance.now() - t0; } }; });
+{ const rM = rendu.render.bind(rendu); rendu.render = function () { if (!MESURE_L.on) return rM.apply(null, arguments); const t0 = performance.now(); try { return rM.apply(null, arguments); } finally { MESURE_L.fn.rendu = (MESURE_L.fn.rendu || 0) + performance.now() - t0; MESURE_L.appels += rendu.info.render.calls; MESURE_L.tri += rendu.info.render.triangles; } }; }
+function machineMesure() {
+  if (MESURE_L.machine) return MESURE_L.machine; let carte = '?'; try { const gl = rendu.getContext(), e = gl.getExtension('WEBGL_debug_renderer_info'); carte = String(e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)).slice(0, 120); } catch (e) { /* rien */ }
+  const ua = navigator.userAgent, nav = (/(Edg|OPR|Firefox|Chrome|Safari)\/[0-9]+/.exec(ua) || ['?'])[0], os = /Windows/.test(ua) ? 'Windows' : /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iOS' : /Mac/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : '?';
+  return (MESURE_L.machine = { carte, coeurs: navigator.hardwareConcurrency || null, memGo: navigator.deviceMemory || null, ecran: innerWidth + 'x' + innerHeight, dpr: devicePixelRatio, rendu: rendu.getPixelRatio(), nav, os, tactile: matchMedia('(pointer: coarse)').matches });
+}
+const pct = (L, p) => { if (!L.length) return null; const S = L.slice().sort((a, b) => a - b); return S[Math.min(S.length - 1, Math.floor(S.length * p))]; };
+function resumeMesure() {
+  const ft = MESURE_L.ft, n = ft.length; if (n < 30) return null; const ms = ft.reduce((a, b) => a + b, 0), sec = (performance.now() - MESURE_L.tDebut) / 1000, net = MESURE_L.net;
+  const R = { v: 1, role: MULTI.role || '?', joueurs: MULTI.nDepart || null, sec: Math.round(sec), ips: Math.round(1000 * n / ms), ms: +(ms / n).toFixed(1), p95: Math.round(pct(ft, 0.95)), p99: Math.round(pct(ft, 0.99)), pire: Math.round(Math.max(...ft)),
+    lents50: ft.filter((x) => x > 50).length, lents100: ft.filter((x) => x > 100).length, cache: document.hidden ? 1 : 0, appels: Math.round(MESURE_L.appels / n), triK: Math.round(MESURE_L.tri / n / 1000),
+    taches: Object.fromEntries(Object.entries(MESURE_L.fn).sort((a, b) => b[1] - a[1]).map(([k, t]) => [k, +(t / n).toFixed(2)])),
+    monstres: combat ? combat.monstres.filter((o) => o.etat === 'actif').length : 0, reflets: MULTI_C.reflets.size, avatars: MULTI.avatars.size, effets: typeof effets !== 'undefined' ? effets.length : null,
+    env: Object.fromEntries(Object.keys(MULTI_C.env).map((k) => [k, +(((MULTI_C.env[k] || 0) - (MESURE_L.env0[k] || 0)) / sec).toFixed(1)])), rec: Object.fromEntries(Object.keys(MULTI_C.rec).map((k) => [k, +(((MULTI_C.rec[k] || 0) - (MESURE_L.rec0[k] || 0)) / sec).toFixed(1)])),
+    net: net.length ? { moy: Math.round(net.reduce((a, b) => a + b, 0) / net.length), p95: Math.round(pct(net, 0.95)), pire: Math.round(Math.max(...net)), retard: Math.round(MULTI_C.delai || 0) } : null,
+    memMo: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null };
+  if (!MESURE_L.machineEnvoyee) { R.machine = machineMesure(); MESURE_L.machineEnvoyee = true; }
+  return R;
+}
+function envoyerMesure(final) {
+  const R = resumeMesure(); const P = MESURE_L.partie, ft = MESURE_L.ft; P.im += ft.length; P.ms += ft.reduce((a, b) => a + b, 0); P.lents += ft.filter((x) => x > 50).length; P.pire = Math.max(P.pire, ...ft, 0);
+  MESURE_L.ft = []; MESURE_L.fn = {}; MESURE_L.net = []; MESURE_L.appels = 0; MESURE_L.tri = 0; MESURE_L.tDebut = performance.now(); MESURE_L.env0 = Object.assign({}, MULTI_C.env); MESURE_L.rec0 = Object.assign({}, MULTI_C.rec);
+  if (!R) return; if (final) R.fin = 1;
+  const go = () => { MESURE_L.tEnvoi = Date.now(); appelContacts('ferme_mesure', { p_donnees: R }).catch(() => {}); };
+  const reste = 21000 - (Date.now() - MESURE_L.tEnvoi); if (reste <= 0) go(); else { clearTimeout(MESURE_L.attente); MESURE_L.attente = setTimeout(go, reste); } /* (le serveur n'en prend qu'un toutes les 20 s par joueur) */
+}
+function boucleMesure(t) { if (!MESURE_L.on) { MESURE_L.boucle = false; return; } if (MESURE_L.prec) MESURE_L.ft.push(t - MESURE_L.prec); MESURE_L.prec = t; requestAnimationFrame(boucleMesure); }
+setInterval(() => { try {
+  const actif = !!MULTI.role && typeof lieu !== 'undefined' && lieu === 'donjon' && !!combat && !document.hidden;
+  if (actif && !MESURE_L.on) { MESURE_L.on = true; MESURE_L.prec = 0; MESURE_L.tDebut = performance.now(); MESURE_L.env0 = Object.assign({}, MULTI_C.env); MESURE_L.rec0 = Object.assign({}, MULTI_C.rec); if (!MESURE_L.boucle) { MESURE_L.boucle = true; requestAnimationFrame(boucleMesure); } }
+  else if (!actif && MESURE_L.on) { MESURE_L.on = false; envoyerMesure(true); }
+  else if (actif && performance.now() - MESURE_L.tDebut > 60000) envoyerMesure(false);
+} catch (e) { /* rien */ } }, 1000);
+/* la fluidite de la partie dans la fin du labo (seulement apres un labo a plusieurs) */
+function texteFluidite() { const P = MESURE_L.partie, ft = MESURE_L.ft, im = P.im + ft.length, ms = P.ms + ft.reduce((a, b) => a + b, 0), lents = P.lents + ft.filter((x) => x > 50).length; if (im < 60) return '';
+  return 'Fluidité de ta partie : ' + Math.round(1000 * im / ms) + ' images par seconde en moyenne, ' + (lents ? lents + ' blocage' + (lents > 1 ? 's' : '') + ' de plus de 0,05 s' : 'aucun blocage') + '.'; }
+{ const fdM = finDonjon; finDonjon = function () { const multi = !!MULTI.role, txt = multi ? texteFluidite() : '', r = fdM.apply(this, arguments);
+  try { if (txt && !RELANCE.silencieux && modaleOuverte === 'donjon-fin') { const bas = document.querySelector('#modale .act-bas'); if (bas) bas.insertAdjacentHTML('beforebegin', '<p class="hdv-aide">' + txt + '</p>'); } } catch (e) { /* rien */ }
+  if (multi) MESURE_L.partie = { im: 0, ms: 0, lents: 0, pire: 0 }; return r; }; }
