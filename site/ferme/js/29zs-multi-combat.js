@@ -216,3 +216,84 @@ function recevoirSort(P) { if (!multiCombat() || !P || P.i === MULTI.moi) return
 { const el0 = executerLeg; executerLeg = function (emp, pt) { const r = el0.apply(this, arguments); try { const q = pt || paysanMesh.position; annoncerSort('leg', q.x, q.z); } catch (e) { /* rien */ } return r; }; }
 /* un labo lance seul (pas par le depart du groupe) : plus de role multi */
 { const pd0 = partirDonjon; partirDonjon = function () { if (Date.now() - (MULTI.depart || 0) > 4000) MULTI.role = null; return pd0.apply(this, arguments); }; }
+/* ---- RELANCER POUR TOUT LE GROUPE (28/11/2026, Mathieu : « quand on est chef du groupe et qu'une ou plusieurs personnes du groupe sont mortes, avoir un bouton
+   ou on peut relancer, et les gens acceptent ou non, comme ca relance pour tout le monde ») :
+   - le chef a un bouton « Relancer » sous la barre du combat des qu'un joueur est a terre, et « Relancer pour le groupe » dans la fin du labo ;
+   - chaque joueur encore au labo voit une carte : Oui / Non, 20 s pour repondre (sans reponse : non) ; le chef voit les reponses arriver ;
+   - quand tout le monde a repondu, ou au bout des 20 s : le labo repart du debut pour le chef et ceux qui ont dit oui (vie selon leur nombre) ; ceux qui ont dit
+     non rentrent a leur ferme ; si personne n'a dit oui, rien ne change. */
+const RELANCE = { id: null, fin: 0, rep: {}, attendus: [], silencieux: false, carte: null, carteId: null, carteFin: 0 };
+const RELANCE_S = 20;
+const membresAuLabo = () => Object.keys(MULTI.presents || {}).filter((id) => id !== MULTI.moi && MULTI.presents[id] && MULTI.presents[id].etat === 'donjon');
+function proposerRelance() {
+  if (!MULTI.canal || !MULTI.pret || RELANCE.id || lieu !== 'donjon') return; const L = membresAuLabo();
+  if (!L.length) { toast('Plus personne du groupe dans le labo.', 'alerte'); return; }
+  RELANCE.id = Math.random().toString(36).slice(2, 10); RELANCE.rep = {}; RELANCE.attendus = L; RELANCE.fin = Date.now() + RELANCE_S * 1000;
+  try { MULTI.canal.send({ type: 'broadcast', event: 'relance', payload: { id: RELANCE.id, chef: MULTI.moi, n: pseudoMulti(), c: (S_ && S_.perso && S_.perso.classe) || 'iop', s: RELANCE_S } }); }
+  catch (e) { RELANCE.id = null; toast('La proposition n\'a pas pu partir, réessaie.', 'alerte'); return; }
+  toast('Relance proposée : chacun a ' + RELANCE_S + ' s pour répondre.', 'or'); majBoutonRelance();
+}
+function recevoirReponseRelance(P) {
+  if (!P || !RELANCE.id || P.id !== RELANCE.id || !RELANCE.attendus.includes(P.j) || P.j in RELANCE.rep) return; RELANCE.rep[P.j] = !!P.ok;
+  toast(echapper((MULTI.presents[P.j] || {}).pseudo || 'Un joueur') + (P.ok ? ' est partant pour relancer.' : ' refuse la relance.'), P.ok ? 'or' : undefined);
+  if (RELANCE.attendus.every((j) => j in RELANCE.rep)) conclureRelance();
+}
+function conclureRelance() {
+  if (!RELANCE.id) return; const oui = RELANCE.attendus.filter((j) => RELANCE.rep[j] && MULTI.presents[j]); RELANCE.id = null; majBoutonRelance();
+  if (!oui.length) { toast('Personne n\'a accepté : pas de relance.', 'alerte'); return; }
+  const ids = [MULTI.moi].concat(oui);
+  try { MULTI.canal.send({ type: 'broadcast', event: 'depart', payload: { chef: MULTI.moi, membres: ids, t: Date.now(), relance: 1 } }); } catch (e) { toast('La relance n\'a pas pu partir, réessaie.', 'alerte'); return; }
+  toast('C\'est reparti, à ' + ids.length + ' !', 'or'); relancerIci('chef', MULTI.moi, ids.length);
+}
+/* le labo qui repart du debut ici : la partie en cours s'arrete sans sa fenetre de fin (ni son, ni message aux autres), puis le depart comme la premiere fois */
+function relancerIci(role, chefId, n) {
+  RELANCE.silencieux = true; SORTIE_LABO.relance = true; const s0 = window.silence;
+  try { if (combat && combat.genre === 'donjon' && !combat.fin) { window.silence = true; MULTI_C.applique = true; try { finDonjon(false); } finally { MULTI_C.applique = false; window.silence = s0; } } } catch (e) { console.warn('relance', e); }
+  finally { RELANCE.silencieux = false; }
+  MULTI.role = role; MULTI.chefId = chefId; MULTI.nDepart = Math.max(1, n || 1); MULTI_C.terre = {}; MULTI_C.etats.clear(); MULTI_C.reflets.clear(); MULTI_C.defaite = false;
+  lancerLaboMulti();
+}
+/* chez les autres : la carte Oui / Non */
+function montrerCarteRelance(P) {
+  cacherCarteRelance(); const el = document.createElement('div'); el.className = 'invit-groupe'; el.id = 'relance-groupe';
+  el.innerHTML = (typeof picJoueur === 'function' ? picJoueur({ id: P.chef, classe: P.c }) : '') + '<div class="ig-txt"><b>' + echapper(P.n || 'Ton chef') + '</b> propose de relancer le labo pour tout le groupe<small>Tout le monde repart du début. Si tu dis non et que le groupe repart, tu rentres à ta ferme.</small></div>'
+    + '<div class="ct-act"><button class="btn discret" data-relance-rep="0">Non</button><button class="btn kamas" data-relance-rep="1">Oui, on relance</button></div><div class="ig-temps"><i></i></div>';
+  document.body.appendChild(el); RELANCE.carte = el; RELANCE.carteId = P.id; const T = (P.s || RELANCE_S) * 1000; RELANCE.carteFin = performance.now() + T; try { son('quete'); } catch (e) { /* rien */ }
+  const barre = el.querySelector('.ig-temps i'); const f = () => { if (RELANCE.carte !== el) return; const k = (RELANCE.carteFin - performance.now()) / T; if (k <= 0) { cacherCarteRelance(); return; } barre.style.width = (k * 100).toFixed(1) + '%'; requestAnimationFrame(f); }; requestAnimationFrame(f);
+}
+function cacherCarteRelance() { if (RELANCE.carte) { RELANCE.carte.remove(); RELANCE.carte = null; RELANCE.carteId = null; } }
+function recevoirRelance(P) { if (!P || !P.id || P.chef === MULTI.moi || lieu !== 'donjon') return; montrerCarteRelance(P); }
+document.addEventListener('click', (ev) => {
+  const t = ev.target && ev.target.closest ? ev.target : null; if (!t) return;
+  const r = t.closest('[data-relance-rep]'); if (r && RELANCE.carteId) { ev.stopPropagation(); const ok = r.dataset.relanceRep === '1', id = RELANCE.carteId; cacherCarteRelance();
+    try { MULTI.canal.send({ type: 'broadcast', event: 'relance-rep', payload: { id, j: MULTI.moi, ok } }); } catch (e) { /* rien */ }
+    toast(ok ? 'Réponse envoyée : partant ! Le labo repart dès que tout le monde a répondu.' : 'Tu as refusé : si le groupe repart, tu rentres à ta ferme.', ok ? 'or' : undefined); return; }
+  if (t.closest('[data-relance-proposer]')) { ev.stopPropagation(); proposerRelance(); }
+}, true);
+/* le depart de la relance : le meme message que le premier depart, avec relance */
+{ const rdR = recevoirDepart; recevoirDepart = function (P) {
+  if (P && P.relance && P.chef !== MULTI.moi) { cacherCarteRelance(); if (lieu !== 'donjon') return;
+    if (!Array.isArray(P.membres) || !P.membres.includes(MULTI.moi)) { toast('Le groupe relance le labo sans toi : retour à ta ferme.', 'alerte'); MULTI.role = null;
+      setTimeout(() => { try { if (MULTI.essai) { fermerCanalMulti(); location.reload(); } else { finMulti(); rentrerFerme(); } } catch (e) { /* rien */ } }, 1500); return; }
+    let S = { n: 0 }; try { S = reussitesDonjon(); } catch (e) { /* rien */ } MULTI.sansRecompense = S.n >= DONJON_SEMAINE.max;
+    toast('Ton chef relance le laboratoire : tout le monde repart du début !', 'or'); relancerIci('invite', P.chef, P.membres.length); return; }
+  return rdR.apply(this, arguments); }; }
+{ const bR = brancherCombatMulti; brancherCombatMulti = function (ch) { bR.apply(this, arguments);
+  ch.on('broadcast', { event: 'relance' }, ({ payload }) => recevoirRelance(payload)); ch.on('broadcast', { event: 'relance-rep' }, ({ payload }) => recevoirReponseRelance(payload)); }; }
+/* le bouton du chef sous la barre du combat (quelqu'un a terre), et dans la fin du labo */
+function majBoutonRelance() {
+  const voir = chefMulti() && Object.keys(MULTI_C.terre).some((k) => MULTI_C.terre[k]), txt = RELANCE.id ? 'Réponses : ' + Math.max(0, Math.ceil((RELANCE.fin - Date.now()) / 1000)) + ' s' : null; let b = document.getElementById('b-relance-groupe');
+  if (voir || RELANCE.id) {
+    if (!b) { const haut = document.querySelector('#hud .combat-haut') || document.querySelector('.combat-haut'); if (haut) { haut.insertAdjacentHTML('beforeend', '<button class="btn kamas" id="b-relance-groupe" data-relance-proposer data-info="Propose au groupe de relancer le labo du début : chacun dit oui ou non">Relancer</button>'); b = document.getElementById('b-relance-groupe'); } }
+    if (b) { b.hidden = !(voir || (RELANCE.id && combat)); b.disabled = !!RELANCE.id; b.textContent = txt || 'Relancer'; }
+  } else if (b) b.hidden = true;
+  document.querySelectorAll('[data-relance-proposer]:not(#b-relance-groupe)').forEach((f) => { f.disabled = !!RELANCE.id; f.textContent = txt || 'Relancer pour le groupe'; });
+}
+setInterval(() => { try { if (RELANCE.id && Date.now() > RELANCE.fin) conclureRelance(); majBoutonRelance(); } catch (e) { /* rien */ } }, 500);
+{ const st = document.createElement('style'); st.textContent = '#b-relance-groupe{position:absolute;left:50%;top:calc(100% + 8px);transform:translateX(-50%);grid-row:auto;grid-column:auto;white-space:nowrap}#b-relance-groupe[hidden]{display:none}@media (max-width: 720px){#b-relance-groupe{left:0;transform:none;top:calc(100% + 6px)}}'; document.head.appendChild(st); }
+{ const fdR = finDonjon; finDonjon = function () { const chef = chefMulti(), invite = inviteMulti(), r = fdR.apply(this, arguments);
+  try { if (!RELANCE.silencieux && modaleOuverte === 'donjon-fin') { const bas = document.querySelector('#modale .act-bas') || document.querySelector('.act-bas');
+    if (bas && chef && membresAuLabo().length) bas.insertAdjacentHTML('afterbegin', '<button class="btn kamas" data-relance-proposer>Relancer pour le groupe</button>');
+    else if (bas && invite) bas.insertAdjacentHTML('beforebegin', '<p class="hdv-aide">Ton chef peut relancer le labo pour tout le groupe : une carte te demandera si tu es partant.</p>');
+    if (bas && (chef || invite) && (invite || !estAdmin())) { const rc = bas.querySelector('[data-donjon="partir"]'); if (rc) rc.remove(); } } } catch (e) { /* rien */ } /* (« Recommencer » ne marche que pour un compte admin : a plusieurs, c'est « Relancer pour le groupe ») */
+  return r; }; }
