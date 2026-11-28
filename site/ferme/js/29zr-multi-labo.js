@@ -96,11 +96,12 @@ function creerAvatar(P) {
   const g = cloner(mUse); { const e0 = g.scale.x; g.scale.setScalar(1); g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); try { elargirPerso(g, cl); } catch (e) { /* rien */ } g.scale.setScalar(e0); }
   g.rotation.order = 'YXZ'; g.traverse((o) => { o.raycast = () => {}; });
   const u = { membres: ['pivot_jambeG', 'pivot_jambeD', 'pivot_brasG', 'pivot_brasD'].map((n) => g.getObjectByName(n)), genoux: ['pivot_genouG', 'pivot_genouD'].map((n) => g.getObjectByName(n)), haut: g.getObjectByName('haut'), pas: 0, ampl: 0 };
-  const W = new T.Group(); W.add(g); try { ombrePieds(g, 1.4); } catch (e) { /* rien */ }
+  const W = new T.Group(); try { ombrePieds(g, 1.4); } catch (e) { /* rien */ } /* (28/11/2026 : le modele n'est plus dans W mais directement dans la scene, a la meme place ; W porte l'etiquette.
+     Le rejeu des attaques et des sorts des autres (29zs) fait jouer a ce modele le role du perso : sa position doit etre celle du monde) */
   const cv = document.createElement('canvas'); cv.width = 256; cv.height = 96; const nom = String(P.n || (MULTI.presents[P.id] || {}).pseudo || 'Joueur').slice(0, 18);
   const tex = new T.CanvasTexture(cv), mat = new T.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }), sp = new T.Sprite(mat); sp.scale.set(2.4, 0.9, 1); sp.position.y = 2.7; sp.renderOrder = 8; W.add(sp);
-  W.position.set(P.x, P.y, P.z); g.rotation.y = P.a; scene.add(W);
-  const A = { W, g, u, tex, sp, cv, nom, cible: P, vu: performance.now(), classe: cl, v: null, tr: null }; dessinerEtiquette(A, P.v, P.tr); habillerAvatar(A, P.id); return A;
+  W.position.set(P.x, P.y, P.z); g.position.set(P.x, P.y, P.z); g.rotation.y = P.a; scene.add(W); scene.add(g);
+  const A = { id: P.id, W, g, u, tex, sp, cv, nom, cible: P, vu: performance.now(), classe: cl, v: null, tr: null }; dessinerEtiquette(A, P.v, P.tr); habillerAvatar(A, P.id); return A;
 }
 /* son nom, et sous le nom sa barre de vie (deuxieme temps : la vie des autres au-dessus de leur tete ; grise s'il est a terre) */
 function dessinerEtiquette(A, v, tr) { v = v == null ? 100 : Math.max(0, Math.min(100, v)); tr = tr ? 1 : 0; if (A.v === v && A.tr === tr) return; A.v = v; A.tr = tr;
@@ -109,7 +110,7 @@ function dessinerEtiquette(A, v, tr) { v = v == null ? 100 : Math.max(0, Math.mi
   if (typeof MULTI !== 'undefined' && MULTI.role) { cx.fillStyle = 'rgba(20,16,12,0.85)'; cx.fillRect(48, 58, 160, 18); cx.fillStyle = tr ? '#8a8a8a' : v > 50 ? '#5fd04a' : v > 25 ? '#f2b630' : '#e2413a'; cx.fillRect(51, 61, Math.round(154 * v / 100), 12);
     if (tr) { cx.font = 'bold 20px Quicksand, sans-serif'; cx.fillStyle = '#ffffff'; cx.fillText('À terre', 128, 68); } }
   A.tex.needsUpdate = true; }
-function retirerAvatar(id) { const A = MULTI.avatars.get(id); if (!A) return; MULTI.avatars.delete(id); try { A.tex.dispose(); A.sp.material.dispose(); } catch (e) { /* rien */ } jeter(A.W); }
+function retirerAvatar(id) { const A = MULTI.avatars.get(id); if (!A) return; MULTI.avatars.delete(id); try { if (typeof finRejeuAvatar === 'function') finRejeuAvatar(A); } catch (e) { /* rien */ } try { A.tex.dispose(); A.sp.material.dispose(); } catch (e) { /* rien */ } jeter(A.W); jeter(A.g); }
 function viderAvatars() { [...MULTI.avatars.keys()].forEach(retirerAvatar); }
 let tAvatars = 0;
 function boucleAvatars(t) {
@@ -118,15 +119,19 @@ function boucleAvatars(t) {
   const now = performance.now();
   MULTI.avatars.forEach((A, id) => {
     if (now - A.vu > MULTI_PAS.perdu && !MULTI.presents[id]) { retirerAvatar(id); return; }
-    const P = A.cible, W = A.W, dx = P.x - W.position.x, dy = P.y - W.position.y, dz = P.z - W.position.z, D = Math.hypot(dx, dz);
-    if (D > MULTI_PAS.saut) W.position.set(P.x, P.y, P.z); else { const k = 1 - Math.exp(-dt * 12); W.position.x += dx * k; W.position.y += dy * k; W.position.z += dz * k; }
-    let da = P.a - A.g.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); A.g.rotation.y += da * (1 - Math.exp(-dt * 14));
+    const P = A.cible, W = A.W, dx = P.x - W.position.x, dy = P.y - W.position.y, dz = P.z - W.position.z, D = Math.hypot(dx, dz), ug = A.g.userData || {};
+    const corps = !!(ug.enVol || (ug.charge && !ug.tempete)), cap = corps || !!(ug.charge || ug.tempete || ug.attaque); /* (un rejeu en cours, 29zs : le saut ou la charge tiennent le corps ; un geste ou le tourbillon, la direction) */
+    if (corps) W.position.set(A.g.position.x, A.g.position.y, A.g.position.z);
+    else if (D > MULTI_PAS.saut) W.position.set(P.x, P.y, P.z); else { const k = 1 - Math.exp(-dt * 12); W.position.x += dx * k; W.position.y += dy * k; W.position.z += dz * k; }
+    if (!cap) { let da = P.a - A.g.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); A.g.rotation.y += da * (1 - Math.exp(-dt * 14)); ug.angle = A.g.rotation.y; }
     const u = A.u, marche = P.m && now - A.vu < 600 ? 1 : 0; u.ampl += (marche - u.ampl) * Math.min(1, dt * 8); u.pas += dt * 9 * marche; if (u.ampl < 0.01 && u.pas) u.pas = Math.round(u.pas / Math.PI) * Math.PI;
     const a = u.ampl, ph = u.pas, m = u.membres; /* (la marche du perso, animerPas de 24-deplacement.js, appliquee a cet avatar) */
-    if (m[0]) m[0].rotation.x = Math.sin(ph) * 0.62 * a; if (m[1]) m[1].rotation.x = -Math.sin(ph) * 0.62 * a; if (m[2]) m[2].rotation.x = -Math.sin(ph - 0.3) * 0.48 * a; if (m[3]) m[3].rotation.x = Math.sin(ph - 0.3) * 0.48 * a;
+    if (!corps) { if (m[0]) m[0].rotation.x = Math.sin(ph) * 0.62 * a; if (m[1]) m[1].rotation.x = -Math.sin(ph) * 0.62 * a; if (m[2]) m[2].rotation.x = -Math.sin(ph - 0.3) * 0.48 * a; if (m[3]) m[3].rotation.x = Math.sin(ph - 0.3) * 0.48 * a;
     const gn = u.genoux; if (gn[0]) gn[0].rotation.x = Math.pow(Math.max(0, -Math.cos(ph)), 1.3) * 0.95 * a; if (gn[1]) gn[1].rotation.x = Math.pow(Math.max(0, Math.cos(ph)), 1.3) * 0.95 * a;
-    if (u.haut) u.haut.rotation.y = -Math.sin(ph) * 0.1 * a; A.g.rotation.z = Math.sin(ph) * 0.03 * a; A.g.rotation.x = 0.08 * a; A.g.position.y = Math.abs(Math.sin(ph)) * 0.05 * a;
-    if (P.tr) { A.g.rotation.z = 1.35; A.g.position.y = 0.25; } /* (a terre, couche sur le cote) */
+    if (u.haut) u.haut.rotation.y = -Math.sin(ph) * 0.1 * a; A.g.rotation.z = Math.sin(ph) * 0.03 * a; A.g.rotation.x = 0.08 * a;
+    A.g.position.set(W.position.x, W.position.y + Math.abs(Math.sin(ph)) * 0.05 * a, W.position.z); }
+    if (P.tr) { A.g.rotation.z = 1.35; A.g.position.y = W.position.y + 0.25; } /* (a terre, couche sur le cote) */
+    if (typeof pasRejeuAvatar === 'function') { try { pasRejeuAvatar(A, dt); } catch (e) { /* rien */ } } /* (les gestes et les sorts rejoues, 29zs) */
   });
   if (MULTI.avatars.size) requestAnimationFrame(boucleAvatars); else { MULTI.boucle = false; tAvatars = 0; }
 }
@@ -150,10 +155,10 @@ async function habillerAvatar(A, id) {
     await assurerLook(modeleDe(e.perso.classe, e.perso.look, e.perso.sexe)); if (e.equip.coiffe || e.equip.cape || e.equip.arme) { await assurerVisuels(); await assurerTardifsDe(e.equip); }
     if (MULTI.avatars.get(id) !== A || lieu !== 'donjon') return;
     const S0 = S_; let g; S_ = e; try { g = paysan(0, 0, 0, e.perso.classe); } finally { S_ = S0; }
-    scene.remove(g); g.position.set(0, 0, 0); g.rotation.order = 'YXZ'; g.rotation.set(0, A.g.rotation.y, 0); g.traverse((o) => { o.raycast = () => {}; });
+    if (!g.parent) scene.add(g); g.position.copy(A.g.position); g.rotation.order = 'YXZ'; g.rotation.set(0, A.g.rotation.y, 0); g.traverse((o) => { o.raycast = () => {}; });
     try { if (typeof fusionnerPerso === 'function' && !/[?&]sansfusion=1/.test(location.search)) { g.updateMatrixWorld(true); fusionnerPerso(g); } } catch (err) { /* rien : il reste en pieces */ } /* (soude comme le sien, 29r-perf.js : 300 pieces sinon, a chaque image) */
-    const vieux = A.g; A.W.add(g); A.g = g; jeter(vieux); A.habille = true;
-    A.u.membres = ['pivot_jambeG', 'pivot_jambeD', 'pivot_brasG', 'pivot_brasD'].map((n) => g.getObjectByName(n)); A.u.genoux = ['pivot_genouG', 'pivot_genouD'].map((n) => g.getObjectByName(n)); A.u.haut = g.getObjectByName('haut');
+    const vieux = A.g; A.g = g; jeter(vieux); A.habille = true; g.userData.angle = g.rotation.y;
+    A.u.membres = g.userData.membres || ['pivot_jambeG', 'pivot_jambeD', 'pivot_brasG', 'pivot_brasD'].map((n) => g.getObjectByName(n)); A.u.genoux = ['pivot_genouG', 'pivot_genouD'].map((n) => g.getObjectByName(n)); A.u.haut = g.getObjectByName('haut'); if (typeof armerAvatar === 'function') armerAvatar(A);
   } catch (err) { console.warn('tenue avatar', err); } finally { A.enCours = false; }
 }
 /* (28/11/2026, « pourquoi je vois pas le stuff de Madazezette ») : si sa tenue n'etait pas encore lue quand son perso est apparu, on la redemande et on l'habille des qu'elle arrive */

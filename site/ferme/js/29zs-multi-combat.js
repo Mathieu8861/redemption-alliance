@@ -215,15 +215,96 @@ setInterval(() => { try {
   toast('Ton chef a quitté le labo : retour à la ferme.', 'alerte'); MULTI.role = null; setTimeout(() => { try { if (MULTI.essai) { fermerCanalMulti(); location.reload(); } else { finMulti(); rentrerFerme(); } } catch (e) { /* rien */ } }, 1500);
 } catch (e) { /* rien */ } }, 500);
 
-/* ---- les sorts des autres : une onde a leur couleur, la ou ils le lancent ---- */
+/* ---- CE QUE FONT LES AUTRES, AVEC LES VRAIES ANIMATIONS (28/11/2026, « pourquoi je vois pas le stuff et les sorts de Madazezette ? », puis au formulaire
+   « Tout, legendaires compris », Mathieu) : ses attaques (l'epee, l'arc et ses fleches, le fouet), son sort de classe, ses trois ultis et les sorts de ses armes
+   legendaires. Chacun annonce ce qu'il lance (dans ses messages habituels) ; chez celui qui regarde, le jeu rejoue les memes fonctions que pour son propre perso,
+   mais dans un REJEU : le temps de l'appel, et de chaque image des effets et minuteries qu'il lance, le perso est l'avatar de l'autre (sa vraie tenue, l'arme en
+   main), le combat est un combat fantome (sans vie a perdre ; ses monstres sont des copies de position des vrais), et la partie une copie (sa classe, son arme
+   legendaire). Pendant un rejeu, ce qui toucherait au jeu ne fait rien : degats, coups recus, apparitions, messages, sons, secousses et arrets sur image,
+   zooms de camera, sauvegardes. Les vrais degats restent ceux d'avant (le chef applique les coups envoyes) : le rejeu est pour l'oeil seulement.
+   Un joueur dont la tenue n'est pas encore arrivee garde l'onde a la couleur de sa classe (comme avant). */
 const COUL_MULTI = { iop: '#ffb02e', cra: '#7fd8ff', osa: '#b48cff' };
-function annoncerSort(k, x, z) { if (!multiCombat()) return; MULTI_C.sorts.push({ i: MULTI.moi, k, c: (S_ && S_.perso && S_.perso.classe) || 'iop', x: +(+x).toFixed(2), z: +(+z).toFixed(2) }); }
-function recevoirSort(P) { if (!multiCombat() || !P || P.i === MULTI.moi) return; const A = MULTI.avatars.get(P.i); const x = isFinite(P.x) ? P.x : A && A.W.position.x, z = isFinite(P.z) ? P.z : A && A.W.position.z; if (!isFinite(x)) return;
+const REJEU = { actif: null, n: 0, err: 0 };
+function dansRejeu(ctx, f) {
+  if (REJEU.actif) return f();
+  const sv = { pm: paysanMesh, cb: combat, s: S_, ch: chemin, ar: arrivee, sil: window.silence, arret: ARRET.t };
+  const ctl = window.__rejeuControle && sv.pm && sv.cb ? { x: sv.pm.position.x, z: sv.pm.position.z, pv: sv.cb.pv, cd: [sv.cb.cdSort, sv.cb.cdUlti, sv.cb.cdLegA, sv.cb.cdLegC, sv.cb.cdAttaque].join(), inv: sv.cb.invoc, at: sv.pm.userData.attaque, pvM: sv.cb.monstres.reduce((t, o) => t + (o.pv || 0), 0) } : null; /* (le banc : rien ne doit bouger chez celui qui regarde) */
+  REJEU.actif = ctx; paysanMesh = ctx.A.g; combat = ctx.fc; S_ = ctx.S; window.silence = true;
+  try { return f(); } catch (e) { REJEU.err++; (window.__erreursRejeu = window.__erreursRejeu || []).push(String(e && e.stack || e).slice(0, 400)); return true; } /* (un effet qui plante s'arrete, sans rien casser chez celui qui regarde) */
+  finally { paysanMesh = sv.pm; combat = sv.cb; S_ = sv.s; chemin = sv.ch; arrivee = sv.ar; window.silence = sv.sil; ARRET.t = sv.arret; REJEU.actif = null;
+    if (ctl) { const k = [], cb = sv.cb, pm = sv.pm; if (pm.position.x !== ctl.x || pm.position.z !== ctl.z) k.push('place'); if (cb.pv !== ctl.pv) k.push('vie'); if ([cb.cdSort, cb.cdUlti, cb.cdLegA, cb.cdLegC, cb.cdAttaque].join() !== ctl.cd) k.push('recharges');
+      if (cb.invoc !== ctl.inv) k.push('invocation'); if (pm.userData.attaque !== ctl.at) k.push('geste'); if (cb.monstres.reduce((t, o) => t + (o.pv || 0), 0) !== ctl.pvM) k.push('vie des monstres'); if (k.length) (window.__fuitesRejeu = window.__fuitesRejeu || []).push(k.join(', ')); } }
+}
+/* ce qui ne doit rien faire pendant un rejeu */
+['blesser', 'blesserPerso', 'toast', 'secousse', 'voileEcran', 'zoomPunch', 'tempsFortAnime', 'sauver', 'nuageEnvoyer', 'majCombatHud', 'gagnerXp', 'desintegrer', 'apparaitre', 'placerCamera', 'cadrer', 'annulerVisee', 'ouvrirHudCombat',
+  'finVague', 'finDonjon', 'persoATerre', 'rendreGrange', 'rendreHaut'].forEach((n) => { const f = window[n]; if (typeof f !== 'function') return; window[n] = function () { if (REJEU.actif) return; return f.apply(this, arguments); }; });
+/* les effets et minuteries lances pendant un rejeu continuent dans le meme rejeu, image apres image */
+{ const pushR = effets.push; effets.push = function (...fs) { const ctx = REJEU.actif; return pushR.apply(this, ctx ? fs.map((f) => (typeof f === 'function' ? (dt) => dansRejeu(ctx, () => f(dt)) : f)) : fs); }; }
+{ const stR = window.setTimeout; window.setTimeout = function (f, ...r) { const ctx = REJEU.actif; return stR.call(window, ctx && typeof f === 'function' ? (...a) => dansRejeu(ctx, () => f(...a)) : f, ...r); }; }
+/* le contexte d'un avatar : son combat fantome, la copie de partie, les copies des monstres */
+function ctxAvatar(A) {
+  if (A.ctx && !A.ctx.fini) return A.ctx; if (!A.habille) return null;
+  const t = (typeof TENUES !== 'undefined' && TENUES.de[A.id]) || {};
+  const fc = { fantome: true, genre: 'donjon', monstres: [], fin: false, pv: 1, pvMax: 1, n: combat ? combat.n : 51, cible: null, invoc: null, cdSort: 0, cdUlti: 0, cdLegA: 0, cdLegC: 0, cdAttaque: 0, invincible: 0, heros: { x: 0, z: 0 }, st: null, tirs: 0, joueurs: 1, ordre: false, histo: null };
+  const S = Object.assign({}, S_, { perso: { classe: A.classe, sexe: t.sexe === 'f' ? 'f' : 'm', look: t.look || '', nom: A.nom }, equip: { coiffe: t.coiffe || null, cape: t.cape || null, arme: t.arme || null }, jets: {}, eveils: {}, ulti: null, ultisTous: true });
+  return (A.ctx = { A, fc, S, proxies: new WeakMap(), fini: false });
+}
+function majProxies(ctx) { /* les monstres du combat fantome : une copie de chaque vrai monstre actif (position, vie, gabarit), son modele partage pour l'oeil */
+  const c = combat; if (!c || c === ctx.fc || !c.monstres) return; const L = [];
+  c.monstres.forEach((o) => { if (o.etat !== 'actif' || !o.m) return; let q = ctx.proxies.get(o); if (!q) { q = { m: o.m, d: o.d, type: o.type, etat: 'actif', copieDe: o }; ctx.proxies.set(o, q); }
+    q.x = o.x; q.z = o.z; q.pv = o.pv; q.pvMax = o.pvMax; q.haut = o.haut; q.ry = o.ry; L.push(q); });
+  ctx.fc.monstres = L; ctx.fc.n = c.n;
+}
+function armerAvatar(A) { /* l'arme en main, comme le perso en combat (epeeEnMain, fouetEnMain, arcEnMain, 12-perso.js) */
+  if (!A.habille || A.arme || !(typeof lieu !== 'undefined' && lieu === 'donjon')) return; A.arme = true;
+  try { if (A.classe === 'iop') epeeEnMain(A.g, true); else if (A.classe === 'osa') fouetEnMain(A.g, true); else arcEnMain(A.g, true); } catch (e) { /* rien */ }
+}
+/* chaque image (boucleAvatars, 29zr) : ses gestes, son arc, et ce que ses sorts ont pose (Bouftou, Dragonnet, Bouture, Cawotte geante) */
+function pasRejeuAvatar(A, dt) {
+  if (!A.habille) return; if (!A.arme) armerAvatar(A);
+  let ctx = ctxAvatar(A); if (!ctx) return;
+  const reel = combat && !combat.fin && combat !== ctx.fc && typeof lieu !== 'undefined' && lieu === 'donjon' ? combat : null;
+  if (ctx.reel !== reel) { if (ctx.reel !== undefined) { finRejeuAvatar(A); ctx = ctxAvatar(A); if (!ctx) return; } ctx.reel = reel; ctx.fc.fin = !reel; } /* (un nouveau combat, une relance, la fin du labo : un combat fantome neuf) */
+  if (reel) majProxies(ctx);
+  dansRejeu(ctx, () => { animerAttaque(dt); if (A.g.userData.arcMain) majArcMain(A.g);
+    if (!ctx.fc.fin) { majInvoc(dt); majBouture(dt); majCawotteGeante(dt); majDragonnet(dt); } });
+}
+function finRejeuAvatar(A) { const ctx = A.ctx; if (!ctx) return; ctx.fini = true; const fc = ctx.fc; fc.fin = true;
+  dansRejeu(ctx, () => { try { if (fc.invoc) { if (fc.invoc.aura) jeter(fc.invoc.aura); jeter(fc.invoc.m); if (fc.invoc.barre) fc.invoc.barre.remove(); fc.invoc = null; } } catch (e) { /* rien */ }
+    try { finDragonnet(fc); } catch (e) { /* rien */ } try { finBouture(fc); } catch (e) { /* rien */ } try { finCawotteGeante(fc); } catch (e) { /* rien */ } }); A.ctx = null; }
+/* ---- l'annonce (chez celui qui lance) ---- */
+const q2M = (v) => +(+v).toFixed(2);
+const uidDeM = (o) => (o && (o.refletM || (typeof uidM === 'function' && o.m ? uidM(o) : 0))) || 0;
+function annoncerMulti(P) { if (REJEU.actif || !multiCombat()) return; P.i = MULTI.moi; P.c = classeDe(); MULTI_C.sorts.push(P); }
+function annoncerSort(k, x, z) { annoncerMulti({ k, x: q2M(x), z: q2M(z) }); } /* (l'ancien nom) */
+{ const t0 = BOUTONS_SORT.sort.tirer; BOUTONS_SORT.sort.tirer = function (v, pt) { const r = t0.apply(this, arguments); try { if (r !== false) { const q = pt || paysanMesh.position; annoncerMulti({ k: 'sort', x: q2M(q.x), z: q2M(q.z) }); } } catch (e) { /* rien */ } return r; }; }
+{ const eu0 = executerUlti; executerUlti = function (id, cible, pt) { const r = eu0.apply(this, arguments); try { const q = cible || pt || paysanMesh.position; annoncerMulti({ k: 'ulti', id, u: cible ? uidDeM(cible) : 0, x: q2M(q.x), z: q2M(q.z) }); } catch (e) { /* rien */ } return r; }; }
+{ const el0 = executerLeg; executerLeg = function (emp, pt, compter, tire) { const c = combat, k = c ? cdLeg(emp) : null, cd0 = c ? c[k] : null; const r = el0.apply(this, arguments);
+    try { if (!tire && c && !REJEU.actif && c[k] !== cd0) { const q = pt || paysanMesh.position; annoncerMulti({ k: 'leg', e: emp, o: (S_.equip && S_.equip[emp]) || null, x: q2M(q.x), z: q2M(q.z) }); } } catch (e) { /* rien */ } return r; }; } /* (annonce au premier appel : le second, apres le geste de l'arme, est rejoue de lui-meme chez l'autre) */
+{ const aa0 = animerAttaque; animerAttaque = function (dt) { /* ses attaques : au debut de chaque geste d'attaque (seuls ceux du combat ont une duree, a.d) */
+    try { if (!REJEU.actif && multiCombat()) { const u = paysanMesh && paysanMesh.userData, a = u && u.attaque; if (a && a.d && !a.annonce) { a.annonce = true; const c = combat.cible;
+      if (c && c.m && c.etat === 'actif') annoncerMulti({ k: 'att', d: q2M(a.d), u: uidDeM(c), x: q2M(c.x), y: q2M(c.m.position.y + ((c.haut || 1.4) - ((c.d && c.d.vol) || 0)) * 0.5), z: q2M(c.z), f: classeDe() === 'cra' && typeof TIR_FEU !== 'undefined' && combat.tirs % TIR_FEU === 0 ? 1 : 0 }); } } } catch (e) { /* rien */ }
+    return aa0.apply(this, arguments); }; }
+/* ---- le rejeu (chez celui qui regarde) ---- */
+function monstreDeUidM(u) { if (!u || !combat) return null; const o = inviteMulti() ? refletParUid(u) : monstreUid(u); return o && o.etat === 'actif' ? o : null; }
+function rejouer(A, P) {
+  const ctx = ctxAvatar(A); if (!ctx || ctx.fini) return false; majProxies(ctx); if (!A.arme) armerAvatar(A);
+  const cib = P.u ? monstreDeUidM(P.u) : null, prox = cib ? ctx.proxies.get(cib) : null, pt = { x: P.x, z: P.z }, g = A.g, gp = g.position; REJEU.n++;
+  if (P.k === 'att') { const pv = prox ? new T.Vector3(prox.x, prox.m.position.y + ((prox.haut || 1.4) - ((prox.d && prox.d.vol) || 0)) * 0.5, prox.z) : new T.Vector3(P.x, isFinite(P.y) ? P.y : gp.y + 0.8, P.z);
+    dansRejeu(ctx, () => { const u = g.userData; u.attaque = null; u.angle = Math.atan2(pv.x - gp.x, pv.z - gp.z); g.rotation.y = u.angle; ctx.fc.cible = prox;
+      u.attaque = { t: 0, d: Math.max(0.2, Math.min(0.6, P.d || 0.5)), classe: A.classe, base: u.angle, tour: false, surFrappe: () => effetFrappe(A.classe, pv, () => {}, P.f ? true : '') }; }); return true; }
+  if (P.k === 'sort') { dansRejeu(ctx, () => { ctx.fc.cdSort = 0; if (A.classe === 'osa') invoquer(pt); else if (A.classe === 'iop') bondIop(pt); else flechePercante(pt); }); return true; }
+  if (P.k === 'ulti') { if (!ULTIS[P.id] || (P.id === 'mono' && !prox)) return false; dansRejeu(ctx, () => { ctx.fc.cdUlti = 0; executerUlti(P.id, P.id === 'mono' ? prox : null, P.id === 'mono' ? null : pt); }); return true; }
+  if (P.k === 'leg') { if (P.e !== 'coiffe' && P.e !== 'arme') return false; if (P.o) ctx.S.equip = Object.assign({}, ctx.S.equip, { [P.e]: P.o }); if (!dansRejeu(ctx, () => !!legDe(P.e))) return false;
+    dansRejeu(ctx, () => { ctx.fc[cdLeg(P.e)] = 0; ctx.fc.cible = prox; executerLeg(P.e, pt, false, false); }); return true; }
+  return false;
+}
+function recevoirSort(P) { if (!multiCombat() || !P || P.i === MULTI.moi) return; const A = MULTI.avatars.get(P.i);
+  if (A && A.habille && A.classe === P.c && P.k) { try { if (rejouer(A, P)) return; } catch (e) { (window.__erreursRejeu = window.__erreursRejeu || []).push(String(e && e.stack || e).slice(0, 400)); } }
+  if (P.k === 'att') return; /* (une attaque sans avatar habille : rien, comme avant) */
+  const x = isFinite(P.x) ? P.x : A && A.W.position.x, z = isFinite(P.z) ? P.z : A && A.W.position.z; if (!isFinite(x)) return; /* l'onde a la couleur de sa classe, la ou il le lance */
   const y = A ? A.W.position.y : solA(x, z), coul = COUL_MULTI[P.c] || '#ffe7a6', gros = P.k === 'ulti';
   try { onde(x, y + 0.08, z, gros ? 3.2 : 1.8, coul, gros ? 0.6 : 0.4, 0.9); emettre(FX_VIF, gros ? 26 : 14, { x, y: y + 1, z, r: 0.3, dv: gros ? 4 : 3, haut: true, vie: [0.3, 0.6], taille: [0.12, 0.04], c: ['#ffffff', coul], frein: 1.5 }); if (A && gros) pouf(A.W.position.x, A.W.position.y + 0.4, A.W.position.z, 1.6, coul); } catch (e) { /* rien */ } }
-{ const t0 = BOUTONS_SORT.sort.tirer; BOUTONS_SORT.sort.tirer = function (v, pt) { const r = t0.apply(this, arguments); try { if (r !== false) annoncerSort('sort', pt ? pt.x : paysanMesh.position.x, pt ? pt.z : paysanMesh.position.z); } catch (e) { /* rien */ } return r; }; }
-{ const eu0 = executerUlti; executerUlti = function (id, cible, pt) { const r = eu0.apply(this, arguments); try { const q = cible || pt || paysanMesh.position; annoncerSort('ulti', q.x, q.z); } catch (e) { /* rien */ } return r; }; }
-{ const el0 = executerLeg; executerLeg = function (emp, pt) { const r = el0.apply(this, arguments); try { const q = pt || paysanMesh.position; annoncerSort('leg', q.x, q.z); } catch (e) { /* rien */ } return r; }; }
 /* un labo lance seul (pas par le depart du groupe) : plus de role multi */
 { const pd0 = partirDonjon; partirDonjon = function () { if (Date.now() - (MULTI.depart || 0) > 4000) MULTI.role = null; return pd0.apply(this, arguments); }; }
 /* ---- RELANCER POUR TOUT LE GROUPE (28/11/2026, Mathieu : « quand on est chef du groupe et qu'une ou plusieurs personnes du groupe sont mortes, avoir un bouton
