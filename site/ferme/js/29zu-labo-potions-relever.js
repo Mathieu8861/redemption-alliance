@@ -176,3 +176,53 @@ function recevoirPause(P) {
   toast(P.oui ? nom + ' a mis le jeu en pause pour le groupe.' : nom + ' relance le jeu.', 'or');
 }
 { const bPa = brancherCombatMulti; brancherCombatMulti = function (ch) { bPa.apply(this, arguments); ch.on('broadcast', { event: 'pause' }, ({ payload }) => { try { recevoirPause(payload); } catch (e) { /* rien */ } }); }; }
+
+/* ---------- 9. LA TOUR PLUS DURE QUE L'ILE (28/11/2026, Mathieu : « les monstres de la tour doivent etre un peu plus forts que ceux de dehors : 1 monstre de plus de
+   base, et les degats et la rapidite d'execution de leurs sorts +30 %, uniquement dans la tour ») : dans les quatre premieres salles, un mutant de plus du type
+   principal de la salle (cages 6 enrages, serre 5 fluo, chirurgie 4 greffes, cuves 5 vampires) ; chaque mutant d'une salle (specimen et renforts compris, pas le
+   Docteur) frappe 30 % plus fort (coups et sorts : o.deg) et lance ses sorts 30 % plus vite (temps entre deux sorts, temps d'annonce au sol, cadence des coups et
+   elan : divises par 1,3 ; ses gestes 30 % plus vifs). Seulement en salle : l'ile ne change pas ---------- */
+const TOUR_PLUS = { monstre: 1, deg: 1.3, vif: 1.3 };
+SALLES_LABO.forEach((S, i) => { if (i < 4 && S.L[0]) S.L[0][1] += TOUR_PLUS.monstre; });
+const TEMPS_KIT = ['cadence', 'elanCoup', 'charge', 'chargePrepa', 'bondit', 'bondPrepa', 'seisme', 'seismeDuree', 'galvanise'], TEMPS_SORT = ['periode', 'prepa'];
+function renforcerTour(o) {
+  if (!o || o.tourPlus || o.refletM || o.type === 'wabbenstein' || (o.d && o.d.boss && !o.d.bossMut)) return; o.tourPlus = true;
+  o.deg = Math.round(o.deg * TOUR_PLUS.deg); if (o.deg0 != null) o.deg0 = Math.round(o.deg0 * TOUR_PLUS.deg);
+  const d = Object.assign({}, o.d); TEMPS_KIT.forEach((k) => { if (typeof d[k] === 'number') d[k] = +(d[k] / TOUR_PLUS.vif).toFixed(3); });
+  Object.keys(d).forEach((k) => { const v = d[k]; if (v && typeof v === 'object' && !Array.isArray(v) && (typeof v.periode === 'number' || typeof v.prepa === 'number')) { const w = Object.assign({}, v); TEMPS_SORT.forEach((t) => { if (typeof w[t] === 'number') w[t] = +(w[t] / TOUR_PLUS.vif).toFixed(3); }); d[k] = w; } });
+  d.vivacite = (d.vivacite || 1) * TOUR_PLUS.vif; o.d = d;
+}
+{ const apT = apparaitre; apparaitre = function (type, pres) {
+    if (pres && pres.apres && !pres.tourPlus && typeof lieu !== 'undefined' && lieu === 'donjon') { const a0 = pres.apres; pres = Object.assign({}, pres, { tourPlus: true, apres: (o) => { a0(o); try { if (o && o.lab && o.lab.mode === 'salle') renforcerTour(o); } catch (e) { /* rien */ } } }); }
+    return apT.call(this, type, pres); }; }
+
+/* ---------- 10. LES PORTES DE LA TOUR A PLUSIEURS, LES GARDES QUI SUIVENT, LES GARDES QUI NE REVIENNENT PLUS (28/11/2026, Mathieu : « si je cours jusqu'a la porte,
+   ca nous fait entrer, et les autres peuvent aussi entrer puisqu'ils ont la cle : le premier qui rentre fait entrer les autres » ; « tout a l'heure ca m'a affiche
+   le message, j'ai clique a cote, je n'avais plus le message et j'avais tous les gardes au cul » ; « les gardes de la tour a l'exterieur ne doivent pas repop si on
+   les tue, et ils peuvent entrer dans les pieces avec nous et nous suivre si on ne les tue pas sur les passerelles ») :
+   - a plusieurs, plus de question devant la porte : le premier du groupe qui arrive contre elle fait entrer tout le monde (le jeu du chef ouvre la salle, les
+     autres suivent) ; seul, la question reste, mais un clic a cote ne la ferme plus (seulement Oui, Non ou la croix) ;
+   - les gardes et mutants de la passerelle qui te poursuivent (a moins de 9, pas les drones volants ni les gardes postes devant les portes) entrent avec toi
+     dans la salle ; ils comptent dans la salle ;
+   - les camps de gardes autour de la tour (le pied de la tour, la ronde des gardes) ne reviennent plus une fois tues ; les camps de mutants sauvages, si. ---------- */
+const PORTE_M = { tDem: 0 };
+{ const dpM = demanderPorteLabo; demanderPorteLabo = function (i) {
+    const E = donjonEtat;
+    if (E && multiLabo() && (chefMulti() || inviteMulti())) { E.porteNon = i;
+      if (chefMulti()) { ouvrirSalleLabo(i); return; }
+      if (Date.now() - PORTE_M.tDem > 1500) { PORTE_M.tDem = Date.now(); evtMulti({ k: 'porteDemande', i }); toast('Tu ouvres la porte : tout le groupe entre avec toi !', 'or'); } return; }
+    const r = dpM.apply(this, arguments); try { if (modaleOuverte === 'porte-labo') document.getElementById('modale').dataset.aLire = '1'; } catch (e) { /* rien */ } return r; }; }
+{ const rePo = recevoirEvt; recevoirEvt = function (P) { const r = rePo.apply(this, arguments);
+    try { if (P && P.k === 'porteDemande' && chefMulti()) { const E = donjonEtat, i = P.i; if (E && i != null && !E.salles[i] && (i === 0 ? E.cleLabo : !!E.grilles[i - 1])) ouvrirSalleLabo(i); } } catch (e) { /* rien */ }
+    return r; }; }
+{ const osF = ouvrirSalleLabo; ouvrirSalleLabo = function (i) {
+    const c = combat, E = donjonEtat, suivants = [];
+    try { if (c && E && !E.salles[i] && !inviteMulti()) { const p = paysanMesh.position, pres = (o) => [p].concat([...MULTI.avatars.values()].map((A) => A.W.position)).some((q) => Math.hypot(o.x - q.x, o.z - q.z) < 9);
+        c.monstres.forEach((o) => { if (o.etat === 'actif' && o.lab && o.lab.mode === 'rampe' && !o.poste && !o.drone && !(o.d && (o.d.vole || o.d.vol)) && pres(o)) suivants.push(o); }); } } catch (e) { /* rien */ }
+    const r = osF.apply(this, arguments);
+    if (suivants.length) setTimeout(() => { try { if (combat !== c || c.fin) return; const S = SALLES_LABO[i]; let n = 0;
+        suivants.forEach((o, k) => { if (o.etat !== 'actif') return; n++; const a = ENTREE_SALLE + (k % 2 ? 1 : -1) * 0.32 * (1 + Math.floor(k / 2)), rr = S.R - 1.7, x = DONJON.x + S.x + Math.cos(a) * rr, z = DONJON.z + S.z + Math.sin(a) * rr;
+          o.lab = { mode: 'salle', i }; o.salle = i; o.x = x; o.z = z; o.y = Y_SALLE; o.aggro = true; if (o.m) o.m.position.set(x, Y_SALLE, z); if (o.dep) { o.dep.x = x; o.dep.z = z; o.dep.y = Y_SALLE - 1.4; } try { pouf(x, Y_SALLE, z, 1.2, '#8dff6a'); } catch (e) { /* rien */ } });
+        if (E && E.salles[i]) E.salles[i].n = (E.salles[i].n || 0) + n; if (n) toast(n > 1 ? n + ' monstres de la passerelle te suivent dans la salle !' : 'Un monstre de la passerelle te suit dans la salle !', 'alerte'); } catch (e) { /* rien */ } }, 900);
+    return r; }; }
+{ const pcR = posterCamp; posterCamp = function (c, k, delai, repop) { try { const K = CAMPS_LABO[k]; if (repop && K && K.L.every(([t]) => t === 'wabGarde')) return; } catch (e) { /* rien */ } return pcR.apply(this, arguments); }; }
