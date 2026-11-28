@@ -595,7 +595,11 @@ const ENGAGE_BOSS = 2 * S;
 function regleArene(o) { /* l'Arene : chacun remis a la force de l'Arene (statsArene, le boss a celle du boss de reference), puis tous plus forts au fil des vagues (forceArene), le boss a moitie */
   const mu = forceArene(combat.arene.k) * (o.d.boss ? forceBossArene : 1), s = o.d.boss ? statsBossArene() : statsArene(o.type); o.aggro = true; o.casseur = false;
   const kf = !o.d.boss && s.p === PALIERS_TOUS.indexOf(PALIER_FORET) ? ARENE_FORET : 1; /* (la famille de la foret, adoucie dans l'Arene, voir ARENE_FORET) */
-  o.pv = o.pvMax = Math.max(1, Math.round(s.pv * mu * kf)); o.deg = Math.max(1, Math.round(s.deg * mu * kf)); if (o.d.boss) o.degSortA = Math.max(o.d.degSort || 0, s.sort); /* (20/10/2026) */
+  o.pv = o.pvMax = Math.max(1, Math.round(s.pv * mu * kf)); o.deg = Math.max(1, Math.round(s.deg * mu * kf)); if (o.d.boss) { const bd = BOSS_DEG[palierDe(combat.n || 1)], propre = degMonstre(o.type, combat.n) / bd * (o.d.degSort || 0), ref = s.deg / bd * (MONSTRES[s.R] ? MONSTRES[s.R].degSort || 0 : 0) * 0.8; o.degSortA = Math.max(propre, ref) * bd / Math.max(1e-6, s.deg); } /* (20/10/2026) */
+  /* LES SORTS DES BOSS DANS L'ARENE A LEUR VRAIE FORCE (28/11/2026, « le Moon vient de me mettre 2800 vague 15 en arene, c'est normal ? », Mathieu ; « leurs propres sorts », au formulaire) :
+     le boss tire prend les coups simples du boss de reference (le dernier battu), mais gardait SON multiplicateur de sorts (degSort), fait pour ses coups a lui ; apres la vague 100,
+     la reference est le Chene Mou (gros coups simples, petits sorts : degSort 2,6) et tous les sorts etaient multiplies par 2,8 (le bond de Moon a 2 922 a la vague 15, 951 dans
+     sa vague). Maintenant la base de ses sorts est celle de sa propre vague (degSort de sa fiche sur ses coups a lui), au moins 80 % de celle du boss de reference, puis forceArene */
 }
 /* LE NIVEAU DE L'ILE, LE MEME POUR TOUT LE MONDE (18/11/2026, « il faudrait que le boss de l'ile soit au meme niveau pour tout le monde, et le niveau du boss de
    l'ile est base sur le palier le plus haut : la c'est le palier 10 (niveau 100), quand on passera au palier 11 ce sera le 11 », Mathieu) : avant, le boss et sa
