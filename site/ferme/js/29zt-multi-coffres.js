@@ -27,7 +27,7 @@ function recevoirCoffre(P) {
 /* le coffre d'un chef de camp : le chef du groupe (les monstres tournent chez lui) le dit aux autres, chacun en recoit un, avec son propre tirage */
 { const gl0 = gagnerLabo; gagnerLabo = function (mo, R, titre) {
     const r = gl0.apply(this, arguments);
-    try { if (R === LOOT_LABO.chef && typeof chefMulti === 'function' && chefMulti()) MULTI.canal.send({ type: 'broadcast', event: 'coffre-chef', payload: { nom: (mo && mo.d && mo.d.nom) || titre || 'Chef de camp', n: pseudoMulti() } }).catch(() => {}); } catch (e) { /* rien */ }
+    /* (28/11/2026 au soir : plus de message a part, chaque monstre tue par le groupe rejoue son butin chez chacun, 29zu section 12 ; le coffre d'un chef de camp en fait partie) */
     return r; }; }
 function recevoirCoffreChef(P) { if (!P || !MULTI.role || lieu !== 'donjon' || !donjonEtat) return; rangerCoffre('chefLabo', { nom: P.nom }); }
 { const bC = brancherCombatMulti; brancherCombatMulti = function (ch) { bC.apply(this, arguments);

@@ -11,7 +11,7 @@
       s'ouvre deja chez tous (29zt).
    3. LE BOUTON : dans l'encadre de ta vie, en bas a gauche (une fiole et son nombre), au lieu d'en haut a cote de « Fuir ». Touche H inchangee.
    4. MANGER ET BOIRE AVANT LE DEPART A PLUSIEURS : voir plus bas. */
-const RELEVER = { rayon: 1.6, duree: 3, vie: 0.3 };
+const RELEVER = { rayon: 1.6, duree: 3, vie: 0.3, auto: 15, autoVie: 0.3 }; /* (auto, autoVie : le releve tout seul, 15 s a 30 %, « on coupe la poire en deux », Mathieu au formulaire, 28/11/2026 ; 10 s a 50 % avant) */
 const POTIONS_BUTIN = { mutant: 0.04, chef: 1, coffre: 1, max: 6 }; /* (« moins genereux », Mathieu au formulaire, 28/11/2026 : 6 %, 2 par chef et 8 au plus avant) */
 
 /* ---------- 2. LES POTIONS A RAMASSER ---------- */
@@ -24,7 +24,7 @@ function partagerPotions(n) { try { if (MULTI.role && MULTI.canal) MULTI.canal.s
 { const butinPot = butin; butin = function (mo) {
     const r = butinPot.apply(this, arguments);
     try { const c = combat; if (c && c.genre === 'donjon' && donjonEtat && mo && !mo.refletM) { const n = mo.chef ? POTIONS_BUTIN.chef : !mo.specimen && Math.random() < POTIONS_BUTIN.mutant ? 1 : 0;
-        if (n) { gagnerPotionsLabo(n, { x: mo.x, y: (mo.m ? mo.m.position.y : 0) + (mo.haut || 2) + 1.1, z: mo.z }, !!MULTI.role); partagerPotions(n); } } } catch (e) { /* rien */ }
+        if (n) gagnerPotionsLabo(n, { x: mo.x, y: (mo.m ? mo.m.position.y : 0) + (mo.haut || 2) + 1.1, z: mo.z }, false); /* (chacun sa chance depuis le 28/11/2026 au soir : chaque monstre tue par le groupe est rejoue chez chacun, section 12) */ } } catch (e) { /* rien */ }
     return r; }; }
 { const ocPot = ouvrirCoffreLabo; ouvrirCoffreLabo = function (C) { const neuf = !!C && !C.ouvert, r = ocPot.apply(this, arguments);
     try { if (neuf && C.ouvert && POTIONS_BUTIN.coffre) gagnerPotionsLabo(POTIONS_BUTIN.coffre, { x: DONJON.x + C.x, y: hTerrainLabo(C.x, C.z) + 2.3, z: DONJON.z + C.z }, false); } catch (e) { /* rien */ }
@@ -80,13 +80,13 @@ function releverMoi(par) {
 }
 /* a terre : la boucle d'avant (releve tout seul au bout de 10 s), qui s'arrete aussi si un allie l'a releve avant */
 aTerreMulti = function () {
-  const c = combat; if (!c || MULTI_C.terre[MULTI.moi]) return; MULTI_C.terre[MULTI.moi] = true; c.pv = 1; c.invincible = MC_PAS.terre + 1; chemin = []; arrivee = null; REL.t[MULTI.moi] = 0;
-  evtMulti({ k: 'terre', id: MULTI.moi }); toast('À terre ! Un allié peut te relever en restant 3 s près de toi, sinon tu te relèves dans ' + MC_PAS.terre + ' s s\'il en reste un debout.', 'alerte');
+  const c = combat; if (!c || MULTI_C.terre[MULTI.moi]) return; MULTI_C.terre[MULTI.moi] = true; c.pv = 1; c.invincible = RELEVER.auto + 1; chemin = []; arrivee = null; REL.t[MULTI.moi] = 0;
+  evtMulti({ k: 'terre', id: MULTI.moi }); toast('À terre ! Un allié peut te relever en restant 3 s près de toi, sinon tu te relèves dans ' + RELEVER.auto + ' s s\'il en reste un debout.', 'alerte');
   paysanMesh.rotation.z = Math.PI / 2.2; const c0 = combat; let t = 0;
   effets.push((dt) => { t += dt; if (combat !== c0 || c0.fin) { paysanMesh.rotation.z = 0; return true; } if (!MULTI_C.terre[MULTI.moi]) return true; /* (releve par un allie) */
     chemin = []; arrivee = null; c0.cdAttaque = Math.max(c0.cdAttaque || 0, 0.3);
-    if (t < MC_PAS.terre) return false; const debout = joueursDeboutTous().length > 0; if (!debout) { if (t > MC_PAS.terre + 30) { paysanMesh.rotation.z = 0; return true; } return false; }
-    paysanMesh.rotation.z = 0; MULTI_C.terre[MULTI.moi] = false; c0.pv = Math.round(c0.pvMax * 0.5); invincibleMulti(c0, 2); majCombatHud(); barreRelever(MULTI.moi);
+    if (t < RELEVER.auto) return false; const debout = joueursDeboutTous().length > 0; if (!debout) { if (t > RELEVER.auto + 30) { paysanMesh.rotation.z = 0; return true; } return false; }
+    paysanMesh.rotation.z = 0; MULTI_C.terre[MULTI.moi] = false; c0.pv = Math.round(c0.pvMax * RELEVER.autoVie); invincibleMulti(c0, 2); majCombatHud(); barreRelever(MULTI.moi);
     try { const E = donjonEtat, P = E && E.perso; if (P && P.mode === 'salle' && P.i != null) { const S = SALLES_LABO[P.i], re = S.R - 3.4; placerPersoDonjon(DONJON.x + S.x + Math.cos(ENTREE_SALLE) * re, Y_SALLE, DONJON.z + S.z + Math.sin(ENTREE_SALLE) * re); } } catch (e) { /* rien */ }
     evtMulti({ k: 'debout', id: MULTI.moi }); toast('Debout ! Retour au combat.', 'or'); return true; });
   if (chefMulti()) verifierDefaite();
@@ -240,3 +240,24 @@ function recevoirCage(P) {
   toast(echapper(P.n || 'Un coéquipier') + ' ouvre une cage pour le groupe !', 'or'); CAGE_M.recu = true; try { ouvrirCageLabo(P.i, P.k); } finally { CAGE_M.recu = false; }
 }
 { const bCa = brancherCombatMulti; brancherCombatMulti = function (ch) { bCa.apply(this, arguments); ch.on('broadcast', { event: 'cage' }, ({ payload }) => { try { recevoirCage(payload); } catch (e) { /* rien */ } }); }; }
+
+/* ---------- 12. CHAQUE MONSTRE TUE PAR LE GROUPE COMPTE POUR CHACUN, CHACUN SON BUTIN (28/11/2026 au soir, Mathieu : « chaque monstre abattu par le groupe compte
+   comme si c'etait toi qui l'avais tue ; les chances de loot, tout le monde a la meme, mais c'est propre a chacun : comme en solo ») : a plusieurs, les monstres
+   tournent chez le chef ; a chaque mort, son jeu le dit aux autres (messages regroupes toutes les 0,25 s), et chacun la compte (monstres abattus du bilan,
+   bestiaire, defis) et tire son propre butin comme s'il l'avait tue : ressource, piece, cristal, Poil de Wabbit, potion de soin, coffre d'un chef de camp ou
+   d'un specimen, cle du labo. Ce qui n'est pas du butin (la flaque d'un Wabbit fluo qui meurt) ne se rejoue pas : elle arrive deja du chef ---------- */
+const MORTS_M = { file: [], rejeu: false };
+{ const butM = butin; butin = function (mo) {
+    const r = butM.apply(this, arguments);
+    try { if (!MORTS_M.rejeu && mo && !mo.refletM && chefMulti()) MORTS_M.file.push({ t: mo.type, x: +(+mo.x).toFixed(2), y: +((mo.m ? mo.m.position.y : 0)).toFixed(2), z: +(+mo.z).toFixed(2), h: +(mo.haut || 2).toFixed(2), nom: mo.d && mo.d.nom, ch: mo.chef ? 1 : 0, sp: mo.specimen ? 1 : 0, iv: mo.invoque ? 1 : 0, rf: mo.renfort ? 1 : 0 }); } catch (e) { /* rien */ }
+    return r; }; }
+setInterval(() => { try { if (!MORTS_M.file.length) return; if (!chefMulti()) { MORTS_M.file.length = 0; return; } const l = MORTS_M.file.splice(0, 40); envoyerMulti('morts', { l }); } catch (e) { /* rien */ } }, 250);
+function recevoirMorts(P) {
+  if (!P || !Array.isArray(P.l) || !inviteMulti()) return; const c = combat;
+  P.l.forEach((Q) => { const D = MONSTRES[Q.t]; if (!D) return;
+    const mo = { type: Q.t, d: Object.assign({}, D, Q.nom ? { nom: Q.nom } : {}, { flaqueMort: null }), x: Q.x, z: Q.z, haut: Q.h || 2, m: { position: new T.Vector3(Q.x, Q.y || 0, Q.z) }, chef: !!Q.ch, specimen: !!Q.sp, invoque: !!Q.iv, renfort: !!Q.rf, pv: 0, etat: 'mort' };
+    try { if (c.st && !D.sansButin) c.st.tues++; if (!D.sansButin) { noterTue(Q.t); compter('monstres'); } } catch (e) { /* rien */ }
+    MORTS_M.rejeu = true; try { if (!D.sansButin) butin(mo); } catch (e) { console.warn('butin rejoue', e); } finally { MORTS_M.rejeu = false; } });
+  try { rendreHaut(); rendreGrange(); } catch (e) { /* rien */ }
+}
+{ const bMo = brancherCombatMulti; brancherCombatMulti = function (ch) { bMo.apply(this, arguments); ch.on('broadcast', { event: 'morts' }, ({ payload }) => { try { recevoirMorts(payload); } catch (e) { /* rien */ } }); }; }
