@@ -261,3 +261,16 @@ function recevoirMorts(P) {
   try { rendreHaut(); rendreGrange(); } catch (e) { /* rien */ }
 }
 { const bMo = brancherCombatMulti; brancherCombatMulti = function (ch) { bMo.apply(this, arguments); ch.on('broadcast', { event: 'morts' }, ({ payload }) => { try { recevoirMorts(payload); } catch (e) { /* rien */ } }); }; }
+
+/* ===================== 13. LE LABO DES LE NIVEAU 100 =====================
+   29/11/2026, Mathieu : « le dj a partir du niveau 100 ouais ». Seul (le bouton « Partir pour le labo ») comme en groupe (le chef ne peut pas lancer tant qu'un
+   membre est sous le niveau 100). Le mode test de l'admin passe outre (ses essais a plusieurs se font parfois avec un perso plus bas) : le groupe affiche alors
+   qui est trop bas, sans bloquer. */
+const LABO_NIV = 100;
+{ const dpNiv = departPossible; departPossible = function () { const R = dpNiv.apply(this, arguments); if (!R || !R[0]) return R;
+    try { const g = monGroupe(), bas = ((g && g.membres) || []).map((m) => (m.id === MULTI.moi ? Object.assign({}, m, { niveau: niveau(S_.xp) }) : m)).filter((m) => m.niveau != null && +m.niveau < LABO_NIV);
+      if (!bas.length) return R; const qui = bas.map((m) => echapper(m.pseudo) + ' (niveau ' + m.niveau + ')').join(', ');
+      if (MODE_TEST && estAdmin()) return [true, '']; return [false, 'Le labo s\'ouvre au niveau ' + LABO_NIV + ' : ' + qui + '.']; } catch (e) { return R; } }; }
+document.addEventListener('click', (e) => { const b = e.target && e.target.closest ? e.target.closest('[data-donjon="partir"]') : null; if (!b) return;
+  try { if ((MODE_TEST && estAdmin()) || niveau(S_.xp) >= LABO_NIV) return; } catch (er) { return; }
+  e.stopPropagation(); e.preventDefault(); toast('Le laboratoire du Docteur Wabbenstein s\'ouvre au niveau ' + LABO_NIV + '.', 'alerte'); }, true);
