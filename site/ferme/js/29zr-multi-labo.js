@@ -144,18 +144,22 @@ window.addEventListener('pagehide', () => { try { fermerCanalMulti(); } catch (e
    (TENUES, 29zq, DAMOCLES/sql/091 : classe, version, apparence, coiffe, cape, arme) ; le perso est refait comme le sien (paysan, comme l'ecran des parties),
    et remplace l'apparence de base des que ses modeles sont la */
 async function habillerAvatar(A, id) {
+  if (A.habille || A.enCours) return; const t = typeof TENUES !== 'undefined' && TENUES.de[id]; if (!t || t.classe !== A.classe) return; A.enCours = true;
   try {
-    const t = typeof TENUES !== 'undefined' && TENUES.de[id]; if (!t || t.classe !== A.classe) return;
     const e = { perso: { classe: t.classe, sexe: t.sexe === 'f' ? 'f' : 'm', look: t.look || '' }, equip: {} }; ['coiffe', 'cape', 'arme'].forEach((k) => { if (t[k] && objBrut(t[k])) e.equip[k] = t[k]; });
     await assurerLook(modeleDe(e.perso.classe, e.perso.look, e.perso.sexe)); if (e.equip.coiffe || e.equip.cape || e.equip.arme) { await assurerVisuels(); await assurerTardifsDe(e.equip); }
     if (MULTI.avatars.get(id) !== A || lieu !== 'donjon') return;
     const S0 = S_; let g; S_ = e; try { g = paysan(0, 0, 0, e.perso.classe); } finally { S_ = S0; }
     scene.remove(g); g.position.set(0, 0, 0); g.rotation.order = 'YXZ'; g.rotation.set(0, A.g.rotation.y, 0); g.traverse((o) => { o.raycast = () => {}; });
     try { if (typeof fusionnerPerso === 'function' && !/[?&]sansfusion=1/.test(location.search)) { g.updateMatrixWorld(true); fusionnerPerso(g); } } catch (err) { /* rien : il reste en pieces */ } /* (soude comme le sien, 29r-perf.js : 300 pieces sinon, a chaque image) */
-    const vieux = A.g; A.W.add(g); A.g = g; jeter(vieux);
+    const vieux = A.g; A.W.add(g); A.g = g; jeter(vieux); A.habille = true;
     A.u.membres = ['pivot_jambeG', 'pivot_jambeD', 'pivot_brasG', 'pivot_brasD'].map((n) => g.getObjectByName(n)); A.u.genoux = ['pivot_genouG', 'pivot_genouD'].map((n) => g.getObjectByName(n)); A.u.haut = g.getObjectByName('haut');
-  } catch (err) { console.warn('tenue avatar', err); }
+  } catch (err) { console.warn('tenue avatar', err); } finally { A.enCours = false; }
 }
+/* (28/11/2026, « pourquoi je vois pas le stuff de Madazezette ») : si sa tenue n'etait pas encore lue quand son perso est apparu, on la redemande et on l'habille des qu'elle arrive */
+setInterval(() => { try { if (typeof lieu === 'undefined' || lieu !== 'donjon' || !MULTI.avatars.size || typeof TENUES === 'undefined') return; let manque = false;
+  MULTI.avatars.forEach((A, id) => { if (A.habille) return; if (TENUES.de[id]) habillerAvatar(A, id); else manque = true; });
+  if (manque && !TENUES.charge && Date.now() - (TENUES.redemande || 0) > 20000) { TENUES.redemande = Date.now(); TENUES.lu = 0; TENUES.ids = ''; majTenues(); } } catch (e) { /* rien */ } }, 2000);
 /* LE DEPART SANS ATTENTE (28/11/2026, « ca vient de le faire, mais pourquoi ca a mis autant de temps », Mathieu) : au depart, le jeu telechargeait les mutants et
    l'ile du labo (environ 18 Mo) avant le voyage. Dans un groupe, sur sa ferme, ces fichiers sont recuperes en douce a l'avance (un par un, priorite basse) : ils
    attendent dans le cache du navigateur, rien n'est garde en memoire, et le depart les relit tout de suite */
