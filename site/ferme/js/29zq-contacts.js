@@ -234,3 +234,24 @@ function majCadreGroupe() {
   if (html !== cadreSig) { cadreSig = html; el.innerHTML = html; }
 }
 setInterval(() => { try { if (cadreGroupeActif()) majCadreGroupe(); } catch (e) { /* rien */ } }, 400); /* (la vie dans le labo, la presence en direct) */
+/* QUITTER LE GROUPE EN FERMANT LE JEU (28/11/2026, « si quelqu'un ferme le jeu, il est cense quitter le groupe aussi, je parle vraiment de quitter, genre eteindre
+   son PC, fermer la page, pas juste un refresh ou un changement d'onglet puis revenir », Mathieu ; DAMOCLES/sql/092) :
+   le navigateur ne dit pas si la page se ferme ou se recharge ; en partant, le jeu signale donc « parti » (sans attendre de reponse, comme la sauvegarde de
+   depart) ; en revenant, puis chaque minute tant qu'il est ouvert (onglet cache et combat compris), « present ». Le serveur sort du groupe celui qui est parti
+   depuis 2 min sans revenir (page fermee), ou sans aucun signe depuis 10 min (PC eteint d'un coup, batterie vide). Un rechargement revient en quelques secondes. */
+const SIGNAL_G = { jwt: null, t: 0, coupe: false };
+{ const jsG = jetonSite; jetonSite = async function () { const r = await jsG.apply(this, arguments); if (r) SIGNAL_G.jwt = r; return r; }; } /* (la session du site, gardee pour le signal de depart, qui part sans pouvoir attendre) */
+function signalGroupe(etat) {
+  if (SIGNAL_G.coupe || !ENLIGNE || !contactsVisibles()) return;
+  if (etat === 'parti') {
+    const jeton = jetonInvite(); if (!jeton && !SIGNAL_G.jwt) return; const h = { apikey: SB_CLE, 'Content-Type': 'application/json' }; if (!jeton) h.Authorization = 'Bearer ' + SIGNAL_G.jwt;
+    try { fetch(NUAGE_URL + 'ferme_groupe_signal', { method: 'POST', headers: h, body: JSON.stringify({ p_jeton: jeton, p_etat: 'parti' }), keepalive: true }).catch(() => {}); } catch (e) { /* rien */ }
+    return;
+  }
+  SIGNAL_G.t = Date.now();
+  appelContacts('ferme_groupe_signal', { p_etat: 'present' }).then((r) => { if (r && r.ok && !r.groupe && monGroupe()) chargerContacts(); }) /* (sorti du groupe pendant son absence : la liste suit) */
+    .catch((e) => { if (/HTTP 404/.test(String(e))) SIGNAL_G.coupe = true; });
+}
+setInterval(() => { try { if (!SIGNAL_G.t ? !!(typeof enLigneSv !== 'undefined' && enLigneSv.compte) : monGroupe() && Date.now() - SIGNAL_G.t > 60000) signalGroupe('present'); } catch (e) { /* rien */ } }, 5000); /* (le premier tout de suite apres la connexion, meme sans groupe connu : il efface le « parti » d'un rechargement) */
+window.addEventListener('pagehide', () => { try { if (monGroupe()) signalGroupe('parti'); } catch (e) { /* rien */ } });
+window.addEventListener('pageshow', (ev) => { try { if (ev.persisted && monGroupe()) signalGroupe('present'); } catch (e) { /* rien */ } }); /* (une page remise depuis le cache du navigateur, apres un retour en arriere) */
