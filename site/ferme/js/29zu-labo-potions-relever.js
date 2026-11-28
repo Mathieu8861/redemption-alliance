@@ -159,7 +159,7 @@ function recevoirCle(P) {
    invite, la boucle du labo (tickDonjon, 29c) prenait les reflets des monstres du chef pour des monstres du sol de l'ile et les y ramenait a chaque image :
    les monstres d'une salle de la tour se retrouvaient dehors (mesure : 5 dans la premiere salle chez le chef, 0 chez Mada). Un reflet suit maintenant seulement les
    positions du chef : sa place n'est plus jamais corrigee ici ---------- */
-{ const apL = apparaitre; apparaitre = function (type, pres) { if (pres && pres.refletM && !pres.refletLab) { const a0 = pres.apres; pres = Object.assign({}, pres, { refletLab: true, apres: (o) => { if (a0) a0(o); o.lab = { mode: 'reflet' }; } }); } return apL.call(this, type, pres); }; }
+{ const apL = apparaitre; apparaitre = function (type, pres) { if (pres && pres.refletM && !pres.refletLab) { const a0 = pres.apres; pres = Object.assign({}, pres, { refletLab: true, apres: (o) => { if (a0) a0(o); o.lab = { mode: 'reflet' }; } }); } const a = Array.prototype.slice.call(arguments); a[1] = pres; return apL.apply(this, a); }; } /* (tous les arguments et la valeur de retour transmis, 28/11/2026) */
 { const bdR = bornerDonjon; bornerDonjon = function (x, z, m, E) { if (E && E.mode === 'reflet') return [x, z]; return bdR.apply(this, arguments); }; }
 
 /* ---------- 8. LA PAUSE POUR TOUT LE GROUPE (28/11/2026, Mathieu : « quand je fais pause, c'est pas synchro avec les autres joueurs ? ») : dans le labo a plusieurs,
@@ -194,7 +194,7 @@ function renforcerTour(o) {
 }
 { const apT = apparaitre; apparaitre = function (type, pres) {
     if (pres && pres.apres && !pres.tourPlus && typeof lieu !== 'undefined' && lieu === 'donjon') { const a0 = pres.apres; pres = Object.assign({}, pres, { tourPlus: true, apres: (o) => { a0(o); try { if (o && o.lab && o.lab.mode === 'salle') renforcerTour(o); } catch (e) { /* rien */ } } }); }
-    return apT.call(this, type, pres); }; }
+    const a = Array.prototype.slice.call(arguments); a[1] = pres; return apT.apply(this, a); }; } /* (tous les arguments et la valeur de retour transmis) */
 
 /* ---------- 10. LES PORTES DE LA TOUR A PLUSIEURS, LES GARDES QUI SUIVENT, LES GARDES QUI NE REVIENNENT PLUS (28/11/2026, Mathieu : « si je cours jusqu'a la porte,
    ca nous fait entrer, et les autres peuvent aussi entrer puisqu'ils ont la cle : le premier qui rentre fait entrer les autres » ; « tout a l'heure ca m'a affiche
