@@ -12,7 +12,7 @@
    3. LE BOUTON : dans l'encadre de ta vie, en bas a gauche (une fiole et son nombre), au lieu d'en haut a cote de « Fuir ». Touche H inchangee.
    4. MANGER ET BOIRE AVANT LE DEPART A PLUSIEURS : voir plus bas. */
 const RELEVER = { rayon: 1.6, duree: 3, vie: 0.3 };
-const POTIONS_BUTIN = { mutant: 0.06, chef: 2, coffre: 1, max: 8 };
+const POTIONS_BUTIN = { mutant: 0.04, chef: 1, coffre: 1, max: 6 }; /* (« moins genereux », Mathieu au formulaire, 28/11/2026 : 6 %, 2 par chef et 8 au plus avant) */
 
 /* ---------- 2. LES POTIONS A RAMASSER ---------- */
 function gagnerPotionsLabo(n, ou, partage) {
