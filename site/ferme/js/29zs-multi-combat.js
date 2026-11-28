@@ -164,15 +164,15 @@ SUIT_CHEF.forEach(([nom, ev]) => { const f0 = window[nom]; if (typeof f0 !== 'fu
 ouvrirSalleLabo = window.ouvrirSalleLabo; sortirSalleLabo = window.sortirSalleLabo; ouvrirGrille = window.ouvrirGrille; specimenLabo = window.specimenLabo;
 { const dp0 = demanderPorteLabo; demanderPorteLabo = function () { if (inviteMulti()) { if (performance.now() - (MULTI_C.tPorte || 0) > 4000) { MULTI_C.tPorte = performance.now(); toast('C\'est le chef qui ouvre les portes : tout le groupe entre avec lui.', 'or'); } return; } return dp0.apply(this, arguments); }; }
 { const vc0 = vieCampsLabo; vieCampsLabo = function () { if (inviteMulti()) return; return vc0.apply(this, arguments); }; }
-{ const fd0 = finDonjon; finDonjon = function (gagne) {
-    if (chefMulti() && !MULTI_C.applique) evtMulti({ k: 'fin', g: gagne ? 1 : 0 });
-    else if (inviteMulti() && !MULTI_C.applique) return;
+{ const fd0 = finDonjon; finDonjon = function (gagne, fuite) { /* (fuite, 28/11/2026 : le chef qui fuit arrete la partie de tous ; un invite qui fuit part seul) */
+    if (chefMulti() && !MULTI_C.applique) evtMulti({ k: 'fin', g: gagne ? 1 : 0, f: fuite ? 1 : 0 });
+    else if (inviteMulti() && !MULTI_C.applique && !fuite) return;
     const r = fd0.apply(this, arguments); finMulti(); return r; }; }
 function recevoirEvt(P) {
   if (!P || !P.k) return; if (P.s) { if (MULTI_C.sVu[P.s]) return; MULTI_C.sVu[P.s] = 1; } /* (un renvoi deja applique) */
   if (P.k === 'terre' || P.k === 'debout') { if (P.id) MULTI_C.terre[P.id] = P.k === 'terre'; if (chefMulti()) verifierDefaite(); return; }
   if (!inviteMulti()) return; MULTI_C.applique = true;
-  try { if (P.k === 'salle') ouvrirSalleLabo(P.i); else if (P.k === 'sortie') sortirSalleLabo(P.i); else if (P.k === 'grille') ouvrirGrille(P.i); else if (P.k === 'specimen') specimenLabo(P.i); else if (P.k === 'fin') finDonjon(!!P.g); }
+  try { if (P.k === 'salle') ouvrirSalleLabo(P.i); else if (P.k === 'sortie') sortirSalleLabo(P.i); else if (P.k === 'grille') ouvrirGrille(P.i); else if (P.k === 'specimen') specimenLabo(P.i); else if (P.k === 'fin') { if (P.f) toast('Le chef a quitté le laboratoire : fin de la partie.', 'alerte'); finDonjon(!!P.g, !!P.f); }; }
   catch (e) { /* rien */ } finally { MULTI_C.applique = false; }
 }
 function finMulti() { MULTI_C.reflets.clear(); MULTI_C.etats.clear(); MULTI_C.vu = {}; MULTI_C.terre = {}; MULTI_C.coups.length = 0; MULTI_C.touches.length = 0; MULTI_C.dg.length = 0; MULTI_C.zones.length = 0; MULTI_C.sorts.length = 0; MULTI_C.defaite = false; MULTI.role = null; }

@@ -887,13 +887,13 @@ function debarquer() {
     const k = Math.min(1, (t - T1 - T2) / T3); p.set(DONJON.x + B.x + (S.x - B.x) * k, yN * (1 - k) - 0.06 * k + Math.sin(Math.PI * k) * 0.8, DONJON.z + B.z + (S.z - B.z) * k); u.y = p.y;
     if (k < 1) return false; p.y = -0.06; u.y = -0.06; E.arrivee = false; E.calme = E.t + 8; /* (8 s de calme en debarquant, 26/11/2026) */ poussiere(p.x, -0.06, p.z, 5, 0.6, '#b9ae92'); if (combat) { combat.tenir = true; combat.ordre = false; } return true; }); /* (il tient sa position a l'arrivee : sinon il fonçait seul sur le premier camp) */
 }
-function finDonjon(gagne) {
+function finDonjon(gagne, fuite) { /* (fuite : « Fuir » dans le labo, 28/11/2026 ; avant, le combat s'arretait sans cette fenetre et on restait coince sur l'ile) */
   try { (donjonEtat && donjonEtat.salles || []).forEach((s, i) => { if (s && s.cuveG) briserCuveLabo(i); }); } catch (e) { /* rien */ } /* (les cuves des specimens, 24/11/2026) */
   const c = combat, E = donjonEtat; if (!c || c.fin || c.genre !== 'donjon') return; nettoyerCombat(c, true); donjonEtat = null;
   const m = Math.floor(E.t / 60), sec = Math.round(E.t % 60), salles = E.salles.filter((s) => s && s.fini).length;
   if (ileWabbits) effacerTourReset();
   son(gagne ? 'victoire' : 'defaite'); if (gagne) confettis(60);
-  ouvrirModale('donjon-fin', entete(gagne ? 'Le Docteur Wabbenstein est tombé !' : 'À terre !') +
+  ouvrirModale('donjon-fin', entete(gagne ? 'Le Docteur Wabbenstein est tombé !' : fuite ? 'Tu quittes le laboratoire' : 'À terre !') +
     '<div class="recap-combat">' + ligneRecap('cadence', 'Temps', (m ? m + ' min ' : '') + sec + ' s') + ligneRecap('renfort', 'Salles nettoyées', salles + ' sur 5') + ligneRecap('renfort', 'Monstres abattus', c.st.tues) +
     ligneRecap('degats', 'Tes dégâts', fmt(Math.round(c.st.inflige))) + ligneRecap('vita', 'Dégâts reçus', fmt(Math.round(c.st.recus))) + '</div>' + detailCombat(c) +
     '<p class="hdv-aide">Essai (version dev) : l\'île en relief et ses biomes, la tour, sa passerelle, les camps et les cinq salles. Prochaine étape : un coffre et un record de temps à la fin, les Wabbits mutants redessinés.</p>' +

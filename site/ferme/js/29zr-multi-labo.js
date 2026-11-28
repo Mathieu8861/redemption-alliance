@@ -2,7 +2,7 @@
 /* LE LABO A PLUSIEURS, PREMIER TEMPS DE L'ETAPE 3 DU MULTIJOUEUR (28/11/2026, « ok vas-y lance », Mathieu ; jeu-ferme/MULTIJOUEUR.md) :
    - le chef du groupe lance le laboratoire du Docteur Wabbenstein quand tous les membres sont connectes, sur leur ferme et prets ; tout le groupe part en
      montgolfiere en meme temps et arrive au meme ponton ;
-   - dans le labo, chacun voit les autres persos : position, direction, marche ou arret, classe (apparence de base, sans leur equipement), nom au-dessus de la tete ;
+   - dans le labo, chacun voit les autres persos : position, direction, marche ou arret, classe et vraie tenue (version, apparence, coiffe, cape, arme, 28/11/2026), nom au-dessus de la tete ;
    - PAS ENCORE le combat partage (deuxieme temps) : chacun a ses propres monstres, dans son propre labo ; on se voit, on ne se bat pas ensemble.
    - Rien n'est enregistre ni gagne : un joueur qui n'est pas deja en mode test passe dans un « essai » le temps du labo (comme le mode test : pas de sauvegarde,
      ni locale ni en ligne), et « Rentrer a la ferme » recharge la page, qui rend la vraie partie.
@@ -100,7 +100,7 @@ function creerAvatar(P) {
   const cv = document.createElement('canvas'); cv.width = 256; cv.height = 96; const nom = String(P.n || (MULTI.presents[P.id] || {}).pseudo || 'Joueur').slice(0, 18);
   const tex = new T.CanvasTexture(cv), mat = new T.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }), sp = new T.Sprite(mat); sp.scale.set(2.4, 0.9, 1); sp.position.y = 2.7; sp.renderOrder = 8; W.add(sp);
   W.position.set(P.x, P.y, P.z); g.rotation.y = P.a; scene.add(W);
-  const A = { W, g, u, tex, sp, cv, nom, cible: P, vu: performance.now(), classe: cl, v: null, tr: null }; dessinerEtiquette(A, P.v, P.tr); return A;
+  const A = { W, g, u, tex, sp, cv, nom, cible: P, vu: performance.now(), classe: cl, v: null, tr: null }; dessinerEtiquette(A, P.v, P.tr); habillerAvatar(A, P.id); return A;
 }
 /* son nom, et sous le nom sa barre de vie (deuxieme temps : la vie des autres au-dessus de leur tete ; grise s'il est a terre) */
 function dessinerEtiquette(A, v, tr) { v = v == null ? 100 : Math.max(0, Math.min(100, v)); tr = tr ? 1 : 0; if (A.v === v && A.tr === tr) return; A.v = v; A.tr = tr;
@@ -140,3 +140,38 @@ document.addEventListener('click', (ev) => { const b = ev.target && ev.target.cl
 /* le canal suit chaque relecture des Contacts (et l'entree en mode test) */
 { const cc0 = chargerContacts; chargerContacts = function () { return cc0.apply(this, arguments).then((r) => { try { majCanalGroupe(); } catch (e) { /* rien */ } return r; }); }; }
 window.addEventListener('pagehide', () => { try { fermerCanalMulti(); } catch (e) { /* rien */ } });
+/* SA VRAIE TENUE (28/11/2026, « je vois Mirabelle avec un chapeau de paille alors qu'elle a une coiffe du Craqueleur », Mathieu) : la tenue lue avec les Contacts
+   (TENUES, 29zq, DAMOCLES/sql/091 : classe, version, apparence, coiffe, cape, arme) ; le perso est refait comme le sien (paysan, comme l'ecran des parties),
+   et remplace l'apparence de base des que ses modeles sont la */
+async function habillerAvatar(A, id) {
+  try {
+    const t = typeof TENUES !== 'undefined' && TENUES.de[id]; if (!t || t.classe !== A.classe) return;
+    const e = { perso: { classe: t.classe, sexe: t.sexe === 'f' ? 'f' : 'm', look: t.look || '' }, equip: {} }; ['coiffe', 'cape', 'arme'].forEach((k) => { if (t[k] && objBrut(t[k])) e.equip[k] = t[k]; });
+    await assurerLook(modeleDe(e.perso.classe, e.perso.look, e.perso.sexe)); if (e.equip.coiffe || e.equip.cape || e.equip.arme) { await assurerVisuels(); await assurerTardifsDe(e.equip); }
+    if (MULTI.avatars.get(id) !== A || lieu !== 'donjon') return;
+    const S0 = S_; let g; S_ = e; try { g = paysan(0, 0, 0, e.perso.classe); } finally { S_ = S0; }
+    scene.remove(g); g.position.set(0, 0, 0); g.rotation.order = 'YXZ'; g.rotation.set(0, A.g.rotation.y, 0); g.traverse((o) => { o.raycast = () => {}; });
+    try { if (typeof fusionnerPerso === 'function' && !/[?&]sansfusion=1/.test(location.search)) { g.updateMatrixWorld(true); fusionnerPerso(g); } } catch (err) { /* rien : il reste en pieces */ } /* (soude comme le sien, 29r-perf.js : 300 pieces sinon, a chaque image) */
+    const vieux = A.g; A.W.add(g); A.g = g; jeter(vieux);
+    A.u.membres = ['pivot_jambeG', 'pivot_jambeD', 'pivot_brasG', 'pivot_brasD'].map((n) => g.getObjectByName(n)); A.u.genoux = ['pivot_genouG', 'pivot_genouD'].map((n) => g.getObjectByName(n)); A.u.haut = g.getObjectByName('haut');
+  } catch (err) { console.warn('tenue avatar', err); }
+}
+/* LE DEPART SANS ATTENTE (28/11/2026, « ca vient de le faire, mais pourquoi ca a mis autant de temps », Mathieu) : au depart, le jeu telechargeait les mutants et
+   l'ile du labo (environ 18 Mo) avant le voyage. Dans un groupe, sur sa ferme, ces fichiers sont recuperes en douce a l'avance (un par un, priorite basse) : ils
+   attendent dans le cache du navigateur, rien n'est garde en memoire, et le depart les relit tout de suite */
+const PRECHARGE_LABO = { fait: false, enCours: false };
+function fichiersLabo() {
+  const v = (u) => { const f = u.split('/').pop(); return u + '?v=' + (VERSIONS_FICHIERS[f] || VERSION_MODELES); };
+  const mut = typeof MUTANTS_LABO !== 'undefined' ? MUTANTS_LABO.map(([m]) => m) : [];
+  return SQUELETTES_A_CHARGER.filter(([n, u]) => mut.includes(n) && typeof u === 'string').map(([, u]) => v(u))
+    .concat(['wab-drone', 'ile-labo', 'ile-labo-flore', 'ile-labo-salles'].map((f) => v('assets/modeles/jeu/' + f + '.glb')));
+}
+async function prechargerLabo() {
+  if (PRECHARGE_LABO.fait || PRECHARGE_LABO.enCours) return; PRECHARGE_LABO.enCours = true;
+  try { for (const u of fichiersLabo()) { if (combat || lieu !== 'ferme') break; try { const r = await fetch(u, { priority: 'low' }); await r.arrayBuffer(); } catch (e) { /* rien */ } } PRECHARGE_LABO.fait = !combat && lieu === 'ferme'; }
+  finally { PRECHARGE_LABO.enCours = false; }
+}
+setInterval(() => { try { if (!PRECHARGE_LABO.fait && multiOk() && monGroupe() && (monGroupe().membres || []).length > 1 && lieu === 'ferme' && !combat && !document.hidden) prechargerLabo(); } catch (e) { /* rien */ } }, 15000);
+/* « FUIR » DANS LE LABO (28/11/2026, « j'ai voulu cliquer sur fuir, retourner a la ferme, je suis bloque sur l'ile », Mathieu) : le bouton finissait la partie comme
+   une vague, sans la fenetre du labo ; plus de combat, plus de bouton, et rien pour rentrer. Il ouvre maintenant la fin du labo, avec « Rentrer a la ferme » */
+{ const fvLabo = finVague; finVague = function (gagne, fuite) { if (fuite && combat && !combat.fin && combat.genre === 'donjon' && typeof finDonjon === 'function') { finDonjon(false, true); return; } return fvLabo.apply(this, arguments); }; }
