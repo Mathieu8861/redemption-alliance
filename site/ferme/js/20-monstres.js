@@ -607,4 +607,5 @@ const MERE_P11 = { pv: 78400, cac: 242, loin: 164, bond: 1107 }, MERE_RH = 0.9, 
 Object.assign(MONSTRES.mereCrapaude, { pv: () => MERE_P11.pv / BOSS_PV[10], deg: () => MERE_P11.cac / MERE_RH / BOSS_DEG[10], vitesse: 2.8, bondit: 6, bondPrepa: 0.8,
   sortsX: { bond: MERE_P11.bond / (MERE_DEG * MONSTRES.mereCrapaude.degSort * MERE_RH) }, projectile: 'vase',
   tirLoin: { portee: 8, cadence: 2.0, x: MERE_P11.loin / MERE_P11.cac, titre: 'Crachat de vase', texte: 'Quand tu n\'es pas au contact, elle te crache de la vase au lieu de te frapper.' } });
+MONSTRES.mereCrapaude.icone = MONSTRES.oeufCrapaud.icone = 'mere-crapustule'; /* (29/11/2026, « l'icone du monstre c'est pas le bon », Mathieu : mere.png montrait l'ancien modele ; la nouvelle, rendue depuis son modele en jeu, cadrage B choisi par Mathieu) */
 Object.assign(MONSTRES.mereCrapaude.ponte, { n: 12, eclos: [5, 12], stades: [7, 10] }); Object.assign(MONSTRES.mereCrapaude.hypnose, { periode: 11, prepa: 0.7, duree: 2.0 });
