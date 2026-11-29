@@ -413,4 +413,23 @@ const LOOT_GAROU = { forge: 0.6, parfaite: 0.1 };
 { const CG = COFFRES_SAC.chefLabo, oG = CG.ouvrir; CG.ouvrir = function (d) { if (!d || d.nom !== 'Garou alpha') return oG.apply(this, arguments);
     const R = LOOT_LABO.chef, sv = { forge: R.forge, parfaite: R.parfaite }; R.forge = Math.random() < LOOT_GAROU.forge ? 1 : 0; R.parfaite = LOOT_GAROU.parfaite;
     try { return oG.apply(this, arguments); } finally { R.forge = sv.forge; R.parfaite = sv.parfaite; } }; }
-
+/* UNE FOIS PAR VICTOIRE (29/11/2026, un joueur : « quelqu'un qui va sur l'ile du labo, ramasse les coffres et fuit, il peut faire ca a l'infini ? » ; Mathieu,
+   formulaire : « une fois par victoire », « meme regle » pour les champs de cawottes, puis « que ca concerne que le joueur : un joueur qui a obtenu le coffre, et
+   pas un autre ; l'autre peut le prendre et avoir la recompense, mais pas celui qui l'a deja eu ») : un petit coffre de l'ile et une cawotte mure, une fois pris
+   par CE joueur, restent vides pour lui jusqu'a sa prochaine victoire au labo (une reussite de la semaine de plus, reussitesDonjon, 29s-fin-labo.js) ou jusqu'au
+   samedi ; fuir ou perdre ne les remplit plus. Avant, tout se remplissait a chaque entree : entrer, ouvrir les 9 coffres, fuir et recommencer rapportait environ
+   70 000 kamas par tour, sans fin. Retenu dans SA partie (S_.donjons.wabbits.ile : la cle de la semaine, ses reussites quand l'ile s'est remplie, les numeros
+   des coffres et des cawottes pris). A plusieurs : un coffre ouvert par un coequipier s'ouvre chez lui aussi (29zt-multi-coffres.js) et le compte comme pris
+   s'il ne l'avait pas encore ; s'il l'avait deja, il reste ouvert chez lui et il ne recoit rien ; un coequipier qui ne l'a pas eu le voit ferme et peut l'ouvrir */
+function etatIleLabo() { const W = etatDonjonWab(), S = reussitesDonjon(W);
+  if (!W.ile || W.ile.cle !== S.cle || W.ile.n !== S.n || !Array.isArray(W.ile.coffres) || !Array.isArray(W.ile.champs)) W.ile = { cle: S.cle, n: S.n, coffres: [], champs: [] }; return W.ile; }
+function appliquerEtatIleLabo() { const I = etatIleLabo();
+  butinLabo.recoltes.forEach((R, k) => { const vide = I.champs.includes(k); R.pret = vide ? Infinity : 0; R.grp.visible = !vide; R.m.scale.setScalar(1); R.m.position.y = 0; });
+  butinLabo.coffres.forEach((C, k) => { C.ouvert = I.coffres.includes(k); if (C.ch) C.ch.rotation.x = C.ouvert ? -1.9 : 0; }); return I; }
+{ const poserVic = poserButinLabo; poserButinLabo = async function () { const r = await poserVic.apply(this, arguments); try { appliquerEtatIleLabo(); } catch (e) { /* rien */ } return r; }; } /* (l'ile construite a l'entree : ses coffres et ses champs selon ce joueur) */
+{ const ocVic = ouvrirCoffreLabo; ouvrirCoffreLabo = function (C) { const neuf = !!C && !C.ouvert, r = ocVic.apply(this, arguments);
+    try { const k = butinLabo.coffres.indexOf(C); if (neuf && C.ouvert && k >= 0) { const I = etatIleLabo(); if (!I.coffres.includes(k)) { I.coffres.push(k); sauver(); } } } catch (e) { /* rien */ }
+    return r; }; }
+{ const rcVic = recolterLabo; recolterLabo = function (R) { const E = donjonEtat, ok = !!E && !!R && !(R.pret > E.t), r = rcVic.apply(this, arguments);
+    if (ok) { R.pret = Infinity; try { const k = butinLabo.recoltes.indexOf(R), I = etatIleLabo(); if (k >= 0 && !I.champs.includes(k)) I.champs.push(k); } catch (e) { /* rien */ } } /* (plus de repousse en cours de partie : elle revient a la prochaine victoire) */
+    return r; }; }

@@ -76,9 +76,11 @@ async function poserButinLabo(g) {
     const grp = C.g; grp.scale.setScalar(1.05); grp.position.set(ok.x, hTerrainLabo(ok.x, ok.z), ok.z); grp.rotation.y = Math.atan2(-ok.x, -ok.z); g.add(grp);
     const ob = ajouterBlocLabo(ok.x, ok.z, 0.55); butinLabo.coffres.push({ rang: null, x: ok.x, z: ok.z, grp, ch: C.ch, ouvert: false, ob }); }); /* (ob : son obstacle, retire quand l'ile est videe, 29zm-memoire.js) */ /* (rang : tire a l'ouverture) */
 }
-/* une nouvelle partie : tout repousse, les coffres se referment */
-{ const partirButin = partirDonjon; partirDonjon = async function () { butinLabo.recoltes.forEach((R) => { R.pret = 0; R.grp.visible = true; R.m.scale.setScalar(1); });
-    butinLabo.coffres.forEach((C) => { C.ouvert = false; if (C.ch) C.ch.rotation.x = 0; }); return partirButin.apply(this, arguments); }; }
+/* une nouvelle partie : ce que ce joueur n'a pas encore pris depuis sa derniere victoire est plein, le reste reste vide (29/11/2026 : avant, tout repoussait et
+   les coffres se refermaient a chaque entree ; UNE FOIS PAR VICTOIRE, appliquerEtatIleLabo, 29zu-labo-potions-relever.js) */
+{ const partirButin = partirDonjon; partirDonjon = async function () { let I = null; try { I = appliquerEtatIleLabo(); } catch (e) { /* rien */ }
+    try { const S = reussitesDonjon(); if (I && I.coffres.length && (S.n < DONJON_SEMAINE.max || MODE_TEST)) toast(I.coffres.length + (I.coffres.length > 1 ? ' petits coffres de l\'île sont déjà vides pour toi' : ' petit coffre de l\'île est déjà vide pour toi') + ' : ils se remplissent à ta prochaine victoire au labo, ou samedi.', 'or'); } catch (e) { /* rien */ }
+    return partirButin.apply(this, arguments); }; }
 /* ---------- 3. RECOLTER ET OUVRIR : au contact, ou en les touchant (le perso y va) ---------- */
 const prosLabo = () => 1 + (caracs().prospection || 0) / 100;
 function recolterLabo(R) {
