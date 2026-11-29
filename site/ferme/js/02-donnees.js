@@ -9,7 +9,12 @@
    Puis : outils/copier_vers_site.py --joueurs, et la page des nouveautes. */
 const SORTIE_P11 = false;
 const p11Ouvert = () => SORTIE_P11 || (typeof MODE_TEST !== 'undefined' && !!MODE_TEST);
-const laboOuvert = () => SORTIE_P11 || (typeof MODE_TEST !== 'undefined' && !!MODE_TEST && ((typeof estAdmin === 'function' && estAdmin()) || (typeof MULTI !== 'undefined' && !!MULTI.essai))); /* (MULTI.essai : l'invite du labo a plusieurs avant la sortie, qui n'est pas admin ; oublie le 29/11 au soir, Mada ne partait plus) */ /* (29/11/2026 : le labo pour tous a la sortie ; avant, seulement le compte admin en mode test) */
+/* LE LABO OUVERT A DEUX COMPTES AVANT LA SORTIE (29/11/2026, Mathieu : « push ma maj du DJ, mais que pour moi et Mada ; que la maj du DJ, pas le reste ; comme ca on fait un
+   vrai test ») : pour ces comptes, le labo compte pour de vrai (pas d'essai : butin, coffres et victoires de la semaine enregistres), sa carte est dans la montgolfiere ;
+   le reste du palier 11 reste ferme. LABO_COMPTES : le compte de Mathieu (Rorschach) et celui de Madazezette */
+const LABO_COMPTES = ['9a67160a-0234-46dc-aeb3-f52e3d03408b', '0bcec130-844c-4a2f-b9f0-1dc63d358e3c'];
+const laboPourMoi = () => { try { return !!(typeof enLigneSv !== 'undefined' && enLigneSv.compte && LABO_COMPTES.includes(enLigneSv.compte)); } catch (e) { return false; } };
+const laboOuvert = () => SORTIE_P11 || laboPourMoi() || (typeof MODE_TEST !== 'undefined' && !!MODE_TEST && ((typeof estAdmin === 'function' && estAdmin()) || (typeof MULTI !== 'undefined' && !!MULTI.essai))); /* (MULTI.essai : l'invite du labo a plusieurs avant la sortie, qui n'est pas admin ; oublie le 29/11 au soir, Mada ne partait plus) */ /* (29/11/2026 : le labo pour tous a la sortie ; avant, seulement le compte admin en mode test) */
 /* ===================== DONNEES DU JEU ===================== */
 /* LES CULTURES A VENDRE (16/10/2026, refaites comme la courbe d'XP ; « plus tu montes plus tu fais des gains, mais plus c'est long a pousser, mais les
    gains par minute sont quand meme de mieux en mieux », Mathieu). Trois regles, de la 1re (Ble) a la 12e (Frostiz) :
@@ -101,7 +106,7 @@ const BOTTES_PRIX = 2000, BOTTES_HAUSSE = 1000, BOTTES_PALIER = 10;
 const prixBottes = () => { let nv = 1; try { if (S_) nv = niveau(S_.xp); } catch (e) {} return BOTTES_PRIX + BOTTES_HAUSSE * Math.max(0, nv - BOTTES_PALIER); }; /* (S_ est declare plus loin, 04-etat.js) */
 /* LA FORGEMAGIE NIVEAU 2 (24/11/2026, version dev : seulement dans le mode test tant que le donjon des Wabbits n'est pas sorti ; prix : 500 000, choisi par Mathieu le 24/11) */
 const PRIX_FORGE2 = 500000, NIV_FORGE2 = 100, CRISTAL_PLAFOND = 100; /* (100 % au-dela du maximum, soit 200 % de jet, depuis le 27/11/2026 : CRISTAUX.md, 29zn-cristaux-barres.js ; 20 avant) */
-const forge2Ouverte = () => typeof MODE_TEST !== 'undefined' && !!MODE_TEST;
+const forge2Ouverte = () => p11Ouvert(); /* (29/11/2026 : la forge runique sort avec le palier 11 ; elle ne s'ouvrait qu'en mode test, oubli de la sortie. Pas pour les deux comptes du labo avant la sortie : « la forge runique, retire-la », Mathieu) */
 const AMELIOS = [
   /* les batiments, du niveau 1 au niveau 5 (decision de Mathieu du 11/10/2026) : chaque niveau monte toutes les stats et change l'apparence.
      couts[k] : le prix pour passer au niveau k + 2 (l'arbalete, elle, s'achete d'abord : couts[0] = la construire) ; nivs[k] : le niveau de Paysan demande */

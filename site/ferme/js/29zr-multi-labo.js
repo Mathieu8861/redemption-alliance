@@ -62,7 +62,7 @@ function recevoirDepart(P) {
   toast('Ton chef lance le laboratoire du Docteur Wabbenstein : en route !', 'or'); lancerLaboMulti();
 }
 function lancerLaboMulti() {
-  if (!MODE_TEST && !SORTIE_P11) { try { sauver(); } catch (e) { /* rien */ } MULTI.essai = true; MODE_TEST = true; } /* (29/11/2026 : plus d'essai a la sortie du palier 11, la partie compte comme en solo) */ /* (l'essai : plus rien n'est enregistre, comme le mode test ; la vraie partie revient au retour) */
+  if (!MODE_TEST && !SORTIE_P11 && !laboPourMoi()) { try { sauver(); } catch (e) { /* rien */ } MULTI.essai = true; MODE_TEST = true; } /* (29/11/2026 : plus d'essai a la sortie du palier 11, la partie compte comme en solo) */ /* (l'essai : plus rien n'est enregistre, comme le mode test ; la vraie partie revient au retour) */
   MULTI.depart = Date.now(); MULTI.dernier = null; suivrePresence(true);
   try { fermerModale(); } catch (e) { /* rien */ } Promise.resolve(partirDonjon()).catch(() => {}).then(() => suivrePresence(true));
 }
