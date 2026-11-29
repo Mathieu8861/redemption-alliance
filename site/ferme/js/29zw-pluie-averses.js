@@ -78,14 +78,14 @@ const AVERSE_J = { on: false, t: 0, dit: 0 };
    palier 11). Il peut y avoir soleil et pluie, juste pluie, orage, et apres la nuit + pluie aussi mais petite pluie la nuit, car nuit + orage complique mdr ».
    A chaque combat d'une vague a partir de la 101 (et la serie d'essais 101.x), un temps tire au sort, une chance sur trois chacun : 'soleil' (une pluie fine sous
    le soleil, voile clair), 'pluie' (la pluie de toujours), 'orage' (plus de gouttes, ciel plus sombre, et la foudre en combat, 14j-pluie.js : un monstre touche
-   devient foudroye, foudroyer de la session Equilibrage). La nuit (le cycle de 18 h a 7 h, ou une nuit forcee), toujours 'petite' (une petite pluie). Les combats
+   devient foudroye, foudroyer de la session Equilibrage). La nuit (le cycle de 18 h a 7 h, ou une nuit forcee), une chance sur deux de 'petite' (une petite pluie), sinon 'sec' (pas de pluie), jamais d'orage. Les combats
    de la maree gardent la maree. Le mode test peut forcer chaque temps (Combat, La pluie). */
-const METEO = { combat: null, temps: null, textes: { soleil: 'Soleil et pluie sur la vague.', pluie: 'Il pleut sur la vague.', orage: 'Orage sur la vague : la foudre peut frapper un monstre et le rendre bien plus fort, mais aussi plus riche.', petite: 'Une petite pluie de nuit sur la vague.' } };
+const METEO = { combat: null, temps: null, textes: { soleil: 'Soleil et pluie sur la vague.', pluie: 'Il pleut sur la vague.', orage: 'Orage sur la vague : la foudre peut frapper un monstre et le rendre bien plus fort, mais aussi plus riche.', petite: 'Une petite pluie de nuit sur la vague.', sec: 'Nuit sèche sur la vague : pas une goutte.' } };
 const nuitSurLaFerme = () => Math.max(typeof NUIT_J !== 'undefined' && NUIT_J ? NUIT_J.k || 0 : 0, (typeof NUIT_F !== 'undefined' && NUIT_F && NUIT_F.actif) || (typeof NUIT !== 'undefined' && NUIT && NUIT.actif) ? 1 : 0) > 0.5;
 const meteoOuverte = () => (typeof MODE_TEST !== 'undefined' && !!MODE_TEST) || (typeof SORTIE_P11 !== 'undefined' && !!SORTIE_P11); /* (version dev : le mode test, puis tout le monde avec la sortie du palier 11 ; d'ici la, la serie d'essais 101.x garde sa pluie) */
-const tirerMeteo = () => (nuitSurLaFerme() ? 'petite' : ['soleil', 'pluie', 'orage'][Math.floor(Math.random() * 3)]);
+const tirerMeteo = () => (nuitSurLaFerme() ? (Math.random() < 0.5 ? 'petite' : 'sec') : ['soleil', 'pluie', 'orage'][Math.floor(Math.random() * 3)]); /* (la nuit : une chance sur deux de petite pluie, sinon sec, jamais d'orage ; reponse de Mathieu au formulaire, 29/11/2026) */
 function meteoVague() {
   if (typeof combat === 'undefined' || !combat || combat.fin) return null;
   if (METEO.combat !== combat) { METEO.combat = combat; METEO.temps = tirerMeteo(); try { toast(METEO.textes[METEO.temps], METEO.temps === 'orage' ? 'or' : ''); } catch (e) { /* rien */ } }
-  return METEO.temps;
+  return METEO.temps === 'sec' ? null : METEO.temps;
 }
