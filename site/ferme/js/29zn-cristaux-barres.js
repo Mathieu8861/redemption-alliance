@@ -27,7 +27,9 @@ const INVOC_LEG = { croc: { osa: 'Dragonnet' }, chene: { osa: 'Bouture' }, docte
   + '.fp-crans i::after{content:"";position:absolute;inset:0;width:var(--r,0%);background:linear-gradient(90deg,#8a4dff,#c08cff)}'
   + '.fp-effets{margin-top:7px;border:2px solid var(--bord);border-radius:9px;overflow:hidden}.fp-effets div{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:4px;padding:3px 7px;align-items:center}'
   + '.fp-effets div:nth-child(odd){background:rgba(255,255,255,.03)}.fp-effets .th{color:#c08cff;font-size:.68rem}.fp-effets span:not(:first-child){text-align:right}.fp-effets .fixe{color:#8a8f98;font-style:italic}.fp-effets .maint{color:#fff}'
-  + '.fp-cx .btn{margin-top:7px}'; document.head.appendChild(st); })();
+  + '.fp-cx .btn{margin-top:7px}'
+  /* (29/11/2026, « le truc du cristal la c'est peut-etre un peu gros nan ? », Mathieu : l'image du bouton n'avait pas de taille, elle s'affichait en grand) */
+  + '.fp-cx .btn{display:inline-flex;align-items:center;gap:6px}.fp-cx .btn img{width:22px;height:22px;object-fit:contain;flex:none}'; document.head.appendChild(st); })();
 /* les effets d'un sort legendaire, pour la fiche : [{ nom, val (a 100 %), unite, fmt, fixe }] ; rempli sort par sort (EFFETS_LEG, plus bas) */
 const cxE = (nom, val, unite, avant) => ({ nom, val, unite: unite || '', avant: avant || '' }), cxDg = (v, nom) => cxE(nom || 'Dégâts', v, '', '×'), cxSec = (nom, v) => cxE(nom, v, ' s');
 const EFFETS_LEG = { /* (les effets qui montent avec les barres, sort par sort et classe par classe ; les memes chiffres que dans 22-sorts.js et 21-combat.js) */

@@ -67,8 +67,8 @@ const EV_CERCLE = (() => { const C = 100, pt = (a, r) => (C + r * Math.sin(a)).t
     '<g class="inv" fill="none" stroke="#a465e6" stroke-width="1.2"><circle cx="100" cy="100" r="62"/><circle cx="100" cy="100" r="49" stroke-dasharray="10 4 2 4"/>' + runes.join('') + '</g></svg>'; })();
 /* LES DEUX ONGLETS DU SANCTUAIRE (23/11/2026, « faut faire un truc un peu plus explicite et visible, qu'on sache qu'on puisse faire les deux », Mathieu : la fusion
    des pieces n'etait qu'un petit bouton en bas de la fenetre de l'eveil) : en haut des deux fenetres, comme les onglets de la fenetre des vagues */
-const ongletsSanctuaire = (ici) => '<div class="vg-onglets ev-onglets"><button class="' + (ici === 'eveil' ? 'on' : '') + '" data-ouvrir-eveil>✦ L\'éveil des légendaires<small>Un doublon fait monter un légendaire de 10 niveaux</small></button>' +
-  '<button class="' + (ici === 'fusion' ? 'on' : '') + '" data-ouvrir-fusion-pieces>★ La fusion des pièces<small>' + FUSION_PIECES.n + ' pièces identiques donnent une pièce rare</small></button></div>';
+const ongletsSanctuaire = (ici) => '<div class="vg-onglets ev-onglets"><button class="' + (ici === 'eveil' ? 'on' : '') + '" data-ouvrir-eveil><span class="ev-sym ev-sym-eveil">✦</span> L\'éveil des légendaires<small>Un doublon fait monter un légendaire de 10 niveaux</small></button>' +
+  '<button class="ev-fusion' + (ici === 'fusion' ? ' on' : '') + '" data-ouvrir-fusion-pieces><span class="ev-sym ev-sym-fusion">★</span> La fusion des pièces<small>' + FUSION_PIECES.n + ' pièces identiques donnent une pièce rare</small></button></div>';
 function ouvrirEveil() {
   const L = exemplairesLeg(), a = (k) => L.some((x) => x.k === k);
   if (EV.cible && !a(EV.cible)) EV.cible = null; if (EV.sac && (!EV.cible || !L.some((x) => x.k === EV.sac && evPeutSac(x)))) EV.sac = null;
