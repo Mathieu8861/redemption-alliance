@@ -320,4 +320,12 @@ function porteSousClic(ev) {
 canvas.addEventListener('pointerdown', (ev) => { if (ev.button > 0 || aTerreMoi()) return; let i = null; try { i = porteSousClic(ev); } catch (e) { i = null; } if (i == null) return;
   const E = donjonEtat; if (i === 0 && !E.cleLabo) { toast('🔒 La porte est fermée à clé. Le Garou alpha garde la clé du labo, au sommet de la butte, au fond de l’île.', 'alerte'); ev.stopImmediatePropagation(); return; }
   ev.stopImmediatePropagation(); ev.preventDefault(); E.porteNon = null; demanderPorteLabo(i); }, true);
+/* LE GAROU ALPHA (29/11/2026, Mathieu : « le Wabbit garou sur lequel on recupere la cle, fais-le sauter plus souvent, reduis de 20 % ses PV, augmente un peu ses degats,
+   et ses deplacements de 0,4 en plus ») : un bond toutes les 2,5 s au lieu de 3,5 (le kit des garous chefs, BOSS_MUT, 27o), vie x0,8, coups x1,15, vitesse +0,4 */
+const GAROU_ALPHA = { bondit: 2.5, pv: 0.8, deg: 1.15, vit: 0.4 };
+if (typeof BOSS_MUT !== 'undefined' && BOSS_MUT.wabGarou) BOSS_MUT.wabGarou.bondit = GAROU_ALPHA.bondit;
+{ const grandirAlpha = grandirMutant; grandirMutant = function (o, k, couleur, nom) { const r = grandirAlpha.apply(this, arguments);
+    try { if (nom === 'Garou alpha' && o) { o.pvMax = o.pv = Math.max(1, Math.round(o.pvMax * GAROU_ALPHA.pv)); o.deg = o.deg0 = Math.max(1, Math.round(o.deg * GAROU_ALPHA.deg));
+        const vb = vitesseMonstre(o.d) * (o.vitM || 1); if (vb > 0) o.vitM = (o.vitM || 1) * (vb + GAROU_ALPHA.vit) / vb; } } catch (e) { /* rien */ }
+    return r; }; }
 
