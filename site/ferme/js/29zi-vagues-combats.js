@@ -181,7 +181,7 @@ function apresCM(cm, gagne, fuite, G) {
     const r = ouvrirVaguesCM.apply(this, arguments);
     try { if (modaleOuverte === 'vagues' && ouvrirVagues.onglet === 'vague' && S_.vague.num <= VAGUES_MAX && vagueEnCombats(vagueCourante())) habillerCM(); } catch (e) { console.error(e); }
     return r; }; }
-function chiffresCM(C, t) { const x = chiffresMonstre(t, C.n); if (MONSTRES[t].boss) return x; let cl = 1; try { cl = (C.P.cl && C.P.cl[classeDe()]) || 1; } catch (e) { /* rien */ }
+function chiffresCM(C, t) { const x = chiffresMonstre(t, C.n); if (MONSTRES[t].boss) return x; const cl = 1; /* (plus de coefficient de classe, 29/11/2026) */
   return { pv: Math.round(x.pv * (C.P.pv || 1) * cl), coup: Math.max(1, Math.round(x.coup * (C.P.deg || 1) * cl)) }; }
 function habillerCM() {
   const carte = $('carte'); if (!carte) return;
