@@ -1,13 +1,25 @@
 'use strict';
 /* LA SORTIE DU PALIER 11 (23/11/2026, « verifie / corrige ce qui est necessaire pour la sortie du palier 11 et tout ce que ca englobe », puis « on sort tout en
-   meme temps, mais attention pas maintenant », Mathieu) : UN SEUL INTERRUPTEUR. SORTIE_P11 = true ouvre a tous la Saison des pluies (vagues 101 a 110, niveaux
+   meme temps, mais attention pas maintenant », Mathieu) : UN SEUL INTERRUPTEUR. SORTIE_P11_TOUS = true ouvre a tous la Saison des pluies (vagues 101 a 110, niveaux
    101 a 110) et tout ce qui vient avec : la tour a filets, le charbon de bois et la Tourbe, le Lotus et la Courge de pluie, le puits niveau 6, le piege a dents,
    l'armure du gardien, l'eveil, le concasseur et la fusion des pieces, les panoplies du Croquevase et du Crachopaud, les spheres runiques, la roue legendaire et
    ses jetons, le terrain du niveau 105 (la cabane et la peche) ; la serie d'essais de la 101 s'en va d'elle-meme. La pluie et la maree sortent aussi (29/11/2026 : vagues 101 a 110,
    maree sur la « maree montante », 3 ou 4 averses par jour des le niveau 100, 29zw-pluie-averses.js) ; le laboratoire du Docteur Wabbenstein sort avec (des le
    niveau 100, decision du 29/11/2026), mais son ouverture aux joueurs se fait a la main : la liste est dans MULTIJOUEUR.md (« A la sortie »). p11Ouvert() : sorti, ou dans le mode test de Mathieu (pour l'essayer avant).
    Puis : outils/copier_vers_site.py --joueurs, et la page des nouveautes. */
-const SORTIE_P11 = false;
+/* LE PALIER 11 COMPLET SUR LE SEUL COMPTE DE MATHIEU AVANT LA SORTIE (29/11/2026, Mathieu : « tu peux me pousser toute la maj complete, a moi, sur ma partie ?
+   Rorschach ») : pour ce compte, SORTIE_P11 vaut vrai, comme a la sortie, sur sa vraie partie (enregistree). L'interrupteur se lit au chargement des scripts, avant
+   la connexion : le compte est donc retenu dans ce navigateur (P11_CLE) ; a la connexion (identifier, 05-nuage.js), si le compte ne correspond pas a ce qui a ete
+   charge, la page se recharge une fois, avant de prendre sa ferme en ligne et sans rien enregistrer ni envoyer. A la sortie pour tous : SORTIE_P11_TOUS = true */
+const SORTIE_P11_TOUS = false;
+const P11_COMPTES = ['9a67160a-0234-46dc-aeb3-f52e3d03408b']; /* (Rorschach, le compte de Mathieu) */
+const P11_CLE = 'ferme-amakna-p11-compte';
+const P11_ICI = (() => { try { return P11_COMPTES.includes(localStorage.getItem(P11_CLE)); } catch (e) { return false; } })();
+const SORTIE_P11 = SORTIE_P11_TOUS || P11_ICI;
+/* vrai si la page se recharge (le compte connecte ne correspond pas a ce qui a ete charge) ; jamais en boucle : sans stockage possible, rien ne change */
+const p11ControlerCompte = (compte) => { if (SORTIE_P11_TOUS || !compte) return false; const veut = P11_COMPTES.includes(compte); if (veut === P11_ICI) return false;
+  try { if (veut) localStorage.setItem(P11_CLE, compte); else localStorage.removeItem(P11_CLE); if (P11_COMPTES.includes(localStorage.getItem(P11_CLE)) !== veut) return false; } catch (e) { return false; }
+  location.reload(); return true; };
 const p11Ouvert = () => SORTIE_P11 || (typeof MODE_TEST !== 'undefined' && !!MODE_TEST);
 /* LE LABO OUVERT A DEUX COMPTES AVANT LA SORTIE (29/11/2026, Mathieu : « push ma maj du DJ, mais que pour moi et Mada ; que la maj du DJ, pas le reste ; comme ca on fait un
    vrai test ») : pour ces comptes, le labo compte pour de vrai (pas d'essai : butin, coffres et victoires de la semaine enregistres), sa carte est dans la montgolfiere ;

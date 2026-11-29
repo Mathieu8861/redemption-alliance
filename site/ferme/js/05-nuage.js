@@ -35,7 +35,9 @@ async function identifier() { /* au demarrage, en meme temps que les modeles : q
     if (!jeton && !jwt) { enLigneSv.refus = 'deconnecte'; return null; }
     const r = await rpc('ferme_moi', { p_jeton: jeton }, jwt);
     if (!r.ok) { enLigneSv.refus = r.erreur === 'jeton' ? 'deconnecte' : r.erreur; enLigneSv.pseudoRefus = r.pseudo || ''; if (r.erreur === 'jeton') try { localStorage.removeItem(JETON); } catch (err) { /* rien */ } return null; }
-    Object.assign(enLigneSv, { compte: r.id, pseudo: r.pseudo || '', invite: !!r.invite, refus: '' }); if (jwt && !r.invite) chargerAvatar(); return r;
+    Object.assign(enLigneSv, { compte: r.id, pseudo: r.pseudo || '', invite: !!r.invite, refus: '' });
+    if (typeof p11ControlerCompte === 'function' && p11ControlerCompte(r.id)) { enLigneSv.compte = null; return new Promise(() => {}); } /* (le palier 11 de ce compte, 02-donnees.js : la page se recharge, le demarrage s'arrete la, rien ne s'enregistre ni ne part) */
+    if (jwt && !r.invite) chargerAvatar(); return r;
   } catch (err) { enLigneSv.refus = 'hors ligne'; return null; }
 }
 function choisirVersion(n) { /* la ferme de ce navigateur ou celle du compte : la plus recente, et jamais la ferme d'un compte donnee a un autre */
