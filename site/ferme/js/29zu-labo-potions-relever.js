@@ -209,8 +209,8 @@ const PORTE_M = { tDem: 0 };
 { const dpM = demanderPorteLabo; demanderPorteLabo = function (i) {
     const E = donjonEtat;
     if (E && multiLabo() && (chefMulti() || inviteMulti())) { E.porteNon = i;
-      if (chefMulti()) { ouvrirSalleLabo(i); return; }
-      if (Date.now() - PORTE_M.tDem > 1500) { PORTE_M.tDem = Date.now(); evtMulti({ k: 'porteDemande', i }); toast('Tu ouvres la porte : tout le groupe entre avec toi !', 'or'); } return; }
+      ouvrirSalleLabo(i); return; } /* (29/11/2026, chacun sa porte : le chef comme l'invite entrent eux-memes ; chez l'invite, ouvrirSalleLabo passe par entrerSalleInvite (29zs) :
+        la salle deja ouverte, il y entre ; sinon il previent le chef ('ouvre') et y entre. Avant, l'invite demandait au chef d'ouvrir ('porteDemande') : une salle deja ouverte, rien ne se passait) */
     const r = dpM.apply(this, arguments); try { if (modaleOuverte === 'porte-labo') document.getElementById('modale').dataset.aLire = '1'; } catch (e) { /* rien */ } return r; }; }
 { const rePo = recevoirEvt; recevoirEvt = function (P) { const r = rePo.apply(this, arguments);
     try { if (P && P.k === 'porteDemande' && chefMulti()) { const E = donjonEtat, i = P.i; if (E && i != null && !E.salles[i] && (i === 0 ? E.cleLabo : !!E.grilles[i - 1])) ouvrirSalleLabo(i); } } catch (e) { /* rien */ }
