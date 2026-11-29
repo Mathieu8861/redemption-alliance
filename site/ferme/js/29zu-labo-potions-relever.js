@@ -79,13 +79,16 @@ function releverMoi(par) {
   try { const p = paysanMesh.position; emettre(FX_LUM, 24, { x: p.x, y: p.y + 0.4, z: p.z, r: 0.6, v: [0, 2.4, 0], dv: 0.6, vie: [0.5, 1.0], taille: [0.22, 0.04], c: ['#ffffff', '#b6ff7a', '#3fd14a'], a: 0.95, frein: 0.4 }); son('quete'); } catch (e) { /* rien */ }
 }
 /* a terre : la boucle d'avant (releve tout seul au bout de 10 s), qui s'arrete aussi si un allie l'a releve avant */
+const RELEVER_SEUL = { max: 1 }; /* (se relever seul : une fois par partie du labo, 29/11/2026, Mathieu) */
 aTerreMulti = function () {
   const c = combat; if (!c || MULTI_C.terre[MULTI.moi]) return; MULTI_C.terre[MULTI.moi] = true; c.pv = 1; c.invincible = RELEVER.auto + 1; chemin = []; arrivee = null; REL.t[MULTI.moi] = 0;
-  evtMulti({ k: 'terre', id: MULTI.moi }); toast('À terre ! Un allié peut te relever en restant 3 s près de toi, sinon tu te relèves dans ' + RELEVER.auto + ' s s\'il en reste un debout.', 'alerte');
+  const E0 = donjonEtat, seulOk = !(E0 && (E0.releveSeul || 0) >= RELEVER_SEUL.max); /* (29/11/2026 : se relever seul, une fois par partie du labo) */
+  evtMulti({ k: 'terre', id: MULTI.moi }); toast(seulOk ? 'À terre ! Un allié peut te relever en restant 3 s près de toi, sinon tu te relèves seul dans ' + RELEVER.auto + ' s s\'il en reste un debout (une seule fois par partie).' : 'À terre ! Tu t\'es déjà relevé seul pendant cette partie : seul un allié peut te relever, en restant 3 s près de toi.', 'alerte');
   paysanMesh.rotation.z = Math.PI / 2.2; const c0 = combat; let t = 0;
   effets.push((dt) => { t += dt; if (combat !== c0 || c0.fin) { paysanMesh.rotation.z = 0; return true; } if (!MULTI_C.terre[MULTI.moi]) return true; /* (releve par un allie) */
     chemin = []; arrivee = null; c0.cdAttaque = Math.max(c0.cdAttaque || 0, 0.3); c0.colle = Math.max(c0.colle || 0, 0.25); paysanMesh.rotation.z = Math.PI / 2.2; /* (29/11/2026, Mathieu en test avec Mada : « quand je suis mort je peux bouger, je dois rester au sol » : colle bloque la marche, au clavier comme a la manette, et il reste couche) */
-    if (t < RELEVER.auto) return false; const debout = joueursDeboutTous().length > 0; if (!debout) { if (t > RELEVER.auto + 30) { paysanMesh.rotation.z = 0; return true; } return false; }
+    if (t < RELEVER.auto || !seulOk) return false; const debout = joueursDeboutTous().length > 0; if (!debout) { if (t > RELEVER.auto + 30) { paysanMesh.rotation.z = 0; return true; } return false; }
+    if (E0) E0.releveSeul = (E0.releveSeul || 0) + 1;
     paysanMesh.rotation.z = 0; MULTI_C.terre[MULTI.moi] = false; c0.pv = Math.round(c0.pvMax * RELEVER.autoVie); invincibleMulti(c0, 2); majCombatHud(); barreRelever(MULTI.moi);
     try { const E = donjonEtat, P = E && E.perso; if (P && P.mode === 'salle' && P.i != null) { const S = SALLES_LABO[P.i], re = S.R - 3.4; placerPersoDonjon(DONJON.x + S.x + Math.cos(ENTREE_SALLE) * re, Y_SALLE, DONJON.z + S.z + Math.sin(ENTREE_SALLE) * re); } } catch (e) { /* rien */ }
     evtMulti({ k: 'debout', id: MULTI.moi }); toast('Debout ! Retour au combat.', 'or'); return true; });
