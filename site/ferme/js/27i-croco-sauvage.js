@@ -11,27 +11,27 @@
    Chiffres proposes, a valider avec Mathieu. */
 const KIT_CROCO = {
   traque: { periode: 4.5, prepa: 0.8, max: 12, vitesse: 24 },
-  odeur: { vit: 0.4, cad: 0.6, vol: 0.3, seuilVol: 0.5 }, /* (vit et cad : en plus, PV du perso a 0 ; vol : la part des degats qui le soigne, sous seuilVol de sa vie) */
-  machoire: { periode: 9, min: 0, max: 10, prepa: 0.85, R: 1.4, tenu: 1.5, morsures: 3, x: 0.8, saut: 2.4 },
-  plongee: { periode: 15, suit: 1.8, vBosse: 7.5, prepa: 1.0, R: 1.8, x: 1.6, assomme: 0.6 },
+  odeur: { vit: 0.4, cad: 0.6, soinPvMax: 0.03, seuilVol: 1 }, /* (29/11/2026, « chaque coup qu'il nous fait le soigne de 3 % de ses PV max », Mathieu : a chaque coup, quelle que soit sa vie ; avant, 30 % des degats faits, sous la moitie de sa vie) */ /* (vit et cad : en plus, PV du perso a 0 ; vol : la part des degats qui le soigne, sous seuilVol de sa vie) */
+  machoire: { periode: 4, min: 0, max: 10, prepa: 0.5, /* (29/11/2026, Mathieu : toutes les 4 s, 0,5 s pour esquiver ; 9 s et 0,85 s avant) */ R: 1.4, tenu: 1.5, morsures: 3, x: 0.8, saut: 2.4 },
+  plongee: { periode: 15, suit: 1.8, vBosse: 7.5, prepa: 0.8, /* (0,8 s pour esquiver, 1 s avant le 29/11/2026) */ R: 1.8, x: 1.6, assomme: 0.6 },
   crue: { periode: 22, n: 5, R: [1.8, 2.6], duree: 12, vit: 1.35 },
   frenesie: { seuil: 0.3, vit: 1.3, sorts: 0.7 },
 };
 /* (« pas assez fluide et rapide dans ses mouvements, et il fait aucun degat », Mathieu : ses coups passaient par les poings du Gorille, 57 toutes les 3 s avec un
    cercle a eviter ; ce sont maintenant des coups de griffes directs, a la cadence des boss (autoX : environ 290 par coup), plus vite, et sa ruee court a quatre pattes) */
-const MACHEFANGE_PV = 1; /* (23/11/2026, la nouvelle logique : la vie du boss du palier, x1,3 le 22/11) */
-Object.assign(MONSTRES.crocoBoss, { boss: true, element: 'eau', couleurSorts: ['#e2413a', '#ffb3a8', '#8a1c14'], pv: () => Math.round(pvBoss(11) * MACHEFANGE_PV), deg: () => 84, /* (22/11/2026, equilibrage : x1,3 de vie, 171 523 PV, et coups de 66 a 84 ; la 110 se finissait avec 3,4 vies du bot contre 7 pour la 109) */ autoX: 2.0, degSort: 1.7, cadence: 1.0, vitesse: 4.2, portee: 3.0, ombre: 4.2, armure: 0.2, gestes: { charge: 'charge' },
+const MACHEFANGE_PV = 1.2; /* (29/11/2026, « augmente tout de 20 % », Mathieu : vie et coups +20 %, deg 84 -> 100,8) */ /* (23/11/2026, la nouvelle logique : la vie du boss du palier, x1,3 le 22/11) */
+Object.assign(MONSTRES.crocoBoss, { boss: true, element: 'eau', couleurSorts: ['#e2413a', '#ffb3a8', '#8a1c14'], pv: () => Math.round(pvBoss(11) * MACHEFANGE_PV), deg: () => 100.8, /* (22/11/2026, equilibrage : x1,3 de vie, 171 523 PV, et coups de 66 a 84 ; la 110 se finissait avec 3,4 vies du bot contre 7 pour la 109) */ autoX: 2.0, degSort: 1.7, cadence: 1.0, vitesse: 4.2, portee: 3.0, ombre: 4.2, armure: 0.2, gestes: { charge: 'charge' },
   charge: KIT_CROCO.traque.periode, chargePrepa: KIT_CROCO.traque.prepa, chargeMax: KIT_CROCO.traque.max, chargeVitesse: KIT_CROCO.traque.vitesse,
   machoire: KIT_CROCO.machoire, plongeeVase: KIT_CROCO.plongee, crue: KIT_CROCO.crue, odeurSang: KIT_CROCO.odeur, frenesie: KIT_CROCO.frenesie,
-  desc: 'le chasseur de la mare, il ne te laisse pas respirer : il fonce sur toi dès que tu t\'éloignes (sors de la bande rouge), plus tu es blessé plus il est rapide, et sous la moitié de sa vie ses coups le soignent. Il bondit pour te happer et te secouer (sors du cercle rouge), plonge dans la vase et jaillit sous toi, fait déborder la mare (les flaques te ralentissent, lui accélèrent), et sous 30 % de vie il passe à quatre pattes : la frénésie de sang' });
+  desc: 'le chasseur de la mare, il ne te laisse pas respirer : il fonce sur toi dès que tu t\'éloignes (sors de la bande rouge), plus tu es blessé plus il est rapide, et chacun de ses coups le soigne. Il bondit pour te happer et te secouer (sors du cercle rouge), plonge dans la vase et jaillit sous toi, fait déborder la mare (les flaques te ralentissent, lui accélèrent), et sous 30 % de vie il passe à quatre pattes : la frénésie de sang' });
 
 /* ses coups le soignent : la part des degats qu'il vient de te faire, sous la moitie de sa vie (l'odeur du sang) */
 const blesserPerso0 = blesserPerso; blesserPerso = function (n, mo) { /* (renvoie le resultat du coup : la malediction du Lemurien ne s'accroche que si le coup touche ; oublie le 18/11/2026, corrige le soir meme) */
   const c = combat, avant = c && c.pv, ok = blesserPerso0(n, mo);
   const O = mo && mo.d && mo.d.odeurSang; if (!O || !c || avant == null || mo.etat === 'mort' || mo.pv >= mo.pvMax * O.seuilVol) return ok;
-  const pris = avant - c.pv; if (pris <= 0) return ok; const h = Math.max(1, Math.round(pris * O.vol)); mo.pv = Math.min(mo.pvMax, mo.pv + h);
+  const pris = avant - c.pv; if (pris <= 0) return ok; const h = Math.max(1, Math.round(O.soinPvMax ? mo.pvMax * O.soinPvMax : pris * O.vol)); mo.pv = Math.min(mo.pvMax, mo.pv + h);
   chiffre('+' + h, new T.Vector3(mo.x, mo.m.position.y + (mo.haut || 4) - 0.2, mo.z), 'soin');
-  if (!c.volCrocoVu) { c.volCrocoVu = true; toast(leNom(mo.d) + ' se nourrit de tes blessures : sous la moitié de sa vie, chacun de ses coups le soigne !', 'alerte'); }
+  if (!c.volCrocoVu) { c.volCrocoVu = true; toast(leNom(mo.d) + ' se nourrit de tes blessures : chacun de ses coups le soigne !', 'alerte'); }
   return ok;
 };
 function capOdeurSang(mo, ctx) { /* le passif, et la frenesie sous 30 % */

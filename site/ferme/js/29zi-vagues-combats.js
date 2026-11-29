@@ -132,7 +132,7 @@ function armerCM(n, k) {
     return r; }; }
 /* LE BOSS D'UN COMBAT DE BOSS : sa vie et ses coups suivent P.chef, a son arrivee (la troupe suit les leviers comme d'habitude) */
 { const apparaitreCM = apparaitre; apparaitre = function () { const c = combat, n0 = c ? c.monstres.length : 0, r = apparaitreCM.apply(this, arguments);
-    try { const P = combatCMde(c) && c.essai101.P; if (P && P.chef && c.monstres.length > n0) { const o = c.monstres[c.monstres.length - 1]; if (o.d.boss && !o.chefCM) { o.chefCM = true; o.pvMax = Math.round(o.pvMax * P.chef.pv); o.pv = Math.round(o.pv * P.chef.pv); o.deg = Math.round(o.deg * P.chef.deg); } } } catch (e) { /* rien */ }
+    try { const P = combatCMde(c) && c.essai101.P; if (P && P.chef && c.monstres.length > n0) { const o = c.monstres[c.monstres.length - 1]; if (o.d.boss && !o.d.demi && !o.chefCM) { o.chefCM = true; /* (pas un demi-boss : la Mere Crapustule a ses chiffres a elle depuis le 29/11/2026, choisis par Mathieu, a la 105 comme a la 110) */ o.pvMax = Math.round(o.pvMax * P.chef.pv); o.pv = Math.round(o.pv * P.chef.pv); o.deg = Math.round(o.deg * P.chef.deg); } } } catch (e) { /* rien */ }
     return r; }; }
 /* LES GAINS : la vague d'essai donne la moitie (rejoue, 23-fin-combat.js) ; ramenee ici a la part du combat */
 let cmXp = 0;
@@ -239,3 +239,7 @@ let langueCM = false;
         if (c && !c.fin && c.immuCtrl > 0 && paysanMesh) { const p = paysanMesh.position, x = p.x, z = p.z; if (dansDanger(d, x, z)) refuseCM(c); p.x += 1e4; p.z += 1e4; try { return ef.apply(this, arguments); } finally { p.x = x; p.z = z; } }
         return ef.apply(this, arguments); }; }
     return zoneDangerCM.apply(this, arguments); }; }
+/* le reglage du boss de son combat de boss, pour sa fiche (chiffresMonstre, 21-combat.js, 29/11/2026) : le boss du dernier temps d'une vague de boss jouee en combats */
+function chefFiche(t) { const d = MONSTRES[t]; if (!d || !d.boss || d.demi) return null;
+  for (const k0 of Object.keys(PLAN_CM)) { const n = +k0, kb = kBossCM(n), ph = PHASES_BOSS[n]; if (kb < 0 || !ph || !ph.length || !ph[ph.length - 1].L.some(([x]) => x === t)) continue;
+    try { return combatCM(n, kb).P.chef || null; } catch (e) { return null; } } return null; }

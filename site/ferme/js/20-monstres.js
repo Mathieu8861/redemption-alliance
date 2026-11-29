@@ -599,3 +599,12 @@ const gainsVagueBrut = (n, rejoue) => {
 const leNom = (d, min) => d.propre ? d.nom : (/^[AEIOUYÀÂÉÈÊÎÔÛ]/.test(d.nom) ? (min ? "l'" : "L'") : d.fem ? (min ? 'la ' : 'La ') : (min ? 'le ' : 'Le ')) + d.nom, /* (« la Gorgouille », 20/10/2026 : le feminin avait « le » ; « L'Abraknyde » et non « Le Abraknyde », 08/11/2026) */ ac = (d) => d.fem ? 'e' : ''; /* « Le Bworker est tombé », « Crocabulia est tombée » */
 const pluriel = (nom) => { let stop = false; return nom.split(' ').map((w) => { if (stop || /^(de|du|à|d')$/i.test(w)) { stop = true; return w; } return /[sx]$/.test(w) ? w : w + 's'; }).join(' '); };
 const classeDe = () => (S_.perso && S_.perso.classe) || 'iop';
+/* LA MERE CRAPUSTULE RENFORCEE (29/11/2026, « elle est tellement faible », Mathieu, avec ses chiffres) : les chiffres de sa fiche, a sa vague (105) et tels qu'ils tombent en combat
+   (la baisse de 10 % des hautes vagues comprise, MERE_RH) ; le reglage du combat de boss ne la touche plus (29zi). Vitesse 3 (2,2), vie 78 400, coup 242 au contact et 164 de loin
+   (elle crache de la vase quand tu n'es pas au contact, nouveau), bond qui ecrase a 1 107, 0,8 s pour esquiver, toutes les 6 s (1,5 s et 10 s), ponte de 12 oeufs (8)
+   qui eclosent entre 5 et 12 s (6 et 16 ; stades decales d'autant), regard hypnotique 2 s (1,5), 0,7 s pour en sortir (1), toutes les 11 s (15) */
+const MERE_P11 = { pv: 78400, cac: 242, loin: 164, bond: 1107 }, MERE_RH = 0.9, MERE_DEG = Math.round(MERE_P11.cac / MERE_RH) / BOSS_DEG[10];
+Object.assign(MONSTRES.mereCrapaude, { pv: () => MERE_P11.pv / BOSS_PV[10], deg: () => MERE_P11.cac / MERE_RH / BOSS_DEG[10], vitesse: 2.8, bondit: 6, bondPrepa: 0.8,
+  sortsX: { bond: MERE_P11.bond / (MERE_DEG * MONSTRES.mereCrapaude.degSort * MERE_RH) }, projectile: 'vase',
+  tirLoin: { portee: 8, cadence: 2.0, x: MERE_P11.loin / MERE_P11.cac, titre: 'Crachat de vase', texte: 'Quand tu n\'es pas au contact, elle te crache de la vase au lieu de te frapper.' } });
+Object.assign(MONSTRES.mereCrapaude.ponte, { n: 12, eclos: [5, 12], stades: [7, 10] }); Object.assign(MONSTRES.mereCrapaude.hypnose, { periode: 11, prepa: 0.7, duree: 2.0 });
