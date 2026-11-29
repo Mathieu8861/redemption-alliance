@@ -4,14 +4,14 @@
    autour de lui (un peu comme s'il passe en rage). et si on arrive a gagner la vague et le tuer on drop un item au hasard de son palier. et il donne un bonus, une ligne
    supplementaire qui donne +2% vitesse de deplacements » ; au formulaire : une piece normale, jet libre (1 chance sur 100 d'etre rare, la Prospection compte comme d'habitude).
    Ce fichier ne fait que le monstre foudroye et sa piece :
-     - foudroyer(mo) : vie x3, +1,5 de vitesse, +50 % de taille, aura de foudre (comme celle de la rage) et des arcs electriques autour de lui ;
+     - foudroyer(mo) : vie x3, coups +30 %, +1,5 de vitesse, +50 % de taille, aura de foudre (comme celle de la rage) et des arcs electriques autour de lui ;
        pas sur un boss, un demi-boss, un totem, une invocation ni dans l'Arene ou sur l'ile des boss ;
      - eclairSur(mo) : un eclair tombe du ciel sur lui (sans cercle au sol : il ne blesse pas le perso), puis foudroyer(mo) ;
      - tue, puis le combat gagne : une piece de la panoplie de son palier, avec la ligne « +2 % de vitesse de deplacement » (S_.foudres[cle] = 2, ajoutee a ses stats par obj) ;
        combat perdu ou fui : rien.
    La meteo des vagues et les eclairs de l'orage en combat (1 eclair sur 4 tombe sur un monstre, au formulaire) sont dans les fichiers de la pluie (14j-pluie.js,
    29zw-pluie-averses.js) : ils appellent eclairSur ou foudroyer. Le mode test a un bouton « Foudroyer un monstre » pendant une vague. */
-const FOUDRE_MO = { pv: 3, vit: 1.5, taille: 1.5, vitDep: 2 };
+const FOUDRE_MO = { pv: 3, deg: 1.3, vit: 1.5, taille: 1.5, vitDep: 2 }; /* (deg : +30 % de coups, « degat +30% », Mathieu, 29/11/2026) */
 AURAS.foudre = { ext: '#f5d330', int: '#fffbe0', halo: '#ffe46a', c: ['#ffffff', '#fff1a0', '#f5c518'], v: 1.8, t: 0.12, lum: true };
 const foudroyable = (mo) => !!(mo && mo.d && combat && !combat.fin && mo.etat !== 'mort' && !mo.foudroye && !mo.d.boss && !mo.d.demi && !mo.d.totem && !mo.invoque && !mo.renfort && !combat.arene && combat.genre === 'vague' && mo.m);
 /* les arcs autour de lui : un petit zigzag blanc-jaune qui claque de temps en temps, et des etincelles */
@@ -26,14 +26,14 @@ function arcsFoudre(mo) {
 }
 function foudroyer(mo) {
   if (!foudroyable(mo)) return false;
-  mo.foudroye = true; mo.foudroyeOk = true; /* (foudroyeOk : vraiment foudroye ici ; la foudre de 14j-pluie.js marque sa cible foudroye meme si elle est refusee, une invocation par exemple) */ mo.pvMax = Math.round(mo.pvMax * FOUDRE_MO.pv); mo.pv = Math.round(mo.pv * FOUDRE_MO.pv);
+  mo.foudroye = true; mo.foudroyeOk = true; /* (foudroyeOk : vraiment foudroye ici ; la foudre de 14j-pluie.js marque sa cible foudroye meme si elle est refusee, une invocation par exemple) */ mo.pvMax = Math.round(mo.pvMax * FOUDRE_MO.pv); mo.pv = Math.round(mo.pv * FOUDRE_MO.pv); mo.deg = Math.max(1, Math.round(mo.deg * FOUDRE_MO.deg)); if (mo.deg0 != null) mo.deg0 = Math.max(1, Math.round(mo.deg0 * FOUDRE_MO.deg));
   { const vb = vitesseMonstre(mo.d) * (mo.vitM || 1); if (vb > 0) mo.vitM = (mo.vitM || 1) * (vb + FOUDRE_MO.vit) / vb; }
   mo.m.scale.multiplyScalar(FOUDRE_MO.taille); mo.echelle = (mo.echelle || 1) * FOUDRE_MO.taille; mo.haut = (mo.haut || 2) * FOUDRE_MO.taille;
   if (!mo.aura) { const d0 = mo.d; mo.d = Object.assign({}, d0, { element: 'foudre' }); try { auraRageCorps(mo); } finally { mo.d = d0; } }
   arcsFoudre(mo);
   const y = mo.m.position.y; onde(mo.x, y + 0.1, mo.z, 2.6, '#fff6b0', 0.5, 1); flashLumiere(mo.x, y + 2, mo.z, '#fff0a0', 3, 9, 0.3);
   emettre(FX_VIF, 26, { x: mo.x, y: y + 1.2, z: mo.z, r: 0.8, dv: 6, vie: [0.3, 0.7], taille: [0.12, 0.03], c: ['#ffffff', '#fff1a0', '#f5c518'], grav: 4, frein: 1.5, etire: 0.03 });
-  toast('⚡ La foudre frappe ' + leNom(mo.d, true) + ' : 3 fois plus de vie, plus grand et plus rapide ! Abats-le et gagne le combat pour une pièce bonus.', 'alerte');
+  toast('⚡ La foudre frappe ' + leNom(mo.d, true) + ' : 3 fois plus de vie, 30 % de coups en plus, plus grand et plus rapide ! Abats-le et gagne le combat pour une pièce bonus.', 'alerte');
   return true;
 }
 /* l'eclair qui tombe sur lui : le trait brise de la pluie (14j-pluie.js), sans le cercle d'annonce */
@@ -62,3 +62,9 @@ BOUTON_FOUDRE.addEventListener('click', (e) => { e.stopPropagation(); if (!comba
   if (L.length) eclairSur(L[0]); else toast('Aucun monstre à foudroyer (pas les boss, les invocations ni les totems).', 'alerte'); });
 document.body.appendChild(BOUTON_FOUDRE);
 setInterval(() => { const voir = typeof MODE_TEST !== 'undefined' && MODE_TEST && !!combat && !combat.fin && combat.genre === 'vague'; BOUTON_FOUDRE.style.display = voir ? '' : 'none'; }, 500);
+/* UN PASSIF UNIQUE (29/11/2026, Mathieu : « le bonus en vitesse de deplacement, il est non cumulable, c'est un passif unique qu'on ne peut pas cumuler avec plusieurs
+   items de la meme pano frappes par la foudre ») : avec plusieurs pieces foudroyees portees, seule la plus forte compte (+2 % une fois). La fiche de chaque piece
+   garde sa ligne ; c'est le total du perso (caracs) qui retire les autres */
+{ const caracsFoudre = caracs; caracs = function () { const t = caracsFoudre.apply(this, arguments);
+    try { const V = Object.values((S_ && S_.equip) || {}).map((k) => (k && S_.foudres && S_.foudres[k]) || 0).filter((v) => v > 0); if (V.length > 1) t.vitDep -= V.reduce((a, v) => a + v, 0) - Math.max(...V); } catch (e) { /* rien */ }
+    return t; }; }
