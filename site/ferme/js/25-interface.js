@@ -479,6 +479,22 @@ const SORTS = {
   osa: [['Coup de fouet', 'À portée de fouet (3 cases), il frappe le monstre ciblé.'], ['Invocation', 'Tu vises où poser un Bouftou (jusqu\'à ' + enCases(PORTEE_INVOC) + ' cases) : il retombe en frappant tout autour, 2 fois tes dégâts. Recharge ' + RECHARGE_INVOC + ' s.']]
 };
 let persoCarac = null; /* la caracteristique dont on lit l'explication */
+/* LES CARACTERISTIQUES QUI MANQUAIENT DANS LA FICHE DU PERSO (29/11/2026, « ici il faudrait rajouter les stats qui manquent comme : resistance / vitesse de deplacement etc »,
+   Mathieu) : la resistance (au contact et a distance, plafond 50 %) et la vitesse de deplacement, toujours ; puis chaque stat speciale portee (degats bonus, vol de vie,
+   venin...), seulement si on en a. Chacune s'explique au toucher, comme les autres */
+const TUILE_CARAC = { resistance: ['bouclier', '#5a6f8a'], vitesse: ['vitesse', '#2f9a8a'], degBonus: ['degats', '#e07c0a'], degFixe: ['degats', '#c0392b'], volVie: ['soin', '#a8324a'],
+  venin: ['bouclier', '#6ab04c'], resPoison: ['bouclier', '#4f9a6a'], entrave: ['bouclier', '#7a9a3a'], sangFroid: ['bouclier', '#2e7d6b'], ecailles: ['bouclier', '#5a8a3a'], mue: ['soin', '#4caf50'],
+  oeilCrapaud: ['degats', '#c0a020'], bond: ['vitesse', '#2f9a8a'], mucus: ['lenteur', '#6ab04c'], sangMele: ['rage', '#b8322a'], ruee: ['vitesse', '#d9762e'] };
+const NOMS_TUILE = { resPoison: 'Rés. poisons', entrave: 'Rés. entraves' }, SPE_FICHE = ['degBonus', 'degFixe', 'volVie', 'venin', 'resPoison', 'entrave', 'sangFroid', 'ecailles', 'mue', 'oeilCrapaud', 'bond', 'mucus', 'sangMele', 'ruee'];
+const resFiche = (c) => [Math.min(50, (c.resCac || 0) + (c.resPct || 0)), Math.min(50, (c.resLoin || 0) + (c.resPct || 0))];
+const vitFiche = (c) => { const cl = classeDe(), base = VITESSE * (cl === 'cra' ? VITESSE_CRA : cl === 'osa' ? VITESSE_OSA : 1); return { base, v: base * (niv('bottes') ? 1 + BOTTES : 1) * (1 + (c.vitDep || 0) / 100) }; };
+const enPct = (k) => /^ ?%/.test(CARACS[k][1]), arrondiSpe = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
+const valSpe = (k, v) => (enPct(k) ? arrondiSpe(v) + ' %' : '+' + arrondiSpe(v));
+function texteCaracSpe(k, c) { const virg = (x) => String(Math.round(x * 100) / 100).replace('.', ',');
+  if (k === 'resistance') { const [rc, rl] = resFiche(c); return ['Résistance', 'Les dégâts en moins sur chaque coup reçu : ' + rc + ' % au contact, ' + rl + ' % à distance' + (c.resPct ? ' (dont ' + c.resPct + ' % sur les deux)' : '') + ', 50 % au plus.' + (c.resFixe ? ' Ensuite, ta résistance fixe retire encore ' + c.resFixe + ' de dégâts à chaque coup, jamais plus de la moitié du coup.' : '')]; }
+  if (k === 'vitesse') { const V = vitFiche(c), cl = CLASSES.find((x) => x.id === classeDe()); return ['Vitesse de déplacement', 'Ta vitesse sur la ferme et en combat : ' + virg(V.base) + ' de base pour un ' + cl.nom + (niv('bottes') ? ', +' + Math.round(BOTTES * 100) + ' % avec les Bottes de cuir de Bouftou' : '') + (c.vitDep ? ', +' + c.vitDep + ' % de tes pièces' : '') + ', soit ' + virg(V.v) + '. En combat, d\'autres effets la changent un moment (pot de Citron, lenteur, sorts...).']; }
+  if (CARACS[k]) { const aide = typeof AIDE_STAT_PIECE !== 'undefined' && AIDE_STAT_PIECE[k]; return [CARACS[k][0], aide ? 'Tu en as ' + valSpe(k, c[k] || 0) + '. ' + aide : 'Tu as ' + (enPct(k) ? arrondiSpe(c[k] || 0) : '+' + arrondiSpe(c[k] || 0)) + CARACS[k][1] + '.']; } /* (avec l'aide de la fiche d'une piece, sans redire la meme phrase) */
+  return [k, '']; }
 /* « il faudrait qu'on puisse cliquer dessus pour savoir a quoi ca correspond, meme moi l'agilite je sais pas a quoi elle sert » (Mathieu, 12/10/2026) */
 function expliquerCarac(k, st) {
   const c = st.c, virg = (x) => String(x).replace('.', ','), cle = { vita: 'vita', degats: 'puissance', cadence: 'agilite' }[k] || k, cl = CLASSES.find((x) => x.id === classeDe());
@@ -491,13 +507,15 @@ function expliquerCarac(k, st) {
     agilite: ['Agilité', 'Te fait attaquer plus vite : chaque point donne ' + String(AGI_VITESSE).replace('.', ',') + ' % de coups en plus, soit ' + pcAgi(c.agilite) + ' % (' + virg(st.base.cadence) + ' s entre deux coups sans elle, ' + virg(st.cadence) + ' s avec).'],
     sagesse: ['Sagesse', 'Te fait gagner plus d\'expérience en combat : +' + c.sagesse + ' % sur les vagues gagnées, les revanches, les simus VSA, l\'Arène et l\'île des boss. Elle ne compte pas sur la ferme (récoltes, élevage, Tofus, défis, pêche).'],
     prospection: ['Prospection', 'Augmente tes chances de butin sur les monstres : ressources, pièces d\'équipement et pièces rares (+' + c.prospection + ' %). Une Fraise mangée avant une vague en ajoute 30 %. Dans l\'Arène, celle de ton équipement ne compte pas : seules la Fraise et la carte Flair y comptent. Plafonds : elle multiplie au plus par ' + String(PLAFOND_PROS.rare).replace('.', ',') + ' la chance d\'une pièce rare, et au plus par ' + String(PLAFOND_PROS.leg).replace('.', ',') + ' celle d\'un légendaire.']
-  }[k];
-  const src = [];
-  if (['vita', 'puissance', 'agilite', 'sagesse', 'prospection'].includes(cle)) {
-    Object.values(S_.equip || {}).forEach((id) => { const o = obj(id); if (o && o.stats[cle]) src.push(o.nom + ' : +' + o.stats[cle] + CARACS[cle][1]); });
-    Object.entries(comptePanos()).forEach(([p, n]) => { const v = bonusPano(+p, n)[cle]; if (v) src.push('Panoplie ' + PANOS[p].de + ' (' + n + ' pièces) : +' + v + CARACS[cle][1]); });
-  }
-  return '<div class="fp-explique"><b>' + picto(k) + ' ' + TXT[0] + '</b><p>' + TXT[1] + '</p>' + (src.length ? '<div class="fp-src">D\'où vient ta ' + CARACS[cle][0] + ' :<ul>' + src.map((x) => '<li>' + x + '</li>').join('') + '</ul></div>' : (['vita', 'puissance', 'agilite', 'sagesse', 'prospection'].includes(cle) ? '<div class="fp-src">Aucune pièce portée ne t\'en donne pour l\'instant.</div>' : '')) + '</div>';
+  }[k] || texteCaracSpe(k, c);
+  const src = [], CLES = { resistance: ['resCac', 'resLoin', 'resPct', 'resFixe'], vitesse: ['vitDep'] }[k] || [cle], AVEC_SRC = ['vita', 'puissance', 'agilite', 'sagesse', 'prospection'].includes(cle) || !!TUILE_CARAC[k];
+  if (AVEC_SRC) CLES.forEach((cc) => { if (!CARACS[cc]) return;
+    Object.values(S_.equip || {}).forEach((id) => { const o = obj(id); if (o && o.stats[cc]) src.push(o.nom + ' : +' + o.stats[cc] + CARACS[cc][1]); });
+    Object.entries(comptePanos()).forEach(([p, n]) => { const v = bonusPano(+p, n)[cc]; if (v) src.push('Panoplie ' + PANOS[p].de + ' (' + n + ' pièces) : +' + v + CARACS[cc][1]); });
+  });
+  if (k === 'vitesse' && niv('bottes')) src.unshift('Bottes de cuir de Bouftou (amélioration) : +' + Math.round(BOTTES * 100) + ' % de vitesse de déplacement');
+  if (k === 'sangMele' && c.sangMele) src.push('Le Sang-mêlé : 3 pièces de chaque panoplie du palier 11 portées ensemble');
+  return '<div class="fp-explique"><b>' + (TUILE_CARAC[k] ? picto(TUILE_CARAC[k][0], TUILE_CARAC[k][1]) : picto(k)) + ' ' + TXT[0] + '</b><p>' + TXT[1] + '</p>' + (src.length ? '<div class="fp-src">' + (TUILE_CARAC[k] ? 'D\'où ça vient' : 'D\'où vient ta ' + CARACS[cle][0]) + ' :<ul>' + src.map((x) => '<li>' + x + '</li>').join('') + '</ul></div>' : (AVEC_SRC ? '<div class="fp-src">Aucune pièce portée ne t\'en donne pour l\'instant.</div>' : '')) + '</div>';
 }
 let persoNeufs = {}, persoSel = null, persoFiltre = 'tout', persoOnglet = 'equip', persoEmp = null; /* (persoEmp : l'emplacement touche, ses pieces passent en tete du sac) */ /* les nouveautes de cette ouverture, la piece choisie, le filtre du sac, l'onglet */
 const NOMS_EMP = Object.fromEntries(EMPLACEMENTS_PERSO), PLURIELS_EMP = { coiffe: 'Coiffes', cape: 'Capes', amulette: 'Amulettes', anneau: 'Anneaux', ceinture: 'Ceintures', bottes: 'Bottes', arme: 'Armes' };
@@ -621,12 +639,14 @@ function ouvrirPerso(sel) {
   const virg = (x) => String(x).replace('.', ',');
   const carac = [['vita', 'PV', fmt(st.pvMax), c.vita ? '+' + c.vita : ''], ['degats', 'Dégâts', st.deg, c.puissance ? '+' + c.puissance + ' %' : ''], ['cadence', 'Attaque', virg(st.cadence) + ' s', c.agilite ? '-' + Math.round(100 - 100 / (1 + AGI_VITESSE * c.agilite / 100)) + ' %' : ''], ['portee', 'Portée', (st.portee / S) + (st.portee / S > 1 ? ' cases' : ' case'), ''],
     ['puissance', 'Puissance', '+' + c.puissance + ' %', ''], ['agilite', 'Agilité', '+' + c.agilite, ''], ['sagesse', 'Sagesse', '+' + c.sagesse + ' %', ''], ['prospection', 'Prospection', '+' + c.prospection + ' %', '']];
+  { const [rc, rl] = resFiche(c); carac.push(['resistance', 'Résistance', rc === rl ? rc + ' %' : rc + ' / ' + rl + ' %', ''], ['vitesse', 'Vitesse', virg(Math.round(vitFiche(c).v * 10) / 10), '']); } /* (29/11/2026 : les stats qui manquaient) */
+  SPE_FICHE.forEach((k) => { if (c[k] > 0 && CARACS[k]) carac.push([k, NOMS_TUILE[k] || CARACS[k][0], valSpe(k, c[k]), '']); });
   const gauche = '<div class="fp-bloc"><h3>Équipement <small>touche une case, ou glisse une pièce du sac ici</small></h3><div class="fp-poupee">' +
     ['coiffe', 'cape', 'amulette'].map((e, k) => '<div style="grid-column:1;grid-row:' + (k + 1) + '">' + slot(e) + '</div>').join('') +
     '<div class="fp-perso"><img src="' + portraitPerso() + '" alt=""></div>' +
     ['anneau', 'ceinture', 'bottes'].map((e, k) => '<div style="grid-column:3;grid-row:' + (k + 1) + '">' + slot(e) + '</div>').join('') +
     '<div class="fp-arme">' + slot('arme') + '</div></div>' +
-    '<div class="fp-carac">' + carac.map(([k, n, v, bo]) => '<button class="fp-cr' + (persoCarac === k ? ' choisi' : '') + '" data-fp-carac="' + k + '"><span class="rond" style="background:' + PICTOS[k][0] + '">' + picto(k, '#fff') + '</span><span class="nom">' + n + '</span><b>' + v + '</b></button>').join('') + '</div>' + /* (le detail des bonus est dans l'explication, au toucher) */
+    '<div class="fp-carac">' + carac.map(([k, n, v, bo]) => '<button class="fp-cr' + (persoCarac === k ? ' choisi' : '') + '" data-fp-carac="' + k + '"><span class="rond" style="background:' + (TUILE_CARAC[k] ? TUILE_CARAC[k][1] : PICTOS[k][0]) + '">' + (TUILE_CARAC[k] ? picto(TUILE_CARAC[k][0], '#fff') : picto(k, '#fff')) + '</span><span class="nom">' + n + '</span><b>' + v + '</b></button>').join('') + '</div>' + /* (le detail des bonus est dans l'explication, au toucher) */
     (persoCarac ? expliquerCarac(persoCarac, st) : '<p class="fp-astuce">Touche une caractéristique pour savoir à quoi elle sert.</p>') + blocEnsembles() + '</div>'; /* (les ensembles, 25b-ensembles.js, 18/11/2026) */
   /* au milieu : la piece choisie, comparee a celle qui est portee */
   let milieu;
