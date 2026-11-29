@@ -870,7 +870,7 @@ function effacerTour(dt, hP) {
   [[T0, op], [ileWabbits.userData.passerelle, opP]].concat((ileWabbits.userData.portes || []).map((G) => [G, op])).forEach(([G, o]) => G && G.traverse((q) => { if (!q.isMesh || !q.material) return; const tr = o < 0.99; if (q.material.transparent !== tr) { q.material.transparent = tr; q.material.needsUpdate = true; } q.material.opacity = o; q.material.depthWrite = !tr; }));
 }
 async function partirDonjon() {
-  if (!MODE_TEST) return; if (combat) { toast('Finis ou quitte le combat d\'abord.'); return; } if (lieu !== 'ferme' && lieu !== 'donjon') { toast('Rentre d\'abord à la ferme.'); return; }
+  if (!laboOuvert()) return; if (combat) { toast('Finis ou quitte le combat d\'abord.'); return; } if (lieu !== 'ferme' && lieu !== 'donjon') { toast('Rentre d\'abord à la ferme.'); return; }
   fermerModale();
   if (typeof MUTANTS_LABO !== 'undefined') { const N = MUTANTS_LABO.map(([m]) => m).filter((m) => !MODELES[m]); if (N.length) { toast('Les mutants du labo se réveillent…', 'or'); try { await chargerSquelettes(N); prechaufferSquelettes(N); } catch (e) { /* rien */ } } } /* (24/11/2026 : charges AVANT le voyage ; pendant leur chargement, apres, le perso retombait sur le ponton puis remontait dans la montgolfiere, « ca n'a pas de sens », Mathieu) */
   if (lieu !== 'donjon' && !(await allerSur('donjon'))) { toast('L\'île n\'a pas pu se charger, réessaie.', 'alerte'); return; }
@@ -925,7 +925,7 @@ document.addEventListener('click', (e) => { const b = e.target.closest('[data-vi
   if (VIE_INFINIE.oui) { VIE_INFINIE.immortel0 = ETAT_TEST.immortel; ETAT_TEST.immortel = true; if (combat && !combat.fin) { combat.pv = combat.pvMax; majCombatHud(); } } else ETAT_TEST.immortel = VIE_INFINIE.immortel0;
   b.outerHTML = boutonVieInfinie(); toast(VIE_INFINIE.oui ? 'Vie infinie : ta vie reste pleine en combat (mode test).' : 'Vie infinie coupée.'); });
 setInterval(() => { if (!VIE_INFINIE.oui || !MODE_TEST || !combat || combat.fin || combat.pv >= combat.pvMax) return; combat.pv = combat.pvMax; try { majCombatHud(); } catch (e) { /* (entre deux combats) */ } }, 100);
-document.addEventListener('click', (e) => { const b = e.target.closest('[data-donjon]'); if (!b || !MODE_TEST || !estAdmin()) return; if (b.dataset.donjon === 'partir') { if (combat && combat.genre === 'donjon') return; partirDonjon(); } else if (b.dataset.donjon === 'prepa') ouvrirPrepaLabo(); });
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-donjon]'); if (!b || !laboOuvert()) return; /* (laboOuvert : a la sortie du palier 11, pour tous, 29/11/2026) */ if (b.dataset.donjon === 'partir') { if (combat && combat.genre === 'donjon') return; partirDonjon(); } else if (b.dataset.donjon === 'prepa') ouvrirPrepaLabo(); });
 /* AVANT LE DEPART (24/11/2026 au soir, « on ne nous demande pas si on peut manger quelque chose avant », Mathieu) : la fenetre « Avant la bataille » des vagues et
    des revanches (manger, boire, la defense), puis « Partir » ; ce qui est pris vaut pour toute la partie du labo (potsDeVague, appliquerRepas, partirDonjon) */
 function ouvrirPrepaLabo() {
