@@ -107,7 +107,7 @@ aTerreMulti = function () {
 const PREPA_GROUPE = { s: 300, id: null, fin: 0, prets: {}, attendus: [], depart: false, moiPret: false, chefId: null, relance: false }; /* (29/11/2026, « il faut attendre que tout le monde ait mis pret, sinon ca ne lance pas », Mathieu : plus de depart au bout de 20 s ; s : au bout de 5 min sans tout le monde, le depart est annule) */
 function ouvrirPrepaGroupe() {
   const P = PREPA_GROUPE, reste = Math.max(0, Math.ceil((P.fin - Date.now()) / 1000));
-  ouvrirModale('labo-prepa-groupe', entete('Le groupe part pour le labo') + '<p class="hdv-aide">' + (P.relance ? 'On relance le labo : mange et bois tes potions avant de repartir. ' : 'Avant de monter dans la montgolfière : mange et bois tes potions. ') + 'Ce que tu prends vaut pour toute ta partie du labo. <b>Départ dès que tout le monde est prêt.</b></p><p class="hdv-aide">🔑 La tour est fermée à clé : à vous de trouver <b>la clé du labo</b> sur l\'île.</p><p class="hdv-aide">🎁 Les petits coffres et les cawottes de l\'île sont <b>mis de côté</b> pendant la partie : tu les gardes seulement si vous battez le Docteur (' + DONJON_SEMAINE.max + ' victoires par semaine). Si tu fuis ou si vous perdez, ils sont perdus.</p>'
+  ouvrirModale('labo-prepa-groupe', entete('Le groupe part pour le labo') + '<p class="hdv-aide">' + (P.relance ? 'On relance le labo : mange et bois tes potions avant de repartir. ' : 'Avant de monter dans la montgolfière : mange et bois tes potions. ') + 'Ce que tu prends vaut pour toute ta partie du labo. <b>Départ dès que tout le monde est prêt.</b></p><p class="hdv-aide">🔑 La tour est fermée à clé : à vous de trouver <b>la clé du labo</b> sur l\'île.</p><p class="hdv-aide">🎁 Les petits coffres et les cawottes de l\'île sont <b>mis de côté</b> pendant la partie : tu les gardes seulement si vous battez le Docteur (' + DONJON_SEMAINE.max + ' victoires par semaine). Si tu fuis ou si vous perdez, ils sont perdus.</p>' + (reussitesDonjon().n >= DONJON_SEMAINE.max ? '<p class="hdv-aide"><b>Tu as déjà tes ' + DONJON_SEMAINE.max + ' victoires cette semaine</b> : tu accompagnes ton groupe, sans coffre ni victoire de plus.</p>' : '')
     + avantBataille() + '<div class="pg-bas"><div class="pg-etat" id="prepa-g-qui">' + etatPrepaGroupe() + '</div><button class="btn ' + (P.moiPret ? 'pg-ok' : 'kamas') + ' pg-bouton" data-prepa-pret' + (P.moiPret ? ' disabled' : '') + '>' + (P.moiPret ? '✓ Tu es prêt' : 'Je suis prêt') + '</button></div>');
   majPrepaGroupe();
 }
@@ -432,8 +432,10 @@ function appliquerEtatIleLabo() { /* une nouvelle partie : tout est plein, rien 
     const D = Object.assign({}, d || {}); if (typeof COFFRES_M !== 'undefined' && COFFRES_M.graine != null) D.graine = COFFRES_M.graine; /* (le meme contenu pour tout le groupe) */
     LABO_ATTENTE.coffres.push(D); try { majCombatHud(); } catch (e) { /* rien */ }
     const nom = (COFFRES_SAC.labo && COFFRES_SAC.labo.titre ? COFFRES_SAC.labo.titre(D) : 'Petit coffre'), n = LABO_ATTENTE.coffres.length;
-    if (!LABO_ATTENTE.dit) { LABO_ATTENTE.dit = true; toast('🎁 ' + nom + ' mis de côté : les coffres et les cawottes de l\'île sont à toi seulement si vous battez le Docteur. Si tu fuis ou si vous perdez, ils sont perdus.', 'or'); }
-    else toast('🎁 ' + nom + ' mis de côté (' + n + ' à gagner).', 'or');
+    const sansR = !!(typeof MULTI !== 'undefined' && MULTI.sansRecompense); /* (deja 5 victoires cette semaine : il aide, ses coequipiers mettent le coffre de cote, pas lui) */
+    if (sansR) { if (!LABO_ATTENTE.dit) { LABO_ATTENTE.dit = true; toast('🎁 ' + nom + ' : tu as déjà tes ' + DONJON_SEMAINE.max + ' victoires cette semaine, les coffres de l\'île ne sont plus pour toi. Tes coéquipiers, eux, le mettent de côté.', 'or'); } }
+    else if (!LABO_ATTENTE.dit) { LABO_ATTENTE.dit = true; toast('🎁 ' + nom + ' mis de côté : les coffres et les cawottes de l\'île sont à toi seulement si vous battez le Docteur. Si tu fuis ou si vous perdez, ils sont perdus.', 'or'); }
+    else if (!sansR) toast('🎁 ' + nom + ' mis de côté (' + n + ' à gagner).', 'or');
     return null; };
   /* la victoire, la fuite, la defaite : ce qui etait mis de cote part dans le sac, ou il est perdu */
   const fdAtt = finDonjon; finDonjon = function (gagne, fuite) {
@@ -449,7 +451,7 @@ function appliquerEtatIleLabo() { /* une nouvelle partie : tout est plein, rien 
     if (n > 0 && enPartieLabo()) { G.cawotte = avant; LABO_ATTENTE.cawottes += n; rendreGrange(); try { majCombatHud(); } catch (e) { /* rien */ } } /* (mises de cote comme les coffres) */
     return r; }; }
 { const majHudAtt = majCombatHud; majCombatHud = function () { const r = majHudAtt.apply(this, arguments);
-    try { const n = LABO_ATTENTE.coffres.length; if (n && enPartieLabo()) { const t = $('combat-titre'); if (t) t.textContent += ' · 🎁 ' + n + ' coffre' + (n > 1 ? 's' : '') + ' à gagner'; } } catch (e) { /* rien */ }
+    try { const n = LABO_ATTENTE.coffres.length; if (n && enPartieLabo()) { const t = $('combat-titre'); if (t) t.textContent += (typeof MULTI !== 'undefined' && MULTI.sansRecompense) ? ' · déjà ' + DONJON_SEMAINE.max + ' victoires : sans coffre' : ' · 🎁 ' + n + ' coffre' + (n > 1 ? 's' : '') + ' à gagner'; } } catch (e) { /* rien */ }
     return r; }; }
 /* LE LABO A DEUX AU MOINS (30/11/2026, Mathieu par Discord : « pour moi, le labo, tu ne peux pas le lancer seul : minimum a 2 ») : plus de depart en solo (« Y aller »
    de la carte des vents, « Partir pour le labo », « Recommencer ») : un clic y explique la regle et ouvre l'onglet Groupe des Contacts ; on le lance depuis son
