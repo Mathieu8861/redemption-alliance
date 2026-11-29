@@ -362,7 +362,7 @@ function recevoirPrepaAnnule() { const P = PREPA_GROUPE; if (!P.id || P.chefId =
 /* LA CLE DU LABO D'OFFICE EN MODE TEST (29/11/2026, Mathieu : « en mode test donne-nous direct la cle, qu'on n'ait pas a refaire le boss lapin garou a chaque fois
    pour tester la tour ») : le compte admin en mode test a la cle des qu'il debarque ; a plusieurs, elle part au groupe comme celle du Garou alpha (evenement 'cle') */
 { const tdCle = tickDonjon; tickDonjon = function () { const r = tdCle.apply(this, arguments);
-    try { const E = donjonEtat; if (E && !E.cleLabo && !E.arrivee && typeof MODE_TEST !== 'undefined' && MODE_TEST && estAdmin() && !(typeof MULTI !== 'undefined' && MULTI.essai) && (typeof inviteMulti !== 'function' || !inviteMulti())) {
+    try { const E = donjonEtat; if (E && !E.cleLabo && !E.arrivee && typeof MODE_TEST !== 'undefined' && MODE_TEST && estAdmin()) { /* (29/11/2026 au soir : aussi dans l'essai du labo a plusieurs, chef ou invite ; « j'ai pas la clef la », Mathieu) */
         E.cleLabo = true; toast('🔑 Mode test : la clé du labo t’est donnée d’office.', 'or'); try { majCombatHud(); } catch (e) { /* rien */ }
         if (typeof MULTI !== 'undefined' && MULTI.role && MULTI.canal) { const p = paysanMesh.position; evtMulti({ k: 'cle', x: +p.x.toFixed(2), y: +(p.y + 2.4).toFixed(2), z: +p.z.toFixed(2) }); } } } catch (e) { /* rien */ }
     return r; }; }
