@@ -407,4 +407,10 @@ function plafondRampe(o) { try { if (o.troncon != null) return angleRampe(LABO.P
    enregistre), ses victoires s'accumulaient en memoire, relance apres relance, jusqu'a 5 : elle aidait sans coffre. Pendant l'essai, le compte de la semaine repart
    de zero a chaque fois ; a la sortie du palier 11 (plus d'essai), la vraie limite de 5 revient d'elle-meme */
 { const rdE = reussitesDonjon; reussitesDonjon = function (W) { const r = rdE.apply(this, arguments); try { if (typeof MULTI !== 'undefined' && MULTI.essai) return { cle: r.cle, n: 0 }; } catch (e) { /* rien */ } return r; }; }
+/* LE COFFRE DU GAROU ALPHA (29/11/2026, Mathieu : « sur le Garou, mets a 10 % la parfaite, 60 % la rune de forgemagie ») : 60 % de chance d'une rune de forgemagie (une sure
+   avant), 10 % d'une rune parfaite (20 % avant). Le coffre du Chef des gardes ne change pas (une rune sure, 20 % de parfaite) */
+const LOOT_GAROU = { forge: 0.6, parfaite: 0.1 };
+{ const CG = COFFRES_SAC.chefLabo, oG = CG.ouvrir; CG.ouvrir = function (d) { if (!d || d.nom !== 'Garou alpha') return oG.apply(this, arguments);
+    const R = LOOT_LABO.chef, sv = { forge: R.forge, parfaite: R.parfaite }; R.forge = Math.random() < LOOT_GAROU.forge ? 1 : 0; R.parfaite = LOOT_GAROU.parfaite;
+    try { return oG.apply(this, arguments); } finally { R.forge = sv.forge; R.parfaite = sv.parfaite; } }; }
 
