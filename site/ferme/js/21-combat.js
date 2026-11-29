@@ -3690,7 +3690,7 @@ function majPerso(dt) {
   if (u.charge) return;
   if (combat.ordre) { if (chemin.length) return; combat.ordre = false; }
   if (combat.tenir) { /* il tient la position ou on l'a envoye : il frappe ce qui passe a portee, sans courir apres (toucher un monstre le relance) */
-    const pp0 = paysanMesh.position, aPortee = combat.monstres.filter((o) => o.etat === 'actif' && Math.hypot(o.x - pp0.x, o.z - pp0.z) <= porteeSur(o, st)).sort((a, b) => Math.hypot(a.x - pp0.x, a.z - pp0.z) - Math.hypot(b.x - pp0.x, b.z - pp0.z));
+    const pp0 = paysanMesh.position, aPortee = combat.monstres.filter((o) => o.etat === 'actif' && (typeof memeEtageLabo !== 'function' || memeEtageLabo(o)) && Math.hypot(o.x - pp0.x, o.z - pp0.z) <= porteeSur(o, st)).sort((a, b) => Math.hypot(a.x - pp0.x, a.z - pp0.z) - Math.hypot(b.x - pp0.x, b.z - pp0.z));
     if (!aPortee.length) { const aide = aideContact(pp0, classe); if (aide) combat.cible = aide; /* (au doigt, le Iop va au contact) */ else { if (combat.poursuite) { chemin = []; combat.poursuite = false; } return; } }
     else if (!combat.cible || combat.cible.etat !== 'actif' || Math.hypot(combat.cible.x - pp0.x, combat.cible.z - pp0.z) > porteeSur(combat.cible, st)) combat.cible = aPortee[0];
   }

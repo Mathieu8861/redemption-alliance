@@ -385,4 +385,22 @@ function recevoirPrepaAnnule() { const P = PREPA_GROUPE; if (!P.id || P.chefId =
   + '#carte.prepa-labo .vg-zero{color:#7d828c;font-size:.68rem}'
   + '#carte.prepa-labo .acier-bloc{border-radius:12px;padding:7px 8px;margin:0 0 7px}'
   + '@media (max-width:620px){#carte.prepa-labo .vg-trois{grid-template-columns:1fr}}'; document.head.appendChild(st); }
+/* LA PASSERELLE PAR ETAGES (29/11/2026, Mathieu : « sur la passerelle, quand on est un personnage a distance, qu'on ne puisse pas aggro en tapant de maniere automatique quand
+   on s'arrete des mobs qui ne sont pas sur la passerelle, tout en bas ou sur des niveaux superieurs / inferieurs, sinon on aggro tout le monde » ; « et les gardes des
+   niveaux inferieurs, qu'ils ne nous attendent pas a la sortie ») :
+   - memeEtageLabo(o) : au labo, l'attaque automatique (le perso qui tient sa position, la cible la plus proche) ne prend un monstre de la passerelle que si le perso y est
+     aussi, et a moins de ETAGE_LABO de hauteur (un tour de spirale monte de 10,5) ; depuis la passerelle, jamais un monstre au sol ; dans une salle, ceux de la salle ;
+   - plafondRampe(o) : un monstre de la passerelle ne monte pas plus haut que son etage : la patrouille d'un troncon s'arrete a la porte de ce troncon, les gardes venus
+     du bas de la tour a la premiere porte ; ils n'attendent donc plus a la sortie des salles du dessus */
+const ETAGE_LABO = 3.5;
+function memeEtageLabo(o) { try { if (typeof lieu === 'undefined' || lieu !== 'donjon' || !donjonEtat || !o) return true; const P = donjonEtat.perso; if (!P) return true;
+    const oy = o.m ? o.m.position.y : (o.y || 0), py = paysanMesh.position.y, seuil = ETAGE_LABO + (o.drone || (o.d && (o.d.vole || o.d.vol)) ? 1.6 : 0);
+    if (P.mode === 'salle') return o.lab ? o.salle === P.i : true;
+    if (!o.lab) return P.mode === 'rampe' ? Math.abs(oy - py) < seuil : oy - py < seuil; /* (un reflet chez un invite, sans etage connu : la hauteur seule) */
+    const oR = o.lab.mode === 'rampe', pR = P.mode === 'rampe'; if (!oR && !pR) return true; if (oR !== pR) return false; return Math.abs(oy - py) < seuil; } catch (e) { return true; } }
+{ const ppmE = plusProcheMonstre; plusProcheMonstre = function (p, max) { if (typeof lieu === 'undefined' || lieu !== 'donjon' || !combat) return ppmE.apply(this, arguments);
+    let best = null, bd = max || Infinity, invu = null, bdI = max || Infinity;
+    combat.monstres.forEach((o) => { if (o.etat !== 'actif' || o.fume > 0 || !memeEtageLabo(o)) return; const d = Math.hypot(o.x - p.x, o.z - p.z); if (o.ancre || o.faible) { if (d < bdI) { bdI = d; invu = o; } return; } if (d < bd) { bd = d; best = o; } });
+    return best || invu; }; }
+function plafondRampe(o) { try { if (o.troncon != null) return angleRampe(LABO.PORTES[Math.min(o.troncon, LABO.PORTES.length - 1)]) + 0.25; if (o.camp != null) return angleRampe(LABO.PORTES[0]) + 0.25; } catch (e) { /* rien */ } return 99; }
 
