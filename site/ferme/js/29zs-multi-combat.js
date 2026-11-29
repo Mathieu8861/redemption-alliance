@@ -348,6 +348,7 @@ function conclureRelance() {
   if (!RELANCE.id) return; const oui = RELANCE.attendus.filter((j) => RELANCE.rep[j] && MULTI.presents[j]); RELANCE.id = null; majBoutonRelance();
   if (!oui.length) { toast('Personne n\'a accepté : pas de relance.', 'alerte'); return; }
   const ids = [MULTI.moi].concat(oui);
+  if (typeof demarrerPrepaRelance === 'function' && demarrerPrepaRelance(ids)) return; /* (29/11/2026 : d'abord « Avant la bataille » pour tous, 29zu) */
   try { MULTI.canal.send({ type: 'broadcast', event: 'depart', payload: { chef: MULTI.moi, membres: ids, t: Date.now(), relance: 1 } }); } catch (e) { toast('La relance n\'a pas pu partir, réessaie.', 'alerte'); return; }
   toast('C\'est reparti, à ' + ids.length + ' !', 'or'); relancerIci('chef', MULTI.moi, ids.length);
 }

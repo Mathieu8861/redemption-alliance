@@ -104,10 +104,10 @@ aTerreMulti = function () {
    « Avant la bataille » (ouvrirPrepaLabo, 29c), le depart du groupe la sautait. Quand le chef lance, chacun voit cette fenetre (manger, boire, la defense)
    avec PREPA_GROUPE.s secondes et « Je suis pret » ; le groupe part quand tout le monde est pret, ou au bout du temps. Ce qui est pris vaut pour la partie
    (potsDeVague et appliquerRepas, au depart, comme en solo). Messages « prepa » et « prepa-pret » sur le canal du groupe. ---------- */
-const PREPA_GROUPE = { s: 20, id: null, fin: 0, prets: {}, attendus: [], depart: false, moiPret: false, chefId: null };
+const PREPA_GROUPE = { s: 300, id: null, fin: 0, prets: {}, attendus: [], depart: false, moiPret: false, chefId: null, relance: false }; /* (29/11/2026, « il faut attendre que tout le monde ait mis pret, sinon ca ne lance pas », Mathieu : plus de depart au bout de 20 s ; s : au bout de 5 min sans tout le monde, le depart est annule) */
 function ouvrirPrepaGroupe() {
   const P = PREPA_GROUPE, reste = Math.max(0, Math.ceil((P.fin - Date.now()) / 1000));
-  ouvrirModale('labo-prepa-groupe', entete('Le groupe part pour le labo') + '<p class="hdv-aide">Avant de monter dans la montgolfière : mange, bois tes potions et prépare ta défense. Ce que tu prends vaut pour toute ta partie du labo. Départ dans <b id="prepa-g-reste">' + reste + '</b> s, ou dès que tout le monde est prêt.</p>'
+  ouvrirModale('labo-prepa-groupe', entete('Le groupe part pour le labo') + '<p class="hdv-aide">' + (P.relance ? 'On relance le labo : mange, bois tes potions et prépare ta défense avant de repartir. ' : 'Avant de monter dans la montgolfière : mange, bois tes potions et prépare ta défense. ') + 'Ce que tu prends vaut pour toute ta partie du labo. <b>Départ dès que tout le monde est prêt.</b></p>'
     + avantBataille() + '<div class="act-bas"><small id="prepa-g-qui" style="color:#a9adb5"></small><button class="btn kamas" data-prepa-pret' + (P.moiPret ? ' disabled' : '') + '>' + (P.moiPret ? 'Prêt ✓, on attend les autres' : 'Je suis prêt') + '</button></div>');
   majPrepaGroupe();
 }
@@ -117,25 +117,27 @@ function majPrepaGroupe() { const P = PREPA_GROUPE; const r = document.getElemen
 function envoyerPrepa(event, payload) { try { if (MULTI.canal) MULTI.canal.send({ type: 'broadcast', event, payload }).catch(() => {}); } catch (e) { /* rien */ } }
 function direPret() { const P = PREPA_GROUPE; if (!P.id || P.moiPret) return; P.moiPret = true; P.prets[MULTI.moi] = true; envoyerPrepa('prepa-pret', { id: P.id, j: MULTI.moi });
   if (modaleOuverte === 'labo-prepa-groupe') ouvrirPrepaGroupe(); verifierPrepa(); }
-function verifierPrepa() { const P = PREPA_GROUPE; if (!P.id || P.chefId !== MULTI.moi || P.depart) return; if (P.attendus.every((j) => P.prets[j]) || Date.now() >= P.fin) { P.depart = true; finPrepa(); lancerPrepaGroupe0(); } }
-function finPrepa() { const P = PREPA_GROUPE; P.id = null; P.moiPret = false; P.prets = {}; P.attendus = []; if (modaleOuverte === 'labo-prepa-groupe') { try { fermerModale(); } catch (e) { /* rien */ } } }
+function verifierPrepa() { const P = PREPA_GROUPE; if (!P.id || P.chefId !== MULTI.moi || P.depart) return;
+  if (P.attendus.every((j) => P.prets[j])) { P.depart = true; const relance = P.relance, ids = P.attendus.slice(); finPrepa(); if (relance) partirRelance(ids); else lancerPrepaGroupe0(); return; }
+  if (Date.now() >= P.fin) { const relance = P.relance; finPrepa(); envoyerPrepa('prepa-annule', { id: null }); toast('Départ annulé : tout le monde n\u2019était pas prêt au bout de 5 minutes.', 'alerte'); if (relance) { SORTIE_LABO.relance = false; toast('Relance annulée.', 'alerte'); } } }
+function finPrepa() { const P = PREPA_GROUPE; P.id = null; P.moiPret = false; P.prets = {}; P.attendus = []; P.relance = false; if (modaleOuverte === 'labo-prepa-groupe') { try { fermerModale(); } catch (e) { /* rien */ } } }
 let lancerPrepaGroupe0 = null;
 { const ldgP = lancerDepartGroupe; lancerPrepaGroupe0 = () => { try { ldgP(); } finally { PREPA_GROUPE.depart = false; } };
   lancerDepartGroupe = function () {
     if (PREPA_GROUPE.id) return; const [ok, raison] = departPossible(); if (!ok) { toast(raison || 'Pas encore.', 'alerte'); return; }
     const g = monGroupe(), ids = (g.membres || []).map((m) => m.id), P = PREPA_GROUPE;
-    P.id = Math.random().toString(36).slice(2, 10); P.fin = Date.now() + P.s * 1000; P.prets = {}; P.attendus = ids; P.moiPret = false; P.chefId = MULTI.moi; P.depart = false;
+    P.id = Math.random().toString(36).slice(2, 10); P.fin = Date.now() + P.s * 1000; P.prets = {}; P.attendus = ids; P.moiPret = false; P.chefId = MULTI.moi; P.depart = false; P.relance = false;
     envoyerPrepa('prepa', { id: P.id, chef: MULTI.moi, membres: ids, s: P.s }); try { fermerModale(); } catch (e) { /* rien */ } ouvrirPrepaGroupe(); }; }
 function recevoirPrepa(Q) {
   if (!Q || !Q.id || Q.chef === MULTI.moi || !Array.isArray(Q.membres) || !Q.membres.includes(MULTI.moi)) return;
-  if (combat || lieu !== 'ferme') return; const P = PREPA_GROUPE; P.id = Q.id; P.fin = Date.now() + (Q.s || P.s) * 1000; P.prets = {}; P.attendus = Q.membres; P.moiPret = false; P.chefId = Q.chef;
-  try { son('quete'); } catch (e) { /* rien */ } try { fermerModale(); } catch (e) { /* rien */ } ouvrirPrepaGroupe(); toast('Ton chef lance le labo : mange et bois avant de partir !', 'or');
+  if (Q.relance) { if (lieu !== 'donjon') return; arreterPourRelance(); } else if (combat || lieu !== 'ferme') return; const P = PREPA_GROUPE; P.id = Q.id; P.fin = Date.now() + (Q.s || P.s) * 1000; P.prets = {}; P.attendus = Q.membres; P.moiPret = false; P.chefId = Q.chef; P.relance = !!Q.relance;
+  try { son('quete'); } catch (e) { /* rien */ } try { fermerModale(); } catch (e) { /* rien */ } ouvrirPrepaGroupe(); toast(Q.relance ? 'On relance le labo : reprends tes potions et tes repas avant de repartir !' : 'Ton chef lance le labo : mange et bois avant de partir !', 'or');
 }
 function recevoirPrepaPret(Q) { const P = PREPA_GROUPE; if (!Q || !P.id || Q.id !== P.id) return; P.prets[Q.j] = true; majPrepaGroupe(); verifierPrepa(); }
 document.addEventListener('click', (ev) => { const b = ev.target && ev.target.closest ? ev.target.closest('[data-prepa-pret]') : null; if (b) { ev.stopPropagation(); direPret(); } }, true);
 { const fmP = fermerModale; fermerModale = function () { const m = modaleOuverte, r = fmP.apply(this, arguments); try { if (m === 'labo-prepa-groupe' && PREPA_GROUPE.id && !PREPA_GROUPE.moiPret) direPret(); } catch (e) { /* rien */ } return r; }; } /* (fermer la fenetre : pret, sans rien prendre) */
 setInterval(() => { try { const P = PREPA_GROUPE; if (!P.id) return; majPrepaGroupe(); verifierPrepa(); if (P.chefId !== MULTI.moi && Date.now() > P.fin + 8000) finPrepa(); } catch (e) { /* rien */ } }, 500); /* (chez un invite : si le depart ne vient jamais, la fenetre se ferme) */
-{ const rdP = recevoirDepart; recevoirDepart = function (Q) { if (Q && !Q.relance) { PREPA_GROUPE.id = null; PREPA_GROUPE.moiPret = false; } return rdP.apply(this, arguments); }; }
+{ const rdP = recevoirDepart; recevoirDepart = function (Q) { if (Q) { PREPA_GROUPE.id = null; PREPA_GROUPE.moiPret = false; PREPA_GROUPE.relance = false; if (modaleOuverte === 'labo-prepa-groupe') { try { fermerModale(); } catch (e) { /* rien */ } } } return rdP.apply(this, arguments); }; } /* (la relance aussi ferme la fenetre, 29/11/2026) */
 { const bP = brancherCombatMulti; brancherCombatMulti = function (ch) { bP.apply(this, arguments);
   ch.on('broadcast', { event: 'prepa' }, ({ payload }) => { try { recevoirPrepa(payload); } catch (e) { /* rien */ } });
   ch.on('broadcast', { event: 'prepa-pret' }, ({ payload }) => { try { recevoirPrepaPret(payload); } catch (e) { /* rien */ } }); }; }
@@ -328,4 +330,18 @@ if (typeof BOSS_MUT !== 'undefined' && BOSS_MUT.wabGarou) BOSS_MUT.wabGarou.bond
     try { if (nom === 'Garou alpha' && o) { o.pvMax = o.pv = Math.max(1, Math.round(o.pvMax * GAROU_ALPHA.pv)); o.deg = o.deg0 = Math.max(1, Math.round(o.deg * GAROU_ALPHA.deg));
         const vb = vitesseMonstre(o.d) * (o.vitM || 1); if (vb > 0) o.vitM = (o.vitM || 1) * (vb + GAROU_ALPHA.vit) / vb; } } catch (e) { /* rien */ }
     return r; }; }
+/* LA RELANCE REPASSE PAR « AVANT LA BATAILLE » (29/11/2026, Mathieu : « quand on meurt et que le chef propose de relancer pour le groupe, il faudrait qu'on puisse
+   reprendre nos consommables, potions, cawottes ») : ceux qui ont dit oui (et le chef) voient la fenetre du depart (manger, boire, la defense, « Je suis pret ») ;
+   la partie en cours s'arrete (sans sa fenetre de fin) ; le labo repart quand tout le monde est pret (partirRelance) */
+function arreterPourRelance() { RELANCE.silencieux = true; SORTIE_LABO.relance = true; const s0 = window.silence;
+  try { if (combat && combat.genre === 'donjon' && !combat.fin) { window.silence = true; MULTI_C.applique = true; try { finDonjon(false); } finally { MULTI_C.applique = false; window.silence = s0; } } } catch (e) { console.warn('relance', e); }
+  finally { RELANCE.silencieux = false; } } /* (SORTIE_LABO.relance reste vrai : fermer la fenetre de fin ne renvoie pas a la ferme pendant la preparation) */
+function demarrerPrepaRelance(ids) { const P = PREPA_GROUPE; if (P.id) return false; arreterPourRelance();
+  P.id = Math.random().toString(36).slice(2, 10); P.fin = Date.now() + P.s * 1000; P.prets = {}; P.attendus = ids; P.moiPret = false; P.chefId = MULTI.moi; P.depart = false; P.relance = true;
+  envoyerPrepa('prepa', { id: P.id, chef: MULTI.moi, membres: ids, s: P.s, relance: 1 }); try { fermerModale(); } catch (e) { /* rien */ } P.relance = true; ouvrirPrepaGroupe(); return true; }
+function partirRelance(ids) {
+  try { MULTI.canal.send({ type: 'broadcast', event: 'depart', payload: { chef: MULTI.moi, membres: ids, t: Date.now(), relance: 1 } }); } catch (e) { toast('La relance n’a pas pu partir, réessaie.', 'alerte'); return; }
+  toast('C’est reparti, à ' + ids.length + ' !', 'or'); relancerIci('chef', MULTI.moi, ids.length); }
+function recevoirPrepaAnnule() { const P = PREPA_GROUPE; if (!P.id || P.chefId === MULTI.moi) return; const rl = P.relance; finPrepa(); if (rl) SORTIE_LABO.relance = false; toast('Le départ est annulé : tout le monde n’était pas prêt.', 'alerte'); }
+{ const bA = brancherCombatMulti; brancherCombatMulti = function (ch) { bA.apply(this, arguments); ch.on('broadcast', { event: 'prepa-annule' }, () => { try { recevoirPrepaAnnule(); } catch (e) { /* rien */ } }); }; }
 
