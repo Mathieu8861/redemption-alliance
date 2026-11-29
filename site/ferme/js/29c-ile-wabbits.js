@@ -835,7 +835,7 @@ function tickDonjon(dt) { /* chaque image, tant qu'on est sur l'ile : les camps,
      le doigt ou la souris) ; le jeu est en pause pendant la question ; Non : elle ne revient qu'une fois le perso eloigne de la porte */
   if (P.mode === 'rampe') LABO.PORTES.forEach((h, i) => { if ((E.salles[i] && E.salles[i].moi) || (i > 0 && !E.grilles[i - 1])) return; const ta = angleRampe(h), r = Math.hypot(p.x - DONJON.x, p.z - DONJON.z), devant = Math.abs(P.theta - ta) < 0.3 && r < LABO.R_OUT + 0.3; /* (29/11/2026, « il faut pouvoir prendre la porte facilement » : toute la largeur de la passerelle devant elle, au lieu du tiers cote mur) */
     if (E.porteNon === i && Math.abs(P.theta - ta) > 0.45) E.porteNon = null;
-    if (i === 0 && !E.cleLabo) { if (devant && E.porteNon !== 0) { E.porteNon = 0; toast('🔒 La porte est fermée à clé. Le Garou alpha garde la clé du labo, au sommet de la butte, au fond de l\'île.', 'alerte'); } return; } /* (la cle du labo, 29u-labo-ile.js) */
+    if (i === 0 && !E.cleLabo) { if (devant && E.porteNon !== 0) { E.porteNon = 0; toast('🔒 La porte est fermée à clé. La clé du labo est quelque part sur l\'île : cherche-la.', 'alerte'); } return; } /* (la cle du labo, 29u-labo-ile.js) */
     if (devant && E.porteNon !== i) demanderPorteLabo(i); });
   if (E.porteQ != null && modaleOuverte !== 'porte-labo') { E.porteNon = E.porteQ; E.porteQ = null; mettrePause(false); } /* (fenetre fermee sans repondre : c'est non) */
   E.salles.forEach((s, i) => { if (!s || s.fini || E.t - s.t < 3 || (typeof inviteMulti === 'function' && inviteMulti())) return; /* (chez un invite, le chef dit quand la salle est finie : 29zs, 29/11/2026) */
@@ -884,7 +884,7 @@ async function partirDonjon() {
   { const repas = appliquerRepas(); if (repas.length) setTimeout(() => toast('Repas avant le donjon : ' + texteRepas(repas) + '.', 'or'), 2400); }
   donjonEtat = { t: 0, camps: CAMPS_LABO.map(() => ({ actif: false })), salles: [], grilles: [], gagne: null, n, perso: { mode: 'sol', theta: LABO.A0 } };
   ouvrirHudCombat(); majCombatHud(); { const E0 = donjonEtat; effets.push((dt) => (donjonEtat !== E0 ? true : tickDonjon(dt))); } /* (une boucle par entree : celle d'avant s'arrete, 25/11/2026) */ posterCamps(combat); debarquer();
-  toast('Le laboratoire du Docteur Wabbenstein ! Sa tour t\'attend : traverse l\'île, monte la passerelle, chaque porte mène à une salle. 🔑 Il te faut d\'abord la clé du labo : le Garou alpha la garde, au sommet de la butte.', 'or'); /* (30/11/2026, « il faut expliquer qu'on doit recuperer une cle sur l'ile pour avoir acces a la tour », Mathieu) */
+  toast('Le laboratoire du Docteur Wabbenstein ! Sa tour t\'attend : traverse l\'île, monte la passerelle, chaque porte mène à une salle. 🔑 La tour est fermée à clé : à toi de trouver la clé du labo sur l\'île.', 'or'); /* (30/11/2026, « dis juste qu'il faut une cle, mais qu'il faut la trouver ; ne donne pas la reponse », Mathieu : plus de Garou alpha ni de butte dans les explications) */ /* (30/11/2026, « il faut expliquer qu'on doit recuperer une cle sur l'ile pour avoir acces a la tour », Mathieu) */
 }
 /* L'ARRIVEE EN MONTGOLFIERE (24/11/2026, a la place de la barque) : le ballon descend du ciel, le perso debout dans la nacelle, se pose au bout du ponton, et
    le perso saute sur les planches, cote ile (environ 4 s) ; le ballon reste amarre la */

@@ -107,7 +107,7 @@ aTerreMulti = function () {
 const PREPA_GROUPE = { s: 300, id: null, fin: 0, prets: {}, attendus: [], depart: false, moiPret: false, chefId: null, relance: false }; /* (29/11/2026, « il faut attendre que tout le monde ait mis pret, sinon ca ne lance pas », Mathieu : plus de depart au bout de 20 s ; s : au bout de 5 min sans tout le monde, le depart est annule) */
 function ouvrirPrepaGroupe() {
   const P = PREPA_GROUPE, reste = Math.max(0, Math.ceil((P.fin - Date.now()) / 1000));
-  ouvrirModale('labo-prepa-groupe', entete('Le groupe part pour le labo') + '<p class="hdv-aide">' + (P.relance ? 'On relance le labo : mange et bois tes potions avant de repartir. ' : 'Avant de monter dans la montgolfière : mange et bois tes potions. ') + 'Ce que tu prends vaut pour toute ta partie du labo. <b>Départ dès que tout le monde est prêt.</b></p><p class="hdv-aide">🔑 Pour entrer dans la tour, il faut d\'abord <b>la clé du labo</b> : le Garou alpha la garde, au sommet de la butte, au fond de l\'île.</p><p class="hdv-aide">🎁 Les petits coffres et les cawottes de l\'île sont <b>mis de côté</b> pendant la partie : tu les gardes seulement si vous battez le Docteur (' + DONJON_SEMAINE.max + ' victoires par semaine). Si tu fuis ou si vous perdez, ils sont perdus.</p>'
+  ouvrirModale('labo-prepa-groupe', entete('Le groupe part pour le labo') + '<p class="hdv-aide">' + (P.relance ? 'On relance le labo : mange et bois tes potions avant de repartir. ' : 'Avant de monter dans la montgolfière : mange et bois tes potions. ') + 'Ce que tu prends vaut pour toute ta partie du labo. <b>Départ dès que tout le monde est prêt.</b></p><p class="hdv-aide">🔑 La tour est fermée à clé : à vous de trouver <b>la clé du labo</b> sur l\'île.</p><p class="hdv-aide">🎁 Les petits coffres et les cawottes de l\'île sont <b>mis de côté</b> pendant la partie : tu les gardes seulement si vous battez le Docteur (' + DONJON_SEMAINE.max + ' victoires par semaine). Si tu fuis ou si vous perdez, ils sont perdus.</p>'
     + avantBataille() + '<div class="pg-bas"><div class="pg-etat" id="prepa-g-qui">' + etatPrepaGroupe() + '</div><button class="btn ' + (P.moiPret ? 'pg-ok' : 'kamas') + ' pg-bouton" data-prepa-pret' + (P.moiPret ? ' disabled' : '') + '>' + (P.moiPret ? '✓ Tu es prêt' : 'Je suis prêt') + '</button></div>');
   majPrepaGroupe();
 }
@@ -335,7 +335,7 @@ function porteSousClic(ev) {
   return best;
 }
 canvas.addEventListener('pointerdown', (ev) => { if (ev.button > 0 || aTerreMoi()) return; let i = null; try { i = porteSousClic(ev); } catch (e) { i = null; } if (i == null) return;
-  const E = donjonEtat; if (i === 0 && !E.cleLabo) { toast('🔒 La porte est fermée à clé. Le Garou alpha garde la clé du labo, au sommet de la butte, au fond de l’île.', 'alerte'); ev.stopImmediatePropagation(); return; }
+  const E = donjonEtat; if (i === 0 && !E.cleLabo) { toast('🔒 La porte est fermée à clé. La clé du labo est quelque part sur l’île : cherche-la.', 'alerte'); ev.stopImmediatePropagation(); return; }
   ev.stopImmediatePropagation(); ev.preventDefault(); E.porteNon = null; demanderPorteLabo(i); }, true);
 /* LE GAROU ALPHA (29/11/2026, Mathieu : « le Wabbit garou sur lequel on recupere la cle, fais-le sauter plus souvent, reduis de 20 % ses PV, augmente un peu ses degats,
    et ses deplacements de 0,4 en plus ») : un bond toutes les 2,5 s au lieu de 3,5 (le kit des garous chefs, BOSS_MUT, 27o), vie x0,8, coups x1,15, vitesse +0,4 */
