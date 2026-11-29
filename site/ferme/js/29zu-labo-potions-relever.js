@@ -35,15 +35,15 @@ function recevoirPotion(P) { if (!P || P.j === MULTI.moi || !MULTI.role || typeo
 majBoutonPotionLabo = function () {
   let b = document.getElementById('b-potion-labo'); const ici = !!(combat && combat.genre === 'donjon' && donjonEtat && !combat.fin);
   if (!ici) { if (b) b.hidden = true; return; }
-  if (b && !b.classList.contains('pot-labo')) { b.remove(); b = null; } /* (l'ancien, en haut) */
+  if (b && !b.classList.contains('pot-labo')) { b.remove(); b = null; } /* (l'ancien, en haut) */ /* (29/11/2026, « le visuel de la potion c'est une potion bleue, j'aimerais une potion orange avec un bouchon de fanes de carotte », Mathieu : assets/icones/pot-labo.png, le grand pot recolore, ses fanes dessinees) */
   if (!b) { const cadre = document.querySelector('#combat .combat-perso'); if (!cadre) return;
-    cadre.insertAdjacentHTML('beforeend', '<button class="b-pots pot-labo" id="b-potion-labo" data-info="Potion de soin du labo : +' + Math.round(POTIONS_LABO.soin * 100) + ' % de vie (touche H). On en trouve sur les mutants et dans les coffres de l\'île."><img src="assets/icones/pot-grand.png?v=' + VERSION_MODELES + '" alt=""><b></b><em></em></button>');
+    cadre.insertAdjacentHTML('beforeend', '<button class="b-pots pot-labo" id="b-potion-labo" data-info="Potion de soin du labo : +' + Math.round(POTIONS_LABO.soin * 100) + ' % de vie (touche H). On en trouve sur les mutants et dans les coffres de l\'île."><img src="assets/icones/pot-labo.png?v=' + VERSION_MODELES + '" alt=""><b></b><em></em></button>');
     b = document.getElementById('b-potion-labo'); b.addEventListener('click', (e) => { e.stopPropagation(); boirePotionLabo(); }); }
   const E = donjonEtat, n = potionsLabo(), reste = E ? Math.ceil(POTIONS_LABO.recharge - (E.t - (E.potionT == null ? -1e9 : E.potionT))) : 0;
   b.hidden = false; b.classList.toggle('vide', n <= 0); b.classList.toggle('attend', reste > 0); b.querySelector('b').textContent = n; b.querySelector('em').textContent = reste > 0 ? reste : '';
 };
 setInterval(() => { try { if (combat && combat.genre === 'donjon') majBoutonPotionLabo(); } catch (e) { /* rien */ } }, 500); /* (le compte a rebours de la recharge) */
-{ const st = document.createElement('style'); st.textContent = '.combat-perso .pot-labo{position:relative;align-self:stretch;width:46px;min-height:46px;margin-left:2px}.combat-perso .pot-labo img{width:32px;height:32px;object-fit:contain}'
+{ const st = document.createElement('style'); st.textContent = '.combat-perso .pot-labo{position:relative;align-self:stretch;width:46px;min-height:46px;margin-left:2px;pointer-events:auto;cursor:pointer}.combat-perso .pot-labo img{width:32px;height:32px;object-fit:contain}'
   + '.combat-perso .pot-labo b{position:absolute;right:-7px;top:-8px;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:#3fd14a;color:#10220c;border:2px solid var(--bord);font:400 .78rem/16px var(--f-titre);text-align:center}'
   + '.combat-perso .pot-labo em{position:absolute;inset:0;display:grid;place-items:center;font:400 1.1rem var(--f-titre);color:#fff;text-shadow:0 2px 0 #000;font-style:normal;pointer-events:none}'
   + '.combat-perso .pot-labo.attend img,.combat-perso .pot-labo.vide img{filter:grayscale(1) brightness(.7)}.combat-perso .pot-labo.vide b{background:#8a8a8a;color:#fff}'
@@ -84,7 +84,7 @@ aTerreMulti = function () {
   evtMulti({ k: 'terre', id: MULTI.moi }); toast('À terre ! Un allié peut te relever en restant 3 s près de toi, sinon tu te relèves dans ' + RELEVER.auto + ' s s\'il en reste un debout.', 'alerte');
   paysanMesh.rotation.z = Math.PI / 2.2; const c0 = combat; let t = 0;
   effets.push((dt) => { t += dt; if (combat !== c0 || c0.fin) { paysanMesh.rotation.z = 0; return true; } if (!MULTI_C.terre[MULTI.moi]) return true; /* (releve par un allie) */
-    chemin = []; arrivee = null; c0.cdAttaque = Math.max(c0.cdAttaque || 0, 0.3);
+    chemin = []; arrivee = null; c0.cdAttaque = Math.max(c0.cdAttaque || 0, 0.3); c0.colle = Math.max(c0.colle || 0, 0.25); paysanMesh.rotation.z = Math.PI / 2.2; /* (29/11/2026, Mathieu en test avec Mada : « quand je suis mort je peux bouger, je dois rester au sol » : colle bloque la marche, au clavier comme a la manette, et il reste couche) */
     if (t < RELEVER.auto) return false; const debout = joueursDeboutTous().length > 0; if (!debout) { if (t > RELEVER.auto + 30) { paysanMesh.rotation.z = 0; return true; } return false; }
     paysanMesh.rotation.z = 0; MULTI_C.terre[MULTI.moi] = false; c0.pv = Math.round(c0.pvMax * RELEVER.autoVie); invincibleMulti(c0, 2); majCombatHud(); barreRelever(MULTI.moi);
     try { const E = donjonEtat, P = E && E.perso; if (P && P.mode === 'salle' && P.i != null) { const S = SALLES_LABO[P.i], re = S.R - 3.4; placerPersoDonjon(DONJON.x + S.x + Math.cos(ENTREE_SALLE) * re, Y_SALLE, DONJON.z + S.z + Math.sin(ENTREE_SALLE) * re); } } catch (e) { /* rien */ }
@@ -274,3 +274,8 @@ const LABO_NIV = 100;
 document.addEventListener('click', (e) => { const b = e.target && e.target.closest ? e.target.closest('[data-donjon="partir"]') : null; if (!b) return;
   try { if ((MODE_TEST && estAdmin()) || niveau(S_.xp) >= LABO_NIV) return; } catch (er) { return; }
   e.stopPropagation(); e.preventDefault(); toast('Le laboratoire du Docteur Wabbenstein s\'ouvre au niveau ' + LABO_NIV + '.', 'alerte'); }, true);
+/* a terre, pas de sort non plus (29/11/2026) */
+{ const armerSortT = armerSort; armerSort = function () { try { if (typeof multiCombat === 'function' && multiCombat() && MULTI_C.terre[MULTI.moi]) return; } catch (e) { /* rien */ } return armerSortT.apply(this, arguments); }; }
+/* LES GARDES MOINS SOLIDES (29/11/2026, Mathieu en test avec Mada : « il faudrait reduire de 20 % les hp des gardes et du boss des gardes ») : le Garde lapin-machine
+   x0,8 ; le Chef des gardes en part (x CHEF_LABO.pv, 27o-kits-mutants.js), il baisse donc d'autant */
+{ const D = MONSTRES.wabGarde; if (D) { const p0 = D.pv; D.pv = (n) => Math.max(1, Math.round(p0(n) * 0.8)); } }
