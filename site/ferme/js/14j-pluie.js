@@ -67,14 +67,31 @@ function traitEclair(g, A, B, ep) { const d = new T.Vector3().subVectors(B, A), 
 function foudrePluie(x, z) {
   const J = PLUIE_J, an = new T.Mesh(GEO_ANNONCE, new T.MeshBasicMaterial({ color: '#fff4b0', transparent: true, opacity: 0, depthWrite: false })); an.position.set(x, 0.16, z); an.renderOrder = 4;
   fxVie(an, PLUIE.annonce, (k, m) => { m.material.opacity = 0.35 + 0.55 * k * (0.6 + 0.4 * Math.sin(k * 40)); m.scale.setScalar(1.45 - 0.45 * k); });
-  setTimeout(() => { if (!pluieLa()) return;
-    const g = new T.Group(), haut = 19, pts = [new T.Vector3(x, 0, z)]; for (let i = 1; i <= 9; i++) pts.push(new T.Vector3(x + (Math.random() - 0.5) * 1.5 + i * 0.22, haut * i / 9, z + (Math.random() - 0.5) * 1.5 - i * 0.12));
-    for (let i = 0; i < 9; i++) traitEclair(g, pts[i], pts[i + 1], 0.2 - i * 0.008);
-    const b = pts[4].clone(); traitEclair(g, b, b.clone().add(new T.Vector3(1.6, -2.6, 0.5)), 0.09); traitEclair(g, pts[6], pts[6].clone().add(new T.Vector3(-1.4, -2.2, -0.8)), 0.08);
-    fxVie(g, 0.26, (k, m) => { m.visible = k < 0.32 || (k > 0.5 && k < 0.85); });
-    onde(x, 0.1, z, 1.9, '#fffbe2', 0.5, 1); secousse(0.14, 0.28); J.eclair = 0.2; /* (l'eclair eclaire la ferme : le voile s'efface un instant) */
-    J.flash.style.transition = 'none'; J.flash.style.opacity = '0.55'; requestAnimationFrame(() => { J.flash.style.transition = 'opacity .35s ease-out'; J.flash.style.opacity = '0'; });
-  }, PLUIE.annonce * 1000);
+  setTimeout(() => { if (pluieLa()) eclairPluie(x, z, false); }, PLUIE.annonce * 1000);
+}
+/* l'eclair : un trait brise, une lueur sur tout l'ecran, une secousse ; en combat (l'orage des vagues, 29/11/2026) ni cercle au sol ni onde, pour ne pas le confondre
+   avec les zones des monstres, et une lueur plus douce */
+function eclairPluie(x, z, enCombat) {
+  const J = PLUIE_J, g = new T.Group(), haut = 19, pts = [new T.Vector3(x, 0, z)]; for (let i = 1; i <= 9; i++) pts.push(new T.Vector3(x + (Math.random() - 0.5) * 1.5 + i * 0.22, haut * i / 9, z + (Math.random() - 0.5) * 1.5 - i * 0.12));
+  for (let i = 0; i < 9; i++) traitEclair(g, pts[i], pts[i + 1], 0.2 - i * 0.008);
+  const b = pts[4].clone(); traitEclair(g, b, b.clone().add(new T.Vector3(1.6, -2.6, 0.5)), 0.09); traitEclair(g, pts[6], pts[6].clone().add(new T.Vector3(-1.4, -2.2, -0.8)), 0.08);
+  fxVie(g, 0.26, (k, m) => { m.visible = k < 0.32 || (k > 0.5 && k < 0.85); });
+  if (!enCombat) onde(x, 0.1, z, 1.9, '#fffbe2', 0.5, 1); secousse(enCombat ? 0.08 : 0.14, 0.28); J.eclair = 0.2; /* (l'eclair eclaire la ferme : le voile s'efface un instant) */
+  J.flash.style.transition = 'none'; J.flash.style.opacity = enCombat ? '0.32' : '0.55'; requestAnimationFrame(() => { J.flash.style.transition = 'opacity .35s ease-out'; J.flash.style.opacity = '0'; });
+}
+/* LA FOUDRE EN COMBAT (29/11/2026, Mathieu : « si la foudre touche un monstre pendant un combat, le mob gagne 3 fois ses HP, + vitesse, + taille, aura de foudre ;
+   si on le tue, on drop un item de son palier, avec une ligne de +2 % de vitesse de deplacement ») : seulement par temps d'orage (la meteo des vagues, 29zw) ; un
+   eclair toutes les 10 a 16 s, un sur quatre vise un monstre au hasard (ni boss ni demi-boss, jamais deux fois le meme), les autres tombent au sol pres du combat.
+   Ce que devient le monstre touche (foudroyer) est l'affaire de la session Equilibrage ; la foudre ne blesse jamais le perso */
+const FOUDRE_COMBAT = { delai: [10, 16], monstre: 0.25 };
+function foudreEnCombat() {
+  const vivants = ((typeof combat !== 'undefined' && combat && combat.monstres) || []).filter((m) => m && !m.mort && m.pv > 0 && m.m && m.d && !m.d.boss && !m.d.demi && !m.foudroye);
+  let x, z, cible = null;
+  if (vivants.length && Math.random() < FOUDRE_COMBAT.monstre) { cible = vivants[Math.floor(Math.random() * vivants.length)]; x = cible.m.position.x; z = cible.m.position.z; }
+  else { const R = 6 / Math.max(0.6, zoom); x = VISEE.x + (Math.random() * 2 - 1) * R; z = VISEE.z + (Math.random() * 2 - 1) * R; }
+  eclairPluie(x, z, true);
+  if (cible) { try { if (typeof foudroyer === 'function') foudroyer(cible); } catch (e) { console.warn('foudroyer', e); } cible.foudroye = true; }
+  return cible;
 }
 function couperPluie() { /* tout de suite : on quitte la ferme (un batiment, l'Arene, le Casino) */
   const J = PLUIE_J; if (!J.v) return; J.k = 0; J.v.style.opacity = '0'; if (J.mesh) J.mesh.visible = false; if (J.eau) J.eau.visible = false;
@@ -87,12 +104,15 @@ function majPluie(dt) { /* a chaque image */
   voilePluie(); gouttesPluie(); if (la && mode !== J.mode) { J.mode = mode; J.prochaine = 0; if (typeof animerLanternes === 'function') animerLanternes.t = 0; }
   const avant = J.k; J.k = la ? Math.min(1, J.k + dt / PLUIE.fondu) : Math.max(0, J.k - dt / PLUIE.fondu);
   if ((!avant && J.k) || (avant && !J.k)) { if (typeof animerLanternes === 'function') animerLanternes.t = 0; if (typeof majLumieresBat === 'function') majLumieresBat.t = 0; } /* (les lanternes et les fenetres s'allument avec la pluie) */
-  const maree = J.mode === 'maree'; J.v.style.background = maree ? '#5f7096' : '#7387aa'; if (J.eclair > 0) J.eclair -= dt;
+  const maree = J.mode === 'maree', orage = J.mode === 'orage', soleil = J.mode === 'soleil', petite = J.mode === 'petite'; /* (29/11/2026 : la meteo des vagues, 29zw-pluie-averses.js) */
+  J.v.style.background = maree ? '#5f7096' : orage ? '#56648c' : soleil ? '#d9cfb4' : '#7387aa'; if (J.eclair > 0) J.eclair -= dt;
   const nuitK = Math.max(typeof NUIT_J !== 'undefined' && NUIT_J ? NUIT_J.k : 0, (typeof NUIT_F !== 'undefined' && NUIT_F && NUIT_F.actif) || (typeof NUIT !== 'undefined' && NUIT && NUIT.actif) ? 1 : 0);
   /* (la nuit assombrit deja tout : le voile de la pluie s'efface presque sous elle ; les deux ensemble, « sur ma map on voit rien », Mathieu, 12/11/2026) */
-  J.v.style.opacity = String((maree ? 0.92 : 0.88) * J.k * (1 - 0.85 * nuitK) * (J.eclair > 0 ? 0.3 : 1) * (enCombat ? 0.25 : 1)); /* (26/11/2026, « pluie plus legere en vague, vas-y », Mathieu : en combat, un voile a 25 % et 25 % des gouttes, plus pales) */
-  animerGouttes(dt, J.k, enCombat ? 0.25 : 1); majEauPluie(J.k > 0 ? J.mode : null, J.k);
-  if (la && J.k >= 1 && !enCombat) { J.t += dt; if (!J.prochaine) J.prochaine = J.t + 2.5;
+  J.v.style.opacity = String((maree ? 0.92 : 0.88) * J.k * (1 - 0.85 * nuitK) * (J.eclair > 0 ? 0.3 : 1) * (enCombat ? (orage ? 0.4 : 0.25) : 1) * (soleil ? 0.35 : petite ? 0.7 : 1)); /* (26/11/2026, « pluie plus legere en vague, vas-y », Mathieu : en combat, un voile a 25 % et 25 % des gouttes, plus pales) */
+  animerGouttes(dt, J.k, (enCombat ? (orage ? 0.45 : 0.25) : 1) * (soleil ? 0.6 : petite ? 0.45 : 1)); majEauPluie(J.k > 0 ? J.mode : null, J.k * (soleil || petite ? 0.6 : 1));
+  if (la && J.k >= 1 && enCombat && orage) { if (J.combatFoudre !== combat) { J.combatFoudre = combat; J.tc = 0; J.pc = 4 + Math.random() * 3; } J.tc += dt;
+    if (J.tc >= J.pc) { J.pc = J.tc + FOUDRE_COMBAT.delai[0] + Math.random() * (FOUDRE_COMBAT.delai[1] - FOUDRE_COMBAT.delai[0]); foudreEnCombat(); } }
+  if (la && J.k >= 1 && !enCombat && !soleil && !petite) { J.t += dt; if (!J.prochaine) J.prochaine = J.t + 2.5;
     if (J.t >= J.prochaine) { J.prochaine = J.t + PLUIE.foudre[0] + Math.random() * (PLUIE.foudre[1] - PLUIE.foudre[0]) * (maree ? 0.5 : 1);
       const R = 8 / Math.max(0.6, zoom), i = Math.round((VISEE.x + (Math.random() * 2 - 1) * R) / S + (COLS - 1) / 2), j = Math.round((VISEE.z + (Math.random() * 2 - 1) * R) / S + (ROWS - 1) / 2);
       if (codeIle(i, j)) foudrePluie(cx(i), cz(j)); } }
