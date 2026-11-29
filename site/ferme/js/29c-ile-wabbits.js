@@ -930,7 +930,7 @@ document.addEventListener('click', (e) => { const b = e.target.closest('[data-do
    des revanches (manger, boire, la defense), puis « Partir » ; ce qui est pris vaut pour toute la partie du labo (potsDeVague, appliquerRepas, partirDonjon) */
 function ouvrirPrepaLabo() {
   if (combat) { toast('Finis ou quitte le combat d\'abord.'); return; }
-  ouvrirModale('labo-prepa', entete('Le laboratoire du Docteur Wabbenstein') + '<p class="hdv-aide">Avant de monter dans la montgolfière : mange, bois tes potions et prépare ta défense. Ce que tu prends vaut pour toute ta partie du labo.</p>' +
+  ouvrirModale('labo-prepa', entete('Le laboratoire du Docteur Wabbenstein') + '<p class="hdv-aide">Avant de monter dans la montgolfière : mange et bois tes potions. Ce que tu prends vaut pour toute ta partie du labo.</p>' +
     avantBataille() + '<div class="act-bas"><button class="btn discret" data-fermer>Pas maintenant</button><button class="btn kamas" data-donjon="partir">Partir pour le labo</button></div>');
 }
 { const rafraichirLabo = rafraichirAvantCombat; rafraichirAvantCombat = function () { if (modaleOuverte === 'labo-prepa') { ouvrirPrepaLabo(); return; } return rafraichirLabo.apply(this, arguments); }; }

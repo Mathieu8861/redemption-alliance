@@ -107,7 +107,7 @@ aTerreMulti = function () {
 const PREPA_GROUPE = { s: 300, id: null, fin: 0, prets: {}, attendus: [], depart: false, moiPret: false, chefId: null, relance: false }; /* (29/11/2026, « il faut attendre que tout le monde ait mis pret, sinon ca ne lance pas », Mathieu : plus de depart au bout de 20 s ; s : au bout de 5 min sans tout le monde, le depart est annule) */
 function ouvrirPrepaGroupe() {
   const P = PREPA_GROUPE, reste = Math.max(0, Math.ceil((P.fin - Date.now()) / 1000));
-  ouvrirModale('labo-prepa-groupe', entete('Le groupe part pour le labo') + '<p class="hdv-aide">' + (P.relance ? 'On relance le labo : mange, bois tes potions et prépare ta défense avant de repartir. ' : 'Avant de monter dans la montgolfière : mange, bois tes potions et prépare ta défense. ') + 'Ce que tu prends vaut pour toute ta partie du labo. <b>Départ dès que tout le monde est prêt.</b></p>'
+  ouvrirModale('labo-prepa-groupe', entete('Le groupe part pour le labo') + '<p class="hdv-aide">' + (P.relance ? 'On relance le labo : mange et bois tes potions avant de repartir. ' : 'Avant de monter dans la montgolfière : mange et bois tes potions. ') + 'Ce que tu prends vaut pour toute ta partie du labo. <b>Départ dès que tout le monde est prêt.</b></p>'
     + avantBataille() + '<div class="pg-bas"><div class="pg-etat" id="prepa-g-qui">' + etatPrepaGroupe() + '</div><button class="btn ' + (P.moiPret ? 'pg-ok' : 'kamas') + ' pg-bouton" data-prepa-pret' + (P.moiPret ? ' disabled' : '') + '>' + (P.moiPret ? '✓ Tu es prêt' : 'Je suis prêt') + '</button></div>');
   majPrepaGroupe();
 }
@@ -372,7 +372,7 @@ function recevoirPrepaAnnule() { const P = PREPA_GROUPE; if (!P.id || P.chefId =
 { const omP = ouvrirModale; ouvrirModale = function (nom) { const r = omP.apply(this, arguments);
     try { const k = nom === 'labo-prepa-groupe' || nom === 'labo-prepa', C = document.getElementById('carte'); C.classList.toggle('prepa-labo', k); if (k) C.classList.add('large'); } catch (e) { /* rien */ }
     return r; }; }
-{ const st = document.createElement('style'); st.textContent = '#carte.prepa-labo .vg-trois{grid-template-columns:1fr 1fr 1.1fr;gap:10px;margin-top:4px}'
+{ const st = document.createElement('style'); st.textContent = '#carte.prepa-labo .vg-trois{grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}#carte.prepa-labo .vg-trois > .vg-col:nth-child(3){display:none}' /* (pas de Defense au labo : « ca sert a rien », Mathieu, 29/11/2026) */
   + '#carte.prepa-labo .vg-col{background:#232427;border-color:#36383e;padding:9px 8px 4px}'
   + '#carte.prepa-labo .vg-col h4{font:400 1.05rem var(--f-titre);color:var(--or);margin:0 0 7px;padding:0 2px}'
   + '#carte.prepa-labo .vg-ligne{display:grid;grid-template-columns:36px minmax(0,1fr);grid-template-areas:"i t" "i a";column-gap:9px;row-gap:5px;align-items:center;background:#2b2d31;border:2px solid #3a3c42;border-radius:12px;padding:6px 8px;margin:0 0 7px;font:800 .82rem/1.2 var(--f-texte);color:#f1f2f4}'
