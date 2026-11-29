@@ -288,10 +288,10 @@ document.addEventListener('click', (e) => { const b = e.target && e.target.close
    s'ouvre (chez le chef, ou en solo), les monstres de la passerelle encore intacts (gardes et drones, jamais touches) y entrent, au fond, et comptent dans la salle ;
    les deux gardes de la porte (29s, postesPortes) apparaissent directement dans la salle au lieu de l'attendre dehors. Ils ne reviennent jamais (posterCamp, 29c) */
 if (typeof DRONES_RAMPE !== 'undefined') DRONES_RAMPE.porte = 0; /* (plus de gardes postes devant la porte : ils sont dans la salle) */
-const GARDES_SALLE = { porte: 2 };
+const GARDES_SALLE = { porte: 1 }; /* (29/11/2026 au soir : 2 avant ; la salle 1 « vraiment super dure », Mathieu) */
 function rejoindreSalle(i) {
   const c = combat, E = donjonEtat, S = SALLES_LABO[i]; if (!c || !E || !E.salles[i] || !S) return;
-  const libres = c.monstres.filter((o) => o.etat === 'actif' && o.lab && o.lab.mode === 'rampe' && !(o.pv < o.pvMax) && !(o.d && (o.d.boss || o.d.demi)));
+  const libres = c.monstres.filter((o) => o.etat === 'actif' && o.lab && o.lab.mode === 'rampe' && o.troncon === i && !(o.pv < o.pvMax) && !(o.d && (o.d.boss || o.d.demi))); /* (29/11/2026 au soir : seulement la patrouille du troncon qui mene a cette porte ; les gardes du pied de la tour et de la ronde qui ont suivi sur l'escalier n'y entrent plus) */
   const place = (k, n) => { const a = ENTREE_SALLE + Math.PI + (n > 1 ? ((k % 5) / Math.max(1, Math.min(n, 5) - 1) - 0.5) * 1.5 : 0), rr = Math.max(2.5, S.R - 3.4 - Math.floor(k / 5) * 1.8); return [DONJON.x + S.x + Math.cos(a) * rr, DONJON.z + S.z + Math.sin(a) * rr]; };
   const n = libres.length + (i < 4 ? GARDES_SALLE.porte : 0);
   libres.forEach((o, k) => { const [x, z] = place(k, n); try { pouf(o.x, o.m ? o.m.position.y : 0, o.z, 1.2, '#8dff6a'); } catch (e) { /* rien */ }
