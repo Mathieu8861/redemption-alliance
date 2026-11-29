@@ -833,7 +833,7 @@ function tickDonjon(dt) { /* chaque image, tant qu'on est sur l'ile : les camps,
   /* (24/11/2026, « les portes, quand on s'approche, ca nous fait rentrer automatiquement ; il fait avancer son personnage contre la porte, et ca lui met un message :
      etes-vous sur de vouloir rentrer ? et il valide », Mathieu) : contre la porte (le tiers de la passerelle cote mur), une question, Oui ou Non (A a la manette,
      le doigt ou la souris) ; le jeu est en pause pendant la question ; Non : elle ne revient qu'une fois le perso eloigne de la porte */
-  if (P.mode === 'rampe') LABO.PORTES.forEach((h, i) => { if ((E.salles[i] && E.salles[i].moi) || (i > 0 && !E.grilles[i - 1])) return; const ta = angleRampe(h), r = Math.hypot(p.x - DONJON.x, p.z - DONJON.z), devant = Math.abs(P.theta - ta) < 0.22 && r < LABO.R_IN + 1.4;
+  if (P.mode === 'rampe') LABO.PORTES.forEach((h, i) => { if ((E.salles[i] && E.salles[i].moi) || (i > 0 && !E.grilles[i - 1])) return; const ta = angleRampe(h), r = Math.hypot(p.x - DONJON.x, p.z - DONJON.z), devant = Math.abs(P.theta - ta) < 0.3 && r < LABO.R_OUT + 0.3; /* (29/11/2026, « il faut pouvoir prendre la porte facilement » : toute la largeur de la passerelle devant elle, au lieu du tiers cote mur) */
     if (E.porteNon === i && Math.abs(P.theta - ta) > 0.45) E.porteNon = null;
     if (i === 0 && !E.cleLabo) { if (devant && E.porteNon !== 0) { E.porteNon = 0; toast('🔒 La porte est fermée à clé. Le Garou alpha garde la clé du labo, au sommet de la butte, au fond de l\'île.', 'alerte'); } return; } /* (la cle du labo, 29u-labo-ile.js) */
     if (devant && E.porteNon !== i) demanderPorteLabo(i); });

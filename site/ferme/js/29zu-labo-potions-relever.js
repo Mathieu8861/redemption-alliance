@@ -300,4 +300,24 @@ function rejoindreSalle(i) {
       setTimeout(() => { if (combat !== c || c.fin) return; apparaitre('wabGarde', { x, z, apres: (o) => { transmuter(o); o.lab = { mode: 'salle', i }; o.salle = i; o.y = Y_SALLE; o.aggro = true; o.ry = Math.atan2(Math.cos(ENTREE_SALLE), Math.sin(ENTREE_SALLE)); if (o.dep) { o.dep.x = x; o.dep.z = z; o.dep.y = Y_SALLE - 1.4; } } }); }, 600 + k * 220); } }
   if (libres.length) toast((libres.length > 1 ? libres.length + ' gardes de la passerelle rejoignent' : 'Un garde de la passerelle rejoint') + ' la salle !', 'alerte');
 }
+/* A TERRE, PLUS AUCUN SORT (29/11/2026, Mathieu : « je suis mort et je pouvais lancer mes sorts aussi ; si je suis mort, je ne suis pas cense bouger, utiliser des
+   sorts ») : le blocage d'armerSort ne couvrait pas le doigt ni la manette ; c'est maintenant le tir de chaque sort (BOUTONS_SORT[..].tirer) qui refuse */
+const aTerreMoi = () => { try { return typeof multiCombat === 'function' && multiCombat() && !!MULTI_C.terre[MULTI.moi]; } catch (e) { return false; } };
+Object.keys(BOUTONS_SORT).forEach((k) => { const B = BOUTONS_SORT[k], t0 = B.tirer; if (typeof t0 !== 'function') return;
+  B.tirer = function () { if (aTerreMoi()) { try { annulerVisee(); } catch (e) { /* rien */ } return; } return t0.apply(this, arguments); }; });
+/* LA PORTE FACILE A PRENDRE (29/11/2026, Mathieu : « il faut qu'il puisse cliquer facilement sur la porte, un peu n'importe ou a la souris ; il a pu rentrer mais il a du
+   reorienter sa camera, faire plein d'essais ») : un clic sur la porte (a moins de PORTE_CLIC.px pixels de son milieu a l'ecran), le perso etant sur la passerelle a moins
+   de PORTE_CLIC.loin d'elle, fait entrer ; la zone « devant la porte » couvre aussi toute la largeur de la passerelle (29c, porteDevant) */
+const PORTE_CLIC = { px: 110, loin: 9 };
+function porteSousClic(ev) {
+  const E = donjonEtat; if (!E || !combat || combat.genre !== 'donjon' || combat.fin || typeof lieu === 'undefined' || lieu !== 'donjon') return null; const P = E.perso; if (!P || P.mode !== 'rampe') return null;
+  const R = canvas.getBoundingClientRect(), rm = (LABO.R_IN + LABO.R_OUT) / 2; let best = null, bd = PORTE_CLIC.px;
+  LABO.PORTES.forEach((h, i) => { if ((E.salles[i] && E.salles[i].moi) || (i > 0 && !E.grilles[i - 1])) return; const ta = angleRampe(h), v = new T.Vector3(DONJON.x + LABO.R_IN * Math.cos(ta), hautRampe(ta) + 1.3, DONJON.z + LABO.R_IN * Math.sin(ta)).project(camera);
+    if (v.z > 1) return; const sx = R.left + (v.x + 1) / 2 * R.width, sy = R.top + (1 - v.y) / 2 * R.height, d = Math.hypot(ev.clientX - sx, ev.clientY - sy);
+    if (d < bd && Math.abs(P.theta - ta) * rm < PORTE_CLIC.loin) { bd = d; best = i; } });
+  return best;
+}
+canvas.addEventListener('pointerdown', (ev) => { if (ev.button > 0 || aTerreMoi()) return; let i = null; try { i = porteSousClic(ev); } catch (e) { i = null; } if (i == null) return;
+  const E = donjonEtat; if (i === 0 && !E.cleLabo) { toast('🔒 La porte est fermée à clé. Le Garou alpha garde la clé du labo, au sommet de la butte, au fond de l’île.', 'alerte'); ev.stopImmediatePropagation(); return; }
+  ev.stopImmediatePropagation(); ev.preventDefault(); E.porteNon = null; demanderPorteLabo(i); }, true);
 
