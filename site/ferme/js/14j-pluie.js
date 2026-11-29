@@ -85,7 +85,7 @@ function eclairPluie(x, z, enCombat) {
    Ce que devient le monstre touche (foudroyer) est l'affaire de la session Equilibrage ; la foudre ne blesse jamais le perso */
 const FOUDRE_COMBAT = { delai: [10, 16], monstre: 0.25 };
 function foudreEnCombat() {
-  const vivants = ((typeof combat !== 'undefined' && combat && combat.monstres) || []).filter((m) => m && !m.mort && m.pv > 0 && m.m && m.d && !m.d.boss && !m.d.demi && !m.foudroye);
+  const vivants = ((typeof combat !== 'undefined' && combat && combat.monstres) || []).filter((m) => m && !m.mort && m.pv > 0 && (typeof foudroyable === 'function' ? foudroyable(m) : m.m && m.d && !m.d.boss && !m.d.demi && !m.foudroye)); /* (foudroyable, 29zz-foudroye.js : ni invocation, ni renfort, ni totem, ni boss, ni demi-boss, seulement en vague) */
   let x, z, cible = null;
   if (vivants.length && Math.random() < FOUDRE_COMBAT.monstre) { cible = vivants[Math.floor(Math.random() * vivants.length)]; x = cible.m.position.x; z = cible.m.position.z; }
   else { const R = 6 / Math.max(0.6, zoom); x = VISEE.x + (Math.random() * 2 - 1) * R; z = VISEE.z + (Math.random() * 2 - 1) * R; }
