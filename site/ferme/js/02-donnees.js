@@ -9,7 +9,7 @@
    Puis : outils/copier_vers_site.py --joueurs, et la page des nouveautes. */
 const SORTIE_P11 = false;
 const p11Ouvert = () => SORTIE_P11 || (typeof MODE_TEST !== 'undefined' && !!MODE_TEST);
-const laboOuvert = () => SORTIE_P11 || (typeof MODE_TEST !== 'undefined' && !!MODE_TEST && typeof estAdmin === 'function' && estAdmin()); /* (29/11/2026 : le labo pour tous a la sortie ; avant, seulement le compte admin en mode test) */
+const laboOuvert = () => SORTIE_P11 || (typeof MODE_TEST !== 'undefined' && !!MODE_TEST && ((typeof estAdmin === 'function' && estAdmin()) || (typeof MULTI !== 'undefined' && !!MULTI.essai))); /* (MULTI.essai : l'invite du labo a plusieurs avant la sortie, qui n'est pas admin ; oublie le 29/11 au soir, Mada ne partait plus) */ /* (29/11/2026 : le labo pour tous a la sortie ; avant, seulement le compte admin en mode test) */
 /* ===================== DONNEES DU JEU ===================== */
 /* LES CULTURES A VENDRE (16/10/2026, refaites comme la courbe d'XP ; « plus tu montes plus tu fais des gains, mais plus c'est long a pousser, mais les
    gains par minute sont quand meme de mieux en mieux », Mathieu). Trois regles, de la 1re (Ble) a la 12e (Frostiz) :
