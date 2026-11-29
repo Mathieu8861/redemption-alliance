@@ -680,7 +680,7 @@ function transmuter(o) {
 /* les camps : leurs mutants attendent chez eux, immobiles, jusqu'a ce que le perso entre dans leur perimetre */
 CAMPS_LABO.forEach((K) => { K.x0 = K.x; K.z0 = K.z; });
 function posterCamp(c, k, delai, repop) { /* repop : le camp revient, sans son chef (son coffre ne tombe qu'une fois) */
-  const K = CAMPS_LABO[k], L = []; K.nRang = 0; K.L.forEach(([t, n, ch]) => { if (repop && ch === 'chef') return; for (let i = 0; i < n; i++) L.push(t); });
+  const K = CAMPS_LABO[k], L = []; K.nRang = 0; K.L.forEach(([t, n, ch]) => { if (repop && (ch === 'chef' || t === 'wabGarde' || t === 'wabDrone')) return; for (let i = 0; i < n; i++) L.push(t); }); /* (29/11/2026, « pas de repop de garde ; on peut faire repop tous les mobs sauf les gardes et les drones », Mathieu) */
   if (repop) c.total += L.length;
   const libre = (q) => { if (libreSolLabo(q[0] - DONJON.x, q[1] - DONJON.z, 0.55)) return q; for (let n = 1; n < 40; n++) { const b = n * 2.4, d = n * 0.3, x = q[0] + Math.cos(b) * d, z = q[1] + Math.sin(b) * d; if (libreSolLabo(x - DONJON.x, z - DONJON.z, 0.55)) return [x, z]; } return q; }; /* (24/11/2026 : un enrage du champ naissait dans un obstacle : la place libre la plus proche) */
   L.forEach((t, i) => { const a = i / L.length * TAU_L + k, r = 1.2 + (i % 3) * 1.1, q = libre(bornerDonjon(DONJON.x + K.x + Math.cos(a) * r, DONJON.z + K.z + Math.sin(a) * r, 0.6, { mode: 'sol', theta: LABO.A0 })), chef = !repop && K.L.some(([t2, , ch]) => ch === 'chef' && t2 === t) && L.indexOf(t) === i;
@@ -743,17 +743,29 @@ document.addEventListener('click', (e) => { const b = e.target.closest('[data-po
   E.porteQ = null; fermerModale(); mettrePause(false); if (b.dataset.porteOui != null) ouvrirSalleLabo(i); else E.porteNon = i; });
 { const fermerPorte0 = fermerModale; fermerModale = function () { const E = donjonEtat, ouvert = modaleOuverte === 'porte-labo', r = fermerPorte0.apply(this, arguments); if (ouvert && E && E.porteQ != null) { E.porteNon = E.porteQ; E.porteQ = null; mettrePause(false); } return r; }; } /* (fermee par la croix ou B : c'est non, et le jeu reprend ; en pause, la boucle du donjon ne tourne pas) */
 /* on passe la porte i : la salle, ses mutants (ou le Docteur) qui attendent au fond */
-function ouvrirSalleLabo(i) {
-  const c = combat, E = donjonEtat, S = SALLES_LABO[i]; if (!c || !E || E.salles[i]) return;
-  const L = []; S.L.forEach(([t, n]) => { for (let k = 0; k < n; k++) L.push(t); }); E.salles[i] = { t: E.t, fini: false, dedans: true, n: L.length };
-  fonduDonjon(() => {
-    const P = E.perso; P.mode = 'salle'; P.i = i; const re = S.R - 3.4; zoom = i === 4 ? 0.7 : 0.82; cadrer(); placerPersoDonjon(DONJON.x + S.x + Math.cos(ENTREE_SALLE) * re, Y_SALLE, DONJON.z + S.z + Math.sin(ENTREE_SALLE) * re);
-    paysanMesh.userData.angle = Math.atan2(-Math.cos(ENTREE_SALLE), -Math.sin(ENTREE_SALLE)); paysanMesh.rotation.y = paysanMesh.userData.angle;
-    toast(i === 4 ? 'Le labo du Docteur Wabbenstein. Il ne t\'a pas encore vu...' : 'Tu entres dans ' + S.nom + ' : ses mutants t\'attendent !', 'alerte'); son('vague', null, 2);
+/* CHACUN SA PORTE (29/11/2026, Mathieu en test avec Mada : « il ne faudrait pas que ca nous tp tous, chacun doit rentrer dans la porte a chaque fois pour rentrer dans la
+   salle ») : ouvrirSalleLabo(i, sansMoi) ouvre la salle (son etat, sa cuve, ses mutants chez le chef) ; sans sansMoi, le perso y entre aussi. Une salle deja ouverte
+   par un coequipier : on y entre seulement (entrerSalleSeul). Le jeu a plusieurs (29zs-multi-combat.js) ouvre la salle chez tous sans y faire entrer personne. */
+function placerDansSalle(i) {
+  const E = donjonEtat, S = SALLES_LABO[i], P = E.perso; P.mode = 'salle'; P.i = i; if (E.salles[i]) { E.salles[i].moi = true; E.salles[i].dedans = true; } /* (moi : ce joueur y est entre, sa porte ne le redemande plus) */
+  try { const So = ileWabbits.userData.salles[i]; if (So && So.sortie && E.salles[i] && E.salles[i].fini && i < 4) So.sortie.visible = true; } catch (e) { /* rien */ } /* (deja nettoyee par un coequipier : la sortie est la) */ const re = S.R - 3.4; zoom = i === 4 ? 0.7 : 0.82; cadrer(); placerPersoDonjon(DONJON.x + S.x + Math.cos(ENTREE_SALLE) * re, Y_SALLE, DONJON.z + S.z + Math.sin(ENTREE_SALLE) * re);
+  paysanMesh.userData.angle = Math.atan2(-Math.cos(ENTREE_SALLE), -Math.sin(ENTREE_SALLE)); paysanMesh.rotation.y = paysanMesh.userData.angle;
+  toast(i === 4 ? 'Le labo du Docteur Wabbenstein. Il ne t\'a pas encore vu...' : 'Tu entres dans ' + S.nom + ' : ses mutants t\'attendent !', 'alerte'); son('vague', null, 2);
+}
+function entrerSalleSeul(i) { const E = donjonEtat; if (!E || !E.salles[i]) return; E.salles[i].dedans = true; fonduDonjon(() => placerDansSalle(i)); }
+function ouvrirSalleLabo(i, sansMoi) {
+  const c = combat, E = donjonEtat, S = SALLES_LABO[i]; if (!c || !E) return;
+  if (E.salles[i]) { if (!sansMoi) entrerSalleSeul(i); return; } /* (deja ouverte par un coequipier : on y entre) */
+  const L = []; S.L.forEach(([t, n]) => { for (let k = 0; k < n; k++) L.push(t); }); E.salles[i] = { t: E.t, fini: false, dedans: !sansMoi, n: L.length };
+  const peupler = () => {
     if (i < 4) cuveSpecimenLabo(i); /* (le specimen dans sa cuve, au fond, 24/11/2026) */
+    if (typeof inviteMulti === 'function' && inviteMulti()) return; /* (chez un invite, les mutants viennent du chef) */
+    try { if (typeof rejoindreSalle === 'function') rejoindreSalle(i); } catch (e) { console.warn('rejoindreSalle', e); } /* (les gardes de la passerelle qui n'ont pas combattu la rejoignent, 29zu) */
     L.forEach((t, k) => { const a = ENTREE_SALLE + Math.PI + (L.length > 1 ? (k / (L.length - 1) - 0.5) * 1.6 : 0), rr = i === 4 ? 6.5 : 3.6 + (k % 2) * 2.4, x = DONJON.x + S.x + Math.cos(a) * rr, z = DONJON.z + S.z + Math.sin(a) * rr;
       setTimeout(() => { if (combat !== c || c.fin) return; apparaitre(t, { x, z, apres: (o) => { if (t !== 'wabbenstein') transmuter(o); o.lab = { mode: 'salle', i }; o.salle = i; o.y = Y_SALLE; o.ry = Math.atan2(Math.cos(ENTREE_SALLE), Math.sin(ENTREE_SALLE)); if (o.dep) { o.dep.x = x; o.dep.z = z; o.dep.y = Y_SALLE - 1.4; } } }); }, 450 + k * 240); });
-  });
+  };
+  if (sansMoi) { peupler(); return; }
+  fonduDonjon(() => { placerDansSalle(i); peupler(); });
 }
 /* LE SPECIMEN D'UNE CUVE (24/11/2026, « dans chaque salle un lapin mutant qui est dans une cuve et qui sort a un certain moment de la vague », Mathieu) : la moitie
    des mutants de la salle abattue, la cuve du fond se brise (eclats de verre, flot vert) et le specimen du theme en sort : le meme mutant, plus grand et bien plus
@@ -821,12 +833,12 @@ function tickDonjon(dt) { /* chaque image, tant qu'on est sur l'ile : les camps,
   /* (24/11/2026, « les portes, quand on s'approche, ca nous fait rentrer automatiquement ; il fait avancer son personnage contre la porte, et ca lui met un message :
      etes-vous sur de vouloir rentrer ? et il valide », Mathieu) : contre la porte (le tiers de la passerelle cote mur), une question, Oui ou Non (A a la manette,
      le doigt ou la souris) ; le jeu est en pause pendant la question ; Non : elle ne revient qu'une fois le perso eloigne de la porte */
-  if (P.mode === 'rampe') LABO.PORTES.forEach((h, i) => { if (E.salles[i] || (i > 0 && !E.grilles[i - 1])) return; const ta = angleRampe(h), r = Math.hypot(p.x - DONJON.x, p.z - DONJON.z), devant = Math.abs(P.theta - ta) < 0.22 && r < LABO.R_IN + 1.4;
+  if (P.mode === 'rampe') LABO.PORTES.forEach((h, i) => { if ((E.salles[i] && E.salles[i].moi) || (i > 0 && !E.grilles[i - 1])) return; const ta = angleRampe(h), r = Math.hypot(p.x - DONJON.x, p.z - DONJON.z), devant = Math.abs(P.theta - ta) < 0.22 && r < LABO.R_IN + 1.4;
     if (E.porteNon === i && Math.abs(P.theta - ta) > 0.45) E.porteNon = null;
     if (i === 0 && !E.cleLabo) { if (devant && E.porteNon !== 0) { E.porteNon = 0; toast('🔒 La porte est fermée à clé. Le Garou alpha garde la clé du labo, au sommet de la butte, au fond de l\'île.', 'alerte'); } return; } /* (la cle du labo, 29u-labo-ile.js) */
     if (devant && E.porteNon !== i) demanderPorteLabo(i); });
   if (E.porteQ != null && modaleOuverte !== 'porte-labo') { E.porteNon = E.porteQ; E.porteQ = null; mettrePause(false); } /* (fenetre fermee sans repondre : c'est non) */
-  E.salles.forEach((s, i) => { if (!s || s.fini || E.t - s.t < 3) return;
+  E.salles.forEach((s, i) => { if (!s || s.fini || E.t - s.t < 3 || (typeof inviteMulti === 'function' && inviteMulti())) return; /* (chez un invite, le chef dit quand la salle est finie : 29zs, 29/11/2026) */
     if (i < 4 && !s.specimen) { if (c.monstres.filter((o) => o.salle === i && o.etat !== 'mort').length <= Math.ceil((s.n || 1) / 2)) specimenLabo(i); return; } /* (le specimen de la cuve : a mi-chemin, et la salle n'est finie qu'apres lui) */
     if (c.monstres.some((o) => o.salle === i && o.etat !== 'mort')) return; s.fini = true; c.pv = Math.min(c.pvMax, c.pv + c.pvMax * 0.25); majCombatHud();
     if (i === 4) { E.gagne = E.t; toast('Le Docteur Wabbenstein est tombé !', 'or'); if (typeof liberationLabo === 'function') liberationLabo(); return; } /* (la liberation des Wabbits, puis le coffre : 29s-fin-labo.js) */

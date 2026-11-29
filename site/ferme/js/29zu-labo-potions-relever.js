@@ -279,3 +279,22 @@ document.addEventListener('click', (e) => { const b = e.target && e.target.close
 /* LES GARDES MOINS SOLIDES (29/11/2026, Mathieu en test avec Mada : « il faudrait reduire de 20 % les hp des gardes et du boss des gardes ») : le Garde lapin-machine
    x0,8 ; le Chef des gardes en part (x CHEF_LABO.pv, 27o-kits-mutants.js), il baisse donc d'autant */
 { const D = MONSTRES.wabGarde; if (D) { const p0 = D.pv; D.pv = (n) => Math.max(1, Math.round(p0(n) * 0.8)); } }
+/* LES GARDES REJOIGNENT LA SALLE (29/11/2026, Mathieu : « tous ceux qui n'ont pas ete combattus en amont rejoignent la salle ; pas de repop de garde ») : quand une salle
+   s'ouvre (chez le chef, ou en solo), les monstres de la passerelle encore intacts (gardes et drones, jamais touches) y entrent, au fond, et comptent dans la salle ;
+   les deux gardes de la porte (29s, postesPortes) apparaissent directement dans la salle au lieu de l'attendre dehors. Ils ne reviennent jamais (posterCamp, 29c) */
+if (typeof DRONES_RAMPE !== 'undefined') DRONES_RAMPE.porte = 0; /* (plus de gardes postes devant la porte : ils sont dans la salle) */
+const GARDES_SALLE = { porte: 2 };
+function rejoindreSalle(i) {
+  const c = combat, E = donjonEtat, S = SALLES_LABO[i]; if (!c || !E || !E.salles[i] || !S) return;
+  const libres = c.monstres.filter((o) => o.etat === 'actif' && o.lab && o.lab.mode === 'rampe' && !(o.pv < o.pvMax) && !(o.d && (o.d.boss || o.d.demi)));
+  const place = (k, n) => { const a = ENTREE_SALLE + Math.PI + (n > 1 ? ((k % 5) / Math.max(1, Math.min(n, 5) - 1) - 0.5) * 1.5 : 0), rr = Math.max(2.5, S.R - 3.4 - Math.floor(k / 5) * 1.8); return [DONJON.x + S.x + Math.cos(a) * rr, DONJON.z + S.z + Math.sin(a) * rr]; };
+  const n = libres.length + (i < 4 ? GARDES_SALLE.porte : 0);
+  libres.forEach((o, k) => { const [x, z] = place(k, n); try { pouf(o.x, o.m ? o.m.position.y : 0, o.z, 1.2, '#8dff6a'); } catch (e) { /* rien */ }
+    o.lab = { mode: 'salle', i }; o.salle = i; o.poste = false; o.x = x; o.z = z; o.y = Y_SALLE; o.aggro = true; if (o.m) o.m.position.set(x, Y_SALLE, z); if (o.dep) { o.dep.x = x; o.dep.z = z; o.dep.y = Y_SALLE - 1.4; }
+    o.ry = Math.atan2(Math.cos(ENTREE_SALLE), Math.sin(ENTREE_SALLE)); });
+  E.salles[i].n += libres.length;
+  if (i < 4 && !(E.postes && E.postes[i])) { (E.postes = E.postes || {})[i] = true; for (let k = 0; k < GARDES_SALLE.porte; k++) { const [x, z] = place(libres.length + k, n); c.total++; E.salles[i].n++;
+      setTimeout(() => { if (combat !== c || c.fin) return; apparaitre('wabGarde', { x, z, apres: (o) => { transmuter(o); o.lab = { mode: 'salle', i }; o.salle = i; o.y = Y_SALLE; o.aggro = true; o.ry = Math.atan2(Math.cos(ENTREE_SALLE), Math.sin(ENTREE_SALLE)); if (o.dep) { o.dep.x = x; o.dep.z = z; o.dep.y = Y_SALLE - 1.4; } } }); }, 600 + k * 220); } }
+  if (libres.length) toast((libres.length > 1 ? libres.length + ' gardes de la passerelle rejoignent' : 'Un garde de la passerelle rejoint') + ' la salle !', 'alerte');
+}
+

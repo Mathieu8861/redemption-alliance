@@ -166,13 +166,26 @@ setInterval(() => { try { if (inviteMulti()) { const now = performance.now(); if
 function recevoirZone(Z) { if (!inviteMulti() || !Z || !(Z.duree > 0)) return; try { zoneDanger(Object.assign({}, Z, { effet: () => {} })); } catch (e) { /* rien */ } }
 
 /* ---- les salles, les grilles, les cuves et la fin : le chef decide, les invites suivent ---- */
-const SUIT_CHEF = [['ouvrirSalleLabo', 'salle'], ['sortirSalleLabo', 'sortie'], ['ouvrirGrille', 'grille'], ['specimenLabo', 'specimen']];
+/* (29/11/2026, CHACUN SA PORTE, Mathieu en test avec Mada : « il ne faudrait pas que ca nous tp tous, chacun doit rentrer dans la porte a chaque fois pour rentrer dans
+   la salle ») : la salle s'ouvre chez tous sans y faire entrer personne (ouvrirSalleLabo(i, true), 29c) ; chacun y entre par sa porte (un invite qui ouvre le premier
+   previent le chef : 'ouvre', ses mutants apparaissent chez le chef) et en ressort par sa propre sortie (sortirSalleLabo n'est plus partage) ; le chef dit a tous
+   quand une salle est nettoyee ('finie') ; la grille s'ouvre chez tous a la sortie du chef, et chez soi a sa propre sortie */
+const SUIT_CHEF = [['ouvrirSalleLabo', 'salle'], ['ouvrirGrille', 'grille'], ['specimenLabo', 'specimen']];
 SUIT_CHEF.forEach(([nom, ev]) => { const f0 = window[nom]; if (typeof f0 !== 'function') return; window[nom] = function (i) {
   if (chefMulti() && !MULTI_C.applique) { evtMulti({ k: ev, i }); return f0.apply(this, arguments); }
-  if (inviteMulti() && !MULTI_C.applique) return; return f0.apply(this, arguments); }; });
+  if (inviteMulti() && !MULTI_C.applique) { if (nom === 'ouvrirSalleLabo') return entrerSalleInvite(i); if (nom === 'ouvrirGrille') return f0.apply(this, arguments); return; }
+  return f0.apply(this, arguments); }; });
+function entrerSalleInvite(i) { const E = donjonEtat; if (!E) return;
+  if (!E.salles[i]) { MULTI_C.applique = true; try { window.ouvrirSalleLabo(i, true); } finally { MULTI_C.applique = false; } evtMulti({ k: 'ouvre', i }); }
+  entrerSalleSeul(i); }
+function salleFinieInvite(i) { const E = donjonEtat, c = combat; if (!E || !c || i >= 4) return; const s = E.salles[i] || (E.salles[i] = { t: E.t, fini: false, dedans: false, n: 0 }); if (s.fini) return; s.fini = true;
+  const P = E.perso, dedans = !!(P && P.mode === 'salle' && P.i === i); if (!dedans) return;
+  try { const So = ileWabbits.userData.salles[i]; if (So && So.sortie) So.sortie.visible = true; } catch (e) { /* rien */ }
+  c.pv = Math.min(c.pvMax, c.pv + c.pvMax * 0.25); majCombatHud(); toast('Salle nettoyée : la clé est à toi ! Passe à côté des cages pour libérer les Wabbits, puis ressors par l’entrée (le cercle vert).', 'or'); son('quete'); }
+{ const tdF = tickDonjon; tickDonjon = function () { const r = tdF.apply(this, arguments); try { if (chefMulti()) { const E = donjonEtat; if (E) E.salles.forEach((s, i) => { if (s && s.fini && !s.finieDite) { s.finieDite = true; evtMulti({ k: 'finie', i }); } }); } } catch (e) { /* rien */ } return r; }; }
 /* (les noms globaux : reaffectes pour que tickDonjon et les portes passent par la) */
 ouvrirSalleLabo = window.ouvrirSalleLabo; sortirSalleLabo = window.sortirSalleLabo; ouvrirGrille = window.ouvrirGrille; specimenLabo = window.specimenLabo;
-{ const dp0 = demanderPorteLabo; demanderPorteLabo = function () { if (inviteMulti()) { if (performance.now() - (MULTI_C.tPorte || 0) > 4000) { MULTI_C.tPorte = performance.now(); toast('C\'est le chef qui ouvre les portes : tout le groupe entre avec lui.', 'or'); } return; } return dp0.apply(this, arguments); }; }
+/* (29/11/2026 : chacun sa porte, l'invite ouvre aussi les portes ; avant, seul le chef les ouvrait et tout le groupe entrait avec lui) */
 { const vc0 = vieCampsLabo; vieCampsLabo = function () { if (inviteMulti()) return; return vc0.apply(this, arguments); }; }
 { const fd0 = finDonjon; finDonjon = function (gagne, fuite) { /* (fuite, 28/11/2026 : le chef qui fuit arrete la partie de tous ; un invite qui fuit part seul) */
     if (chefMulti() && !MULTI_C.applique) evtMulti({ k: 'fin', g: gagne ? 1 : 0, f: fuite ? 1 : 0 });
@@ -181,8 +194,9 @@ ouvrirSalleLabo = window.ouvrirSalleLabo; sortirSalleLabo = window.sortirSalleLa
 function recevoirEvt(P) {
   if (!P || !P.k) return; if (P.s) { if (MULTI_C.sVu[P.s]) return; MULTI_C.sVu[P.s] = 1; } /* (un renvoi deja applique) */
   if (P.k === 'terre' || P.k === 'debout') { if (P.id) MULTI_C.terre[P.id] = P.k === 'terre'; if (chefMulti()) verifierDefaite(); return; }
+  if (P.k === 'ouvre') { if (chefMulti()) ouvrirSalleLabo(P.i, true); return; } /* (un invite a ouvert une porte le premier : le chef ouvre la salle, sans y entrer, 29/11/2026) */
   if (!inviteMulti()) return; MULTI_C.applique = true;
-  try { if (P.k === 'salle') ouvrirSalleLabo(P.i); else if (P.k === 'sortie') sortirSalleLabo(P.i); else if (P.k === 'grille') ouvrirGrille(P.i); else if (P.k === 'specimen') specimenLabo(P.i); else if (P.k === 'fin') { if (P.f) toast('Le chef a quitté le laboratoire : fin de la partie.', 'alerte'); finDonjon(!!P.g, !!P.f); }; }
+  try { if (P.k === 'finie') salleFinieInvite(P.i); else if (P.k === 'salle') ouvrirSalleLabo(P.i, true); else if (P.k === 'sortie') sortirSalleLabo(P.i); else if (P.k === 'grille') ouvrirGrille(P.i); else if (P.k === 'specimen') specimenLabo(P.i); else if (P.k === 'fin') { if (P.f) toast('Le chef a quitté le laboratoire : fin de la partie.', 'alerte'); finDonjon(!!P.g, !!P.f); }; }
   catch (e) { /* rien */ } finally { MULTI_C.applique = false; }
 }
 function finMulti() { MULTI_C.reflets.clear(); MULTI_C.etats.clear(); MULTI_C.vu = {}; MULTI_C.terre = {}; MULTI_C.coups.length = 0; MULTI_C.touches.length = 0; MULTI_C.dg.length = 0; MULTI_C.zones.length = 0; MULTI_C.sorts.length = 0; MULTI_C.defaite = false; MULTI.role = null; }
