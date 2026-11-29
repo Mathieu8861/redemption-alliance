@@ -107,7 +107,7 @@ aTerreMulti = function () {
 const PREPA_GROUPE = { s: 300, id: null, fin: 0, prets: {}, attendus: [], depart: false, moiPret: false, chefId: null, relance: false }; /* (29/11/2026, « il faut attendre que tout le monde ait mis pret, sinon ca ne lance pas », Mathieu : plus de depart au bout de 20 s ; s : au bout de 5 min sans tout le monde, le depart est annule) */
 function ouvrirPrepaGroupe() {
   const P = PREPA_GROUPE, reste = Math.max(0, Math.ceil((P.fin - Date.now()) / 1000));
-  ouvrirModale('labo-prepa-groupe', entete('Le groupe part pour le labo') + '<p class="hdv-aide">' + (P.relance ? 'On relance le labo : mange et bois tes potions avant de repartir. ' : 'Avant de monter dans la montgolfière : mange et bois tes potions. ') + 'Ce que tu prends vaut pour toute ta partie du labo. <b>Départ dès que tout le monde est prêt.</b></p>'
+  ouvrirModale('labo-prepa-groupe', entete('Le groupe part pour le labo') + '<p class="hdv-aide">' + (P.relance ? 'On relance le labo : mange et bois tes potions avant de repartir. ' : 'Avant de monter dans la montgolfière : mange et bois tes potions. ') + 'Ce que tu prends vaut pour toute ta partie du labo. <b>Départ dès que tout le monde est prêt.</b></p><p class="hdv-aide">🎁 Les petits coffres et les cawottes de l\'île : ce que tu as pris reste vide pour toi jusqu\'à ta prochaine victoire au labo (ou le samedi). Un coéquipier qui ne l\'a pas encore eu peut toujours le prendre.</p>'
     + avantBataille() + '<div class="pg-bas"><div class="pg-etat" id="prepa-g-qui">' + etatPrepaGroupe() + '</div><button class="btn ' + (P.moiPret ? 'pg-ok' : 'kamas') + ' pg-bouton" data-prepa-pret' + (P.moiPret ? ' disabled' : '') + '>' + (P.moiPret ? '✓ Tu es prêt' : 'Je suis prêt') + '</button></div>');
   majPrepaGroupe();
 }
@@ -432,4 +432,19 @@ function appliquerEtatIleLabo() { const I = etatIleLabo();
     return r; }; }
 { const rcVic = recolterLabo; recolterLabo = function (R) { const E = donjonEtat, ok = !!E && !!R && !(R.pret > E.t), r = rcVic.apply(this, arguments);
     if (ok) { R.pret = Infinity; try { const k = butinLabo.recoltes.indexOf(R), I = etatIleLabo(); if (k >= 0 && !I.champs.includes(k)) I.champs.push(k); } catch (e) { /* rien */ } } /* (plus de repousse en cours de partie : elle revient a la prochaine victoire) */
+    return r; }; }
+/* LE LABO A DEUX AU MOINS (30/11/2026, Mathieu par Discord : « pour moi, le labo, tu ne peux pas le lancer seul : minimum a 2 ») : plus de depart en solo (« Y aller »
+   de la carte des vents, « Partir pour le labo », « Recommencer ») : un clic y explique la regle et ouvre l'onglet Groupe des Contacts ; on le lance depuis son
+   groupe (« Lancer le labo », qui demandait deja un ami au moins, departPossible, 29zr). Pendant une partie a plusieurs (MULTI.role), rien ne change. Le mode test
+   de l'admin passe outre (ses essais en solo). */
+const LABO_MIN = 2;
+const laboSoloBloque = () => !(typeof MODE_TEST !== 'undefined' && MODE_TEST && typeof estAdmin === 'function' && estAdmin()) && !(typeof MULTI !== 'undefined' && MULTI.role);
+document.addEventListener('click', (e) => { const b = e.target && e.target.closest ? e.target.closest('[data-donjon="prepa"], [data-donjon="partir"]') : null; if (!b || !laboSoloBloque()) return;
+  try { if (niveau(S_.xp) < LABO_NIV) return; } catch (er) { /* rien */ } /* (sous le niveau 100, l'autre message suffit) */
+  e.stopImmediatePropagation(); e.preventDefault(); toast('Le laboratoire du Docteur Wabbenstein se joue à ' + LABO_MIN + ' au moins : invite un ami, puis lance-le depuis ton groupe (« Lancer le labo »).', 'alerte');
+  try { if (combat) return; fermerModale(); ouvrirContacts('groupe'); } catch (er) { /* rien */ } }, true);
+/* LA REGLE DES COFFRES EXPLIQUEE (30/11/2026, Mathieu par Discord : « il faudrait l'expliquer, que le joueur ne soit pas pris au depourvu ») : la carte des vents
+   et la fenetre du depart le disent ; au premier petit coffre ouvert d'une partie, une bulle le redit ; a l'entree, le compte des coffres deja vides (29u) */
+{ const ocExp = ouvrirCoffreLabo; ouvrirCoffreLabo = function (C) { const neuf = !!C && !C.ouvert, r = ocExp.apply(this, arguments);
+    try { const E = donjonEtat; if (neuf && C.ouvert && E && !E.ditCoffres) { E.ditCoffres = true; setTimeout(() => { if (donjonEtat === E) toast('🎁 Un coffre ouvert reste vide pour toi jusqu\'à ta prochaine victoire au labo (ou le samedi) : fuir et revenir ne le remplit pas.', 'or'); }, 1600); } } catch (e) { /* rien */ }
     return r; }; }
