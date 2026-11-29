@@ -15,7 +15,7 @@ MONSTRES.crocoVase = { element: 'eau', nom: 'Croco de la vase', modele: 'croco-v
    sont forts » (a regler avec lui) */
 SQUELETTES_A_CHARGER.push(['piranha', 'assets/modeles/jeu/piranha-anime.glb', 1.7]); NOMS_BW2.add('piranha'); VITESSE_FAMILLE['piranha'] = 1.3;
 MONSTRES.piranha = { element: 'eau', nom: 'Piranha de guerre', modele: 'piranha', icone: 'piranha-guerre', /* (son icone, photographiee sur son modele en jeu, 18/11/2026) */
-  desc: 'petit, rond et vorace, il arrive en bande et mord vite', pv: (n) => 1300 + 36 * (n - 100), /* (29/11/2026, « ils sont censés être comme les têtards de la 101 : rapides, forts, mais squishy », Mathieu : 1,4 fois la vie d'un Têtaclaque, 2 160 + 66 avant) */ /* (23/11/2026 : 2 600 + 80 avant ; l'Abrakne x1,12, essaim rapide) */ deg: (n) => 55 + Math.round(2 * (n - 100)),
+  desc: 'petit, rond et vorace, il arrive en bande et mord vite', pv: (n) => 1560 + 43 * (n - 100), /* (29/11/2026 au soir, « reup un peu les piranhas », Mathieu : +20 %, 1 300 + 36 avant) */ /* (29/11/2026, « ils sont censés être comme les têtards de la 101 : rapides, forts, mais squishy », Mathieu : 1,4 fois la vie d'un Têtaclaque, 2 160 + 66 avant) */ /* (23/11/2026 : 2 600 + 80 avant ; l'Abrakne x1,12, essaim rapide) */ deg: (n) => 55 + Math.round(2 * (n - 100)),
   cadence: 1.0, vitesse: 3.6, portee: 1.6, ombre: 1.6 };
 /* SON KIT (18/11/2026, idee de Mathieu : « saignement, moins on a de PV plus les piranhas sont forts ») : chaque morsure fait saigner (0,4 % de ta vie par
    seconde pendant 4 s, jusqu'a 5 saignements a la fois, une morsure de plus relance le plus ancien), et ils mordent plus fort quand tu es blesse (jusqu'a
