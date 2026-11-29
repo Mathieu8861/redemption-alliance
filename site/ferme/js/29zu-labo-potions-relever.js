@@ -366,4 +366,23 @@ function recevoirPrepaAnnule() { const P = PREPA_GROUPE; if (!P.id || P.chefId =
         E.cleLabo = true; toast('🔑 Mode test : la clé du labo t’est donnée d’office.', 'or'); try { majCombatHud(); } catch (e) { /* rien */ }
         if (typeof MULTI !== 'undefined' && MULTI.role && MULTI.canal) { const p = paysanMesh.position; evtMulti({ k: 'cle', x: +p.x.toFixed(2), y: +(p.y + 2.4).toFixed(2), z: +p.z.toFixed(2) }); } } } catch (e) { /* rien */ }
     return r; }; }
+/* « AVANT LA BATAILLE » DU LABO PLUS LISIBLE (29/11/2026, Mathieu : « ameliore l'affichage de ca, c'est pas beau ») : les fenetres du depart du labo (seul : 'labo-prepa',
+   a plusieurs : 'labo-prepa-groupe') passent a la largeur de la fenetre des vagues ; chaque ligne devient une petite carte (icone plus grande, nom en blanc, effet
+   dessous, bouton a droite), en vert quand c'est pris ; les titres des colonnes en plus gros. Les autres fenetres (vagues, revanches) ne changent pas */
+{ const omP = ouvrirModale; ouvrirModale = function (nom) { const r = omP.apply(this, arguments);
+    try { const k = nom === 'labo-prepa-groupe' || nom === 'labo-prepa', C = document.getElementById('carte'); C.classList.toggle('prepa-labo', k); if (k) C.classList.add('large'); } catch (e) { /* rien */ }
+    return r; }; }
+{ const st = document.createElement('style'); st.textContent = '#carte.prepa-labo .vg-trois{grid-template-columns:1fr 1fr 1.1fr;gap:10px;margin-top:4px}'
+  + '#carte.prepa-labo .vg-col{background:#232427;border-color:#36383e;padding:9px 8px 4px}'
+  + '#carte.prepa-labo .vg-col h4{font:400 1.05rem var(--f-titre);color:var(--or);margin:0 0 7px;padding:0 2px}'
+  + '#carte.prepa-labo .vg-ligne{display:grid;grid-template-columns:36px minmax(0,1fr);grid-template-areas:"i t" "i a";column-gap:9px;row-gap:5px;align-items:center;background:#2b2d31;border:2px solid #3a3c42;border-radius:12px;padding:6px 8px;margin:0 0 7px;font:800 .82rem/1.2 var(--f-texte);color:#f1f2f4}'
+  + '#carte.prepa-labo .vg-ligne > img{grid-area:i;width:36px;height:36px;object-fit:contain;align-self:start}'
+  + '#carte.prepa-labo .vg-ligne > .vg-txt{grid-area:t;min-width:0}'
+  + '#carte.prepa-labo .vg-ligne > :not(img):not(.vg-txt){grid-area:a;margin:0;justify-self:end}'
+  + '#carte.prepa-labo .vg-ligne small{font:700 .7rem/1.25 var(--f-texte);color:#9da2ab;margin-top:2px}'
+  + '#carte.prepa-labo .vg-ligne.pris{background:#1f2b1a;border-color:#3f6b35}#carte.prepa-labo .vg-ligne.pris small{color:#9be08a}'
+  + '#carte.prepa-labo .vg-ligne .btn.mini{padding:5px 10px;font-size:.76rem}'
+  + '#carte.prepa-labo .vg-zero{color:#7d828c;font-size:.68rem}'
+  + '#carte.prepa-labo .acier-bloc{border-radius:12px;padding:7px 8px;margin:0 0 7px}'
+  + '@media (max-width:620px){#carte.prepa-labo .vg-trois{grid-template-columns:1fr}}'; document.head.appendChild(st); }
 
