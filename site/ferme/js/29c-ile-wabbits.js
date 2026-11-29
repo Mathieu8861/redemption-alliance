@@ -58,7 +58,7 @@ const CAMPS_LABO = [
   Object.assign(leLongDuChemin(23, -11.5), { nom: 'les champs du bas', r: 5.5, L: [['wabEnrage', 3], ['wabFluo', 2], ['wabVampire', 1]] }),
   Object.assign(leLongDuChemin(36, 0), { nom: 'une meute de mutants', r: 7, patrouille: 0, L: [['wabEnrage', 3], ['wabVampire', 1]] }),
   Object.assign(polL(1.0, 16.6), { nom: 'la ronde des gardes', r: 7, patrouille: 4, L: [['wabGarde', 3]] })];
-const REPOP_LABO = { apres: 300, loin: 22 }; /* (26/11/2026, « plutot 5 minutes », Mathieu ; la passerelle de la tour, ses drones et ses gardes, ne revient jamais : E.drones, E.postes, 29s) */ /* (25/11/2026, « les mobs reapparaissent beaucoup trop vite, mets un temps de reapparition de 3 minutes », Mathieu : 3 min de vrai jeu ;
+const REPOP_LABO = { apres: 480, loin: 22 }; /* (29/11/2026, « mets 8 minutes », Mathieu, en test avec Mada) */ /* (26/11/2026, « plutot 5 minutes », Mathieu ; la passerelle de la tour, ses drones et ses gardes, ne revient jamais : E.drones, E.postes, 29s) */ /* (25/11/2026, « les mobs reapparaissent beaucoup trop vite, mets un temps de reapparition de 3 minutes », Mathieu : 3 min de vrai jeu ;
    ils revenaient plus vite quand on relancait le labo sans quitter l'ile : chaque entree ajoutait une boucle du donjon, qui faisait avancer le temps une fois de plus, partirDonjon) */
 /* (avant : un camp vide revenait au bout de 7 min, si le perso est a plus de 22 de lui ; 75 s avant le 24/11/2026 : « c'est trop rapide, multiplie par 5 ou 6 », Mathieu) */
 /* les chemins (seulement la couleur du sol) */
