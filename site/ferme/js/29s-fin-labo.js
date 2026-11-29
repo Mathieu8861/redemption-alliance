@@ -191,5 +191,5 @@ function reussitesDonjon(W) { W = W || etatDonjonWab(); const k = semaineDonjon(
 { const partirDonjonSem = partirDonjon; partirDonjon = function () { let S = { n: 0 }; try { S = reussitesDonjon(); } catch (e) { /* rien */ }
     if (S.n >= DONJON_SEMAINE.max) { if (!MODE_TEST) { toast('Tu as déjà réussi ce donjon ' + DONJON_SEMAINE.max + ' fois cette semaine. Il rouvre samedi.', 'alerte'); return Promise.resolve(); }
       toast('Donjon réussi ' + S.n + ' fois cette semaine : la limite de ' + DONJON_SEMAINE.max + ' est atteinte (le mode test te laisse entrer).', 'or'); }
-    else if (lieu !== 'donjon' && MODE_TEST) toast('Laboratoire : ' + S.n + ' réussite' + (S.n > 1 ? 's' : '') + ' sur ' + DONJON_SEMAINE.max + ' cette semaine.');
+    else if (lieu !== 'donjon' && MODE_TEST) toast(typeof MULTI !== 'undefined' && MULTI.essai ? 'Laboratoire : essai à plusieurs, victoires sans limite.' : 'Laboratoire : encore ' + (DONJON_SEMAINE.max - S.n) + ' victoire' + (DONJON_SEMAINE.max - S.n > 1 ? 's' : '') + ' possible' + (DONJON_SEMAINE.max - S.n > 1 ? 's' : '') + ' cette semaine (sur ' + DONJON_SEMAINE.max + ').'); /* (29/11/2026 : « 0 reussite sur 5 » se lisait « 0 possibilite », Mathieu) */
     return partirDonjonSem.apply(this, arguments); }; }
