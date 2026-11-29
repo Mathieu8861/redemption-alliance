@@ -225,6 +225,7 @@ function renforcerTour(o) {
      dans la salle ; ils comptent dans la salle ;
    - les camps de gardes autour de la tour (le pied de la tour, la ronde des gardes) ne reviennent plus une fois tues ; les camps de mutants sauvages, si. ---------- */
 const PORTE_M = { tDem: 0 };
+const SUIVRE_DANS_SALLE = false; /* (29/11/2026 : coupe, « salle 2, les gardes tout en bas de la tour ont pop en S2 », Mathieu : ceux qui te poursuivent restent sur la passerelle ; seule la patrouille du troncon, intacte, et le garde de porte entrent, rejoindreSalle) */
 { const dpM = demanderPorteLabo; demanderPorteLabo = function (i) {
     const E = donjonEtat;
     if (E && multiLabo() && (chefMulti() || inviteMulti())) { E.porteNon = i;
@@ -236,7 +237,7 @@ const PORTE_M = { tDem: 0 };
     return r; }; }
 { const osF = ouvrirSalleLabo; ouvrirSalleLabo = function (i) {
     const c = combat, E = donjonEtat, suivants = [];
-    try { if (c && E && !E.salles[i] && !inviteMulti()) { const p = paysanMesh.position, pres = (o) => [p].concat([...MULTI.avatars.values()].map((A) => A.W.position)).some((q) => Math.hypot(o.x - q.x, o.z - q.z) < 9);
+    try { if (SUIVRE_DANS_SALLE && c && E && !E.salles[i] && !inviteMulti()) { const p = paysanMesh.position, pres = (o) => [p].concat([...MULTI.avatars.values()].map((A) => A.W.position)).some((q) => Math.hypot(o.x - q.x, o.z - q.z) < 9);
         c.monstres.forEach((o) => { if (o.etat === 'actif' && o.lab && o.lab.mode === 'rampe' && !o.poste && !o.drone && !(o.d && (o.d.vole || o.d.vol)) && pres(o)) suivants.push(o); }); } } catch (e) { /* rien */ }
     const r = osF.apply(this, arguments);
     if (suivants.length) setTimeout(() => { try { if (combat !== c || c.fin) return; const S = SALLES_LABO[i]; let n = 0;
