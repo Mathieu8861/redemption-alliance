@@ -79,7 +79,6 @@ async function poserButinLabo(g) {
 /* une nouvelle partie : ce que ce joueur n'a pas encore pris depuis sa derniere victoire est plein, le reste reste vide (29/11/2026 : avant, tout repoussait et
    les coffres se refermaient a chaque entree ; UNE FOIS PAR VICTOIRE, appliquerEtatIleLabo, 29zu-labo-potions-relever.js) */
 { const partirButin = partirDonjon; partirDonjon = async function () { let I = null; try { I = appliquerEtatIleLabo(); } catch (e) { /* rien */ }
-    try { const S = reussitesDonjon(); if (I && I.coffres.length && (S.n < DONJON_SEMAINE.max || MODE_TEST)) toast(I.coffres.length + (I.coffres.length > 1 ? ' petits coffres de l\'île sont déjà vides pour toi' : ' petit coffre de l\'île est déjà vide pour toi') + ' : ils se remplissent à ta prochaine victoire au labo, ou samedi.', 'or'); } catch (e) { /* rien */ }
     return partirButin.apply(this, arguments); }; }
 /* ---------- 3. RECOLTER ET OUVRIR : au contact, ou en les touchant (le perso y va) ---------- */
 const prosLabo = () => 1 + (caracs().prospection || 0) / 100;

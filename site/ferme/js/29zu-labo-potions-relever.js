@@ -107,7 +107,7 @@ aTerreMulti = function () {
 const PREPA_GROUPE = { s: 300, id: null, fin: 0, prets: {}, attendus: [], depart: false, moiPret: false, chefId: null, relance: false }; /* (29/11/2026, « il faut attendre que tout le monde ait mis pret, sinon ca ne lance pas », Mathieu : plus de depart au bout de 20 s ; s : au bout de 5 min sans tout le monde, le depart est annule) */
 function ouvrirPrepaGroupe() {
   const P = PREPA_GROUPE, reste = Math.max(0, Math.ceil((P.fin - Date.now()) / 1000));
-  ouvrirModale('labo-prepa-groupe', entete('Le groupe part pour le labo') + '<p class="hdv-aide">' + (P.relance ? 'On relance le labo : mange et bois tes potions avant de repartir. ' : 'Avant de monter dans la montgolfière : mange et bois tes potions. ') + 'Ce que tu prends vaut pour toute ta partie du labo. <b>Départ dès que tout le monde est prêt.</b></p><p class="hdv-aide">🎁 Les petits coffres et les cawottes de l\'île : ce que tu as pris reste vide pour toi jusqu\'à ta prochaine victoire au labo (ou le samedi). Un coéquipier qui ne l\'a pas encore eu peut toujours le prendre.</p>'
+  ouvrirModale('labo-prepa-groupe', entete('Le groupe part pour le labo') + '<p class="hdv-aide">' + (P.relance ? 'On relance le labo : mange et bois tes potions avant de repartir. ' : 'Avant de monter dans la montgolfière : mange et bois tes potions. ') + 'Ce que tu prends vaut pour toute ta partie du labo. <b>Départ dès que tout le monde est prêt.</b></p><p class="hdv-aide">🔑 Pour entrer dans la tour, il faut d\'abord <b>la clé du labo</b> : le Garou alpha la garde, au sommet de la butte, au fond de l\'île.</p><p class="hdv-aide">🎁 Les petits coffres et les cawottes de l\'île sont <b>mis de côté</b> pendant la partie : tu les gardes seulement si vous battez le Docteur (' + DONJON_SEMAINE.max + ' victoires par semaine). Si tu fuis ou si vous perdez, ils sont perdus.</p>'
     + avantBataille() + '<div class="pg-bas"><div class="pg-etat" id="prepa-g-qui">' + etatPrepaGroupe() + '</div><button class="btn ' + (P.moiPret ? 'pg-ok' : 'kamas') + ' pg-bouton" data-prepa-pret' + (P.moiPret ? ' disabled' : '') + '>' + (P.moiPret ? '✓ Tu es prêt' : 'Je suis prêt') + '</button></div>');
   majPrepaGroupe();
 }
@@ -413,25 +413,43 @@ const LOOT_GAROU = { forge: 0.6, parfaite: 0.1 };
 { const CG = COFFRES_SAC.chefLabo, oG = CG.ouvrir; CG.ouvrir = function (d) { if (!d || d.nom !== 'Garou alpha') return oG.apply(this, arguments);
     const R = LOOT_LABO.chef, sv = { forge: R.forge, parfaite: R.parfaite }; R.forge = Math.random() < LOOT_GAROU.forge ? 1 : 0; R.parfaite = LOOT_GAROU.parfaite;
     try { return oG.apply(this, arguments); } finally { R.forge = sv.forge; R.parfaite = sv.parfaite; } }; }
-/* UNE FOIS PAR VICTOIRE (29/11/2026, un joueur : « quelqu'un qui va sur l'ile du labo, ramasse les coffres et fuit, il peut faire ca a l'infini ? » ; Mathieu,
-   formulaire : « une fois par victoire », « meme regle » pour les champs de cawottes, puis « que ca concerne que le joueur : un joueur qui a obtenu le coffre, et
-   pas un autre ; l'autre peut le prendre et avoir la recompense, mais pas celui qui l'a deja eu ») : un petit coffre de l'ile et une cawotte mure, une fois pris
-   par CE joueur, restent vides pour lui jusqu'a sa prochaine victoire au labo (une reussite de la semaine de plus, reussitesDonjon, 29s-fin-labo.js) ou jusqu'au
-   samedi ; fuir ou perdre ne les remplit plus. Avant, tout se remplissait a chaque entree : entrer, ouvrir les 9 coffres, fuir et recommencer rapportait environ
-   70 000 kamas par tour, sans fin. Retenu dans SA partie (S_.donjons.wabbits.ile : la cle de la semaine, ses reussites quand l'ile s'est remplie, les numeros
-   des coffres et des cawottes pris). A plusieurs : un coffre ouvert par un coequipier s'ouvre chez lui aussi (29zt-multi-coffres.js) et le compte comme pris
-   s'il ne l'avait pas encore ; s'il l'avait deja, il reste ouvert chez lui et il ne recoit rien ; un coequipier qui ne l'a pas eu le voit ferme et peut l'ouvrir */
-function etatIleLabo() { const W = etatDonjonWab(), S = reussitesDonjon(W);
-  if (!W.ile || W.ile.cle !== S.cle || W.ile.n !== S.n || !Array.isArray(W.ile.coffres) || !Array.isArray(W.ile.champs)) W.ile = { cle: S.cle, n: S.n, coffres: [], champs: [] }; return W.ile; }
-function appliquerEtatIleLabo() { const I = etatIleLabo();
-  butinLabo.recoltes.forEach((R, k) => { const vide = I.champs.includes(k); R.pret = vide ? Infinity : 0; R.grp.visible = !vide; R.m.scale.setScalar(1); R.m.position.y = 0; });
-  butinLabo.coffres.forEach((C, k) => { C.ouvert = I.coffres.includes(k); if (C.ch) C.ch.rotation.x = C.ouvert ? -1.9 : 0; }); return I; }
-{ const poserVic = poserButinLabo; poserButinLabo = async function () { const r = await poserVic.apply(this, arguments); try { appliquerEtatIleLabo(); } catch (e) { /* rien */ } return r; }; } /* (l'ile construite a l'entree : ses coffres et ses champs selon ce joueur) */
-{ const ocVic = ouvrirCoffreLabo; ouvrirCoffreLabo = function (C) { const neuf = !!C && !C.ouvert, r = ocVic.apply(this, arguments);
-    try { const k = butinLabo.coffres.indexOf(C); if (neuf && C.ouvert && k >= 0) { const I = etatIleLabo(); if (!I.coffres.includes(k)) { I.coffres.push(k); sauver(); } } } catch (e) { /* rien */ }
+/* GARDES SEULEMENT SI TU GAGNES (30/11/2026 vers 0 h 20, Mathieu par Discord : « le truc des coffres, je ne suis pas 100 % convaincu de notre maniere de faire.
+   Pour moi, une fois que tu as recupere un coffre (ceux au sol), tu peux les ramasser, et tu les recuperes tous seulement si tu gagnes le dj, max 5 fois par
+   semaine comme prevu. Ce sera le plus simple. Il faut juste l'expliquer clairement ») : remplace la regle « une fois par victoire » du 29/11 au soir. A chaque
+   entree, les petits coffres et les cawottes de l'ile sont pleins ; ce qu'on y prend est MIS DE COTE (LABO_ATTENTE) : a la victoire (si elle compte, pas
+   au-dela des 5 de la semaine : MULTI.sansRecompense), tout part dans le sac et la grange ; si l'on fuit ou si l'on perd, c'est perdu. A plusieurs, chacun met
+   de cote le meme coffre (29zt-multi-coffres.js, sa graine). Les coffres des chefs de camp et le coffre du labo ne changent pas. Le titre du combat compte ce
+   qui est mis de cote. Les sauvegardes qui ont garde l'etat de la regle d'avant (S_.donjons.wabbits.ile) le perdent a l'entree. */
+const LABO_ATTENTE = { coffres: [], cawottes: 0, dit: false };
+const enPartieLabo = () => !!(typeof combat !== 'undefined' && combat && !combat.fin && combat.genre === 'donjon' && typeof donjonEtat !== 'undefined' && donjonEtat);
+function appliquerEtatIleLabo() { /* une nouvelle partie : tout est plein, rien n'est mis de cote */
+  try { const W = etatDonjonWab(); if (W.ile) delete W.ile; } catch (e) { /* rien */ }
+  LABO_ATTENTE.coffres = []; LABO_ATTENTE.cawottes = 0; LABO_ATTENTE.dit = false;
+  butinLabo.recoltes.forEach((R) => { R.pret = 0; R.grp.visible = true; R.m.scale.setScalar(1); R.m.position.y = 0; });
+  butinLabo.coffres.forEach((C) => { C.ouvert = false; if (C.ch) C.ch.rotation.x = 0; }); return { coffres: [], champs: [] }; }
+{ const rcAtt = rangerCoffre; rangerCoffre = function (type, d, calme) {
+    if (type !== 'labo' || !enPartieLabo()) return rcAtt.apply(this, arguments);
+    const D = Object.assign({}, d || {}); if (typeof COFFRES_M !== 'undefined' && COFFRES_M.graine != null) D.graine = COFFRES_M.graine; /* (le meme contenu pour tout le groupe) */
+    LABO_ATTENTE.coffres.push(D); try { majCombatHud(); } catch (e) { /* rien */ }
+    const nom = (COFFRES_SAC.labo && COFFRES_SAC.labo.titre ? COFFRES_SAC.labo.titre(D) : 'Petit coffre'), n = LABO_ATTENTE.coffres.length;
+    if (!LABO_ATTENTE.dit) { LABO_ATTENTE.dit = true; toast('🎁 ' + nom + ' mis de côté : les coffres et les cawottes de l\'île sont à toi seulement si vous battez le Docteur. Si tu fuis ou si vous perdez, ils sont perdus.', 'or'); }
+    else toast('🎁 ' + nom + ' mis de côté (' + n + ' à gagner).', 'or');
+    return null; };
+  /* la victoire, la fuite, la defaite : ce qui etait mis de cote part dans le sac, ou il est perdu */
+  const fdAtt = finDonjon; finDonjon = function (gagne, fuite) {
+    const c = combat, enJeu = !!(c && !c.fin && c.genre === 'donjon'), A = { coffres: LABO_ATTENTE.coffres.slice(), cawottes: LABO_ATTENTE.cawottes }, sansR = !!(typeof MULTI !== 'undefined' && MULTI.sansRecompense);
+    LABO_ATTENTE.coffres = []; LABO_ATTENTE.cawottes = 0;
+    const r = fdAtt.apply(this, arguments);
+    try { if (!enJeu || (!A.coffres.length && !A.cawottes)) return r; const garde = !!gagne && !sansR, quoi = [A.coffres.length ? A.coffres.length + ' petit' + (A.coffres.length > 1 ? 's coffres' : ' coffre') : '', A.cawottes ? A.cawottes + ' ' + nomRessources('cawotte', A.cawottes) : ''].filter(Boolean).join(' et ');
+      if (garde) { A.coffres.forEach((D) => rcAtt('labo', D, true)); const G = S_.grange = S_.grange || {}; G.cawotte = (G.cawotte || 0) + A.cawottes; sauver(); rendreGrange(); }
+      const recap = document.querySelector('#carte .recap-combat'); if (recap) recap.insertAdjacentHTML('beforeend', ligneRecap('etoile', 'Butin de l\'île', garde ? quoi + ' : dans ton sac' + (A.cawottes ? ' et ta grange' : '') : gagne ? 'tu avais déjà tes ' + DONJON_SEMAINE.max + ' victoires de la semaine : ' + quoi + ' perdus' : 'perdu : ' + quoi + ' (gardés seulement si vous battez le Docteur)').replace('class="rc-l"', 'class="rc-l large"'));
+    } catch (e) { /* rien */ }
     return r; }; }
-{ const rcVic = recolterLabo; recolterLabo = function (R) { const E = donjonEtat, ok = !!E && !!R && !(R.pret > E.t), r = rcVic.apply(this, arguments);
-    if (ok) { R.pret = Infinity; try { const k = butinLabo.recoltes.indexOf(R), I = etatIleLabo(); if (k >= 0 && !I.champs.includes(k)) I.champs.push(k); } catch (e) { /* rien */ } } /* (plus de repousse en cours de partie : elle revient a la prochaine victoire) */
+{ const rcAtt2 = recolterLabo; recolterLabo = function (R) { const G = S_.grange = S_.grange || {}, avant = G.cawotte || 0, r = rcAtt2.apply(this, arguments), n = (G.cawotte || 0) - avant;
+    if (n > 0 && enPartieLabo()) { G.cawotte = avant; LABO_ATTENTE.cawottes += n; rendreGrange(); try { majCombatHud(); } catch (e) { /* rien */ } } /* (mises de cote comme les coffres) */
+    return r; }; }
+{ const majHudAtt = majCombatHud; majCombatHud = function () { const r = majHudAtt.apply(this, arguments);
+    try { const n = LABO_ATTENTE.coffres.length; if (n && enPartieLabo()) { const t = $('combat-titre'); if (t) t.textContent += ' · 🎁 ' + n + ' coffre' + (n > 1 ? 's' : '') + ' à gagner'; } } catch (e) { /* rien */ }
     return r; }; }
 /* LE LABO A DEUX AU MOINS (30/11/2026, Mathieu par Discord : « pour moi, le labo, tu ne peux pas le lancer seul : minimum a 2 ») : plus de depart en solo (« Y aller »
    de la carte des vents, « Partir pour le labo », « Recommencer ») : un clic y explique la regle et ouvre l'onglet Groupe des Contacts ; on le lance depuis son
@@ -443,8 +461,3 @@ document.addEventListener('click', (e) => { const b = e.target && e.target.close
   try { if (niveau(S_.xp) < LABO_NIV) return; } catch (er) { /* rien */ } /* (sous le niveau 100, l'autre message suffit) */
   e.stopImmediatePropagation(); e.preventDefault(); toast('Le laboratoire du Docteur Wabbenstein se joue à ' + LABO_MIN + ' au moins : invite un ami, puis lance-le depuis ton groupe (« Lancer le labo »).', 'alerte');
   try { if (combat) return; fermerModale(); ouvrirContacts('groupe'); } catch (er) { /* rien */ } }, true);
-/* LA REGLE DES COFFRES EXPLIQUEE (30/11/2026, Mathieu par Discord : « il faudrait l'expliquer, que le joueur ne soit pas pris au depourvu ») : la carte des vents
-   et la fenetre du depart le disent ; au premier petit coffre ouvert d'une partie, une bulle le redit ; a l'entree, le compte des coffres deja vides (29u) */
-{ const ocExp = ouvrirCoffreLabo; ouvrirCoffreLabo = function (C) { const neuf = !!C && !C.ouvert, r = ocExp.apply(this, arguments);
-    try { const E = donjonEtat; if (neuf && C.ouvert && E && !E.ditCoffres) { E.ditCoffres = true; setTimeout(() => { if (donjonEtat === E) toast('🎁 Un coffre ouvert reste vide pour toi jusqu\'à ta prochaine victoire au labo (ou le samedi) : fuir et revenir ne le remplit pas.', 'or'); }, 1600); } } catch (e) { /* rien */ }
-    return r; }; }

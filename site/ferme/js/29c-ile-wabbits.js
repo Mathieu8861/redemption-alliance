@@ -884,7 +884,7 @@ async function partirDonjon() {
   { const repas = appliquerRepas(); if (repas.length) setTimeout(() => toast('Repas avant le donjon : ' + texteRepas(repas) + '.', 'or'), 2400); }
   donjonEtat = { t: 0, camps: CAMPS_LABO.map(() => ({ actif: false })), salles: [], grilles: [], gagne: null, n, perso: { mode: 'sol', theta: LABO.A0 } };
   ouvrirHudCombat(); majCombatHud(); { const E0 = donjonEtat; effets.push((dt) => (donjonEtat !== E0 ? true : tickDonjon(dt))); } /* (une boucle par entree : celle d'avant s'arrete, 25/11/2026) */ posterCamps(combat); debarquer();
-  toast('Le laboratoire du Docteur Wabbenstein ! Sa tour t\'attend : traverse l\'île, monte la passerelle, chaque porte mène à une salle.', 'or');
+  toast('Le laboratoire du Docteur Wabbenstein ! Sa tour t\'attend : traverse l\'île, monte la passerelle, chaque porte mène à une salle. 🔑 Il te faut d\'abord la clé du labo : le Garou alpha la garde, au sommet de la butte.', 'or'); /* (30/11/2026, « il faut expliquer qu'on doit recuperer une cle sur l'ile pour avoir acces a la tour », Mathieu) */
 }
 /* L'ARRIVEE EN MONTGOLFIERE (24/11/2026, a la place de la barque) : le ballon descend du ciel, le perso debout dans la nacelle, se pose au bout du ponton, et
    le perso saute sur les planches, cote ile (environ 4 s) ; le ballon reste amarre la */
