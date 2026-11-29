@@ -108,11 +108,25 @@ const PREPA_GROUPE = { s: 300, id: null, fin: 0, prets: {}, attendus: [], depart
 function ouvrirPrepaGroupe() {
   const P = PREPA_GROUPE, reste = Math.max(0, Math.ceil((P.fin - Date.now()) / 1000));
   ouvrirModale('labo-prepa-groupe', entete('Le groupe part pour le labo') + '<p class="hdv-aide">' + (P.relance ? 'On relance le labo : mange, bois tes potions et prépare ta défense avant de repartir. ' : 'Avant de monter dans la montgolfière : mange, bois tes potions et prépare ta défense. ') + 'Ce que tu prends vaut pour toute ta partie du labo. <b>Départ dès que tout le monde est prêt.</b></p>'
-    + avantBataille() + '<div class="act-bas"><small id="prepa-g-qui" style="color:#a9adb5"></small><button class="btn kamas" data-prepa-pret' + (P.moiPret ? ' disabled' : '') + '>' + (P.moiPret ? 'Prêt ✓, on attend les autres' : 'Je suis prêt') + '</button></div>');
+    + avantBataille() + '<div class="pg-bas"><div class="pg-etat" id="prepa-g-qui">' + etatPrepaGroupe() + '</div><button class="btn ' + (P.moiPret ? 'pg-ok' : 'kamas') + ' pg-bouton" data-prepa-pret' + (P.moiPret ? ' disabled' : '') + '>' + (P.moiPret ? '✓ Tu es prêt' : 'Je suis prêt') + '</button></div>');
   majPrepaGroupe();
 }
-function majPrepaGroupe() { const P = PREPA_GROUPE; const r = document.getElementById('prepa-g-reste'); if (r) r.textContent = Math.max(0, Math.ceil((P.fin - Date.now()) / 1000));
-  const q = document.getElementById('prepa-g-qui'); if (q && P.attendus.length) { const n = P.attendus.filter((j) => P.prets[j]).length; q.textContent = n + ' sur ' + P.attendus.length + ' prêts'; } }
+/* LA BARRE DES PRETS (29/11/2026, « ameliore l'affichage ici », Mathieu) : le compte en grand, une barre qui se remplit, et chaque joueur du groupe en pastille, vert quand il
+   est pret ; « Toi » pour soi. Le bouton passe au vert une fois pret */
+function etatPrepaGroupe() { const P = PREPA_GROUPE, L = P.attendus || [], n = L.filter((j) => P.prets[j]).length, tous = L.length && n === L.length;
+  const nom = (j) => (j === MULTI.moi ? 'Toi' : echapper(((MULTI.presents && MULTI.presents[j]) || {}).pseudo || 'Un joueur'));
+  return '<div class="pg-haut"><b>' + n + ' / ' + L.length + '</b> prêt' + (n > 1 ? 's' : '') + (tous ? ' · départ !' : ' · on attend ' + (L.length - n) + ' joueur' + (L.length - n > 1 ? 's' : '')) + '</div>'
+    + '<div class="pg-barre"><i style="width:' + (L.length ? Math.round(100 * n / L.length) : 0) + '%"></i></div>'
+    + '<div class="pg-liste">' + L.map((j) => '<span class="pg-j' + (P.prets[j] ? ' ok' : '') + '"><i>' + (P.prets[j] ? '✓' : '…') + '</i>' + nom(j) + '</span>').join('') + '</div>'; }
+function majPrepaGroupe() { const P = PREPA_GROUPE; const q = document.getElementById('prepa-g-qui'); if (q && P.attendus.length) q.innerHTML = etatPrepaGroupe(); }
+{ const st = document.createElement('style'); st.textContent = '.pg-bas{display:flex;align-items:center;gap:12px;margin-top:12px;padding:10px 12px;background:#26272b;border:2px solid #43464e;border-radius:14px}'
+  + '.pg-etat{flex:1;min-width:0}.pg-haut{font:800 .8rem var(--f-texte);color:#c9ccd2}.pg-haut b{font:400 1.15rem var(--f-titre);color:#fff;margin-right:2px}'
+  + '.pg-barre{height:7px;border-radius:99px;background:#3a3c42;overflow:hidden;margin:5px 0 6px}.pg-barre i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#5aa02c,#92db80);transition:width .3s}'
+  + '.pg-liste{display:flex;flex-wrap:wrap;gap:5px}.pg-j{display:inline-flex;align-items:center;gap:5px;padding:2px 9px 2px 4px;border-radius:99px;background:#313338;border:2px solid #43464e;font:800 .72rem var(--f-texte);color:#a9adb5}'
+  + '.pg-j i{display:grid;place-items:center;width:17px;height:17px;border-radius:50%;background:#43464e;color:#fff;font:900 .66rem var(--f-texte);font-style:normal}'
+  + '.pg-j.ok{background:#22301c;border-color:#5aa02c;color:#b8f0a0}.pg-j.ok i{background:#5aa02c}'
+  + '.pg-bouton{flex:none;padding:10px 18px;font-size:.95rem}.pg-bas .btn.pg-bouton.pg-ok,.pg-bas .btn.pg-bouton.pg-ok:disabled{background:#3f7a25 !important;color:#fff !important;opacity:1 !important;filter:none !important;cursor:default}'
+  + '@media (max-width:520px){.pg-bas{flex-direction:column;align-items:stretch}.pg-bouton{width:100%}}'; document.head.appendChild(st); }
 { const rafPG = rafraichirAvantCombat; rafraichirAvantCombat = function () { if (modaleOuverte === 'labo-prepa-groupe') { ouvrirPrepaGroupe(); return; } return rafPG.apply(this, arguments); }; }
 function envoyerPrepa(event, payload) { try { if (MULTI.canal) MULTI.canal.send({ type: 'broadcast', event, payload }).catch(() => {}); } catch (e) { /* rien */ } }
 function direPret() { const P = PREPA_GROUPE; if (!P.id || P.moiPret) return; P.moiPret = true; P.prets[MULTI.moi] = true; envoyerPrepa('prepa-pret', { id: P.id, j: MULTI.moi });
