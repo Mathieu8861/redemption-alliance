@@ -11,7 +11,7 @@
      . la PLUIE DE NOIX DE COCO : il rugit et secoue la jungle ; 6 noix de coco tombent autour de toi, chacune annoncee par un cercle (de loin seulement, comme son marteau).
    Sa vie est sans fin sur l'ile (les paliers de l'alliance) : il ne passe donc jamais sous 30 %, et ne tombe pas a genoux avec ses Gorilles. Duel, sans troupe. */
 const MOON_TITAN = {
-  tambour: { periode: 9, prepa: 1.2 /* (1,0 avant le 28/11/2026 : « qu'on ait plus de temps pour esquiver », Mathieu) */, ecart: 0.55, n: 4, largeur: 3.75, sur: 4.5, x: 0.9 }, /* (largeur 4,5 avant le 28/11/2026 : « reduis un peu la portee du cercle geant ou il tape sous 4 couches differentes », Mathieu ; les ondes vont jusqu'a 19,5 au lieu de 22,5) */ /* (sur : la zone sure autour de lui, au moins son perimetre de corps a corps, cacBoss, 4,2 sur l'ile) */
+  tambour: { periode: 9, prepa: 1.4 /* (29/11/2026 : 1,2 avant, « +0,2 s pour esquiver », Mathieu) */ /* (1,0 avant le 28/11/2026 : « qu'on ait plus de temps pour esquiver », Mathieu) */, ecart: 0.55, n: 4, largeur: 3.75, sur: 4.5, x: 0.9 }, /* (largeur 4,5 avant le 28/11/2026 : « reduis un peu la portee du cercle geant ou il tape sous 4 couches differentes », Mathieu ; les ondes vont jusqu'a 19,5 au lieu de 22,5) */ /* (sur : la zone sure autour de lui, au moins son perimetre de corps a corps, cacBoss, 4,2 sur l'ile) */
   noix: { periode: 8, prepa: 1.3 /* (1,1 avant le 28/11/2026) */, ecart: 0.16, n: 6, R: 1.8, rayon: 5.5, x: 0.7, portee: 18 },
 };
 MONSTRES.moon.titan = MOON_TITAN;
@@ -21,7 +21,7 @@ const SORTIE_MOON_TITAN = Date.parse('2026-11-28T00:00:00+01:00'), titanVisible 
   Object.defineProperty(MONSTRES.moon, 'desc', { get: () => D0 + (titanVisible() ? plus : ''), enumerable: true, configurable: true }); }
 /* delaiPlus (28/11/2026, « reduis de 0,2 s le delai d'execution de ses spells », puis « nan je voulais l'inverse, qu'on ait plus de temps pour esquiver », Mathieu) : 0,2 s de PLUS entre l'annonce et le coup pour son marteau, son balayage,
    son moulinet, son bond et son Marteau de Moon (22c-squelettes.js, 21-combat.js), sur l'ile seulement ; tambour et noix de coco plus haut */
-RENFORT_ILE.moon = { d: { delaiPlus: 0.2, cadence: 1.5, armure: 0.45, bondit: 4.2, bonditPortee: 15, moulinetR: 1.6, marteauMoon: { periode: 2.5, portee: 18, R: 5.0, x: 1.4, R2: 4.3, xBond: 1.4 } }, deg: 1.3, vit: 1.15 };
+RENFORT_ILE.moon = { d: { delaiPlus: 0.2, cadence: 1.5, armure: 0.45, bondit: 4.2, bonditPortee: 15, moulinetR: 1.6, marteauMoon: { periode: 2.5, portee: 18, R: 5.0, x: 1.4, R2: 4.3, xBond: 1.4, plusRebond: 0.2 } }, deg: 1.3, vit: 1.15 };
 VITESSE_ILE.moon = 4.5 / ((MONSTRES.moon.vitesse + VITESSE_PLUS_MONSTRES) * RENFORT_ILE.moon.vit); /* (4,5 de vitesse sur l'ile) */
 SORTS_LOIN.moonNoix = 'moonNoixT'; LOIN_T.add('moonNoixT'); /* (la pluie de noix de coco : de loin seulement, comme son marteau) */
 /* sa semaine sur l'ile, et dans le choix du boss de l'ile du mode test */

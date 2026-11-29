@@ -3197,7 +3197,7 @@ function capMarteauMoon(mo, ctx) {
     if (saut) { saut.t += dt; const k = Math.min(1, Math.max(0, (saut.t - 0.12) / TJ)), e = k * k * (3 - 2 * k); mo.x = saut.x0 + (saut.x1 - saut.x0) * e; mo.z = saut.z0 + (saut.z1 - saut.z0) * e;
       if (saut.t >= TJ + 0.15) { const y = solA(mo.x, mo.z); poussiere(mo.x, y, mo.z, 14, 1.6, '#d8c6a0'); secousse(0.15, 0.25); rendre(); /* il le ramasse */
         let w = 0; effets.push((d2) => { w += d2; if (combat !== c0 || c0.fin || mo.etat !== 'actif' || mo.faible) return true; if (w < 0.3) return false;
-          const p = paysanMesh.position; mo.bloqueT = 0; bondMarteau(mo, p.x, p.z, { R: MM.R2, x: MM.xBond }); return true; }); /* (puis il rebondit sur toi, a deux mains) */
+          const p = paysanMesh.position; mo.bloqueT = 0; bondMarteau(mo, p.x, p.z, { R: MM.R2, x: MM.xBond, plus: MM.plusRebond || 0 }); /* (plus : le temps pour esquiver ce bond-la, 29/11/2026) */ return true; }); /* (puis il rebondit sur toi, a deux mains) */
         return true; } }
     return false; });
 }
