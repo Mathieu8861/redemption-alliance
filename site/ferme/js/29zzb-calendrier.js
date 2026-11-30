@@ -17,7 +17,7 @@
 const CAL = { debut: new Date(2026, 11, 1).getTime(), forcer: null }; /* (forcer : une date pour essayer, dans le mode test seulement) */
 const calT = () => (CAL.forcer && typeof MODE_TEST !== 'undefined' && MODE_TEST ? CAL.forcer : tempsReel());
 const CAL_MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-const calOuvert = () => { try { return !!S_ && !!S_.perso && new Date(calT()).getMonth() === 11 && (estAdmin() || (SORTIE_P11_TOUS && tempsReel() >= CAL.debut)); } catch (e) { return false; } }; /* (30/11/2026 au soir, « c'est le calendrier de decembre, du 1er au 31, pas le mois de novembre ; pas de recompense le 30 novembre, il demarre le 1er decembre », Mathieu : ouvert en decembre seulement, compte admin compris ; le mode test peut forcer une date de decembre) */ /* (30/11/2026, « le calendrier, pousse-le que pour moi », Mathieu : seulement son compte (estAdmin), des maintenant, pour l'essayer ; les joueurs gardent la serie de 7 jours. Puis, le meme soir : « le calendrier de l'Avent et les coffres associes sortent avec la maj palier 11 » : il s'ouvre a tous avec SORTIE_P11_TOUS (02-donnees.js), rien d'autre a changer ce jour-la) */
+const calOuvert = () => { try { return !!S_ && !!S_.perso && new Date(calT()).getMonth() === 11 && (estAdmin() || tempsReel() >= CAL.debut); } catch (e) { return false; } }; /* (30/11/2026 au soir, « c'est le calendrier de decembre, du 1er au 31, pas le mois de novembre ; pas de recompense le 30 novembre, il demarre le 1er decembre », Mathieu : ouvert en decembre seulement, compte admin compris ; le mode test peut forcer une date de decembre ; puis « il demarre a partir de demain, du 1er decembre, et les gens devront ouvrir leur case » : pour tous les joueurs des le 1er decembre, sans attendre le palier 11, CAL_SANS_P11) */ /* (30/11/2026, « le calendrier, pousse-le que pour moi », Mathieu : seulement son compte (estAdmin), des maintenant, pour l'essayer ; les joueurs gardent la serie de 7 jours. Puis, le meme soir : « le calendrier de l'Avent et les coffres associes sortent avec la maj palier 11 » : il s'ouvre a tous avec SORTIE_P11_TOUS (02-donnees.js), rien d'autre a changer ce jour-la) */
 const calMois = (t) => { const d = new Date(t); return d.getFullYear() + '-' + (d.getMonth() + 1); };
 const calJours = (t) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); };
 /* les 31 cases, dans l'ordre : une recompense par case */
@@ -29,7 +29,10 @@ const CAL_CASES = [null,
   ['res', 'soie_arakne', 10], ['kamas', 200000], ['kamas', 1000000]];
 const CAL_GRANDES = new Set([7, 14, 15, 21, 24, 25, 28]); /* (les coffres, la rune parfaite, les cristaux, le jeton ; la derniere case a son propre cadre) */
 function calCase(n, t) { const N = calJours(t), d = new Date(t), k = n === N ? 'fin' : d.getMonth() === 11 && n === 25 ? 'noel' : CAL_GRANDES.has(n) ? 'grand' : '';
-  return { k, R: CAL_CASES[n === N ? 31 : Math.min(n, 30)] }; }
+  const i = n === N ? 31 : Math.min(n, 30); return { k, R: (!SORTIE_P11 && CAL_SANS_P11[i]) || CAL_CASES[i] }; }
+/* (30/11/2026, le calendrier ouvre pour tous le 1er decembre, avant le palier 11 : les cristaux runiques (24) et le jeton de la roue du Casino (25) n'existent qu'avec
+   lui ; tant qu'il n'est pas sorti pour le joueur (SORTIE_P11), ces deux cases donnent 300 000 kamas et un coffre de l'Avent legendaire) */
+const CAL_SANS_P11 = { 24: ['kamas', 300000], 25: ['coffre', 'legendaire'] };
 /* ---------- les coffres et les bons du calendrier (dans le sac) ---------- */
 const COFFRES_CAL = {
   commun: { nom: 'Coffre de l\'Avent', rar: 'normal', ico: 'coffre-avent-commun', kamas: [30000, 50000], L: [[1, 'res', 'bananagrume', 8, 12], [1, 'pot', ['grand'], 3, 3], [0.3, 'forge', 1, 1]] },
