@@ -136,7 +136,8 @@ function armerCM(n, k) {
       const n = vueCM(); if (lieu !== 'ferme') return lancerVagueCM.apply(this, arguments);
       if (!MODE_TEST && Date.now() < S_.vague.repos) { toast('Ton perso se repose encore ' + dureeLisible(S_.vague.repos - Date.now()) + '.'); return; }
       if (!MODE_TEST && niveau(S_.xp) < niveauRequis(n)) { toast('Il faut le niveau ' + niveauRequis(n) + ' pour la vague ' + n + ' : cultive et élève tes bêtes pour gagner de l\'expérience.', 'alerte'); return; }
-      const k = choixCM(n); etatVagueCM(n).choix = k; armerCM(n, k);
+      const k = choixCM(n); if (!MODE_TEST && (etatVagueCM(n).g[k] || 0) > 0) { toast('Combat déjà gagné : il ne se rejoue plus ici. Refais-le avec « Refaire une vague » (3 par jour).', 'alerte'); return; } /* (30/11/2026, UN COMBAT GAGNE NE SE REJOUE PLUS, sauf par les vagues a refaire du jour, 29zl : « une fois que tu l'as gagne, t'es pas cense pouvoir les rejouer », Mathieu) */
+      etatVagueCM(n).choix = k; armerCM(n, k);
     }
     const L = ESSAI101.lance, cm = L && L.P && L.P.cm;
     const tempsL = cm ? (cm.boss ? (PHASES_BOSS[cm.n] || []).map((p) => p.L) : (L.P.tempsCM || []).map((T) => T.L)) : [];
@@ -210,12 +211,13 @@ function habillerCM() {
   const monstres = liste.map(([t, nb]) => { const M = MONSTRES[t], x = chiffresCM(C, t);
     return '<button class="vg-mon' + (M.boss ? ' boss' : '') + '" data-fiche-monstre="' + t + '" data-info="Sa fiche">' + (!vus[t] ? '<em class="vg-neuf">Nouveau !</em>' : '') + img(M.icone) + '<b>× ' + nb + '</b><span>' + M.nom + '</span><small>' + fmt(x.pv) + ' PV · ' + fmt(x.coup) + ' par coup</small></button>'; }).join('');
   mons.outerHTML = '<div class="cm-carte"><div class="cm-t"><b>Vague ' + n + ' : ' + COMBATS_MARE.nb + ' combats</b><span>' + etat + '</span></div>' +
-    '<p class="cm-aide">Gagne ' + COMBATS_MARE.gagner + ' combats sur ' + COMBATS_MARE.nb + ' pour ouvrir la vague suivante' + (b >= 0 && COMBATS_MARE.bossObligatoire ? ', dont celui du boss' : '') + '. Chacun est dur à sa façon : joue-les dans l\'ordre que tu veux, et rejoue-les quand tu veux.</p>' +
+    '<p class="cm-aide">Gagne ' + COMBATS_MARE.gagner + ' combats sur ' + COMBATS_MARE.nb + ' pour ouvrir la vague suivante' + (b >= 0 && COMBATS_MARE.bossObligatoire ? ', dont celui du boss' : '') + '. Chacun est dur à sa façon : joue-les dans l\'ordre que tu veux. Un combat gagné ne se rejoue plus ici : refais-le avec « Refaire une vague » (3 par jour).</p>' +
     '<div class="cm-combats">' + tuiles + '</div><p class="cm-v"><b>' + C.num + ' · ' + C.nom + '</b> : ' + C.desc + '.' + (temps.length ? ' En ' + (temps.length + 1) + ' temps : la troupe, puis ' + temps.join(', puis ') + ', avec une pause pour manger et boire entre deux.' : '') + '</p><div class="vg-mons">' + monstres + '</div></div>';
   const f = partCM(n, k), plein = gainsVague(n, false), repos = S_.vague.repos - Date.now(), requis = niveauRequis(n), deja = (V.g[k] || 0) > 0;
   const bouton = repos > 0 && !MODE_TEST ? '<button class="btn vg-lancer" disabled>Ton perso se repose encore ' + dureeLisible(repos) + '</button>' : !MODE_TEST && niveau(S_.xp) < requis ? '<button class="btn vg-lancer" disabled>Niveau ' + requis + ' requis (tu es niveau ' + niveau(S_.xp) + ')</button>'
+    : deja && !MODE_TEST ? '<button class="btn vg-lancer" disabled>Combat ' + C.num + ' gagné</button>'
     : '<button class="btn kamas vg-lancer" data-lancer-vague>' + (deja ? 'Rejouer' : 'Lancer') + ' le combat ' + C.num + '</button>';
-  pied.innerHTML = img('kama') + '<span class="vg-gain">' + fmt(Math.round(plein.kamas * f)) + ' kamas et ' + xpReel(Math.round(plein.xp * f), true) + ' XP à gagner<small>' + (deja ? 'Combat déjà gagné : un quart des gains de la vague.' : 'Première victoire : la moitié des gains de la vague.') + '</small></span>' + bouton;
+  pied.innerHTML = img('kama') + '<span class="vg-gain">' + fmt(Math.round(plein.kamas * f)) + ' kamas et ' + xpReel(Math.round(plein.xp * f), true) + ' XP à gagner<small>' + (deja ? 'Combat déjà gagné : choisis-en un autre, ou refais-le avec « Refaire une vague ».' : 'Première victoire : la moitié des gains de la vague.') + '</small></span>' + bouton;
 }
 document.addEventListener('click', (ev) => {
   const b = ev.target.closest('[data-cm-choix], [data-cm-vague]'); if (!b) return;
