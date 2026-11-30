@@ -424,7 +424,7 @@ document.addEventListener('click', (e) => {
    On paie avec le premier tant qu'on en a, puis avec le second. faisables : combien de fois la grange peut le fournir ; paieIngredient : ce qu'on retire pour n fois */
 const faisables = (G, [id, k, ou]) => (MODE_TEST ? 99 : Math.floor((G[id] || 0) / k) + (ou ? Math.floor((G[ou[0]] || 0) / ou[1]) : 0)); /* (le mode test fabrique sans ressources, 11/11/2026) */
 const paieIngredient = (G, [id, k, ou], n) => { if (MODE_TEST) return []; const a = Math.min(n, Math.floor((G[id] || 0) / k)); return ou ? [[id, k * a], [ou[0], ou[1] * (n - a)]] : [[id, k * n]]; };
-const nomRessources = (id, k) => (k > 1 ? PAR_ID[id].nom.replace(/^(\S+)( (?!de |du |d['’])\S+)?/, (m, a, b) => a + 's' + (b ? b + (/^ [A-Z]+$/.test(b) ? '' : 's') : '')) : PAR_ID[id].nom); /* (Plumes dorees, Soies d'Arakne, Plumes de Tofu) */
+const nomRessources = (id, k) => (k > 1 ? PAR_ID[id].nom.replace(/^(\S+)( (?!de |des |du |d['’]|à )\S+)?/, (m, a, b) => a + (/[sx]$/.test(a) ? '' : 's') + (b ? b + (/^ [A-Z]+$/.test(b) || /[sx]$/.test(b) ? '' : 's') : '')) : PAR_ID[id].nom); /* (Plumes dorees, Soies d'Arakne, Plumes de Tofu ; 30/11/2026 : « Tourbes dess marais » vu par Mathieu dans le coffre du jour, « des » et les mots en s ou x ne prennent plus de s) */
 function ouvrirAtelier() {
   if (amelioCachee('atelier')) { toast('L\'atelier arrive bientôt.'); return; } /* (cache aux joueurs pour le moment, 09/11/2026) */
   if (!niv('atelier')) { ouvrirHdv('ameliorer'); return; }
