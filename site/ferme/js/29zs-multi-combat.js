@@ -54,7 +54,7 @@ setInterval(() => {
     if (!chefMulti()) return; const now = performance.now(); if (now - MULTI_C.tEtat < pasEnvoiM() - 8) return; MULTI_C.msDebut = now; const c = combat, complet = MULTI_C.tick++ % MC_PAS.complet === 0, J = joueursDebout().map((j) => j.p).concat([...MULTI.avatars.values()].map((A) => A.W.position)); /* (allege : a chaque fois les monstres a moins de 35 d'un joueur, toute la liste toutes les 2 s) */
     const m = []; c.monstres.forEach((o) => { if (o.etat === 'mort' || !o.m || !o.m.parent || o.pv <= 0) return; if (!complet && !J.some((q) => Math.abs(q.x - o.x) + Math.abs(q.z - o.z) < MC_PAS.pres)) return; const p = o.m.position, f = (o.chef ? 1 : 0) + (o.specimen ? 2 : 0) + (o.etat !== 'actif' || o.m.visible === false ? 4 : 0);
       m.push([uidM(o), o.type, +o.x.toFixed(2), +p.y.toFixed(2), +o.z.toFixed(2), +(o.m.rotation.y || 0).toFixed(2), Math.round(o.pv), Math.round(o.pvMax), f]); });
-    const E = { m, d: MULTI_C.dg.splice(0), k: MULTI_C.morts.splice(0), p: complet ? 0 : 1, n: c.n, t: Math.round(donjonEtat ? donjonEtat.t : 0) }, j = posMulti(); if (j) E.j = j; if (MULTI_C.touches.length) E.h = MULTI_C.touches.splice(0); if (MULTI_C.zones.length) E.z = MULTI_C.zones.splice(0); if (MULTI_C.sorts.length) E.s = MULTI_C.sorts.splice(0); /* (sa position, les coups pour les autres, les zones rouges et ses sorts : dans le meme message) */
+    const E = { m, d: MULTI_C.dg.splice(0), k: MULTI_C.morts.splice(0), p: complet ? 0 : 1, n: c.n, t: Math.round(donjonEtat ? donjonEtat.t : 0) }, j = posMulti(); if (j) E.j = j; if (MULTI_C.touches.length) E.h = MULTI_C.touches.splice(0); if (MULTI_C.zones.length) E.z = MULTI_C.zones.splice(0); if (MULTI_C.sorts.length) E.s = MULTI_C.sorts.splice(0); if (MULTI_C.mg && MULTI_C.mg.length) E.mg = MULTI_C.mg.splice(0, 40); if (MULTI_C.mt && MULTI_C.mt.length) E.mt = MULTI_C.mt.splice(0, 40); /* (sa position, les coups pour les autres, les zones rouges et ses sorts : dans le meme message) */
     envoyerMulti('etat', E); MULTI_C.tEtat = now; MULTI_C.nEtat++; MULTI_C.msEnvoi = (MULTI_C.msEnvoi || 0) + performance.now() - now; /* (le temps passe a preparer l'etat, pour les mesures) */
   } catch (e) { /* rien */ }
 }, MC_PAS.etat);
@@ -458,3 +458,35 @@ function texteFluidite() { const P = MESURE_L.partie, ft = MESURE_L.ft, im = P.i
 { const fdM = finDonjon; finDonjon = function () { const multi = !!MULTI.role, txt = multi ? texteFluidite() : '', r = fdM.apply(this, arguments);
   try { if (txt && !RELANCE.silencieux && modaleOuverte === 'donjon-fin') { const bas = document.querySelector('#modale .act-bas'); if (bas) bas.insertAdjacentHTML('beforebegin', '<p class="hdv-aide">' + txt + '</p>'); } } catch (e) { /* rien */ }
   if (multi) MESURE_L.partie = { im: 0, ms: 0, lents: 0, pire: 0 }; return r; }; }
+/* LES ATTAQUES DES MONSTRES CHEZ LES AUTRES (30/11/2026, Mathieu : « Yannick il voit pas les animations du garde quand il tire les cawottes ») : chez un invite, les monstres
+   sont des reflets qui ne faisaient que se deplacer ; seuls les cercles rouges et les coups recus arrivaient. Le chef envoie maintenant, dans son message habituel, le geste
+   de chaque monstre a squelette (sa famille : coup, tir...) et chaque tir (de quel monstre, vers ou) ; chez l'invite, le reflet joue le meme geste et le tir part de lui,
+   pour l'oeil seulement : les degats restent ceux que le chef envoie (« touches ») */
+MULTI_C.mg = []; MULTI_C.mt = [];
+{ const tm0 = tirMonstre; tirMonstre = function (mo, bat, caw) {
+    try { if (chefMulti() && mo && mo.m && !bat && !caw && !(typeof REJEU !== 'undefined' && REJEU.actif) && MULTI_C.mt.length < 80) { const v = paysanMesh.position; MULTI_C.mt.push([uidM(mo), +v.x.toFixed(1), +(v.y + 0.9).toFixed(1), +v.z.toFixed(1)]); } } catch (e) { /* rien */ }
+    return tm0.apply(this, arguments); }; }
+{ const ge0 = geste; geste = function (mo, fam, bloque, choisi) { const d = ge0.apply(this, arguments);
+    try { if (d > 0 && chefMulti() && mo && mo.m && !(typeof REJEU !== 'undefined' && REJEU.actif) && MULTI_C.mg.length < 80) MULTI_C.mg.push([uidM(mo), fam, choisi || 0]); } catch (e) { /* rien */ }
+    return d; }; }
+/* (30/11/2026) le geste d'attaque d'un mutant (le tir du garde, les coups des autres) ne passe pas par geste mais par attaqueSquelette (22c, et ses variantes 27d, 27f, 27i) :
+   le chef l'envoie aussi (4e case a 1) ; l'invite le rejoue avec un frapper vide, l'animation seule, les degats restent ceux du chef */
+{ const as0 = attaqueSquelette; attaqueSquelette = function (mo, fam, frapper) { const g0 = mo && mo.geste, r = as0.apply(this, arguments);
+    try { if (mo && mo.geste && mo.geste !== g0 && chefMulti() && mo.m && !(typeof REJEU !== 'undefined' && REJEU.actif) && MULTI_C.mg.length < 80) MULTI_C.mg.push([uidM(mo), fam, 0, 1]); } catch (e) { /* rien */ }
+    return r; }; }
+function tirVisuelReflet(mo, vers) { /* le tir de tirMonstre, sans degats : le projectile part de sa main (ou de son corps) et vole jusqu'a la cible */
+  const main = mainSquelette(mo), type = mo.d.magie ? 'magie' : TIRS[mo.d.projectile] ? mo.d.projectile : 'fleche', T0 = TIRS[type];
+  const de = main || new T.Vector3(mo.x, mo.m.position.y + Math.max(1.0, (mo.haut || 1.6) * 0.6), mo.z), fl = projectileMonstre(type, mo); scene.add(fl); fl.position.copy(de); fl.lookAt(vers);
+  if (T0.long) decocher(de, vers); else pouf(de.x, de.y - 0.3, de.z, 0.7, type === 'feu' ? '#ff9a2e' : '#d8c6a0');
+  const dist = de.distanceTo(vers), duree = Math.min(0.9, Math.max(0.3, dist / T0.v)), H = T0.arc + dist * T0.parD, avant = new T.Vector3(), c0 = combat; let t = 0;
+  effets.push((dt2) => { t += dt2 / duree; const k = Math.min(1, t); avant.copy(fl.position); fl.position.lerpVectors(de, vers, k); fl.position.y += Math.sin(k * Math.PI) * H;
+    if (T0.long) { if (fl.position.distanceToSquared(avant) > 1e-6) fl.lookAt(fl.position.clone().multiplyScalar(2).sub(avant)); } else { fl.rotation.x += dt2 * 9; fl.rotation.y += dt2 * 6; }
+    try { traineeTir(type, fl.position, mo); } catch (e) { /* rien */ }
+    if (t >= 1 || combat !== c0) { jeter(fl); if (combat === c0) { try { impactTir(type, vers, mo, false); } catch (e) { /* rien */ } } return true; } return false; });
+}
+{ const re0 = recevoirEtat; recevoirEtat = function (P) { const r = re0.apply(this, arguments);
+    try { if (inviteMulti() && P) {
+      (P.mg || []).forEach(([u, fam, ch, att]) => { const o = MULTI_C.reflets.get(u); if (o && o.m && o.etat === 'actif' && o.m.userData.anim) { try { if (att) attaqueSquelette(o, fam, () => {}); else geste(o, fam, false, ch || undefined); } catch (e) { /* rien */ } } });
+      (P.mt || []).forEach(([u, x, y, z]) => { const o = MULTI_C.reflets.get(u); if (o && o.m && o.etat === 'actif') { try { tirVisuelReflet(o, new T.Vector3(x, y, z)); } catch (e) { /* rien */ } } });
+    } } catch (e) { /* rien */ }
+    return r; }; }
