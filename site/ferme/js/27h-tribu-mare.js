@@ -7,8 +7,13 @@
    mutants (blender/monstre-anime.py crocoVase), au rendu B des Bworks (27d-bworks-v2.js). Forces provisoires, sans sort : a regler avec Mathieu. */
 SQUELETTES_A_CHARGER.push(['croco-vase', 'assets/modeles/jeu/croco-vase-anime.glb', 2.6]); NOMS_BW2.add('croco-vase'); VITESSE_FAMILLE['croco-vase'] = 1.35;
 MONSTRES.crocoVase = { element: 'eau', nom: 'Croco de la vase', modele: 'croco-vase', icone: 'croco-vase', /* (son icone, photographiee sur son modele en jeu, texture d'origine, choisie par Mathieu le 18/11/2026) */
-  desc: 'la bête de la vase, voûtée sur ses longs bras : elle fonce sur toi et lacère de ses griffes', pv: (n) => 3840 + 112 * (n - 100), /* (23/11/2026 : 4 800 + 140 avant ; l'Abraknyde Sombre x1,15, gros degats au contact) */ deg: (n) => 88 + Math.round(3 * (n - 100)),
-  cadence: 1.6, vitesse: 3.0, portee: 2.0, ombre: 2.2 };
+  desc: 'la bête de la vase, voûtée sur ses longs bras : elle rugit, fonce sur toi (sors de la bande rouge) et lacère de ses griffes', pv: (n) => 3840 + 112 * (n - 100), /* (23/11/2026 : 4 800 + 140 avant ; l'Abraknyde Sombre x1,15, gros degats au contact) */ deg: (n) => 88 + Math.round(3 * (n - 100)),
+  cadence: 1.6, vitesse: 3.0, portee: 2.0, ombre: 2.2,
+  /* LA RUEE DE LA VASE (30/11/2026 au soir, « le croquevase il a pas de sort de base ? », Mathieu ; choisie au formulaire) : la charge des petits monstres (capCharge,
+     21-combat.js) : toutes les 7 s, s'il est a plus de 1,4 case et a moins de 4,5 cases du perso, il rugit, une bande rouge s'etend jusqu'au perso 0,8 s, puis il
+     fonce en ligne droite ; touche, le perso prend son coup x1,3 et il est repousse. Chiffres provisoires, a regler en jouant */
+  charge: 7, chargeMax: 9, chargePrepa: 0.8, chargeRepousse: 1.6, sortsX: { charge: 1.3 }, gestes: { charge: 'rugir' },
+  chargeNom: 'Ruée de la vase', chargeTexte: 'Il rugit, une bande rouge s’étend jusqu’à toi, puis il fonce en ligne droite et te repousse s’il te touche. Sors de la bande !' };
 /* LE PIRANHA DE GUERRE (18/11/2026, « Piranha de guerre » choisi par Mathieu apres le Croco) : petit, rond et rapide, en nombre ; meme methode (dessin de face
    sans son couteau d'os, Rodin, aplats, squelette des creatures) avec le corps d'un bloc (lier-squelette.py ... corps_rigide corps_bassin : les mutants
    penchaient la tete et pliaient l'oeuf). Forces provisoires, sans sort ; idee de Mathieu pour son kit : « saignement, moins on a de PV plus les piranhas
