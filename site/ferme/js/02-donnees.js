@@ -26,7 +26,11 @@ const p11Ouvert = () => SORTIE_P11 || (typeof MODE_TEST !== 'undefined' && !!MOD
    le reste du palier 11 reste ferme. LABO_COMPTES : le compte de Mathieu (Rorschach) et celui de Madazezette */
 const LABO_COMPTES = ['9a67160a-0234-46dc-aeb3-f52e3d03408b', '0bcec130-844c-4a2f-b9f0-1dc63d358e3c'];
 const laboPourMoi = () => { try { return !!(typeof enLigneSv !== 'undefined' && enLigneSv.compte && LABO_COMPTES.includes(enLigneSv.compte)); } catch (e) { return false; } };
-const laboOuvert = () => SORTIE_P11 || laboPourMoi() || (typeof MODE_TEST !== 'undefined' && !!MODE_TEST && ((typeof estAdmin === 'function' && estAdmin()) || (typeof MULTI !== 'undefined' && !!MULTI.essai))); /* (MULTI.essai : l'invite du labo a plusieurs avant la sortie, qui n'est pas admin ; oublie le 29/11 au soir, Mada ne partait plus) */ /* (29/11/2026 : le labo pour tous a la sortie ; avant, seulement le compte admin en mode test) */
+/* LE LABO FERME (30/11/2026 au soir, « ferme l'acces au labo a tout le monde pour le moment, on doit regler des soucis », Mathieu) : LABO_FERME = true, plus personne n'y
+   part, sauf le compte de Mathieu (compteTest, pour les essais) ; le remettre a false pour le rouvrir a tous */
+const LABO_FERME = true;
+const laboFermePourMoi = () => LABO_FERME && !(typeof compteTest === 'function' && compteTest()) && !(typeof TEST !== 'undefined' && TEST);
+const laboOuvert = () => !laboFermePourMoi() && (SORTIE_P11 || laboPourMoi()) || (typeof MODE_TEST !== 'undefined' && !!MODE_TEST && ((typeof estAdmin === 'function' && estAdmin()) || (typeof MULTI !== 'undefined' && !!MULTI.essai))); /* (MULTI.essai : l'invite du labo a plusieurs avant la sortie, qui n'est pas admin ; oublie le 29/11 au soir, Mada ne partait plus) */ /* (29/11/2026 : le labo pour tous a la sortie ; avant, seulement le compte admin en mode test) */
 /* ===================== DONNEES DU JEU ===================== */
 /* LES CULTURES A VENDRE (16/10/2026, refaites comme la courbe d'XP ; « plus tu montes plus tu fais des gains, mais plus c'est long a pousser, mais les
    gains par minute sont quand meme de mieux en mieux », Mathieu). Trois regles, de la 1re (Ble) a la 12e (Frostiz) :

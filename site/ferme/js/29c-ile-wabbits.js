@@ -870,7 +870,7 @@ function effacerTour(dt, hP) {
   [[T0, op], [ileWabbits.userData.passerelle, opP]].concat((ileWabbits.userData.portes || []).map((G) => [G, op])).forEach(([G, o]) => G && G.traverse((q) => { if (!q.isMesh || !q.material) return; const tr = o < 0.99; if (q.material.transparent !== tr) { q.material.transparent = tr; q.material.needsUpdate = true; } q.material.opacity = o; q.material.depthWrite = !tr; }));
 }
 async function partirDonjon() {
-  if (!laboOuvert()) return; if (combat) { toast('Finis ou quitte le combat d\'abord.'); return; } if (lieu !== 'ferme' && lieu !== 'donjon') { toast('Rentre d\'abord à la ferme.'); return; }
+  if (!laboOuvert()) { if (laboFermePourMoi()) toast('Le laboratoire est fermé pour le moment : on règle quelques soucis, il rouvre très vite.', 'alerte'); return; } if (combat) { toast('Finis ou quitte le combat d\'abord.'); return; } if (lieu !== 'ferme' && lieu !== 'donjon') { toast('Rentre d\'abord à la ferme.'); return; }
   fermerModale();
   if (typeof MUTANTS_LABO !== 'undefined') { const N = MUTANTS_LABO.map(([m]) => m).filter((m) => !MODELES[m]); if (N.length) { toast('Les mutants du labo se réveillent…', 'or'); try { await chargerSquelettes(N); prechaufferSquelettes(N); } catch (e) { /* rien */ } } } /* (24/11/2026 : charges AVANT le voyage ; pendant leur chargement, apres, le perso retombait sur le ponton puis remontait dans la montgolfiere, « ca n'a pas de sens », Mathieu) */
   if (lieu !== 'donjon' && !(await allerSur('donjon'))) { toast('L\'île n\'a pas pu se charger, réessaie.', 'alerte'); return; }

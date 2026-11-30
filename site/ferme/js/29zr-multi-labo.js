@@ -45,6 +45,7 @@ function suivrePresence(force) {
 function departPossible() { /* [ok, raison] : tous les membres connectes au canal, sur leur ferme, et prets (le chef lance : il n'a pas besoin de se dire pret) */
   const g = monGroupe(); if (!g || !MULTI.canal || !MULTI.pret) return [false, 'Connexion au groupe…'];
   if (combat || lieu !== 'ferme') return [false, 'Rentre sur ta ferme, hors combat.'];
+  if (laboFermePourMoi()) return [false, 'Le laboratoire est fermé pour le moment.']; /* (30/11/2026, LABO_FERME, 02-donnees.js) */
   const manque = []; (g.membres || []).forEach((m) => { if (m.id === MULTI.moi) return; const p = MULTI.presents[m.id];
     if (!p) manque.push(echapper(m.pseudo) + ' (pas connecté)'); else if (p.etat !== 'ferme') manque.push(echapper(m.pseudo) + (p.etat === 'donjon' ? ' (déjà au labo)' : ' (en combat)')); else if (!m.pret) manque.push(echapper(m.pseudo) + ' (pas prêt)'); });
   if ((g.membres || []).length < 2) return [false, 'Invite au moins un ami.'];
