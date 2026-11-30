@@ -31,9 +31,9 @@ function eveillerObjet(o, n) { /* o : la pièce avec son jet ; n : ses fusions. 
   return Object.assign({}, o, { stats, niv: Math.min(NIV_EVEIL, o.niv + 10 * pas), eveil: pas, nom: o.nom + ' +' + pas });
 }
 /* LE PRIX DE L'EVEIL (30/11/2026, Mathieu : « 100k la premiere, 200k la deuxieme, 400k la troisieme, 600k la quatrieme, ensuite 1 million la 5e puis 2 millions
-   etc », « sur une meme legende ») : n = les eveils deja faits sur cette piece ; au-dela de la 6e, le prix double a chaque fois */
+   etc », « sur une meme legende ») : n = les eveils deja faits sur cette piece ; au-dela de la 6e, 1 million de plus a chaque fois (3, 4, 5, 6 millions ; choix de Mathieu au formulaire) */
 const PRIX_EVEIL = [100000, 200000, 400000, 600000, 1000000, 2000000];
-const prixEveil = (n) => (n < PRIX_EVEIL.length ? PRIX_EVEIL[n] : PRIX_EVEIL[PRIX_EVEIL.length - 1] * 2 ** (n - PRIX_EVEIL.length + 1));
+const prixEveil = (n) => (n < PRIX_EVEIL.length ? PRIX_EVEIL[n] : PRIX_EVEIL[PRIX_EVEIL.length - 1] + 1000000 * (n - PRIX_EVEIL.length + 1));
 const fusionsMax = (k) => { const o = objBrut(k), r = rangLeg(o); return r == null ? 0 : Math.max(0, rangMaxLeg() - r); };
 /* LA COURONNE QUI TOURNE (18/11/2026, « que la couronne tourne sur elle-même, lentement, genre vraiment lentement », Mathieu) : un tour en 40 s environ, et elle
    monte et descend d'un rien ; ses deux anneaux d'eclats tournent avec elle (30-boucle.js l'appelle a chaque image) */

@@ -493,6 +493,18 @@ const facteurRejoue = (quoi, t) => { if (!combat || combat.rejoueBoss == null) r
      (DUR.garde), tombait sous la vague normale pour les derniers boss (Dragon Cochon, Moon) ; elle prend maintenant le plus fort des deux, ce calcul ou la revanche normale
      (les premiers boss ne changent pas : leur troupe reste remise a ton niveau). Le boss, lui : vie x1,5 de plus (DUR.pv 1 -> 1,5) */
   return normale; };
+/* LES SORTS DES BOSS EN REVANCHE DIFFICILE (30/11/2026, « en tapant le Moon en difficile il m'a mis du 2800 sur un sort », Mathieu ; « comme l'Arene », au formulaire) :
+   a la sortie du palier 11, le boss de reference d'un joueur de niveau 100 est passe de Moon au Chene Mou (vagueRefDifficile) ; le boss prenait ses coups simples
+   (gros coups, petits sorts : degSort 2,6) mais gardait SON multiplicateur de sorts, et tous les sorts etaient multiplies par 3 environ (le Bond de Moon a 2 805, 952
+   avant la sortie). Le meme defaut que dans l'Arene le 28/11 (regleArene), la meme regle : ses propres sorts, a la force de la revanche normale (+2,5 % par niveau
+   d'avance, x1,5 au plus), et au moins 80 % des sorts du boss de reference. Ses coups simples ne changent pas */
+function sortsBossDifficile(o) {
+  const n = combat.n, L = niveau(S_.xp), Lb = niveauRequis(n), nr = vagueRefBoss(L, n), ref = PALIERS_TOUS[palierDe(nr)] && PALIERS_TOUS[palierDe(nr)].boss;
+  if (!ref || !MONSTRES[ref] || !(o.d.degSort > 0)) return;
+  const m = (k, g) => multDegats(k) * multHautes(k, g), base = (t, k, g) => degMonstre(t, k) / BOSS_DEG[palierDe(k)] * (MONSTRES[t].degSort || 0) * m(k, g); /* (la base des sorts, coups recus compris) */
+  const normale = Math.min(1.5, 1 + 0.025 * Math.max(0, L - Lb)), x = Math.max(base(o.type, n, combat.genre) * normale * plusVague(), 0.8 * base(ref, nr));
+  o.degSortA = x / m(n, combat.genre) * BOSS_DEG[palierDe(n)] / Math.max(1, o.deg);
+}
 /* LES AUTOS DES BOSS (07/11/2026, « les autos du boss ca devrait retirer environ 4 % des HP, et en difficile +50 %, donc environ 6 % », Mathieu) : un coup simple
    du boss enleve environ 4 % des PV d'un Iop de son niveau (panoplie complete du palier, jet moyen ; avant 1,6 a 2,3 % des le Bworker). Seulement les autos (le coup
    au contact, le tir de Crocabulia) : ses sorts ne bougent pas. En revanche difficile : l'auto du boss de reference (vagueRefDifficile), x1,5. Combats de vague et
@@ -650,7 +662,7 @@ function apparaitre(type, pres) {
   poser(m, dep.x, dep.y, dep.z, ry); if (d.boss) son(type === 'royal' ? 'royal' : 'vague', null, type === 'royal' ? 0 : 2); /* (le boss arrive : le Royal bele, les autres ont le cor) */
   const barre = document.createElement('div'); barre.className = 'pv-monstre'; barre.innerHTML = '<i></i>'; barre.hidden = true; $('combat-zone').appendChild(barre);
   combat.monstres.push({ id, type, d, m, echelle: m.scale.x, barre, pv: Math.round(pvMonstre(type, combat.n) * facteurRejoue('pv', type) * plusVague()), pvMax: Math.round(pvMonstre(type, combat.n) * facteurRejoue('pv', type) * plusVague()), deg: Math.round(degMonstre(type, combat.n) * facteurRejoue('deg', type) * plusVague()), x, z, y: q.y, ry, dep, sortie: combat.raid && combat.sortie ? { x: combat.sortie.x, z: combat.sortie.z } : { x, z }, t: -Math.random() * 0.8, etat: 'grimpe', cd: 0.6 + Math.random() * 0.6, pas: 0, picore: 0, champ: null, frappe: 0, coup: 0, haut: (m.userData.hauteur || 1) + 0.35 + (d.vol || 0), ombreM });
-  { const o = combat.monstres[combat.monstres.length - 1]; if (combat.genre === 'ile') regleIleBoss(o); else if (combat.dev) { o.aggro = true; o.casseur = false; } else if (combat.arene) regleArene(o); } /* (l'Arene dev : leur propre force, mais tous sur le perso comme a l'Arene ; sans ca, un casseur visait les batiments de la ferme et traversait la mer, 26/10/2026) */
+  { const o = combat.monstres[combat.monstres.length - 1]; if (combat.genre === 'ile') regleIleBoss(o); else if (combat.dev) { o.aggro = true; o.casseur = false; } else if (combat.arene) regleArene(o); else if (combat.difficile && combat.rejoueBoss != null && o && o.d.boss && !o.d.demi) sortsBossDifficile(o); } /* (l'Arene dev : leur propre force, mais tous sur le perso comme a l'Arene ; sans ca, un casseur visait les batiments de la ferme et traversait la mer, 26/10/2026) */
   { const o = combat.monstres[combat.monstres.length - 1]; if (o && o.d.boss && o.m && !o.d.vole) { o.m.updateMatrixWorld(true); const b = new T.Box3().setFromObject(o.m), r = o.m.userData.anim ? (o.m.userData.hauteur || 2) * 0.32 : Math.max(b.max.x - b.min.x, b.max.z - b.min.z) / 2; o.allonge = Math.max(1, (r * 0.85 + 1.0) / o.d.portee); } }
   /* (29/10/2026) un monstre a squelette : sa carrure vient de sa hauteur, pas de sa boite. La boite d'une peau Mixamo est celle du fichier, couchee et
      dans un autre repere (12 sur 12 pour le Golem lunaire) : il frappait a 6 cases et te touchait de la, le Gorille roi a 5, Ebil a 3,9 */
