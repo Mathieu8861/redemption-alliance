@@ -17,7 +17,7 @@
 const CAL = { debut: new Date(2026, 11, 1).getTime(), forcer: null }; /* (forcer : une date pour essayer, dans le mode test seulement) */
 const calT = () => (CAL.forcer && typeof MODE_TEST !== 'undefined' && MODE_TEST ? CAL.forcer : tempsReel());
 const CAL_MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-const calOuvert = () => { try { return !!S_ && !!S_.perso && (tempsReel() >= CAL.debut || (typeof MODE_TEST !== 'undefined' && MODE_TEST && estAdmin())); } catch (e) { return false; } };
+const calOuvert = () => { try { return !!S_ && !!S_.perso && estAdmin(); } catch (e) { return false; } }; /* (30/11/2026, « le calendrier, pousse-le que pour moi », Mathieu : seulement son compte (estAdmin), des maintenant, pour l'essayer ; les joueurs gardent la serie de 7 jours. Pour tous a partir du 1er : (tempsReel() >= CAL.debut) ) */
 const calMois = (t) => { const d = new Date(t); return d.getFullYear() + '-' + (d.getMonth() + 1); };
 const calJours = (t) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); };
 /* les 31 cases, dans l'ordre : une recompense par case */
