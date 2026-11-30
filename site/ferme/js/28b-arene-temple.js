@@ -119,9 +119,12 @@ function tirerCarteArene() {
   Object.values(CARTES_ARENE).forEach((K) => { if (K.g) K.g.visible = a && K === C; }); }; }
 const placerDepartArene = () => { const C = carteDuJour(); if (!C || !C.depart || lieu !== 'arene' || !paysanMesh) return; const [x, z] = versMondeArene(C.depart[0], C.depart[1]), u = paysanMesh.userData;
   paysanMesh.position.set(x, 0, z); u.y = 0; chemin = []; arrivee = null; u.angle = Math.atan2(ARENE.x - x, ARENE.z - z) + (C.departTourne || 0); paysanMesh.rotation.set(0, u.angle, 0); }; /* (une carte sans sol au milieu : le perso part de son point de depart) */
+const departSur = () => { try { const C = carteDuJour(); if (!C || !C.depart || !C.libre || lieu !== 'arene' || !paysanMesh) return; const [lx, lz] = versLocalArene(paysanMesh.position.x, paysanMesh.position.z);
+  if (!C.libre(lx, lz, 0.4, false)) placerDepartArene(); } catch (e) { /* rien */ } };
 const avecCarteArene = (f, tirage) => async function () { /* une nouvelle entree : une carte tiree au hasard (pas en plein combat) */
   if (!combat) { const avant = ARENE_CARTE.ici; if (tirage) tirerCarteArene(); else ARENE_CARTE.ici = 'colisee'; if (lieu === 'arene' && ARENE_CARTE.ici !== avant) { await chargerArene(); montrerIles(); } }
-  portesDeLaCarte(); const r = await f.apply(this, arguments); placerDepartArene(); return r;
+  portesDeLaCarte(); const r = await f.apply(this, arguments); placerDepartArene();
+  setTimeout(departSur, 400); setTimeout(departSur, 1900); return r; /* (30/11/2026, « celle du volcan, ca nous fait apparaitre au milieu, il y a de la lave, ca nous teleporte », Mathieu : non reproduit ; filet : au debut du combat, un perso dans la lave ou dans le vide repart de son point de depart) */
 };
 partirArene = avecCarteArene(partirArene, true); partirDev = avecCarteArene(partirDev, true); partirEntrainement = avecCarteArene(partirEntrainement, false); /* (l'entrainement au Poutch : au colisee, ses Poutchs sont poses au milieu) */
 
