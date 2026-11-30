@@ -240,7 +240,7 @@ ul.passifs { margin: 3px 0 0; padding-left: 16px; } ul.passifs li { margin: 2px 
 .art.repere { border-radius: 10px; animation: artRepere 1.1s ease-in-out 3; } @keyframes artRepere { 40% { background: rgba(255, 207, 74, .16); box-shadow: 0 0 0 2px #ffcf4a; } } /* (la ligne de la graine qu'on vient chercher a l'HDV, 05/11/2026) */
 .art .pic { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--bord); font: 400 1.1rem/1 var(--f-titre); color: #fff; background: #c9a35a; }
 .art .pic.img { width: 50px; height: 50px; border-radius: 14px; background: radial-gradient(circle at 50% 40%, #26272b, #3a3c42); overflow: hidden; } .art .pic.img img { width: 46px; height: 46px; object-fit: contain; }
-.art:has(.pic.img) { grid-template-columns: 50px 1fr auto; }
+.art:has(.pic.img) { grid-template-columns: 50px minmax(0, 1fr) auto; } .art input[type=range] { max-width: 100%; min-width: 0; } /* (minmax, 30/11/2026 : au telephone, le curseur du volume elargissait la colonne et poussait « Remettre le son » hors de la fenetre) */
 .art .pic.emoji { background: #26272b; color: inherit; font-size: 1.2rem; }
 .art b { display: block; font-size: .92rem; }
 .art .puces { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
@@ -1111,8 +1111,8 @@ svg.pc { width: 1.15em; height: 1.15em; vertical-align: -.22em; fill: currentCol
 .hdv-cats.q6 { grid-template-columns: repeat(6, 1fr); } .hdv-cats.q6 button { flex-direction: column; gap: 1px; padding: 4px 2px; font-size: .74rem; min-width: 0; } .hdv-cats.q6 button img { width: 26px; height: 26px; }
 @media (max-width: 520px) { .hdv-cats.q6 { grid-template-columns: repeat(3, 1fr); } .hdv-tete .btn { padding-left: 9px; padding-right: 9px; } }
 .hdv-aide .lien { background: none; border: 0; padding: 0; font: inherit; font-weight: 800; color: #a9adb5; text-decoration: underline; cursor: pointer; }
-@media (max-width: 420px) { .action { width: 44px; } .actions { gap: 1px; } } /* (8 boutons depuis le Bestiaire, 22/10/2026) */
-@media (max-width: 380px) { .action { width: 40px; font-size: .52rem; } .action .tuile { width: 38px; height: 38px; } .action .tuile img { width: 32px; height: 32px; } .actions { padding: 5px 3px; } } /* (les plus petits telephones, 360 px : les 8 boutons tiennent) */
+@media (max-width: 420px) { .action { width: 39px; font-size: .52rem; letter-spacing: -.1px; } .action .tuile { width: 37px; height: 37px; } .action .tuile img { width: 31px; height: 31px; } .actions { gap: 1px; padding: 5px 3px; } } /* (9 boutons depuis Contacts : 39 px au lieu de 44, 30/11/2026 ; a 390 px de large, « Vagues » sortait de l'ecran) */
+@media (max-width: 380px) { .action { width: 36px; font-size: .48rem; } .action .tuile { width: 34px; height: 34px; } .action .tuile img { width: 28px; height: 28px; } .actions { padding: 4px 2px; } } /* (les plus petits telephones, 360 px : les 9 boutons tiennent, 30/11/2026) */
 /* LES CLASSES EN CHIFFRES (22/10/2026) : les gains dans la fete du niveau, la carte de chaque classe a la creation, la comparaison dans la page Perso */
 .fete .fete-gains { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 10px; }
 .fete .ban .fete-gains span { display: inline-flex; align-items: center; gap: 4px; margin: 0; background: #313338; border-radius: 99px; padding: 3px 10px; font-size: .82rem; }

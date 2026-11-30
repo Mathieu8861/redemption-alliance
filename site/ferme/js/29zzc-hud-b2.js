@@ -21,7 +21,7 @@ function hudB2() {
     + 'body.ui-b2 .haut .pastille.b2c{position:relative;background:none;box-shadow:none;border-radius:0;height:40px;padding:0 4px 0 16px;margin-left:20px;gap:6px}'
     + 'body.ui-b2 .haut .pastille.b2c::before{content:"";position:absolute;left:-38px;top:50%;width:42px;height:42px;transform:translateY(-50%);background:center/contain no-repeat;filter:drop-shadow(0 2px 0 rgba(20,18,30,.5))}'
     + 'body.ui-b2 .haut .pastille.b2-or{' + barre('or') + '} body.ui-b2 .haut .pastille.b2-or::before{display:none}'
-    + 'body.ui-b2 .haut .pastille.b2-or img.kama{position:absolute;left:-38px;top:50%;width:42px;height:42px;transform:translateY(-50%);filter:drop-shadow(0 2px 0 rgba(20,18,30,.5))}'
+    + 'body.ui-b2 .haut .pastille.b2-or img.kama{position:absolute;left:-38px;top:50%;width:42px;height:42px;transform:translateY(-50%);background:none;filter:drop-shadow(0 2px 0 rgba(20,18,30,.5))}' /* (background:none, 30/11/2026 au soir, « le rond du kama en noir est beaucoup plus prononce que pour la parcelle, le bouclier, le soleil », Mathieu : derriere l'image, le petit kama de secours de .kama (un rond cerne de brun) depassait tout autour) */ + ''
     + 'body.ui-b2 .haut .pastille.b2-vert{' + barre('vert') + '} body.ui-b2 .haut .pastille.b2-vert::before{background-image:' + I('parcelle') + '}'
     + 'body.ui-b2 .haut .pastille.b2-violet{' + barre('violet') + '} body.ui-b2 .haut .pastille.b2-violet::before{background-image:' + I('niveau') + '}'
     + 'body.ui-b2 .haut #b-nuit.b2c{' + barre('bleu') + 'color:#fff} body.ui-b2 .haut #b-nuit.b2c:not(.nuit)::before{background-image:' + I('soleil') + '} body.ui-b2 .haut #b-nuit.b2c:not(.nuit) .astre{display:none}'
