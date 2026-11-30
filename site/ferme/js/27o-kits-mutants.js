@@ -97,8 +97,9 @@ function capBombardMut(mo, ctx) { /* le bombardement du drone (et du chef des ga
 }
 /* le crachat de mutagene du fluo : des bulles vertes vers toi, la flaque reste et empoisonne */
 function flaqueMut(x, z, y, R, duree, pct) {
-  const m = new T.Mesh(new T.CircleGeometry(R, 26), new T.MeshBasicMaterial({ color: '#8dff4a', transparent: true, opacity: 0.55, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(x, y + 0.04, z); m.renderOrder = 3; scene.add(m);
-  FLAQUES_FLUO.push({ m, x, z, y: y + 0.04, R, fin: performance.now() + duree * 1000, pct, c: combat });
+  y = ySolFlaque(x, z, y + 0.04, R); /* (30/11/2026 : au-dessus des dalles et de la pente, 27n) */
+  const m = new T.Mesh(new T.CircleGeometry(R, 26), new T.MeshBasicMaterial({ color: '#8dff4a', transparent: true, opacity: 0.55, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.renderOrder = 3; scene.add(m);
+  FLAQUES_FLUO.push({ m, x, z, y, R, fin: performance.now() + duree * 1000, pct, c: combat });
 }
 const GEO_BULLE_MUT = new T.SphereGeometry(0.28, 12, 9), MAT_BULLE_MUT = new T.MeshBasicMaterial({ color: '#8dff4a' });
 function capCrachatMut(mo, ctx) {

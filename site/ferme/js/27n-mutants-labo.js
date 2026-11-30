@@ -49,8 +49,14 @@ TIRS.cawotte = { v: 14, arc: 0.3, parD: 0.03, long: true };
     return mortSquelettePlane.apply(this, arguments); }; }
 /* LA FLAQUE DU FLUO : un disque vert au sol, 5 s, qui empoisonne qui s'y tient (1,2 % de la vie par seconde) */
 const FLAQUES_FLUO = [];
+/* (30/11/2026, « salle 2 les flaques de poison passent sous la map parfois », Mathieu) : posees 4 cm au-dessus du perso, elles passaient sous les dalles de la serre
+   (jusqu'a 8 cm) et sa mousse, ou sous la pente dehors. Au labo, elle se pose 10 cm au-dessus du point le plus haut du sol sous elle (le centre et deux cercles) :
+   au-dessus des dalles, jamais dans la pente ; les monstres qui marchent dedans restent devant elle (pas dessinee par-dessus tout comme les cercles d'attaque) */
+function ySolFlaque(x, z, y0, R) { if (typeof lieu === 'undefined' || lieu !== 'donjon') return y0; try { let h = solA(x, z); const r = R || 1.5;
+    for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; h = Math.max(h, solA(x + Math.cos(a) * r * 0.5, z + Math.sin(a) * r * 0.5), solA(x + Math.cos(a + 0.4) * r * 0.9, z + Math.sin(a + 0.4) * r * 0.9)); }
+    return Math.max(h, y0 - 0.5) + 0.1; } catch (e) { return y0; } } /* (y0 - 0,5 : au bord de l'eau, pas au fond) */
 function flaqueFluo(mo) {
-  const F = mo.d.flaqueMort, y = (mo.m ? mo.m.position.y : 0) + 0.04;
+  const F = mo.d.flaqueMort, y = ySolFlaque(mo.x, mo.z, (mo.m ? mo.m.position.y : 0) + 0.04, F.R);
   const m = new T.Mesh(new T.CircleGeometry(F.R, 28), new T.MeshBasicMaterial({ color: '#8dff4a', transparent: true, opacity: 0.55, depthWrite: false }));
   m.rotation.x = -Math.PI / 2; m.position.set(mo.x, y, mo.z); m.renderOrder = 3; scene.add(m);
   FLAQUES_FLUO.push({ m, x: mo.x, z: mo.z, y, R: F.R, fin: performance.now() + F.duree * 1000, pct: F.pct, c: combat });
