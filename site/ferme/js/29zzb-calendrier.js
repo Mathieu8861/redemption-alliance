@@ -17,7 +17,7 @@
 const CAL = { debut: new Date(2026, 11, 1).getTime(), forcer: null }; /* (forcer : une date pour essayer, dans le mode test seulement) */
 const calT = () => (CAL.forcer && typeof MODE_TEST !== 'undefined' && MODE_TEST ? CAL.forcer : tempsReel());
 const CAL_MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-const calOuvert = () => { try { return !!S_ && !!S_.perso && estAdmin(); } catch (e) { return false; } }; /* (30/11/2026, « le calendrier, pousse-le que pour moi », Mathieu : seulement son compte (estAdmin), des maintenant, pour l'essayer ; les joueurs gardent la serie de 7 jours. Pour tous a partir du 1er : (tempsReel() >= CAL.debut) ) */
+const calOuvert = () => { try { return !!S_ && !!S_.perso && (estAdmin() || (SORTIE_P11_TOUS && tempsReel() >= CAL.debut)); } catch (e) { return false; } }; /* (30/11/2026, « le calendrier, pousse-le que pour moi », Mathieu : seulement son compte (estAdmin), des maintenant, pour l'essayer ; les joueurs gardent la serie de 7 jours. Puis, le meme soir : « le calendrier de l'Avent et les coffres associes sortent avec la maj palier 11 » : il s'ouvre a tous avec SORTIE_P11_TOUS (02-donnees.js), rien d'autre a changer ce jour-la) */
 const calMois = (t) => { const d = new Date(t); return d.getFullYear() + '-' + (d.getMonth() + 1); };
 const calJours = (t) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); };
 /* les 31 cases, dans l'ordre : une recompense par case */
@@ -37,6 +37,39 @@ const COFFRES_CAL = {
   precieux: { nom: 'Coffre de l\'Avent précieux', rar: 'epique', ico: 'coffre-avent-precieux', kamas: [100000, 150000], L: [[1, 'pot', ['royale'], 3, 3], [1, 'res', 'soie_arakne', 5, 5], [1, 'forge', 1, 1], [0.3, 'rare', 1, 1]] },
   legendaire: { nom: 'Coffre de l\'Avent légendaire', rar: 'legendaire', ico: 'coffre-avent-legendaire', kamas: [200000, 300000], L: [[1, 'rare', 1, 1], [1, 'forge', 2, 2], [1, 'res', 'soie_arakne', 10, 10], [1, 'res', 'plume_doree', 5, 5]] },
   ressources: { nom: 'Coffre de ressources', rar: 'rare', ico: 'coffre-avent-ressources', kamas: [0, 0], res: [['soie_arakne', 3, 6], ['ecorce_abraknyde', 5, 10], ['ecaille_tortue', 5, 10], ['plume_kanniboul', 5, 10], ['couenne', 5, 10], ['eclat_craq', 5, 10], ['ecaille_drag', 5, 10], ['plume_doree', 2, 4]] } };
+/* LES COFFRES DE L'AVENT EN 3D (30/11/2026, « Oui, l'Avent », Mathieu) : l'ouverture montrait le coffre du podium de l'ile, sans rien de Noel. Chaque coffre a son
+   modele Rodin tire de son icone (allege par blender/coffres-ia-alleger.py, couvercle coupe par coffres-ia-decouper.py ; la caisse de ressources est ouverte,
+   sans couvercle : ses ressources depassent), et le fond de l'ouverture a sa couleur (« le fond, c'est cense etre a la couleur du coffre »). Sources dans
+   maquettes/coffres-avent-3d/. Sans le modele (pas encore charge apres 2,5 s, ou rate), l'ancienne ouverture reste la roue de secours. */
+const V_COFFRES_AVENT = '20261130a', COFFRES_AVENT_IA = { p: {}, src: {} };
+const FONDS_AVENT = { commun: ['#e0a96a', '#3a2412'], rare: ['#7cc4ff', '#0c2a52'], precieux: ['#c27dff', '#2e1260'], legendaire: ['#ff6a5a', '#5a0e10'], ressources: ['#ffc845', '#2f3d10'] };
+if (typeof OM_COUL !== 'undefined') Object.keys(FONDS_AVENT).forEach((r) => { OM_COUL['avent-' + r] = [FONDS_AVENT[r][0], FONDS_AVENT[r][1], COFFRES_CAL[r].nom]; });
+const rangAvent = (r) => (COFFRES_CAL[r] ? r : 'commun');
+function chargerCoffreAvent(rang) {
+  if (!COFFRES_AVENT_IA.p[rang]) COFFRES_AVENT_IA.p[rang] = chargerGlb('assets/modeles/jeu/coffre-avent-' + rang + '.glb?v=' + V_COFFRES_AVENT).then((sc) => (COFFRES_AVENT_IA.src[rang] = sc)).catch((e) => { delete COFFRES_AVENT_IA.p[rang]; throw e; });
+  return COFFRES_AVENT_IA.p[rang];
+}
+function coffreAventIA(rang) { /* -> { g, ch, lum, L, P, H, R, couleur, anim, ia } comme coffreIA (29k) ; null si le modele n'est pas la */
+  const src = COFFRES_AVENT_IA.src[rang]; if (!src) return null;
+  const e = rang === 'legendaire' ? 1.15 : rang === 'precieux' ? 1.08 : 1, R = 0.1 * e, s = src.clone(true), g = new T.Group();
+  s.traverse((m) => { if (!m.isMesh) return; const map = m.material.map;
+    if (map) { map.encoding = T.LinearEncoding; map.needsUpdate = true; m.material = new T.MeshToonMaterial({ color: '#ffffff', map, gradientMap: grad, side: T.DoubleSide }); } /* (l'image telle quelle, en lineaire, comme les coffres du podium) */
+    else m.material = new T.MeshBasicMaterial({ color: '#140d08', side: T.DoubleSide }); }); /* (le dedans, sombre) */
+  const b0 = new T.Box3().setFromObject(s), t0 = b0.getSize(new T.Vector3()), k = 0.8 * e / t0.x;
+  s.scale.setScalar(k); s.position.set(-(b0.min.x + b0.max.x) / 2 * k, -b0.min.y * k, -(b0.min.z + b0.max.z) / 2 * k); g.add(s); g.updateMatrixWorld(true);
+  let ch = s.getObjectByName('couvercle');
+  if (!ch) { ch = new T.Group(); ch.position.set(0, t0.y * k * 0.62, -t0.z * k / 2); g.add(ch); } /* (0,62 : le rebord de la caisse) */ /* (la caisse de ressources : pas de couvercle, l'ouverture fait jaillir ce qu'il y a dedans) */
+  const H = ch.getWorldPosition(new T.Vector3()).y, L = t0.x * k, P = t0.z * k, couleur = new T.Color(FONDS_AVENT[rang][0]);
+  const lum = new T.PointLight(couleur, 0.12, R * 18); lum.position.set(0, H + R * 1.6, R * 0.6); g.add(lum); /* (faible : l'image du modele est deja peinte avec sa lumiere) */
+  return { g, ch, lum, L, P, H, R, couleur, niv: rang === 'legendaire' ? 3 : rang === 'precieux' ? 2 : 1, ia: true };
+}
+function montrerCoffreAvent(rang, T0, cartes, fin) {
+  const secours = () => montrerCoffre(T0.rar, T0.nom, 'Calendrier de l\'Avent', cartes, fin);
+  const montrer = () => { const base = coffreAventIA(rang); if (!base) { secours(); return; }
+    const ok = typeof ouvertureMobile === 'function' && ouvertureMobile({ rar: 'avent-' + rang, base, titre: T0.nom, sousTitre: 'Calendrier de l\'Avent', cartes, fin: () => { if (fin) fin(); } });
+    if (!ok) secours(); };
+  if (COFFRES_AVENT_IA.src[rang]) montrer(); else apresChargement(chargerCoffreAvent(rang), montrer);
+}
 const BONS = { xp: { nom: 'XP', long: 'd\'XP' }, pros: { nom: 'Prospection', long: 'de Prospection' } };
 const calHasard = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 /* LES KAMAS SUIVENT LE NIVEAU (30/11/2026, Mathieu : « il ne faut pas oublier que meme un jeune joueur va avoir ces recompenses : un joueur qui commence niveau 1 et gagne
@@ -54,7 +87,7 @@ COFFRES_SAC.calendrier = { titre: (d) => (COFFRES_CAL[d.rang] || COFFRES_CAL.com
       else if (type === 'res') { const n = calHasard(b, c); G[a] = (G[a] || 0) + n; cartes.push({ ico: a, n, t: nomRessources(a, n) }); }
       else if (type === 'forge') { runes().forge = (runes().forge || 0) + a; cartes.push({ ico: 'rune-forge', n: a, t: a > 1 ? 'runes de forgemagie' : 'rune de forgemagie', son: 'quete' }); }
       else if (type === 'rare') cartes.push(calPieceRare()); });
-    sauver(); rendreHaut(); rendreGrange(); montrerCoffre(T0.rar, T0.nom, 'Calendrier de l\'Avent', cartes, fin); } };
+    sauver(); rendreHaut(); rendreGrange(); montrerCoffreAvent(rangAvent(d.rang), T0, cartes, fin); } };
 COFFRES_SAC.bon = { titre: (d) => 'Bon : +' + d.pct + ' % ' + (BONS[d.k] || BONS.xp).long + ' (24 h)', rar: (d) => (d.pct >= 50 ? 'epique' : 'rare'), image: (d) => (d.k === 'pros' ? 'bon-prospection' : 'bon-xp'),
   ouvrir: (d, fin) => { REVELE.apres = fin || null; activerBon(d.k, d.pct); } };
 /* ---------- les bons : +X % pendant 24 h de temps reel ; un bon du meme genre deja en cours : le plus fort reste, la duree s'ajoute ---------- */

@@ -21,7 +21,8 @@ function listeCoffresSac() { const L = coffresSac().filter((c) => COFFRES_SAC[c.
    « de secours » construit en blocs (le modele genere n'arrivait qu'apres) */
 function prechargerCoffres(L) { try {
   if (L.some((c) => /labo/i.test(c.type)) && typeof preparerCoffreLabo === 'function') L.forEach((c) => { if (/labo/i.test(c.type)) preparerCoffreLabo(c.type === 'chefLabo' ? 'chef' : c.type === 'finLabo' ? 'fin' : (TEINTES_LABO[c.d && c.d.rang] ? c.d.rang : 'commun')).catch(() => {}); });
-  if (typeof chargerCoffreIA === 'function' && L.some((c) => c.type !== 'labo' && c.type !== 'chefLabo' && c.type !== 'finLabo')) ['legendaire', 'epique', 'rare'].forEach((r) => chargerCoffreIA(r).catch(() => {}));
+  if (typeof chargerCoffreAvent === 'function') L.forEach((c) => { if (c.type === 'calendrier') chargerCoffreAvent(rangAvent(c.d && c.d.rang)).catch(() => {}); }); /* (les coffres de l'Avent, 29zzb) */
+  if (typeof chargerCoffreIA === 'function' && L.some((c) => !/labo/i.test(c.type) && c.type !== 'calendrier' && c.type !== 'bon')) ['legendaire', 'epique', 'rare'].forEach((r) => chargerCoffreIA(r).catch(() => {}));
 } catch (e) { /* (rien : le coffre de secours reste la) */ } }
 /* attend un chargement au plus 2,5 s, puis montre quand meme (le coffre de secours si le modele n'est pas la) */
 function apresChargement(promesse, montrer) { let fait = false; const go = () => { if (!fait) { fait = true; montrer(); } }; Promise.resolve(promesse).then(go, go); setTimeout(go, 2500); }
