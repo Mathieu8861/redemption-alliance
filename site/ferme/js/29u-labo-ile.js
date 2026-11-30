@@ -55,7 +55,7 @@ const butinLabo = { recoltes: [], coffres: [] };
         toast('🔑 Le Garou alpha lâche la clé du labo ! La première porte de la tour s\'ouvrira pour toi.', 'or'); son('quete'); confettis(30); majCombatHud(); } } catch (e) { /* rien */ }
     return r; }; }
 { const majHudCle = majCombatHud; majCombatHud = function () { const r = majHudCle.apply(this, arguments);
-    try { if (combat && combat.genre === 'donjon' && donjonEtat && donjonEtat.cleLabo) { const t = $('combat-titre'); if (t && t.textContent.indexOf('🔑') < 0) t.textContent += ' · 🔑 clé du labo'; } } catch (e) { /* rien */ }
+    try { if (combat && combat.genre === 'donjon' && donjonEtat && donjonEtat.cleLabo) { const t = $('combat-titre'); if (t && t.textContent.indexOf('🔑') < 0) t.textContent += innerWidth < 600 ? ' · 🔑' : ' · 🔑 clé du labo'; } } catch (e) { /* rien */ }
     return r; }; }
 /* ---------- 2. LA POSE : recoltes et coffres, une fois l'ile construite (avant la grille des chemins : les coffres sont des obstacles) ---------- */
 { const construireButin = construireIleWabbits; construireIleWabbits = async function () { const g = await construireButin.apply(this, arguments);

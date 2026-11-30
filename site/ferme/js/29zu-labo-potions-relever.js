@@ -451,7 +451,7 @@ function appliquerEtatIleLabo() { /* une nouvelle partie : tout est plein, rien 
     if (n > 0 && enPartieLabo()) { G.cawotte = avant; LABO_ATTENTE.cawottes += n; rendreGrange(); try { majCombatHud(); } catch (e) { /* rien */ } } /* (mises de cote comme les coffres) */
     return r; }; }
 { const majHudAtt = majCombatHud; majCombatHud = function () { const r = majHudAtt.apply(this, arguments);
-    try { const n = LABO_ATTENTE.coffres.length; if (n && enPartieLabo()) { const t = $('combat-titre'); if (t) t.textContent += (typeof MULTI !== 'undefined' && MULTI.sansRecompense) ? ' · déjà ' + DONJON_SEMAINE.max + ' victoires : sans coffre' : ' · 🎁 ' + n + ' coffre' + (n > 1 ? 's' : '') + ' à gagner'; } } catch (e) { /* rien */ }
+    try { const n = LABO_ATTENTE.coffres.length; if (n && enPartieLabo()) { const t = $('combat-titre'); if (t) t.textContent += (typeof MULTI !== 'undefined' && MULTI.sansRecompense) ? (innerWidth < 600 ? ' · sans coffre' : ' · déjà ' + DONJON_SEMAINE.max + ' victoires : sans coffre') : innerWidth < 600 ? ' · 🎁 ' + n : ' · 🎁 ' + n + ' coffre' + (n > 1 ? 's' : '') + ' à gagner'; } } catch (e) { /* rien */ }
     return r; }; }
 /* LE LABO A DEUX AU MOINS (30/11/2026, Mathieu par Discord : « pour moi, le labo, tu ne peux pas le lancer seul : minimum a 2 ») : plus de depart en solo (« Y aller »
    de la carte des vents, « Partir pour le labo », « Recommencer ») : un clic y explique la regle et ouvre l'onglet Groupe des Contacts ; on le lance depuis son

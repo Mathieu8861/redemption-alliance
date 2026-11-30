@@ -117,7 +117,8 @@ function recevoirPos(P) {
        s'arretait, et se posait d'un coup au-dela de 8. Comme les monstres (posReflet, 29zs) : chaque joueur est montre la ou il etait il y a un instant, entre deux
        positions recues, le retard suivant la regularite de SES messages (120 a 700 ms) ; entre deux messages espaces (jusqu'a 1,8 s), il continue sur sa lancee 0,5 s au plus */
     if (A.tR) { const d = now - A.tR; if (d < 1800) { A.arrMoy = A.arrMoy == null ? d : A.arrMoy * 0.9 + d * 0.1; A.arrDev = (A.arrDev || 0) * 0.9 + Math.abs(d - A.arrMoy) * 0.1; A.delai = Math.max(120, Math.min(700, A.arrMoy + 2 * A.arrDev)); } }
-    A.tR = now; (A.buf = A.buf || []).push({ t: now, x: P.x, y: P.y, z: P.z, ry: P.a }); if (A.buf.length > 24) A.buf.shift(); }
+    A.tR = now; const Bp = A.buf && A.buf[A.buf.length - 1], tS = Bp ? Math.min(now + 250, Math.max(now, Bp.t + 0.5 * (A.arrMoy || 200))) : now; /* (30/11/2026 : des messages arrives en rafale sont etales dans le temps, voir posReflet) */
+    (A.buf = A.buf || []).push({ t: tS, x: P.x, y: P.y, z: P.z, ry: P.a }); if (A.buf.length > 24) A.buf.shift(); }
   A.cible = P; A.vu = performance.now(); try { dessinerEtiquette(A, P.v, P.tr); } catch (e) { /* rien */ } if (!MULTI.boucle) { MULTI.boucle = true; requestAnimationFrame(boucleAvatars); }
 }
 /* l'apparence de base de sa classe (sans son equipement) et son nom au-dessus de la tete */
@@ -149,6 +150,7 @@ function boucleAvatars(t) {
   const now = performance.now();
   MULTI.avatars.forEach((A, id) => {
     if (now - A.vu > MULTI_PAS.perdu && !MULTI.presents[id]) { retirerAvatar(id); return; }
+    { const pr = MULTI.presents[id]; if (pr && pr.etat && pr.etat !== 'donjon' && now - A.vu > 1500) { retirerAvatar(id); return; } } /* (30/11/2026, le labo a 5 au banc : un joueur qui fuit et rentre a sa ferme reste dans le groupe ; les autres le voyaient encore, fige la ou il etait. Plus au labo et silencieux depuis 1,5 s : son perso s'en va) */
     const P0 = A.cible, Q = A.buf && typeof posReflet === 'function' ? posReflet({ buf: A.buf, x: P0.x, y: P0.y, z: P0.z, ry: P0.a }, now - (A.delai || 200), AV_LISSE) : null, lisse = !!Q && !Q.vieux;
     const P = lisse ? { x: Q.x, y: Q.y, z: Q.z, a: Q.ry, m: P0.m, tr: P0.tr } : P0, W = A.W, dx = P.x - W.position.x, dy = P.y - W.position.y, dz = P.z - W.position.z, D = Math.hypot(dx, dz), ug = A.g.userData || {};
     const corps = !!(ug.enVol || (ug.charge && !ug.tempete)), cap = corps || !!(ug.charge || ug.tempete || ug.attaque); /* (un rejeu en cours, 29zs : le saut ou la charge tiennent le corps ; un geste ou le tourbillon, la direction) */
@@ -169,7 +171,7 @@ function boucleAvatars(t) {
 /* ---- l'onglet Groupe : le depart du labo ---- */
 { const vg0 = vueGroupe; vueGroupe = function () { const h = vg0.apply(this, arguments), g = monGroupe(); if (!g || !multiOk()) return h;
     const chef = suisChef(), [ok, raison] = departPossible(), co = (g.membres || []).filter((m) => m.id === MULTI.moi || MULTI.presents[m.id]).length;
-    return h + '<div class="hdv-section">Le labo à plusieurs (essai)</div><p class="hdv-aide">Le chef lance le laboratoire du Docteur Wabbenstein quand tout le monde est prêt et sur sa ferme : vous partez ensemble et vous vous voyez sur l’île. Pour l’instant, chacun a ses propres monstres, et rien n’est enregistré ni gagné.</p>'
+    return h + '<div class="hdv-section">Le labo à plusieurs</div><p class="hdv-aide">Le chef lance le laboratoire du Docteur Wabbenstein quand tout le monde est prêt et sur sa ferme : vous partez ensemble, de 2 à 5 joueurs, vous affrontez les mêmes monstres, et chacun gagne son propre butin.</p>' /* (30/11/2026 : l'ancien texte de l'essai, « chacun a ses propres monstres, rien n'est enregistre », etait reste) */
       + '<p class="hdv-aide">Connectés au groupe : ' + co + ' sur ' + (g.membres || []).length + '.</p>'
       + (chef ? '<div class="ct-boutons"><button class="btn kamas" data-multi-lancer' + (ok ? '' : ' disabled') + '>Lancer le labo</button></div>' + (ok ? '' : '<div class="ct-msg">' + raison + '</div>') : '<p class="ct-vide">Le chef lancera le départ quand tout le monde sera prêt.</p>'); }; }
 document.addEventListener('click', (ev) => { const b = ev.target && ev.target.closest ? ev.target.closest('[data-multi-lancer]') : null; if (b) { ev.stopPropagation(); lancerDepartGroupe(); } }, true);
