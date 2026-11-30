@@ -85,9 +85,16 @@ setInterval(() => {
     const P = posMulti(); if (P) MULTI.canal.send({ type: 'broadcast', event: 'pos', payload: P }).catch(() => {});
   } catch (e) { /* rien */ }
 }, MULTI_PAS.envoi);
+const AV_LISSE = { seg: 1800, ext: 500, glisse: 13 }; /* (les autres joueurs : segments jusqu'a 1,8 s et 13 cases, lancee de 0,5 s, 30/11/2026) */
 function recevoirPos(P) {
   if (!P || !P.id || P.id === MULTI.moi) return; MULTI.nRecu++;
   if (lieu !== 'donjon') return; let A = MULTI.avatars.get(P.id); if (!A) { A = creerAvatar(P); if (!A) return; MULTI.avatars.set(P.id, A); }
+  { const now = performance.now(); /* LES AUTRES JOUEURS LISSES (30/11/2026, « nos deplacements, meme sur mon PC, on se tp un petit peu », Mathieu) : a 5, un invite n'envoie sa
+       position que toutes les 250 ms, un telephone bien plus irregulierement (jusqu'a 2 a 3 s mesures le 30/11) ; l'avatar courait vers la derniere position puis
+       s'arretait, et se posait d'un coup au-dela de 8. Comme les monstres (posReflet, 29zs) : chaque joueur est montre la ou il etait il y a un instant, entre deux
+       positions recues, le retard suivant la regularite de SES messages (120 a 700 ms) ; entre deux messages espaces (jusqu'a 1,8 s), il continue sur sa lancee 0,5 s au plus */
+    if (A.tR) { const d = now - A.tR; if (d < 1800) { A.arrMoy = A.arrMoy == null ? d : A.arrMoy * 0.9 + d * 0.1; A.arrDev = (A.arrDev || 0) * 0.9 + Math.abs(d - A.arrMoy) * 0.1; A.delai = Math.max(120, Math.min(700, A.arrMoy + 2 * A.arrDev)); } }
+    A.tR = now; (A.buf = A.buf || []).push({ t: now, x: P.x, y: P.y, z: P.z, ry: P.a }); if (A.buf.length > 24) A.buf.shift(); }
   A.cible = P; A.vu = performance.now(); try { dessinerEtiquette(A, P.v, P.tr); } catch (e) { /* rien */ } if (!MULTI.boucle) { MULTI.boucle = true; requestAnimationFrame(boucleAvatars); }
 }
 /* l'apparence de base de sa classe (sans son equipement) et son nom au-dessus de la tete */
@@ -119,10 +126,11 @@ function boucleAvatars(t) {
   const now = performance.now();
   MULTI.avatars.forEach((A, id) => {
     if (now - A.vu > MULTI_PAS.perdu && !MULTI.presents[id]) { retirerAvatar(id); return; }
-    const P = A.cible, W = A.W, dx = P.x - W.position.x, dy = P.y - W.position.y, dz = P.z - W.position.z, D = Math.hypot(dx, dz), ug = A.g.userData || {};
+    const P0 = A.cible, Q = A.buf && typeof posReflet === 'function' ? posReflet({ buf: A.buf, x: P0.x, y: P0.y, z: P0.z, ry: P0.a }, now - (A.delai || 200), AV_LISSE) : null, lisse = !!Q && !Q.vieux;
+    const P = lisse ? { x: Q.x, y: Q.y, z: Q.z, a: Q.ry, m: P0.m, tr: P0.tr } : P0, W = A.W, dx = P.x - W.position.x, dy = P.y - W.position.y, dz = P.z - W.position.z, D = Math.hypot(dx, dz), ug = A.g.userData || {};
     const corps = !!(ug.enVol || (ug.charge && !ug.tempete)), cap = corps || !!(ug.charge || ug.tempete || ug.attaque); /* (un rejeu en cours, 29zs : le saut ou la charge tiennent le corps ; un geste ou le tourbillon, la direction) */
     if (corps) W.position.set(A.g.position.x, A.g.position.y, A.g.position.z);
-    else if (D > MULTI_PAS.saut) W.position.set(P.x, P.y, P.z); else { const k = 1 - Math.exp(-dt * 12); W.position.x += dx * k; W.position.y += dy * k; W.position.z += dz * k; }
+    else if (D > MULTI_PAS.saut) W.position.set(P.x, P.y, P.z); else { const k = 1 - Math.exp(-dt * (lisse ? 30 : 12)); W.position.x += dx * k; W.position.y += dy * k; W.position.z += dz * k; }
     if (!cap) { let da = P.a - A.g.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); A.g.rotation.y += da * (1 - Math.exp(-dt * 14)); ug.angle = A.g.rotation.y; }
     const u = A.u, marche = P.m && now - A.vu < 600 ? 1 : 0; u.ampl += (marche - u.ampl) * Math.min(1, dt * 8); u.pas += dt * 9 * marche; if (u.ampl < 0.01 && u.pas) u.pas = Math.round(u.pas / Math.PI) * Math.PI;
     const a = u.ampl, ph = u.pas, m = u.membres; /* (la marche du perso, animerPas de 24-deplacement.js, appliquee a cet avatar) */

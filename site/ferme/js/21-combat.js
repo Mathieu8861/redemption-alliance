@@ -174,7 +174,11 @@ function plusProcheMonstre(p, max) {
 }
 const tourner = (o, ang, dt) => { let d = ang - o.ry; d = Math.atan2(Math.sin(d), Math.cos(d)); o.ry += d * Math.min(1, dt * 8); };
 const vecC = new T.Vector3();
-function versEcran(p, el) { vecC.copy(p).project(camera); el.style.left = ((vecC.x + 1) / 2 * innerWidth).toFixed(1) + 'px'; el.style.top = ((1 - vecC.y) / 2 * innerHeight).toFixed(1) + 'px'; }
+function versEcran(p, el) { vecC.copy(p).project(camera); /* (30/11/2026, le labo a 5 au telephone : 10 ms par image a placer les barres des 60 monstres de l'ile ; hors de l'ecran, ou
+   derriere la camera, l'element est cache sans etre place, et rien n'est reecrit s'il n'a pas bouge) */
+  if (vecC.z > 1 || vecC.x < -1.15 || vecC.x > 1.15 || vecC.y < -1.15 || vecC.y > 1.15) { if (!el._hors) { el._hors = true; el.style.visibility = 'hidden'; } return; }
+  if (el._hors) { el._hors = false; el.style.visibility = ''; }
+  const l = ((vecC.x + 1) / 2 * innerWidth).toFixed(1) + 'px', t = ((1 - vecC.y) / 2 * innerHeight).toFixed(1) + 'px'; if (el._l !== l) { el._l = l; el.style.left = l; } if (el._t !== t) { el._t = t; el.style.top = t; } }
 /* un nombre qui monte et s'efface : degats sur un monstre, ou sur le perso (en rouge) */
 function chiffre(txt, pos, genre) {
   if (typeof txt === 'string') txt = txt.replace(/\d+\.\d+/g, (x) => String(Math.round(parseFloat(x)))); /* (jamais de chiffre a virgule affiche, 07/11/2026) */

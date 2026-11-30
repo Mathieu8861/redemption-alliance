@@ -846,10 +846,11 @@ function majBarreBoss(mo) {
 function majCombatHud() {
   const c = combat; if (!c) return;
   const rest = c.file.length + c.monstres.filter((o) => o.etat !== 'mort').length;
-  $('combat-titre').textContent = c.genre === 'donjon' ? 'Labo de Wabbenstein (essai) : ' + rest + ' monstre' + (rest > 1 ? 's' : '') + ' en vue' : c.deroute != null ? 'À terre : ils saccagent ta ferme, ' + Math.max(0, Math.ceil(c.deroute)) + ' s' : c.raid ? 'Simu VSA : ' + rest + ' voleur' + (rest > 1 ? 's' : '') : c.arene ? (c.genre === 'ile' ? 'Île des boss : ' + MONSTRES[c.arene.boss].nom + ' colossal' + (MONSTRES[c.arene.boss].fem ? 'e' : '') : c.entrainement ? 'Entraînement au Poutch' : c.dev ? 'Arène dev, vague ' + c.n + ' : ' + rest + ' monstre' + (rest > 1 ? 's' : '') : 'Arène, vague ' + c.arene.k + ' : ' + rest + ' monstre' + (rest > 1 ? 's' : '')) : 'Vague ' + c.n + ' : ' + rest + ' monstre' + (rest > 1 ? 's' : '') + ' restant' + (rest > 1 ? 's' : '');
-  $('combat-barre').style.width = (100 * rest / c.total).toFixed(0) + '%'; $('b-fuir').hidden = c.deroute != null; /* (a terre, on ne fuit plus) */
-  const f = c.pv / c.pvMax; $('combat-pv').style.width = (100 * f).toFixed(1) + '%'; $('combat-pv').style.background = f < 0.3 ? 'var(--rouge)' : '';
-  $('combat-pv-txt').textContent = Math.ceil(c.pv) + ' / ' + c.pvMax + ' PV'; majVieHaut();
+  const ecrire = (id, txt) => { const el = $(id); if (el && el.textContent !== txt) el.textContent = txt; } /* (compare au texte affiche : le titre recoit des ajouts apres, 29u et 29zu) */, largeur = (el, w) => { if (el._w !== w) { el._w = w; el.style.width = w; } }; /* (rien n'est reecrit s'il n'a pas change : le labo a 5 au telephone, 30/11/2026) */
+  ecrire('combat-titre', c.genre === 'donjon' ? 'Labo de Wabbenstein (essai) : ' + rest + ' monstre' + (rest > 1 ? 's' : '') + ' en vue' : c.deroute != null ? 'À terre : ils saccagent ta ferme, ' + Math.max(0, Math.ceil(c.deroute)) + ' s' : c.raid ? 'Simu VSA : ' + rest + ' voleur' + (rest > 1 ? 's' : '') : c.arene ? (c.genre === 'ile' ? 'Île des boss : ' + MONSTRES[c.arene.boss].nom + ' colossal' + (MONSTRES[c.arene.boss].fem ? 'e' : '') : c.entrainement ? 'Entraînement au Poutch' : c.dev ? 'Arène dev, vague ' + c.n + ' : ' + rest + ' monstre' + (rest > 1 ? 's' : '') : 'Arène, vague ' + c.arene.k + ' : ' + rest + ' monstre' + (rest > 1 ? 's' : '')) : 'Vague ' + c.n + ' : ' + rest + ' monstre' + (rest > 1 ? 's' : '') + ' restant' + (rest > 1 ? 's' : ''));
+  largeur($('combat-barre'), (100 * rest / c.total).toFixed(0) + '%'); $('b-fuir').hidden = c.deroute != null; /* (a terre, on ne fuit plus) */
+  const f = c.pv / c.pvMax; largeur($('combat-pv'), (100 * f).toFixed(1) + '%'); { const fond = f < 0.3 ? 'var(--rouge)' : ''; if ($('combat-pv')._fond !== fond) { $('combat-pv')._fond = fond; $('combat-pv').style.background = fond; } }
+  ecrire('combat-pv-txt', Math.ceil(c.pv) + ' / ' + c.pvMax + ' PV'); majVieHaut();
   const maxD = (k, r) => { const M = c.cdMaxDoigt; if (M && M[k] && c[k] <= 0) M[k] = 0; return Math.max(r, (M && M[k]) || 0); }; /* (la recharge allongee de la visee automatique au doigt, 24b-doigt.js) */
   if (!S_.ulti) { $('ulti-rond').style.setProperty('--cd', '100%'); $('ulti-etat').textContent = niveau(S_.xp) >= NIV_ULTI ? 'à choisir' : 'niveau ' + NIV_ULTI; $('ulti-etat')._t = null; }
   else { $('ulti-rond').style.setProperty('--cd', (100 * c.cdUlti / maxD('cdUlti', rechargeUlti())).toFixed(1) + '%'); majEtatSort('ulti-etat', c.cdUlti); }
@@ -858,11 +859,11 @@ function majCombatHud() {
   majBoutonsLeg();
   { let b = majCombatHud.barrePerso; /* la barre de vie au-dessus de la tete du perso, comme celles des monstres */
     if (!b || !b.isConnected) { b = majCombatHud.barrePerso = document.createElement('div'); b.className = 'pv-monstre pv-perso'; b.innerHTML = '<i></i>'; $('combat-zone').appendChild(b); }
-    b.firstChild.style.width = (100 * Math.max(0, f)).toFixed(1) + '%'; b.classList.toggle('bas', f < 0.3);
+    largeur(b.firstChild, (100 * Math.max(0, f)).toFixed(1) + '%'); b.classList.toggle('bas', f < 0.3);
     if (paysanMesh) versEcran(new T.Vector3(paysanMesh.position.x, paysanMesh.position.y + 2.1, paysanMesh.position.z), b); }
   c.monstres.forEach((o) => {
-    if (o.etat !== 'actif') { o.barre.hidden = true; return; }
-    o.barre.hidden = false; o.barre.classList.toggle('cible', o === c.cible); o.barre.firstChild.style.width = (100 * Math.max(0, o.pv) / o.pvMax).toFixed(0) + '%';
+    if (o.etat !== 'actif') { if (!o.barre.hidden) o.barre.hidden = true; return; }
+    if (o.barre.hidden) o.barre.hidden = false; o.barre.classList.toggle('cible', o === c.cible); largeur(o.barre.firstChild, (100 * Math.max(0, o.pv) / o.pvMax).toFixed(0) + '%');
     versEcran(new T.Vector3(o.x, o.m.position.y + o.haut, o.z), o.barre);
   });
 }

@@ -148,10 +148,11 @@ function recevoirEtat(P) {
   /* les chiffres des degats des autres */
   (P.d || []).forEach(([u, n, qui, g]) => { if (qui === MULTI.moi) return; const o = MULTI_C.reflets.get(u); if (!o || !o.m) return; try { chiffre('-' + fmt(n), new T.Vector3(o.x, o.m.position.y + (o.haut || 1.4) - 0.2, o.z), g ? 'gros' : ''); } catch (e) { /* rien */ } });
 }
-function posReflet(E, tR) { /* la position a l'instant tR, entre deux positions recues ; vieux : les deux dernieres sont trop espacees (monstre loin des joueurs), on glisse vers la derniere */
-  const B = E.buf, L = B && B[B.length - 1]; if (!L || B.length < 2 || L.t - B[B.length - 2].t > 600) return { x: E.x, y: E.y, z: E.z, ry: E.ry, vieux: true };
-  if (tR >= L.t) { const P = B[B.length - 2], d = L.t - P.t, ex = Math.min(tR - L.t, 120) / d; if (d <= 0 || Math.hypot(L.x - P.x, L.z - P.z) > MC_PAS.glisse) return L; return { x: L.x + (L.x - P.x) * ex, y: L.y, z: L.z + (L.z - P.z) * ex, ry: L.ry, v: Math.hypot(L.x - P.x, L.z - P.z) / (d / 1000) }; } /* (en retard : il continue un peu sur sa lancee, 0,12 s au plus) */
-  for (let i = B.length - 2; i >= 0; i--) { const A = B[i]; if (A.t > tR) continue; const C = B[i + 1], d = C.t - A.t; if (d <= 0 || d > 600 || Math.hypot(C.x - A.x, C.z - A.z) > MC_PAS.glisse) return C;
+function posReflet(E, tR, o) { /* la position a l'instant tR, entre deux positions recues ; vieux : les deux dernieres sont trop espacees (monstre loin des joueurs), on glisse vers la derniere */
+  const seg = (o && o.seg) || 600, ext = (o && o.ext) || 120, gl = (o && o.glisse) || MC_PAS.glisse; /* (o : les autres joueurs, 29zr, 30/11/2026 : des messages plus espaces, une lancee plus longue) */
+  const B = E.buf, L = B && B[B.length - 1]; if (!L || B.length < 2 || L.t - B[B.length - 2].t > seg) return { x: E.x, y: E.y, z: E.z, ry: E.ry, vieux: true };
+  if (tR >= L.t) { const P = B[B.length - 2], d = L.t - P.t, ex = Math.min(tR - L.t, ext) / d; if (d <= 0 || Math.hypot(L.x - P.x, L.z - P.z) > gl) return L; return { x: L.x + (L.x - P.x) * ex, y: L.y, z: L.z + (L.z - P.z) * ex, ry: L.ry, v: Math.hypot(L.x - P.x, L.z - P.z) / (d / 1000) }; } /* (en retard : il continue un peu sur sa lancee, 0,12 s au plus) */
+  for (let i = B.length - 2; i >= 0; i--) { const A = B[i]; if (A.t > tR) continue; const C = B[i + 1], d = C.t - A.t; if (d <= 0 || d > seg || Math.hypot(C.x - A.x, C.z - A.z) > gl) return C;
     const f = (tR - A.t) / d; let da = C.ry - A.ry; da = Math.atan2(Math.sin(da), Math.cos(da)); return { x: A.x + (C.x - A.x) * f, y: A.y + (C.y - A.y) * f, z: A.z + (C.z - A.z) * f, ry: A.ry + da * f, v: Math.hypot(C.x - A.x, C.z - A.z) / (d / 1000) }; }
   return B[0]; }
 function majReflet(mo, dt) { const E = MULTI_C.etats.get(mo.refletM), m = mo.m; if (!E || !m) return; m.visible = !mo.cacheM; if (mo.barre) mo.barre.hidden = !!mo.cacheM;
