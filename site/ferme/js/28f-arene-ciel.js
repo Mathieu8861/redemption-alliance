@@ -44,9 +44,9 @@ function decorCiel(g, reperes) {
   const nuages = reperes.filter((r) => /repere_nuage/.test(r.nom)), embruns = reperes.filter((r) => /repere_embruns/.test(r.nom));
   let t = 0; effets.push((dt) => { if (!g.parent) return true; if (!g.visible) return false; t += dt; U.uT.value = t;
     let k = 0; rocs.forEach((y0, o) => { o.position.y = y0 + Math.sin(t * 0.7 + k * 1.9) * 0.18; o.rotation.y += dt * 0.05 * (k % 2 ? 1 : -1); k++; });
-    if (nuages.length && Math.random() < dt * 5) { const r = nuages[Math.floor(Math.random() * nuages.length)], w = g.localToWorld(r.p.clone());
-      emettre(FX_FUM, 1, { x: w.x + (Math.random() - 0.5) * 4, y: w.y, z: w.z + (Math.random() - 0.5) * 4, v: [0.7, 0.05, 0.25], vie: [5, 8], taille: [3.5, 6.5], c: ['#ffffff', '#f2f7fc'], a: 0.38, entree: 0.5 }); } /* (des nuages doux qui passent sous l'arene) */
-    if (embruns.length && Math.random() < dt * 10) { const r = embruns[Math.floor(Math.random() * embruns.length)], w = g.localToWorld(r.p.clone());
+    if (nuages.length && Math.random() < dt * 2) { /* (2 par seconde au lieu de 5, et plus petits, 30/11/2026 au soir : « cette map creait beaucoup de latence », Mathieu ; ces grands nuages transparents empiles coutaient cher a la carte graphique : 7 % d'images en moins que la mine, avec moins de triangles) */ const r = nuages[Math.floor(Math.random() * nuages.length)], w = g.localToWorld(r.p.clone());
+      emettre(FX_FUM, 1, { x: w.x + (Math.random() - 0.5) * 4, y: w.y, z: w.z + (Math.random() - 0.5) * 4, v: [0.7, 0.05, 0.25], vie: [5, 8], taille: [2.8, 4.8], c: ['#ffffff', '#f2f7fc'], a: 0.4, entree: 0.5 }); } /* (des nuages doux qui passent sous l'arene) */
+    if (embruns.length && Math.random() < dt * 4) { const r = embruns[Math.floor(Math.random() * embruns.length)], w = g.localToWorld(r.p.clone());
       emettre(FX_FUM, 1, { x: w.x + (Math.random() - 0.5) * 0.8, y: w.y, z: w.z + (Math.random() - 0.5) * 0.8, v: [0, -0.8, 0], vie: [0.8, 1.3], taille: [0.4, 1.1], c: ['#ffffff', '#dff2fb'], a: 0.4 }); }
     return false; });
 }

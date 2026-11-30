@@ -3555,7 +3555,7 @@ function majMonstre(mo, dt, s) {
   if (mo.etat === 'mort') { mo.t += dt / 0.35; m.scale.setScalar(Math.max(0.001, 1 - mo.t)); m.rotation.y += dt * 12; if (mo.t >= 1 && m.parent) jeter(m); return; }
   if (mo.d.vole) { majVoleurRaid(mo, dt, s); return; }
   const lent = mo.lent > 0; if (lent) mo.lent -= dt; if (mo.ventT > 0) mo.ventT -= dt; if (mo.maudit > 0) mo.maudit -= dt; /* (maudit : la Fleche maudite du Cra) */ /* (ventT : dans la Tempete de feuilles du Cra, -30 % de vitesse, 09/11/2026) */ mo.cd -= dt * (lent ? 0.5 : 1) * (mo.enrage ? 1.7 : 1) * (mo.galva > 0 ? 1.5 : 1) * (mo.rageM || 1) * (mo.danseV || 1); /* (rageM : la rage de l'ile des boss, il frappe plus vite ; danseV : la danse vaudou du Lemurien Tiki) */ /* gele : il frappe deux fois moins vite ; enrage : bien plus vite */
-  if (mo.d.boss) suivreCoince(mo, dt); /* (coince plus de 3 s : il traverse le decor) */
+  if (mo.d.boss || (lieu === 'arene' && typeof reliefIci === 'function' && reliefIci())) suivreCoince(mo, dt); /* (coince plus de 3 s : il traverse le decor ; sur la mine et les ruines celestes, tous les monstres, 30/11/2026 au soir : « monstre bug au niveau des marches », Mathieu) */
   if (mo.bloqueT > 0) mo.bloqueT -= dt;
   mo.sautT = mo.sautT == null ? Math.random() * SAUT_RECHARGE * 0.75 : mo.sautT + dt; /* (le premier bond : entre 2 et 8 s apres son arrivee, pas tous en meme temps) */
   const pp = paysanMesh.position, bloque = mo.bloqueT > 0 || !!mo.vise || mo.carapace > 0; let v = 0; /* (un boss qui prepare son sort ne marche pas) */
