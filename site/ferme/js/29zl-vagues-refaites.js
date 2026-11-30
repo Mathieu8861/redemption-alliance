@@ -21,7 +21,7 @@ function combatRefaisable(n, k) {
   return !avecChefRV(compoCM(C)) && !(C.P.tempsCM || []).some((T) => avecChefRV(compoTempsCM(T)));
 }
 function listeRefaisables() { /* [{ n, k, nom }] : les vagues gagnees de la plus recente a la plus ancienne, et les combats gagnes de 101 a 110 */
-  const L = []; for (let n = Math.min(S_.vague.num - 1, vaguesOuvertes()); n >= 1; n--) {
+  const L = []; for (let n = Math.min(S_.vague.num, vaguesOuvertes()); n >= 1; n--) { /* (30/11/2026, « ma feature refaire les vagues ne marche pas, je peux pas lancer les crapauds », Yannick : la vague EN COURS aussi, pour ses combats deja gagnes, depuis qu'un combat gagne ne se rejoue plus depuis la vague, 29zi ; une vague ordinaire en cours n'est pas gagnee, vagueRefaisable l'ecarte) */
     if (typeof vagueEnCombats === 'function' && vagueEnCombats(n)) { (PLAN_CM[n] || []).forEach((x, k) => { if (combatRefaisable(n, k)) L.push({ n, k }); }); continue; }
     if (vagueRefaisable(n)) L.push({ n, k: null }); }
   return L;
