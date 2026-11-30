@@ -16,7 +16,15 @@ function rangerCoffre(type, d, calme) {
   if (!calme && COFFRES_SAC[type]) toast('🎁 ' + COFFRES_SAC[type].titre(d || {}) + ' : rangé dans ton sac (Perso). Ouvre-le quand tu veux !', 'or');
 }
 function listeCoffresSac() { const L = coffresSac().filter((c) => COFFRES_SAC[c.type]).map((c) => Object.assign({}, c));
-  if (coffreIleEnAttente()) L.push({ id: 'ile', type: 'ile', d: {} }); return L; }
+  if (coffreIleEnAttente()) L.push({ id: 'ile', type: 'ile', d: {} }); prechargerCoffres(L); return L; }
+/* (30/11/2026) les modeles 3D des coffres se chargent des que le sac les montre : sans cela, le premier coffre ouvert depuis le sac montrait le coffre
+   « de secours » construit en blocs (le modele genere n'arrivait qu'apres) */
+function prechargerCoffres(L) { try {
+  if (L.some((c) => /labo/i.test(c.type)) && typeof preparerCoffreLabo === 'function') L.forEach((c) => { if (/labo/i.test(c.type)) preparerCoffreLabo(c.type === 'chefLabo' ? 'chef' : c.type === 'finLabo' ? 'fin' : (TEINTES_LABO[c.d && c.d.rang] ? c.d.rang : 'commun')).catch(() => {}); });
+  if (typeof chargerCoffreIA === 'function' && L.some((c) => c.type !== 'labo' && c.type !== 'chefLabo' && c.type !== 'finLabo')) ['legendaire', 'epique', 'rare'].forEach((r) => chargerCoffreIA(r).catch(() => {}));
+} catch (e) { /* (rien : le coffre de secours reste la) */ } }
+/* attend un chargement au plus 2,5 s, puis montre quand meme (le coffre de secours si le modele n'est pas la) */
+function apresChargement(promesse, montrer) { let fait = false; const go = () => { if (!fait) { fait = true; montrer(); } }; Promise.resolve(promesse).then(go, go); setTimeout(go, 2500); }
 function ouvrirCoffreSac(id, fin) {
   if (id === 'ile') { fermerModale(); COFFRES_SAC.ile.ouvrir({}, fin); return; }
   const L = coffresSac(), i = L.findIndex((c) => c.id === id); if (i < 0) { if (fin) fin(); return; } const C = L.splice(i, 1)[0]; const T0 = COFFRES_SAC[C.type];
@@ -30,6 +38,11 @@ function toutOuvrirCoffres() { /* l'un apres l'autre ; celui de l'ile en dernier
 }
 /* l'ouverture commune : l'animation des coffres (rar : normal, rare, epique, legendaire) ; sans elle, un message, puis la suite */
 function montrerCoffre(rar, titre, sousTitre, cartes, fin, lignes) {
+  if (typeof chargerCoffreIA === 'function' && typeof COFFRES_IA_PRETS !== 'undefined' && ['legendaire', 'epique', 'rare'].includes(rar) && !COFFRES_IA_PRETS[rar]) { /* (30/11/2026 : le modele genere d'abord, plus le coffre de secours) */
+    apresChargement(chargerCoffreIA(rar), () => montrerCoffreMaintenant(rar, titre, sousTitre, cartes, fin, lignes)); return; }
+  montrerCoffreMaintenant(rar, titre, sousTitre, cartes, fin, lignes);
+}
+function montrerCoffreMaintenant(rar, titre, sousTitre, cartes, fin, lignes) {
   const ok = typeof ouvertureMobile === 'function' && ouvertureMobile({ rar, titre, sousTitre, cartes, fin: () => { if (fin) fin(); }, base: typeof coffrePodium === 'function' && typeof RANG_COFFRE !== 'undefined' ? coffrePodium(['legendaire', 'epique', 'rare'].indexOf(rar)) : null });
   if (!ok) { toast('🎁 ' + titre + ' : ' + (lignes || cartes.map((c) => (c.n != null ? fmt(c.n) + ' ' : '') + c.t)).join(', ') + '.', 'or'); if (fin) setTimeout(fin, 600); }
 }
@@ -54,8 +67,41 @@ function coffreLaboOuverture(teinte, echelle) {
   const lum = new T.PointLight(teinte, 0.4, 4 * e); lum.position.set(0, 0.5, 0.1); g.add(lum);
   return { g, ch: M.ch, lum, L: 1.0 * k, P: 0.66 * k, H: 0.56 * k, R: 0.1 * e, couleur: new T.Color(teinte) };
 }
+/* LE COFFRE DU LABO EN 3D GENERE (30/11/2026, « Oui, le labo », Mathieu : l'animation montrait encore la caisse en blocs, pas le coffre des icones) :
+   le modele Rodin tire de l'icone (fer, cuivre, hublot, cawotte), allege et coupe (couvercle articule) par blender/coffres-ia-alleger.py puis
+   coffres-ia-decouper.py ; une texture par rang ou le cuivre et le liquide du hublot prennent la couleur du rang, la cawotte non
+   (blender/coffre-labo-zones.py + outils/coffre_labo_textures.py ; sources dans maquettes/coffre-labo-3d/). La caisse en blocs reste la roue de secours. */
+const V_COFFRE_LABO = '20261130a', COFFRE_LABO_IA = { p: null, src: null, tex: {}, prets: {} };
+function preparerCoffreLabo(rang) {
+  if (!COFFRE_LABO_IA.p) COFFRE_LABO_IA.p = chargerGlb('assets/modeles/jeu/coffre-labo.glb?v=' + V_COFFRE_LABO).then((sc) => (COFFRE_LABO_IA.src = sc)).catch((e) => { COFFRE_LABO_IA.p = null; throw e; });
+  if (!COFFRE_LABO_IA.tex[rang]) COFFRE_LABO_IA.tex[rang] = new Promise((ok, ko) => new T.TextureLoader().load('assets/modeles/jeu/coffre-labo-' + rang + '.jpg?v=' + V_COFFRE_LABO,
+    (t) => { t.flipY = false; t.encoding = T.LinearEncoding; t.anisotropy = 4; COFFRE_LABO_IA.prets[rang] = t; ok(t); }, undefined, (e) => { delete COFFRE_LABO_IA.tex[rang]; ko(e); }));
+  return Promise.all([COFFRE_LABO_IA.p, COFFRE_LABO_IA.tex[rang]]);
+}
+function coffreLaboIA(rang, teinte, echelle) { /* -> { g, ch, lum, L, P, H, R, couleur, anim, ia } comme coffreIA (29k) ; null si le modele ou sa texture manque */
+  const src = COFFRE_LABO_IA.src, tex = COFFRE_LABO_IA.prets[rang]; if (!src || !tex) return null;
+  const e = echelle || 1, R = 0.1 * e, s = src.clone(true), g = new T.Group();
+  s.traverse((m) => { if (!m.isMesh) return;
+    m.material = m.material.map ? new T.MeshToonMaterial({ color: '#ffffff', map: tex, gradientMap: grad, side: T.DoubleSide }) : new T.MeshBasicMaterial({ color: '#140d08', side: T.DoubleSide }); }); /* (le dedans, sombre) */
+  const b0 = new T.Box3().setFromObject(s), t0 = b0.getSize(new T.Vector3()), k = 0.8 * e / t0.x; /* (aussi large que l'ancienne caisse) */
+  s.scale.setScalar(k); s.position.set(-(b0.min.x + b0.max.x) / 2 * k, -b0.min.y * k, -(b0.min.z + b0.max.z) / 2 * k); g.add(s); g.updateMatrixWorld(true);
+  const ch = s.getObjectByName('couvercle'); if (!ch) return null;
+  const H = ch.getWorldPosition(new T.Vector3()).y, L = t0.x * k, P = t0.z * k, couleur = new T.Color(teinte);
+  if (!TEX_HALO_COFFRE) TEX_HALO_COFFRE = texCanvas(64, (c2, n) => { const r = c2.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); r.addColorStop(0, 'rgba(255,255,255,0.9)'); r.addColorStop(0.35, 'rgba(255,255,255,0.35)'); r.addColorStop(1, 'rgba(255,255,255,0)'); c2.fillStyle = r; c2.fillRect(0, 0, n, n); });
+  /* la lueur du hublot, a sa couleur : il est devant, au centre, a un peu plus de la moitie de la hauteur */
+  const halo = new T.Sprite(new T.SpriteMaterial({ map: TEX_HALO_COFFRE, color: couleur, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0.55 }));
+  halo.scale.setScalar(L * 0.38); halo.position.set(0, t0.y * k * 0.52, P / 2 + R * 0.25); halo.renderOrder = 5; g.add(halo);
+  const lum = new T.PointLight(couleur, 0.15, R * 18); lum.position.set(0, H + R * 1.6, R * 0.6); g.add(lum);
+  let tA = 0; const anim = (dt) => { tA += dt; halo.material.opacity = 0.45 + 0.2 * Math.sin(tA * 2.6); };
+  return { g, ch, lum, L, P, H, R, couleur, niv: rang === 'fin' ? 3 : rang === 'precieux' || rang === 'chef' ? 2 : 1, anim, ia: true };
+}
 function montrerCoffreLabo(teinte, echelle, titre, sousTitre, cartes, fin) {
-  const base = coffreLaboOuverture(teinte, echelle), ok = base && typeof ouvertureMobile === 'function' && ouvertureMobile({ rar: 'labo', base, titre, sousTitre, cartes, fin: () => { if (fin) fin(); } });
+  const rang = Object.keys(TEINTES_LABO).find((r) => TEINTES_LABO[r] === teinte) || 'commun';
+  if (!COFFRE_LABO_IA.src || !COFFRE_LABO_IA.prets[rang]) { apresChargement(preparerCoffreLabo(rang), () => montrerCoffreLaboMaintenant(rang, teinte, echelle, titre, sousTitre, cartes, fin)); return; }
+  montrerCoffreLaboMaintenant(rang, teinte, echelle, titre, sousTitre, cartes, fin);
+}
+function montrerCoffreLaboMaintenant(rang, teinte, echelle, titre, sousTitre, cartes, fin) {
+  const base = coffreLaboIA(rang, teinte, echelle) || coffreLaboOuverture(teinte, echelle), ok = base && typeof ouvertureMobile === 'function' && ouvertureMobile({ rar: 'labo', base, titre, sousTitre, cartes, fin: () => { if (fin) fin(); } });
   if (!ok) montrerCoffre('normal', titre, sousTitre, cartes, fin);
 }
 COFFRES_SAC.labo = { titre: (d) => (COFFRES_ILE_LABO[d.rang] || COFFRES_ILE_LABO.commun).nom, rar: (d) => ({ precieux: 'epique', rare: 'rare' })[d.rang] || 'normal', image: (d) => 'coffre-labo-' + (TEINTES_LABO[d.rang] ? d.rang : 'commun'),
