@@ -152,7 +152,7 @@ function ouvrirCalendrier(juste) {
     /* (30/11/2026 au soir, « il faut pas que les gens voient ce qu'il y a derriere avant d'ouvrir, comme un calendrier de l'Avent », Mathieu : une case pas encore
        ouverte est une porte fermee, son numero au milieu ; rien de son contenu dans la page, ni dans l'infobulle) */
     if (!fait) return '<button class="cal-case ferme' + (k ? ' ' + k : '') + (auj ? ' auj' : '') + (n > E.ici ? ' futur' : '') + '"' + (auj ? ' data-cal-ouvrir data-info="Case ' + n + ' : touche-la pour l\'ouvrir"' : ' tabindex="-1" data-info="Case ' + n + '"') + '>'
-      + '<i class="cal-porte"></i><b class="cal-n">' + n + '</b>' + (auj ? '<i class="cal-go">Ouvrir</i>' : '') + '</button>';
+      + '<i class="cal-rayons"></i><i class="cal-lumiere"></i><span class="cal-battant"><span class="cal-face"><i class="cal-porte"></i><b class="cal-n">' + n + '</b></span><i class="cal-dos"></i></span>' + (auj ? '<i class="cal-go">Ouvrir</i>' : '') + '</button>';
     return '<button class="cal-case' + (k ? ' ' + k : '') + ' fait' + (juste && n === E.ici && E.pris ? ' ouverte' : '') + '" tabindex="-1" data-info="Case ' + n + ' : ' + o.t + '">'
       + '<b class="cal-n">' + n + '</b><span class="cal-ico' + (o.dore ? ' dore' : '') + '">' + img(o.ico) + '</span><span class="cal-q">' + o.q + '</span><i class="cal-ok">✓</i></button>'; }).join('');
   const nomMois = CAL_MOIS[E.mois], titre = E.mois === 11 ? 'Calendrier de l\'Avent' : 'Calendrier de ' + nomMois;
@@ -164,7 +164,15 @@ function ouvrirCalendrier(juste) {
 const bonsEnCours = () => { const L = Object.keys(BONS).map((k) => [k, bonActif(k)]).filter(([, B]) => B); return L.length ? '<p class="cal-bons">' + L.map(([k, B]) => '⚡ +' + B.pct + ' % ' + BONS[k].long + ', encore ' + Math.max(1, Math.round((B.fin - tempsReel()) / 3600000)) + ' h').join(' · ') + '</p>' : ''; };
 { const omCal = ouvrirModale; ouvrirModale = function (nom) { const r = omCal.apply(this, arguments); try { if (nom !== 'calendrier') document.getElementById('carte').classList.remove('cal-carte'); } catch (e) { /* rien */ } return r; }; }
 document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-cal-ouvrir], #b-calendrier'); if (!b) return;
-  if (b.id === 'b-calendrier') ouvrirCalendrier(); else calOuvrirCase(); });
+  if (b.id === 'b-calendrier') ouvrirCalendrier(); else calOuvrirPorte(b); });
+/* LA PORTE QUI S'OUVRE (30/11/2026 au soir, « quand on clique sur une case ca affiche quoi ? j'espere on a une petite animation un peu cool », Mathieu) : la case
+   fremit, s'avance, la porte pivote sur ses gonds et une lumiere doree jaillit de derriere, puis la recompense surgit (revelerRecompense) */
+function calOuvrirPorte(b) {
+  if (!b || b.classList.contains('ouvre') || !calOuvert() || combat || calEtat().pris) return;
+  b.classList.add('ouvre'); b.removeAttribute('data-cal-ouvrir'); try { son('clic'); } catch (e) { /* rien */ }
+  setTimeout(() => { try { son('quete'); } catch (e) { /* rien */ } }, 380);
+  setTimeout(calOuvrirCase, 1500); /* (30/11 : la porte pivote lentement, 1 s, puis on la laisse ouverte un instant sur la lumiere avant la recompense) */
+}
 /* ---------- le bouton de la barre du haut : il scintille tant que la case du jour attend ; les bons en cours a cote ---------- */
 function calBouton() {
   let b = document.getElementById('b-calendrier'); if (!calOuvert()) { if (b) b.hidden = true; return; }
@@ -191,7 +199,7 @@ setInterval(() => { try { calBouton(); } catch (e) { /* rien */ } }, 30000); /* 
   + '.cal-guirlande i{display:block;width:10px;height:14px;margin-top:2px;border-radius:50% 50% 45% 45%;background:hsl(calc(var(--i) * 67), 85%, 62%);box-shadow:0 0 10px 2px hsl(calc(var(--i) * 67), 90%, 60%);transform:translateY(calc(sin(var(--i) * 0.6) * 4px));animation:calBulbe 1.8s ease-in-out calc(var(--i) * -0.23s) infinite}'
   + '@keyframes calBulbe{0%,100%{opacity:1;filter:brightness(1.15)}50%{opacity:.45;filter:brightness(.7)}}'
   + '.cal-aide{text-align:center;font:700 .84rem/1.4 var(--f-texte);margin:0 0 8px}.cal-aide small{color:#a9b3ab;font-weight:700}.cal-bons{text-align:center;color:#ffe27a;font:800 .8rem var(--f-texte);margin:0 0 8px}'
-  + '.cal-grille{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}'
+  + '.cal-grille{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}' /* (minmax(0,1fr) : au telephone, la 7e colonne debordait a droite, cases 7, 14, 21 et 28 coupees, 30/11/2026) */
   + '.cal-case{position:relative;aspect-ratio:1/1.08;border-radius:12px;background:linear-gradient(160deg,#7a2a24,#5a1c18);border:2px solid #b8873a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:14px 3px 4px;cursor:default;color:#fff;box-shadow:inset 0 0 0 2px rgba(255,226,122,.12),0 2px 0 rgba(0,0,0,.35)}'
   + '.cal-case::before{content:"";position:absolute;top:0;left:50%;width:2px;height:100%;background:rgba(255,226,122,.12)}'
   + '.cal-n{position:absolute;top:3px;left:6px;font:400 .95rem var(--f-titre);color:#ffe27a;text-shadow:0 1px 0 rgba(0,0,0,.5)}'
@@ -204,13 +212,26 @@ setInterval(() => { try { calBouton(); } catch (e) { /* rien */ } }, 30000); /* 
   + '.cal-ok{position:absolute;top:50%;left:50%;transform:translate(-50%,-60%);font-style:normal;font-weight:900;color:#9be08a;font-size:2rem;text-shadow:0 2px 4px rgba(0,0,0,.8);filter:brightness(1.8)}'
   + '.cal-case.auj{cursor:pointer;border-color:#ffe27a;filter:none;animation:calLueur 1.6s ease-in-out infinite;transform:scale(1.04);z-index:1}.cal-case.auj:hover{transform:scale(1.08)}'
   + '.cal-go{position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);font:900 .62rem var(--f-texte);font-style:normal;color:#2a1d05;background:#ffd24a;border-radius:8px;padding:2px 7px;white-space:nowrap}'
-  + '.cal-case.ferme{background:linear-gradient(160deg,#8a2f28,#5e1d19)}.cal-case.ferme::before{display:none}'
+  + '.cal-case.ferme{background:radial-gradient(circle at 50% 50%,#3a1a0c,#150605 75%);perspective:520px}.cal-case.ferme::before{display:none}'
+  + '.cal-battant{position:absolute;inset:0;transform-origin:0 50%;transform-style:preserve-3d}'
+  + '.cal-face,.cal-dos{position:absolute;inset:0;border-radius:10px;-webkit-backface-visibility:hidden;backface-visibility:hidden}'
+  + '.cal-face{background:linear-gradient(160deg,#8a2f28,#5e1d19);display:grid;place-items:center;box-shadow:inset 0 0 0 2px rgba(255,226,122,.12)}'
+  + '.cal-dos{background:linear-gradient(200deg,#5a1c16,#2e0d0a);transform:rotateY(180deg);box-shadow:inset 0 0 0 2px rgba(255,214,120,.2),inset 0 0 0 7px rgba(0,0,0,.18)}' /* (le dos de la porte : on la voit ouverte sur le cote, comme une vraie porte) */
+  + '.cal-lumiere{position:absolute;inset:3px;border-radius:8px;background:radial-gradient(circle,#fffbe6 0,#ffe27a 30%,rgba(255,170,40,.55) 55%,rgba(255,150,30,0) 78%);opacity:0}'
+  + '.cal-case.ouvre{z-index:3;animation:calFremit .32s ease-in-out,calAvance .5s .3s cubic-bezier(.2,1.4,.4,1) forwards}.cal-case.ouvre .cal-go{display:none}'
+  + '.cal-case.ouvre .cal-battant{animation:calBattant 1s .4s cubic-bezier(.45,0,.4,1) forwards}'
+  + '.cal-case.ouvre .cal-lumiere{animation:calLumiere .9s .5s ease-out forwards}'
+  + '.cal-rayons{pointer-events:none;content:"";position:absolute;inset:-30px;border-radius:50%;background:repeating-conic-gradient(rgba(255,226,122,.55) 0 7deg,rgba(255,226,122,0) 7deg 20deg);-webkit-mask:radial-gradient(circle,#000 25%,transparent 70%);mask:radial-gradient(circle,#000 25%,transparent 70%);opacity:0;z-index:-1}.cal-case.ouvre .cal-rayons{animation:calRayons 1.1s .6s ease-out forwards}' /* (les rayons a part : l'etoile des grandes cases reste jusqu'au bout) */
+  + '@keyframes calFremit{0%,100%{transform:scale(1.04) rotate(0)}20%{transform:scale(1.06) rotate(-3deg)}45%{transform:scale(1.06) rotate(3deg)}70%{transform:scale(1.05) rotate(-2deg)}}'
+  + '@keyframes calAvance{to{transform:scale(1.22)}}@keyframes calBattant{0%{transform:rotateY(0)}12%{transform:rotateY(7deg)}100%{transform:rotateY(-118deg)}}'
+  + '@keyframes calLumiere{0%{opacity:0;transform:scale(.6)}40%{opacity:1;transform:scale(1.05)}100%{opacity:1;transform:scale(1.25);filter:brightness(1.3)}}@keyframes calRayons{0%{opacity:0;transform:scale(.4) rotate(0)}50%{opacity:1}100%{opacity:.9;transform:scale(1.15) rotate(40deg)}}'
+
   + '.cal-porte{position:absolute;inset:7px;border-radius:7px;border:1.5px solid rgba(255,214,120,.28);box-shadow:inset 0 0 0 1px rgba(40,8,6,.35)}'
-  + '.cal-porte::after{content:"";position:absolute;top:calc(50% - 3px);right:5px;width:6px;height:6px;border-radius:50%;background:#e9bb52;box-shadow:0 1px 0 rgba(0,0,0,.45)}'
+  + '.cal-porte::after{content:"";position:absolute;top:62%;right:5px;width:3px;height:13px;border-radius:2px;background:#e9bb52;box-shadow:0 1px 0 rgba(0,0,0,.45)}' /* (une poignee verticale, sous la hauteur du numero : ronde, elle se lisait comme un point apres le chiffre ; pas de poignee au telephone, les chiffres prennent toute la case) */
   + '.cal-case.ferme .cal-n{position:relative;top:auto;left:auto;margin-top:-10px;font:400 1.9rem/1 var(--f-titre);color:#ffe7a6;text-shadow:0 2px 0 rgba(40,8,6,.75),0 0 10px rgba(255,200,90,.25)}'
   + '.cal-case.ferme.grand .cal-n,.cal-case.ferme.noel .cal-n,.cal-case.ferme.fin .cal-n{color:#ffe27a}' /* (les portes : un numero au milieu, une poignee, rien de ce qu'il y a derriere ; les grandes cases gardent leur cadre dore et leur etoile) */
   + '.cal-case.ouverte{animation:calOuvre .6s ease-out}@keyframes calOuvre{0%{transform:scale(1)}40%{transform:scale(1.2)}100%{transform:scale(1)}}'
-  + '@media (max-width:620px){.cal-guirlande i{width:7px;height:10px}.cal-grille{gap:4px}.cal-case{border-radius:9px;padding-top:11px}.cal-ico img{width:22px;height:22px}.cal-n{font-size:.7rem;left:4px}.cal-case.ferme .cal-n{font-size:1.2rem;margin-top:-6px}.cal-porte{inset:4px}.cal-porte::after{width:4px;height:4px;right:3px}.cal-q{font-size:.5rem;padding:1px 3px}.cal-go{font-size:.5rem;bottom:-7px}}';
+  + '@media (max-width:620px){.cal-guirlande i{width:7px;height:10px}.cal-grille{gap:4px}.cal-case{border-radius:9px;padding-top:11px}.cal-ico img{width:22px;height:22px}.cal-n{font-size:.7rem;left:4px}.cal-case.ferme .cal-n{font-size:1.2rem;margin-top:-6px}.cal-porte{inset:4px}.cal-porte::after{display:none}.cal-q{font-size:.5rem;padding:1px 3px}.cal-go{font-size:.5rem;bottom:-7px}}';
   document.head.appendChild(st); }
 /* ---------- LA RECOMPENSE QUI SURGIT (30/11/2026, Mathieu : « des animations quand les gens cliquent et gagnent : que ca fasse apparaitre la ressource avec des
    petites animations derriere, comme sur les jeux mobiles, un peu flashy ») : un voile sombre, des rayons qui tournent, un eclair, l'icone qui jaillit et rebondit,
