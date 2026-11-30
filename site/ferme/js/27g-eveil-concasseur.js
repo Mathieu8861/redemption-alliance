@@ -140,7 +140,7 @@ function evFinGlisse(lacher) {
   evGlisseFin = performance.now(); if (lacher && g.ou && modaleOuverte === 'eveil') evPlacer(g.k, g.porte, g.ou); else if (lacher && g.ou && modaleOuverte === 'fusion-pieces') fpPlacer(g.k);
 }
 document.addEventListener('pointerdown', (e) => {
-  if ((modaleOuverte !== 'eveil' && modaleOuverte !== 'fusion-pieces') || e.button > 0 || evGlisse) return; /* (la fusion des pieces glisse pareil, 22/11/2026) */ const c = e.target.closest('.ev-case'); if (!c || document.querySelector('.ev-fusion')) return;
+  if ((modaleOuverte !== 'eveil' && modaleOuverte !== 'fusion-pieces') || e.button > 0 || evGlisse) return; /* (la fusion des pieces glisse pareil, 22/11/2026) */ const c = e.target.closest('.ev-case'); if (!c || document.querySelector('.ev-autel.ev-fusion')) return;
   const g = evGlisse = { src: c, k: c.dataset.evK, porte: c.dataset.evPorte === '1', x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, actif: false, tactile: e.pointerType === 'touch', pid: e.pointerId };
   if (g.tactile) g.minuterie = setTimeout(() => { if (evGlisse === g) { evDebutGlisse(g); if (g.actif && navigator.vibrate) navigator.vibrate(12); } }, 220);
 });
@@ -154,7 +154,7 @@ document.addEventListener('pointercancel', (e) => { if (evGlisse && e.pointerId 
 document.addEventListener('touchmove', (e) => { if (evGlisse && evGlisse.actif) e.preventDefault(); }, { passive: false });
 document.addEventListener('click', (e) => {
   if (modaleOuverte !== 'eveil') return; if (performance.now() - evGlisseFin < 80) { e.stopPropagation(); e.preventDefault(); return; }
-  const t = e.target.closest('.ev-case,[data-ev-slot],[data-ev-fusion],[data-ev-oui],[data-ev-non],[data-ev-encore],[data-ev-echange]'); if (!t || document.querySelector('.ev-fusion')) return;
+  const t = e.target.closest('.ev-case,[data-ev-slot],[data-ev-fusion],[data-ev-oui],[data-ev-non],[data-ev-encore],[data-ev-echange]'); if (!t || document.querySelector('.ev-autel.ev-fusion')) return;
   if (t.matches('.ev-case')) { const et = t.dataset.evEtat; if (et === 'au-centre') { EV.cible = null; EV.sac = null; EV.fin = null; ouvrirEveil(); } else if (et === 'offerte') { EV.sac = null; ouvrirEveil(); } else evPlacer(t.dataset.evK, t.dataset.evPorte === '1'); return; }
   if (t.dataset.evSlot) { if (t.dataset.evSlot === 'cible') { EV.cible = null; EV.sac = null; EV.fin = null; } else EV.sac = null; ouvrirEveil(); return; }
   if (t.hasAttribute('data-ev-fusion')) { evConfirmer(); return; }
@@ -294,7 +294,7 @@ function fusionnerPieces(c) { /* la piece c passe rare a son jet ; les 9 autres 
 document.addEventListener('click', (e) => {
   const o = e.target.closest('[data-ouvrir-fusion-pieces]'); if (o) { ouvrirFusionPieces(); return; }
   if (modaleOuverte !== 'fusion-pieces') return; if (performance.now() - evGlisseFin < 80) { e.stopPropagation(); e.preventDefault(); return; }
-  const t = e.target.closest('.ev-case,[data-ev-slot],[data-fp-fusion],[data-fp-oui],[data-fp-non],[data-fp-encore]'); if (!t || document.querySelector('.ev-fusion')) return;
+  const t = e.target.closest('.ev-case,[data-ev-slot],[data-fp-fusion],[data-fp-oui],[data-fp-non],[data-fp-encore]'); if (!t || document.querySelector('.ev-autel.ev-fusion')) return;
   if (t.matches('.ev-case')) { if (t.dataset.evEtat === 'au-centre') { FP.cible = null; FP.fin = null; ouvrirFusionPieces(); } else fpPlacer(t.dataset.evK); return; }
   if (t.dataset.evSlot) { FP.cible = null; FP.fin = null; ouvrirFusionPieces(); return; }
   if (t.hasAttribute('data-fp-fusion')) { fpConfirmer(); return; }
@@ -302,3 +302,7 @@ document.addEventListener('click', (e) => {
   if (t.hasAttribute('data-fp-oui')) { fpFusionner(); return; }
   if (t.hasAttribute('data-fp-encore')) { FP.fin = null; ouvrirFusionPieces(); }
 });
+/* (30/11/2026, Mathieu : « je ne peux absolument pas utiliser le sanctuaire de l'eveil, ni la fusion : quand je clique sur une coiffe, elle n'apparait meme pas, elle ne se glisse meme pas ») :
+   le clic, le glisser et la fusion des pieces se taisaient quand un element .ev-fusion etait dans la page, pour ne rien toucher pendant l'animation d'une fusion ; mais le
+   bouton « Fusion » de la barre des ateliers porte aussi cette classe (pour sa couleur doree) : tout etait bloque des que la barre etait la. Seul l'autel en pleine
+   fusion (.ev-autel.ev-fusion) bloque maintenant. */
