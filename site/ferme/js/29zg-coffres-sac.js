@@ -142,7 +142,7 @@ COFFRES_SAC.finLabo = { titre: () => 'Le coffre du labo', rar: (d) => (d.premier
     let t = 0; effets.push((dt) => { t += dt; if (C.ch) C.ch.rotation.x = -1.9 * Math.min(1, t / 0.45); return t >= 0.45; }); }; }
 /* le coffre d'un chef de camp : il tombe dans le sac */
 { const gagnerLaboSac = gagnerLabo; gagnerLabo = function (mo, R, titre) {
-    if (R === LOOT_LABO.chef) { if (typeof chiffre === 'function') chiffre('🎁 ' + titre, new T.Vector3(mo.x, (mo.m ? mo.m.position.y : 0) + (mo.haut || 2) + 0.6, mo.z), 'butin'); son('quete'); rangerCoffre('chefLabo', { nom: mo.d.nom }); return; }
+    if (R === LOOT_LABO.chef) { if (typeof chefDejaPris === 'function' && chefDejaPris(mo.d.nom)) titre = titre + ' (déjà pris cette semaine)'; if (typeof chiffre === 'function') chiffre('🎁 ' + titre, new T.Vector3(mo.x, (mo.m ? mo.m.position.y : 0) + (mo.haut || 2) + 0.6, mo.z), 'butin'); son('quete'); rangerCoffre('chefLabo', { nom: mo.d.nom }); return; }
     return gagnerLaboSac.apply(this, arguments); }; }
 /* ---------- le coffre de l'ile des boss : il attend dans le sac au lieu de s'ouvrir tout seul a la ferme ---------- */
 COFFRES_SAC.ile = { titre: () => 'Le coffre de l\'île des boss', rar: () => 'legendaire', ouvrir: (d, fin) => { reclamerIleBoss(false); if (fin) fin(); } };

@@ -463,3 +463,13 @@ document.addEventListener('click', (e) => { const b = e.target && e.target.close
   try { if (niveau(S_.xp) < LABO_NIV) return; } catch (er) { /* rien */ } /* (sous le niveau 100, l'autre message suffit) */
   e.stopImmediatePropagation(); e.preventDefault(); toast('Le laboratoire du Docteur Wabbenstein se joue à ' + LABO_MIN + ' au moins : invite un ami, puis lance-le depuis ton groupe (« Lancer le labo »).', 'alerte');
   try { if (combat) return; fermerModale(); ouvrirContacts('groupe'); } catch (er) { /* rien */ } }, true);
+/* LE COFFRE D'UN CHEF DE CAMP, UNE FOIS PAR SEMAINE (30/11/2026, Mathieu : « quand on perd, on peut recuperer a chaque fois le coffre Garou, c'est qu'une seule fois par
+   semaine comme les autres ») : le Garou alpha et le Chef des gardes donnaient leur coffre a chaque mort, et une partie perdue puis relancee les refaisait apparaitre.
+   Chaque coffre de chef se prend une fois par semaine et par joueur (la semaine du labo, du samedi au vendredi, semaineDonjon), gagne ou perdu ; a plusieurs, chacun
+   le sien (recevoirCoffreChef passe aussi par ici). Le chef tombe quand meme et lache la cle */
+function chefsLaboSemaine() { const W = etatDonjonWab(), k = semaineDonjon(); if (!W.chefs || W.chefs.cle !== k) W.chefs = { cle: k, faits: [] }; return W.chefs; }
+const chefDejaPris = (nom) => { try { return chefsLaboSemaine().faits.includes(nom); } catch (e) { return false; } };
+{ const rcChef = rangerCoffre; rangerCoffre = function (type, d) {
+    if (type !== 'chefLabo' || !d || !d.nom) return rcChef.apply(this, arguments);
+    const C = chefsLaboSemaine(); if (C.faits.includes(d.nom)) { toast('🎁 Coffre de ' + d.nom + ' : déjà pris cette semaine. Il revient samedi.', 'or'); return null; }
+    C.faits.push(d.nom); try { sauver(); } catch (e) { /* rien */ } return rcChef.apply(this, arguments); }; }
