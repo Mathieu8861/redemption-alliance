@@ -149,10 +149,14 @@ function calOuvrirCase() {
 function ouvrirCalendrier(juste) {
   if (!calOuvert()) return; const E = calEtat(), img = (x) => '<img src="assets/icones/' + x + '.png?v=' + VERSION_MODELES + '" alt="">';
   const cases = Array.from({ length: E.N }, (_, i) => { const n = i + 1, { k, R } = calCase(n, E.t), o = calObjet(R), fait = n <= E.faites, auj = n === E.ici && !E.pris;
-    return '<button class="cal-case' + (k ? ' ' + k : '') + (fait ? ' fait' : '') + (auj ? ' auj' : '') + (n > E.ici ? ' futur' : '') + (juste && n === E.ici && E.pris ? ' ouverte' : '') + '"' + (auj ? ' data-cal-ouvrir' : ' tabindex="-1"') + ' data-info="Case ' + n + ' : ' + o.t + '">'
-      + '<b class="cal-n">' + n + '</b><span class="cal-ico' + (o.dore ? ' dore' : '') + '">' + img(o.ico) + '</span><span class="cal-q">' + o.q + '</span>' + (fait ? '<i class="cal-ok">✓</i>' : '') + (auj ? '<i class="cal-go">Ouvrir</i>' : '') + '</button>'; }).join('');
-  const nomMois = CAL_MOIS[E.mois], R0 = calCase(E.ici, E.t).R, titre = E.mois === 11 ? 'Calendrier de l\'Avent' : 'Calendrier de ' + nomMois;
-  ouvrirModale('calendrier', entete(titre) + '<div class="cal-guirlande">' + Array.from({ length: 22 }, (_, i) => '<i style="--i:' + i + '"></i>').join('') + '</div><p class="cal-aide">' + (E.pris ? '✓ Case ' + E.ici + ' ouverte aujourd\'hui. Reviens demain pour la case ' + Math.min(E.N, E.ici + 1) + ' !' : 'Ta case du jour : la <b>' + E.ici + '</b>, ' + calObjet(R0).t + '. Touche-la pour l\'ouvrir.')
+    /* (30/11/2026 au soir, « il faut pas que les gens voient ce qu'il y a derriere avant d'ouvrir, comme un calendrier de l'Avent », Mathieu : une case pas encore
+       ouverte est une porte fermee, son numero au milieu ; rien de son contenu dans la page, ni dans l'infobulle) */
+    if (!fait) return '<button class="cal-case ferme' + (k ? ' ' + k : '') + (auj ? ' auj' : '') + (n > E.ici ? ' futur' : '') + '"' + (auj ? ' data-cal-ouvrir data-info="Case ' + n + ' : touche-la pour l\'ouvrir"' : ' tabindex="-1" data-info="Case ' + n + '"') + '>'
+      + '<i class="cal-porte"></i><b class="cal-n">' + n + '</b>' + (auj ? '<i class="cal-go">Ouvrir</i>' : '') + '</button>';
+    return '<button class="cal-case' + (k ? ' ' + k : '') + ' fait' + (juste && n === E.ici && E.pris ? ' ouverte' : '') + '" tabindex="-1" data-info="Case ' + n + ' : ' + o.t + '">'
+      + '<b class="cal-n">' + n + '</b><span class="cal-ico' + (o.dore ? ' dore' : '') + '">' + img(o.ico) + '</span><span class="cal-q">' + o.q + '</span><i class="cal-ok">✓</i></button>'; }).join('');
+  const nomMois = CAL_MOIS[E.mois], titre = E.mois === 11 ? 'Calendrier de l\'Avent' : 'Calendrier de ' + nomMois;
+  ouvrirModale('calendrier', entete(titre) + '<div class="cal-guirlande">' + Array.from({ length: 22 }, (_, i) => '<i style="--i:' + i + '"></i>').join('') + '</div><p class="cal-aide">' + (E.pris ? '✓ Case ' + E.ici + ' ouverte aujourd\'hui. Reviens demain pour la case ' + Math.min(E.N, E.ici + 1) + ' !' : 'Ta case du jour : la <b>' + E.ici + '</b>. Touche-la pour l\'ouvrir !')
     + '<br><small>Un jour de suite, une case de plus. Un jour manqué, et la série repart à la case 1. Les plus belles cases se méritent en venant tous les jours.</small></p>'
     + bonsEnCours() + '<div class="cal-grille">' + cases + '</div>');
   try { document.getElementById('carte').classList.add('large', 'cal-carte'); } catch (e) { /* rien */ }
@@ -200,8 +204,13 @@ setInterval(() => { try { calBouton(); } catch (e) { /* rien */ } }, 30000); /* 
   + '.cal-ok{position:absolute;top:50%;left:50%;transform:translate(-50%,-60%);font-style:normal;font-weight:900;color:#9be08a;font-size:2rem;text-shadow:0 2px 4px rgba(0,0,0,.8);filter:brightness(1.8)}'
   + '.cal-case.auj{cursor:pointer;border-color:#ffe27a;filter:none;animation:calLueur 1.6s ease-in-out infinite;transform:scale(1.04);z-index:1}.cal-case.auj:hover{transform:scale(1.08)}'
   + '.cal-go{position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);font:900 .62rem var(--f-texte);font-style:normal;color:#2a1d05;background:#ffd24a;border-radius:8px;padding:2px 7px;white-space:nowrap}'
+  + '.cal-case.ferme{background:linear-gradient(160deg,#8a2f28,#5e1d19)}.cal-case.ferme::before{display:none}'
+  + '.cal-porte{position:absolute;inset:7px;border-radius:7px;border:1.5px solid rgba(255,214,120,.28);box-shadow:inset 0 0 0 1px rgba(40,8,6,.35)}'
+  + '.cal-porte::after{content:"";position:absolute;top:calc(50% - 3px);right:5px;width:6px;height:6px;border-radius:50%;background:#e9bb52;box-shadow:0 1px 0 rgba(0,0,0,.45)}'
+  + '.cal-case.ferme .cal-n{position:relative;top:auto;left:auto;margin-top:-10px;font:400 1.9rem/1 var(--f-titre);color:#ffe7a6;text-shadow:0 2px 0 rgba(40,8,6,.75),0 0 10px rgba(255,200,90,.25)}'
+  + '.cal-case.ferme.grand .cal-n,.cal-case.ferme.noel .cal-n,.cal-case.ferme.fin .cal-n{color:#ffe27a}' /* (les portes : un numero au milieu, une poignee, rien de ce qu'il y a derriere ; les grandes cases gardent leur cadre dore et leur etoile) */
   + '.cal-case.ouverte{animation:calOuvre .6s ease-out}@keyframes calOuvre{0%{transform:scale(1)}40%{transform:scale(1.2)}100%{transform:scale(1)}}'
-  + '@media (max-width:620px){.cal-guirlande i{width:7px;height:10px}.cal-grille{gap:4px}.cal-case{border-radius:9px;padding-top:11px}.cal-ico img{width:22px;height:22px}.cal-n{font-size:.7rem;left:4px}.cal-q{font-size:.5rem;padding:1px 3px}.cal-go{font-size:.5rem;bottom:-7px}}';
+  + '@media (max-width:620px){.cal-guirlande i{width:7px;height:10px}.cal-grille{gap:4px}.cal-case{border-radius:9px;padding-top:11px}.cal-ico img{width:22px;height:22px}.cal-n{font-size:.7rem;left:4px}.cal-case.ferme .cal-n{font-size:1.2rem;margin-top:-6px}.cal-porte{inset:4px}.cal-porte::after{width:4px;height:4px;right:3px}.cal-q{font-size:.5rem;padding:1px 3px}.cal-go{font-size:.5rem;bottom:-7px}}';
   document.head.appendChild(st); }
 /* ---------- LA RECOMPENSE QUI SURGIT (30/11/2026, Mathieu : « des animations quand les gens cliquent et gagnent : que ca fasse apparaitre la ressource avec des
    petites animations derriere, comme sur les jeux mobiles, un peu flashy ») : un voile sombre, des rayons qui tournent, un eclair, l'icone qui jaillit et rebondit,

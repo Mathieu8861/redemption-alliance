@@ -10,11 +10,12 @@ function hudB2() {
   if (!hudB2Actif() || document.getElementById('style-hud-b2')) return;
   document.body.classList.add('ui-b2');
   const I = (n) => 'url(assets/icones/hud-' + n + '.png?v=' + VERSION_MODELES + ')';
-  const barre = (n) => 'border-style:solid;border-width:13px 21px;border-image:' + I('barre-' + n) + ' 30 48 30 48 fill / 13px 21px stretch;';
+  const barre = (n) => 'border-style:solid;border-width:13px 21px;border-image:url(assets/icones/hud-barre-' + n + '.png?v=' + VERSION_MODELES + '-unie) 30 48 30 48 fill / 13px 21px stretch;'; /* (-unie : les barres en couleur unie du 30/11 au soir, une autre adresse que les peintes) */
   const st = document.createElement('style'); st.id = 'style-hud-b2';
   st.textContent =
-    /* le texte : blanc, petit contour sombre */
-    'body.ui-b2 .haut .pastille{font:400 1.02rem/1 var(--f-titre);color:#fff;letter-spacing:.3px;text-shadow:1.4px 0 0 #1b1a2b,-1.4px 0 0 #1b1a2b,0 1.4px 0 #1b1a2b,0 -1.4px 0 #1b1a2b,1px 1px 0 #1b1a2b,-1px 1px 0 #1b1a2b,1px -1px 0 #1b1a2b,-1px -1px 0 #1b1a2b,0 2.5px 0 rgba(27,26,43,.8)}'
+    /* le texte : blanc, contour sombre fin et net (30/11/2026 au soir, « les textes et l'ombrage interne de la pastille, ca rend moins lisible », Mathieu :
+       plus de gros contour baveux ni d'ombre portee haute, et les barres sont en couleur unie, outils/hud_barres_unies.py) */
+    'body.ui-b2 .haut .pastille{font:400 1.02rem/1 var(--f-titre);color:#fff;letter-spacing:.4px;text-shadow:1px 0 0 #1b1a2b,-1px 0 0 #1b1a2b,0 1px 0 #1b1a2b,0 -1px 0 #1b1a2b,.7px .7px 0 #1b1a2b,-.7px .7px 0 #1b1a2b,.7px -.7px 0 #1b1a2b,-.7px -.7px 0 #1b1a2b,0 1.6px 0 #1b1a2b}'
     + 'body.ui-b2 .haut .pastille *{color:inherit}'
     /* les compteurs : barre peinte, icone qui deborde a gauche */
     + 'body.ui-b2 .haut .pastille.b2c{position:relative;background:none;box-shadow:none;border-radius:0;height:40px;padding:0 4px 0 16px;margin-left:20px;gap:6px}'
@@ -25,7 +26,8 @@ function hudB2() {
     + 'body.ui-b2 .haut .pastille.b2-violet{' + barre('violet') + '} body.ui-b2 .haut .pastille.b2-violet::before{background-image:' + I('niveau') + '}'
     + 'body.ui-b2 .haut #b-nuit.b2c{' + barre('bleu') + 'color:#fff} body.ui-b2 .haut #b-nuit.b2c:not(.nuit)::before{background-image:' + I('soleil') + '} body.ui-b2 .haut #b-nuit.b2c:not(.nuit) .astre{display:none}'
     + 'body.ui-b2 .haut #b-nuit.b2c.nuit::before{display:none} body.ui-b2 .haut #b-nuit .lib{font:900 .72rem var(--f-texte);opacity:.95}'
-    + 'body.ui-b2 .haut .xp{width:66px;height:13px;border:0;background:rgba(10,10,25,.5);box-shadow:inset 0 2px 0 rgba(0,0,0,.35)} body.ui-b2 .haut .xp i{background:linear-gradient(#fff2a0,#f2b630)} body.ui-b2 .haut .xp em{font-size:.56rem}'
+    + 'body.ui-b2 .haut .xp{width:66px;height:15px;border:0;background:rgba(10,10,25,.55);box-shadow:none} body.ui-b2 .haut .xp i{background:#f2c23a}'
+    + 'body.ui-b2 .haut .xp em{display:block;inset:0;font:800 9px/15px var(--f-texte);text-align:center;letter-spacing:0;text-shadow:0 0 2px #15161a,0 0 2px #15161a}' /* (le pourcentage centre a la hauteur exacte de la jauge : la grille et l'interligne 1 le posaient trop bas) */
     /* les boutons : bouton peint bleu nuit */
     + 'body.ui-b2 .haut button.pastille.b2b{background:none;box-shadow:none;border-radius:0;height:40px;min-width:40px;padding:0 3px;border-style:solid;border-width:11px 12px;border-image:' + I('bouton') + ' 35 fill / 11px 12px stretch;justify-content:center}'
     + 'body.ui-b2 #b-vitesse::before{content:"";width:24px;height:24px;margin:-6px 2px -6px -4px;background:' + I('sablier') + ' center/contain no-repeat;flex:none} body.ui-b2 #b-vitesse .lib{display:none}'
