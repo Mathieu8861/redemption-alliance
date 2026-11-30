@@ -30,6 +30,10 @@ function eveillerObjet(o, n) { /* o : la pièce avec son jet ; n : ses fusions. 
   const stats = Object.fromEntries(Object.entries(o.stats).map(([c, v]) => { const a = valeurRang(c, k0, o.arme), b = valeurRang(c, k1, o.arme); return [c, a && b ? Math.round(v * b / a) : v]; }));
   return Object.assign({}, o, { stats, niv: Math.min(NIV_EVEIL, o.niv + 10 * pas), eveil: pas, nom: o.nom + ' +' + pas });
 }
+/* LE PRIX DE L'EVEIL (30/11/2026, Mathieu : « 100k la premiere, 200k la deuxieme, 400k la troisieme, 600k la quatrieme, ensuite 1 million la 5e puis 2 millions
+   etc », « sur une meme legende ») : n = les eveils deja faits sur cette piece ; au-dela de la 6e, le prix double a chaque fois */
+const PRIX_EVEIL = [100000, 200000, 400000, 600000, 1000000, 2000000];
+const prixEveil = (n) => (n < PRIX_EVEIL.length ? PRIX_EVEIL[n] : PRIX_EVEIL[PRIX_EVEIL.length - 1] * 2 ** (n - PRIX_EVEIL.length + 1));
 const fusionsMax = (k) => { const o = objBrut(k), r = rangLeg(o); return r == null ? 0 : Math.max(0, rangMaxLeg() - r); };
 /* LA COURONNE QUI TOURNE (18/11/2026, « que la couronne tourne sur elle-même, lentement, genre vraiment lentement », Mathieu) : un tour en 40 s environ, et elle
    monte et descend d'un rien ; ses deux anneaux d'eclats tournent avec elle (30-boucle.js l'appelle a chaque image) */
@@ -89,7 +93,7 @@ function ouvrirEveil() {
   ouvrirModale('eveil', entete('Le sanctuaire de l\'éveil') + ongletsSanctuaire('eveil') + '<div class="ev-autel">' +
     '<div class="ev-gauche"><div class="ev-cercle">' + EV_CERCLE + slot(c, 'cible', 'Glisse ici la pièce à éveiller', !!F) + '</div>' + apercu + '</div>' +
     '<div class="ev-milieu"><div class="ev-fleche">◀</div>' + slot(s, 'sac', 'Le doublon') + '<small>' + aide + '</small>' + alerte +
-      (F ? '<button class="btn discret" data-ev-encore>Continuer</button>' : '<button class="btn kamas" data-ev-fusion' + (c && s && !max ? '' : ' disabled') + '>Fusionner</button>') + '</div>' +
+      (F ? '<button class="btn discret" data-ev-encore>Continuer</button>' : '<button class="btn kamas" data-ev-fusion' + (c && s && !max && S_.kamas >= prixEveil(eveilDe(c)) ? '' : ' disabled') + '>Fusionner' + (c && !max ? ' · ' + fmt(prixEveil(eveilDe(c))) + ' kamas' : '') + '</button>') + '</div>' +
     '<div class="ev-droite"><div class="hdv-section">Tes légendaires</div>' + (L.length ? '<div class="ev-grille">' + tuiles.join('') + '</div>' : '<p class="hdv-aide">Tu n\'as aucune pièce légendaire pour l\'instant.</p>') +
       '<p class="hdv-aide ev-astuce">Glisse une pièce dans une case, ou touche-la. Touche une case pleine pour la vider.</p></div></div>' +
     (eveilDev() && typeof barreForge !== 'function' ? '<div class="act-bas"><small>Version dev (mode test)</small><button class="btn discret" data-ouvrir-concasseur>Le concasseur</button></div>' : ''));
@@ -105,13 +109,15 @@ function evPlacer(k, porte, ou) { /* ou : 'cible', 'sac', ou rien (un simple tou
 }
 function evConfirmer() {
   const A = document.querySelector('.ev-autel'), c = EV.cible, s = EV.sac; if (!A || !c || !s || A.querySelector('.ev-confirme')) return;
+  if (S_.kamas < prixEveil(eveilDe(c))) { toast('Il te faut ' + fmt(prixEveil(eveilDe(c))) + ' kamas pour cet éveil.'); return; }
   const d = document.createElement('div'); d.className = 'ev-confirme';
-  d.innerHTML = '<div><p><b>Fusionner ?</b></p><p>' + obj(c).nom + ' passe du niveau ' + obj(c).niv + ' au <b>niveau ' + eveillerObjet(objBrut(c), eveilDe(c) + 1).niv + '</b>.</p><p>Elle garde son jet : <b>' + evJet(c) + ' %</b>.</p><p' + (qualiteJet(s) > qualiteJet(c) + 0.005 ? ' class="ev-perte"' : '') + '>Le doublon (jet ' + evJet(s) + ' %) est <b>détruit</b>' + (eveilDe(s) ? ' (avec ses ' + eveilDe(s) + ' éveils)' : '') + '. Tu ne pourras pas revenir en arrière.</p>' +
+  d.innerHTML = '<div><p><b>Fusionner ?</b></p><p>' + obj(c).nom + ' passe du niveau ' + obj(c).niv + ' au <b>niveau ' + eveillerObjet(objBrut(c), eveilDe(c) + 1).niv + '</b>.</p><p>Elle garde son jet : <b>' + evJet(c) + ' %</b>.</p><p' + (qualiteJet(s) > qualiteJet(c) + 0.005 ? ' class="ev-perte"' : '') + '>Le doublon (jet ' + evJet(s) + ' %) est <b>détruit</b>' + (eveilDe(s) ? ' (avec ses ' + eveilDe(s) + ' éveils)' : '') + '. Tu ne pourras pas revenir en arrière.</p><p>Prix : <b>' + fmt(prixEveil(eveilDe(c))) + ' kamas</b>.</p>' +
     '<div class="boutons"><button class="btn discret" data-ev-non>Non</button><button class="btn kamas" data-ev-oui>Oui, fusionner</button></div></div>';
   A.appendChild(d);
 }
 function evFusionner() { /* la transformation : le doublon est aspire au centre du cercle, le cercle s'emballe, un eclair, puis la piece eveillee */
   const A = document.querySelector('.ev-autel'), c = EV.cible, s = EV.sac; if (!A || !c || !s || A.classList.contains('ev-fusion')) return;
+  if (S_.kamas < prixEveil(eveilDe(c))) { toast('Il te faut ' + fmt(prixEveil(eveilDe(c))) + ' kamas pour cet éveil.'); return; }
   const q = A.querySelector('.ev-confirme'); if (q) q.remove();
   const cS = A.querySelector('.ev-slot.cible'), sS = A.querySelector('.ev-slot.sac'), r1 = cS.getBoundingClientRect(), r2 = sS.getBoundingClientRect(), p = sS.firstElementChild;
   if (p) { p.style.setProperty('--dx', (r1.left + r1.width / 2 - r2.left - r2.width / 2) + 'px'); p.style.setProperty('--dy', (r1.top + r1.height / 2 - r2.top - r2.height / 2) + 'px'); }
@@ -172,15 +178,16 @@ function fusionnerLeg(cible, sacrifice, confirme, silencieux) { /* (silencieux :
   const porte = (x) => Object.values(S_.equip || {}).includes(x), dispo = (S_.sac[sacrifice] || 0) - (cible === sacrifice && !porte(cible) ? 1 : 0); /* (un doublon dans le sac, en plus de la pièce qui monte) */
   if (!(dispo > 0)) { toast('Ce doublon n\'est plus dans ton sac.'); return; }
   if (eveilDe(cible) >= fusionsMax(cible)) { toast('Cette pièce est déjà au plus haut pour le moment.'); return; }
+  const prix = prixEveil(eveilDe(cible)); if (S_.kamas < prix) { toast('Il te faut ' + fmt(prix) + ' kamas pour cet éveil.'); return; }
   const avant = obj(cible), apres = eveillerObjet(o, eveilDe(cible) + 1);
   if (!confirme) { ouvrirModale('eveil', entete('Fusionner ?') + '<div class="confirme"><div class="gros">' + icoObjet(cible) + '</div><p><b>' + avant.nom + '</b> passe au palier suivant.</p>' + tableEveil(avant, apres) +
-    '<p><b>Le doublon est détruit</b>' + (eveilDe(sacrifice) ? ' (et ses ' + eveilDe(sacrifice) + ' éveils avec lui)' : '') + '. Tu ne pourras pas revenir en arrière.</p><div class="boutons"><button class="btn discret" data-eveil-retour>Non</button><button class="btn kamas" data-eveil-ok="' + cible + '|' + sacrifice + '">Oui, fusionner</button></div></div>'); return; }
+    '<p><b>Le doublon est détruit</b>' + (eveilDe(sacrifice) ? ' (et ses ' + eveilDe(sacrifice) + ' éveils avec lui)' : '') + '. Tu ne pourras pas revenir en arrière.</p><p>Prix : <b>' + fmt(prix) + ' kamas</b>.</p><div class="boutons"><button class="btn discret" data-eveil-retour>Non</button><button class="btn kamas" data-eveil-ok="' + cible + '|' + sacrifice + '">Oui, fusionner</button></div></div>'); return; }
   let k = cible; /* (une clé partagée par plusieurs exemplaires, vieille sauvegarde : on sort celui qui monte sous sa propre clé, à son jet) */
   if (cible === sacrifice || !(S_.jets && S_.jets[k])) { S_.jets = S_.jets || {}; S_.nInst = (S_.nInst || 0) + 1; const nk = baseObjet(k) + '~' + S_.nInst.toString(36); S_.jets[nk] = Object.assign({}, o.stats); if (eveilDe(k)) (S_.eveils = S_.eveils || {})[nk] = eveilDe(k); if (S_.cristaux && S_.cristaux[k]) S_.cristaux[nk] = Object.assign({}, cristauxDe(k)); /* (ses cristaux la suivent, 27/11/2026) */
     const emp = Object.keys(S_.equip).find((e) => S_.equip[e] === k); if (emp) S_.equip[emp] = nk; else { S_.sac[k]--; if (!S_.sac[k]) delete S_.sac[k]; S_.sac[nk] = 1; } k = nk; }
   { const Cs = sacrifice !== cible && typeof cristauxDe === 'function' ? cristauxDe(sacrifice) : null; if (Cs && Cs.p > 0) { const Ck = cristauxDe(k); (S_.cristaux = S_.cristaux || {})[k] = { p: Math.min(CRISTAL_PLAFOND, Ck.p + Cs.p), n: Ck.n + Cs.n }; } } /* (les cristaux du doublon passent sur la piece gardee, plafonnes a 200 %, Mathieu, 26/11/2026) */
   S_.sac[sacrifice]--; if (!S_.sac[sacrifice]) { delete S_.sac[sacrifice]; if (!porte(sacrifice)) { if (S_.jets) delete S_.jets[sacrifice]; if (S_.eveils) delete S_.eveils[sacrifice]; if (S_.cristaux) delete S_.cristaux[sacrifice]; } }
-  (S_.eveils = S_.eveils || {})[k] = eveilDe(k) + 1; compter('eveils'); if (Object.values(S_.equip).includes(k)) rafraichirTenue();
+  (S_.eveils = S_.eveils || {})[k] = eveilDe(k) + 1; S_.kamas -= prix; compter('eveils'); if (Object.values(S_.equip).includes(k)) rafraichirTenue();
   if (silencieux) { sauver(); rendreHaut(); return k; } son('niveau'); confettis(40);
   toast(obj(k).nom + ' s\'éveille : niveau ' + obj(k).niv + ' !', 'or'); sauver(); rendreHaut(); ouvrirEveil();
 }
