@@ -102,6 +102,12 @@ function flaqueMut(x, z, y, R, duree, pct) {
   FLAQUES_FLUO.push({ m, x, z, y, R, fin: performance.now() + duree * 1000, pct, c: combat });
 }
 const GEO_BULLE_MUT = new T.SphereGeometry(0.28, 12, 9), MAT_BULLE_MUT = new T.MeshBasicMaterial({ color: '#8dff4a' });
+function bulleMut(de, x, y, z, tg, prepa) { /* une bulle de mutagene : partie de sa bouche, elle retombe sur le cercle vert (a part le 01/12/2026, rejouee chez les invites, 29zs) */
+  const b = new T.Mesh(GEO_BULLE_MUT, MAT_BULLE_MUT), c0 = combat; b.visible = false; b.raycast = () => {}; scene.add(b); let t = 0;
+  effets.push((dt) => { t += dt; if (combat !== c0 || c0.fin) { jeter(b); return true; } if (t < tg) return false; b.visible = true; const u = Math.min(1, (t - tg) / (prepa - tg));
+    b.position.set(de.x + (x - de.x) * u, de.y + (y + 0.2 - de.y) * u + Math.sin(u * Math.PI) * 2.2, de.z + (z - de.z) * u); if (Math.random() < 0.5) emettre(FX_LUM, 1, { x: b.position.x, y: b.position.y, z: b.position.z, r: 0.05, vie: [0.2, 0.35], taille: [0.22, 0.05], c: ['#c8ff7a', '#8dff4a'], a: 0.8 });
+    if (u >= 1) { jeter(b); return true; } return false; });
+}
 function capCrachatMut(mo, ctx) {
   const C = mo.d.crachatMut; if (!C || mo.etat !== 'actif' || combat.deroute != null) return; const { pp, sortPret } = ctx, dP = Math.hypot(pp.x - mo.x, pp.z - mo.z);
   if (!sortPret('crachatMT', C.periode)) return; if (dP > 12) { mo.crachatMT = C.periode; return; }
@@ -109,10 +115,7 @@ function capCrachatMut(mo, ctx) {
   mo.geste = null; gesteSort(mo, 'rugir', C.prepa + 0.2); if (!c0.crachatMVu) { c0.crachatMVu = true; toast(leNom(mo.d) + ' crache du mutagène : sors des cercles verts, la flaque qui reste empoisonne !', 'alerte'); }
   const q0 = visePerso(C.prepa), ux = Math.cos(a), uz = -Math.sin(a), P = []; for (let i = 0; i < C.n; i++) { const k = i - (C.n - 1) / 2; P.push([q0.x + ux * k * C.ecart, q0.z + uz * k * C.ecart]); } /* (en travers de la ligne : on en sort en avancant ou en reculant) */
   const de = new T.Vector3(mo.x + Math.sin(a) * 0.5, mo.m.position.y + (mo.haut || 2) * 0.7, mo.z + Math.cos(a) * 0.5), tg = C.prepa * 0.45;
-  P.forEach(([x, z]) => { const b = new T.Mesh(GEO_BULLE_MUT, MAT_BULLE_MUT); b.visible = false; b.raycast = () => {}; scene.add(b); let t = 0;
-    effets.push((dt) => { t += dt; if (combat !== c0 || c0.fin) { jeter(b); return true; } if (t < tg) return false; b.visible = true; const u = Math.min(1, (t - tg) / (C.prepa - tg));
-      b.position.set(de.x + (x - de.x) * u, de.y + (y + 0.2 - de.y) * u + Math.sin(u * Math.PI) * 2.2, de.z + (z - de.z) * u); if (Math.random() < 0.5) emettre(FX_LUM, 1, { x: b.position.x, y: b.position.y, z: b.position.z, r: 0.05, vie: [0.2, 0.35], taille: [0.22, 0.05], c: ['#c8ff7a', '#8dff4a'], a: 0.8 });
-      if (u >= 1) { jeter(b); return true; } return false; });
+  P.forEach(([x, z]) => { bulleMut(de, x, y, z, tg, C.prepa);
     zoneDanger({ mo, x, z, r: C.R, duree: C.prepa, couleur: '#3fae2a', effet: (d) => { pouf(x, y, z, C.R * 1.5, '#8dff4a'); emettre(FX_VIF, 12, { x, y: y + 0.2, z, r: 0.4, v: [0, 3.5, 0], dv: 2.5, vie: [0.35, 0.6], taille: [0.16, 0.05], c: ['#c8ff7a', '#8dff4a', '#3fae2a'], grav: 10 });
       const p2 = paysanMesh.position; if (dansDanger(d, p2.x, p2.z)) blesserPerso(Math.max(1, Math.round(degSort(mo) * C.x)), mo); flaqueMut(x, z, y, C.R * 1.1, C.flaque.duree, C.flaque.pct); } }); });
 }

@@ -200,11 +200,12 @@ function noterRecu(mo, n) {
   const k = (mo && mo.d && mo.d.nom) || 'Autre', h = H.recu[k] || (H.recu[k] = { n: 0, coups: 0, max: 0 }); h.n += n; h.coups++; if (n > h.max) h.max = n;
 }
 function detailCombat(c) {
-  const H = c && c.histo; if (!H || (!Object.keys(H.infl).length && !Object.keys(H.recu).length)) return '';
+  const H = c && c.histo, EQ = H && H.equipe && Object.keys(H.equipe).length ? H.equipe : null; if (!H || (!Object.keys(H.infl).length && !Object.keys(H.recu).length && !EQ)) return '';
   const tab = (O, titre, col) => { const L = Object.entries(O).sort((a, b) => b[1].n - a[1].n), T = L.reduce((t, [, h]) => t + h.n, 0); if (!L.length) return '';
     return '<div class="dc-titre">' + titre + ' : ' + fmt(Math.round(T)) + '</div><table class="dc-table"><tr><th>' + col + '</th><th>D\u00e9g\u00e2ts</th><th>Part</th><th>Coups</th><th>Plus gros</th></tr>' +
       L.map(([k, h]) => '<tr><td>' + echapper(k) + '</td><td>' + fmt(Math.round(h.n)) + '</td><td>' + Math.round(100 * h.n / (T || 1)) + ' %</td><td>' + fmt(h.coups) + '</td><td>' + fmt(Math.round(h.max)) + '</td></tr>').join('') + '</table>'; };
-  return '<details class="detail-combat"><summary>Voir le d\u00e9tail des d\u00e9g\u00e2ts</summary>' + tab(H.infl, 'D\u00e9g\u00e2ts inflig\u00e9s', 'Source') + tab(H.recu, 'D\u00e9g\u00e2ts re\u00e7us', 'Monstre') + '</details>';
+  let equipe = ''; if (EQ) { const moi = Object.values(H.infl).reduce((t, h) => ({ n: t.n + h.n, coups: t.coups + h.coups, max: Math.max(t.max, h.max) }), { n: 0, coups: 0, max: 0 }), O = { Toi: moi }; Object.keys(EQ).forEach((k) => { O[k] = EQ[k]; }); equipe = tab(O, 'D\u00e9g\u00e2ts de l\u2019\u00e9quipe', 'Joueur'); } /* (01/12/2026 : le labo a plusieurs, les coups des allies a part, 29zs) */
+  return '<details class="detail-combat"><summary>Voir le d\u00e9tail des d\u00e9g\u00e2ts</summary>' + equipe + tab(H.infl, EQ ? 'Tes d\u00e9g\u00e2ts inflig\u00e9s' : 'D\u00e9g\u00e2ts inflig\u00e9s', 'Source') + tab(H.recu, 'D\u00e9g\u00e2ts re\u00e7us', 'Monstre') + '</details>';
 }
 { /* la source suit les effets differes : une fleche en vol, une boule de feu, un coup qui part au bout de l'elan */
   const avecSource = (nom, f) => function (...a) { const p = SRC_DEG, s1 = SRC_DEG = typeof nom === 'function' ? nom.apply(this, a) : nom; try { return f.apply(this, a); } finally { SRC_DEG = p;

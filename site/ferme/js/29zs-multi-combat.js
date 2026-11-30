@@ -54,7 +54,7 @@ setInterval(() => {
     if (!chefMulti()) return; const now = performance.now(); if (now - MULTI_C.tEtat < pasEnvoiM() - 8) return; MULTI_C.msDebut = now; const c = combat, complet = MULTI_C.tick++ % MC_PAS.complet === 0, J = joueursDebout().map((j) => j.p).concat([...MULTI.avatars.values()].map((A) => A.W.position)); /* (allege : a chaque fois les monstres a moins de 35 d'un joueur, toute la liste toutes les 2 s) */
     const m = []; c.monstres.forEach((o) => { if (o.etat === 'mort' || !o.m || !o.m.parent || o.pv <= 0) return; if (!complet && !J.some((q) => Math.abs(q.x - o.x) + Math.abs(q.z - o.z) < MC_PAS.pres)) return; const p = o.m.position, f = (o.chef ? 1 : 0) + (o.specimen ? 2 : 0) + (o.etat !== 'actif' || o.m.visible === false ? 4 : 0);
       m.push([uidM(o), o.type, +o.x.toFixed(2), +p.y.toFixed(2), +o.z.toFixed(2), +(o.m.rotation.y || 0).toFixed(2), Math.round(o.pv), Math.round(o.pvMax), f]); });
-    const E = { m, d: MULTI_C.dg.splice(0), k: MULTI_C.morts.splice(0), p: complet ? 0 : 1, n: c.n, t: Math.round(donjonEtat ? donjonEtat.t : 0) }, j = posMulti(); if (j) E.j = j; if (MULTI_C.touches.length) E.h = MULTI_C.touches.splice(0); if (MULTI_C.zones.length) E.z = MULTI_C.zones.splice(0); if (MULTI_C.sorts.length) E.s = MULTI_C.sorts.splice(0); if (MULTI_C.mg && MULTI_C.mg.length) E.mg = MULTI_C.mg.splice(0, 40); if (MULTI_C.mt && MULTI_C.mt.length) E.mt = MULTI_C.mt.splice(0, 40); /* (sa position, les coups pour les autres, les zones rouges et ses sorts : dans le meme message) */
+    const E = { m, d: MULTI_C.dg.splice(0), k: MULTI_C.morts.splice(0), p: complet ? 0 : 1, n: c.n, t: Math.round(donjonEtat ? donjonEtat.t : 0) }, j = posMulti(); if (j) E.j = j; if (MULTI_C.touches.length) E.h = MULTI_C.touches.splice(0); if (MULTI_C.zones.length) E.z = MULTI_C.zones.splice(0); if (MULTI_C.sorts.length) E.s = MULTI_C.sorts.splice(0); try { visuelsAEnvoyer(E, c); } catch (e) { /* rien */ } /* (sa position, les coups pour les autres, les zones rouges et ses sorts : dans le meme message) */
     envoyerMulti('etat', E); MULTI_C.tEtat = now; MULTI_C.nEtat++; MULTI_C.msEnvoi = (MULTI_C.msEnvoi || 0) + performance.now() - now; /* (le temps passe a preparer l'etat, pour les mesures) */
   } catch (e) { /* rien */ }
 }, MC_PAS.etat);
@@ -74,7 +74,8 @@ setInterval(() => {
 function recevoirCoups(P) {
   if (!chefMulti() || !P || !Array.isArray(P.l)) return; const nom = (MULTI.presents[P.i] || {}).pseudo || 'Allié';
   P.l.forEach(([u, n, g]) => { const mo = monstreUid(u); if (!mo || mo.etat !== 'actif' || !(n > 0)) return; const s0 = SRC_DEG; SRC_DEG = 'Allié : ' + nom; MULTI_C.auteur = P.i;
-    try { blesser(mo, Math.min(n, 5e6), !!g, 'allie'); } finally { SRC_DEG = s0; MULTI_C.auteur = null; } });
+    const st = combat.st, i0 = st ? st.inflige : 0, m0 = st ? st.max : 0; MULTI_C.allie = nom; /* (01/12/2026, « un petit souci avec l'historique des degats », Mathieu : ses coups comptaient dans « Tes degats » du chef ; ils vont dans « Degats de l'equipe ») */
+    try { blesser(mo, Math.min(n, 5e6), !!g, 'allie'); } finally { SRC_DEG = s0; MULTI_C.auteur = null; MULTI_C.allie = null; if (st) { st.inflige = i0; st.max = m0; } } });
 }
 /* ---- la cible de chaque monstre : celui qui l'a frappe (3 s), sinon le plus proche ; le perso du chef pose a sa place le temps de sa mise a jour ---- */
 function joueursDebout() { const L = []; if (!MULTI_C.terre[MULTI.moi]) L.push({ id: MULTI.moi, p: MULTI_C.vrai || paysanMesh.position });
@@ -458,22 +459,76 @@ function texteFluidite() { const P = MESURE_L.partie, ft = MESURE_L.ft, im = P.i
 { const fdM = finDonjon; finDonjon = function () { const multi = !!MULTI.role, txt = multi ? texteFluidite() : '', r = fdM.apply(this, arguments);
   try { if (txt && !RELANCE.silencieux && modaleOuverte === 'donjon-fin') { const bas = document.querySelector('#modale .act-bas'); if (bas) bas.insertAdjacentHTML('beforebegin', '<p class="hdv-aide">' + txt + '</p>'); } } catch (e) { /* rien */ }
   if (multi) MESURE_L.partie = { im: 0, ms: 0, lents: 0, pire: 0 }; return r; }; }
-/* LES ATTAQUES DES MONSTRES CHEZ LES AUTRES (30/11/2026, Mathieu : « Yannick il voit pas les animations du garde quand il tire les cawottes ») : chez un invite, les monstres
-   sont des reflets qui ne faisaient que se deplacer ; seuls les cercles rouges et les coups recus arrivaient. Le chef envoie maintenant, dans son message habituel, le geste
-   de chaque monstre a squelette (sa famille : coup, tir...) et chaque tir (de quel monstre, vers ou) ; chez l'invite, le reflet joue le meme geste et le tir part de lui,
-   pour l'oeil seulement : les degats restent ceux que le chef envoie (« touches ») */
-MULTI_C.mg = []; MULTI_C.mt = [];
+/* LES ATTAQUES DES MONSTRES CHEZ LES AUTRES (30/11/2026, Mathieu : « Yannick il voit pas les animations du garde quand il tire les cawottes » ; puis le 01/12/2026,
+   « apparemment les gars voient pas certaines attaques aussi ») : chez un invite, les monstres sont des reflets ; seuls leurs deplacements, les cercles au sol et les coups
+   recus arrivaient. Le chef envoie maintenant, dans son message habituel (pour l'oeil seulement, les degats restent ceux qu'il envoie, « touches ») :
+   - chaque NOUVEAU GESTE d'un monstre (coup, tir, sort, cri, roulade : tout ce qui pose mo.geste, quelle que soit la fonction qui l'a lance), avec son animation, sa vitesse,
+     l'instant du clip et ce qu'il reste a jouer : le reflet joue exactement le meme geste ;
+   - les PROJECTILES : tirs (tirMonstre), obus et bombes en cloche (cawotteVolante), bulles de mutagene (bulleMut), tourelles du Docteur (leur sortie, leur rafale, ses
+     tirs automatiques) ;
+   - ce que dessine le COUP D'UNE ZONE a la fin de son annonce (explosion, poussiere, etincelles, sang, secousse...) : les dessins appeles pendant son effet, rejoues tels quels ;
+   - les FLAQUES de poison (crachat et mort du fluo) : chez l'invite, elles empoisonnent son perso a lui (avant, seul le chef les voyait et y prenait du poison) */
+MULTI_C.mt = []; MULTI_C.pj = []; MULTI_C.fx = []; MULTI_C.jn = 0; MULTI_C.jd = 0; MULTI_C.visuel = 0;
+const rejeuM = () => typeof REJEU !== 'undefined' && REJEU.actif;
+const pjM = (x) => { if (chefMulti() && !MULTI_C.rejeu && !rejeuM() && MULTI_C.pj.length < 80) MULTI_C.pj.push(x); };
+const r2 = (v) => Math.round(v * 100) / 100;
+/* -- les gestes : a chaque envoi, ceux qui ont commence depuis le dernier -- */
+const GESTES_ENV = new WeakMap();
+function gestesNeufs(c) { const L = [];
+  c.monstres.forEach((o) => { const g = o.geste, an = o.m && o.m.userData.anim; if (!g || !an || o.etat !== 'actif' || GESTES_ENV.get(o) === g || L.length >= 40) return; GESTES_ENV.set(o, g);
+    const a = an.cour && an.A[an.cour]; if (!a) return; L.push([uidM(o), an.cour, r2(a.timeScale), r2(a.time), r2(Math.max(0.05, g.d - g.t)), (g.coup ? 1 : 0) + (g.fam === 'rugir' ? 2 : 0), g.ti != null ? r2(g.ti - g.t) : null]); });
+  return L; }
+function visuelsAEnvoyer(E, c) { const G = gestesNeufs(c); if (G.length) E.ga = G; if (MULTI_C.mt.length) E.mt = MULTI_C.mt.splice(0, 40); if (MULTI_C.pj.length) E.pj = MULTI_C.pj.splice(0, 40); if (MULTI_C.fx.length) E.fx = MULTI_C.fx.splice(0, 60); }
+/* -- le mode « pour l'oeil » chez l'invite : ce qui est rejoue (et ce qu'il lance ensuite, image apres image) ne blesse, ne pousse et n'assomme personne -- */
+const enVisuel = (f) => { MULTI_C.visuel++; try { return f(); } finally { MULTI_C.visuel--; } };
+{ const ep0 = effets.push; effets.push = function (...fs) { return ep0.apply(this, MULTI_C.visuel > 0 ? fs.map((f) => (typeof f === 'function' ? function (...a) { MULTI_C.visuel++; try { return f.apply(this, a); } finally { MULTI_C.visuel--; } } : f)) : fs); }; }
+{ const bpV = blesserPerso; blesserPerso = function () { if (MULTI_C.visuel > 0) return false; return bpV.apply(this, arguments); }; }
+['repousserPerso', 'attirerPerso', 'etourdir', 'chiffre'].forEach((n) => { const f0 = window[n]; if (typeof f0 !== 'function') return; window[n] = function () { if (MULTI_C.visuel > 0) return; return f0.apply(this, arguments); }; });
+/* -- les projectiles -- */
 { const tm0 = tirMonstre; tirMonstre = function (mo, bat, caw) {
-    try { if (chefMulti() && mo && mo.m && !bat && !caw && !(typeof REJEU !== 'undefined' && REJEU.actif) && MULTI_C.mt.length < 80) { const v = paysanMesh.position; MULTI_C.mt.push([uidM(mo), +v.x.toFixed(1), +(v.y + 0.9).toFixed(1), +v.z.toFixed(1)]); } } catch (e) { /* rien */ }
+    try { if (chefMulti() && mo && mo.m && !bat && !caw && !rejeuM() && MULTI_C.mt.length < 80) { const v = paysanMesh.position; MULTI_C.mt.push([uidM(mo), +v.x.toFixed(1), +(v.y + 0.9).toFixed(1), +v.z.toFixed(1)]); } } catch (e) { /* rien */ }
     return tm0.apply(this, arguments); }; }
-{ const ge0 = geste; geste = function (mo, fam, bloque, choisi) { const d = ge0.apply(this, arguments);
-    try { if (d > 0 && chefMulti() && mo && mo.m && !(typeof REJEU !== 'undefined' && REJEU.actif) && MULTI_C.mg.length < 80) MULTI_C.mg.push([uidM(mo), fam, choisi || 0]); } catch (e) { /* rien */ }
-    return d; }; }
-/* (30/11/2026) le geste d'attaque d'un mutant (le tir du garde, les coups des autres) ne passe pas par geste mais par attaqueSquelette (22c, et ses variantes 27d, 27f, 27i) :
-   le chef l'envoie aussi (4e case a 1) ; l'invite le rejoue avec un frapper vide, l'animation seule, les degats restent ceux du chef */
-{ const as0 = attaqueSquelette; attaqueSquelette = function (mo, fam, frapper) { const g0 = mo && mo.geste, r = as0.apply(this, arguments);
-    try { if (mo && mo.geste && mo.geste !== g0 && chefMulti() && mo.m && !(typeof REJEU !== 'undefined' && REJEU.actif) && MULTI_C.mg.length < 80) MULTI_C.mg.push([uidM(mo), fam, 0, 1]); } catch (e) { /* rien */ }
-    return r; }; }
+{ const cv0 = cawotteVolante; cawotteVolante = function (de, x, y, z, depart, arrivee, k, grosse) { try { if (de) pjM(['cv', r2(de.x), r2(de.y), r2(de.z), r2(x), r2(y), r2(z), r2(depart), r2(arrivee), r2(k || 1), grosse ? 1 : 0]); } catch (e) { /* rien */ } return cv0.apply(this, arguments); }; }
+{ const bu0 = bulleMut; bulleMut = function (de, x, y, z, tg, prepa) { try { pjM(['bu', r2(de.x), r2(de.y), r2(de.z), r2(x), r2(y), r2(z), r2(tg), r2(prepa)]); } catch (e) { /* rien */ } return bu0.apply(this, arguments); }; }
+{ const tw0 = tourellesWab; tourellesWab = function (mo, phase) { try { if (mo) pjM(['tw', uidM(mo), phase]); } catch (e) { /* rien */ } return tw0.apply(this, arguments); }; }
+{ const tc0 = tirerCawotte; tirerCawotte = function (mo, c, R) { try { if (mo && R) pjM(['tc', uidM(mo), c, r2(R.vitesse), r2(R.R), r2(R.toucher)]); } catch (e) { /* rien */ } return tc0.apply(this, arguments); }; }
+{ const ta0 = tirAutoWab; tirAutoWab = function (mo, c) { try { if (mo) pjM(['ta', uidM(mo), c, MULTI_C.cible || MULTI.moi]); } catch (e) { /* rien */ } return ta0.apply(this, arguments); }; }
+/* -- les flaques (le chef ne les pose qu'une fois, meme si son effet est rejoue pour chaque joueur dedans) -- */
+{ const fm0 = flaqueMut; flaqueMut = function (x, z, y, R, duree, pct) { if (chefMulti() && (MULTI_C.rejeu || rejeuM())) return; try { pjM(['fl', r2(x), r2(z), r2(y), r2(R), r2(duree), pct]); } catch (e) { /* rien */ } return fm0.apply(this, arguments); }; }
+{ const ff0 = flaqueFluo; flaqueFluo = function (mo) { try { const F = mo && mo.d && mo.d.flaqueMort; if (F) pjM(['fl', r2(mo.x), r2(mo.z), r2(mo.m ? mo.m.position.y : 0), r2(F.R), r2(F.duree), F.pct]); } catch (e) { /* rien */ } return ff0.apply(this, arguments); }; }
+/* -- les dessins du coup d'une zone : notes pendant son effet chez le chef (les appels du premier niveau seulement), rejoues chez l'invite -- */
+const FX_NOMMES = { FX_LUM, FX_VIF, FX_FUM }, DESSINS_ZONE = ['pouf', 'onde', 'mottes', 'poussiere', 'emettre', 'secousse', 'flashLumiere', 'etincelle', 'etoileImpact', 'lueur', 'solFendu', 'cratere', 'planterCawotte', 'epinesImpact', 'boule', 'explosionGel', 'explosionZone', 'seisme', 'geyserEau', 'impactSang', 'givre', 'croixSoin', 'braiseSol'];
+const PAS_SER = {};
+function serV(v, n) { if (n > 4) return PAS_SER; if (v == null || typeof v === 'string' || typeof v === 'boolean') return v; if (typeof v === 'number') return Math.round(v * 1000) / 1000;
+  if (v && v.isVector3) return { _v: [r2(v.x), r2(v.y), r2(v.z)] }; for (const k in FX_NOMMES) if (FX_NOMMES[k] === v) return { _fx: k };
+  if (Array.isArray(v)) { const L = v.map((x) => serV(x, n + 1)); return L.includes(PAS_SER) ? PAS_SER : L; }
+  if (typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype) { const o = {}; for (const k in v) { const x = serV(v[k], n + 1); if (x === PAS_SER) return PAS_SER; o[k] = x; } return o; }
+  return PAS_SER; }
+function deserV(v) { if (v == null || typeof v !== 'object') return v; if (Array.isArray(v)) return v.map(deserV); if (v._v) return new T.Vector3(v._v[0], v._v[1], v._v[2]); if (v._fx) return FX_NOMMES[v._fx];
+  const o = {}; for (const k in v) o[k] = deserV(v[k]); return o; }
+DESSINS_ZONE.forEach((n) => { const f0 = window[n]; if (typeof f0 !== 'function') return; window[n] = function (...a) {
+    if (MULTI_C.jn > 0 && MULTI_C.jd === 0 && !MULTI_C.rejeu && MULTI_C.fx.length < 120 && chefMulti()) { const s = serV(a, 0); if (s !== PAS_SER) MULTI_C.fx.push([n, s]); }
+    MULTI_C.jd++; try { return f0.apply(this, a); } finally { MULTI_C.jd--; } }; });
+{ const zdJ = zoneDanger; zoneDanger = function (o) { if (o && typeof o.effet === 'function' && chefMulti() && !MULTI_C.rejeu) { const e1 = o.effet; o.effet = function () { MULTI_C.jn++; try { return e1.apply(this, arguments); } finally { MULTI_C.jn--; } }; } return zdJ.apply(this, arguments); }; }
+/* -- chez l'invite -- */
+function tirAutoVisuel(mo, c, id) { /* le tir automatique du Docteur, pour l'oeil : la cawotte suit le joueur vise (moi ou un coequipier) */
+  const cible = () => { if (id === MULTI.moi) return paysanMesh.position; const A = MULTI.avatars.get(id); return A && A.W ? A.W.position : null; }, q0 = cible(); if (!q0 || !osWab(mo)) return;
+  const { p, d } = boucheTourelle(mo, c), g = cawotteTir(); g.position.copy(p); scene.add(g); pouf(p.x, p.y, p.z, 0.6, '#d8c6a0');
+  const P2 = q0.clone(), Q = new T.Vector3(), av = new T.Vector3(), dist = p.distanceTo(q0), P1 = p.clone().addScaledVector(d, Math.max(1.5, dist * 0.45)), duree = Math.max(0.45, dist / 13), c0 = combat; let t = 0;
+  effets.push((dt) => { if (combat !== c0 || c0.fin) { jeter(g); return true; } t += dt / duree; const k = Math.min(1, t), u = 1 - k, q = cible(); if (q) { P2.copy(q); P2.y += 0.9; } av.copy(g.position);
+    Q.copy(p).multiplyScalar(u * u).addScaledVector(P1, 2 * u * k).addScaledVector(P2, k * k); g.position.copy(Q); if (Q.distanceToSquared(av) > 1e-6) g.lookAt(Q.clone().multiplyScalar(2).sub(av));
+    if (k >= 1) { jeter(g); pouf(P2.x, P2.y, P2.z, 1.0, '#ee7a26'); return true; } return false; }); }
+function rejouerVisuels(P) {
+  (P.ga || []).forEach(([u, nom, ts, tm, d, fl, ti]) => { const o = MULTI_C.reflets.get(u), an = o && o.m && o.m.userData.anim; if (!an || o.etat !== 'actif' || !an.A[nom]) return;
+    try { const a = jouerAnim(an, nom, 0.1); if (!a) return; a.timeScale = ts || 1; a.time = Math.min(a.getClip().duration, tm || 0); o.geste = { t: 0, d, coup: !!(fl & 1) }; if (ti != null) o.geste.ti = ti; if (fl & 2) o.geste.fam = 'rugir'; } catch (e) { /* rien */ } });
+  (P.mt || []).forEach(([u, x, y, z]) => { const o = MULTI_C.reflets.get(u); if (o && o.m && o.etat === 'actif') { try { tirVisuelReflet(o, new T.Vector3(x, y, z)); } catch (e) { /* rien */ } } });
+  (P.pj || []).forEach((J) => { try { const o = typeof J[1] === 'number' && ['tw', 'tc', 'ta'].includes(J[0]) ? MULTI_C.reflets.get(J[1]) : null;
+    if (J[0] === 'cv') enVisuel(() => cawotteVolante(new T.Vector3(J[1], J[2], J[3]), J[4], J[5], J[6], J[7], J[8], J[9], !!J[10]));
+    else if (J[0] === 'bu') enVisuel(() => bulleMut(new T.Vector3(J[1], J[2], J[3]), J[4], J[5], J[6], J[7], J[8]));
+    else if (J[0] === 'fl') flaqueMut(J[1], J[2], J[3], J[4], J[5], J[6]);
+    else if (o && o.m && o.etat === 'actif') { if (J[0] === 'tw') tourellesWab(o, J[2]); else if (J[0] === 'tc') enVisuel(() => tirerCawotte(o, J[2], { vitesse: J[3], R: J[4], toucher: J[5], pct: 0 }, combat)); else if (J[0] === 'ta') enVisuel(() => tirAutoVisuel(o, J[2], J[3])); }
+  } catch (e) { /* rien */ } });
+  (P.fx || []).forEach(([n, s]) => { const f = window[n]; if (typeof f !== 'function') return; try { enVisuel(() => f.apply(null, deserV(s))); } catch (e) { /* rien */ } }); }
 function tirVisuelReflet(mo, vers) { /* le tir de tirMonstre, sans degats : le projectile part de sa main (ou de son corps) et vole jusqu'a la cible */
   const main = mainSquelette(mo), type = mo.d.magie ? 'magie' : TIRS[mo.d.projectile] ? mo.d.projectile : 'fleche', T0 = TIRS[type];
   const de = main || new T.Vector3(mo.x, mo.m.position.y + Math.max(1.0, (mo.haut || 1.6) * 0.6), mo.z), fl = projectileMonstre(type, mo); scene.add(fl); fl.position.copy(de); fl.lookAt(vers);
@@ -484,9 +539,13 @@ function tirVisuelReflet(mo, vers) { /* le tir de tirMonstre, sans degats : le p
     try { traineeTir(type, fl.position, mo); } catch (e) { /* rien */ }
     if (t >= 1 || combat !== c0) { jeter(fl); if (combat === c0) { try { impactTir(type, vers, mo, false); } catch (e) { /* rien */ } } return true; } return false; });
 }
-{ const re0 = recevoirEtat; recevoirEtat = function (P) { const r = re0.apply(this, arguments);
-    try { if (inviteMulti() && P) {
-      (P.mg || []).forEach(([u, fam, ch, att]) => { const o = MULTI_C.reflets.get(u); if (o && o.m && o.etat === 'actif' && o.m.userData.anim) { try { if (att) attaqueSquelette(o, fam, () => {}); else geste(o, fam, false, ch || undefined); } catch (e) { /* rien */ } } });
-      (P.mt || []).forEach(([u, x, y, z]) => { const o = MULTI_C.reflets.get(u); if (o && o.m && o.etat === 'actif') { try { tirVisuelReflet(o, new T.Vector3(x, y, z)); } catch (e) { /* rien */ } } });
-    } } catch (e) { /* rien */ }
+{ const re0 = recevoirEtat; recevoirEtat = function (P) { const r = re0.apply(this, arguments); try { if (inviteMulti() && P) rejouerVisuels(P); } catch (e) { /* rien */ } return r; }; }
+/* L'EQUIPE DANS L'HISTORIQUE DES DEGATS (01/12/2026, « y'a un petit souci avec l'historique des degats », Mathieu : chez le chef, « Tes degats » comptait aussi les coups de
+   ses allies, et ils se melangeaient a ses sorts dans le detail). Les coups d'un allie vont dans un tableau a part, « Degats de l'equipe » (toi, puis chacun) ; chez un invite,
+   le meme tableau, rempli par les degats que le chef envoie (le chef et les autres invites) */
+function noterEquipe(nom, n) { const c = combat; if (!c || !(n > 0)) return; const H = c.histo || (c.histo = { infl: {}, recu: {} }), E = H.equipe || (H.equipe = {});
+  const h = E[nom] || (E[nom] = { n: 0, coups: 0, max: 0 }); h.n += n; h.coups++; if (n > h.max) h.max = n; }
+{ const nd0 = noterDegats; noterDegats = function (src, n) { if (MULTI_C.allie) return noterEquipe(MULTI_C.allie, n); return nd0.apply(this, arguments); }; }
+{ const reE = recevoirEtat; recevoirEtat = function (P) { const r = reE.apply(this, arguments);
+    try { if (inviteMulti() && P && Array.isArray(P.d)) P.d.forEach(([, n, a]) => { if (a && a !== MULTI.moi && n > 0) noterEquipe((MULTI.presents[a] || {}).pseudo || 'Allié', n); }); } catch (e) { /* rien */ }
     return r; }; }
