@@ -328,6 +328,7 @@ const ONGLETS_DEV = [
   { id: 'boss', nom: 'Un boss seul', titres: ['Un boss seul'], plein: ['Un boss seul'] },
   { id: 'equipement', nom: '\u00c9quipement', titres: ['Ton \u00e9quipement pour le combat'], plein: ['Ton \u00e9quipement pour le combat'] },
   { id: 'reglages', nom: 'Réglages', titres: ['Vitesse des animations'] },
+  { id: 'carte', nom: 'Carte', titres: ['La carte de l\u2019Ar\u00e8ne'], plein: ['La carte de l\u2019Ar\u00e8ne'] }, /* (30/11/2026, « un bouton pour choisir la map d'arene sur laquelle je veux me battre », Mathieu ; 28b-arene-temple.js) */
   { id: 'lien-test', nom: 'Mode test \u2192', lien: true }];
 let ongletTest = 'combat', ongletDev = 'monstres';
 function rangerDev(html, onglets, actif, attr) {

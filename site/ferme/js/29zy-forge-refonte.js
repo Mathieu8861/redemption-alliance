@@ -12,7 +12,7 @@
    - LE CONCASSEUR (A, la liste rangee) : filtres (emplacement, normales ou rares), tri (niveau, jet, nom), une ligne compacte par piece avec son jet et ce
      qu'elle peut rapporter, et « Concasser les normales affichees ».
    En attendant l'accord de Mathieu : seulement dans le mode test (FORGE_REFONTE) ; les joueurs gardent l'ancienne forge. */
-const FORGE_REFONTE = () => typeof MODE_TEST !== 'undefined' && !!MODE_TEST;
+const FORGE_REFONTE = () => p11Ouvert(); /* (30/11/2026, « ca sort avec la maj palier 11 », Mathieu : avant, seulement dans le mode test) */
 const FG2 = { emp: 'tout', rar: 'tout', ameliorer: false, tri: 'niveau', sel: null, cEmp: 'tout', cRar: 'tout', cTri: 'niveau' };
 const fg2Rar = (o) => (o.leg ? 'leg' : o.rare ? 'rare' : 'n');
 const fg2Img = (n) => '<img src="assets/icones/' + n + '.png?v=' + VERSION_MODELES + '" alt="">';
@@ -23,9 +23,10 @@ const fg2Emp = (e) => (typeof NOMS_EMP !== 'undefined' && NOMS_EMP[e]) || e;
 const fg2Ordre = EMPLACEMENTS_PERSO.map((x) => x[0]);
 /* la barre des quatre ateliers */
 function barreForge(ici) {
-  if (!(typeof eveilDev === 'function' && eveilDev())) return '';
-  const B = [['forge', fg2Img('rune-forge'), 'Forgemagie', 'Runes et cristaux', 'data-ouvrir-forge'], ['eveil', '<span class="ev-sym ev-sym-eveil">✦</span>', 'Éveil', 'Légendaires', 'data-ouvrir-eveil'],
+  if (!p11Ouvert()) return ''; /* (30/11/2026 : avec le palier 11 ; chacun voit les ateliers qu'il a construits, tous dans le mode test) */
+  const B0 = [['forge', fg2Img('rune-forge'), 'Forgemagie', 'Runes et cristaux', 'data-ouvrir-forge'], ['eveil', '<span class="ev-sym ev-sym-eveil">✦</span>', 'Éveil', 'Légendaires', 'data-ouvrir-eveil'],
     ['fusion', '<span class="ev-sym ev-sym-fusion">★</span>', 'Fusion', '10 pièces = 1 rare', 'data-ouvrir-fusion-pieces'], ['concasseur', '<span class="ev-sym">⚒</span>', 'Concasseur', 'Pièces en runes', 'data-ouvrir-concasseur']];
+  const a = (id) => MODE_TEST || id === 'forge' || (id === 'concasseur' ? niv('concasseur') > 0 : niv('eveil') > 0), B = B0.filter(([id]) => a(id)); if (B.length < 2) return '';
   return '<div class="vg-onglets ev-onglets fg2-barre">' + B.map(([id, s, t, sous, a]) => '<button class="' + (id === 'fusion' ? 'ev-fusion' : '') + (id === ici ? ' on' : '') + '" ' + a + '>' + s + '<span>' + t + '</span><small>' + sous + '</small></button>').join('') + '</div>';
 }
 /* les puces de filtre : [cle, valeur, texte, nombre, classe] */

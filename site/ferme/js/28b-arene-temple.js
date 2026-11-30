@@ -126,9 +126,28 @@ const avecCarteArene = (f, tirage) => async function () { /* une nouvelle entree
 partirArene = avecCarteArene(partirArene, true); partirDev = avecCarteArene(partirDev, true); partirEntrainement = avecCarteArene(partirEntrainement, false); /* (l'entrainement au Poutch : au colisee, ses Poutchs sont poses au milieu) */
 
 /* ---------- le mode test : forcer une carte ---------- */
-const NOMS_CARTES = { null: 'au hasard', colisee: 'colisée', temple: 'temple', volcan: 'volcan' };
+const NOMS_CARTES = { null: 'au hasard', colisee: 'colisée', temple: 'temple', volcan: 'volcan', mine: 'mine', ciel: 'ruines célestes' }; /* (mine et ciel : « undefined » dans le bouton avant le 30/11/2026) */
 const boutonCarteArene = () => '<button class="btn mini" data-carte-arene="1">Arène : ' + NOMS_CARTES[ARENE_CARTE.force] + '</button>';
 { const bandeauTestC = bandeauTest; bandeauTest = function () { bandeauTestC.apply(this, arguments); const b = document.getElementById('bandeau-test'); if (!b) return; const v = b.querySelector('[data-carte-arene]'); if (v) v.outerHTML = boutonCarteArene(); else { const q = b.querySelector('[data-test="quitter"]'); if (q) q.insertAdjacentHTML('beforebegin', boutonCarteArene()); else b.insertAdjacentHTML('beforeend', boutonCarteArene()); } }; }
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-carte-arene]'); if (!b || !MODE_TEST) return;
   const L = [null, 'colisee'].concat(Object.keys(CARTES_ARENE)), i = L.indexOf(ARENE_CARTE.force); ARENE_CARTE.force = L[(i + 1) % L.length];
-  b.outerHTML = boutonCarteArene(); toast('Prochaine entrée à l\'Arène : ' + (ARENE_CARTE.force ? 'le ' + NOMS_CARTES[ARENE_CARTE.force] : 'une carte au hasard') + '.'); });
+  b.outerHTML = boutonCarteArene(); toast('Prochaine entrée à l\'Arène : ' + (ARENE_CARTE.force ? NOMS_LONGS_CARTES[ARENE_CARTE.force] : 'une carte au hasard') + '.'); });
+/* LE CHOIX DE LA CARTE DANS L'ARENE DEV (30/11/2026, Mathieu : « en mode dev, rajoute-moi un bouton la ou j'ai entoure pour choisir la map d'arene sur laquelle
+   je veux me battre ») : l'onglet « Carte » de l'Arene dev (ONGLETS_DEV, 27b) ; une tuile par carte, et « Au hasard » ; le choix vaut pour les entrees suivantes,
+   comme le bouton « Arene : ... » de la barre du mode test (ARENE_CARTE.force), jusqu'au rechargement */
+const NOMS_LONGS_CARTES = { colisee: 'le colisée', temple: 'le temple de la jungle', volcan: 'le cratère volcanique', mine: 'la mine', ciel: 'les ruines célestes' };
+const ICONES_CARTES = { null: '🎲', colisee: '🏛️', temple: '🌿', volcan: '🌋', mine: '⛏️', ciel: '☁️' };
+function sectionCartesDev() {
+  const L = [null, 'colisee'].concat(Object.keys(CARTES_ARENE)), nom = (k) => (k ? NOMS_LONGS_CARTES[k] || k : 'au hasard');
+  return '<div class="hdv-section">La carte de l’Arène</div><p class="hdv-aide">Le prochain combat de l’Arène (dev ou normale) se fait sur cette carte, jusqu’au rechargement de la page.</p><div class="dev-cartes">'
+    + L.map((k) => '<button class="btn dev-carte' + (ARENE_CARTE.force === k ? ' on' : ' discret') + '" data-carte-dev="' + (k || '') + '" aria-pressed="' + (ARENE_CARTE.force === k) + '"><span>' + (ICONES_CARTES[k] || '🗺️') + '</span>' + nom(k).replace(/^./, (c) => c.toUpperCase()) + '</button>').join('') + '</div>';
+}
+{ const rangerDevC = rangerDev; rangerDev = function (html, onglets) { if (onglets === ONGLETS_DEV && typeof html === 'string') { const i = html.lastIndexOf('<div class="act-bas">'); html = i > 0 ? html.slice(0, i) + sectionCartesDev() + html.slice(i) : html + sectionCartesDev(); } return rangerDevC.apply(this, [html].concat([].slice.call(arguments, 1))); }; }
+document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-carte-dev]'); if (!b || !estAdmin()) return;
+  ARENE_CARTE.force = b.dataset.carteDev || null;
+  document.querySelectorAll('[data-carte-dev]').forEach((x) => { const on = (x.dataset.carteDev || null) === ARENE_CARTE.force; x.classList.toggle('on', on); x.classList.toggle('discret', !on); x.setAttribute('aria-pressed', on); });
+  try { const v = document.querySelector('#bandeau-test [data-carte-arene]'); if (v) v.outerHTML = boutonCarteArene(); } catch (er) { /* rien */ }
+  toast('Prochain combat de l’Arène : ' + (ARENE_CARTE.force ? NOMS_LONGS_CARTES[ARENE_CARTE.force] || ARENE_CARTE.force : 'une carte au hasard') + '.', 'or'); });
+{ const st = document.createElement('style'); st.textContent = '.dev-cartes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:6px}'
+  + '.dev-carte{display:flex;align-items:center;gap:8px;justify-content:flex-start;padding:10px 12px;text-align:left}.dev-carte span{font-size:1.3rem;line-height:1}'
+  + '.dev-carte.on{background:var(--or);color:#2a1d05;border-color:#ffd77a}'; document.head.appendChild(st); }
