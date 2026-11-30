@@ -14,7 +14,7 @@
    - Les coffres et les bons vont dans le sac (Perso), avec les autres coffres (rangerCoffre, 29zg-coffres-sac.js) ; un bon s'active a son ouverture, pour 24 h
      de temps reel. Jamais de Prospection sur un coffre (COFFRES_CAL tire sans elle).
    - Etat dans la partie : S_.calendrier = { mois, n: derniere case prise, date: jour de cette prise } ; S_.bons = { xp: { pct, fin }, pros: { pct, fin } }. */
-const CAL = { debut: new Date(2026, 11, 1, 12, 1).getTime(), forcer: null }; /* (30/11/2026 au soir, « a partir du 1er decembre a 12h01, les gens peuvent ouvrir la premiere case », Mathieu : 12 h 01, au pied de la lettre) */ /* (forcer : une date pour essayer, dans le mode test seulement) */
+const CAL = { debut: new Date(2026, 11, 1, 0, 1).getTime(), forcer: null }; /* (30/11/2026 au soir, « a partir du 1er decembre a 12h01, les gens peuvent ouvrir la premiere case », Mathieu ; le 01/12 au matin : « j'avais dit minuit une », « pas midi » : 0 h 01) */ /* (forcer : une date pour essayer, dans le mode test seulement) */
 const calT = () => (CAL.forcer && typeof MODE_TEST !== 'undefined' && MODE_TEST ? CAL.forcer : tempsReel());
 const CAL_MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const calOuvert = () => { try { return !!S_ && !!S_.perso && new Date(calT()).getMonth() === 11 && calT() >= CAL.debut; } catch (e) { return false; } };
@@ -183,7 +183,7 @@ function calOuvrirPorte(b) {
 function calBientot() {
   const t = CAL.debut, cases = Array.from({ length: calJours(t) }, (_, i) => { const n = i + 1, { k } = calCase(n, t);
     return '<button class="cal-case ferme' + (k ? ' ' + k : '') + ' futur" tabindex="-1" data-info="Case ' + n + '"><i class="cal-rayons"></i><i class="cal-lumiere"></i><span class="cal-battant"><span class="cal-face"><i class="cal-porte"></i><b class="cal-n">' + n + '</b></span><i class="cal-dos"></i></span></button>'; }).join('');
-  ouvrirModale('calendrier', entete('Calendrier de l\'Avent') + '<p class="cal-aide">Disponible du <b>1er au 31 décembre</b>. La première case s\'ouvre le <b>mardi 1er décembre à 12 h 01</b>.'
+  ouvrirModale('calendrier', entete('Calendrier de l\'Avent') + '<p class="cal-aide">Disponible du <b>1er au 31 décembre</b>. La première case s\'ouvre le <b>mardi 1er décembre à 0 h 01</b>.'
     + '<br><small>Chaque jour, une porte à ouvrir. Un jour de suite, une case de plus ; un jour manqué, et la série repart à la case 1. Les plus belles cases se méritent en venant tous les jours.</small></p>'
     + '<div class="cal-grille">' + cases + '</div>');
   try { document.getElementById('carte').classList.add('large', 'cal-carte'); } catch (e) { /* rien */ }
@@ -192,7 +192,7 @@ function calBientot() {
 function calBouton() {
   let b = document.getElementById('b-calendrier'); const avant = calAvant(); if (!calOuvert() && !avant) { if (b) b.hidden = true; return; }
   if (!b) { const v = document.getElementById('b-vitesse'); if (!v) return; v.insertAdjacentHTML('beforebegin', '<button class="pastille cal-btn" id="b-calendrier" aria-label="Calendrier"><img class="cal-btn-ico" src="assets/icones/calendrier-avent.png?v=' + VERSION_MODELES + '" alt=""><span class="cal-btn-jour"></span></button><span class="pastille cal-bon" id="cal-bon" hidden></span>'); b = document.getElementById('b-calendrier'); }
-  if (avant) { b.hidden = false; b.classList.remove('dispo'); b.querySelector('.cal-btn-jour').hidden = true; b.dataset.info = 'Calendrier de l\'Avent : du 1er au 31 décembre, première case le 1er décembre à 12 h 01'; return; }
+  if (avant) { b.hidden = false; b.classList.remove('dispo'); b.querySelector('.cal-btn-jour').hidden = true; b.dataset.info = 'Calendrier de l\'Avent : du 1er au 31 décembre, première case le 1er décembre à 0 h 01'; return; }
   const E = calEtat(); b.hidden = false; b.classList.toggle('dispo', !E.pris); b.querySelector('.cal-btn-jour').hidden = false; b.querySelector('.cal-btn-jour').textContent = new Date(E.t).getDate();
   b.dataset.info = E.pris ? 'Calendrier : case ' + E.ici + ' ouverte, reviens demain' : 'Calendrier : ta case du jour t\'attend (case ' + E.ici + ')';
   const p = document.getElementById('cal-bon'), L = Object.keys(BONS).map((k) => [k, bonActif(k)]).filter(([, B]) => B);

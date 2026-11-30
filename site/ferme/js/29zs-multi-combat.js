@@ -73,9 +73,9 @@ setInterval(() => {
 /* les coups des invites, appliques par le chef avec leurs degats */
 function recevoirCoups(P) {
   if (!chefMulti() || !P || !Array.isArray(P.l)) return; const nom = (MULTI.presents[P.i] || {}).pseudo || 'Allié';
-  P.l.forEach(([u, n, g]) => { const mo = monstreUid(u); if (!mo || mo.etat !== 'actif' || !(n > 0)) return; const s0 = SRC_DEG; SRC_DEG = 'Allié : ' + nom; MULTI_C.auteur = P.i;
+  P.l.forEach(([u, n, g, sc]) => { const mo = monstreUid(u); if (!mo || mo.etat !== 'actif' || !(n > 0)) return; const s0 = SRC_DEG; SRC_DEG = 'Allié : ' + nom; MULTI_C.auteur = P.i;
     const st = combat.st, i0 = st ? st.inflige : 0, m0 = st ? st.max : 0; MULTI_C.allie = nom; /* (01/12/2026, « un petit souci avec l'historique des degats », Mathieu : ses coups comptaient dans « Tes degats » du chef ; ils vont dans « Degats de l'equipe ») */
-    try { blesser(mo, Math.min(n, 5e6), !!g, 'allie'); } finally { SRC_DEG = s0; MULTI_C.auteur = null; MULTI_C.allie = null; if (st) { st.inflige = i0; st.max = m0; } } });
+    try { blesser(mo, Math.min(n, 5e6), !!g, sc === 'fumee' ? 'fumee' : 'allie'); } /* (fumee : le poison de la Fumee d'un invite, sans armure comme en solo, 01/12/2026) */ finally { SRC_DEG = s0; MULTI_C.auteur = null; MULTI_C.allie = null; if (st) { st.inflige = i0; st.max = m0; } } });
 }
 /* ---- la cible de chaque monstre : celui qui l'a frappe (3 s), sinon le plus proche ; le perso du chef pose a sa place le temps de sa mise a jour ---- */
 function joueursDebout() { const L = []; if (!MULTI_C.terre[MULTI.moi]) L.push({ id: MULTI.moi, p: MULTI_C.vrai || paysanMesh.position });
@@ -164,8 +164,8 @@ function majReflet(mo, dt) { const E = MULTI_C.etats.get(mo.refletM), m = mo.m; 
   const v = lisse && Q.v != null ? Math.min(12, Q.v) : dt > 0 ? Math.min(12, D * k / dt) : 0; m.position.set(mo.x, m.position.y + (Q.y - m.position.y) * k, mo.z); let da = Q.ry - m.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); m.rotation.y += da * k; mo.ry = m.rotation.y;
   if (m.userData.anim) { try { majSquelette(mo, v, dt); } catch (e) { /* rien */ } } if (mo.d.boss) { try { majBarreBoss(mo); } catch (e) { /* rien */ } } }
 /* les coups de l'invite partent au chef, 10 fois par seconde au plus */
-setInterval(() => { try { if (inviteMulti()) { const now = performance.now(); if (now - MULTI_C.tCoups < pasEnvoiM() - 8) return; const j = posMulti(); if (!(MULTI_C.coups.length || j || MULTI_C.sorts.length)) return;
-      const C = { i: MULTI.moi, l: MULTI_C.coups.splice(0) }; if (j) C.j = j; if (MULTI_C.sorts.length) C.s = MULTI_C.sorts.splice(0); envoyerMulti('coups', C); MULTI_C.tCoups = now; } else MULTI_C.coups.length = 0; } catch (e) { /* rien */ } }, MC_PAS.etat);
+setInterval(() => { try { if (inviteMulti()) { const now = performance.now(); if (now - MULTI_C.tCoups < pasEnvoiM() - 8) return; const j = posMulti(); if (!(MULTI_C.coups.length || j || MULTI_C.sorts.length || alliePret())) return;
+      const C = { i: MULTI.moi, l: MULTI_C.coups.splice(0) }; if (j) C.j = j; if (MULTI_C.sorts.length) C.s = MULTI_C.sorts.splice(0); try { ajouterAllie(C); } catch (e) { /* rien */ } envoyerMulti('coups', C); MULTI_C.tCoups = now; } else MULTI_C.coups.length = 0; } catch (e) { /* rien */ } }, MC_PAS.etat);
 function recevoirZone(Z) { if (!inviteMulti() || !Z || !(Z.duree > 0)) return; try { zoneDanger(Object.assign({}, Z, { effet: () => {} })); } catch (e) { /* rien */ } }
 
 /* ---- les salles, les grilles, les cuves et la fin : le chef decide, les invites suivent ---- */
@@ -478,7 +478,7 @@ function gestesNeufs(c) { const L = [];
   c.monstres.forEach((o) => { const g = o.geste, an = o.m && o.m.userData.anim; if (!g || !an || o.etat !== 'actif' || GESTES_ENV.get(o) === g || L.length >= 40) return; GESTES_ENV.set(o, g);
     const a = an.cour && an.A[an.cour]; if (!a) return; L.push([uidM(o), an.cour, r2(a.timeScale), r2(a.time), r2(Math.max(0.05, g.d - g.t)), (g.coup ? 1 : 0) + (g.fam === 'rugir' ? 2 : 0), g.ti != null ? r2(g.ti - g.t) : null]); });
   return L; }
-function visuelsAEnvoyer(E, c) { const G = gestesNeufs(c); if (G.length) E.ga = G; if (MULTI_C.mt.length) E.mt = MULTI_C.mt.splice(0, 40); if (MULTI_C.pj.length) E.pj = MULTI_C.pj.splice(0, 40); if (MULTI_C.fx.length) E.fx = MULTI_C.fx.splice(0, 60); }
+function visuelsAEnvoyer(E, c) { const G = gestesNeufs(c); if (G.length) E.ga = G; if (MULTI_C.tl.length) E.tl = MULTI_C.tl.splice(0, 40); if (MULTI_C.mt.length) E.mt = MULTI_C.mt.splice(0, 40); if (MULTI_C.pj.length) E.pj = MULTI_C.pj.splice(0, 40); if (MULTI_C.fx.length) E.fx = MULTI_C.fx.splice(0, 60); }
 /* -- le mode « pour l'oeil » chez l'invite : ce qui est rejoue (et ce qu'il lance ensuite, image apres image) ne blesse, ne pousse et n'assomme personne -- */
 const enVisuel = (f) => { MULTI_C.visuel++; try { return f(); } finally { MULTI_C.visuel--; } };
 { const ep0 = effets.push; effets.push = function (...fs) { return ep0.apply(this, MULTI_C.visuel > 0 ? fs.map((f) => (typeof f === 'function' ? function (...a) { MULTI_C.visuel++; try { return f.apply(this, a); } finally { MULTI_C.visuel--; } } : f)) : fs); }; }
@@ -548,4 +548,84 @@ function noterEquipe(nom, n) { const c = combat; if (!c || !(n > 0)) return; con
 { const nd0 = noterDegats; noterDegats = function (src, n) { if (MULTI_C.allie) return noterEquipe(MULTI_C.allie, n); return nd0.apply(this, arguments); }; }
 { const reE = recevoirEtat; recevoirEtat = function (P) { const r = reE.apply(this, arguments);
     try { if (inviteMulti() && P && Array.isArray(P.d)) P.d.forEach(([, n, a]) => { if (a && a !== MULTI.moi && n > 0) noterEquipe((MULTI.presents[a] || {}).pseudo || 'Allié', n); }); } catch (e) { /* rien */ }
+    return r; }; }
+/* CE QU'UN INVITE FAIT AUX MONSTRES (01/12/2026, « verifie que les invocations tapent ou pas les monstres et que le tronknyde prend les dps etc », Mathieu). Chez un invite,
+   les monstres sont des reflets : ses coups partaient au chef, mais rien d'autre. Verifie au banc et corrige :
+   - SES INVOCATIONS : le Bouftou, le Dragonnet et le Tronknyde tapaient deja (leurs coups partent au chef comme les siens) ; mais le TRONKNYDE de la Bouture et la CAWOTTE
+     GEANTE d'un invite n'attiraient aucun monstre (leurs monstres sont ceux du chef, qui ne les connaissait pas). L'invite envoie maintenant ou ils sont et leur vie ; le chef en
+     garde une copie : ses monstres y vont et les frappent comme les siens, les coups repartent chez l'invite (la Cawotte renvoie 1,35 fois le coup, compte a son nom) ;
+   - SES EFFETS SUR LA DUREE : la Brulure, le Venin (il ne naissait meme pas : il nait dans la partie du coup que l'invite court-circuite) et la Fumee ne s'ecoulaient pas
+     sur un reflet. Ils s'ecoulent chez lui, chaque tick part au chef comme un coup, a son nom ;
+   - SES CONTROLES : la Fleche maudite (+25 % de degats), le ralentissement du Gel, la Tempete de feuilles, les monstres immobilises (Etreinte, charges) restaient sur le reflet :
+     ils partent au chef, qui les pose sur le vrai monstre ; un monstre bouscule ou tire par son sort est deplace pareil chez le chef */
+MULTI_C.stM = []; MULTI_C.mvM = []; MULTI_C.tl = []; MULTI_C.leurres = {}; MULTI_C.lrEnvoye = false;
+const CHAMPS_ALLIE = ['lent', 'maudit', 'ventT', 'bloqueT'];
+/* -- chez l'invite -- */
+deplacerMonstreMulti = function (o, X, Z, d) { if (inviteMulti() && o && o.refletM && MULTI_C.mvM.length < 40) { MULTI_C.mvM.push([o.refletM, r2(X), r2(Z), d]); o.__libre = performance.now() + d * 1000 + 350; } };
+function leurresLocaux() { const c = combat, bo = c && c.bouture, ca = c && c.cawotteG;
+  return { b: bo && bo.m && bo.pv > 0 ? [r2(bo.x), r2(bo.z), Math.round(bo.pv), Math.round(bo.pvMax)] : 0, c: ca && ca.m && ca.pv > 0 ? [r2(ca.x), r2(ca.z), Math.round(ca.pv), Math.round(ca.pvMax), r2(ca.mult || 1)] : 0 }; }
+const alliePret = () => { if (MULTI_C.stM.length || MULTI_C.mvM.length) return true; const L = leurresLocaux(); return !!(L.b || L.c || MULTI_C.lrEnvoye); };
+function ajouterAllie(C) { if (MULTI_C.stM.length) C.st = MULTI_C.stM.splice(0, 60); if (MULTI_C.mvM.length) C.mv = MULTI_C.mvM.splice(0, 40);
+  const L = leurresLocaux(); if (L.b || L.c) { C.lr = L; MULTI_C.lrEnvoye = true; } else if (MULTI_C.lrEnvoye) { C.lr = L; MULTI_C.lrEnvoye = false; } }
+/* le venin de l'invite sur un reflet (il nait dans blesser, apres l'endroit ou le coup de l'invite part au chef) */
+{ const blV = blesser; blesser = function (mo, n, gros, src) {
+    try { if (inviteMulti() && mo && mo.refletM && mo.etat === 'actif' && src == null && n > 0) { if (combat.venin == null) combat.venin = (caracs().venin || 0) / 100;
+      if (combat.venin > 0) { const V = mo.venin || (mo.venin = { L: [], tic: 0 }); V.L.push([n * combat.venin / 3, 3]); if (V.L.length > 80) V.L.shift(); } } } catch (e) { /* rien */ }
+    return blV.apply(this, arguments); }; }
+function dotsReflet(mo, dt) { if (mo.etat !== 'actif') return; /* (le meme code que majMonstre, 21-combat.js, pour un reflet) */
+  if (mo.venin) { const V = mo.venin; V.tic += dt; if (V.tic >= 0.5) { const p = V.tic; V.tic = 0; let d = 0; V.L.forEach((x) => { d += x[0] * Math.min(p, x[1]); x[1] -= p; }); V.L = V.L.filter((x) => x[1] > 0.001); if (d > 0) blesser(mo, Math.max(1, Math.round(d)), false, 'venin'); } if (mo.venin && !mo.venin.L.length) mo.venin = null; }
+  if (mo.fumee && mo.etat === 'actif') { const F = mo.fumee; F.t -= dt; F.tic += dt; if (F.tic >= 1 && F.t > -0.05) { F.tic = 0; blesser(mo, Math.round(Math.max(FUMEE_LEG.min, Math.min(mo.pvMax * FUMEE_LEG.part, FUMEE_LEG.max)) * (F.m || 1)), false, 'fumee'); } if (F.t <= 0) mo.fumee = null; }
+  if (mo.brule > 0 && mo.etat === 'actif') { mo.brule -= dt; mo.bruleT = (mo.bruleT || 0) + dt; if (mo.bruleT >= 0.5) { mo.bruleT = 0; const p0 = SRC_DEG; SRC_DEG = 'Brûlure'; try { blesser(mo, mo.bruleDeg); } finally { SRC_DEG = p0; } }
+    if (mo.m) { if (!mo.flamme) { mo.flamme = new T.Mesh(new T.ConeGeometry(0.18, 0.5, 6), new T.MeshBasicMaterial({ color: '#ff7a1e', transparent: true, opacity: 0.85 })); mo.m.add(mo.flamme); }
+      mo.flamme.visible = true; mo.flamme.position.set(0, (mo.haut || 1.5) - 0.1, 0); mo.flamme.scale.set(1, 0.8 + Math.abs(Math.sin(performance.now() / 1000 * 14)) * 0.5, 1); } }
+  else if (mo.flamme) mo.flamme.visible = false; }
+{ const mr0 = majReflet; majReflet = function (mo, dt) { const S = mo.__sn || (mo.__sn = {});
+    try { CHAMPS_ALLIE.forEach((f) => { const v = mo[f] || 0; if (v > (S[f] || 0) + 0.01 && MULTI_C.stM.length < 60) MULTI_C.stM.push(f === 'maudit' ? [mo.refletM, f, r2(v), r2(mo.mauditM || 1)] : f === 'ventT' ? [mo.refletM, f, r2(v), r2(mo.ventM || 1)] : [mo.refletM, f, r2(v)]); }); } catch (e) { /* rien */ }
+    const L = mo.__libre > performance.now() ? { x: mo.x, z: mo.z } : null, r = mr0.apply(this, arguments);
+    if (L && mo.m) { mo.x = L.x; mo.z = L.z; mo.m.position.x = L.x; mo.m.position.z = L.z; } /* (bouscule ou tire par son sort : il garde sa place le temps que le chef fasse pareil) */
+    try { dotsReflet(mo, dt); } catch (e) { /* rien */ }
+    CHAMPS_ALLIE.forEach((f) => { if (mo[f] > 0) mo[f] = Math.max(0, mo[f] - dt); S[f] = mo[f] || 0; }); /* (apres majSquelette : un cri du monstre qui le bloque n'est pas renvoye) */
+    return r; }; }
+/* -- chez le chef -- */
+function commeAllie(id, f) { const nom = (MULTI.presents[id] || {}).pseudo || 'Allié', s0 = SRC_DEG, st = combat && combat.st, i0 = st ? st.inflige : 0, m0 = st ? st.max : 0;
+  SRC_DEG = 'Allié : ' + nom; MULTI_C.auteur = id; MULTI_C.allie = nom; try { return f(); } finally { SRC_DEG = s0; MULTI_C.auteur = null; MULTI_C.allie = null; if (st) { st.inflige = i0; st.max = m0; } } }
+function deplacerParAllie(mo, X, Z, d) { if (mo.ancre) return; const x0 = mo.x, z0 = mo.z, c0 = combat; let t = 0;
+  effets.push((dt) => { t += dt / (d || 0.2); if (combat !== c0 || mo.etat !== 'actif') return true; const k = Math.min(1, t), e = 1 - (1 - k) * (1 - k); mo.x = x0 + (X - x0) * e; mo.z = z0 + (Z - z0) * e; return k >= 1; }); }
+function appliquerAllie(P) { const now = performance.now();
+  (P.st || []).forEach(([u, f, v, M]) => { const mo = monstreUid(u); if (!mo || mo.etat !== 'actif' || !(v > 0)) return;
+    if (f === 'maudit') { if (typeof maudire === 'function') maudire(mo, M || 1); mo.maudit = Math.max(mo.maudit || 0, v); }
+    else if (f === 'ventT') { mo.ventT = Math.max(mo.ventT || 0, v); mo.ventM = Math.max(mo.ventM || 0, M || 1); }
+    else if (f === 'lent' || f === 'bloqueT') mo[f] = Math.max(mo[f] || 0, v); });
+  (P.mv || []).forEach(([u, X, Z, d]) => { const mo = monstreUid(u); if (mo && mo.etat === 'actif') deplacerParAllie(mo, X, Z, d); });
+  if (P.lr) { const A = MULTI_C.leurres[P.i] || (MULTI_C.leurres[P.i] = {}), B = P.lr.b, C = P.lr.c; A.t = now;
+    if (B) { const o = A.b || (A.b = { proxy: P.i, m: true, eclat: 0 }); o.x = B[0]; o.z = B[1]; o.pv = B[2]; o.pvMax = B[3]; } else A.b = null;
+    if (C) { const o = A.c || (A.c = { proxy: P.i, m: true, attires: new Set(), tenus: {}, eclat: 0 }); o.x = C[0]; o.z = C[1]; o.pv = C[2]; o.pvMax = C[3]; o.mult = C[4]; } else A.c = null; } }
+{ const rc0 = recevoirCoups; recevoirCoups = function (P) { const r = rc0.apply(this, arguments); try { if (chefMulti() && P) appliquerAllie(P); } catch (e) { /* rien */ } return r; }; }
+const leurresAllies = (k) => { const L = [], now = performance.now(); Object.keys(MULTI_C.leurres).forEach((id) => { const A = MULTI_C.leurres[id]; if (now - (A.t || 0) > 1500) { delete MULTI_C.leurres[id]; return; } const o = A[k]; if (o && o.pv > 0) L.push(o); }); return L; };
+/* qui attire chaque Cawotte geante d'un invite : les 4 monstres les plus proches dans son anneau, un boss 3 s au plus (comme majCawotteGeante) */
+setInterval(() => { try { if (!chefMulti()) return; const C = CAWOTTE_GEANTE, chef = (o) => o.d.boss || o.d.demi;
+  leurresAllies('c').forEach((ca) => { const dist = (o) => Math.hypot(o.x - ca.x, o.z - ca.z);
+    const L = combat.monstres.filter((o) => o.etat === 'actif' && dist(o) < C.rayon && !(chef(o) && (ca.tenus[o.id] || 0) >= C.bossMax * (ca.mult || 1))).sort((a, b) => dist(a) - dist(b)).slice(0, C.max);
+    ca.attires = new Set(L.map((o) => o.id)); L.forEach((o) => { if (chef(o)) ca.tenus[o.id] = (ca.tenus[o.id] || 0) + 0.1; }); }); } catch (e) { /* rien */ } }, 100);
+function boutureVue(mo, own) { const L = leurresAllies('b'); if (!L.length) return own; if (own && own.m && own.pv > 0) L.push(own);
+  let best = own, dm = RAYON_BOUTURE; L.forEach((b) => { const d = Math.hypot(b.x - mo.x, b.z - mo.z); if (d < dm) { dm = d; best = b; } }); return best; }
+function cawotteVue(mo, own) { if (own && own.attires && own.attires.has(mo.id)) return own; const p = leurresAllies('c').find((ca) => ca.attires && ca.attires.has(mo.id)); return p || own; }
+{ const mmL = majMonstre; majMonstre = function (mo) {
+    if (!chefMulti() || !mo || mo.etat !== 'actif' || !Object.keys(MULTI_C.leurres).length) return mmL.apply(this, arguments);
+    const c = combat, bo0 = c.bouture, ca0 = c.cawotteG, bo = boutureVue(mo, bo0), ca = cawotteVue(mo, ca0), x0 = MULTI_C.lrCtx; c.bouture = bo; c.cawotteG = ca;
+    MULTI_C.lrCtx = (bo && bo.proxy) || (ca && ca.proxy) ? { bo, ca } : null;
+    try { return mmL.apply(this, arguments); } finally { MULTI_C.lrCtx = x0; if (combat === c) { if (c.bouture === bo) c.bouture = bo0; if (c.cawotteG === ca) c.cawotteG = ca0; } } }; }
+/* le coup part souvent plus tard (au bout du geste) et verifie que le Tronknyde vise est toujours celui du combat : le leurre de l'invite le reste pour ce coup-la */
+function avecLeurres(X, f) { return function (...a) { const c = combat; if (!c) return f.apply(this, a); const b0 = c.bouture, k0 = c.cawotteG; c.bouture = X.bo; c.cawotteG = X.ca;
+  try { return f.apply(this, a); } finally { if (combat === c) { if (c.bouture === X.bo) c.bouture = b0; if (c.cawotteG === X.ca) c.cawotteG = k0; } } }; }
+{ const epL = effets.push; effets.push = function (...fs) { const X = MULTI_C.lrCtx; return epL.apply(this, X ? fs.map((f) => (typeof f === 'function' ? avecLeurres(X, f) : f)) : fs); }; }
+{ const stL = window.setTimeout; window.setTimeout = function (f, ...r) { const X = MULTI_C.lrCtx; return stL.call(window, X && typeof f === 'function' ? avecLeurres(X, f) : f, ...r); }; }
+{ const bb0 = blesserBouture; blesserBouture = function (bo, dg) { if (bo && bo.proxy) { if (bo.pv > 0 && dg > 0) { bo.pv -= Math.max(1, Math.round(dg * 0.5)); MULTI_C.tl.push([bo.proxy, 'b', Math.round(dg)]); } return; } return bb0.apply(this, arguments); }; }
+{ const bc0 = blesserCawotteGeante; blesserCawotteGeante = function (ca, dg, mo) {
+    if (ca && ca.proxy) { if (!(ca.pv > 0)) return; const n = Math.max(1, Math.round(dg)); ca.pv -= n; MULTI_C.tl.push([ca.proxy, 'c', n]);
+      if (mo && mo.etat === 'actif') { commeAllie(ca.proxy, () => blesser(mo, Math.round(n * CAWOTTE_GEANTE.renvoi * (ca.mult || 1)))); try { etoileImpact(new T.Vector3(mo.x, mo.m.position.y + (mo.haut || 1) * 0.5, mo.z), 0.7, '#f08a24'); } catch (e) { /* rien */ } } return; }
+    return bc0.apply(this, arguments); }; }
+/* -- chez l'invite : les coups recus par son Tronknyde et sa Cawotte -- */
+{ const reL = recevoirEtat; recevoirEtat = function (P) { const r = reL.apply(this, arguments);
+    try { if (inviteMulti() && P && Array.isArray(P.tl)) P.tl.forEach(([to, k, n]) => { if (to !== MULTI.moi || !(n > 0)) return; const c = combat; if (k === 'b' && c.bouture) blesserBouture(c.bouture, n); else if (k === 'c' && c.cawotteG) blesserCawotteGeante(c.cawotteG, n, null); }); } catch (e) { /* rien */ }
     return r; }; }

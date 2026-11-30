@@ -419,9 +419,10 @@ function chargeRoyale(pt, st) {
 function bousculer(o, a, x, z) { /* le monstre est projete sur le cote de la charge, 1,6 plus loin en 0,2 s, s'il y a du sol */
   if (o.ancre) return; /* (le Chene Mou enracine, 08/11/2026) */
   const s = Math.sign(Math.cos(a) * (o.x - x) - Math.sin(a) * (o.z - z)) || 1, X = o.x + Math.cos(a) * s * 1.6, Z = o.z - Math.sin(a) * s * 1.6; if (!solSort(X, Z)) return;
-  const x0 = o.x, z0 = o.z, c0 = combat; let t = 0;
+  const x0 = o.x, z0 = o.z, c0 = combat; let t = 0; deplacerMonstreMulti(o, X, Z, 0.2);
   effets.push((dt) => { t += dt / 0.2; if (combat !== c0 || o.etat !== 'actif') return true; const k = Math.min(1, t), e = 1 - (1 - k) * (1 - k); o.x = x0 + (X - x0) * e; o.z = z0 + (Z - z0) * e; return k >= 1; });
 }
+function deplacerMonstreMulti() { /* (01/12/2026) rien en solo : au labo a plusieurs, chez un invite, le monstre bouscule ou tire par son sort est deplace aussi chez le chef (29zs) */ }
 /* La Lance d'os : comme le Chafer Cuirasse, tu la jettes en ligne droite (6 cases) ; elle transperce tous les monstres sur son passage, plus forte a chaque
    case parcourue (1,5 fois tes degats, plus 0,25 par case : 3 fois au bout), dans un sillage a l'esprit (son element), et se plante au bout */
 function lanceOsPerso(pt, st) {
@@ -727,7 +728,7 @@ function etreinteChene(st) {
   c0.monstres.slice().forEach((o) => { if (o.etat !== 'actif') return; const d = Math.hypot(o.x - x0, o.z - z0); if (d > R_ETREINTE + 0.25 * (o.d.ombre || 1)) return;
     blesser(o, Math.round(st.deg * 2.5), true); if (o.etat !== 'actif') return; const tenu = (o.d.boss ? 0.75 : 1.5) * mxc(); o.bloqueT = Math.max(o.bloqueT || 0, tenu + 0.25);
     const tire = !o.d.boss && !o.d.demi && !o.ancre && !o.d.totem && !o.d.plante && d > 1.3;
-    if (tire) { const a = Math.atan2(o.x - x0, o.z - z0), dm = 0.95 + 0.3 * (o.d.ombre || 1), X = x0 + Math.sin(a) * dm, Z = z0 + Math.cos(a) * dm, xa = o.x, za = o.z; let t = 0;
+    if (tire) { const a = Math.atan2(o.x - x0, o.z - z0), dm = 0.95 + 0.3 * (o.d.ombre || 1), X = x0 + Math.sin(a) * dm, Z = z0 + Math.cos(a) * dm, xa = o.x, za = o.z; let t = 0; deplacerMonstreMulti(o, X, Z, 0.25);
       effets.push((dt) => { t += dt / 0.25; if (combat !== c0 || o.etat !== 'actif') return true; const k = Math.min(1, t), e = 1 - (1 - k) * (1 - k); o.x = xa + (X - xa) * e; o.z = za + (Z - za) * e; return k >= 1; }); }
     setTimeout(() => { if (combat === c0 && !c0.fin && o.etat === 'actif') racinesQuiSaisissent(o.x, solA(o.x, o.z), o.z, true, tenu, Math.max(1, 1.6 * (o.d.ombre || 1))); }, tire ? 260 : 60); });
 }
