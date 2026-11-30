@@ -33,7 +33,7 @@ const ultiLibre = () => compteTest() && typeof MODE_TEST !== 'undefined' && !!MO
    avaient deja achete un ulti (S_.ultisAchetes, deux ou plus : Madazezette, dinomight-kight, yannick-jadot) ont tout. */
 const NIV_CHANGE_ULTI = 90, PRIX_CHANGE_ULTI = 1000000, IDS_ULTI = ['gel', 'zone', 'mono'];
 const ultisTous = () => !!(S_ && (S_.ultisTous || (S_.ultisAchetes || []).length >= 2));
-const peutChangerUlti = () => !!S_.ulti && niveau(S_.xp) >= NIV_CHANGE_ULTI && !ultiLibre();
+const peutChangerUlti = () => !!S_.ulti && (niveau(S_.xp) >= NIV_CHANGE_ULTI || !!S_.ultisOfferts) && !ultiLibre(); /* (ultisOfferts : les 3 ultis offerts, avant le niveau 90 compris ; Moonsbir, 30/11/2026) */
 const ultiPossede = (id) => !!ULTIS[id] && (id === S_.ulti || ultisTous());
 function changerUlti(id, confirme) {
   if (!peutChangerUlti() || !ULTIS[id] || id === S_.ulti) return; if (combat) { toast('Pas pendant un combat.'); return; }

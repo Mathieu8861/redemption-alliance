@@ -117,7 +117,7 @@ function completerSauvegarde(e) {
   if (!e.pots) e.pots = { petit: POTS_DEPART }; /* (13/10/2026 : les pots de gelee, 3 petits pour commencer) */
   if (!Array.isArray(e.gelees)) e.gelees = [];
 }
-const MIGRATIONS = [convertirNiveaux, convertirRythme, convertirXp, convertirCultures, convertirPanos, convertirP10, convertirProspection, convertirMelanges, jetsDansFourchette, plafonnerArbres, cadeauRevancheMada, cadeauDoreMathieu, cadeauPotsMathieu, rendreRevancheDragon, cadeauRuneMada, renommerFermiers]; /* (les niveaux des batiments le 11/10, le rythme fixe le 13/10, la courbe d'XP le 13/10 puis le 16/10, les temps de pousse le 16/10) */
+const MIGRATIONS = [convertirNiveaux, convertirRythme, convertirXp, convertirCultures, convertirPanos, convertirP10, convertirProspection, convertirMelanges, jetsDansFourchette, plafonnerArbres, cadeauRevancheMada, cadeauDoreMathieu, cadeauPotsMathieu, rendreRevancheDragon, cadeauRuneMada, renommerFermiers, cadeauUltisMoonsbir]; /* (les niveaux des batiments le 11/10, le rythme fixe le 13/10, la courbe d'XP le 13/10 puis le 16/10, les temps de pousse le 16/10) */
 function charger() {
   try { const e = JSON.parse(localStorage.getItem(CLE)); if (e && Array.isArray(e.cases) && typeof e.kamas === 'number') { completerSauvegarde(e); MIGRATIONS.forEach((f) => f(e)); return e; } } catch (err) { /* rien */ }
   return null;
@@ -164,6 +164,13 @@ function cadeauRuneMada(e) {
     p.cadeaux = p.cadeaux || {}; if (p.cadeaux.runeParfaite1311) return; p.cadeaux.runeParfaite1311 = true;
     p.runes = p.runes || { forge: 0, parfaite: 0 }; p.runes.parfaite = (p.runes.parfaite || 0) + 1;
     if (p === e) setTimeout(() => { if (typeof toast === 'function') toast('Cadeau : une rune parfaite t\'attend dans ton sac, pour ton Couperet du Dragon Cochon.', 'or'); }, 9000); });
+}
+/* (30/11/2026, « offre a Moonsbire le fait de pouvoir changer de sorts d'ulti comme il veut », Mathieu) : les 3 ultis offerts une fois au seul Osamodas « Moonsbir »
+   (niveau 82), qui en change quand il veut, gratuitement, hors combat, sans attendre le niveau 90 (ultisOfferts, 22-sorts.js) ; marque dans la partie, annonce au chargement */
+function cadeauUltisMoonsbir(e) {
+  [e].concat(Object.values(e.parties || {})).forEach((p) => { if (!p || !p.perso || p.perso.nom !== 'Moonsbir' || p.perso.classe !== 'osa') return;
+    p.cadeaux = p.cadeaux || {}; if (p.cadeaux.ultis3011) return; p.cadeaux.ultis3011 = true; p.ultisTous = true; p.ultisOfferts = true;
+    if (p === e) setTimeout(() => { if (typeof toast === 'function') toast('Cadeau : les 3 ultis sont à toi. Change d\'ulti quand tu veux, gratuitement, depuis ta fiche.', 'or'); }, 9000); });
 }
 function rendreRevancheDragon(e) {
   [e].concat(Object.values(e.parties || {})).forEach((p) => { if (!p || !p.perso) return;
