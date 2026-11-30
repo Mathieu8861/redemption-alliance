@@ -14,10 +14,13 @@
    - Les coffres et les bons vont dans le sac (Perso), avec les autres coffres (rangerCoffre, 29zg-coffres-sac.js) ; un bon s'active a son ouverture, pour 24 h
      de temps reel. Jamais de Prospection sur un coffre (COFFRES_CAL tire sans elle).
    - Etat dans la partie : S_.calendrier = { mois, n: derniere case prise, date: jour de cette prise } ; S_.bons = { xp: { pct, fin }, pros: { pct, fin } }. */
-const CAL = { debut: new Date(2026, 11, 1).getTime(), forcer: null }; /* (forcer : une date pour essayer, dans le mode test seulement) */
+const CAL = { debut: new Date(2026, 11, 1, 12, 1).getTime(), forcer: null }; /* (30/11/2026 au soir, « a partir du 1er decembre a 12h01, les gens peuvent ouvrir la premiere case », Mathieu : 12 h 01, au pied de la lettre) */ /* (forcer : une date pour essayer, dans le mode test seulement) */
 const calT = () => (CAL.forcer && typeof MODE_TEST !== 'undefined' && MODE_TEST ? CAL.forcer : tempsReel());
 const CAL_MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-const calOuvert = () => { try { return !!S_ && !!S_.perso && new Date(calT()).getMonth() === 11 && (estAdmin() || tempsReel() >= CAL.debut); } catch (e) { return false; } }; /* (30/11/2026 au soir, « c'est le calendrier de decembre, du 1er au 31, pas le mois de novembre ; pas de recompense le 30 novembre, il demarre le 1er decembre », Mathieu : ouvert en decembre seulement, compte admin compris ; le mode test peut forcer une date de decembre ; puis « il demarre a partir de demain, du 1er decembre, et les gens devront ouvrir leur case » : pour tous les joueurs des le 1er decembre, sans attendre le palier 11, CAL_SANS_P11) */ /* (30/11/2026, « le calendrier, pousse-le que pour moi », Mathieu : seulement son compte (estAdmin), des maintenant, pour l'essayer ; les joueurs gardent la serie de 7 jours. Puis, le meme soir : « le calendrier de l'Avent et les coffres associes sortent avec la maj palier 11 » : il s'ouvre a tous avec SORTIE_P11_TOUS (02-donnees.js), rien d'autre a changer ce jour-la) */
+const calOuvert = () => { try { return !!S_ && !!S_.perso && new Date(calT()).getMonth() === 11 && calT() >= CAL.debut; } catch (e) { return false; } };
+/* avant l'ouverture (30/11/2026 au soir, « tu peux deja mettre le calendrier de l'Avent visible en haut ; quand la personne clique, ca met que ce sera disponible du 1er au
+   31 decembre », Mathieu) : le bouton est la pour tous des maintenant, sa fenetre montre les 31 portes fermees et la date d'ouverture */
+const calAvant = () => { try { return !!S_ && !!S_.perso && !calOuvert() && tempsReel() < CAL.debut; } catch (e) { return false; } }; /* (30/11/2026 au soir, « c'est le calendrier de decembre, du 1er au 31, pas le mois de novembre ; pas de recompense le 30 novembre, il demarre le 1er decembre », Mathieu : ouvert en decembre seulement, compte admin compris ; le mode test peut forcer une date de decembre ; puis « il demarre a partir de demain, du 1er decembre, et les gens devront ouvrir leur case » : pour tous les joueurs des le 1er decembre, sans attendre le palier 11, CAL_SANS_P11) */ /* (30/11/2026, « le calendrier, pousse-le que pour moi », Mathieu : seulement son compte (estAdmin), des maintenant, pour l'essayer ; les joueurs gardent la serie de 7 jours. Puis, le meme soir : « le calendrier de l'Avent et les coffres associes sortent avec la maj palier 11 » : il s'ouvre a tous avec SORTIE_P11_TOUS (02-donnees.js), rien d'autre a changer ce jour-la) */
 const calMois = (t) => { const d = new Date(t); return d.getFullYear() + '-' + (d.getMonth() + 1); };
 const calJours = (t) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); };
 /* les 31 cases, dans l'ordre : une recompense par case */
@@ -150,7 +153,7 @@ function calOuvrirCase() {
 }
 /* ---------- la fenetre : le calendrier de l'Avent ---------- */
 function ouvrirCalendrier(juste) {
-  if (!calOuvert()) return; const E = calEtat(), img = (x) => '<img src="assets/icones/' + x + '.png?v=' + VERSION_MODELES + '" alt="">';
+  if (!calOuvert()) { if (calAvant()) calBientot(); return; } const E = calEtat(), img = (x) => '<img src="assets/icones/' + x + '.png?v=' + VERSION_MODELES + '" alt="">';
   const cases = Array.from({ length: E.N }, (_, i) => { const n = i + 1, { k, R } = calCase(n, E.t), o = calObjet(R), fait = n <= E.faites, auj = n === E.ici && !E.pris;
     /* (30/11/2026 au soir, « il faut pas que les gens voient ce qu'il y a derriere avant d'ouvrir, comme un calendrier de l'Avent », Mathieu : une case pas encore
        ouverte est une porte fermee, son numero au milieu ; rien de son contenu dans la page, ni dans l'infobulle) */
@@ -176,18 +179,28 @@ function calOuvrirPorte(b) {
   setTimeout(() => { try { son('quete'); } catch (e) { /* rien */ } }, 380);
   setTimeout(calOuvrirCase, 1500); /* (30/11 : la porte pivote lentement, 1 s, puis on la laisse ouverte un instant sur la lumiere avant la recompense) */
 }
+/* ---------- avant l'ouverture : les 31 portes fermees et la date (rien n'est a ouvrir) ---------- */
+function calBientot() {
+  const t = CAL.debut, cases = Array.from({ length: calJours(t) }, (_, i) => { const n = i + 1, { k } = calCase(n, t);
+    return '<button class="cal-case ferme' + (k ? ' ' + k : '') + ' futur" tabindex="-1" data-info="Case ' + n + '"><i class="cal-rayons"></i><i class="cal-lumiere"></i><span class="cal-battant"><span class="cal-face"><i class="cal-porte"></i><b class="cal-n">' + n + '</b></span><i class="cal-dos"></i></span></button>'; }).join('');
+  ouvrirModale('calendrier', entete('Calendrier de l\'Avent') + '<p class="cal-aide">Disponible du <b>1er au 31 décembre</b>. La première case s\'ouvre le <b>mardi 1er décembre à 12 h 01</b>.'
+    + '<br><small>Chaque jour, une porte à ouvrir. Un jour de suite, une case de plus ; un jour manqué, et la série repart à la case 1. Les plus belles cases se méritent en venant tous les jours.</small></p>'
+    + '<div class="cal-grille">' + cases + '</div>');
+  try { document.getElementById('carte').classList.add('large', 'cal-carte'); } catch (e) { /* rien */ }
+}
 /* ---------- le bouton de la barre du haut : il scintille tant que la case du jour attend ; les bons en cours a cote ---------- */
 function calBouton() {
-  let b = document.getElementById('b-calendrier'); if (!calOuvert()) { if (b) b.hidden = true; return; }
+  let b = document.getElementById('b-calendrier'); const avant = calAvant(); if (!calOuvert() && !avant) { if (b) b.hidden = true; return; }
   if (!b) { const v = document.getElementById('b-vitesse'); if (!v) return; v.insertAdjacentHTML('beforebegin', '<button class="pastille cal-btn" id="b-calendrier" aria-label="Calendrier"><img class="cal-btn-ico" src="assets/icones/calendrier-avent.png?v=' + VERSION_MODELES + '" alt=""><span class="cal-btn-jour"></span></button><span class="pastille cal-bon" id="cal-bon" hidden></span>'); b = document.getElementById('b-calendrier'); }
-  const E = calEtat(); b.hidden = false; b.classList.toggle('dispo', !E.pris); b.querySelector('.cal-btn-jour').textContent = new Date(E.t).getDate();
+  if (avant) { b.hidden = false; b.classList.remove('dispo'); b.querySelector('.cal-btn-jour').hidden = true; b.dataset.info = 'Calendrier de l\'Avent : du 1er au 31 décembre, première case le 1er décembre à 12 h 01'; return; }
+  const E = calEtat(); b.hidden = false; b.classList.toggle('dispo', !E.pris); b.querySelector('.cal-btn-jour').hidden = false; b.querySelector('.cal-btn-jour').textContent = new Date(E.t).getDate();
   b.dataset.info = E.pris ? 'Calendrier : case ' + E.ici + ' ouverte, reviens demain' : 'Calendrier : ta case du jour t\'attend (case ' + E.ici + ')';
   const p = document.getElementById('cal-bon'), L = Object.keys(BONS).map((k) => [k, bonActif(k)]).filter(([, B]) => B);
   if (p) { p.hidden = !L.length; if (L.length) { p.textContent = '⚡ ' + L.map(([k, B]) => '+' + B.pct + ' % ' + (k === 'pros' ? 'Pros.' : 'XP')).join(' · '); p.dataset.info = L.map(([k, B]) => 'Bon : +' + B.pct + ' % ' + BONS[k].long + ', encore ' + Math.max(1, Math.round((B.fin - tempsReel()) / 3600000)) + ' h').join(' ; '); } }
 }
 /* des le 1er decembre, plus de fenetre du cadeau qui s'ouvre seule : le bouton scintille (et la premiere fois, un mot) */
 { const cadeauDuJourCal = cadeauDuJour; cadeauDuJour = function () {
-    if (!calOuvert()) return cadeauDuJourCal.apply(this, arguments);
+    if (!calOuvert()) { try { calBouton(); } catch (e) { /* rien */ } return cadeauDuJourCal.apply(this, arguments); } /* (avant l'ouverture : le bouton est deja la, la serie de 7 jours continue) */
     calBouton(); try { if (!S_.calVu) { S_.calVu = true; sauver(); setTimeout(() => toast('🎄 Nouveau : le calendrier de l\'Avent ! Touche-le en haut de l\'écran pour ouvrir ta case du jour, une par jour jusqu\'au 31.', 'or'), 1500); } } catch (e) { /* rien */ } }; }
 setInterval(() => { try { calBouton(); } catch (e) { /* rien */ } }, 30000); /* (minuit passe, la case du lendemain ; un bon qui s'eteint) */
 { const st = document.createElement('style'); st.textContent =
