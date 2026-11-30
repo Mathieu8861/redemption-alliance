@@ -117,7 +117,7 @@ function completerSauvegarde(e) {
   if (!e.pots) e.pots = { petit: POTS_DEPART }; /* (13/10/2026 : les pots de gelee, 3 petits pour commencer) */
   if (!Array.isArray(e.gelees)) e.gelees = [];
 }
-const MIGRATIONS = [convertirNiveaux, convertirRythme, convertirXp, convertirCultures, convertirPanos, convertirP10, convertirProspection, convertirMelanges, jetsDansFourchette, plafonnerArbres, cadeauRevancheMada, cadeauDoreMathieu, cadeauPotsMathieu, rendreRevancheDragon, cadeauRuneMada, renommerFermiers, cadeauUltisMoonsbir, figerEveilsAnciens]; /* (les niveaux des batiments le 11/10, le rythme fixe le 13/10, la courbe d'XP le 13/10 puis le 16/10, les temps de pousse le 16/10) */
+const MIGRATIONS = [convertirNiveaux, convertirRythme, convertirXp, convertirCultures, convertirPanos, convertirP10, convertirProspection, convertirMelanges, nerfTortue3011, jetsDansFourchette, plafonnerArbres, cadeauRevancheMada, cadeauDoreMathieu, cadeauPotsMathieu, rendreRevancheDragon, cadeauRuneMada, renommerFermiers, cadeauUltisMoonsbir, figerEveilsAnciens]; /* (les niveaux des batiments le 11/10, le rythme fixe le 13/10, la courbe d'XP le 13/10 puis le 16/10, les temps de pousse le 16/10) */
 function charger() {
   try { const e = JSON.parse(localStorage.getItem(CLE)); if (e && Array.isArray(e.cases) && typeof e.kamas === 'number') { completerSauvegarde(e); MIGRATIONS.forEach((f) => f(e)); return e; } } catch (err) { /* rien */ }
   return null;
@@ -263,6 +263,12 @@ function convertirProspection(e) {
       const [a, b] = fourchette(v0), [a2, b2] = fourchette(O.stats.prospection, id, 'prospection'), q = b > a ? Math.max(0, Math.min(1, (j.prospection - a) / (b - a))) : 0.5;
       j.prospection = Math.round(a2 + q * (b2 - a2)); });
   });
+}
+/* (30/11/2026) la Vitalite de la coiffe et de la cape de la Tortue -25 % (NERF_TORTUE, 03-equipements.js) : les pieces deja tombees aussi, une fois, en gardant leur jet
+   (avant jetsDansFourchette, qui sinon les ramenerait au haut de la nouvelle fourchette) */
+function nerfTortue3011(e) {
+  [e].concat(Object.values(e.parties || {})).forEach((p) => { if (!p || p.nerfTortue3011) return; p.nerfTortue3011 = true;
+    Object.entries(p.jets || {}).forEach(([k, j]) => { const b = baseObjet(k).replace(/-rare$/, ''); if (j && j.vita && NERF_TORTUE.ids.includes(b)) j.vita = Math.round(j.vita * NERF_TORTUE.vita); }); });
 }
 function jetsDansFourchette(e) {
   [e].concat(Object.values(e.parties || {})).forEach((p) => {

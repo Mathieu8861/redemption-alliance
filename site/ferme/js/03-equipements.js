@@ -268,6 +268,11 @@ function appliquerMelange() { if (melangeActif) return; melangeActif = true;
   PANOS_MELANGEES.forEach((id) => { const k = PANOS.findIndex((P) => P.id === id); EMPLACEMENTS.forEach(([e]) => { const O = OBJETS[id + '-' + e], Rr = OBJETS[id + '-' + e + '-rare']; if (!O) return;
     O.stats = statsMelange(k, e); if (Rr) Rr.stats = rareDe(O.stats, MOTIF_MELANGE[id][e]); }); }); }
 if (SORTIE_P11) appliquerMelange();
+/* LA COIFFE ET LA CAPE DE LA TORTUE (30/11/2026, retour de Madazezette : « la coiffe Tortue donne 2 000 PV de base alors que l'Ecorce donne 1 500 » ; Mathieu : « la pano Tortue
+   est censee etre moins bien que l'Ecorce », « ok nerf les deux ») : leur Vitalite -25 % (coiffe 1 600 -> 1 200, cape 800 -> 600 ; l'Ecorce : 1 264 et 632), rares compris ;
+   les pieces deja tombees baissent pareil en gardant leur jet (nerfTortue3011, 04-etat.js) */
+const NERF_TORTUE = { ids: ['tortue-coiffe', 'tortue-cape'], vita: 0.75 };
+NERF_TORTUE.ids.forEach((id) => [id, id + '-rare'].forEach((k) => { const o = OBJETS[k]; if (o && o.stats && o.stats.vita) o.stats.vita = Math.round(o.stats.vita * NERF_TORTUE.vita); }));
 /* LES CEINTURES ET LES BOTTES DU CROQUEVASE (palier 11, 25/11/2026 ; les bottes : « laisse la prospection, retire la resistance et mets +51 a 80 de puissance + 2 % de vitesse
    de deplacement », Mathieu) ; LES CEINTURES DU PALIER 11 (25/11/2026, Mathieu : « la ceinture Crachopaud, mets-lui 240 a 420 vita, +4 a 8 dommages, 18 a 34 prospection », puis « et les stats actuelles
    de la ceinture Crachopaud, mets-les sur la ceinture du Croquevase ») : apres la creation des rares, la piece et son rare (x1,5) ; la valeur de reference au milieu de la
