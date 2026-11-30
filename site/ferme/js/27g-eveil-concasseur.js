@@ -224,8 +224,8 @@ document.addEventListener('click', (e) => {
    (22/11/2026, par Discord : « on fait comme pour une legendaire ? meme concept ? juste on met un item a gauche et il en fait 9 a fusionner pour garder la piece
    qu'on veut pour la passer en rare ; au lieu que tout soit violet comme les legendaires, on fait en jaune comme en rare », Mathieu) : le meme autel que l'eveil,
    en jaune. La piece a garder va au centre du cercle (portee ou dans le sac, glissee ou touchee) ; les 9 autres exemplaires normaux de la meme piece sont pris
-   tout seuls dans le sac, les moins bons jets d'abord ; la piece du centre passe en rare ★ (stats +50 %) en GARDANT SON JET, contre 10 fois son prix de revente. */
-const FUSION_PIECES = { n: 10, prix: 10 };
+   tout seuls dans le sac, les moins bons jets d'abord ; la piece du centre passe en rare ★ (stats +50 %) en GARDANT SON JET, contre 50 000 kamas (30/11/2026). */
+const FUSION_PIECES = { n: 10, prix: 50000 }; /* (30/11/2026, Mathieu : « pour fusionner un item rare maintenant ca coute 50k » ; avant : 10 fois le prix de revente) */
 const FP = { cible: null, fin: null };
 const fusionnable = (k) => { const o = objBrut(k); return !!o && !o.leg && !o.rare && !!OBJETS[baseObjet(k) + '-rare']; };
 const exemplairesNormaux = () => { /* chaque piece normale qui a sa version rare, portee ou dans le sac (un exemplaire par entree), rangees par piece puis du meilleur jet au moins bon */
@@ -236,7 +236,7 @@ const exemplairesNormaux = () => { /* chaque piece normale qui a sa version rare
 function sacrificesFusion(c) { /* les 9 exemplaires du sac qui fondent dans la piece c : les moins bons jets d'abord, sans compter c elle-meme */
   const b = baseObjet(c), L = []; Object.entries(S_.sac || {}).forEach(([k, n]) => { if (baseObjet(k) !== b || !fusionnable(k)) return; const m = n - (k === c && !evPortee(c) ? 1 : 0); for (let i = 0; i < m; i++) L.push(k); });
   return L.sort((x, y) => qualiteJet(x) - qualiteJet(y)).slice(0, FUSION_PIECES.n - 1); }
-const prixFusionPieces = (b) => FUSION_PIECES.prix * reventeObjet(b);
+const prixFusionPieces = () => FUSION_PIECES.prix;
 function statsRares(c) { const r = OBJETS[baseObjet(c) + '-rare'], q = qualiteJet(c); return Object.fromEntries(Object.entries(r.stats).map(([s, v]) => { const [a, m] = fourchette(v, r.id, s); return [s, Math.round(a + q * (m - a))]; })); }
 const FP_CERCLE = CERCLE_ETOILE.replace(/#c890ff/g, '#ffd34d').replace(/#d7b2ff/g, '#ffe9a3').replace(/#a465e6/g, '#e0a31e');
 function ouvrirFusionPieces() {
