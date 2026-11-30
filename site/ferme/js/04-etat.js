@@ -117,7 +117,7 @@ function completerSauvegarde(e) {
   if (!e.pots) e.pots = { petit: POTS_DEPART }; /* (13/10/2026 : les pots de gelee, 3 petits pour commencer) */
   if (!Array.isArray(e.gelees)) e.gelees = [];
 }
-const MIGRATIONS = [convertirNiveaux, convertirRythme, convertirXp, convertirCultures, convertirPanos, convertirP10, convertirProspection, convertirMelanges, nerfTortue3011, jetsDansFourchette, plafonnerArbres, cadeauRevancheMada, cadeauDoreMathieu, cadeauPotsMathieu, rendreRevancheDragon, cadeauRuneMada, renommerFermiers, cadeauUltisMoonsbir, figerEveilsAnciens]; /* (les niveaux des batiments le 11/10, le rythme fixe le 13/10, la courbe d'XP le 13/10 puis le 16/10, les temps de pousse le 16/10) */
+const MIGRATIONS = [convertirNiveaux, convertirRythme, convertirXp, convertirCultures, convertirPanos, convertirP10, convertirProspection, convertirMelanges, nerfTortue3011, crachopaudP11_3011, jetsDansFourchette, plafonnerArbres, cadeauRevancheMada, cadeauDoreMathieu, cadeauPotsMathieu, rendreRevancheDragon, cadeauRuneMada, renommerFermiers, cadeauUltisMoonsbir, figerEveilsAnciens]; /* (les niveaux des batiments le 11/10, le rythme fixe le 13/10, la courbe d'XP le 13/10 puis le 16/10, les temps de pousse le 16/10) */
 function charger() {
   try { const e = JSON.parse(localStorage.getItem(CLE)); if (e && Array.isArray(e.cases) && typeof e.kamas === 'number') { completerSauvegarde(e); MIGRATIONS.forEach((f) => f(e)); return e; } } catch (err) { /* rien */ }
   return null;
@@ -269,6 +269,17 @@ function convertirProspection(e) {
 function nerfTortue3011(e) {
   [e].concat(Object.values(e.parties || {})).forEach((p) => { if (!p || p.nerfTortue3011) return; p.nerfTortue3011 = true;
     Object.entries(p.jets || {}).forEach(([k, j]) => { const b = baseObjet(k).replace(/-rare$/, ''); if (j && j.vita && NERF_TORTUE.ids.includes(b)) j.vita = Math.round(j.vita * NERF_TORTUE.vita); }); });
+}
+/* (30/11/2026) le palier 11 retouche (PUIS_P11, PIECES_P11, BORNES_JET) : les pieces deja tombees aussi, une fois, en gardant leur jet. La Puissance du Crachopaud et du
+   Croquevase (armes comprises, sauf les bottes du Croquevase, fixees a part) monte dans la meme proportion que la nouvelle valeur ; les degats fixes de la ceinture du
+   Crachopaud gardent leur place dans la fourchette (4 a 8 -> 18 a 28 ; rare 6 a 12 -> 27 a 42). Avant jetsDansFourchette */
+function crachopaudP11_3011(e) {
+  const place = (v, a, b, A, B) => Math.round(A + (v - a) * (B - A) / (b - a));
+  [e].concat(Object.values(e.parties || {})).forEach((p) => { if (!p || p.crachopaudP11_3011) return; p.crachopaudP11_3011 = true;
+    Object.entries(p.jets || {}).forEach(([k, j]) => { if (!j) return; const id = baseObjet(k), rare = /-rare$/.test(id), b = id.replace(/-rare$/, ''), pa = /crachopaud$|^crachopaud-/.test(b) ? 'crachopaud' : /croquevase$|^croquevase-/.test(b) ? 'croquevase' : null;
+      if (!pa) return;
+      if (j.puissance && b !== 'croquevase-bottes') j.puissance = Math.round(j.puissance * PUIS_P11[pa] / PUIS_P11_AVANT[pa]);
+      if (b === 'crachopaud-ceinture' && j.degFixe != null) j.degFixe = rare ? place(j.degFixe, 6, 12, 27, 42) : place(j.degFixe, 4, 8, 18, 28); }); });
 }
 function jetsDansFourchette(e) {
   [e].concat(Object.values(e.parties || {})).forEach((p) => {

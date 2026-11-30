@@ -249,7 +249,8 @@ Object.keys(ARMES).forEach((cl) => { const o = OBJETS['arme-' + ARMES[cl][0] + '
    on compense deja pas mal avec les autres bonus », Mathieu) : la Puissance d'une panoplie complete, arme comprise, a environ +8 % de sa voisine du palier 10 (avant :
    Croquevase 344 contre 290 a l'Ecorce, +19 % ; Crachopaud 471 contre 367 a l'Arakne avec l'arme de l'Ecorce, +28 %). Apres : Croquevase 312 (coiffe et amulette 60,
    arme 126, les bottes gardent les 51 a 80 de Mathieu, PIECES_P11), Crachopaud 395 (cape et amulette 71, anneau 104 de 79 a 128 comme l'Arakne, arme 149). Avant les rares */
-const PUIS_P11 = { croquevase: 0.888, crachopaud: 0.84 };
+const PUIS_P11 = { croquevase: 0.94, crachopaud: 0.92 }; /* (30/11/2026, le frein desserre a moitie : « l'amu Crachopaud est quasi similaire a l'Arakne » (Madazezette), « ok » (Mathieu) : amulette et cape du Crachopaud 71 -> 78, son anneau 104 -> 114, coiffe et amulette du Croquevase 60 -> 64 ; 0,888 et 0,84 avant) */
+const PUIS_P11_AVANT = { croquevase: 0.888, crachopaud: 0.84 }; /* (pour monter les pieces deja tombees dans la meme proportion, crachopaudP11_3011, 04-etat.js) */
 Object.entries(PUIS_P11).forEach(([pa, f]) => EMPLACEMENTS.map(([e]) => pa + '-' + e).concat(Object.values(ARMES).map(([t]) => 'arme-' + t + '-' + pa)).forEach((id) => { const o = OBJETS[id]; if (o && o.stats.puissance) o.stats.puissance = Math.round(o.stats.puissance * f); }));
 /* les pieces rares : une piece sur 100 qui tombe (plus avec la Prospection), stats +50 %, liseré doré ; elles comptent dans leur panoplie */
 const CHANCE_RARE = 0.01;
@@ -277,7 +278,7 @@ NERF_TORTUE.ids.forEach((id) => [id, id + '-rare'].forEach((k) => { const o = OB
    de deplacement », Mathieu) ; LES CEINTURES DU PALIER 11 (25/11/2026, Mathieu : « la ceinture Crachopaud, mets-lui 240 a 420 vita, +4 a 8 dommages, 18 a 34 prospection », puis « et les stats actuelles
    de la ceinture Crachopaud, mets-les sur la ceinture du Croquevase ») : apres la creation des rares, la piece et son rare (x1,5) ; la valeur de reference au milieu de la
    fourchette, les fourchettes exactes du Crachopaud dans BORNES_JET ; celle du Croquevase garde la fourchette ordinaire (559 a 931 de Vitalite, 2 a 3 % de Resistance) */
-const PIECES_P11 = { 'crachopaud-ceinture': { vita: 330, degFixe: 6, prospection: 26 }, 'croquevase-ceinture': { vita: 745, resPct: 2 }, 'croquevase-bottes': { prospection: 38, puissance: 66, vitDep: 2 } };
+const PIECES_P11 = { 'crachopaud-ceinture': { vita: 330, degFixe: 23, prospection: 26 } /* (degats fixes 18 a 28, 30/11/2026, Mathieu ; 4 a 8 avant) */, 'croquevase-ceinture': { vita: 745, resPct: 2 }, 'croquevase-bottes': { prospection: 38, puissance: 66, vitDep: 2 } };
 Object.entries(PIECES_P11).forEach(([id, st]) => { if (!OBJETS[id]) return; OBJETS[id].stats = Object.assign({}, st); if (OBJETS[id + '-rare']) OBJETS[id + '-rare'].stats = Object.fromEntries(Object.entries(st).map(([c, v]) => [c, Math.ceil(v * 1.5)])); });
 /* LES PLAFONDS DE LA PROSPECTION (23/11/2026, « mettre une restriction sur le drop des legendes et des items rares, un plafond max », puis au formulaire « x2,5 » et « x3 »,
    Mathieu) : la Prospection (Fraise comprise) multiplie la chance d'un legendaire (et d'une sphere runique) au plus par 2,5, celle d'une piece rare au plus par 3 ;
@@ -360,8 +361,8 @@ const reventeObjet = (id) => kamasGagnes(15 * obj(id).niv * (obj(id).rare ? 3 : 
 const JET_MIN = 0.75, JET_MAX = 1.25;
 const baseObjet = (k) => String(k || '').split('~')[0];
 /* (id, c : une piece dont la fourchette est fixee a la main pour une caracteristique, BORNES_JET ; sinon de 75 a 125 % de la valeur de reference) */
-const BORNES_JET = { 'arakne-anneau': { puissance: [79, 128] }, 'arakne-anneau-rare': { puissance: [119, 192] }, 'crachopaud-anneau': { puissance: [79, 128] }, 'crachopaud-anneau-rare': { puissance: [119, 192] } /* (25/11/2026 au soir, PUIS_P11 : comme l'Arakne ; avant 94 a 152) */,
-  'crachopaud-ceinture': { vita: [240, 420], degFixe: [4, 8], prospection: [18, 34] }, 'crachopaud-ceinture-rare': { vita: [360, 630], degFixe: [6, 12], prospection: [27, 51] },
+const BORNES_JET = { 'arakne-anneau': { puissance: [79, 128] }, 'arakne-anneau-rare': { puissance: [119, 192] }, 'crachopaud-anneau': { puissance: [87, 141] }, 'crachopaud-anneau-rare': { puissance: [131, 211] } /* (30/11/2026 : +10 %, le frein de Puissance desserre ; 79 a 128 avant) */ /* (25/11/2026 au soir, PUIS_P11 : comme l'Arakne ; avant 94 a 152) */,
+  'crachopaud-ceinture': { vita: [240, 420], degFixe: [18, 28], prospection: [18, 34] }, 'crachopaud-ceinture-rare': { vita: [360, 630], degFixe: [27, 42], prospection: [27, 51] }, /* (degats fixes 18 a 28, 30/11/2026 ; 4 a 8 avant) */
   'crachopaud-coiffe': { degFixe: [42, 78] }, 'crachopaud-coiffe-rare': { degFixe: [63, 117] }, 'croquevase-anneau': { resFixe: [8, 12] }, 'croquevase-anneau-rare': { resFixe: [12, 18] },
   'croquevase-bottes': { puissance: [51, 80], vitDep: [2, 2] }, 'croquevase-bottes-rare': { puissance: [77, 120], vitDep: [3, 3] } }; /* (la ceinture du Crachopaud et les bottes du Croquevase, 25/11/2026, PIECES_P11) */ /* (le Crachopaud, palier 11 : celui de l'Arakne x1,19, 20/11/2026) */ /* (15/11/2026, « l'anneau Arakne, mets-le de 79 a 128 de Puissance, plus l'Agilite », Mathieu ; le rare : une fois et demie) */
 const fourchette = (v, id, c) => { const B = id && BORNES_JET[baseObjet(id)] && BORNES_JET[baseObjet(id)][c]; return B ? B.slice() : [Math.max(1, Math.round(v * JET_MIN)), Math.max(1, Math.round(v * JET_MAX))]; };
