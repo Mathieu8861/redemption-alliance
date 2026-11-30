@@ -51,7 +51,10 @@ function montrerCoffreMaintenant(rar, titre, sousTitre, cartes, fin, lignes) {
    cerclee de cuivre et sa fenetre de mutagene (coffreLaboMesh, 29u-labo-ile.js), sur un fond vert de labo ; sa lueur dit son rang : vert le petit, cyan le rare,
    violet le precieux, orange celui d'un chef de camp, dore et plus gros celui de la fin du labo. Ses images dans le sac : assets/icones/coffre-labo-*.png */
 const TEINTES_LABO = { commun: '#8dff6a', rare: '#5fd4ff', precieux: '#c27dff', chef: '#ffb02e', fin: '#ffe27a' };
-if (typeof OM_COUL !== 'undefined') OM_COUL.labo = ['#8dff6a', '#0e3a1c', 'Coffre du labo'];
+if (typeof OM_COUL !== 'undefined') { OM_COUL.labo = ['#8dff6a', '#0e3a1c', 'Coffre du labo'];
+  /* (30/11/2026, « le fond, quand on ouvre un coffre, c'est cense etre a la couleur du coffre », Mathieu) : le fond et les rayons a la couleur du rang */
+  const FONDS_LABO = { commun: '#0e3a1c', rare: '#0b3550', precieux: '#2e1260', chef: '#5a2a08', fin: '#5a3d0c' };
+  Object.keys(TEINTES_LABO).forEach((r) => { OM_COUL['labo-' + r] = [TEINTES_LABO[r], FONDS_LABO[r], 'Coffre du labo']; }); }
 function coffreLaboOuverture(teinte, echelle) {
   if (typeof coffreLaboMesh !== 'function') return null; const M = coffreLaboMesh(), g = M.g, e = echelle || 1, k = 0.8 * e; g.scale.setScalar(k);
   g.traverse((o) => { if (o.isMesh && o.material && o.material.isMeshBasicMaterial) { o.material = o.material.clone(); const c = new T.Color(teinte); if (o.material.color.g < 0.75) c.multiplyScalar(0.72); o.material.color.copy(c); } }); /* (la fenetre et la lueur dedans, a sa couleur) */
@@ -101,7 +104,7 @@ function montrerCoffreLabo(teinte, echelle, titre, sousTitre, cartes, fin) {
   montrerCoffreLaboMaintenant(rang, teinte, echelle, titre, sousTitre, cartes, fin);
 }
 function montrerCoffreLaboMaintenant(rang, teinte, echelle, titre, sousTitre, cartes, fin) {
-  const base = coffreLaboIA(rang, teinte, echelle) || coffreLaboOuverture(teinte, echelle), ok = base && typeof ouvertureMobile === 'function' && ouvertureMobile({ rar: 'labo', base, titre, sousTitre, cartes, fin: () => { if (fin) fin(); } });
+  const base = coffreLaboIA(rang, teinte, echelle) || coffreLaboOuverture(teinte, echelle), ok = base && typeof ouvertureMobile === 'function' && ouvertureMobile({ rar: 'labo-' + rang, base, titre, sousTitre, cartes, fin: () => { if (fin) fin(); } });
   if (!ok) montrerCoffre('normal', titre, sousTitre, cartes, fin);
 }
 COFFRES_SAC.labo = { titre: (d) => (COFFRES_ILE_LABO[d.rang] || COFFRES_ILE_LABO.commun).nom, rar: (d) => ({ precieux: 'epique', rare: 'rare' })[d.rang] || 'normal', image: (d) => 'coffre-labo-' + (TEINTES_LABO[d.rang] ? d.rang : 'commun'),
