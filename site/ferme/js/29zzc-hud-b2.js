@@ -25,7 +25,7 @@ function hudB2() {
     + 'body.ui-b2 .haut .pastille.b2-vert{' + barre('vert') + '} body.ui-b2 .haut .pastille.b2-vert::before{background-image:' + I('parcelle') + '}'
     + 'body.ui-b2 .haut .pastille.b2-violet{' + barre('violet') + '} body.ui-b2 .haut .pastille.b2-violet::before{background-image:' + I('niveau') + '}'
     + 'body.ui-b2 .haut #b-nuit.b2c{' + barre('bleu') + 'color:#fff} body.ui-b2 .haut #b-nuit.b2c:not(.nuit)::before{background-image:' + I('soleil') + '} body.ui-b2 .haut #b-nuit.b2c:not(.nuit) .astre{display:none}'
-    + 'body.ui-b2 .haut #b-nuit.b2c.nuit{' + barre('nuit') + '} body.ui-b2 .haut #b-nuit.b2c.nuit::before{background-image:' + I('lune') + '} body.ui-b2 .haut #b-nuit.b2c.nuit .astre{display:none} body.ui-b2 .haut #b-nuit .lib{font:900 .72rem var(--f-texte);opacity:.95}' /* (la nuit : la lune peinte a gauche comme le soleil le jour, et une barre bleu nuit, 30/11/2026 au soir : la petite lune d'origine restait dans la barre, Mathieu) */
+    + 'body.ui-b2 .haut #b-nuit.b2c.nuit{' + barre('nuit') + 'background:none;box-shadow:none} body.ui-b2 .haut #b-nuit.b2c.nuit::before{background-image:' + I('lune') + '} body.ui-b2 .haut #b-nuit.b2c.nuit .astre{display:none} body.ui-b2 .haut #b-nuit .lib{font:900 .72rem var(--f-texte);opacity:.95}' /* (la nuit : la lune peinte a gauche comme le soleil le jour, et une barre bleu nuit, 30/11/2026 au soir : la petite lune d'origine restait dans la barre, Mathieu) */
     + 'body.ui-b2 .haut .xp{width:66px;height:15px;border:0;background:rgba(10,10,25,.55);box-shadow:none} body.ui-b2 .haut .xp i{background:#f2c23a}'
     + 'body.ui-b2 .haut .xp em{display:block;inset:0;font:800 9px/15px var(--f-texte);text-align:center;letter-spacing:0;text-shadow:0 0 2px #15161a,0 0 2px #15161a}' /* (le pourcentage centre a la hauteur exacte de la jauge : la grille et l'interligne 1 le posaient trop bas) */
     /* les boutons : bouton peint bleu nuit */
@@ -84,3 +84,4 @@ function hudB2Defis(J) {
 }
 setInterval(hudB2Marquer, 2000); /* (la pastille du jour et de la nuit, le calendrier : creees plus tard) */
 hudB2();
+/* (30/11/2026, « le rectangle noir, il faut le retirer », Mathieu : la nuit, l'ancien fond bleu nuit de la pastille (#b-nuit.nuit, css/jeu.css) restait sous la barre peinte ; retire ci-dessus) */

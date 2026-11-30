@@ -11,7 +11,7 @@
    Rorschach ») : pour ce compte, SORTIE_P11 vaut vrai, comme a la sortie, sur sa vraie partie (enregistree). L'interrupteur se lit au chargement des scripts, avant
    la connexion : le compte est donc retenu dans ce navigateur (P11_CLE) ; a la connexion (identifier, 05-nuage.js), si le compte ne correspond pas a ce qui a ete
    charge, la page se recharge une fois, avant de prendre sa ferme en ligne et sans rien enregistrer ni envoyer. A la sortie pour tous : SORTIE_P11_TOUS = true */
-const SORTIE_P11_TOUS = false;
+const SORTIE_P11_TOUS = true; /* (30/11/2026 au soir, « push la maj pour tout le monde », Mathieu : LA SORTIE DU PALIER 11) */
 const P11_COMPTES = ['9a67160a-0234-46dc-aeb3-f52e3d03408b']; /* (Rorschach, le compte de Mathieu) */
 const P11_CLE = 'ferme-amakna-p11-compte';
 const P11_ICI = (() => { try { return P11_COMPTES.includes(localStorage.getItem(P11_CLE)); } catch (e) { return false; } })();
