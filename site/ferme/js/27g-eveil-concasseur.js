@@ -8,7 +8,7 @@
    - LE CONCASSEUR : une pièce de niveau 60 ou plus se détruit contre des runes. Normale : 1 chance sur 40 d'une rune de forgemagie, 1 sur 100 d'une rune
      parfaite. Rare : une rune de forgemagie à coup sûr, et 1 chance sur 5 d'une parfaite. Les légendaires ne se concassent pas (elles servent à l'éveil).
    - OU : de nouveaux bâtiments débloqués au niveau 100 (à concevoir) ; en attendant, en version dev, depuis l'atelier de forgemagie, dans le mode test. */
-const NIV_EVEIL = 100, NIV_CONCASSE = 60;
+const NIV_EVEIL = NIV_MAX, NIV_CONCASSE = 60; /* (NIV_EVEIL : le niveau le plus haut d'une piece eveillee, celui du jeu, 110 depuis le palier 11 ; « monte le plafond a 110, puisque maintenant on peut aller jusqu'au 110 », Mathieu, 30/11/2026 ; 100 avant) */
 /* leurs batiments (blender/eveil-concasseur.py, 18/11/2026) : le modele ne se charge que si l'un d'eux est pose, pour ne pas alourdir le chargement de tous */
 let chargeEC = null;
 function assurerEveilConcasseur() {
@@ -24,11 +24,15 @@ const eveilDev = () => !!MODE_TEST; /* (version dev : seulement dans le mode tes
 const rangLeg = (o) => { const L = o && LEGENDAIRES.find((x) => x.cle === o.leg); return L ? (L.rang != null ? L.rang : o.pano) : null; };
 const rangMaxLeg = () => Math.max(0, Math.min(VALEURS.vita.length - 1, Math.ceil(vaguesOuvertes() / VAGUES_PALIER) - 1)); /* (le dernier palier ouvert : 10, soit le rang 9) */
 const valeurRang = (c, k, arme) => (VALEURS[c] ? VALEURS[c][Math.min(k, VALEURS[c].length - 1)] * nerfP10(k >= 9 ? 91 : 0, c) : null);
-function eveillerObjet(o, n) { /* o : la pièce avec son jet ; n : ses fusions. Ses stats passent du palier de son boss au palier atteint, chaque ligne gardée */
+/* (30/11/2026) les pieces eveillees avant le plafond a 110 gardent le niveau 100 au plus, tant qu'on ne les eveille pas de nouveau (S_.eveilsAnciens, fige au chargement
+   par figerEveilsAnciens, 04-etat.js) : « garder 100 pour celles-la », Mathieu ; sinon l'Arc de Seve +1 de Rorschach et trois fouets de Yannick, niveau 100, devenaient
+   impossibles a remettre une fois retires */
+const plafondEveil = (k, n) => (k && S_ && S_.eveilsAnciens && S_.eveilsAnciens[k] && n <= S_.eveilsAnciens[k] ? 100 : NIV_EVEIL);
+function eveillerObjet(o, n, k) { /* o : la pièce avec son jet ; n : ses fusions ; k : sa cle (le plafond des anciennes). Ses stats passent du palier de son boss au palier atteint, chaque ligne gardée */
   const k0 = rangLeg(o); if (k0 == null || !(n > 0)) return o;
   const k1 = Math.min(rangMaxLeg(), k0 + n), pas = k1 - k0; if (pas <= 0) return o;
   const stats = Object.fromEntries(Object.entries(o.stats).map(([c, v]) => { const a = valeurRang(c, k0, o.arme), b = valeurRang(c, k1, o.arme); return [c, a && b ? Math.round(v * b / a) : v]; }));
-  return Object.assign({}, o, { stats, niv: Math.min(NIV_EVEIL, o.niv + 10 * pas), eveil: pas, nom: o.nom + ' +' + pas });
+  return Object.assign({}, o, { stats, niv: Math.min(plafondEveil(k, n), o.niv + 10 * pas), eveil: pas, nom: o.nom + ' +' + pas });
 }
 /* LE PRIX DE L'EVEIL (30/11/2026, Mathieu : « 100k la premiere, 200k la deuxieme, 400k la troisieme, 600k la quatrieme, ensuite 1 million la 5e puis 2 millions
    etc », « sur une meme legende ») : n = les eveils deja faits sur cette piece ; au-dela de la 6e, 1 million de plus a chaque fois (3, 4, 5, 6 millions ; choix de Mathieu au formulaire) */

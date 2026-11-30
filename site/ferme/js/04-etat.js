@@ -117,7 +117,7 @@ function completerSauvegarde(e) {
   if (!e.pots) e.pots = { petit: POTS_DEPART }; /* (13/10/2026 : les pots de gelee, 3 petits pour commencer) */
   if (!Array.isArray(e.gelees)) e.gelees = [];
 }
-const MIGRATIONS = [convertirNiveaux, convertirRythme, convertirXp, convertirCultures, convertirPanos, convertirP10, convertirProspection, convertirMelanges, jetsDansFourchette, plafonnerArbres, cadeauRevancheMada, cadeauDoreMathieu, cadeauPotsMathieu, rendreRevancheDragon, cadeauRuneMada, renommerFermiers, cadeauUltisMoonsbir]; /* (les niveaux des batiments le 11/10, le rythme fixe le 13/10, la courbe d'XP le 13/10 puis le 16/10, les temps de pousse le 16/10) */
+const MIGRATIONS = [convertirNiveaux, convertirRythme, convertirXp, convertirCultures, convertirPanos, convertirP10, convertirProspection, convertirMelanges, jetsDansFourchette, plafonnerArbres, cadeauRevancheMada, cadeauDoreMathieu, cadeauPotsMathieu, rendreRevancheDragon, cadeauRuneMada, renommerFermiers, cadeauUltisMoonsbir, figerEveilsAnciens]; /* (les niveaux des batiments le 11/10, le rythme fixe le 13/10, la courbe d'XP le 13/10 puis le 16/10, les temps de pousse le 16/10) */
 function charger() {
   try { const e = JSON.parse(localStorage.getItem(CLE)); if (e && Array.isArray(e.cases) && typeof e.kamas === 'number') { completerSauvegarde(e); MIGRATIONS.forEach((f) => f(e)); return e; } } catch (err) { /* rien */ }
   return null;
@@ -171,6 +171,11 @@ function cadeauUltisMoonsbir(e) {
   [e].concat(Object.values(e.parties || {})).forEach((p) => { if (!p || !p.perso || p.perso.nom !== 'Moonsbir' || p.perso.classe !== 'osa') return;
     p.cadeaux = p.cadeaux || {}; if (p.cadeaux.ultis3011) return; p.cadeaux.ultis3011 = true; p.ultisTous = true; p.ultisOfferts = true;
     if (p === e) setTimeout(() => { if (typeof toast === 'function') toast('Cadeau : les 3 ultis sont à toi. Change d\'ulti quand tu veux, gratuitement, depuis ta fiche.', 'or'); }, 9000); });
+}
+/* (30/11/2026) le plafond de l'eveil passe de 100 a 110 : les pieces deja eveillees gardent le niveau 100 au plus (plafondEveil, 27g) ; fige une fois par partie */
+function figerEveilsAnciens(e) {
+  [e].concat(Object.values(e.parties || {})).forEach((p) => { if (!p) return; p.cadeaux = p.cadeaux || {}; if (p.cadeaux.eveils3011) return; p.cadeaux.eveils3011 = true;
+    if (p.eveils && Object.keys(p.eveils).length) p.eveilsAnciens = Object.assign({}, p.eveils); });
 }
 function rendreRevancheDragon(e) {
   [e].concat(Object.values(e.parties || {})).forEach((p) => { if (!p || !p.perso) return;
