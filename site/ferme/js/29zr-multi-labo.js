@@ -17,7 +17,7 @@ const etatMulti = () => (typeof lieu !== 'undefined' && lieu === 'donjon' ? 'don
 const pseudoMulti = () => (CONTACTS.data && CONTACTS.data.moi && CONTACTS.data.moi.pseudo) || (S_ && S_.perso && S_.perso.nom) || 'Joueur';
 function clientTempsReel() { if (!MULTI.sb) MULTI.sb = window.supabase.createClient(SB_URL, SB_CLE, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'ferme-temps-reel' }, realtime: { params: { eventsPerSecond: 20 } } }); return MULTI.sb; }
 function fermerCanalMulti() {
-  if (MULTI.canal) { try { MULTI.canal.send({ type: 'broadcast', event: 'quitte', payload: { id: MULTI.moi } }); } catch (e) { /* rien */ } try { MULTI.sb.removeChannel(MULTI.canal); } catch (e) { /* rien */ } }
+  if (MULTI.canal) { MULTI.canal._ferme = true; try { MULTI.canal.send({ type: 'broadcast', event: 'quitte', payload: { id: MULTI.moi } }); } catch (e) { /* rien */ } try { MULTI.sb.removeChannel(MULTI.canal); } catch (e) { /* rien */ } }
   MULTI.canal = null; MULTI.groupe = null; MULTI.pret = false; MULTI.presents = {}; MULTI.etatEnvoye = ''; viderAvatars();
 }
 /* le canal suit le groupe : ouvert des qu'on est dans un groupe (relu par les Contacts), ferme sinon */
@@ -33,9 +33,31 @@ function majCanalGroupe() {
   ch.on('broadcast', { event: 'depart' }, ({ payload }) => recevoirDepart(payload));
   ch.on('broadcast', { event: 'quitte' }, ({ payload }) => { if (payload && payload.id) retirerAvatar(payload.id); });
   if (typeof brancherCombatMulti === 'function') brancherCombatMulti(ch); /* (le combat partage, deuxieme temps : 29zs-multi-combat.js) */
-  ch.subscribe((s) => { if (s === 'SUBSCRIBED') { MULTI.pret = true; suivrePresence(true); } });
+  ch.subscribe((s) => { if (ch._ferme || MULTI.canal !== ch) return;
+    if (s === 'SUBSCRIBED') { MULTI.pret = true; MULTI.recoN = 0; MULTI.horsLigne = 0; suivrePresence(true); if (MULTI.reco) { MULTI.reco = false; toast('Reconnecté à ton groupe.', 'or'); } }
+    else if (s === 'CHANNEL_ERROR' || s === 'TIMED_OUT' || s === 'CLOSED') { MULTI.pret = false; MULTI.coupures = (MULTI.coupures || 0) + 1; reconnecterCanalMulti(); } });
   MULTI.canal = ch;
 }
+/* LA RECONNEXION AU GROUPE (30/11/2026, Mathieu : « Dino a crash dans la salle 1, tout a disparu autour de lui ; il a pu entrer dans la salle 2 mais il nous voyait
+   plus ») : ses mesures montrent la connexion temps reel au groupe coupee en pleine partie (0 coequipier, 0 message du chef), alors que son internet marchait
+   (les mesures partaient) ; le jeu ne reagissait qu'a « connecte », jamais a « coupe », et ne se reconnectait pas. Maintenant : une coupure annoncee par le canal,
+   un canal qui n'est plus « rejoint » depuis 3 s, ou un invite qui ne recoit plus rien du chef pendant 5 s en pleine partie : on ferme le canal sans dire au
+   revoir et on le rouvre (1,5 s, puis 3, 6, 10 s au plus entre deux essais) ; au retour de l'onglet, la verification est immediate */
+function reconnecterCanalMulti() {
+  if (MULTI.recoT || !MULTI.groupe) return; const d = Math.min(10000, 1500 * Math.pow(2, Math.min(3, MULTI.recoN || 0))); MULTI.recoN = (MULTI.recoN || 0) + 1;
+  if (!MULTI.reco || Date.now() - (MULTI.recoDit || 0) > 30000) { MULTI.recoDit = Date.now(); toast('Connexion au groupe perdue : reconnexion…', 'alerte'); } if (!MULTI.reco) MULTI.recoDebut = Date.now(); MULTI.reco = true;
+  MULTI.recoT = setTimeout(() => { MULTI.recoT = null; const old = MULTI.canal; if (old) { old._ferme = true; try { MULTI.sb.removeChannel(old); } catch (e) { /* rien */ } }
+    MULTI.canal = null; MULTI.groupe = null; MULTI.pret = false; MULTI.horsLigne = 0; if (typeof MULTI_C !== 'undefined') MULTI_C.tEtatRecu = performance.now();
+    try { const R = MULTI.sb && MULTI.sb.realtime; if (R && !R.isConnected()) R.connect(); } catch (e) { /* rien */ }
+    MULTI.reconnexions = (MULTI.reconnexions || 0) + 1; try { majCanalGroupe(); } catch (e) { /* rien */ } }, d);
+}
+function verifierCanalMulti() {
+  const ch = MULTI.canal; if (!ch || !MULTI.groupe || MULTI.recoT) return; const st = ch.state;
+  if (st && st !== 'joined') { MULTI.horsLigne = (MULTI.horsLigne || 0) + 1; if (MULTI.horsLigne >= (st === 'joining' ? 10 : 3)) { MULTI.coupures = (MULTI.coupures || 0) + 1; reconnecterCanalMulti(); } return; } MULTI.horsLigne = 0;
+  if (typeof inviteMulti === 'function' && inviteMulti() && lieu === 'donjon' && combat && !combat.fin && typeof MULTI_C !== 'undefined' && MULTI_C.tEtatRecu && performance.now() - MULTI_C.tEtatRecu > 5000) { MULTI.silences = (MULTI.silences || 0) + 1; reconnecterCanalMulti(); }
+}
+setInterval(() => { try { verifierCanalMulti(); } catch (e) { /* rien */ } }, 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { try { MULTI.horsLigne = 2; verifierCanalMulti(); } catch (e) { /* rien */ } } });
 function suivrePresence(force) {
   if (!MULTI.canal || !MULTI.pret) return; const e = etatMulti(), cl = (S_ && S_.perso && S_.perso.classe) || 'iop', cle = e + '|' + cl + '|' + pseudoMulti();
   if (!force && cle === MULTI.etatEnvoye) return; MULTI.etatEnvoye = cle;

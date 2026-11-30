@@ -227,6 +227,7 @@ setInterval(() => { try { if (chefMulti() && MULTI_C.terre[MULTI.moi]) verifierD
 /* ---- le chef qui s'en va : les autres rentrent ---- */
 setInterval(() => { try {
   if (!inviteMulti()) { MULTI_C.chefPerdu = 0; return; } if (MULTI.presents[MULTI.chefId]) { MULTI_C.chefPerdu = 0; return; }
+  if (MULTI.reco && Date.now() - (MULTI.recoDebut || 0) < 30000) { MULTI_C.chefPerdu = 0; return; } /* (pendant une reconnexion au groupe, 30 s au plus : le chef n'est pas parti, c'est nous qui revenons, 30/11/2026) */
   MULTI_C.chefPerdu += 500; if (MULTI_C.chefPerdu < MC_PAS.perdu) return; MULTI_C.chefPerdu = -1e9;
   toast('Ton chef a quitté le labo : retour à la ferme.', 'alerte'); MULTI.role = null; setTimeout(() => { try { if (MULTI.essai) { fermerCanalMulti(); location.reload(); } else { finMulti(); rentrerFerme(); } } catch (e) { /* rien */ } }, 1500);
 } catch (e) { /* rien */ } }, 500);
@@ -414,6 +415,9 @@ const MESURE_L = { on: false, boucle: false, prec: 0, ft: [], fn: {}, net: [], a
 const FN_MESURE = ['majCombat', 'majMonstre', 'majSquelette', 'majEffets', 'majCombatHud', 'tickDonjon', 'recevoirEtat', 'recevoirCoups', 'recevoirPos', 'majCadreGroupe', 'boucleAvatars', 'persoCacheLabo'];
 FN_MESURE.forEach((n) => { const f = window[n]; if (typeof f !== 'function') return; window[n] = function () { if (!MESURE_L.on) return f.apply(this, arguments); const t0 = performance.now(); try { return f.apply(this, arguments); } finally { MESURE_L.fn[n] = (MESURE_L.fn[n] || 0) + performance.now() - t0; } }; });
 { const rM = rendu.render.bind(rendu); rendu.render = function () { if (!MESURE_L.on) return rM.apply(null, arguments); const t0 = performance.now(); try { return rM.apply(null, arguments); } finally { MESURE_L.fn.rendu = (MESURE_L.fn.rendu || 0) + performance.now() - t0; MESURE_L.appels += rendu.info.render.calls; MESURE_L.tri += rendu.info.render.triangles; } }; }
+/* (30/11/2026) l'affichage du telephone perdu (memoire pleine : le navigateur reprend la carte graphique, « tout a disparu autour de lui ») : compte dans les mesures */
+const GL_PERTES = { perdu: 0, rendu: 0 };
+try { rendu.domElement.addEventListener('webglcontextlost', () => { GL_PERTES.perdu++; }); rendu.domElement.addEventListener('webglcontextrestored', () => { GL_PERTES.rendu++; }); } catch (e) { /* rien */ }
 function machineMesure() {
   if (MESURE_L.machine) return MESURE_L.machine; let carte = '?'; try { const gl = rendu.getContext(), e = gl.getExtension('WEBGL_debug_renderer_info'); carte = String(e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)).slice(0, 120); } catch (e) { /* rien */ }
   const ua = navigator.userAgent, nav = (/(Edg|OPR|Firefox|Chrome|Safari)\/[0-9]+/.exec(ua) || ['?'])[0], os = /Windows/.test(ua) ? 'Windows' : /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iOS' : /Mac/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : '?';
@@ -428,7 +432,8 @@ function resumeMesure() {
     monstres: combat ? combat.monstres.filter((o) => o.etat === 'actif').length : 0, reflets: MULTI_C.reflets.size, avatars: MULTI.avatars.size, effets: typeof effets !== 'undefined' ? effets.length : null,
     env: Object.fromEntries(Object.keys(MULTI_C.env).map((k) => [k, +(((MULTI_C.env[k] || 0) - (MESURE_L.env0[k] || 0)) / sec).toFixed(1)])), rec: Object.fromEntries(Object.keys(MULTI_C.rec).map((k) => [k, +(((MULTI_C.rec[k] || 0) - (MESURE_L.rec0[k] || 0)) / sec).toFixed(1)])),
     net: net.length ? { moy: Math.round(net.reduce((a, b) => a + b, 0) / net.length), p95: Math.round(pct(net, 0.95)), pire: Math.round(Math.max(...net)), retard: Math.round(MULTI_C.delai || 0) } : null,
-    memMo: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null };
+    memMo: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null,
+    canal: { etat: MULTI.canal ? MULTI.canal.state : 'aucun', coupures: MULTI.coupures || 0, silences: MULTI.silences || 0, reco: MULTI.reconnexions || 0 }, gl: { perdu: GL_PERTES.perdu, rendu: GL_PERTES.rendu } }; /* (30/11/2026 : la connexion au groupe et l'affichage perdu, pour comprendre un « crash ») */
   if (!MESURE_L.machineEnvoyee) { R.machine = machineMesure(); MESURE_L.machineEnvoyee = true; }
   return R;
 }
