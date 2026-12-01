@@ -521,8 +521,12 @@ function forgerObjet(k, t, carac) {
 /* la qualite du jet, de 0 (tout au minimum) a 1 (tout au maximum) */
 function qualiteJet(k) {
   const o = objBrut(k), b = OBJETS[baseObjet(k)]; if (!o || !b) return 0.5;
-  const L = Object.entries(b.stats).map(([c, v]) => { const [a, m] = fourchette(v, b.id, c); return m > a ? Math.max(0, Math.min(1, ((o.stats[c] || 0) - a) / (m - a))) : 0.5; });
-  return L.length ? L.reduce((x, y) => x + y, 0) / L.length : 0.5;
+  /* (01/12/2026, « j'ai le jet max partout mais ça me met 83 % du jet », Mathieu, sur des Bottes du Croquevase : une caractéristique à valeur FIXE (la Vitesse
+     de déplacement, +2 %, la même sur toutes les pièces) comptait pour un jet à moitié : deux caractéristiques au maximum et une fixe donnaient (1 + 1 + 0,5) / 3,
+     soit 83 %, pour toujours. La pièce ne pouvait donc jamais atteindre le jet maximum : la forge proposait encore de la forger, et aucun cristal ne s'y
+     posait. Une caractéristique fixe ne compte plus dans le jet ; une pièce qui n'a que du fixe est au maximum) */
+  const L = []; Object.entries(b.stats).forEach(([c, v]) => { const [a, m] = fourchette(v, b.id, c); if (m > a) L.push(Math.max(0, Math.min(1, ((o.stats[c] || 0) - a) / (m - a)))); });
+  return L.length ? L.reduce((x, y) => x + y, 0) / L.length : 1;
 }
 const nomJet = (q) => q >= 0.85 ? 'excellent' : q >= 0.6 ? 'bon' : q >= 0.35 ? 'moyen' : 'faible';
 const statsFourchette = (o) => Object.entries(o.stats).map(([c, v]) => { const [a, b] = fourchette(v, o.id, c); return '<span class="puce">' + CARACS[c][2] + ' +' + (a === b ? vAff(c, a) : vAff(c, a) + ' à ' + vAff(c, b)) + CARACS[c][1] + '</span>'; }).join('') + (o.pouvoir ? '<span class="puce leg">✦ ' + o.pouvoir + '</span>' : '');
