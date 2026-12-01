@@ -49,11 +49,14 @@ function texteAverses() {
 const pluieSurLaFerme = () => { try { return aversesOuvertes() && !!averseA(heureVraie()); } catch (e) { return false; } };
 const enVaguePluies = () => typeof combat !== 'undefined' && !!combat && !combat.fin && (!!combat.essai101 || (combat.genre === 'vague' && combat.n > 10 * VAGUES_PALIER)); /* (a partir du palier 11, sans fin : les paliers suivants aussi, 29/11/2026) */
 function pluieNaturelle() {
-  if (enVaguePluies()) { const cm = typeof combatCMde === 'function' ? combatCMde(combat) : null; return cm && cm.id === 'maree' ? 'maree' : meteoOuverte() ? meteoVague() : 'pluie'; }
+  /* (01/12/2026, « Vague sèche aussi », Mathieu, apres « la vague doit avoir le meme environnement que celui de ta ferme de base ») : plus de meteo tiree au
+     sort ni de pluie d'office sur les vagues 101 a 110. Une vague a le temps de la ferme, en direct : sous une averse, l'orage (la nuit, la petite pluie) ;
+     ferme au sec, vague seche. Seuls les combats « maree montante » gardent leur maree : c'est le combat lui-meme, pas la meteo. Avant la 101, memes regles,
+     mais les eclairs tombent a cote (foudreEnCombat de 14j-pluie.js ne frappe un monstre qu'a partir de la 101) */
+  const enCombat = typeof combat !== 'undefined' && !!combat && !combat.fin;
+  if (enVaguePluies()) { const cm = typeof combatCMde === 'function' ? combatCMde(combat) : null; if (cm && cm.id === 'maree') return 'maree'; return meteoVague(); }
   if (!pluieSurLaFerme()) return null;
-  /* (01/12/2026 : une vague d'un palier d'avant lancee sous une averse garde elle aussi le temps de la ferme, la pluie et ses eclairs ; la nuit, la petite pluie.
-     Ses eclairs tombent a cote : la foudre ne frappe un monstre qu'a partir de la 101, foudreEnCombat de 14j-pluie.js) */
-  if (typeof combat !== 'undefined' && combat && !combat.fin && combat.genre === 'vague' && !combat.arene) return nuitSurLaFerme() ? 'petite' : 'orage';
+  if (enCombat && combat.genre === 'vague' && !combat.arene) return nuitSurLaFerme() ? 'petite' : 'orage';
   return 'pluie';
 }
 /* la pousse : la part de pluie de chaque passage du temps (avancer, 06-temps.js) ; au retour d'une absence sous une averse, les cultures sont arrosees */
@@ -86,20 +89,22 @@ const AVERSE_J = { on: false, t: 0, dit: 0 };
    le soleil, voile clair), 'pluie' (la pluie de toujours), 'orage' (plus de gouttes, ciel plus sombre, et la foudre en combat, 14j-pluie.js : un monstre touche
    devient foudroye, foudroyer de la session Equilibrage). La nuit (le cycle de 18 h a 7 h, ou une nuit forcee), une chance sur deux de 'petite' (une petite pluie), sinon 'sec' (pas de pluie), jamais d'orage. Les combats
    de la maree gardent la maree. Le mode test peut forcer chaque temps (Combat, La pluie). */
-const METEO = { combat: null, temps: null, deLaFerme: false, textesFerme: { orage: 'L’orage de ta ferme gronde aussi sur la vague : la foudre peut frapper un monstre et le rendre bien plus fort, mais aussi plus riche.', petite: 'La pluie de ta ferme continue sur la vague, en petite pluie de nuit.' }, textes: { soleil: 'Soleil et pluie sur la vague.', pluie: 'Il pleut sur la vague.', orage: 'Orage sur la vague : la foudre peut frapper un monstre et le rendre bien plus fort, mais aussi plus riche.', petite: 'Une petite pluie de nuit sur la vague.', sec: 'Nuit sèche sur la vague : pas une goutte.' } };
+const METEO = { combat: null, temps: null, deLaFerme: false, dit: false, textesFerme: { orage: 'L’orage de ta ferme gronde aussi sur la vague : la foudre peut frapper un monstre et le rendre bien plus fort, mais aussi plus riche.', petite: 'La pluie de ta ferme continue sur la vague, en petite pluie de nuit.' }, textes: { soleil: 'Soleil et pluie sur la vague.', pluie: 'Il pleut sur la vague.', orage: 'Orage sur la vague : la foudre peut frapper un monstre et le rendre bien plus fort, mais aussi plus riche.', petite: 'Une petite pluie de nuit sur la vague.', sec: 'Nuit sèche sur la vague : pas une goutte.' } };
 const nuitSurLaFerme = () => Math.max(typeof NUIT_J !== 'undefined' && NUIT_J ? NUIT_J.k || 0 : 0, (typeof NUIT_F !== 'undefined' && NUIT_F && NUIT_F.actif) || (typeof NUIT !== 'undefined' && NUIT && NUIT.actif) ? 1 : 0) > 0.5;
 const meteoOuverte = () => (typeof MODE_TEST !== 'undefined' && !!MODE_TEST) || (typeof SORTIE_P11 !== 'undefined' && !!SORTIE_P11); /* (version dev : le mode test, puis tout le monde avec la sortie du palier 11 ; d'ici la, la serie d'essais 101.x garde sa pluie) */
 /* (01/12/2026, Mathieu : « la j'ai l'orage sur ma ferme, mais quand je lance une vague 102 ou autre ca passe en pluie legere sans foudre ; quand on lance une vague,
-   la vague doit avoir le meme environnement que celui de ta ferme de base ») : s'il pleut sur la ferme au lancement du combat (une averse : la pluie et sa foudre),
-   plus de tirage, la vague garde le temps de la ferme : l'orage (la pluie et la foudre, qui en combat peut frapper un monstre) ; la nuit, la petite pluie (jamais
-   d'orage la nuit, 29/11). Ferme au sec : le tirage au hasard d'avant. METEO.deLaFerme : pour le mot au joueur. */
-const tirerMeteo = () => { METEO.deLaFerme = pluieSurLaFerme(); if (METEO.deLaFerme) return nuitSurLaFerme() ? 'petite' : 'orage';
-  return nuitSurLaFerme() ? (Math.random() < 0.5 ? 'petite' : 'sec') : ['soleil', 'pluie', 'orage'][Math.floor(Math.random() * 3)]; }; /* (la nuit : une chance sur deux de petite pluie, sinon sec, jamais d'orage ; reponse de Mathieu au formulaire, 29/11/2026) */
-/* le temps du combat en cours est-il celui de la ferme (une vague lancee sous une averse) ? Pas quand le mode test force un temps */
+   la vague doit avoir le meme environnement que celui de ta ferme de base », puis « Vague sèche aussi ») : le tirage au sort du 29/11 (soleil et pluie, pluie, orage)
+   est parti. Le temps d'une vague est celui de la ferme, relu a chaque image : sous une averse, l'orage (la pluie et la foudre, qui en combat peut frapper un
+   monstre) ; la nuit, la petite pluie (jamais d'orage la nuit, 29/11) ; ferme au sec, 'sec'. Une averse qui commence ou finit pendant le combat arrive ou s'en va
+   sur la vague aussi. Le mode test peut toujours forcer chaque temps (Combat, La pluie). METEO.deLaFerme : le temps du combat est celui de la ferme. */
+const tirerMeteo = () => { METEO.deLaFerme = pluieSurLaFerme(); return METEO.deLaFerme ? (nuitSurLaFerme() ? 'petite' : 'orage') : 'sec'; };
+/* le temps du combat en cours est-il celui de la ferme (une vague sous une averse) ? Pas quand le mode test force un temps */
 const meteoDeLaFerme = () => { try { if (typeof MODE_TEST !== 'undefined' && MODE_TEST && ETAT_TEST.pluie) return false; if (typeof combat === 'undefined' || !combat || combat.fin) return false;
     return enVaguePluies() ? METEO.combat === combat && !!METEO.deLaFerme && pluieVoulue() !== 'maree' : pluieSurLaFerme(); } catch (e) { return false; } };
 function meteoVague() {
   if (typeof combat === 'undefined' || !combat || combat.fin) return null;
-  if (METEO.combat !== combat) { METEO.combat = combat; METEO.temps = tirerMeteo(); try { toast((METEO.deLaFerme && METEO.textesFerme[METEO.temps]) || METEO.textes[METEO.temps], METEO.temps === 'orage' ? 'or' : ''); } catch (e) { /* rien */ } }
-  return METEO.temps === 'sec' ? null : METEO.temps;
+  if (METEO.combat !== combat) { METEO.combat = combat; METEO.dit = false; }
+  const t = METEO.temps = tirerMeteo();
+  if (t !== 'sec' && !METEO.dit) { METEO.dit = true; try { toast(METEO.textesFerme[t] || METEO.textes[t], t === 'orage' ? 'or' : ''); } catch (e) { /* rien */ } } /* (un mot par combat, quand l'orage est la) */
+  return t === 'sec' ? null : t;
 }
