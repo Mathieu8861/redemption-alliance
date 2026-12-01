@@ -58,7 +58,7 @@ const CAMPS_LABO = [
   Object.assign(leLongDuChemin(23, -11.5), { nom: 'les champs du bas', r: 5.5, L: [['wabEnrage', 3], ['wabFluo', 2], ['wabVampire', 1]] }),
   Object.assign(leLongDuChemin(36, 0), { nom: 'une meute de mutants', r: 7, patrouille: 0, L: [['wabEnrage', 3], ['wabVampire', 1]] }),
   Object.assign(polL(1.0, 16.6), { nom: 'la ronde des gardes', r: 7, patrouille: 4, L: [['wabGarde', 3]] })];
-const REPOP_LABO = { apres: 480, loin: 22 }; /* (29/11/2026, « mets 8 minutes », Mathieu, en test avec Mada) */ /* (26/11/2026, « plutot 5 minutes », Mathieu ; la passerelle de la tour, ses drones et ses gardes, ne revient jamais : E.drones, E.postes, 29s) */ /* (25/11/2026, « les mobs reapparaissent beaucoup trop vite, mets un temps de reapparition de 3 minutes », Mathieu : 3 min de vrai jeu ;
+const REPOP_LABO = { actif: false, apres: 480, loin: 22 }; /* (01/12/2026, « faudrait retirer le respawn des monstres sur l'ile du Wabbenstein : s'ils sont morts, ils ne reapparaissent pas, on retire ca pour le moment », Mathieu, en donjon avec Yannick et Dino : actif = false, un camp vide le reste jusqu'a la fin de la visite ; remettre true pour retrouver les 8 minutes) */ /* (29/11/2026, « mets 8 minutes », Mathieu, en test avec Mada) */ /* (26/11/2026, « plutot 5 minutes », Mathieu ; la passerelle de la tour, ses drones et ses gardes, ne revient jamais : E.drones, E.postes, 29s) */ /* (25/11/2026, « les mobs reapparaissent beaucoup trop vite, mets un temps de reapparition de 3 minutes », Mathieu : 3 min de vrai jeu ;
    ils revenaient plus vite quand on relancait le labo sans quitter l'ile : chaque entree ajoutait une boucle du donjon, qui faisait avancer le temps une fois de plus, partirDonjon) */
 /* (avant : un camp vide revenait au bout de 7 min, si le perso est a plus de 22 de lui ; 75 s avant le 24/11/2026 : « c'est trop rapide, multiplie par 5 ou 6 », Mathieu) */
 /* les chemins (seulement la couleur du sol) */
@@ -725,7 +725,7 @@ function vieCampsLabo(dt, c, E, p) {
       c.monstres.forEach((o) => { if (o.camp === k && o.off && o.etat === 'actif') { const r = (o.off.rang || 1) - 1, q = pointPatrouille(C, tot, K.s - r * ec, rond), l = r % 2 ? 0.3 : -0.3; o.maison = { x: DONJON.x + q.x - q.tz * l, z: DONJON.z + q.z + q.tx * l }; } }); }
     const vivants = c.monstres.some((o) => o.camp === k && o.etat !== 'mort');
     if (vivants) { st.vide = null; return; } if (st.vide == null) { st.vide = E.t; return; }
-    if (E.t - st.vide > REPOP_LABO.apres && Math.hypot(p.x - DONJON.x - K.x, p.z - DONJON.z - K.z) > REPOP_LABO.loin && E.gagne == null) { st.vide = null; st.actif = false; posterCamp(c, k, 0, true); } });
+    if (REPOP_LABO.actif && E.t - st.vide > REPOP_LABO.apres && Math.hypot(p.x - DONJON.x - K.x, p.z - DONJON.z - K.z) > REPOP_LABO.loin && E.gagne == null) { st.vide = null; st.actif = false; posterCamp(c, k, 0, true); } });
 }
 /* le passage d'une porte : un fondu au noir, le perso de l'autre cote */
 function fonduDonjon(fn) { let d = document.getElementById('fondu-donjon'); if (!d) { d = document.createElement('div'); d.id = 'fondu-donjon'; d.style.cssText = 'position:fixed;inset:0;background:#05070a;opacity:0;pointer-events:none;transition:opacity .28s;z-index:60'; document.body.appendChild(d); }

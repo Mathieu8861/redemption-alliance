@@ -216,6 +216,14 @@ function fusionner(racine, o) {
 const chargeur = new T.GLTFLoader();
 /* les modeles du jeu sont compresses (Draco, blender/compresser.py) dans assets/modeles/jeu/ */
 const draco = new T.DRACOLoader(); draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/gltf/'); chargeur.setDRACOLoader(draco);
+/* LES OUVRIERS DU DECODEUR NE RESTENT PAS OUVERTS (01/12/2026, chantier fluidite, etape 5, la memoire : « l'onglet coute 1,5 giga », Mathieu). Le chargeur Draco
+   garde ses quatre ouvriers ouverts pour toujours, chacun avec la memoire de son plus gros decodage : mesure de l'exterieur (plans-memoire-draco.js,
+   outils/banc/memoire-processus.ps1), la page rend 170 Mo quand on les ferme. Ici : des qu'ils n'ont plus rien a decoder depuis 6 s, on les ferme ; le prochain
+   modele a charger (un voyage, un monstre charge a la demande) en rouvre, le decodeur lui-meme reste en memoire. */
+if (!/[?&]ouvriers=1/.test(location.search)) /* (?ouvriers=1 dans l'adresse : ils restent ouverts comme avant, pour comparer la memoire) */ { let minuterie = 0; const prendre0 = draco._getWorker.bind(draco), rendre0 = draco._releaseTask.bind(draco);
+  const fermer = () => { minuterie = 0; try { if (draco.workerPool.every((w) => !w._taskLoad && !Object.keys(w._callbacks || {}).length)) draco.dispose(); else minuterie = setTimeout(fermer, 6000); } catch (e) { /* (ils restent ouverts, comme avant) */ } };
+  draco._getWorker = function () { if (minuterie) { clearTimeout(minuterie); minuterie = 0; } return prendre0.apply(null, arguments); };
+  draco._releaseTask = function () { const r = rendre0.apply(null, arguments); if (minuterie) clearTimeout(minuterie); minuterie = setTimeout(fermer, 6000); return r; }; }
 const chargerGlbUneFois = (url) => new Promise((ok, ko) => chargeur.load(url, (gl) => ok(gl.scene), undefined, ko));
 const chargerGlb = (url, essais = 3) => chargerGlbUneFois(url).catch((e) => (essais > 1 ? new Promise((r) => setTimeout(r, 800)).then(() => chargerGlb(url, essais - 1)) : Promise.reject(e))); /* (trois essais : un modele rate ne fait plus planter le jeu plus tard, 16/10/2026) */
 const MODELES = {};
