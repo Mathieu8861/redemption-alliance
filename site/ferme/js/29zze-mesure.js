@@ -45,15 +45,25 @@ function mesurerJoueur() {
    Lu avec outils/fluidite_joueurs.py --gels. */
 const DIAG = { L: {}, t0: 0, tChef: 0, cle: '' };
 function cleDiag() { let k = typeof lieu !== 'undefined' ? lieu : '?'; try { if (k === 'donjon' && donjonEtat && donjonEtat.perso) k += ':' + (donjonEtat.perso.mode || '?'); else if (typeof combat !== 'undefined' && combat) k += ':' + (combat.genre || 'combat'); } catch (e) { /* rien */ } return k; }
-function ligneDiag(k) { return DIAG.L[k] || (DIAG.L[k] = { s: 0, g1: 0, max: 0, err: 0, arret: 0, pause: 0, ev: 0, evMax: 0, evTr: 0, laf: 0, lafMax: 0, chef: 0, chefMax: 0, chef500: 0 }); }
+function ligneDiag(k) { return DIAG.L[k] || (DIAG.L[k] = { s: 0, g1: 0, max: 0, err: 0, arret: 0, pause: 0, ev: 0, evMax: 0, evTr: 0, laf: 0, lafMax: 0, chef: 0, chefMax: 0, chef500: 0, gpuN: 0, gpuMax: 0, gpu100: 0, gpu250: 0 }); }
+/* (02/12/2026, « là je l'ai eu tout à l'heure sur une simu », Mathieu : pendant cette simu, sa plus longue image a duré 42 ms, aucun clic lent, 87 images par seconde.
+   Le jeu produit donc ses images à l'heure : ce qui se fige est après lui, du côté de la carte graphique.) LA SONDE DE LA CARTE GRAPHIQUE : à chaque image on pose
+   un repère dans la file des commandes envoyées à la carte, et on regarde aux images suivantes quand elle l'a atteint. gpuN : les repères lus ; gpuMax : le
+   plus long retard en ms ; gpu100, gpu250 : combien de fois elle a mis plus de 0,1 s et plus de 0,25 s à finir une image (l'écran reste figé pendant ce temps,
+   alors que le jeu continue de compter ses images). Rien n'est attendu : la lecture ne bloque jamais. */
+const SONDE_GPU = { q: [], non: false };
+function sondeGpu(d) { if (SONDE_GPU.non) return; const gl = rendu.getContext(); if (!gl || !gl.fenceSync) { SONDE_GPU.non = true; return; } const t = performance.now(), Q = SONDE_GPU.q;
+  while (Q.length) { const r = Q[0], fini = gl.getSyncParameter(r[0], gl.SYNC_STATUS) === gl.SIGNALED; if (!fini && t - r[1] < 8000) break; gl.deleteSync(r[0]); Q.shift(); const ms = t - r[1]; d.gpuN++; if (ms > d.gpuMax) d.gpuMax = Math.round(ms); if (ms > 100) d.gpu100++; if (ms > 250) d.gpu250++; }
+  if (Q.length < 6) Q.push([gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), t]); }
 function diagJoueur() {
   const t = performance.now(), dt = t - (DIAG.t0 || t); DIAG.t0 = t;
   if (typeof S_ === 'undefined' || !S_ || !S_.cases || (typeof MODE_TEST !== 'undefined' && MODE_TEST && !window.__mesureEnTest) || enAccueil || document.hidden || !(dt > 0) || dt > 60000) return;
   const k = DIAG.cle = cleDiag(), d = ligneDiag(k); d.s += dt / 1000; if (dt > 1000) d.g1++; if (dt > d.max) d.max = Math.round(dt);
   if (enPause) d.pause += dt / 1000; else if (typeof ARRET !== 'undefined' && ARRET.t > 0) d.arret += dt / 1000;
+  try { sondeGpu(d); } catch (e) { SONDE_GPU.non = true; }
   if (typeof inviteMulti === 'function' && inviteMulti() && MULTI_C.tEtatRecu) { if (DIAG.tChef && MULTI_C.tEtatRecu !== DIAG.tChef) { const g = MULTI_C.tEtatRecu - DIAG.tChef; d.chef++; if (g > d.chefMax) d.chefMax = Math.round(g); if (g > 500) d.chef500++; } DIAG.tChef = MULTI_C.tEtatRecu; } else DIAG.tChef = 0;
 }
-document.addEventListener('visibilitychange', () => { DIAG.t0 = 0; DIAG.tChef = 0; }); /* (un onglet qui revient : ni une longue image ni un trou du chef) */
+document.addEventListener('visibilitychange', () => { DIAG.t0 = 0; DIAG.tChef = 0; try { const gl = rendu.getContext(); SONDE_GPU.q.forEach((r) => gl.deleteSync(r[0])); } catch (e) { /* rien */ } SONDE_GPU.q.length = 0; }); /* (un onglet qui revient : ni une longue image ni un trou du chef) */
 { const eb0 = erreurBoucle; erreurBoucle = function (err) { try { ligneDiag(DIAG.cle || cleDiag()).err++; } catch (e) { /* rien */ } return eb0.apply(this, arguments); }; }
 /* (02/12/2026, « je continue à avoir des lags et eux aussi », Mathieu) QUI : pour les clics et touches lents, le nom de l'événement (N : combien de chaque sorte, les 6
    premières) et, quand le code du jeu y a passé plus de 50 ms, lequel et sur quoi (C : les 6 pires) ; pour les images de plus de 0,1 s, le code qui les a tenues, d'après
