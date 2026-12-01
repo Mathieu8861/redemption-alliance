@@ -943,7 +943,8 @@ function majFumees(dt, s) { /* toucher un nuage : 2 s de poison tout de suite, p
 function repousserPerso(mo, dist) { /* repousse (l'ecrasement du Dragon Cochon, le brassard de la Gorgouille, 20/10/2026) : le perso glisse loin du monstre */
   const p = paysanMesh.position, a = Math.atan2(p.x - mo.x, p.z - mo.z), f = pointValide(p.x, p.z, p.x + Math.sin(a) * dist, p.z + Math.cos(a) * dist), x0 = p.x, z0 = p.z, c0 = combat; let t = 0;
   chemin = []; arrivee = null; const q = p.clone(); q.y += 2.1; chiffre('Repoussé !', q, 'vol');
-  effets.push((dt) => { t += dt / 0.3; if (combat !== c0) return true; const k = Math.min(1, t); paysanMesh.position.x = x0 + (f.x - x0) * k; paysanMesh.position.z = z0 + (f.z - z0) * k; if (k >= 1) { const c = caseIci(f.x, f.z); if (c) paysanMesh.userData.cellule = c; return true; } });
+  let lx = x0, lz = z0; /* (02/12/2026 : le perso posé ailleurs pendant ce recul de 0,3 s, par une porte du laboratoire, était ramené à son ancienne place, hors de la salle où le jeu le croyait : le recul s'arrête dès que sa place n'est plus celle qu'il a écrite) */
+  effets.push((dt) => { t += dt / 0.3; if (combat !== c0) return true; const pp = paysanMesh.position; if (Math.hypot(pp.x - lx, pp.z - lz) > 3) return true; const k = Math.min(1, t); lx = pp.x = x0 + (f.x - x0) * k; lz = pp.z = z0 + (f.z - z0) * k; if (k >= 1) { const c = caseIci(f.x, f.z); if (c) paysanMesh.userData.cellule = c; return true; } });
 }
 function coller(duree, txt, boue) { /* colle sur place (la boue du Dragon Cochon, les menottes du Don Dorgan, 20/10/2026) : il ne marche plus, il frappe encore */
   const c0 = combat; if (!c0 || c0.fin || !paysanMesh) return; c0.colle = Math.max(c0.colle || 0, duree); chemin = []; arrivee = null;

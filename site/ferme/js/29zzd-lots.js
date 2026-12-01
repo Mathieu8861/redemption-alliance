@@ -114,9 +114,16 @@ function umwDormeur(force) {
   return this.__umw0.call(this, force); }
 function endormir(o) { if (o.__dort) return; if (!o.__umw0) o.__umw0 = Object.getPrototypeOf(o).updateMatrixWorld; o.__hp = NaN; o.__dort = true; o.updateMatrixWorld = umwDormeur; LOTS.dormeurs.add(o); }
 function desinscrireDormeur(o) { if (!o.__dort) return; o.__dort = false; o.updateMatrixWorld = o.__umw0; LOTS.dormeurs.delete(o); } /* (son parent dort à sa place, ou il n'y a plus droit) */
+/* LES DORMEURS RETIRES DE LA SCENE (01/12/2026, la nuit, « utilisation élevée de la mémoire : 2 Go », « ça freeze à mort, comme si ma mémoire pc saturait », Mathieu,
+   après une demi-heure de laboratoire à quatre) : un objet endormi puis jeté (un cadavre de monstre, une flèche plantée, une marque au sol, un effet resté 2 s en
+   place) restait dans LOTS.dormeurs pour toujours, et avec lui tout ce qu'il porte, ses géométries comprises : la mémoire de l'onglet montait sans fin pendant
+   un long combat (mesuré à deux navigateurs, traces/chargement/plans-multi-fuite-MODELE.js : 570 objets retenus de plus par minute au laboratoire). Toutes les
+   3 s, ceux qui ne tiennent plus à la scène sont rendus : réveillés, sortis de la liste, donc libérables. */
+function purgerDormeurs() { let n = 0; LOTS.dormeurs.forEach((o) => { let r = o; while (r.parent) r = r.parent; if (r === scene) return; o.__dort = false; if (o.__umw0) o.updateMatrixWorld = o.__umw0; LOTS.dormeurs.delete(o); n++; }); if (n) LOTS.stats.rendus = (LOTS.stats.rendus || 0) + n; }
 function reveiller(o) { if (!o.__dort) return; desinscrireDormeur(o); o.__umw0.call(o, true); LOTS.stats.reveils = (LOTS.stats.reveils || 0) + 1; }
 function majLots() {
   if (!LOTS.on || typeof scene === 'undefined') return; const t0 = performance.now(), dtImage = t0 - (LOTS.tAppel || t0); LOTS.tAppel = t0; if (t0 - LOTS.dernier < LOTS.periode) return; LOTS.dernier = t0; LOTS.n++;
+  if (t0 - (LOTS.tPurge || 0) > 3000) { LOTS.tPurge = t0; purgerDormeurs(); } /* (les dormeurs retirés de la scène : plus retenus) */
   const n = LOTS.n, S = LOTS.suivi, exclus = new Set(), sprites = [], plans = [], grains = [];
   if (typeof paysanMesh !== 'undefined' && paysanMesh) exclus.add(paysanMesh);
   if (typeof combat !== 'undefined' && combat && combat.monstres) combat.monstres.forEach((o) => { if (o.m) exclus.add(o.m); });

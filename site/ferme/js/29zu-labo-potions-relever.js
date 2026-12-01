@@ -395,7 +395,7 @@ function recevoirPrepaAnnule() { const P = PREPA_GROUPE; if (!P.id || P.chefId =
 const ETAGE_LABO = 3.5;
 function salleLaboDe(x, z) { for (let i = 0; i < SALLES_LABO.length; i++) { const S = SALLES_LABO[i]; if (Math.hypot(x - DONJON.x - S.x, z - DONJON.z - S.z) < S.R + 4) return i; } return null; } /* (la salle dont le rond contient ce point, sinon rien) */
 function memeEtageLabo(o) { try { if (typeof lieu === 'undefined' || lieu !== 'donjon' || !donjonEtat || !o) return true; const P = donjonEtat.perso; if (!P) return true;
-    const oy = o.m ? o.m.position.y : (o.y || 0), py = paysanMesh.position.y, seuil = ETAGE_LABO + (o.drone || (o.d && (o.d.vole || o.d.vol)) ? 1.6 : 0);
+    const oy = o.m ? o.m.position.y : (o.y || 0), py = paysanMesh.position.y, seuil = ETAGE_LABO + (o.drone || o.type === 'wabDrone' || (o.d && (o.d.vole || o.d.vol)) ? 1.6 : 0);
     /* (01/12/2026, « on pouvait pas lancer d'auto attaque dans les salles du dj » et « il fait vraiment 0 dégâts », Mathieu, à trois avec Yannick et Dino : chez un invité,
        les monstres sont des reflets de ceux du chef, rangés « reflet » (partie 7, plus haut) et sans numéro de salle : le filtre les écartait TOUS dans une salle
        et sur la passerelle. Plus de cible la plus proche : le perso qui tient sa position ne tirait plus, le Bouftou de l'Osamodas ne trouvait personne, la visée
