@@ -74,8 +74,8 @@ function apercuRefaire(orig, A) {
   const num0 = S_.vague.num, cm = A.k != null && typeof etatVagueCM === 'function', E = cm ? etatCM() : null, V = cm ? etatVagueCM(A.n) : null, vue0 = E ? E.vue : null;
   if (cm && A.chReel !== undefined && V.choix !== A.chReel && V.choix != null && combatRefaisable(A.n, V.choix)) A.k = V.choix; /* (un autre combat de la vague touche dans la fiche) */
   const ch0 = cm ? (A.chReel !== undefined ? A.chReel : V.choix) : null;
-  try { S_.vague.num = A.n; if (cm) { E.vue = A.n; V.choix = A.k; } orig.call(this, 'vague'); }
-  finally { S_.vague.num = num0; if (cm) { E.vue = vue0; V.choix = ch0; A.chReel = ch0; } }
+  try { REJOUE_VAGUES.dessin = true; S_.vague.num = A.n; if (cm) { E.vue = A.n; V.choix = A.k; } orig.call(this, 'vague'); }
+  finally { REJOUE_VAGUES.dessin = false; S_.vague.num = num0; if (cm) { E.vue = vue0; V.choix = ch0; A.chReel = ch0; } } /* (dessin : 01/12/2026, voir habillerCM, 29zi) */
   const carte = $('carte'); if (!carte) return; const test = typeof MODE_TEST !== 'undefined' && MODE_TEST, reste = refaitesRestantes(), repos = !test && Date.now() < S_.vague.repos ? S_.vague.repos - Date.now() : 0;
   const nom = A.k != null ? 'combat ' + A.n + '.' + (A.k + 1) : 'vague ' + A.n, Nom = nom.charAt(0).toUpperCase() + nom.slice(1);
   const h = carte.querySelector('h2'); if (h && h.firstChild && h.firstChild.nodeType === 3) h.firstChild.nodeValue = 'Refaire : ' + nom;
