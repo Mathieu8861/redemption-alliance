@@ -2102,6 +2102,11 @@ function capCawotteRoyale(mo, ctx) {
       for (let k = 0; k < 3; k++) { const f = new T.Mesh(new T.ConeGeometry(0.1, 0.6, 5), new T.MeshLambertMaterial({ color: '#4fae3a' })); f.position.set((k - 1) * 0.14, 1.0, 0); f.rotation.z = (k - 1) * 0.4; cw.add(f); }
       cw.visible = false; scene.add(rond, fond, cw); cw.scale.setScalar(2.2); cw.traverse((o) => { if (o.isMesh) o.castShadow = true; });
       mo.royVise = { t: 0, x: pp.x, z: pp.z, rond, fond, cw, d: null, R, c0 };
+      /* (01/12/2026, « bug de la cawotte du Wabbit qu'il lance, elle reste en l'air, ca fait 2 fois », Mathieu, capture : la grande cawotte figee au-dessus de sa
+         cible rouge, sur la ferme, combat fini) : la Cawotte royale n'avance et ne se range que dans ce bloc, qui ne tourne plus des que le perso est a terre
+         (deroute), que le boss meurt ou que le combat se ferme ; sa cible et sa cawotte restaient alors dans la scene pour toujours. Un gardien, dans les
+         effets (ils tournent toujours), les range dans ces cas-la */
+      { const V1 = mo.royVise; effets.push(() => { if (mo.royVise !== V1) return true; if (combat !== V1.c0 || V1.c0.fin || V1.c0.deroute != null || mo.etat !== 'actif') { jeter(V1.rond, V1.fond, V1.cw); if (V1.d && V1.c0.dangers) { const i = V1.c0.dangers.indexOf(V1.d); if (i >= 0) V1.c0.dangers.splice(i, 1); } mo.royVise = null; return true; } return false; }); }
       if (!m.userData.anim) { sautLancer(mo, 0.3); const de = new T.Vector3(mo.x, mo.m.position.y + (mo.haut || 3) * 0.8, mo.z), up = cawotteMesh(2.6); up.rotation.x = 0; scene.add(up); let t = -0.3; /* (31/10/2026 : il lance la cawotte geante vers le ciel) */
         effets.push((dt) => { t += dt; if (combat !== c0 || c0.fin || t > 0.55) { jeter(up); return true; } if (t < 0) { up.visible = false; return false; } up.visible = true; const u = t / 0.55; up.position.set(de.x, de.y + 16 * (1 - (1 - u) * (1 - u)), de.z); up.rotation.y = t * 10;
           emettre(FX_LUM, 2, { x: up.position.x, y: up.position.y - 0.5, z: up.position.z, r: 0.1, vie: [0.2, 0.35], taille: [0.5, 0.08], c: ['#ffffff', '#ffb46a'], a: 0.85 }); return false; }); }
