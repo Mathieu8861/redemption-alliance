@@ -297,8 +297,16 @@ const RAY_L = { inv: new T.Matrix4(), o: new T.Vector3(), d: new T.Vector3(), w:
 function rayonCache(m, origine, dir, loin, yMin) { /* vrai si une face du maillage tournée vers l'origine coupe le rayon à plus de 0,35, plus haut que yMin */
   const G = grilleDeRayon(m), g = m.geometry, A = g.attributes.position.array, I = g.index ? g.index.array : null, R = RAY_L, o = R.o, d = R.d;
   R.inv.copy(m.matrixWorld).invert(); o.copy(origine).applyMatrix4(R.inv); d.copy(origine).addScaledVector(dir, loin).applyMatrix4(R.inv).sub(o);
-  const n = Math.max(1, Math.ceil(Math.max(Math.abs(d.x) / G.dx, Math.abs(d.z) / G.dz) * 2)), N = G.N; G.tic++; if (G.tic > 4e9) { G.tic = 1; G.vu.fill(0); }
-  for (let k = 0; k <= n; k++) { const x = o.x + d.x * k / n, z = o.z + d.z * k / n; if (x < G.x0 - G.dx || z < G.z0 - G.dz || x > G.x0 + G.dx * (N + 1) || z > G.z0 + G.dz * (N + 1)) continue;
+  const N = G.N; G.tic++; if (G.tic > 4e9) { G.tic = 1; G.vu.fill(0); }
+  /* (01/12/2026, le soir de la sortie : « j'ai crash salle 1, je peux plus cliquer nulle part », « la page ne répond pas », Mathieu. Le nombre de pas suivait
+     la longueur du rayon divisée par la taille d'une case ; pour une pièce PLATE (un panneau, une grille : épaisseur nulle, case de 1e-9), cela faisait des
+     dizaines de milliards de pas : la page se figeait pour de bon dès l'entrée dans une salle du laboratoire. Maintenant le rayon est d'abord coupé à la
+     boîte de la grille (il ne parcourt que le tronçon qui la traverse), et le nombre de pas est plafonné quoi qu'il arrive) */
+  let t0 = 0, t1 = 1; { const coupe = (oo, dd, lo, hi) => { if (Math.abs(dd) < 1e-12) { if (oo < lo || oo > hi) t1 = -1; return; } let a = (lo - oo) / dd, b = (hi - oo) / dd; if (a > b) { const sw = a; a = b; b = sw; } if (a > t0) t0 = a; if (b < t1) t1 = b; };
+    coupe(o.x, d.x, G.x0 - G.dx, G.x0 + G.dx * (N + 1)); coupe(o.z, d.z, G.z0 - G.dz, G.z0 + G.dz * (N + 1)); }
+  if (!(t1 >= t0)) return false; /* (le rayon passe à côté de la pièce) */
+  const dt = t1 - t0, n = Math.min(8 * N, Math.max(1, Math.ceil(Math.max(Math.abs(d.x) * dt / G.dx, Math.abs(d.z) * dt / G.dz) * 2)));
+  for (let k = 0; k <= n; k++) { const tk = t0 + dt * k / n, x = o.x + d.x * tk, z = o.z + d.z * tk;
     for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const i = G.ci(x) + di, j = G.cj(z) + dj; if (i < 0 || j < 0 || i >= N || j >= N) continue; const c = j * N + i; if (G.vu[c] === G.tic) continue; G.vu[c] = G.tic;
       for (let q = G.debut[c]; q < G.debut[c + 1]; q++) { const t = G.tris[q], a = (I ? I[t * 3] : t * 3) * 3, b = (I ? I[t * 3 + 1] : t * 3 + 1) * 3, cc = (I ? I[t * 3 + 2] : t * 3 + 2) * 3;
         const e1x = A[b] - A[a], e1y = A[b + 1] - A[a + 1], e1z = A[b + 2] - A[a + 2], e2x = A[cc] - A[a], e2y = A[cc + 1] - A[a + 1], e2z = A[cc + 2] - A[a + 2];
