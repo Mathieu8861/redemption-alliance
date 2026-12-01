@@ -699,6 +699,10 @@ function ouvrirPerso(sel) {
     (panos.length ? '<h4>Panoplies portées</h4>' + panos.map(([kk, n]) => blocPano(+kk, n, true)).join('') + (() => { const T = {}; let nb = 0; panos.forEach(([kk, n]) => { const b = bonusPano(+kk, n); if (Object.keys(b).length) nb++; Object.entries(b).forEach(([c0, v]) => { T[c0] = (T[c0] || 0) + v; }); }); return nb > 1 ? '<div class="pano-bonus"><b>Total de tes panoplies</b><div class="pano-total seul">' + texteBonus(T) + '</div></div>' : ''; })() : '') + blocSuccesPeche() + '</div>'; /* (le total de toutes les panoplies portees, des qu'il y en a deux qui donnent un bonus) */
   ouvrirModale('perso', tete + '<div class="fp-corps">' + gauche + milieu + droite + '</div>');
 }
+/* (01/12/2026 : le sac défile maintenant dans son cadre, css .fp-sac ; la fiche est redessinée à chaque clic, le sac garde donc sa place tant que le filtre
+   n'a pas changé, sinon il remonterait en haut à chaque pièce touchée) */
+{ const ouvrirPersoSac = ouvrirPerso; ouvrirPerso = function () { const s0 = modaleOuverte === 'perso' ? document.querySelector('#carte .fp-sac') : null, y = s0 && ouvrirPerso.filtre === persoFiltre ? s0.scrollTop : 0;
+    const r = ouvrirPersoSac.apply(this, arguments); ouvrirPerso.filtre = persoFiltre; if (y) { const s1 = document.querySelector('#carte .fp-sac'); if (s1) s1.scrollTop = y; } return r; }; }
 function ouvrirTofu(p, sauvage) {
   const dore = sauvage && doreIci(), titre = dore ? 'Un Tofu doré dans l\'herbe' : sauvage ? 'Un Tofu sauvage dans l\'herbe' : 'Un Tofu picore ton ' + PAR_ID[p.c].nom, chance = sauvage ? CHANCE_SAUVAGE : CHANCE_CAPTURE;
   if (dore) { const ok = peutCapturer(true); ouvrirModale('tofu', entete(titre) + '<div class="ligne"><div><b>Très rare</b><small>Il ne se chasse pas et le Pépito-Tron ne lui tire jamais dessus : seul un filet peut l\'attraper. Raté, il file sur une autre case : cours-lui après et retente ta chance, jusqu\'à ce qu\'il s\'envole, une minute après son arrivée.</small></div></div>' +
