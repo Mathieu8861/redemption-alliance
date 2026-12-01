@@ -94,7 +94,7 @@ function rendreObjectif() {
     h = '<div class="tete">Objectif de Pépito<button data-cacher-obj>masquer</button></div><div class="txt">' + (matchMedia('(pointer: coarse)').matches ? texteDoigt(o[2]) : o[2]) + '</div><div class="barre"><i style="width:' + (100 * v / o[1]).toFixed(0) + '%"></i></div><small><span>' + fmt(v) + ' / ' + fmt(o[1]) + '</span><span>+' + fmt(o[3]) + ' kamas' + (o[4] ? ', +' + xpReel(o[4]) + ' XP' : '') + '</span></small>' + (fini ? '<button class="btn kamas" data-reclamer-obj>Réclamer la récompense</button>' : ''); }
   else { e.classList.remove('fini'); h = '<div class="tete">Défis du jour' + (S_.objCache ? '' : '') + '</div>'; }
   if (J && typeof hudB2Actif === 'function' && hudB2Actif()) h += hudB2Defis(J); /* (30/11/2026 : la carte des defis de la barre B2, partie de Rorschach puis palier 11, 29zzc-hud-b2.js) */
-  else if (J) h += '<div class="defis"><span>Défis du jour : ' + faits + '/3' + (prets ? ', ' + prets + ' à réclamer' : '') + '</span><button class="btn' + (prets ? ' kamas pret' : ' discret') + '" data-voir-defis>Voir</button></div>';
+  else if (J) h += '<div class="defis"><span>Défis du jour : ' + faits + '/3' + (prets ? ', ' + prets + ' à réclamer' : '') + '</span><button class="btn' + (prets ? ' kamas pret' : ' discret') + '" data-voir-defis>' + (faits >= 3 && J.coffre ? '✓ Réussis' : 'Voir') + '</button></div>'; /* (01/12/2026 : « Réussis » une fois le coffre du jour ouvert) */
   e.innerHTML = h; placerPanneaux();
 }
 function placerPanneaux() { const h = document.querySelector('.haut'); if (!h) return; const b = h.getBoundingClientRect().bottom + 8; ['objectif', 'panneau-grange'].forEach((id) => { const e = $(id); if (e) e.style.top = b + 'px'; }); placerElevage(); }

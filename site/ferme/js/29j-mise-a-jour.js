@@ -17,9 +17,14 @@
     if (bandeau) return; bandeau = document.createElement('div'); bandeau.className = 'maj-bandeau';
     bandeau.innerHTML = '<span>Une nouvelle version du jeu est disponible.</span><button class="btn kamas" data-maj-recharger>Recharger</button><button class="maj-fermer" data-maj-fermer aria-label="Plus tard">×</button>';
     bandeau.addEventListener('click', (e) => { if (e.target.closest('[data-maj-recharger]')) recharger(); else if (e.target.closest('[data-maj-fermer]')) { ecartee = nouvelle; cacher(); } });
-    document.body.appendChild(bandeau);
+    document.body.appendChild(bandeau); placer();
   };
   const cacher = () => { if (bandeau) { bandeau.remove(); bandeau = null; } };
+  /* (01/12/2026, « le bouton ou ca nous demande de recharger, en dessous du defi du jour », Mathieu : il etait a 136 px du haut, sur la carte des defis du jour, dont la hauteur change ;
+     il se pose maintenant 8 px sous elle ; au telephone, il reste en bas, au-dessus de la barre d'actions, css/jeu.css) */
+  const placer = () => { if (!bandeau) return; if (innerWidth <= 760) { bandeau.style.top = ''; return; } const o = document.getElementById('objectif'), r = o && !o.hidden ? o.getBoundingClientRect() : null;
+    bandeau.style.top = Math.round(r && r.height > 0 ? r.bottom + 8 : 136) + 'px'; };
+  window.addEventListener('resize', placer);
   setTimeout(verifier, 30000); setInterval(verifier, 120000);
-  setInterval(() => { if (nouvelle && nouvelle !== ecartee && !enCombat()) montrer(); else cacher(); }, 3000);
+  setInterval(() => { if (nouvelle && nouvelle !== ecartee && !enCombat()) { montrer(); placer(); } else cacher(); }, 3000);
 })();

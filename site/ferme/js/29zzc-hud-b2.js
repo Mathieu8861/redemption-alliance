@@ -53,6 +53,10 @@ function hudB2() {
     + 'body.ui-b2 .defis2 .pistes i.fait{background:linear-gradient(#a8e060,#4f9a24)} body.ui-b2 .defis2 .pistes i.pret{background:linear-gradient(#ffe890,#f2b630)}'
     + 'body.ui-b2 .defis2 .bas{display:flex;align-items:center;justify-content:space-between;gap:6px;font:800 .72rem var(--f-texte);color:#d9d4c4}'
     + 'body.ui-b2 .defis2 button{height:30px;min-width:88px;padding:0 4px;border-style:solid;border-width:9px 11px;border-image:' + I('bouton') + ' 35 fill / 9px 11px stretch;background:none;font:400 .86rem/1 var(--f-titre);color:#fff;cursor:pointer;text-shadow:0 1px 0 #1b1a2b,0 0 2px #1b1a2b}'
+    + 'body.ui-b2 .objectif:has(.defis2.mini){width:auto;padding:6px 8px 6px 10px} body.ui-b2 .objectif .tete:has(+ .defis2.mini){display:none}'
+    + 'body.ui-b2 .objectif .defis2.mini{display:flex;align-items:center;gap:8px;min-height:0;padding:0 0 0 38px}'
+    + 'body.ui-b2 .defis2.mini .coffre{width:34px;height:34px} body.ui-b2 .defis2.mini .t{flex-direction:column;align-items:flex-start;gap:1px;font-size:.86rem;line-height:1.05} body.ui-b2 .defis2.mini .t span{font:800 .66rem var(--f-texte);color:#a8e060}'
+    + 'body.ui-b2 .defis2 button.reussi{height:26px;min-width:0;padding:0 2px;font-size:.76rem;border-image:' + I('bouton-vert') + ' 35 fill / 9px 11px stretch;filter:saturate(.8)}'
     + 'body.ui-b2 .defis2 button.pret{border-image:' + I('bouton-vert') + ' 35 fill / 9px 11px stretch;animation:hudInvite 2.4s ease-in-out infinite} @keyframes hudInvite{0%,100%{filter:brightness(1)}50%{filter:brightness(1.15)}}'
     /* au telephone : un peu plus petit */
     + '@media (max-width:720px){body.ui-b2 .haut .pastille{font-size:.86rem} body.ui-b2 .haut .pastille.b2c{height:34px;margin-left:16px;border-width:11px 17px;border-image-width:11px 17px} body.ui-b2 .haut .pastille.b2c::before,body.ui-b2 .haut .pastille.b2-or img.kama{width:34px;height:34px;left:-30px}'
@@ -78,9 +82,12 @@ function hudB2Marquer() {
 function hudB2Defis(J) {
   const faits = J.defis.filter((d) => d.reclame).length, prets = J.defis.filter((d) => d.fait >= d.but && !d.reclame).length;
   const pistes = J.defis.map((d) => '<i class="' + (d.reclame ? 'fait' : d.fait >= d.but ? 'pret' : '') + '"></i>').join('');
+  /* (01/12/2026, Mathieu : « une fois qu'on a complete le 3/3 et recupere le coffre, la fenetre devrait etre toute petite, et le bouton ne plus marquer Voir mais Reussi ») */
+  if (faits >= 3 && J.coffre) return '<div class="defis2 mini" data-info="Les trois défis sont réussis et le coffre du jour est ouvert : de nouveaux défis demain."><img class="coffre" src="assets/icones/coffre-ouvert.png?v=' + VERSION_MODELES + '" alt="">'
+    + '<div class="t">Défis du jour<span>Reviens demain</span></div><button class="reussi" data-voir-defis>✓ Réussis</button></div>';
   return '<div class="defis2"><img class="coffre" src="assets/icones/coffre-rare.png?v=' + VERSION_MODELES + '" alt="">' + (prets ? '<span class="badge">' + prets + '</span>' : '')
     + '<div class="t">Défis du jour<span>' + faits + ' / 3</span></div><div class="pistes">' + pistes + '</div>'
-    + '<div class="bas"><span>' + (prets ? prets + ' à réclamer' : faits >= 3 ? 'Tout est fait !' : 'Encore ' + (3 - faits)) + '</span><button class="' + (prets ? 'pret' : '') + '" data-voir-defis>' + (prets ? 'Réclamer' : 'Voir') + '</button></div></div>';
+    + '<div class="bas"><span>' + (prets ? prets + ' à réclamer' : faits >= 3 ? 'Ton coffre t’attend !' : 'Encore ' + (3 - faits)) + '</span><button class="' + (prets || faits >= 3 ? 'pret' : '') + '" data-voir-defis>' + (prets ? 'Réclamer' : faits >= 3 ? 'Le coffre' : 'Voir') + '</button></div></div>';
 }
 setInterval(hudB2Marquer, 2000); /* (la pastille du jour et de la nuit, le calendrier : creees plus tard) */
 hudB2();
