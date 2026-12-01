@@ -393,10 +393,20 @@ function recevoirPrepaAnnule() { const P = PREPA_GROUPE; if (!P.id || P.chefId =
    - plafondRampe(o) : un monstre de la passerelle ne monte pas plus haut que son etage : la patrouille d'un troncon s'arrete a la porte de ce troncon, les gardes venus
      du bas de la tour a la premiere porte ; ils n'attendent donc plus a la sortie des salles du dessus */
 const ETAGE_LABO = 3.5;
+function salleLaboDe(x, z) { for (let i = 0; i < SALLES_LABO.length; i++) { const S = SALLES_LABO[i]; if (Math.hypot(x - DONJON.x - S.x, z - DONJON.z - S.z) < S.R + 4) return i; } return null; } /* (la salle dont le rond contient ce point, sinon rien) */
 function memeEtageLabo(o) { try { if (typeof lieu === 'undefined' || lieu !== 'donjon' || !donjonEtat || !o) return true; const P = donjonEtat.perso; if (!P) return true;
     const oy = o.m ? o.m.position.y : (o.y || 0), py = paysanMesh.position.y, seuil = ETAGE_LABO + (o.drone || (o.d && (o.d.vole || o.d.vol)) ? 1.6 : 0);
-    if (P.mode === 'salle') return o.lab ? o.salle === P.i : true;
-    if (!o.lab) return P.mode === 'rampe' ? Math.abs(oy - py) < seuil : oy - py < seuil; /* (un reflet chez un invite, sans etage connu : la hauteur seule) */
+    /* (01/12/2026, « on pouvait pas lancer d'auto attaque dans les salles du dj » et « il fait vraiment 0 dégâts », Mathieu, à trois avec Yannick et Dino : chez un invité,
+       les monstres sont des reflets de ceux du chef, rangés « reflet » (partie 7, plus haut) et sans numéro de salle : le filtre les écartait TOUS dans une salle
+       et sur la passerelle. Plus de cible la plus proche : le perso qui tient sa position ne tirait plus, le Bouftou de l'Osamodas ne trouvait personne, la visée
+       automatique non plus ; seul un clic pile sur un monstre marchait. Un reflet (ou un monstre sans étage connu) se range maintenant par sa place : dans une
+       salle s'il est dans le rond de cette salle (elles sont à 110 l'une de l'autre, loin de l'île) ; sur la passerelle s'il est bien au-dessus du terrain) */
+    if (!o.lab || o.lab.mode === 'reflet') { const s = salleLaboDe(o.x, o.z); if (P.mode === 'salle') return s === P.i; if (s != null) return false;
+      if (P.mode === 'rampe') return Math.abs(oy - py) < seuil;
+      let hs = null; try { hs = hSolVu(o.x - DONJON.x, o.z - DONJON.z); } catch (e) { hs = null; } /* (au sol : jamais un monstre de la passerelle, donc pas celui qui est haut au-dessus du terrain) */
+      return hs == null || !isFinite(hs) ? oy - py < seuil : oy - ((o.d && o.d.vol) || 0) - hs < 2.5 + (o.drone || (o.d && o.d.vole) ? 1.6 : 0); }
+    if (P.mode === 'salle') return o.salle === P.i;
+    if (o.lab.mode === 'salle') return false; /* (un monstre resté dans une salle, le perso dehors : un autre endroit) */
     const oR = o.lab.mode === 'rampe', pR = P.mode === 'rampe'; if (!oR && !pR) return true; if (oR !== pR) return false; return Math.abs(oy - py) < seuil; } catch (e) { return true; } }
 { const ppmE = plusProcheMonstre; plusProcheMonstre = function (p, max) { if (typeof lieu === 'undefined' || lieu !== 'donjon' || !combat) return ppmE.apply(this, arguments);
     let best = null, bd = max || Infinity, invu = null, bdI = max || Infinity;
