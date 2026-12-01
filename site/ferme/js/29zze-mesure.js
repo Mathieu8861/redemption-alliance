@@ -26,7 +26,8 @@ function mesurerJoueur() {
     ecran: innerWidth + 'x' + innerHeight + '@' + (+(window.devicePixelRatio || 1).toFixed(2)), doigt: DOIGT ? 1 : 0, qualite: reglagesGraph.niveau + (reglagesGraph.niveau === 'auto' ? ':' + reglagesGraph.auto : ''),
     lots: typeof LOTS !== 'undefined' && LOTS.on ? 1 : 0, teintes: typeof TEINTES_TOUT !== 'undefined' && TEINTES_TOUT ? 1 : 0, coupe: coupe ? String(coupe).slice(0, 160) : '', L,
     D: (() => { const D = {}; Object.keys(DIAG.L).forEach((k) => { const v = DIAG.L[k], o = {}; Object.keys(v).forEach((c) => { o[c] = Math.round(v[c] * 10) / 10; }); D[k] = o; }); return D; })(), /* (le détecteur de gels, plus bas : depuis le chargement de la page) */
-    E: (window.__erreursBoucle || []).slice(0, 3).map((x) => String(x).slice(0, 260)) };
+    E: (window.__erreursBoucle || []).slice(0, 3).map((x) => String(x).slice(0, 260)), N: DIAG.N, C: DIAG.C,
+    T: [...DIAG.S.entries()].sort((x, y) => y[1][1] - x[1][1]).slice(0, 10).map(([k, v]) => [k, v[0], Math.round(v[1]), Math.round(v[2])]) };
   if (t - MESURE.sauve > 300000 && !(typeof combat !== 'undefined' && combat)) { MESURE.sauve = t; try { sauver(); } catch (e) { /* rien */ } } /* (au plus toutes les 5 minutes, hors combat : elle part avec la sauvegarde habituelle sinon) */
 }
 { const suivre0 = surveillerFluidite; surveillerFluidite = function (dt) { suivre0(dt); try { mesurerJoueur(); } catch (e) { /* (la mesure ne doit jamais gêner le jeu) */ } }; }
@@ -54,6 +55,15 @@ function diagJoueur() {
 }
 document.addEventListener('visibilitychange', () => { DIAG.t0 = 0; DIAG.tChef = 0; }); /* (un onglet qui revient : ni une longue image ni un trou du chef) */
 { const eb0 = erreurBoucle; erreurBoucle = function (err) { try { ligneDiag(DIAG.cle || cleDiag()).err++; } catch (e) { /* rien */ } return eb0.apply(this, arguments); }; }
-try { new PerformanceObserver((l) => { l.getEntries().forEach((e) => { const d = ligneDiag(DIAG.cle || 'debut'), tr = e.processingEnd - e.processingStart; d.ev++; if (e.duration > d.evMax) d.evMax = Math.round(e.duration); if (tr > d.evTr) d.evTr = Math.round(tr); }); }).observe({ type: 'event', durationThreshold: 104 }); } catch (e) { /* (navigateur sans cette mesure) */ }
-try { new PerformanceObserver((l) => { l.getEntries().forEach((e) => { if (e.duration < 100) return; const d = ligneDiag(DIAG.cle || 'debut'); d.laf++; if (e.duration > d.lafMax) d.lafMax = Math.round(e.duration); }); }).observe({ type: 'long-animation-frame' }); } catch (e) { /* (navigateur sans cette mesure) */ }
+/* (02/12/2026, « je continue à avoir des lags et eux aussi », Mathieu) QUI : pour les clics et touches lents, le nom de l'événement (N : combien de chaque sorte, les 6
+   premières) et, quand le code du jeu y a passé plus de 50 ms, lequel et sur quoi (C : les 6 pires) ; pour les images de plus de 0,1 s, le code qui les a tenues, d'après
+   le navigateur (T : les 10 qui pèsent le plus : qui l'a lancé, la fonction, le fichier et la place dans le fichier, combien de fois, le total et le pire en ms). */
+const cibleDiag = (t) => { try { if (!t || !t.tagName) return ''; return (t.tagName.toLowerCase() + (t.id ? '#' + t.id : '') + (t.className && typeof t.className === 'string' ? '.' + t.className.trim().split(' ').slice(0, 2).join('.') : '')).slice(0, 50); } catch (e) { return ''; } };
+DIAG.N = {}; DIAG.C = []; DIAG.S = new Map();
+try { new PerformanceObserver((l) => { l.getEntries().forEach((e) => { const d = ligneDiag(DIAG.cle || 'debut'), tr = e.processingEnd - e.processingStart; d.ev++; if (e.duration > d.evMax) d.evMax = Math.round(e.duration); if (tr > d.evTr) d.evTr = Math.round(tr);
+    if (DIAG.N[e.name] || Object.keys(DIAG.N).length < 6) DIAG.N[e.name] = (DIAG.N[e.name] || 0) + 1;
+    if (tr > 50) { DIAG.C.push([Math.round(tr), e.name, cibleDiag(e.target), DIAG.cle]); DIAG.C.sort((x, y) => y[0] - x[0]); if (DIAG.C.length > 6) DIAG.C.length = 6; } }); }).observe({ type: 'event', durationThreshold: 104 }); } catch (e) { /* (navigateur sans cette mesure) */ }
+try { new PerformanceObserver((l) => { l.getEntries().forEach((e) => { if (e.duration < 100) return; const d = ligneDiag(DIAG.cle || 'debut'); d.laf++; if (e.duration > d.lafMax) d.lafMax = Math.round(e.duration);
+    (e.scripts || []).forEach((sc) => { if (!(sc.duration >= 30)) return; const k = ((sc.invoker || sc.name || '?') + ' | ' + (sc.sourceFunctionName || '') + ' | ' + String(sc.sourceURL || '').split('/').pop().split('?')[0] + (sc.sourceCharPosition >= 0 ? ':' + sc.sourceCharPosition : '')).slice(0, 120);
+      let v = DIAG.S.get(k); if (!v) { if (DIAG.S.size >= 60) return; v = [0, 0, 0]; DIAG.S.set(k, v); } v[0]++; v[1] += sc.duration; if (sc.duration > v[2]) v[2] = sc.duration; }); }); }).observe({ type: 'long-animation-frame' }); } catch (e) { /* (navigateur sans cette mesure) */ }
 { const suivre1 = surveillerFluidite; surveillerFluidite = function (dt) { suivre1(dt); try { diagJoueur(); } catch (e) { /* (le détecteur ne doit jamais gêner le jeu) */ } }; }

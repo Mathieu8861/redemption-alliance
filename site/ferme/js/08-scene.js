@@ -2,7 +2,7 @@
 /* ===================== SCENE 3D ===================== */
 const T = THREE;
 const canvas = document.getElementById('scene');
-const rendu = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+const rendu = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' }); /* (02/12/2026 : Yannick et Dino jouent sur la puce graphique intégrée d'un PC qui a sans doute une vraie carte : on demande la plus forte, là où le navigateur veut bien choisir) */
 rendu.setClearColor(0x000000, 0); rendu.setPixelRatio(Math.min(matchMedia('(pointer: coarse)').matches ? 1.5 : 2, window.devicePixelRatio || 1));
 rendu.shadowMap.enabled = true; rendu.shadowMap.type = T.PCFSoftShadowMap;
 rendu.shadowMap.autoUpdate = false; /* la carte des ombres (le tiers du temps de chaque image) n'est redessinee qu'une image sur deux, voir la boucle */
