@@ -258,11 +258,22 @@ function rendreCasesBulles() {
 }
 const vec = new T.Vector3();
 function placerBulles() { /* a chaque image : chaque bulle au-dessus de son point 3D */
-  const w = innerWidth, h = innerHeight, placer = (e, x, y, z) => { vec.set(x, y, z).project(camera); e._top = +((1 - vec.y) / 2 * h).toFixed(1); e.style.left = ((vec.x + 1) / 2 * w).toFixed(1) + 'px'; e.style.top = e._top + 'px'; };
+  const w = innerWidth, h = innerHeight, placer = (e, x, y, z) => { vec.set(x, y, z).project(camera); e._top = +((1 - vec.y) / 2 * h).toFixed(1); e._left = +((vec.x + 1) / 2 * w).toFixed(1); e.style.left = e._left + 'px'; e.style.top = e._top + 'px'; };
   bullesDyn.forEach((e) => { const p = e._point; if (p) placer(e, p[0], p[1], p[2]); });
   document.querySelectorAll('[data-ancre]').forEach((e) => { const a = ancres[e.dataset.ancre]; if (!a) { e.hidden = true; return; } e.hidden = false; placer(e, a.x, a.y + (e.classList.contains('lieu') ? 1.2 : 0), a.z); }); /* (le nom au-dessus du toit, il ne cache plus rien) */
   /* un nom de batiment qui tombe sur une bulle d'action (plumes, arbalete, voleur...) remonte juste au-dessus d'elle ; toutes les mesures d'abord (une seule mise
      en page par image, 16/10/2026 : avant, une par mesure apres chaque deplacement), puis les deplacements, calcules a partir de ces mesures */
+  if (typeof LOTS !== 'undefined' && LOTS.on) { /* (01/12/2026, chantier fluidité, profil d'une vague : 6 % du temps d'une image dans getBoundingClientRect, une mise en page forcée
+       à chaque image. Les rectangles se déduisent de la place qu'on vient de poser et de la taille de la bulle, gardée et remesurée toutes les 30 images ou quand
+       son contenu change) */
+    const B = placerBulles, n = B.n = (B.n || 0) + 1, tout = n % 30 === 0;
+    const rect = (e) => { const sig = e.className + '|' + e.childElementCount + '|' + (e.textContent || '').length; let g = e._geo; if (!g || g.sig !== sig || tout) { const r = e.getBoundingClientRect(); g = e._geo = { sig, dx: r.left - e._left, dy: r.top - e._top, w: r.width, h: r.height }; }
+      const left = e._left + g.dx, top = e._top + g.dy; return { left, top, right: left + g.w, bottom: top + g.h, height: g.h }; };
+    const ic = [...bullesDyn.values()].filter((e) => !e.hidden && e._left != null).map(rect);
+    document.querySelectorAll('.bulle.lieu').forEach((e) => { if (e.hidden || e._left == null) return; const r = rect(e), d = r.top - e._top; let haut = r.top, bas = r.bottom, Tp = null;
+      for (let k = 0; k < 3; k++) { const b = ic.find((i) => r.left < i.right + 2 && r.right > i.left - 2 && haut < i.bottom + 2 && bas > i.top - 2); if (!b) break; Tp = +(b.top - 6).toFixed(1); haut = Tp + d; bas = haut + r.height; }
+      if (Tp !== null) e.style.top = Tp + 'px'; });
+    return; }
   const icones = [...bullesDyn.values()].filter((e) => !e.hidden).map((e) => e.getBoundingClientRect());
   [...document.querySelectorAll('.bulle.lieu')].filter((e) => !e.hidden).map((e) => [e, e.getBoundingClientRect()]).forEach(([e, r]) => {
     const d = r.top - e._top; let haut = r.top, bas = r.bottom, T = null;

@@ -90,17 +90,19 @@ const tableauNormales = (n) => (NORMALES_8 ? new Int8Array(n) : new Float32Array
    PAS ranges ainsi : les pieces a peau (pattes), les matieres a effet propre (l'eau, qui lit les positions dans son shader), une piece trop grande pour le pas.
    POSITIONS_16 = false : tout redevient comme avant. */
 const POSITIONS_16 = true, PAS_POS = 1 / 512;
-function fusionGeo(liste, inv, avecOrigine, pas) {
+function fusionGeo(liste, inv, avecOrigine, pas, teintes) {
   let nv = 0, ni = 0; liste.forEach(({ m }) => { const g = m.geometry; nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; });
-  const pos = new Float32Array(nv * 3), nor = tableauNormales(nv * 3), org = avecOrigine ? new Float32Array(nv * 3) : null, idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
+  const pos = new Float32Array(nv * 3), nor = tableauNormales(nv * 3), org = avecOrigine ? new Float32Array(nv * 3) : null, cou = teintes ? new Uint8Array(nv * 3) : null, /* (la couleur de chaque piece, sur ses sommets : fusion a teintes, 01/12/2026) */ idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
   let ov = 0, oi = 0; const v = new T.Vector3(), mt = new T.Matrix4(), nm = new T.Matrix3(), o = new T.Vector3();
   liste.forEach(({ m, porteur }) => {
     mt.multiplyMatrices(inv, m.matrixWorld); nm.getNormalMatrix(mt); const g = m.geometry, P = g.attributes.position, N = g.attributes.normal;
     if (org) o.setFromMatrixPosition(porteur.matrixWorld).applyMatrix4(inv);
+    const cM = cou && m.material.color ? m.material.color : null, cr = cM ? Math.round(cM.r * 255) : 255, cg = cM ? Math.round(cM.g * 255) : 255, cb = cM ? Math.round(cM.b * 255) : 255;
     for (let i = 0; i < P.count; i++) {
       v.fromBufferAttribute(P, i).applyMatrix4(mt); const q = (ov + i) * 3; pos[q] = v.x; pos[q + 1] = v.y; pos[q + 2] = v.z;
       if (N) { v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); nor[q] = Math.round(v.x * KN); nor[q + 1] = Math.round(v.y * KN); nor[q + 2] = Math.round(v.z * KN); }
       if (org) { org[q] = o.x; org[q + 1] = o.y; org[q + 2] = o.z; }
+      if (cou) { cou[q] = cr; cou[q + 1] = cg; cou[q + 2] = cb; }
     }
     /* « pourquoi une partie de la tete du Bouftou est toute noire ? » (Mathieu, 12/10/2026) : une piece faite en miroir (echelle negative, l'oreille
        ou la meche de l'autre cote) a ses triangles a l'envers une fois « cuite » dans la fusion ; Three les retournait tout seul sur la piece
@@ -112,7 +114,7 @@ function fusionGeo(liste, inv, avecOrigine, pas) {
   const geo = new T.BufferGeometry(); let pos16 = null;
   if (pas) { let mx = 0; for (let i = 0; i < pos.length; i++) { const a = pos[i] < 0 ? -pos[i] : pos[i]; if (a > mx) mx = a; } if (mx / pas < 32760) { pos16 = new Int16Array(pos.length); for (let i = 0; i < pos.length; i++) pos16[i] = Math.round(pos[i] / pas); geo.userData.pas = pas; } }
   geo.setAttribute('position', new T.BufferAttribute(pos16 || pos, 3)); geo.setAttribute('normal', attributNormales(nor));
-  if (org) geo.setAttribute('aOrigine', new T.BufferAttribute(org, 3)); geo.setIndex(new T.BufferAttribute(idx, 1)); geo.computeBoundingSphere(); geo.computeBoundingBox(); return geo;
+  if (org) geo.setAttribute('aOrigine', new T.BufferAttribute(org, 3)); if (cou) geo.setAttribute('color', new T.BufferAttribute(cou, 3, true)); geo.setIndex(new T.BufferAttribute(idx, 1)); geo.computeBoundingSphere(); geo.computeBoundingBox(); return geo;
 }
 /* un Bouftou fusionne, pattes comprises : ses 4 pattes deviennent un seul maillage anime par 8 os (une hanche et un genou chacune), une couleur
    par maillage (pattes, sabots, contour), soit 3 dessins au lieu de 24 ; le corps se fusionne comme avant */
@@ -160,8 +162,17 @@ function souderPattes(g) {
   P.forEach((p) => { if (p.hanche.parent) p.hanche.parent.remove(p.hanche); });
   g.userData.pattes = P.map((_, i) => ({ hanche: os[2 * i], genou: os[2 * i + 1] }));
 }
+/* l'interrupteur de la fusion a teintes : a l'essai par l'adresse (?teintes=1 ou =0), puis pour tous quand les images avant / apres sont identiques partout.
+   ALLUME POUR TOUS le 01/12/2026 (« Mise a jour d'abord », Mathieu : la mise a jour globale du chantier fluidite) ; ?teintes=0 dans l'adresse le coupe, pour comparer ou depanner */
+const TEINTES_TOUT = (() => { try { return new URLSearchParams(location.search).get('teintes') !== '0'; } catch (e) { return true; } })();
+/* l'interrupteur des modeles alleges (01/12/2026, chantier fluidite : la carte graphique dessinait 3,15 millions de triangles par image sur une grande ferme, dont
+   1,1 million pour 32 champs de Lotus) : les memes formes avec moins de facettes, dans des fichiers a part (suffixe -allege). A l'essai par l'adresse (?allege=1),
+   puis pour tous quand Mathieu a valide les images avant / apres. Le chargeur (plus bas) remplace de lui-meme chaque fichier de FICHIERS_ALLEGES par sa version
+   allegee : cultures6 (blender/cultures6.py avec CULTURES_LEGER=1), les Gelees et le Tofu (blender/alleger2.py, noms en -allege). */
+const MODELES_ALLEGES = (() => { try { return new URLSearchParams(location.search).get('allege') !== '0'; } catch (e) { return true; } })(); /* (ALLUME POUR TOUS le 01/12/2026, planches validees par Mathieu : « ouais tres bien » ; ?allege=0 : les modeles d'avant) */
+const FICHIERS_ALLEGES = new Set(['cultures6.glb', 'gelees-cubes.glb', 'monstres.glb']);
 function fusionner(racine, o) {
-  o = o || {}; racine.updateMatrixWorld(true); const inv = new T.Matrix4().copy(racine.matrixWorld).invert();
+  o = Object.assign({}, o || {}); if (o.teintes == null) o.teintes = TEINTES_TOUT; racine.updateMatrixWorld(true); const inv = new T.Matrix4().copy(racine.matrixWorld).invert();
   const base = (x) => ((x && x.name) || '').replace(/\.?\d+$/, '').replace(/_\d+$/, ''), paquets = new Map(), porteurs = new Set();
   const articule = (m) => { for (let x = m.parent; x && x !== racine; x = x.parent) if (x.userData && x.userData.articule) return true; return false; }; /* (une patte de Bouftou : elle bouge, on ne la soude pas au corps) */
   racine.traverse((m) => {
@@ -170,20 +181,26 @@ function fusionner(racine, o) {
     /* (garder : ce qui s'anime seul reste a part, l'eau et les drapeaux du Casino, 07/11/2026) */
     const contour = m.material.side === T.BackSide, porteur = contour && m.parent && m.parent.isMesh ? m.parent : m; /* un contour de maille() (frere de sa piece) se fusionne seul */
     const M = m.material, sp = porteur.userData.souple; /* meme apparence = meme paquet (chaque morceau avait son propre exemplaire de materiau) */
-    let cle = contour ? M.uuid + '|c|' + sp : [M.type, M.color ? M.color.getHexString() : '', M.transparent ? 't' : '', M.onBeforeCompile && M.customProgramCacheKey ? M.customProgramCacheKey() : '', sp, M.side, M.userData && M.userData.vitre ? 'vitre' : ''].join('|'), cas = null; /* (le cote dessine compte : la cape portee est visible des deux cotes, 12/10/2026) */
+    const unie = !!o.teintes && !contour && M.isMeshToonMaterial && !M.transparent && M.opacity === 1 && !M.vertexColors && !M.emissiveMap && M.emissive.getHex() === 0 && !(M.userData && M.userData.vitre) && (sp != null || M.onBeforeCompile === T.Material.prototype.onBeforeCompile);
+    /* (01/12/2026, LA FUSION A TEINTES : « je veux le jeu le plus fluide possible », Mathieu ; une image de la ferme, c'etait 2 700 envois a la carte graphique, un par
+       couleur de chaque modele. Avec o.teintes, les pieces unies d'un modele (toon, opaques, sans lueur ni vitre) partagent UN maillage : leur couleur est ecrite
+       sur leurs sommets, la matiere est blanche et lit ces couleurs. Meme image, 5 a 10 fois moins d'envois par modele. Tout code qui lisait ou changeait
+       material.color sur une piece fusionnee doit s'en passer : garder o.teintes a faux pour ces modeles-la) */
+    let cle = contour ? M.uuid + '|c|' + sp : [M.type, unie ? 'teintes' : M.color ? M.color.getHexString() : '', M.transparent ? 't' : '', M.onBeforeCompile && M.customProgramCacheKey ? M.customProgramCacheKey() : '', sp, M.side, M.userData && M.userData.vitre ? 'vitre' : ''].join('|'), cas = null; /* (le cote dessine compte : la cape portee est visible des deux cotes, 12/10/2026) */
     if (o.parNom) cle += '|' + base(porteur);
     if (o.caseDe) { let h = porteur; while (h && h !== racine && base(h) !== 'herbe') h = h.parent; if (h && h !== racine) { cas = o.caseDe(h); if (cas) cle += '|' + cas; } }
-    if (!paquets.has(cle)) paquets.set(cle, { liste: [], contour, cas, ex: m, porteur });
+    if (!paquets.has(cle)) paquets.set(cle, { liste: [], contour, cas, ex: m, porteur, unie });
     paquets.get(cle).liste.push({ m, porteur }); porteurs.add(porteur);
   });
   paquets.forEach((pq) => {
     const sp = pq.porteur.userData.souple, souple = sp != null;
     let materiau = pq.ex.material;
     if (pq.contour && souple) materiau = contourMat(pq.ex.userData.ep || 0, sp, true);
-    else if (!pq.contour && souple) materiau = vent.materiau(new T.MeshToonMaterial({ color: pq.ex.material.color, gradientMap: grad }), sp, true);
+    else if (!pq.contour && souple) materiau = vent.materiau(new T.MeshToonMaterial(pq.unie ? { color: '#ffffff', gradientMap: grad, vertexColors: true } : { color: pq.ex.material.color, gradientMap: grad }), sp, true);
+    else if (pq.unie) { materiau = new T.MeshToonMaterial({ color: '#ffffff', gradientMap: grad, vertexColors: true, side: pq.ex.material.side }); materiau.userData.teintes = true; }
     const Cq = pq.contour ? pq.ex.material.userData && pq.ex.material.userData.contour : null; /* (un contour de contourMat : ses reglages ; un autre contour reste en nombres a virgule) */
     const quant = POSITIONS_16 && !o.sansQuant && (pq.contour ? !!Cq : souple || (pq.ex.material.onBeforeCompile === T.Material.prototype.onBeforeCompile && !pq.ex.material.map));
-    const geoF = fusionGeo(pq.liste, inv, souple, quant ? PAS_POS : 0), pasF = geoF.userData.pas || 0;
+    const geoF = fusionGeo(pq.liste, inv, souple, quant ? PAS_POS : 0, pq.unie), pasF = geoF.userData.pas || 0;
     if (pasF && pq.contour) materiau = contourMat((souple ? pq.ex.userData.ep || 0 : Cq.ep) / pasF, souple ? sp : Cq.sp, souple ? true : Cq.origine); /* (l'epaisseur dans le repere de la piece, qui est 512 fois plus grand) */
     const f = new T.Mesh(geoF, materiau); if (pasF) f.scale.setScalar(pasF);
     f.name = o.parNom ? base(pq.porteur) : ''; f.castShadow = !pq.contour && pq.porteur.castShadow; f.receiveShadow = !pq.contour;
@@ -207,7 +224,7 @@ const VERSION_MODELES = '20261119f'; /* la version commune des modeles et des ic
    qui change recoit sa propre version dans VERSIONS_FICHIERS, les autres restent dans le cache du navigateur */
 const VERSIONS_FICHIERS = { 'boss-ile.glb': '20261201a', /* (01/12/2026 : le haut de l'arche du portail refait, ici et sur l'ile du desert : une vraie arche a claveaux, le crane sur son socle ; et les doublons de cette table releves au plus recent : dans un objet, la DERNIERE cle gagne, les anciennes versions de la mine et du ciel l'emportaient) */ 'arene-mine.glb': '20261130b', 'arene-ciel.glb': '20261130a', /* (la mine : la crevasse traverse l'arene, deux ponts, deux escaliers au belvedere, plancher sans scintillement ; les ruines : quatre ponts et deux petits ilots de plus, 30/11/2026) */ 'croco-vase-anime.glb': '20261130b', /* (le Croquevase refait : squelette, jambe gauche, queue au sol, mouvements debout, 30/11/2026) */ 'ile-ronde-jeu.glb': '20261127a', /* (l'ile creuse : 333 dalles de pierre jamais visibles retirees du dessous, outils/ile-creuse.js, 27/11/2026) */ 'koalaks.glb': '20261127a', /* (le Chevaucheur a pied, 27/11/2026) */ 'arene-temple.glb': '20261126c', 'arene-volcan.glb': '20261126c', /* (le cratere volcanique, troisieme carte de l'Arene) */ 'arene-mine.glb': '20261130b', /* (la mine des Craqueleurs, carte a relief) */ 'arene-ciel.glb': '20261130a', /* (les ruines celestes, carte a relief) */ 'wab-greffe-anime.glb': '20261125a', /* (son oeil bionique ne se deforme plus quand il frappe, 25/11/2026) */ /* (le temple de la jungle, deuxieme carte de l'Arene, 25/11/2026) */ 'puits6.glb': '20261125a', /* (le canal courbe et l'eau qui coule du puits niveau 6, 25/11/2026) */ 'enclos6.glb': '20261124d', 'wab-fluo-anime.glb': '20261124b', 'wab-vampire-anime.glb': '20261124e', 'wab-drone.glb': '20261124a', /* (le fluo et le vampire relies, 24/11/2026 : mains d'un bloc, blouse sur le bassin) */ 'gardien-chat-r1.glb': '20261123a', 'gardien-chat-r2.glb': '20261123a', 'gardien-chat-r3.glb': '20261123a', 'gardien-chien-r1.glb': '20261123a', 'gardien-chien-r2.glb': '20261123a', 'gardien-chien-r3.glb': '20261123a', /* (l'armure sur la forme de tous les jours, 23/11/2026) */ 'libeclair-c.glb': '20261122a', 'sphere-marees-b.glb': '20261122a', 'sphere-marees-c.glb': '20261122a', 'grenouille-couvee-c.glb': '20261122a', 'sphere-couvee-eclose-c.glb': '20261122a', 'grenouille-couvee-b.glb': '20261122a', 'sphere-couvee-eclose-b.glb': '20261122a', 'sphere-couvee-eclose.glb': '20261122a', 'grenouille-couvee.glb': '20261122a', 'sphere-marees.glb': '20261121a', 'sphere-couvee.glb': '20261121a', 'coffre-podium-legendaire.glb': '20261121a', 'coffre-podium-epique.glb': '20261121a', 'coffre-podium-rare.glb': '20261121a', 'tour-filet-pistes.glb': '20261119h', 'scorpion-anime.glb': '20261120b', 'wabbenstein-anime.glb': '20261120c', 'boss-ile-desert.glb': '20261201a', 'equipements-mare.glb': '20261122b', 'ile-labo.glb': '20261124a', 'ile-labo-flore.glb': '20261124a', 'ile-labo-salles.glb': '20261124l' }; /* (scorpion-anime : les pinces de Scorpal refaites d'apres le dessin, 20/11/2026) */
 { const charge0 = chargeur.load.bind(chargeur), re = new RegExp('([^/?]+\\.glb)\\?v=' + VERSION_MODELES + '(?![0-9a-z])'); /* (seulement les chargements normaux : un essai en ?v=Date.now() reste tel quel) */
-  chargeur.load = (url, ...r) => charge0(String(url).replace(re, (m, f) => f + '?v=' + (VERSIONS_FICHIERS[f] || VERSION_MODELES)), ...r); }
+  chargeur.load = (url, ...r) => charge0(String(url).replace(re, (m, f) => { if (MODELES_ALLEGES && FICHIERS_ALLEGES.has(f)) f = f.replace(/\.glb$/, '-allege.glb'); return f + '?v=' + (VERSIONS_FICHIERS[f] || VERSION_MODELES); }), ...r); }
 /* un modele tire d'une planche : on le recentre, on le remet droit, on l'ajuste a la taille voulue (pied au sol, centre en 0) */
 /* comme gabarit, mais a une echelle donnee et centre sur un point donne (non mis a l'echelle) : les 5 niveaux d'un batiment gardent la meme echelle,
    le niveau 1 a la taille d'avant et les suivants grandissent vraiment */

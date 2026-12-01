@@ -44,7 +44,12 @@ function poserPancarte(texte, obj, o = {}) {
   const px = (o.x != null ? o.x : c.x) + nx * av, pz = (o.z != null ? o.z : c.z) + nz * av;
   const pieds = (o.poteau ? [0] : [-W * 0.32, W * 0.32]).map((d) => { const y = o.sol != null ? o.sol : toucherModele(obj, px + tx * d, pz + tz * d); return { d, y: y == null ? box.max.y : y }; });
   const bas = Math.max(...pieds.map((p) => p.y)) + (o.pied != null ? o.pied : 0.22);
-  const b = new T.Mesh(new T.BoxGeometry(W, H, 0.06), [bois, bois, bois, bois, face, face]); b.position.set(0, bas + H / 2, 0); g.add(b);
+  let b; if (typeof LOTS !== 'undefined' && LOTS.on) { /* (01/12/2026, chantier fluidité : une planche à six matières, c'est six envois à la carte graphique. Ici le bois des quatre
+       chants et la face écrite sont deux pièces à une matière : le bois rejoint les lots, la planche coûte un envoi) */
+    const gb = new T.BoxGeometry(W, H, 0.06), ix = Array.from(gb.index.array), gf = gb.clone(); gb.clearGroups(); gb.setIndex(ix.slice(0, 24)); gf.clearGroups(); gf.setIndex(ix.slice(24, 36));
+    const chants = new T.Mesh(gb, bois); chants.position.set(0, bas + H / 2, 0); g.add(chants); b = new T.Mesh(gf, face); }
+  else b = new T.Mesh(new T.BoxGeometry(W, H, 0.06), [bois, bois, bois, bois, face, face]);
+  b.position.set(0, bas + H / 2, 0); g.add(b);
   pieds.forEach((p) => { const y0 = p.y - 0.06, y1 = bas + H * 0.8, m = new T.Mesh(new T.CylinderGeometry(0.035, 0.04, y1 - y0, 8), bois); m.position.set(p.d, (y0 + y1) / 2, -0.045); g.add(m); });
   g.position.set(px, 0, pz); g.rotation.y = f.a;
   const cel = o.cellule || obj.userData.cellule; g.traverse((m) => { m.userData.pancarte = true; if (cel) m.userData.cellule = cel; if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });

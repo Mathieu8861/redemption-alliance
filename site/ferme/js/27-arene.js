@@ -240,7 +240,7 @@ async function chargerIleBoss() { /* l'ile des boss (blender/boss-ile.py), rendu
   const sc = await chargerGlb('assets/modeles/jeu/' + FICHIERS_ILE[carte] + '?v=' + VERSION_MODELES), reperes = [];
   sc.updateMatrixWorld(true); sc.traverse((o) => { if (/^repere_/.test(o.name)) { const p = new T.Vector3(); o.getWorldPosition(p); reperes.push({ nom: o.name, p }); } });
   versToon(sc, { echelle: 0.012, souple: SOUPLE_ILE, sansContour: SC_ILE, douce: true, centre: true });
-  const g = new T.Group(); g.add(fusionner(sc.getObjectByName('BossIle') || sc, {})); g.position.copy(ILE_BOSS); g.rotation.y = ROT_ILE_BOSS;
+  const g = new T.Group(); g.add(fusionner(sc.getObjectByName('BossIle') || sc, { teintes: false /* (son decor vivant reconnait les fissures et les cristaux a leur couleur, 27e-decor-vivant.js : pas de fusion a teintes ici, chantier fluidite du 01/12/2026) */ })); g.position.copy(ILE_BOSS); g.rotation.y = ROT_ILE_BOSS;
   g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   const fx = { t: 0, cercles: [], motes: [], flammes: [], bulles: [], flaques: [], feux: [] }, add = (m) => { m.raycast = () => {}; g.add(m); return m; };
   const brille = (c, op) => new T.MeshBasicMaterial({ color: c, transparent: true, opacity: op, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide });
