@@ -9,7 +9,7 @@ function contourMat(ep, sp, origine) {
   const m = new T.MeshBasicMaterial({ color: '#3a2b1f', side: T.BackSide });
   const pousser = (sh) => { if (ep) sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += normalize(normal) * ' + ep.toFixed(4) + ';'); };
   if (sp != null) { vent.materiau(m, sp, origine); const f = m.onBeforeCompile; m.onBeforeCompile = (sh) => { f(sh); pousser(sh); }; } else m.onBeforeCompile = pousser;
-  m.customProgramCacheKey = () => 'contour' + k; m.visible = typeof graphismes !== 'function' || graphismes() !== 'leger'; m.userData.contour = { ep, sp, origine: !!origine }; return (contours[k] = m);
+  m.customProgramCacheKey = () => 'contour' + k; m.visible = typeof GRAPH === 'undefined' || GRAPH.contours !== false; m.userData.contour = { ep, sp, origine: !!origine }; return (contours[k] = m);
 }
 /* l'eau de l'ile : des bandes claires descendent la cascade, des rides s'ecartent sur la mare (periodique sur 6 s) */
 const MARE = [9.1, 6.1];

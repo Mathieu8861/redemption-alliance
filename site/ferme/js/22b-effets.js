@@ -8,7 +8,7 @@
 let graineFx = 7;
 const fxAlea = () => (graineFx = (graineFx * 16807) % 2147483647) / 2147483647;
 const fxEntre = (a, b) => a + (b - a) * fxAlea();
-const fxLeger = () => graphismes() === 'leger'; /* (graphismes alleges : moitie moins de particules) */
+const fxLeger = () => GRAPH.particules < 1; /* (effets reduits : la moitie ou le quart des particules, reglages graphiques de 08-scene.js) */
 const fxMat = (c, o, devant) => new T.MeshBasicMaterial({ color: c, transparent: true, opacity: o == null ? 1 : o, side: T.DoubleSide, depthWrite: false, depthTest: !devant });
 function geoLame(A, ep) { /* un croissant : epais au milieu, effile aux deux bouts, bombe vers +y (A : son demi-angle, ep : son epaisseur) */
   const R = 1.15, n = 24, pts = [];
@@ -55,7 +55,7 @@ const FX_LUM = systeme(1400, TEX_ROND, true, 8), FX_VIF = systeme(1400, TEX_VIF,
 /* une poignee de particules : o = { x, y, z, r (rayon de depart), v: [vx, vy, vz], dv (vitesse au hasard), vie: [min, max], taille: [debut, fin],
    c: [couleurs du debut a la fin], a (opacite), grav, frein, etire (les etincelles), rot, vrot, sol (rebond au sol), entree (fondu d'entree) } */
 function emettre(S, n, o) {
-  if (fxLeger()) n = Math.ceil(n * 0.5);
+  if (fxLeger()) n = Math.ceil(n * GRAPH.particules);
   for (let i = 0; i < n && S.vivants.length < S.max; i++) {
     const p = S.libres.pop() || {}, a = fxAlea() * Math.PI * 2, b = Math.acos(fxAlea() * 2 - 1), rr = (o.r || 0) * Math.cbrt(fxAlea()), dv = (o.dv || 0) * (0.35 + 0.65 * fxAlea());
     const sx = Math.sin(b) * Math.cos(a), sy = Math.cos(b), sz = Math.sin(b) * Math.sin(a), v = o.v || [0, 0, 0];

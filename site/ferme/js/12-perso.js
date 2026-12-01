@@ -669,7 +669,7 @@ function majTours(dt, s) {
     g.userData.cd = Math.max(0, g.userData.cd - dt);
     const v = voleurCiblable() && Math.hypot(voleur.m.position.x - pos.x, voleur.m.position.z - pos.z) < porteeTour(ct) ? voleur : null;
     const mo = !v && combat ? monstreAViser(pos, porteeTour(ct)) : null, cible = v ? v.m.position : mo ? mo.m.position : null;
-    let ang = Math.sin(s * 0.5 + k * 2) * 1.4; if (cible) ang = Math.atan2(cible.x - pos.x, cible.z - pos.z);
+    let ang = GRAPH.decor === false ? t.rotation.y : Math.sin(s * 0.5 + k * 2) * 1.4; if (cible) ang = Math.atan2(cible.x - pos.x, cible.z - pos.z); /* (sans les animations du decor, elle ne guette plus : elle ne tourne que vers une cible) */
     let d = ang - t.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); t.rotation.y += d * Math.min(1, dt * (cible ? 7 : 1.2));
     if (!cible || g.userData.cd > 0 || Math.abs(d) > 0.2) return;
     if (S_.fleches <= 0) { if (!majTours.vide) { majTours.vide = true; toast('Tes tours de défense n\'ont plus de flèches : achète-en à l\'HDV.', 'alerte'); } return; }
@@ -714,7 +714,7 @@ function viserArbalete(dt, s) {
   if (!arbalete || enRuine('grange') || (MODE_TEST && ETAT_TEST.sansDef)) return; /* (le mode test : arbalete coupee) */
   const t = arbalete.userData.tete, mo = !voleurCiblable() && combat ? monstreAViser(arbalete.position, porteeArbalete()) : null;
   const cible = voleurCiblable() ? voleur.m.position : mo ? mo.m.position : null;
-  let ang = Math.sin(s * 0.4) * 1.2; /* elle guette */
+  let ang = GRAPH.decor === false ? t.rotation.y : Math.sin(s * 0.4) * 1.2; /* elle guette (sauf sans les animations du decor) */
   if (cible) ang = Math.atan2(cible.x - arbalete.position.x, cible.z - arbalete.position.z);
   let d = ang - t.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); t.rotation.y += d * Math.min(1, dt * (cible ? 6 : 1.5));
   arbalete.userData.cd = Math.max(0, (arbalete.userData.cd || 0) - dt); /* une seconde entre deux tirs */

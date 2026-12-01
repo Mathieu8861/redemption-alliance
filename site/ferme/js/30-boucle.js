@@ -84,16 +84,18 @@ function mettrePause(oui, sansEcran) { /* (sansEcran : une lecon de Pepito fige 
    suivante repart */
 function erreurBoucle(err) { const m = String(err && err.stack || err).slice(0, 400), L = (window.__erreursBoucle = window.__erreursBoucle || []); if (!L.includes(m) && L.length < 20) { L.push(m); console.error('boucle', err); } }
 function boucle(t) {
+  if (GRAPH.ips === 30) { if (boucle.tr != null && t - boucle.tr < 30) { requestAnimationFrame(boucle); return; } boucle.tr = t; } /* (reglages graphiques : une image sur deux, pour les petits appareils et la batterie) */
   const s = (t - t0) / 1000;
   if (enAccueil && !reduit) { angleCam = Math.PI / 4 + (t - departAngle) / 1000 * 0.12; placerCamera(); }
   else if (angleVise != null) { const d = angleVise - angleCam; if (Math.abs(d) < 0.002) { angleCam = angleVise; angleVise = null; } else angleCam += d * 0.18; placerCamera(); } /* (le quart de tour au clavier, en douceur) */
   if (!enAccueil && elevVise != null) { const d = elevVise - elevCam; if (Math.abs(d) < 0.002) { elevCam = elevVise; elevVise = null; } else elevCam += d * 0.18; placerCamera(); } /* (R : l'inclinaison revient en douceur, 09/11/2026) */
   if (!reduit && !enPause) {
     errer(Math.min(0.05, (t - (boucle.t1 || t)) / 1000), s);
-    nuages.forEach((n, k) => { n.position.x += Math.sin(s * 0.2 + k) * 0.002; });
+    const decorVif = GRAPH.decor !== false; /* (reglages graphiques : sans les animations du decor, les nuages, le marchand, l'eau, la fumee et le vent ne bougent plus ; les betes et les combats, si) */
+    if (decorVif) nuages.forEach((n, k) => { n.position.x += Math.sin(s * 0.2 + k) * 0.002; });
     const dtv = Math.min(0.05, (t - (boucle.t1 || t)) / 1000); /* les Tofus picorent, regardent autour d'eux, font quelques pas (14f-tofus.js) */
     Object.values(casesDyn).forEach((g) => g.children.forEach((o) => { if (o.userData && o.userData.tofu) vieTofu(o, dtv, VIE_CHAMP); }));
-    if (marchandMesh) { marchandMesh.rotation.y = (marchandMesh.userData.ry0 !== undefined ? marchandMesh.userData.ry0 : -0.5) + Math.sin(s * 0.45) * 0.3; marchandMesh.position.y = (marchandMesh.userData.y0 || 0) + Math.sin(s * 1.6) * 0.008; } /* il regarde autour de lui */
+    if (marchandMesh && decorVif) { marchandMesh.rotation.y = (marchandMesh.userData.ry0 !== undefined ? marchandMesh.userData.ry0 : -0.5) + Math.sin(s * 0.45) * 0.3; marchandMesh.position.y = (marchandMesh.userData.y0 || 0) + Math.sin(s * 1.6) * 0.008; } /* il regarde autour de lui */
     animerGelees(Math.min(0.05, (t - (boucle.t1 || t)) / 1000), s);
     tofusVoliere.forEach((o) => vieTofu(o, dtv, VIE_VOLIERE)); majNomsTofus();
     if (sauvageMesh) vieTofu(sauvageMesh, dtv, VIE_SAUVAGE);
@@ -101,10 +103,10 @@ function boucle(t) {
   surveillerFluidite((t - (boucle.t1 || t)) / 1000);
   let dtb = Math.min(0.05, (t - (boucle.t1 || t)) / 1000); if (ARRET.t > 0 && !enPause) { ARRET.t -= dtb; dtb /= 12; } /* (l'image figee d'un gros coup : le temps passe 12 fois moins vite, 22b-effets.js, 04/11/2026) */
   if (!enPause) { try { deplacerVoleur(dtb, s); viserArbalete(dtb, s); majTours(dtb, s); majEpouvantail(dtb, s); majBouclier(dtb, s); majTofuDore(); animerLeurre(s);
-    majCombat(dtb, s); marcher(dtb, s); if (typeof majPluie === 'function') majPluie(dtb); /* (la pluie a l'essai du palier 11, 14j-pluie.js) */ majNuitFerme(dtb); majLumieresBat(dtb, s); tenirEpee(); majMeute(s); majPassifs(dtb); animerAttaque(dtb); majEffets(dtb); animerFeux(dtb); animerFumees(s); animerOmeho(dtb, s); majGardien(dtb, s); animerIleBoss(dtb); animerDecorVivant(dtb); animerCascade(dtb); animerFontaines(dtb, s); animerLanternes(s); if (typeof majVraiesLumieres === 'function') majVraiesLumieres(dtb); /* (les vraies lumieres a l'essai, 14k-lumieres.js) */ }
+    majCombat(dtb, s); marcher(dtb, s); if (typeof majPluie === 'function') majPluie(dtb); /* (la pluie a l'essai du palier 11, 14j-pluie.js) */ majNuitFerme(dtb); majLumieresBat(dtb, s); tenirEpee(); majMeute(s); majPassifs(dtb); animerAttaque(dtb); majEffets(dtb); animerFeux(dtb); if (GRAPH.decor !== false) animerFumees(s); animerOmeho(dtb, s); majGardien(dtb, s); animerIleBoss(dtb); animerDecorVivant(dtb); if (GRAPH.decor !== false) { animerCascade(dtb); animerFontaines(dtb, s); } animerLanternes(s); if (typeof majVraiesLumieres === 'function') majVraiesLumieres(dtb); /* (les vraies lumieres a l'essai, 14k-lumieres.js) */ }
     catch (err) { erreurBoucle(err); } } boucle.t1 = t; /* (en pause : la scene reste affichee, plus rien ne bouge) */
-  vent.mettreAJour(reduit ? 0 : s); dessinerCiel(reduit ? 0 : s);
-  boucle.n = (boucle.n || 0) + 1; rendu.shadowMap.needsUpdate = boucle.n % 2 === 0; /* les ombres de ce qui bouge suivent a 30 images par seconde : invisible, et ~3 ms de gagnees par image */
+  vent.mettreAJour(reduit || GRAPH.decor === false ? 0 : s); dessinerCiel(reduit ? 0 : s); /* (decor fige : le ciel n'est redessine que s'il change, 10-ciel.js) */
+  boucle.n = (boucle.n || 0) + 1; rendu.shadowMap.needsUpdate = boucle.n % (GRAPH.ombres === 'basse' ? 4 : 2) === 0; /* (ombres simples : refaites une image sur quatre) */ /* les ombres de ce qui bouge suivent a 30 images par seconde : invisible, et ~3 ms de gagnees par image */
   if (lieu === 'ferme') suivreOmbres();
   majPancartes(dtb); /* (meme en pause : un batiment pose ou refait recoit sa pancarte) */
   if (typeof animerCouronnes === 'function') animerCouronnes(dtb); /* (la couronne du sanctuaire de l'eveil, 27g-eveil-concasseur.js) */

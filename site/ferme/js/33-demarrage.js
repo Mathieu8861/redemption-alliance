@@ -33,7 +33,7 @@ async function demarrer() {
   S_ = charger() || etatInitial(); completerTerrains(); const nuageP = identifier();
   try { await chargerModeles(); } catch (err) { document.getElementById('chargement-texte').textContent = 'Le chargement de l\'île a échoué, recharge la page.'; window.__erreur = String(err); throw err; }
   { const n = await nuageP; if (n) choisirVersion(n); } /* le compte et sa ferme en ligne, si elle est plus recente */
-  if (graphismes() === 'leger') appliquerGraphismes(); /* le choix du joueur (ou la bascule automatique d'une visite precedente) */
+  appliquerGraphismes(); /* les reglages graphiques du joueur, ou le niveau trouve par « Auto » a une visite precedente (08-scene.js) */
   arbresSurCases(); construireStatique(); poserMontgolfiere(); /* la montgolfiere du Casino, au bord de la ferme */
   S_.cases.forEach((p) => construireCase(p));
   bullesFixes();

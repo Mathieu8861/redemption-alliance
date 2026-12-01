@@ -137,6 +137,6 @@ function libererMemoire() {
 }
 document.addEventListener('click', (ev) => {
   const b = ev.target && ev.target.closest ? ev.target.closest('#b-memoire') : null; if (b) { libererMemoire(); return; }
-  try { if (modaleOuverte !== 'options' || document.querySelector('#carte #b-memoire')) return; const g = document.querySelector('#carte #b-graphismes'), art = g && g.closest('.art'); if (!art) return;
+  try { if (modaleOuverte !== 'options' || document.querySelector('#carte #b-memoire')) return; const g = document.querySelector('#carte #graph-reglages'), art = g && g.closest('.art'); if (!art) return;
     art.insertAdjacentHTML('afterend', '<div class="art">' + ico('opt-graphismes') + '<div><b>Mémoire</b><div class="desc">Le jeu libère tout seul ce qui ne sert plus. Ce bouton le fait tout de suite. Pour repartir de zéro, recharge la page : ta partie est sauvegardée.</div></div><div class="act"><button class="btn discret" id="b-memoire">Libérer</button></div></div>'); } catch (e) { /* rien */ }
 });

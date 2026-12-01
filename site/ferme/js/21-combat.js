@@ -1683,7 +1683,7 @@ function trousNuit(N) {
    22c-squelettes.js), comme pour les lampes : on voit le vrai oeil du modele, qui luit (son image d'emission). Il disparait le temps d'un clignement. */
 function yeuxNuit(N, k, fin) {
   const L = N.trousYeux = []; if (fin && typeof VERSIONS_P10 !== 'undefined') VERSIONS_P10.forEach((nom) => { if (MODELES[nom]) MODELES[nom].traverse((x) => { if (x.isSkinnedMesh && x.material && x.material.emissiveMap) x.material.emissiveIntensity = 1; }); }); /* (le jour revenu, leurs yeux reprennent leur eclat normal : les copies partagent les matieres du modele) */
-  if (fin || !(k > 0) || !combat || (typeof graphismes === 'function' && graphismes() === 'leger')) return; /* (graphismes legers : pas de trous pour les yeux) */
+  if (fin || !(k > 0) || !combat || (typeof GRAPH !== 'undefined' && GRAPH.lumieres === false)) return; /* (lumieres de nuit simples : pas de trous pour les yeux) */
   const W = innerWidth, H = innerHeight, vers = camera.getWorldDirection(new T.Vector3()).negate(), droite = new T.Vector3().setFromMatrixColumn(camera.matrixWorld, 0).normalize(), p = new T.Vector3(), q = new T.Vector3(), nw = new T.Vector3(), sc = new T.Vector3(), t = performance.now() / 1000;
   const pp0 = paysanMesh.position; combat.monstres.filter((o) => o.m && o.etat !== 'mort' && o.m.visible).sort((a, b) => Math.hypot(a.x - pp0.x, a.z - pp0.z) - Math.hypot(b.x - pp0.x, b.z - pp0.z)).slice(0, YEUX_NUIT_MAX).forEach((o) => { /* (les 8 plus proches) */
     if (!o.yeux) { o.yeux = []; o.m.traverse((x) => { if (x.userData && x.userData.oeil) o.yeux.push(x); }); }

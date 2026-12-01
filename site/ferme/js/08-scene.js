@@ -43,23 +43,52 @@ scene.add(new T.HemisphereLight('#fff6e0', '#8aa6c0', 0.5));
 const soleil = new T.DirectionalLight('#ffe9c4', 0.75); soleil.position.set(-16, 28, 12); soleil.castShadow = true;
 soleil.shadow.mapSize.set(...(matchMedia('(pointer: coarse)').matches ? [1024, 1024] : [2048, 2048])); /* (tablette : moitie moins de calcul d'ombres) */ Object.assign(soleil.shadow.camera, { left: -32, right: 32, top: 32, bottom: -32, near: 1, far: 100 }); soleil.shadow.bias = -0.0008; scene.add(soleil);
 const contre = new T.DirectionalLight('#bfe2ff', 0.22); contre.position.set(18, 10, -20); scene.add(contre);
-/* les graphismes : complets, ou legers pour les petits appareils (sans ombres, sans contours, resolution normale) */
+/* LES REGLAGES GRAPHIQUES (01/12/2026, Mathieu : « beaucoup de personnes relevent des lags », « l'onglet coute 1,5 giga », « il faut qu'on ait des graphismes qu'on
+   peut regler de A a Z : retirer les ombrages, baisser la qualite, meme la meteo »). Avant : deux etats seulement, complets ou legers (sans ombres ni contours,
+   resolution normale), et un seul test au premier lancement. Maintenant :
+     - huit reglages independants : ombres (nettes, simples, sans), contours, resolution (100, 85, 75, 60 %), meteo (complete, legere, masquee), lumieres de nuit
+       (vraies ou simples), effets (tous, moitie, un quart), animations du decor (le vent, les nuages, l'eau, la fumee, les tourelles qui guettent : « tu peux
+       rajouter aussi de retirer les animations de decor », Mathieu), images par seconde (60 ou 30) ;
+     - quatre niveaux tout faits (GRAPH_NIVEAUX) et « Auto » : le jeu part du plus haut (moyen au doigt) et descend d'un cran des qu'il passe sous 33 images par
+       seconde pendant 6 s de jeu ; le cran atteint est garde pour cet appareil. Recliquer « Auto » dans les Options remesure depuis le haut.
+   Mesure du jour sur une grande ferme (PERF.md) : les ombres pesent 18 % d'une image, les contours 3 % (et 900 000 triangles), la meteo et les lumieres de nuit
+   presque rien sur un ordinateur, la resolution rien sur une bonne carte (elle compte sur telephone et sur les petites cartes). Le reste est le nombre d'objets. */
 const DOIGT = matchMedia('(pointer: coarse)').matches; /* tablette, telephone */
-const graphismes = () => { try { return localStorage.getItem('ferme-graphismes') || ''; } catch (e) { return ''; } };
+const GRAPH_NIVEAUX = {
+  eleve: { ombres: 'haute', contours: true, resolution: 1, meteo: 'complete', lumieres: true, particules: 1, decor: true, ips: 60 },
+  moyen: { ombres: 'basse', contours: true, resolution: 0.85, meteo: 'legere', lumieres: true, particules: 0.5, decor: true, ips: 60 },
+  bas: { ombres: 'non', contours: false, resolution: 0.75, meteo: 'legere', lumieres: false, particules: 0.5, decor: true, ips: 60 },
+  mini: { ombres: 'non', contours: false, resolution: 0.6, meteo: 'non', lumieres: false, particules: 0.25, decor: false, ips: 30 } };
+const GRAPH_ORDRE = ['eleve', 'moyen', 'bas', 'mini'], GRAPH_NOMS = { auto: 'Auto', eleve: 'Élevée', moyen: 'Moyenne', bas: 'Basse', mini: 'Minimale', perso: 'Personnalisée' };
+const reglagesGraph = (() => { let r = null; try { r = JSON.parse(localStorage.getItem('ferme-graph')); } catch (e) { r = null; }
+  if (!r || typeof r !== 'object') { let vieux = ''; try { vieux = localStorage.getItem('ferme-graphismes') || ''; } catch (e) { vieux = ''; } r = { niveau: vieux === 'leger' ? 'bas' : vieux === 'complet' ? 'eleve' : 'auto' }; } /* (l'ancien choix : legers = Basse, complets = Elevee, jamais choisi = Auto) */
+  if (!GRAPH_NOMS[r.niveau]) r.niveau = 'auto'; if (!GRAPH_NIVEAUX[r.auto]) r.auto = DOIGT ? 'moyen' : 'eleve'; r.perso = Object.assign({}, GRAPH_NIVEAUX.eleve, r.perso || {}); return r; })();
+const GRAPH = {}; /* les reglages en vigueur, lus partout (contours, lumieres, pluie, particules, boucle) */
+function calculerGraph() { const r = reglagesGraph; Object.assign(GRAPH, GRAPH_NIVEAUX.eleve, r.niveau === 'perso' ? r.perso : GRAPH_NIVEAUX[r.niveau === 'auto' ? r.auto : r.niveau]); return GRAPH; }
+calculerGraph();
+function garderGraph() { try { localStorage.setItem('ferme-graph', JSON.stringify(reglagesGraph)); } catch (e) { /* rien */ } }
+const graphismes = () => (GRAPH.ombres === 'non' && !GRAPH.contours ? 'leger' : ''); /* (l'ancien nom, pour ce qui le lit encore) */
 function appliquerGraphismes() {
-  const leger = graphismes() === 'leger';
-  rendu.setPixelRatio(leger ? 1 : Math.min(DOIGT ? 1.5 : 2, window.devicePixelRatio || 1)); soleil.castShadow = !leger; /* au doigt : 1,5 au plus, presque pareil a l'oeil et bien plus leger */
-  Object.values(contours).forEach((m) => { m.visible = !leger; }); /* les contours doublent presque tout le dessin */
-  CONTOUR.visible = !leger; /* et ceux des pieces faites dans la page (Bouftous, arbaletes...), oublies jusque-la */
+  const G = calculerGraph(), cote = (G.ombres === 'basse' ? 0.5 : 1) * (DOIGT ? 1024 : 2048);
+  rendu.setPixelRatio(Math.min(DOIGT ? 1.5 : 2, window.devicePixelRatio || 1) * G.resolution); /* au doigt : 1,5 au plus, presque pareil a l'oeil et bien plus leger */
+  soleil.castShadow = G.ombres !== 'non';
+  if (soleil.shadow.mapSize.x !== cote) { soleil.shadow.mapSize.set(cote, cote); if (soleil.shadow.map) { soleil.shadow.map.dispose(); soleil.shadow.map = null; } } /* (la carte d'ombres est refaite a sa nouvelle taille) */
+  if (typeof contours !== 'undefined') Object.values(contours).forEach((m) => { m.visible = G.contours; }); /* les contours doublent presque tout le dessin */
+  if (typeof CONTOUR !== 'undefined') CONTOUR.visible = G.contours; /* et ceux des pieces faites dans la page (Bouftous, arbaletes...) */
+  if (typeof animerLanternes === 'function') animerLanternes.t = 0; if (typeof majLumieresBat === 'function') majLumieresBat.t = 0; /* (les lumieres de nuit se reposent tout de suite) */
   if (typeof cadrer === 'function') cadrer();
 }
-/* au premier lancement, s'il rame (moins de 35 images par seconde), il passe tout seul en graphismes legers */
-const surveillance = { n: 0, somme: 0, fini: false };
+/* la fluidite : les images par seconde de la derniere seconde (FLUIDITE.ips, montrees dans les Options), et la qualite automatique */
+const FLUIDITE = { n: 0, t: 0, ips: 0 }, AUTO_G = { n: 0, somme: 0 };
 function surveillerFluidite(dt) {
-  if (surveillance.fini || enAccueil || document.hidden || graphismes()) return;
-  if (dt > 0.2) return; surveillance.n++; surveillance.somme += dt;
-  if (surveillance.n < 240) return; surveillance.fini = true;
-  if (surveillance.somme / surveillance.n > 1 / 35) { try { localStorage.setItem('ferme-graphismes', 'leger'); } catch (e) { /* rien */ } appliquerGraphismes(); toast('Graphismes allégés pour que le jeu reste fluide sur cet appareil (Options pour changer).', 'or'); }
+  if (!(dt > 0) || document.hidden) return;
+  FLUIDITE.n++; FLUIDITE.t += dt; if (FLUIDITE.t >= 1) { FLUIDITE.ips = Math.round(FLUIDITE.n / FLUIDITE.t); FLUIDITE.n = 0; FLUIDITE.t = 0; }
+  if (reglagesGraph.niveau !== 'auto' || enAccueil || dt > 0.25) return; /* (un chargement, un onglet qui revient : pas une mesure) */
+  AUTO_G.n++; AUTO_G.somme += dt; if (AUTO_G.somme < 6) return;
+  const moy = AUTO_G.somme / AUTO_G.n, k = GRAPH_ORDRE.indexOf(reglagesGraph.auto); AUTO_G.n = 0; AUTO_G.somme = 0;
+  if (moy <= 1 / 33 || k < 0 || k >= GRAPH_ORDRE.length - 1) return;
+  reglagesGraph.auto = GRAPH_ORDRE[k + 1]; garderGraph(); appliquerGraphismes();
+  try { toast('Qualité réglée sur « ' + GRAPH_NOMS[reglagesGraph.auto] + ' » pour que le jeu reste fluide sur cet appareil (Options, Graphismes).', 'or'); if (typeof rendreReglagesGraph === 'function') rendreReglagesGraph(); } catch (e) { /* rien */ }
 }
 
 const grad = new T.DataTexture(new Uint8Array([120, 120, 120, 180, 180, 180, 235, 235, 235]), 3, 1, T.RGBFormat);

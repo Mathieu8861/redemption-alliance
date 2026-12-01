@@ -1885,3 +1885,14 @@ body.fp-en-glisse, body.fp-en-glisse * { cursor: grabbing !important; user-selec
 .pot-tuile[disabled] { opacity: .4; cursor: default; }
 .pot-tuile .pic.img { width: 44px; height: 44px; border-radius: 12px; background: radial-gradient(circle at 50% 40%, #26272b, #3a3c42); overflow: hidden; display: grid; place-items: center; } .pot-tuile .pic.img img { width: 40px; height: 40px; }
 .pot-tuile small { font: 700 .7rem var(--f-texte); color: #9fe0a8; }
+
+/* LES REGLAGES GRAPHIQUES DES OPTIONS (01/12/2026, js/25-interface.js) : une rangee de niveaux, puis un reglage par ligne (son nom a gauche, ses choix a droite ;
+   l'un sous l'autre au telephone) */
+.graph-choix { display: flex; flex-wrap: wrap; gap: 6px; } .graph-choix .sexe { font-size: .76rem; padding: 6px 10px; }
+.graph-niveaux { margin: 8px 0 2px; }
+.graph-detail { margin-top: 9px; padding-top: 9px; border-top: 2px solid #43464e; display: grid; gap: 7px; }
+.graph-art { grid-template-columns: 38px minmax(0, 1fr); align-items: start; }
+.graph-ligne { display: grid; grid-template-columns: minmax(0, 8.6em) minmax(0, 1fr); align-items: center; gap: 8px; }
+.graph-ligne > span { font: 800 .8rem/1.2 var(--f-texte); cursor: help; }
+#graph-ips { font-weight: 800; color: var(--or); white-space: nowrap; }
+@media (max-width: 520px) { .graph-ligne { grid-template-columns: minmax(0, 1fr); gap: 4px; } .graph-choix .sexe { padding: 6px 9px; } }

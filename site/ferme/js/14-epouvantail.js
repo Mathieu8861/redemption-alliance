@@ -69,7 +69,7 @@ function majEpouvantail(dt, s) { if (lieu === 'arene' || lieu === 'ile' || (MODE
   if (!epou || !S_) return;
   const n = niv('epouvantail'), E = EPOU[Math.min(5, n)], pos = epou.g.position; epou.g.visible = !enRuine('epouvantail'); /* (le niveau 6 garde les reglages du 5, plus les voleurs) */
   if (epou.remplace) epou.remplace.visible = false;
-  if (epou.pepites) { epou.pepites.rotation.y += dt * 1.6; epou.coeur.material.color.setHSL(0, 1, 0.5 + Math.sin(s * 5) * 0.12); epou.voyant.visible = Math.sin(s * 6) > -0.3; epou.visiere.material.color.setHSL(0, 1, 0.5 + Math.sin(s * 4) * 0.08); }
+  if (epou.pepites && GRAPH.decor !== false) { epou.pepites.rotation.y += dt * 1.6; epou.coeur.material.color.setHSL(0, 1, 0.5 + Math.sin(s * 5) * 0.12); epou.voyant.visible = Math.sin(s * 6) > -0.3; epou.visiere.material.color.setHSL(0, 1, 0.5 + Math.sin(s * 4) * 0.08); }
   if (!E || enRuine('epouvantail')) return;
   epou.cd = Math.max(0, epou.cd - dt);
   /* la cible : hors vague, un Tofu qui picore un champ depuis assez longtemps, le Tofu sauvage ; au niveau 6, les voleurs de VSA (ceux des raids
