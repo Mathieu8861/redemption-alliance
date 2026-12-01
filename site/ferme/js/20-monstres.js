@@ -584,8 +584,11 @@ const XP_VAGUES = 0.85, KAMAS_VAGUES = 0.8, gainsVague = (n, rejoue) => { const 
    1 % d'xp », puis au formulaire : « un combat gagne = 0,15 % d'un niveau avant Sagesse ») : l'XP des vagues montait de 22 par vague quand un niveau passait de
    48 000 XP (niveau 88) a 181 000 (niveau 101) ; a la 102, un combat gagne donnait 81 XP, 0,05 % du niveau. Elle se regle maintenant sur la taille du niveau de la
    vague (le niveau requis, 100 au moins) : la premiere victoire d'un combat donne 0,15 % de ce niveau, baisses d'XP comprises (XP_VAGUES, NERF_XP), avant la
-   Sagesse. La vague du boss garde sa prime d'avant (1 200 contre 394, environ 3 fois) */
-const XP_COMBAT_P11 = 0.0015, PRIME_BOSS_P11 = 1200 / 394;
+   Sagesse. La vague du boss garde sa prime d'avant (1 200 contre 394, environ 3 fois).
+   LE MEME JOUR, CENT FOIS PLUS (Mathieu, sa barre passee de 22 a 23 % en un combat : « normalement je suis cense passer de 22 a 37 % d'xp, c'est trop peu 1 %
+   d'xp de niveau par combat », puis au formulaire : « 10 % sur ta barre ») : son « 0,15 % » voulait dire 15 %, je l'avais code au pied de la lettre. La premiere
+   victoire d'un combat donne 5,2 % du niveau de la vague avant Sagesse, soit 10 % sur sa barre avec ses 93 de Sagesse ; un combat deja gagne, la moitie (partCM) */
+const XP_COMBAT_P11 = 0.052, PRIME_BOSS_P11 = 1200 / 394;
 const xpVagueP11 = (n) => { const L = Math.min(110, Math.max(100, niveauRequis(n))), /* (110 au plus : la courbe des niveaux s'arrete au 111, un palier suivant aura sa propre regle) */ T = seuil(L + 1) - seuil(L), part = (typeof COMBATS_MARE !== 'undefined' && COMBATS_MARE.part && COMBATS_MARE.part.premiere) || 0.5;
   return T * XP_COMBAT_P11 / (part * NERF_XP * XP_VAGUES) * (n % VAGUES_PALIER === 0 ? PRIME_BOSS_P11 : 1); };
 const gainsVagueBrut = (n, rejoue) => {
