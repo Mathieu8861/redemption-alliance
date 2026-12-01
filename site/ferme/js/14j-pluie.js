@@ -84,10 +84,11 @@ function eclairPluie(x, z, enCombat) {
    eclair toutes les 10 a 16 s, un sur quatre vise un monstre au hasard (ni boss ni demi-boss, jamais deux fois le meme), les autres tombent au sol pres du combat.
    Ce que devient le monstre touche (foudroyer) est l'affaire de la session Equilibrage ; la foudre ne blesse jamais le perso */
 const FOUDRE_COMBAT = { delai: [10, 16], monstre: 0.25 };
+const PLUIE_HERITEE = { voile: 0.75, gouttes: 0.7 }; /* en combat, la part du ciel sombre et des gouttes de la ferme que garde une vague lancee sous une averse (0,4 et 0,45 pour un orage tire au sort) */
 function foudreEnCombat() {
   const vivants = ((typeof combat !== 'undefined' && combat && combat.monstres) || []).filter((m) => m && !m.mort && m.pv > 0 && (typeof foudroyable === 'function' ? foudroyable(m) : m.m && m.d && !m.d.boss && !m.d.demi && !m.foudroye)); /* (foudroyable, 29zz-foudroye.js : ni invocation, ni renfort, ni totem, ni boss, ni demi-boss, seulement en vague) */
   let x, z, cible = null;
-  if (vivants.length && Math.random() < FOUDRE_COMBAT.monstre) { cible = vivants[Math.floor(Math.random() * vivants.length)]; x = cible.m.position.x; z = cible.m.position.z; }
+  if (vivants.length && (typeof enVaguePluies !== 'function' || enVaguePluies()) && Math.random() < FOUDRE_COMBAT.monstre) { /* (01/12/2026 : la foudre ne frappe un monstre qu'aux vagues de la saison des pluies ; sous une averse, une vague d'avant garde l'orage de la ferme, mais ses eclairs tombent a cote) */ cible = vivants[Math.floor(Math.random() * vivants.length)]; x = cible.m.position.x; z = cible.m.position.z; }
   else { const R = 6 / Math.max(0.6, zoom); x = VISEE.x + (Math.random() * 2 - 1) * R; z = VISEE.z + (Math.random() * 2 - 1) * R; }
   eclairPluie(x, z, true);
   if (cible) { try { if (typeof foudroyer === 'function') foudroyer(cible); } catch (e) { console.warn('foudroyer', e); } cible.foudroye = true; }
@@ -108,8 +109,9 @@ function majPluie(dt) { /* a chaque image */
   J.v.style.background = maree ? '#5f7096' : orage ? '#56648c' : soleil ? '#d9cfb4' : '#7387aa'; if (J.eclair > 0) J.eclair -= dt;
   const nuitK = Math.max(typeof NUIT_J !== 'undefined' && NUIT_J ? NUIT_J.k : 0, (typeof NUIT_F !== 'undefined' && NUIT_F && NUIT_F.actif) || (typeof NUIT !== 'undefined' && NUIT && NUIT.actif) ? 1 : 0);
   /* (la nuit assombrit deja tout : le voile de la pluie s'efface presque sous elle ; les deux ensemble, « sur ma map on voit rien », Mathieu, 12/11/2026) */
-  J.v.style.opacity = String((maree ? 0.92 : 0.88) * J.k * (1 - 0.85 * nuitK) * (J.eclair > 0 ? 0.3 : 1) * (enCombat ? (orage ? 0.4 : 0.25) : 1) * (soleil ? 0.35 : petite ? 0.7 : 1)); /* (26/11/2026, « pluie plus legere en vague, vas-y », Mathieu : en combat, un voile a 25 % et 25 % des gouttes, plus pales) */
-  animerGouttes(dt, J.k, (enCombat ? (orage ? 0.45 : 0.25) : 1) * (soleil ? 0.6 : petite ? 0.45 : 1)); majEauPluie(J.k > 0 ? J.mode : null, J.k * (soleil || petite ? 0.6 : 1));
+  const herite = enCombat && typeof meteoDeLaFerme === 'function' && meteoDeLaFerme(); /* (01/12/2026, « la vague doit avoir le meme environnement que celui de ta ferme », Mathieu : l'orage de la ferme qui continue sur la vague garde presque son ciel et ses gouttes, PLUIE_HERITEE, au lieu de l'allegement des meteos tirees au sort) */
+  J.v.style.opacity = String((maree ? 0.92 : 0.88) * J.k * (1 - 0.85 * nuitK) * (J.eclair > 0 ? 0.3 : 1) * (enCombat ? (herite ? PLUIE_HERITEE.voile : orage ? 0.4 : 0.25) : 1) * (soleil ? 0.35 : petite ? 0.7 : 1)); /* (26/11/2026, « pluie plus legere en vague, vas-y », Mathieu : en combat, un voile a 25 % et 25 % des gouttes, plus pales) */
+  animerGouttes(dt, J.k, (enCombat ? (herite ? PLUIE_HERITEE.gouttes : orage ? 0.45 : 0.25) : 1) * (soleil ? 0.6 : petite ? 0.45 : 1)); majEauPluie(J.k > 0 ? J.mode : null, J.k * (soleil || petite ? 0.6 : 1));
   if (la && J.k >= 1 && enCombat && orage) { if (J.combatFoudre !== combat) { J.combatFoudre = combat; J.tc = 0; J.pc = 4 + Math.random() * 3; } J.tc += dt;
     if (J.tc >= J.pc) { J.pc = J.tc + FOUDRE_COMBAT.delai[0] + Math.random() * (FOUDRE_COMBAT.delai[1] - FOUDRE_COMBAT.delai[0]); foudreEnCombat(); } }
   if (la && J.k >= 1 && !enCombat && !soleil && !petite) { J.t += dt; if (!J.prochaine) J.prochaine = J.t + 2.5;
