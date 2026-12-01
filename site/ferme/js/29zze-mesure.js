@@ -24,7 +24,36 @@ function mesurerJoueur() {
   const coupe = (window.__erreursBoucle || []).find((x) => String(x).indexOf('lots') === 0);
   S_.mesure = { v: 1, ver: MESURE.ver, maj: Date.now(), carte: MESURE.carte || (MESURE.carte = carteGraphique()), coeurs: navigator.hardwareConcurrency || 0, mem: navigator.deviceMemory || 0,
     ecran: innerWidth + 'x' + innerHeight + '@' + (+(window.devicePixelRatio || 1).toFixed(2)), doigt: DOIGT ? 1 : 0, qualite: reglagesGraph.niveau + (reglagesGraph.niveau === 'auto' ? ':' + reglagesGraph.auto : ''),
-    lots: typeof LOTS !== 'undefined' && LOTS.on ? 1 : 0, teintes: typeof TEINTES_TOUT !== 'undefined' && TEINTES_TOUT ? 1 : 0, coupe: coupe ? String(coupe).slice(0, 160) : '', L };
+    lots: typeof LOTS !== 'undefined' && LOTS.on ? 1 : 0, teintes: typeof TEINTES_TOUT !== 'undefined' && TEINTES_TOUT ? 1 : 0, coupe: coupe ? String(coupe).slice(0, 160) : '', L,
+    D: (() => { const D = {}; Object.keys(DIAG.L).forEach((k) => { const v = DIAG.L[k], o = {}; Object.keys(v).forEach((c) => { o[c] = Math.round(v[c] * 10) / 10; }); D[k] = o; }); return D; })(), /* (le détecteur de gels, plus bas : depuis le chargement de la page) */
+    E: (window.__erreursBoucle || []).slice(0, 3).map((x) => String(x).slice(0, 260)) };
   if (t - MESURE.sauve > 300000 && !(typeof combat !== 'undefined' && combat)) { MESURE.sauve = t; try { sauver(); } catch (e) { /* rien */ } } /* (au plus toutes les 5 minutes, hors combat : elle part avec la sauvegarde habituelle sinon) */
 }
 { const suivre0 = surveillerFluidite; surveillerFluidite = function (dt) { suivre0(dt); try { mesurerJoueur(); } catch (e) { /* (la mesure ne doit jamais gêner le jeu) */ } }; }
+/* LE DETECTEUR DE GELS (01/12/2026, la nuit : « je full lag sur l'île », « ça freeze à mort, comme si ma mémoire pc saturait », Mathieu, invité d'un groupe de quatre
+   au laboratoire, alors que sa mesure dit 119 images par seconde et aucun à-coup : l'image est dessinée, c'est autre chose qui se fige). Depuis le chargement de
+   la page, endroit par endroit (au laboratoire : donjon:sol = dehors sur l'île, donjon:rampe = la passerelle, donjon:salle), on note de quoi trancher :
+   - s : les secondes passées là ; g1 : les images de plus d'une seconde (la mesure du dessus les ignore) ; max : la plus longue image, en ms ;
+   - err : le nombre d'images où la boucle du jeu a levé une erreur (elle est rattrapée, mais tout ce qui suit dans la boucle ne tourne pas : le jeu a l'air figé
+     alors que l'image continue) ; les trois premières erreurs partent avec (E) ;
+   - arret, pause : les secondes d'arrêt sur image (gros coups) et de pause ;
+   - ev, evMax, evTr : les clics et touches qui ont mis plus de 0,1 s à se voir à l'écran, le pire, et le pire temps passé dans le code du jeu (le reste est de
+     l'attente d'affichage : la carte graphique) ; laf, lafMax : les images longues vues par le navigateur ;
+   - chef, chefMax, chef500 : chez un invité, les messages d'état reçus du chef, le plus long trou entre deux, et le nombre de trous de plus d'une demi-seconde
+     (pendant un trou, les monstres et les alliés ne bougent plus chez lui).
+   Lu avec outils/fluidite_joueurs.py --gels. */
+const DIAG = { L: {}, t0: 0, tChef: 0, cle: '' };
+function cleDiag() { let k = typeof lieu !== 'undefined' ? lieu : '?'; try { if (k === 'donjon' && donjonEtat && donjonEtat.perso) k += ':' + (donjonEtat.perso.mode || '?'); else if (typeof combat !== 'undefined' && combat) k += ':' + (combat.genre || 'combat'); } catch (e) { /* rien */ } return k; }
+function ligneDiag(k) { return DIAG.L[k] || (DIAG.L[k] = { s: 0, g1: 0, max: 0, err: 0, arret: 0, pause: 0, ev: 0, evMax: 0, evTr: 0, laf: 0, lafMax: 0, chef: 0, chefMax: 0, chef500: 0 }); }
+function diagJoueur() {
+  const t = performance.now(), dt = t - (DIAG.t0 || t); DIAG.t0 = t;
+  if (typeof S_ === 'undefined' || !S_ || !S_.cases || (typeof MODE_TEST !== 'undefined' && MODE_TEST && !window.__mesureEnTest) || enAccueil || document.hidden || !(dt > 0) || dt > 60000) return;
+  const k = DIAG.cle = cleDiag(), d = ligneDiag(k); d.s += dt / 1000; if (dt > 1000) d.g1++; if (dt > d.max) d.max = Math.round(dt);
+  if (enPause) d.pause += dt / 1000; else if (typeof ARRET !== 'undefined' && ARRET.t > 0) d.arret += dt / 1000;
+  if (typeof inviteMulti === 'function' && inviteMulti() && MULTI_C.tEtatRecu) { if (DIAG.tChef && MULTI_C.tEtatRecu !== DIAG.tChef) { const g = MULTI_C.tEtatRecu - DIAG.tChef; d.chef++; if (g > d.chefMax) d.chefMax = Math.round(g); if (g > 500) d.chef500++; } DIAG.tChef = MULTI_C.tEtatRecu; } else DIAG.tChef = 0;
+}
+document.addEventListener('visibilitychange', () => { DIAG.t0 = 0; DIAG.tChef = 0; }); /* (un onglet qui revient : ni une longue image ni un trou du chef) */
+{ const eb0 = erreurBoucle; erreurBoucle = function (err) { try { ligneDiag(DIAG.cle || cleDiag()).err++; } catch (e) { /* rien */ } return eb0.apply(this, arguments); }; }
+try { new PerformanceObserver((l) => { l.getEntries().forEach((e) => { const d = ligneDiag(DIAG.cle || 'debut'), tr = e.processingEnd - e.processingStart; d.ev++; if (e.duration > d.evMax) d.evMax = Math.round(e.duration); if (tr > d.evTr) d.evTr = Math.round(tr); }); }).observe({ type: 'event', durationThreshold: 104 }); } catch (e) { /* (navigateur sans cette mesure) */ }
+try { new PerformanceObserver((l) => { l.getEntries().forEach((e) => { if (e.duration < 100) return; const d = ligneDiag(DIAG.cle || 'debut'); d.laf++; if (e.duration > d.lafMax) d.lafMax = Math.round(e.duration); }); }).observe({ type: 'long-animation-frame' }); } catch (e) { /* (navigateur sans cette mesure) */ }
+{ const suivre1 = surveillerFluidite; surveillerFluidite = function (dt) { suivre1(dt); try { diagJoueur(); } catch (e) { /* (le détecteur ne doit jamais gêner le jeu) */ } }; }
