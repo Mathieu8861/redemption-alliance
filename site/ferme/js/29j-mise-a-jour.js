@@ -15,7 +15,7 @@
   const recharger = () => { try { sauver(); } catch (e) { /* (la sauvegarde la plus recente reste) */ } location.reload(); };
   const montrer = () => {
     if (bandeau) return; bandeau = document.createElement('div'); bandeau.className = 'maj-bandeau';
-    bandeau.innerHTML = '<span>Une nouvelle version du jeu est disponible.</span><button class="btn kamas" data-maj-recharger>Recharger</button><button class="maj-fermer" data-maj-fermer aria-label="Plus tard">×</button>';
+    bandeau.innerHTML = '<span class="maj-texte">Nouvelle version<small>disponible</small></span><button class="btn kamas" data-maj-recharger>Recharger</button><button class="maj-fermer" data-maj-fermer aria-label="Plus tard">×</button>';
     bandeau.addEventListener('click', (e) => { if (e.target.closest('[data-maj-recharger]')) recharger(); else if (e.target.closest('[data-maj-fermer]')) { ecartee = nouvelle; cacher(); } });
     document.body.appendChild(bandeau); placer();
   };
