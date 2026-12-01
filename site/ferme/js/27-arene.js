@@ -71,7 +71,7 @@ const BONUS_ARENE = {
       <path d="M86 70C70 60 64 52 64 44c0-7 5-12 11-12 5 0 9 3 11 7 2-4 6-7 11-7 6 0 11 5 11 12 0 8-6 16-22 26Z" fill="#e8504a"/></g>
       <path d="M28 40c0-6 3-11 6-15" stroke="#ff9aa4" stroke-width="3.5" fill="none" stroke-linecap="round"/>
       <path d="M40 66c10 14 30 16 40 10" stroke="#a8324a" stroke-width="4" fill="none" stroke-linecap="round" stroke-dasharray="6 5"/><path d="M76 70l9 5-9 5" fill="none" stroke="#a8324a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>` },
-  foule: { nom: 'Chouchou de la foule', c: ['#e0a31e', '#93690c', '#ffeab0'], effet: '+6 % de vie par vague', txt: 'la foule te soigne davantage à chaque vague tenue',
+  foule: { nom: 'Chouchou de la foule', c: ['#e0a31e', '#93690c', '#ffeab0'], effet: '+10 % de vie par vague', txt: 'la foule te soigne davantage à chaque vague tenue',
     svg: `<g ${TR_CARTE}><path d="M14 90c0-14 7-22 16-22s16 8 16 22Z" fill="#7b4fc9"/><path d="M44 90c0-16 7-26 16-26s16 10 16 26Z" fill="#2f9a8a"/><path d="M74 90c0-14 7-22 16-22s16 8 16 22Z" fill="#d9443a"/>
       <circle cx="30" cy="58" r="10" fill="#f6c99a"/><circle cx="60" cy="52" r="11" fill="#f6c99a"/><circle cx="90" cy="58" r="10" fill="#f6c99a"/>
       <path d="M20 72 12 52M40 72l6-18M50 66l-8-22M70 66l8-22M80 72l-6-18M100 72l8-20" fill="none"/></g>
@@ -112,6 +112,7 @@ function carteArene(id, i, vu) { const B = BONUS_ARENE[id], n = nbBonus(id);
     '<span class="bca-face"><span class="bca-gemme"></span><span class="bca-titre">' + B.nom + '</span><span class="bca-visuel"><svg viewBox="0 0 120 92">' + B.svg + '</svg></span><span class="bca-effet">' + effetCarte(B) + '</span><span class="bca-texte">' + texteCarte(B) + '</span>' +
     (n ? '<span class="bca-deja">déjà ×' + n + '</span>' : '') + '<span class="bca-pied"><i></i>jusqu\'à la fin de la partie<i></i></span></span>' +
     '<span class="bca-face bca-dos"><span class="bca-motif"></span>' + DOS_CARTE + '<span class="bca-nom">Arène</span></span></span></button>'; }
+const FOULE_CARTE = 0.1; /* (01/12/2026, « Chouchou 10 % », Mathieu, avec les pots entre chaque vague : 6 % avant) */
 let soinArene = 0.12; /* la foule t'acclame : chaque vague tenue te rend 12 % de ta vie */
 let forceArene = (k) => (0.35 + 0.045 * (k - 1)) * multArene(k); /* (19/10/2026, « pas trouve ca si dur », Mathieu, record 19 en Cra 62 : 35 % a la vague 1 et +4,5 % par vague, soit 116 % a la 19e ; avant 25 % et +3 %, 79 % a la 19e) */ /* (seul et sans defenses, tout le monde sur lui : a la force d'une vague normale, le perso tombait des la premiere. Simule avec la ferme de Moon, niveau 61, le 14/10/2026 : 9 a 11 vagues tenues selon la classe, soit environ 29 000 kamas et deux coffres pour un ticket de 10 000) */
 const nArene = () => Math.max(VAGUES_PALIER, VAGUES_PALIER * Math.floor((Math.min(S_.vague.num, VAGUES_TOTAL + 1) - 1) / VAGUES_PALIER)); /* (20/10/2026, « au niveau du boss que t'as passe juste avant », Mathieu : la vague du dernier boss battu, 55 pour tous avant) */ /* leur base : la force d'une vague 55, toujours la meme (en montant de vague, le palier 7 faisait un saut brutal a la 11e) ; c'est forceArene qui monte, en douceur */
@@ -791,7 +792,7 @@ function lancerArene() {
   appliquerVagueArene(combat, vagueArene(1));
 }
 function vagueAreneTenue(c) { /* une vague nettoyee : ses gains, le coffre du boss, le record ; puis la suivante (apres un souffle, si c'etait un boss) */
-  const k = c.arene.k, g = gainsArene(k, c.arene.niv0), a = etatArene(), sem = semaineJeu(), soin = soinArene + 0.06 * nbBonus('foule'); c.arene.tenues = k; { const a0 = c.pv; c.pv = Math.min(c.pvMax, c.pv + c.pvMax * soin); if (c.st) c.st.soins += c.pv - a0; }
+  const k = c.arene.k, g = gainsArene(k, c.arene.niv0), a = etatArene(), sem = semaineJeu(), soin = soinArene + FOULE_CARTE * nbBonus('foule'); c.arene.tenues = k; { const a0 = c.pv; c.pv = Math.min(c.pvMax, c.pv + c.pvMax * soin); if (c.st) c.st.soins += c.pv - a0; }
   S_.kamas += g.kamas; c.arene.kamas += g.kamas; gagnerXp(g.xp, false, true); c.arene.xp += gagnerXp.dernier; const xpV = gagnerXp.dernier; /* (le vrai gain, affiche) */
   if (k > (a.record || 0)) a.record = k; if (k > (a.semaines[sem] || 0)) a.semaines[sem] = k;
   Object.keys(a.semaines).sort().slice(0, -8).forEach((x) => { delete a.semaines[x]; }); /* (les 8 dernieres semaines) */
@@ -809,7 +810,7 @@ function vagueAreneTenue(c) { /* une vague nettoyee : ses gains, le coffre du bo
   }
   toast('Vague ' + k + ' tenue, la foule t\'acclame (+' + Math.round(100 * soin) + ' % de vie) : +' + fmt(g.kamas) + ' kamas, +' + xpV + ' XP.' + coffre, 'or'); rendreHaut(); sauver();
   const p = vagueArene(k + 1);
-  if (k % 5 === 0) { c.phases = [p]; c.entracte = true; c.repasEntracte = {}; if (k % 10 === 0) { c.arene.choix = tirerBonusArene(); c.arene.choixVu = false; } ouvrirEntracte(); } else appliquerVagueArene(c, p);
+  if (k % 5 === 0) { c.phases = [p]; c.entracte = true; c.entracteLeger = false; c.repasEntracte = {}; if (k % 10 === 0) { c.arene.choix = tirerBonusArene(); c.arene.choixVu = false; } ouvrirEntracte(); } else if (potsEntreVagues(c)) { c.phases = [p]; c.entracte = true; c.entracteLeger = true; ouvrirEntracte(); } /* (les pots entre chaque vague, 01/12/2026, 21-combat.js) */ else appliquerVagueArene(c, p);
 }
 function finArene(abandon) {
   if (combat && combat.genre === 'ile') { finIleBoss(abandon); return; } /* (l'ile des boss a son bilan) */

@@ -1873,3 +1873,10 @@ body.fp-en-glisse, body.fp-en-glisse * { cursor: grabbing !important; user-selec
 .fp-coffres > .btn { width: 100%; }
 #b-perso { position: relative; } .pastille-coffres { position: absolute; top: -.45em; right: -.45em; background: #ffd04a; color: #3b2a1a; border-radius: 1em; padding: .05em .4em; font-size: .72em; font-weight: 800; box-shadow: 0 .1em .3em rgba(0,0,0,.35); pointer-events: none; animation: pastilleCoffre 1.6s ease-in-out infinite; }
 @keyframes pastilleCoffre { 50% { transform: scale(1.12); } }
+/* LES POTS ENTRE DEUX VAGUES DE L'ARENE (01/12/2026, 21-combat.js : la petite fenetre, les pots en vignettes) */
+.pots-tuiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 8px; }
+.pot-tuile { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 6px 7px; border-radius: 14px; background: rgba(255, 255, 255, .05); border: 2px solid rgba(242, 182, 48, .45); color: #fff; font: 800 .78rem var(--f-texte); cursor: pointer; }
+.pot-tuile:hover:not([disabled]) { border-color: #f2b630; background: rgba(242, 182, 48, .14); }
+.pot-tuile[disabled] { opacity: .4; cursor: default; }
+.pot-tuile .pic.img { width: 44px; height: 44px; border-radius: 12px; background: radial-gradient(circle at 50% 40%, #26272b, #3a3c42); overflow: hidden; display: grid; place-items: center; } .pot-tuile .pic.img img { width: 40px; height: 40px; }
+.pot-tuile small { font: 700 .7rem var(--f-texte); color: #9fe0a8; }

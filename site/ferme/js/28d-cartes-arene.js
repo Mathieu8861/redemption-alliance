@@ -6,7 +6,7 @@
    - cinq cartes LEGENDAIRES, a cadre dore : une chance sur sept par carte tiree d'en voir une (s'il en reste a prendre), une seule fois chacune par partie.
    Les effets se branchent sur les coups recus (blesserPerso), les coups donnes (blesser), la force (boostDegats), les gains (gainsArene), la chute (persoATerre)
    et une petite boucle par partie, lancee a chaque vague (appliquerVagueArene). */
-const CARTES_P11 = { pierre: 0.1, critique: 0.1, course: 10, epines: 0.2, ulti: 0.25, moisson: 0.01, bouclier: 0.15, souffle: 0.3, fureur: 0.25, bourse: 0.5 /* (0,25 avant le 28/11/2026 : « met +50 % bonus kamas », Mathieu) */, explosion: 0.15, volP11: 0.005 }; /* (volP11 : 0,01 avant le 28/11/2026, « Vol de vie 1,5 », Mathieu : 1,5 % au palier 11) */
+const CARTES_P11 = { pierre: 0.1, critique: 0.1, course: 10, epines: 0.2, ulti: 0.25, moisson: 0.02 /* (1 % avant le 01/12/2026, « Moisson 2 % », Mathieu, avec les pots entre chaque vague) */, bouclier: 0.15, souffle: 0.3, fureur: 0.25, bourse: 0.5 /* (0,25 avant le 28/11/2026 : « met +50 % bonus kamas », Mathieu) */, explosion: 0.15, volP11: 0.015 /* (01/12/2026, « Vol de vie 2,5 % », Mathieu, avec les pots entre chaque vague : 1 % de base + 1,5 % ici) */ }; /* (volP11 : 0,01 avant le 28/11/2026, « Vol de vie 1,5 », Mathieu : 1,5 % au palier 11) */
 const LEG_CARTES = { chance: 0.03, /* (3 % par carte tiree : la plus rare ; une sur sept avant les raretes, 26/11/2026) */ ombre: { periode: 15, duree: 3, bonus: 0.2 /* (+20 % de degats pendant l'invisibilite, 28/11/2026 : « peut-etre que ca donne un petit bonus de degats en plus, a voir », Mathieu) */ }, ouverture: { attente: 2.2, duree: 6, x: 2 }, temps: { periode: 20, duree: 2, boss: 1 }, aura: { R: 3.5 /* (1,75 case ; 3,2 soit 1,6 case avant le 28/11/2026, puis 2,5 cases, puis « passe a 1,75 case », Mathieu) */, pas: 0.5, part: 0.1 }, frenesie: { pas: 0.02, max: 0.4 } }; /* (26/11/2026, « Frenesie trop broken, mets 40 %, 2 % par monstre tue ; et up Entree fracassante, 5 ou 6 secondes », Mathieu : 4 % et 60 % avant ; l'Entree passe de 4 a 6 s) */
 /* LES RARETES (26/11/2026, « il y a des cartes plus fortes, donc il faut que certaines cartes soient plus rares a avoir que d'autres », Mathieu) : au tirage, une carte
    commune pese 10, une rare 4, une epique 3 ; une legendaire a 3 % de chance par carte tiree (une sur sept avant) : environ 72 % de communes, 20 % de rares,
@@ -26,7 +26,7 @@ Object.assign(BONUS_ARENE, {
     svg: SVG_C('<circle cx="60" cy="46" r="24" fill="#7fbf4a"/><path d="M60 8l6 14H54ZM60 84l6-14H54ZM22 46l14 6V40ZM98 46l-14 6V40ZM33 19l14 8-8 8ZM87 73l-14-8 8-8ZM87 19l-8 14-8-8ZM33 73l8-14 8 8Z" fill="#e8dcc0"/><circle cx="60" cy="46" r="9" fill="#3a6422"/>') },
   ulti: { p11: true, nom: 'Ulti chargé', c: ['#8a5ad6', '#55309a', '#e6d6fb'], effet: 'ulti 25 % plus vite', txt: 'ton ulti se recharge plus vite',
     svg: SVG_C('<circle cx="60" cy="46" r="30" fill="#b48cff"/><path d="M64 18 44 50h16l-6 26 24-36H62l8-22Z" fill="#ffe27a"/><path d="M96 30c4 12 2 26-8 36" fill="none" stroke-width="4"/><path d="M86 70l2-8 8 4" fill="none" stroke-width="4"/>') },
-  moisson: { p11: true, nom: 'Moisson', c: ['#a8324a', '#6e1c2e', '#f6c9d2'], effet: '1 % de vie par monstre tué', txt: 'chaque monstre abattu te soigne',
+  moisson: { p11: true, nom: 'Moisson', c: ['#a8324a', '#6e1c2e', '#f6c9d2'], effet: '2 % de vie par monstre tué', txt: 'chaque monstre abattu te soigne',
     svg: SVG_C('<path d="M38 18c-14 0-22 10-22 22 0 8 4 14 10 18v10h24V58c6-4 10-10 10-18 0-12-8-22-22-22Z" fill="#efe7d0"/><circle cx="30" cy="40" r="5" fill="#3b2a1a"/><circle cx="46" cy="40" r="5" fill="#3b2a1a"/><path d="M34 60v8M42 60v8" fill="none" stroke-width="2.4"/><path d="M86 74C70 64 64 56 64 48c0-7 5-12 11-12 5 0 9 3 11 7 2-4 6-7 11-7 6 0 11 5 11 12 0 8-6 16-22 26Z" fill="#e8504a"/>') },
   bouclier: { p11: true, nom: 'Bouclier de la foule', c: ['#3f8fd6', '#21588a', '#d4e9fb'], effet: 'bouclier de 15 % de tes PV', txt: 'au début de chaque vague, il absorbe les coups',
     svg: '<circle cx="60" cy="48" r="36" fill="#7fc0f0" fill-opacity=".45" stroke="#21588a" stroke-width="3"/><path d="M36 26c6-6 14-10 24-10" stroke="#e8f6ff" stroke-width="5" fill="none" stroke-linecap="round"/>' + SVG_C('<circle cx="60" cy="40" r="9" fill="#f6d2b0"/><path d="M48 70c0-12 5-18 12-18s12 6 12 18Z" fill="#e07c0a"/>') },
@@ -49,8 +49,8 @@ Object.assign(BONUS_ARENE, {
     svg: '<circle cx="60" cy="48" r="34" fill="none" stroke="#ff7a2e" stroke-width="7" stroke-dasharray="10 6"/>' + SVG_C('<path d="M60 70c-10 0-16-8-16-16 0-10 8-14 10-24 6 6 8 12 8 16 4-4 6-10 6-14 6 6 10 14 10 22 0 10-8 16-18 16Z" fill="#ffb02e"/>') },
   frenesie: { leg: true, p11: true, nom: 'Frénésie', c: ['#b0243a', '#6a1224', '#f7ccd4'], effet: '+2 % de dégâts par monstre tué', txt: 'jusqu\'à la fin de la partie, 40 % au plus',
     svg: SVG_C('<path d="M34 12c10 16 16 26 16 36a16 16 0 0 1-32 0c0-10 6-20 16-36Z" fill="#d0243a"/><path d="M80 80V30M66 44l14-14 14 14M96 66V40M86 50l10-10 10 10" fill="none" stroke-width="5"/>') } });
-Object.assign(BONUS_ARENE.vol, { effetP11: '1,5 % de vol de vie', txtP11: 'tes coups te soignent de 1,5 % des dégâts infligés' });
-Object.assign(BONUS_ARENE.foule, { txtP11: 'à chaque vague tenue, la foule te rend 6 % de vie en plus (12 % sans la carte)' }); /* (28/11/2026, « fais pareil pour toutes les cartes sans chiffres », Mathieu) */
+Object.assign(BONUS_ARENE.vol, { effetP11: '2,5 % de vol de vie', txtP11: 'tes coups te soignent de 2,5 % des dégâts infligés' });
+Object.assign(BONUS_ARENE.foule, { txtP11: 'chaque vague tenue te rend 10 % de vie en plus' }); /* (01/12/2026 : 10 % ; le « (12 % sans la carte) » debordait sous le pied de la carte) */ /* (28/11/2026, « fais pareil pour toutes les cartes sans chiffres », Mathieu) */
 Object.assign(BONUS_ARENE.esquive, { effetP11: '15 % d\'esquive', txtP11: 'une chance d\'éviter chaque coup (60 % au plus)' }); /* (28/11/2026, Mathieu ; le calcul dans 21-combat.js) */
 
 /* le tirage : les cartes du palier 11 seulement avec lui ; une legendaire (pas deja prise) a une chance sur sept par carte */
@@ -130,7 +130,7 @@ function tickCartes(c, dt) {
    - legendaires : Forme de titan, Relique vivante (les sorts legendaires partent seuls), Ultime en echo (l'ulti se relance seul).
    Une carte qui agit toutes les x secondes fait 50 % de degats de plus par exemplaire en plus ; les cartes des sorts legendaires ne sortent qu'a qui en porte un,
    l'Ultime en echo qu'a qui a un ulti. */
-const CARTES_P11B = { regen: { pas: 5 /* (3 avant le 28/11/2026 : « Regeneration toutes les 5 secondes », Mathieu) */, part: 0.01 }, geant: 0.15, grace: { seuil: 0.3, x: 0.25 }, relique: 0.25, echo: { chance: 0.25, max: 0.6 },
+const CARTES_P11B = { regen: { pas: 5 /* (3 avant le 28/11/2026 : « Regeneration toutes les 5 secondes », Mathieu) */, part: 0.02 /* (1 % avant le 01/12/2026, « 2 % toutes les 5 s », Mathieu, avec les pots entre chaque vague) */ }, geant: 0.15, grace: { seuil: 0.3, x: 0.25 }, relique: 0.25, echo: { chance: 0.25, max: 0.6 },
   meteore: { periode: 7, portee: 10, R: 1.6, x: 1.5, chute: 0.55 }, eclair: { coups: 5 /* (toutes les 5 s avant le 28/11/2026 : « faudrait que ca fasse le meme effet mais toutes les 5 auto attaques », Mathieu) */, portee: 8, saut: 4.5, n: 3, x: 0.8 },
   lames: { n: 2, max: 4, R: 1.7, w: 4.2, touche: 0.75, x: 0.4, cd: 0.45 }, ames: 0.5,
   totem: { periode: 20, duree: 10, tir: 0.7, portee: 9, x: 0.5 }, bouftou: { periode: 25, duree: 10, x: 0.7, cadence: 0.8, vitesse: 5.5, portee: 1.3 },
@@ -143,7 +143,7 @@ const flecheSvg = (x, y) => { const dx = 0.5, dy = 0.866, L = 30, tx = x + dx * 
     '<path d="M' + x + ' ' + y + 'l' + f(px * 5 - dx * 4) + ' ' + f(py * 5 - dy * 4) + 'M' + x + ' ' + y + 'l' + f(-px * 5 - dx * 4) + ' ' + f(-py * 5 - dy * 4) + '" stroke="#e8504a" stroke-width="3.5"/>'; };
 const ETOILE_SVG = '<path d="M52 12l9 22 24 2-18 16 6 24-21-13-21 13 6-24-18-16 24-2Z" fill="#ffd04a"/>';
 Object.assign(BONUS_ARENE, {
-  regen: { p11: true, nom: 'Régénération', c: ['#3fae6a', '#3a9a5e', '#d2f2dc'], effet: '1 % de vie toutes les 5 s', txt: 'tes blessures se referment seules',
+  regen: { p11: true, nom: 'Régénération', c: ['#3fae6a', '#3a9a5e', '#d2f2dc'], effet: '2 % de vie toutes les 5 s', txt: 'tes blessures se referment seules',
     svg: SVG_C('<path d="M54 84C26 68 16 54 16 40c0-11 9-19 19-19 8 0 15 5 19 12 4-7 11-12 19-12 10 0 19 8 19 19 0 14-10 28-38 44Z" fill="#5fd08a"/><path d="M54 38v26M41 51h26" stroke="#ffffff" stroke-width="6.5"/><path d="M98 34v14M91 41h14M104 10v10M99 15h10" fill="none" stroke="#3fae6a" stroke-width="4"/>') },
   geant: { p11: true, nom: 'Tueur de géants', c: ['#d8924e', '#b8783a', '#f2dcc0'], effet: '+15 % de dégâts aux boss', txt: 'et aux demi-boss',
     svg: SVG_C('<path d="M34 30c-8-12-6-20 0-24 2 9 8 13 14 15M86 30c8-12 6-20 0-24-2 9-8 13-14 15" fill="#e8dcc0"/><path d="M60 18c-20 0-32 14-32 32 0 14 8 24 18 28v10h28V78c10-4 18-14 18-28 0-18-12-32-32-32Z" fill="#a8693a"/><circle cx="48" cy="50" r="6" fill="#ffd04a"/><circle cx="72" cy="50" r="6" fill="#ffd04a"/><path d="M50 70h20" fill="none"/>') +

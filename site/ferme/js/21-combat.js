@@ -806,34 +806,44 @@ function zoneDanger(o) {
   Object.defineProperty(d, 'g', { value: g, enumerable: false }); return d; /* (g : son dessin, pour une zone qui suit son lanceur : la rafale du Docteur Wabbenstein, 26/11/2026) */
 }
 /* LE PALIER DES KOALAKS (14/10/2026) : ce que certains coups font en plus, la fumee du Koulosse, son appel, le Fossoyeur, le bandit */
+/* LES POTS ENTRE CHAQUE VAGUE DE L'ARENE (01/12/2026, Mathieu : « entre chaque vague, tu as la possibilite de consommer des potions pour te soigner, les boosts eux restent comme avant »,
+   puis « tu peux aussi consommer les autres, les Menthe, Citron et Royale, pour te soigner ») : apres chaque vague tenue, une petite fenetre avec tes pots et le bouton Lancer
+   (entracteLeger) ; les repas et les cartes restent a la pause des 5 vagues. Un pot dont le bonus est deja actif ne fait que soigner (son bonus ne se cumule pas) : il se boit
+   tant que la vie n'est pas pleine. Vie pleine ou aucun pot, pas de fenetre : la vague suivante arrive comme avant. */
+const potBuvableEntracte = (c, t) => (S_.pots[t] || 0) > 0 && (c.pv < c.pvMax || (POTS[t].menthe && !c.regen) || (POTS[t].citron && !c.citron) || (POTS[t].agi && !c.agi));
+const potsEntreVagues = (c) => { S_.pots = S_.pots || {}; return c.pv < c.pvMax && Object.keys(POTS).some((t) => (S_.pots[t] || 0) > 0); }; /* (vie pleine : pas de fenetre, meme avec une Menthe pas encore bue ; elle reste a la pause des 5 vagues) */
 function ouvrirEntracte() {
   const c = combat; if (!c || !c.entracte || !c.phases.length) return; const pc = Math.round(100 * c.pv / c.pvMax), p = c.phases[0]; S_.pots = S_.pots || {};
   const sansPot = !c.arene; /* (05/11/2026, « la vague du boss en 3 temps tu devrais pas pouvoir prendre de potion entre les 3 etapes », Mathieu : les repas restent) */
-  const pots = sansPot ? '' : Object.keys(POTS).filter((t) => (S_.pots[t] || 0) > 0).map((t) => { const P = POTS[t], non = (c.pv >= c.pvMax && !P.menthe && !P.citron && !P.agi) || (P.menthe && c.regen) || (P.citron && c.citron) || (P.agi && c.agi);
-    return '<div class="art">' + ico('pot-' + t) + '<div><b>' + P.nom + ' ×' + S_.pots[t] + '</b><div class="puces"><span class="puce bonne">' + BREF_POT[t] + (P.menthe || P.citron || P.agi ? ' (jusqu\'à la fin du combat)' : '') + '</span></div></div><div class="act"><button class="btn kamas" data-entracte-pot="' + t + '"' + (non ? ' disabled' : '') + '>Boire</button></div></div>'; }).join('');
+  const leger = !!(c.arene && c.entracteLeger); /* (la petite fenetre d'entre deux vagues, 01/12/2026) */
+  const NOM_TUILE = { petit: 'Petit pot', grand: 'Grand pot', menthe: 'Menthe', fraise: 'Fraise', citron: 'Citron', royale: 'Royale' }; /* (la petite fenetre : les pots en vignettes, 01/12/2026) */
+  const pots = sansPot ? '' : leger ? '<div class="pots-tuiles">' + Object.keys(POTS).filter((t) => (S_.pots[t] || 0) > 0).map((t) => { const P = POTS[t], dejaBu = (P.menthe && c.regen) || (P.citron && c.citron) || (P.agi && c.agi), bonus = (P.menthe || P.citron || P.agi) && !dejaBu;
+    return '<button class="pot-tuile" data-entracte-pot="' + t + '" title="' + (dejaBu ? 'bonus déjà actif, il ne fait que soigner' : BREF_POT[t]) + '"' + (potBuvableEntracte(c, t) ? '' : ' disabled') + '>' + ico('pot-' + t) + '<b>' + (NOM_TUILE[t] || P.court) + ' ×' + S_.pots[t] + '</b><small>' + (P.soin >= 1 ? 'toute ta vie' : '+' + Math.round(100 * P.soin) + ' % de vie') + (bonus ? ' + bonus' : '') + '</small></button>'; }).join('') + '</div>'
+    : Object.keys(POTS).filter((t) => (S_.pots[t] || 0) > 0).map((t) => { const P = POTS[t], non = !potBuvableEntracte(c, t), dejaBu = (P.menthe && c.regen) || (P.citron && c.citron) || (P.agi && c.agi);
+    return '<div class="art">' + ico('pot-' + t) + '<div><b>' + P.nom + ' ×' + S_.pots[t] + '</b><div class="puces"><span class="puce bonne">' + (dejaBu ? '+' + Math.round(100 * P.soin) + ' % de vie (bonus déjà actif)' : BREF_POT[t] + (P.menthe || P.citron || P.agi ? ' (jusqu\'à la fin du combat)' : '')) + '</span></div></div><div class="act"><button class="btn kamas" data-entracte-pot="' + t + '"' + (non ? ' disabled' : '') + '>Boire</button></div></div>'; }).join('');
   const actifs = c.repasActifs || {}, jusqua = c.arene ? ' jusqu\'à la fin de la partie' : ' jusqu\'à la fin de la vague'; /* (un repas deja actif ne se reprend pas : il ne se cumule pas avec lui-meme, 20/10/2026) */
-  const repas = CULTURES.filter((cu) => cu.mange && ((S_.grange[cu.id] || 0) > 0 || actifs[cu.id])).map((cu) => { const pris = !!actifs[cu.id];
+  const repas = leger ? '' : CULTURES.filter((cu) => cu.mange && ((S_.grange[cu.id] || 0) > 0 || actifs[cu.id])).map((cu) => { const pris = !!actifs[cu.id];
     return '<div class="art">' + ico(cu.id) + '<div><b>' + cu.nom + (pris ? ' : déjà active' : '') + '</b><div class="puces"><span class="puce ' + (pris ? 'bonne' : '') + '">' + cu.mange.txt + jusqua + '</span><span class="puce">' + (S_.grange[cu.id] || 0) + ' en grange</span></div></div><div class="act">' +
       (pris ? '<span class="cadenas">✓ Active</span>' : '<button class="btn mini" data-entracte-manger="' + cu.id + '">Manger</button>') + '</div></div>'; }).join('');
-  const choix = c.arene && c.arene.choix, pris = c.arene && c.arene.bonus ? Object.entries(c.arene.bonus) : []; /* (les bonus de l'Arene, toutes les 10 vagues) */
+  const choix = !leger && c.arene && c.arene.choix, pris = !leger && c.arene && c.arene.bonus ? Object.entries(c.arene.bonus) : []; /* (les bonus de l'Arene, toutes les 10 vagues) */
   const bonus = choix ? '<div class="hdv-section">Choisis une carte (une seule, tirée au hasard)</div><div class="bca-rang">' + choix.map((id, i) => carteArene(id, i, c.arene.choixVu)).join('') + '</div>' /* (les cartes, 20/10/2026) */
     : pris.length ? '<p class="hdv-aide">Tes bonus : ' + pris.map(([id, n]) => BONUS_ARENE[id].nom + (n > 1 ? ' ×' + n : '')).join(', ') + '.</p>' : '';
   if (choix) c.arene.choixVu = true; /* (re-dessinee apres un pot : les cartes restent retournees) */
   /* le coffre du boss de l'Arene (toutes les 5 vagues) : ouvert en 3D en haut de l'entracte, une seule fois (05/11/2026) ; redessinee, l'entracte n'en garde qu'une ligne */
-  const CF = c.arene && c.arene.coffre, v = '?v=' + VERSION_MODELES;
+  const CF = !leger && c.arene && c.arene.coffre, v = '?v=' + VERSION_MODELES;
   const gainsCoffre = CF ? '<div class="gain-coffre"><img src="assets/icones/kama.png' + v + '" alt=""><b>+' + fmt(CF.kamas) + ' kamas</b></div>' + CF.objets.map((cle) => { const o = obj(cle); return o ? '<div class="gain-coffre objet"><img src="assets/icones/' + iconeObjet(cle) + '.png' + v + '" alt=""' + (o.rare ? ' class="rare"' : '') + '><div class="desc"><b>' + o.nom + '</b> <span class="puce neuf">jet ' + Math.round(100 * qualiteJet(cle)) + ' %</span></div></div>' : ''; }).join('') +
       CF.dans.filter((x) => /rune/i.test(x)).map((x) => '<div class="gain-coffre"><img src="assets/icones/' + (/parfaite/i.test(x) ? 'rune-parfaite' : 'rune-forge') + '.png' + v + '" alt=""><b>' + x.replace('★ ', '') + '</b></div>').join('') : '';
   const coffreHtml = !CF ? '' : !CF.vu ? '<div class="ouverture-coffre">' + sceneCoffre() + '<div class="hdv-section">Le coffre du boss</div><div class="gains-coffre">' + gainsCoffre + '</div></div>' : '<p class="hdv-aide">Le coffre du boss : +' + fmt(CF.kamas) + ' kamas' + (CF.dans.length ? ', ' + CF.dans.join(', ') : '') + '.</p>';
-  ouvrirModale('entracte', entete(c.arene ? 'Arène : ' + c.arene.tenues + ' vagues tenues, souffle un instant' : 'Vague ' + c.n + ' : souffle un instant') + coffreHtml + '<p class="hdv-aide">Ce temps-là est nettoyé. Le suivant, <b>' + p.nom + '</b>, n\'attend que toi : ' + (choix ? 'choisis ta carte, ' : '') + (sansPot ? 'mange une Cawotte ou une Fraise si tu veux, puis lance-le. Pas de pot entre les temps du boss.' : 'bois un pot, mange une Cawotte ou une Fraise, puis lance-le.') + '</p>' +
+  ouvrirModale('entracte', entete(c.arene ? 'Arène : ' + c.arene.tenues + ' vague' + (c.arene.tenues > 1 ? 's' : '') + ' tenue' + (c.arene.tenues > 1 ? 's' : '') + (leger ? '' : ', souffle un instant') : 'Vague ' + c.n + ' : souffle un instant') + coffreHtml + '<p class="hdv-aide">' + (leger ? 'La vague suivante, <b>' + p.nom + '</b>, n\'attend que toi : ' : 'Ce temps-là est nettoyé. Le suivant, <b>' + p.nom + '</b>, n\'attend que toi : ') + (choix ? 'choisis ta carte, ' : '') + (sansPot ? 'mange une Cawotte ou une Fraise si tu veux, puis lance-le. Pas de pot entre les temps du boss.' : leger ? 'bois un pot si tu veux, puis lance-la. Les repas et les cartes, c\'est toutes les 5 vagues.' : 'bois un pot, mange une Cawotte ou une Fraise, puis lance-le.') + '</p>' +
     '<div class="vie-alerte' + (pc < 40 ? ' bas' : '') + '"><div><b>Ta vie : ' + pc + ' %</b><div class="pvb"><i style="width:' + pc + '%"></i></div><small>' + Math.ceil(c.pv) + ' / ' + c.pvMax + ' PV' + (c.regen ? '. La Menthe te soigne pendant la vague.' : '') + '</small></div></div>' +
     bonus + (sansPot ? '' : pots ? '<div class="hdv-section">Tes pots</div>' + pots : '<p class="hdv-aide">Tu n\'as plus de pot de gelée.</p>') + (repas ? '<div class="hdv-section">Manger</div>' + repas : '') +
     '<div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="btn kamas" data-entracte-suite' + (choix ? ' disabled' : '') + '>' + (choix ? 'Choisis d\'abord ta carte' : 'Lancer : ' + p.nom) + '</button></div>');
   if (CF && !CF.vu) { CF.vu = true; jouerCoffre('entracte'); } /* (le coffre du boss s'ouvre, une fois, 05/11/2026) */
 }
 function boireEntracte(t) {
-  const c = combat, P = POTS[t]; S_.pots = S_.pots || {}; if (!c || !c.entracte || !c.arene || !P || !(S_.pots[t] > 0)) return; /* (pas de pot entre les temps d'une vague de boss, 05/11/2026) */
-  const avant = c.pv; S_.pots[t]--; c.pv = Math.min(c.pvMax, c.pv + c.pvMax * P.soin); if (c.st) c.st.soins += c.pv - avant; if (P.menthe) c.regen = REGEN_MENTHE; if (P.citron) c.citron = true; if (P.agi) c.agi = P.agi; son('boire'); compter('pots');
-  toast('Glou glou : ' + Math.round(100 * avant / c.pvMax) + ' % de vie, puis ' + Math.round(100 * c.pv / c.pvMax) + ' %' + (P.menthe ? ', et la Menthe te soigne jusqu\'à la fin.' : P.citron ? ', et tu cours plus vite jusqu\'à la fin.' : P.agi ? ', et +' + Math.round(ROYALE_AGI * 100) + ' % d\'Agilité jusqu\'à la fin.' : '.'), 'or'); rendreHaut(); sauver(); ouvrirEntracte();
+  const c = combat, P = POTS[t]; S_.pots = S_.pots || {}; if (!c || !c.entracte || !c.arene || !P || !potBuvableEntracte(c, t)) return; /* (pas de pot entre les temps d'une vague de boss, 05/11/2026) */
+  const dejaBu = (P.menthe && c.regen) || (P.citron && c.citron) || (P.agi && c.agi), avant = c.pv; S_.pots[t]--; c.pv = Math.min(c.pvMax, c.pv + c.pvMax * P.soin); if (c.st) c.st.soins += c.pv - avant; if (P.menthe) c.regen = REGEN_MENTHE; if (P.citron) c.citron = true; if (P.agi) c.agi = P.agi; son('boire'); compter('pots');
+  toast('Glou glou : ' + Math.round(100 * avant / c.pvMax) + ' % de vie, puis ' + Math.round(100 * c.pv / c.pvMax) + ' %' + (dejaBu ? ' (son bonus était déjà actif).' : P.menthe ? ', et la Menthe te soigne jusqu\'à la fin.' : P.citron ? ', et tu cours plus vite jusqu\'à la fin.' : P.agi ? ', et +' + Math.round(ROYALE_AGI * 100) + ' % d\'Agilité jusqu\'à la fin.' : '.'), 'or'); rendreHaut(); sauver(); ouvrirEntracte();
 }
 function mangerEntracte(id) {
   const c = combat, cu = PAR_ID[id]; if (!c || !c.entracte || !cu || !cu.mange || (c.repasActifs || {})[id] || !((S_.grange[id] || 0) > 0)) return;
@@ -842,7 +852,7 @@ function mangerEntracte(id) {
 }
 function tempsSuivant() {
   const c = combat; if (!c || !c.entracte || !c.phases.length) return; if (c.arene && c.arene.choix) prendreBonusArene(c.arene.choix[0]); /* (le bouton attend le choix ; les bots de test prennent le premier) */
-  c.entracte = false; if (modaleOuverte === 'entracte') fermerModale();
+  c.entracte = false; c.entracteLeger = false; if (modaleOuverte === 'entracte') fermerModale();
   if (c.arene) { appliquerVagueArene(c, c.phases.shift()); return; }
   const p = c.phases.shift(); c.file = p.f; c.total += p.f.length; c.attente = 1.5; c.bords = null; c.horde = false; c.sansHorde = true; /* (06/11/2026 : chaque temps arrive d'un bloc, la horde ne vaut que pour le premier ; sa troupe, pas plus nombreuse, garde sa pleine force) */ son('vague'); toast((c.phases.length ? 'Deuxième temps' : 'Dernier temps') + ' : ' + p.nom + ' arrivent !', 'alerte');
 }
