@@ -824,8 +824,8 @@ function enfouissementIop(pt, st) {
     if (k < 1) return false; const cel = caseIci(fin.x, fin.z); u.y = y; paysanMesh.position.y = y; if (cel && praticable(cel)) u.cellule = cel; finir(); return true; });
 }
 /* LA FLECHE MAUDITE (l'Arc des Tetes Maudites, Cra) : la fleche part vers le point vise ; le monstre le plus proche de son arrivee (1,2 case) prend 1 fois tes degats et
-   reste maudit 6 s : il prend 25 % de degats en plus (blesser) ; s'il meurt maudit, la malediction saute sur les 2 monstres les plus proches (4 cases) */
-const DUREE_MAUDIT = 6;
+   reste maudit 9 s (6 avant le 02/12/2026) : il prend 25 % de degats en plus, de toutes les sources (blesser) ; s'il meurt maudit, la malediction saute sur les 2 monstres les plus proches (4 cases) */
+const DUREE_MAUDIT = 9; /* (02/12/2026, Mathieu : « arc à tête maudite, marque pendant 9 secondes, il prend 25 % de dégâts en plus (de la part de nous et de toutes nos formes de dégâts, et les alliés aussi profitent de ce bonus) » : 9 s au lieu de 6 ; le +25 % vaut pour tout ce qui passe par blesser, la Fumée du Koulosse comprise depuis ce jour (21-combat.js) ; en groupe la marque part au chef, qui la pose sur le vrai monstre : les coups de tous les joueurs y gagnent, 29zs) */
 function maudire(o, M0) {
   const M = M0 || mxc(), deja = o.maudit > 0; o.maudit = DUREE_MAUDIT * M; o.mauditM = Math.max(deja ? o.mauditM || 1 : 1, M); if (deja) return; /* (M : les cristaux de l'arc, la duree et les degats en plus ; la malediction qui saute garde ceux du monstre mort) */ const c0 = combat;
   const R = 0.45 * (o.d.ombre || 1) + 0.3, an = sansClic(new T.Mesh(new T.RingGeometry(R * 0.8, R, 32), new T.MeshBasicMaterial({ color: '#a64dff', transparent: true, opacity: 0.85, side: T.DoubleSide, depthWrite: false }))); an.rotation.x = -Math.PI / 2; scene.add(an);

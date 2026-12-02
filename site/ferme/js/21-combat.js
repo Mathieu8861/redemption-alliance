@@ -728,7 +728,7 @@ function blesser(mo, n, gros, src) { /* src 'def' : un coup de tes defenses (tou
   if (mo.d.boss && mo.protege > 0 && !poison) n = Math.max(1, Math.round(n * (1 - mo.protege))); /* sa troupe le protege */
   if (mo.carapace > 0 && !poison) n = Math.max(1, Math.round(n * 0.2)); /* la carapace d'epines du Chafer Cuirasse (ses epines renvoient les coups du perso : voir majPerso) */
   if (mo.pierre > 0 && !poison) n = Math.max(1, Math.round(n * 0.5)); /* la peau de pierre de la Gorgouille (20/10/2026) */
-  if (mo.maudit > 0 && !poison) n = Math.round(n * (1 + 0.25 * (mo.mauditM || 1))); /* (maudit par la Fleche maudite du Cra : +25 %, 09/11/2026) */
+  if (mo.maudit > 0) n = Math.round(n * (1 + 0.25 * (mo.mauditM || 1))); /* (02/12/2026 : toutes les formes de dégâts, la Fumée du Koulosse aussi) */ /* (maudit par la Fleche maudite du Cra : +25 %, 09/11/2026) */
   if (paysanMesh && Math.hypot(paysanMesh.position.x - mo.x, paysanMesh.position.z - mo.z) < 8) mo.aggro = true; /* le perso le frappe : il se retourne contre lui */
   if (combat.genre === 'ile' && mo.d.boss) combat.arene.deg += Math.min(n, Math.max(0, mo.pv)); /* (l'ile des boss : tes degats sur le boss) */
   { const v = 0.01 * nbBonus('vol'); if (v) { const a0 = combat.pv; combat.pv = Math.min(combat.pvMax, combat.pv + Math.min(n, Math.max(0, mo.pv)) * v); if (combat.st) combat.st.soins += combat.pv - a0; } } /* (le bonus Vol de vie de l'Arene) */
