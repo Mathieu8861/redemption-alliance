@@ -758,13 +758,19 @@ const RES_MONSTRE = { bwork: 'dent_bwork', bworkArcher: 'dent_bwork', bworkMage:
 const RES_PLUS_FORET = { ecorce_abraknyde: 1.5, soie_arakne: 2.5 };
 /* la durée du geste d'attaque du perso : 90 % du temps entre deux coups, de 0,2 à 0,5 s (12-perso.js, animerAttaque ; 18/11/2026) */
 const dureeGeste = (cad) => Math.max(0.2, Math.min(0.5, cad * 0.9));
+/* (02/12/2026, « c'est quoi les taux de drop des items a bas niveau ? Hayden vient de faire 7 vagues, il a pas drop 1 item. il faudrait vraiment booster le drop sur
+   les 30 premiers niveaux », Mathieu ; au formulaire : « x3, x2 puis x1,5 ») : les pieces tombent 3 fois plus souvent aux vagues 1 a 10, 2 fois plus aux vagues 11
+   a 20 et 1,5 fois plus aux vagues 21 a 30 (pas celles des boss, deja sures la premiere fois ; ni les ressources). Avant : 2,3 pieces en moyenne sur les vagues 1
+   a 9, les Tofus etant a 2 %, et un joueur sur cinq sans piece apres 7 vagues ; maintenant 7 pieces, puis 10,4 et 7,9 sur les deux paliers suivants
+   (traces/chargement/plans-butin-bas-niveau.js) */
+const BUTIN_DEBUT = [3, 2, 1.5], butinDebut = (n) => BUTIN_DEBUT[Math.floor((n - 1) / VAGUES_PALIER)] || 1;
 function butin(mo) {
   if (mo.invoque || mo.renfort) return; /* (23/11/2026, « retire le drop sur les invocations, y'en a qui farment par exemple sur le boss tortue et ses invocations », Mathieu : ni ressource ni piece sur ce qu'un boss invoque ou appelle en renfort ; la Tortue Corail, l'Ancestral, le Chene Mou, Moon, la Mere Crapustule...) */
   if (combat.genre === 'ile' || combat.arene) return; /* (15/10/2026, « j'ai gagne 51 branches de Kaliptus, ca fait beaucoup non ? » : sur l'ile des boss, aucun butin ; les recompenses sont dans le coffre de la semaine. L'Arene aussi depuis le 19/10/2026 : « le fait de loot des ressources, il faut le retirer », Mathieu, 78 Poils de Wabbit en une partie ; ses runes tombent a part, ses pieces sont dans les coffres des boss) */
   const L = combat.loot || (combat.loot = { res: {}, objets: [] }), pros = 1 + caracs().prospection / 100, r = mo.d.res || RES_MONSTRE[mo.type], horde = mo.d.boss ? 1 : multVague(combat.n); /* (la horde de la Phase 2 : le meme butin par vague, partage entre plus de monstres, 04/11/2026) */
   if (r && Math.random() < (mo.d.boss ? 1 : Math.min(1, 0.35 * (combat.n > 9 * VAGUES_PALIER ? RES_PLUS_FORET[r] || 1 : 1))) * pros / horde) { const n = mo.d.boss ? 5 : 1; S_.grange[r] = (S_.grange[r] || 0) + n; L.res[r] = (L.res[r] || 0) + n; }
   if (combat.sansObjets) return; /* (la serie d'essais de la 101 : des ressources, aucune piece, 29q-essai-101.js) */
-  const deja = S_.vague.num > combat.n, chance = mo.d.boss ? (deja ? 0.4 : 1) : (mo.type === 'tofu' ? 0.02 : 0.07) * pros / horde, aPano = panoExiste(palierDe(combat.n)); /* (un palier sans sa panoplie, l'ile de Moon : ni piece ni arme, plutot que celles du Dragon Cochon, 04/11/2026) */
+  const deja = S_.vague.num > combat.n, chance = mo.d.boss ? (deja ? 0.4 : 1) : (mo.type === 'tofu' ? 0.02 : 0.07) * butinDebut(combat.n) * pros / horde, aPano = panoExiste(palierDe(combat.n)); /* (un palier sans sa panoplie, l'ile de Moon : ni piece ni arme, plutot que celles du Dragon Cochon, 04/11/2026) */
   if (aPano && Math.random() < chance) {
     const id = tirerPiece(panoMonstre(mo.type, palierDe(combat.n)), pros); /* (les Tortues : la panoplie de la Tortue) */
     L.objets.push(donnerObjet(id)); if (OBJETS[id].rare) { son('niveau'); pouf(mo.x, mo.m.position.y, mo.z, 3, '#f2b630'); }
