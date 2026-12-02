@@ -19,7 +19,7 @@ const LAPINO = { duree: 24, soin: 0.02, periode: 1, portee: 20, vitesse: 3.5, ec
 const FLAQUES_LAPINO = []; /* les flaques visibles ici : les miennes et celles des Lapinos de mes coequipiers */
 const enRejeuLapino = () => typeof REJEU !== 'undefined' && !!REJEU.actif;
 /* le sort et les textes suivent le verrou (osaRefonte, 22-sorts.js) : hors mode test, la Cawotte geante et les textes d'avant */
-{ const avant = SORTS_LEG.wa.parClasse.osa, lapin = { nom: 'Lapino', teinte: '#7fe3a1', recharge: 42, portee: 10, zone: LAPINO.flaque.rayon };
+{ const avant = SORTS_LEG.wa.parClasse.osa, lapin = { nom: 'Lapino', teinte: '#ff86b6', recharge: 42, portee: 10, zone: LAPINO.flaque.rayon };
   Object.defineProperty(SORTS_LEG.wa.parClasse, 'osa', { get: () => (osaRefonte() ? lapin : avant), enumerable: true, configurable: true }); }
 const TEXTES_OSA_REFONTE = {
   wa: 'Sort Lapino (touche 4) : un Lapino apparaît là où tu vises (jusqu\'à 5 cases de toi) et te suit pendant 24 s. Il pose une flaque de soin de 2,5 cases pendant 8 s : chaque allié dedans reprend 2 % de sa vie max par seconde. Chaque seconde, il soigne aussi le joueur le plus blessé près de lui, toi compris, de 2 % de ta vie max. Recharge 42 s. Et tes repas de Cawotte et de Fraise valent pour 2 vagues.',
@@ -78,19 +78,21 @@ function soinRecuLapino(n) {
   return g;
 }
 /* ---------- la flaque ---------- */
-const GEO_FLAQUE = new T.CircleGeometry(1, 48), GEO_FLAQUE_BORD = new T.RingGeometry(0.955, 1, 64), GEO_FLAQUE_RIDE = new T.RingGeometry(0.9, 1, 48); partager(GEO_FLAQUE, GEO_FLAQUE_BORD, GEO_FLAQUE_RIDE);
+const GEO_FLAQUE = new T.CircleGeometry(1, 48), GEO_FLAQUE_BORD = new T.RingGeometry(0.935, 1, 64), GEO_FLAQUE_RIDE = new T.RingGeometry(0.9, 1, 48); partager(GEO_FLAQUE, GEO_FLAQUE_BORD, GEO_FLAQUE_RIDE);
 function flaqueLapino(x, y, z, mult) {
   const c0 = combat, R = LAPINO.flaque.rayon, g = new T.Group(), mk = (geo, coul, op, ordre) => { const m = new T.Mesh(geo, new T.MeshBasicMaterial({ color: coul, transparent: true, opacity: op, side: T.DoubleSide, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.renderOrder = ordre; m.raycast = () => {}; g.add(m); return m; };
-  const eau = mk(GEO_FLAQUE, '#63d68b', 0.26, 2), bord = mk(GEO_FLAQUE_BORD, '#c9ffd9', 0.85, 3), rides = [mk(GEO_FLAQUE_RIDE, '#eaffef', 0, 3), mk(GEO_FLAQUE_RIDE, '#eaffef', 0, 3)];
+  /* (02/12/2026, « la flaque que pose au sol le lapino ca doit etre une flaque rose, et le rose (le cercle doit etre vu en entier, pas juste un anneau) mais tu peux faire
+     un contour plus foncé si tu veux », Mathieu : un disque rose plein, bien visible, cerne d'un rose plus fonce ; avant, un vert pale presque transparent et un bord clair) */
+  const eau = mk(GEO_FLAQUE, '#ff86b6', 0.52, 2), bord = mk(GEO_FLAQUE_BORD, '#c8306e', 0.95, 3), rides = [mk(GEO_FLAQUE_RIDE, '#ffe1ee', 0, 3), mk(GEO_FLAQUE_RIDE, '#ffe1ee', 0, 3)];
   g.position.set(x, y + 0.07, z); g.scale.setScalar(0.1); scene.add(g);
   const F = { x, y, z, r: R, t: LAPINO.flaque.duree, mult: mult || 1, g }; FLAQUES_LAPINO.push(F);
-  onde(x, y + 0.05, z, R, '#7fe3a1', 0.5, 0.8); let age = 0;
+  onde(x, y + 0.05, z, R, '#ff86b6', 0.5, 0.8); let age = 0;
   effets.push((dt) => { age += dt; F.t -= dt; const fin = combat !== c0 || c0.fin || F.t <= -0.4;
     if (fin) { const k = FLAQUES_LAPINO.indexOf(F); if (k >= 0) FLAQUES_LAPINO.splice(k, 1); F.t = 0; jeter(g); return true; }
     const e = Math.min(1, age / 0.35), sortie = F.t < 0 ? Math.max(0, 1 + F.t / 0.4) : 1; g.scale.setScalar(R * (0.1 + 0.9 * (1 - Math.pow(1 - e, 3))));
-    eau.material.opacity = (0.22 + 0.05 * Math.sin(age * 3)) * sortie; bord.material.opacity = 0.85 * sortie * (F.t < 2 && F.t > 0 ? 0.55 + 0.45 * Math.abs(Math.sin(age * 7)) : 1); /* (le bord clignote les 2 dernieres secondes) */
+    eau.material.opacity = (0.5 + 0.04 * Math.sin(age * 3)) * sortie; bord.material.opacity = 0.95 * sortie * (F.t < 2 && F.t > 0 ? 0.55 + 0.45 * Math.abs(Math.sin(age * 7)) : 1); /* (le bord clignote les 2 dernieres secondes) */
     rides.forEach((m, i) => { const u = ((age * 0.55 + i * 0.5) % 1); m.scale.setScalar(0.15 + 0.85 * u); m.material.opacity = 0.5 * (1 - u) * sortie; });
-    if (F.t > 0 && Math.random() < dt * 14) { const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * R * 0.92; emettre(FX_LUM, 1, { x: x + Math.cos(a) * d, y: y + 0.15, z: z + Math.sin(a) * d, v: [0, 0.9, 0], dv: 0.15, vie: [0.7, 1.2], taille: [0.16, 0.03], c: ['#eaffef', Math.random() < 0.3 ? '#f7a8c4' : '#7fe3a1'], a: 0.7 }); }
+    if (F.t > 0 && Math.random() < dt * 14) { const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * R * 0.92; emettre(FX_LUM, 1, { x: x + Math.cos(a) * d, y: y + 0.15, z: z + Math.sin(a) * d, v: [0, 0.9, 0], dv: 0.15, vie: [0.7, 1.2], taille: [0.16, 0.03], c: ['#fff0f6', Math.random() < 0.3 ? '#ffffff' : '#ff86b6'], a: 0.7 }); }
     return false; });
   return F;
 }
