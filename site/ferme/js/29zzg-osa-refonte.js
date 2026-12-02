@@ -157,6 +157,29 @@ function majLapino(dt) {
   if (la.barre) { la.barre.firstChild.style.width = Math.max(0, Math.min(100, 100 * la.vie / la.vie0)).toFixed(0) + '%'; versEcran(VEC_LAPINO.set(la.x, m.position.y + 1.25, la.z), la.barre); }
 }
 const VEC_LAPINO = new T.Vector3();
+/* ---------- l'allure du Bouftou invoque ---------- */
+/* (02/12/2026, « faut améliorer aussi les déplacements du bouftou, il est trop rigide », Mathieu, pendant ses essais de la refonte : a la vitesse du porteur (5,3 a 7
+   au lieu de 3,5), le Bouftou glissait d'un bloc, pattes soudees, a peine balance. Pour l'oeil seulement (ou il est, ou il va et quand il frappe ne changent pas) :
+   il galope sur ses pattes, bondit a chaque foulee, se cabre en decollant et pique du nez en retombant, s'ecrase un peu au sol, se couche dans ses virages, part et
+   s'arrete en douceur, baisse la tete pour son coup de boule et pour la charge du Bouftou Royal, respire a l'arret. Le Royal de la Couronne galope de meme.
+   Seul son corps bouge (les morceaux qui ne sont pas a plat) : l'anneau vert et l'ombre restent au sol. Suit le verrou de la refonte, comme le reste) */
+const ALLURE_BOUFTOU = { bond: 0.2, tangage: 0.17, ecrase: 0.3, roulis: 0.055, roulisMax: 0.24, pleine: 3, cadence: [5, 1.35], boule: 0.5, charge: 0.22, souffle: 0.025 }; /* (bond : en case, a pleine allure ; pleine : la vitesse du plein galop ; cadence : la foulee, a l'arret puis par point de vitesse) */
+function allureBouftou(iv, v, w, dt) {
+  const A = ALLURE_BOUFTOU, m = iv.m; if (!m || !(dt > 0)) return;
+  if (!iv.pivotA) { const p = new T.Group(); p.name = 'allure'; m.children.slice().forEach((o) => { if (o !== iv.aura && o !== iv.royalM3 && !platRoyal(o)) p.add(o); }); m.add(p); iv.pivotA = p; } /* (son corps, sa tete et ses pattes dans un seul pivot, pose a ses pieds : ils basculent ensemble ; l'anneau et l'ombre restent dehors, au sol) */
+  iv.av = (iv.av || 0) + (Math.min(v, 10) - (iv.av || 0)) * Math.min(1, dt * 9); /* (il part et s'arrete en douceur) */
+  const f = Math.min(1, iv.av / A.pleine), enCharge = v > 12 ? 1 : 0; iv.gal = (iv.gal || 0) + dt * (A.cadence[0] + iv.av * A.cadence[1]) * (f > 0.04 ? 1 : 0); iv.tAl = (iv.tAl || 0) + dt;
+  const g = iv.gal % Math.PI, haut = Math.sin(g), coup = iv.frappe > 0 ? Math.sin((1 - Math.max(0, iv.frappe) / 0.25) * Math.PI) : 0;
+  iv.rou = (iv.rou || 0) + (Math.max(-A.roulisMax, Math.min(A.roulisMax, -w * A.roulis)) * f - (iv.rou || 0)) * Math.min(1, dt * 7);
+  const bond = haut * A.bond * f + coup * 0.1, tang = -Math.cos(g) * A.tangage * f + coup * A.boule + enCharge * A.charge, ecr = Math.max(0, 0.4 - haut) * A.ecrase * f - (1 - f) * A.souffle * Math.sin(iv.tAl * 3.2);
+  const ky = (m.scale.y || 1) || 1;
+  const P = iv.pivotA, R3 = iv.royalM3; P.position.y = bond / ky; P.rotation.x = tang; P.rotation.z = iv.rou; P.scale.set(1 + ecr * 0.5, 1 - ecr, 1 + ecr * 0.5);
+  if (R3) { const s = R3.scale.x; R3.position.y = bond / ky; R3.rotation.x = tang; R3.rotation.z = iv.rou; R3.scale.set(s * (1 + ecr * 0.5), s * (1 - ecr), s * (1 + ecr * 0.5)); } /* (le Royal de la Couronne, pose a cote du pivot : sa taille est reposee a chaque image, 29zo-couronne-royal.js) */
+  const pas = iv.gal * 2, fp = Math.min(1, f * 1.15); if (m.userData.pattes) animerPattes(m, pas, fp); if (R3 && (R3.userData.pattes || R3.userData.membres)) animerPattes(R3, pas, fp);
+}
+{ const majInvocA = majInvoc; majInvoc = function (dt) { const c = combat, iv0 = c && c.invoc, x0 = iv0 ? iv0.x : 0, z0 = iv0 ? iv0.z : 0, a0 = iv0 ? iv0.ry : 0; const r = majInvocA.apply(this, arguments);
+    try { const iv = combat && combat.invoc; if (iv && iv === iv0 && dt > 0 && osaRefonte()) { let da = iv.ry - a0; da = Math.atan2(Math.sin(da), Math.cos(da)); allureBouftou(iv, Math.hypot(iv.x - x0, iv.z - z0) / dt, da / dt, dt); } } catch (e) { console.warn('allure du Bouftou', e); }
+    return r; }; }
 /* ---------- les branchements ---------- */
 /* chaque image, avec les autres invocations : le vrai combat (23-fin-combat.js) et le rejeu des coequipiers (29zs-multi-combat.js) appellent majCawotteGeante */
 { const mCG = majCawotteGeante; majCawotteGeante = function (dt) { const r = mCG.apply(this, arguments); majLapino(dt); return r; }; }
