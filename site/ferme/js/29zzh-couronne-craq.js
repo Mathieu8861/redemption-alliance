@@ -8,16 +8,17 @@
    - Osamodas, Craqueboule : « augmente la résistance de l'invocateur et de ses invocations de 20 % pendant 6 secondes, recharge 16 secondes, augmente également de 10 %
      la résistance des alliés s'il est accompagné dans un groupe. Le Craqueboule envoie un gros rocher (1 case) à 4 de portée toutes les 2 secondes qui fait 1,5 fois
      les dégâts de l'invocateur (peut toucher plusieurs cibles). Vitesse de déplacement identique au Bouftou. Pas d'auto-attaque, ne prend pas le focus » ;
-   - passif, pour les trois : « tu prends 5 % de dégâts en moins ».
+   - pour les trois : 5 % de Résistance (02/12/2026, « la coiffe donne 5 % de résistance et pas -5 % dégâts reçus », Mathieu : la caractéristique resPct, celle de la
+     fiche du perso, sous le même plafond de 50 % que les autres ; d'abord un « 5 % de dégâts en moins » à part, que la fiche ne montrait pas).
    Avant, le meme Seisme pour les trois (2 fois tes degats sur 1,5 case, 22-sorts.js), sans passif.
    A L'ESSAI : tout suit le verrou de la refonte de l'Osamodas (osaRefonte, 22-sorts.js : le mode test, puis tous a la sortie, OSA_REFONTE.tous). Hors verrou, le Seisme
    d'avant. La vie de base de la Couronne (294 a 457 au lieu de 188 a 313) : PV_COURONNE_CRAQ, 03-equipements.js et 04-etat.js, elle sort a part (PV_COURONNE_CRAQ.sorti).
    Les cristaux : les degats par la source du sort (MULT_SRC), les durees et les bonus par mxc(). */
 const COURONNE_CRAQ = {
-  passif: 0.05,
+  res: 5, /* (5 % de Resistance, la caracteristique resPct : fixe, les cristaux n'y touchent pas) */
   iop: { rayon: 3.6, mult: 1.5, duree: 3, boss: 1.5, vuln: 0.20, recharge: 15 }, /* (rayon : 1,8 case ; boss : la moitie, comme les autres entraves ; recharge : 15 s, choix de Mathieu au formulaire du 02/12/2026) */
   cra: { portee: 16, largeur: 2, mult: 2, racine: 1, boss: 0.5, recharge: 12 }, /* (8 cases de long, 1 case de large) */
-  osa: { duree: 8, recharge: 16, portee: 8, periode: 2, mult: 1.5, zone: 2, vol: 0.45, res: 0.20, resAllie: 0.10, resDuree: 6, resRecharge: 16, echelle: 0.9, haut: 1.25 } /* (portee : 4 cases ; zone : 1 case autour ; duree : 8 s, choix de Mathieu au formulaire du 02/12/2026 : 4 rochers par lancer, present la moitie du temps) */
+  osa: { duree: 8, recharge: 16, portee: 8, periode: 2, mult: 1.5, zone: 2, vol: 0.45, res: 0.20, resAllie: 0.10, resDuree: 6, resRecharge: 16, echelle: 0.9, haut: 1.55 } /* (portee : 4 cases ; zone : 1 case autour ; duree : 8 s, choix de Mathieu au formulaire du 02/12/2026 : 4 rochers par lancer, present la moitie du temps) */
 };
 const craqRefonte = () => osaRefonte(); /* (le meme verrou que la refonte de l'Osamodas : tout sortira ensemble) */
 const enRejeuCq = () => typeof REJEU !== 'undefined' && !!REJEU.actif;
@@ -29,25 +30,27 @@ const PIERRE_ALLIE = { jusque: 0, r: 0 }; /* (le Craqueboule d'un coequipier : 1
     cra: { nom: 'Faille', recharge: C.cra.recharge, portee: C.cra.portee, ligne: true, largeur: C.cra.largeur, zone: 0 },
     osa: { nom: 'Craqueboule', recharge: C.osa.recharge, portee: 10, zone: 1.2 } };
   Object.defineProperty(SORTS_LEG.craq, 'parClasse', { get: () => (craqRefonte() ? PC : undefined), enumerable: true, configurable: true }); }
-{ const L = LEGENDAIRES.find((l) => l.cle === 'craq'), avant = L.pouvoir, passif = ' Et tu prends 5 % de dégâts en moins.';
+{ const L = LEGENDAIRES.find((l) => l.cle === 'craq'), avant = L.pouvoir, passif = '';
   const TEXTES = {
-    epee: 'Sort Prison de pierre (touche 3) : sans viser, un cratère de pierre se referme autour de toi (1,8 case) : 1,5 fois tes dégâts aux monstres dedans, qui ne peuvent plus en sortir pendant 3 s (1,5 s pour un boss) et prennent 20 % de dégâts en plus tant qu\'ils sont enfermés. Recharge 15 s.' + passif,
+    epee: 'Sort Prison de pierre (touche 3) : sans viser, un rempart de pierre se referme autour de toi (1,8 case) : 1,5 fois tes dégâts aux monstres dedans, qui ne peuvent plus en sortir pendant 3 s (1,5 s pour un boss) et prennent 20 % de dégâts en plus tant qu\'ils sont enfermés. Toi aussi tu es enfermé : pour sortir, saute par-dessus (Bond, Marteau de Moon). Recharge 15 s.' + passif,
     arc: 'Sort Faille (touche 3) : le sol se fend en ligne droite vers où tu vises (8 cases de long, 1 case de large) : 2 fois tes dégâts, et les monstres touchés restent enracinés 1 s (0,5 s pour un boss). Recharge 12 s.' + passif,
     fouet: 'Sort Craqueboule (touche 3) : un Craqueboule allié apparaît là où tu vises (jusqu\'à 5 cases de toi) et reste 8 s. À son arrivée, toi et tes invocations prenez 20 % de dégâts en moins pendant 6 s (10 % pour tes coéquipiers). Toutes les 2 s, il lance un gros rocher sur le monstre le plus proche (4 cases de portée) : 1,5 fois tes dégâts sur 1 case autour. Il court aussi vite que ton Bouftou, et les monstres ne l\'attaquent pas. Recharge 16 s.' + passif };
   Object.defineProperty(OBJETS['leg-craq'], 'pouvoir', { get: () => (craqRefonte() && typeof S_ !== 'undefined' && S_ && S_.perso && TEXTES[ARMES[classeDe()][0]]) || avant, enumerable: true, configurable: true }); }
 if (typeof EFFETS_LEG !== 'undefined' && EFFETS_LEG.craq) { /* (les barres des cristaux, 29zn-cristaux-barres.js) */
-  const C = COURONNE_CRAQ, pas = cxE('Dégâts reçus', -C.passif * 100, ' %'), R = {
-    iop: [cxDg(C.iop.mult), cxSec('Monstres enfermés', C.iop.duree), cxE('Dégâts reçus par les enfermés', C.iop.vuln * 100, ' %', '+'), pas],
-    cra: [cxDg(C.cra.mult), cxSec('Enraciné', C.cra.racine), pas],
-    osa: [cxSec('Durée du Craqueboule', C.osa.duree), cxDg(C.osa.mult, 'Rocher du Craqueboule'), cxE('Dégâts reçus, toi et tes invocations', -C.osa.res * 100, ' %'), cxSec('Durée de la résistance', C.osa.resDuree), pas] };
+  const C = COURONNE_CRAQ, R = {
+    iop: [cxDg(C.iop.mult), cxSec('Monstres enfermés', C.iop.duree), cxE('Dégâts reçus par les enfermés', C.iop.vuln * 100, ' %', '+')],
+    cra: [cxDg(C.cra.mult), cxSec('Enraciné', C.cra.racine)],
+    osa: [cxSec('Durée du Craqueboule', C.osa.duree), cxDg(C.osa.mult, 'Rocher du Craqueboule'), cxE('Dégâts reçus, toi et tes invocations', -C.osa.res * 100, ' %'), cxSec('Durée de la résistance', C.osa.resDuree)] };
   ['iop', 'cra', 'osa'].forEach((k) => Object.defineProperty(EFFETS_LEG.craq, k, { get: () => (craqRefonte() ? R[k] : undefined), enumerable: true, configurable: true })); }
 if (typeof INVOC_LEG !== 'undefined') INVOC_LEG.craq = { osa: 'Craqueboule' }; /* (les rochers du Craqueboule ont leur source : les cristaux de la Couronne les montent) */
 if (typeof SOURCES_INVOC !== 'undefined') SOURCES_INVOC.add('Craqueboule'); /* (les Lunettes du Docteur : +15 % aux invocations) */
 
-/* ---------- ce que le porteur encaisse : le passif, la resistance du Craqueboule (blesserPerso, 21-combat.js) ---------- */
+/* ---------- la Resistance de la Couronne : une ligne de plus sur la piece (sa fiche, la fiche du perso, caracs), sous le verrou ---------- */
+{ const objCq = obj; obj = function (k) { const o = objCq.apply(this, arguments); if (!o || baseObjet(k) !== 'leg-craq' || !craqRefonte()) return o;
+    return Object.assign({}, o, { stats: Object.assign({}, o.stats, { resPct: (o.stats.resPct || 0) + COURONNE_CRAQ.res }) }); }; }
+/* ---------- ce que le porteur encaisse en plus : la resistance du Craqueboule (blesserPerso, 21-combat.js) ---------- */
 function resCouronneCraq() {
   const c = combat; if (!c) return 1; let k = 1;
-  if (craqRefonte() && legPorte('craq')) k *= Math.max(0.5, 1 - COURONNE_CRAQ.passif * mxLegPorte('craq'));
   if (c.pierreT > 0) k *= 1 - Math.min(0.5, c.pierreR || 0); else if (PIERRE_ALLIE.jusque > performance.now()) k *= 1 - PIERRE_ALLIE.r;
   return k;
 }
@@ -65,57 +68,106 @@ function picDePierre(x, y, z, i, h, duree) { /* un eclat de roche qui jaillit du
 }
 
 /* ---------- LA PRISON DE PIERRE (Iop) ---------- */
-/* a l'appui, sans viser : la terre se souleve en couronne autour de lui (un petit cratere de roche, son bord rougeoie au sol : la zone se lit d'en haut), 1,5 fois
-   ses degats aux monstres dedans ; ils restent enfermes 3 s (1,5 s un boss ; jamais un monstre ancre) : ramenes au bord s'ils veulent sortir (majCombat, plus bas), et
-   ils prennent 20 % de degats en plus tant qu'ils le sont (blesser, plus bas). La prison reste ou elle est nee : lui peut en sortir */
+/* a l'appui, sans viser : un rempart de roche se referme autour de lui (il part de devant lui et se rejoint dans son dos en 0,12 s), 1,5 fois ses degats aux
+   monstres dedans ; ils restent enfermes 3 s (1,5 s un boss ; jamais un monstre ancre) : ramenes au pied du mur s'ils veulent sortir (majCombat, plus bas), et ils
+   prennent 20 % de degats en plus tant qu'ils le sont (blesser, plus bas).
+   (02/12/2026, « pour le Iop le cratère pareil on peut faire mieux, ça m'enferme aussi, pour sortir je dois passer par-dessus avec un sort comme Bond, Marteau de
+   Moon », Mathieu) : LUI AUSSI est enferme tant que le mur tient (combat.prisonJ) : a pied, il bute dessus et glisse le long, d'un cote comme de l'autre ; en l'air
+   (enVol : le Bond, le Marteau de Moon, tout sort qui saute) il passe par-dessus. Le dessin : un rempart continu de gros blocs, des pics penches vers l'interieur
+   au-dessus (la machoire d'un piege), le sol qui se fend en etoile depuis ses pieds (les memes fentes que la Faille du Cra), une braise au pied du mur qui clignote
+   avant qu'il cede */
 function prisonDePierre(st) {
   const C = COURONNE_CRAQ.iop, M = mxc(), c0 = combat, pp = paysanMesh.position, x = pp.x, z = pp.z, y = pp.y, R = C.rayon, dg = Math.round(st.deg * C.mult); let n = 0, dureeMax = 0.8;
   c0.monstres.slice().forEach((o) => { if (o.etat !== 'actif') return; const d = Math.hypot(o.x - x, o.z - z), r = 0.3 * (o.d.ombre || 1); if (d > R + r || Math.abs((o.m ? o.m.position.y : y) - y) > 3.5) return;
     blesser(o, dg, true); if (o.etat !== 'actif' || o.ancre) return;
-    const t = (o.d.boss ? C.boss : C.duree) * M; o.prisonT = Math.max(o.prisonT || 0, t); o.prisonX = x; o.prisonZ = z; o.prisonL = Math.max(R - 0.35, d); o.prisonV = Math.min(0.5, C.vuln * M); n++; dureeMax = Math.max(dureeMax, t);
+    const t = (o.d.boss ? C.boss : C.duree) * M; o.prisonT = Math.max(o.prisonT || 0, t); o.prisonX = x; o.prisonZ = z; o.prisonL = Math.max(R - PRISON_MUR, d); o.prisonV = Math.min(0.5, C.vuln * M); n++; dureeMax = Math.max(dureeMax, t);
     etoileImpact(new T.Vector3(o.x, o.m.position.y + (o.haut || 1.4) * 0.5, o.z), 0.9, '#d8c6a0'); });
-  /* le cratere : une couronne de pics penches vers l'exterieur, des blocs entre eux, le bord qui rougeoie */
-  const g = new T.Group(), pics = [], N = 18; g.position.set(x, y, z);
-  for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2 + (i % 2) * 0.09, h = 1.05 + 0.5 * ((i * 7) % 5) / 4, p = new T.Mesh(GEO_PIC_CQ, MAT_PIERRE_CQ[i % 3]);
-    p.scale.set(h * 0.95, h, h * 0.95); p.rotation.order = 'YXZ'; p.rotation.y = a; p.rotation.x = 0.42; p.userData = { a, h }; p.castShadow = false; g.add(p); pics.push(p);
-    if (i % 3 === 0) { const b = new T.Mesh(GEO_CAILLOU_CQ, MAT_PIERRE_CQ[(i + 1) % 3]); b.position.set(Math.sin(a + 0.17) * (R + 0.25), 0.18, Math.cos(a + 0.17) * (R + 0.25)); b.rotation.set(i, i * 2, i * 3); b.scale.setScalar(0.8 + 0.5 * ((i * 3) % 4) / 3); g.add(b); } }
-  const mB = fxMat('#ff7a2e', 0.9), mF = fxMat('#5a4028', 0.22), bord = new T.Mesh(GEO_BORD_CQ, mB), fond = new T.Mesh(GEO_FOND_CQ, mF);
-  [bord, fond].forEach((m, i) => { m.rotation.x = -Math.PI / 2; m.position.y = 0.07 - i * 0.02; m.scale.setScalar(R); m.renderOrder = 3 - i; g.add(m); });
+  const D = dureeMax, J = c0.prisonJ = { x, z, R, dedans: true, vol: false, bute: 0 }; /* (lui aussi : majCombat, plus bas) */
+  /* le rempart : des blocs qui se chevauchent, un pic penche vers l'interieur un bloc sur deux, des cailloux au pied dehors */
+  const g = new T.Group(), P = [], N = 22, a0 = paysanMesh.rotation.y, al = (i, k) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); }; g.position.set(x, y, z);
+  for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2 + (al(i, 1) - 0.5) * 0.07, h = 1.05 + 0.55 * al(i, 2), ecart = Math.abs(Math.atan2(Math.sin(a - a0), Math.cos(a - a0))) / Math.PI, t0 = 0.12 * ecart;
+    const b = new T.Mesh(GEO_ROCHER_CQ, MAT_PIERRE_CQ[i % 3]); b.scale.set(0.98 + 0.28 * al(i, 3), h * 1.2, 0.66 + 0.22 * al(i, 4)); b.rotation.order = 'YXZ'; b.rotation.set((al(i, 6) - 0.5) * 0.32, a + (al(i, 5) - 0.5) * 0.45, (al(i, 7) - 0.5) * 0.4);
+    b.castShadow = false; g.add(b); P.push({ m: b, a, r: R + 0.08 + (al(i, 8) - 0.5) * 0.16, bas: -0.8 * h, haut: 0.26 * h, t0 });
+    if (i % 2 === 0) { const hp = 0.95 + 0.5 * al(i, 9), p = new T.Mesh(GEO_PIC_CQ, MAT_PIERRE_CQ[(i + 1) % 3]); p.scale.set(hp * 0.8, hp, hp * 0.8); p.rotation.order = 'YXZ'; p.rotation.y = a + 0.12; p.rotation.x = -0.42 - 0.12 * al(i, 10); p.castShadow = false; g.add(p);
+      P.push({ m: p, a: a + 0.12, r: R - 0.02, bas: -1.0 * hp, haut: 0.55 * h + 0.55 * hp, t0: t0 + 0.04 }); }
+    if (i % 3 === 0) { const k = new T.Mesh(GEO_CAILLOU_CQ, MAT_PIERRE_CQ[(i + 2) % 3]); k.position.set(Math.sin(a + 0.17) * (R + 0.75), 0.16, Math.cos(a + 0.17) * (R + 0.75)); k.rotation.set(i, i * 2, i * 3); k.scale.setScalar(0.75 + 0.5 * al(i, 11)); g.add(k); } }
+  const mB = fxMat('#ff7a2e', 0.9), mF = fxMat('#2a1a10', 0.3), bord = new T.Mesh(GEO_BORD_CQ, mB), fond = new T.Mesh(GEO_FOND_CQ, mF);
+  [bord, fond].forEach((m, i) => { m.rotation.x = -Math.PI / 2; m.position.y = 0.07 - i * 0.02; m.scale.setScalar(R * (i ? 1 : 0.93)); m.renderOrder = 3 - i; g.add(m); }); /* (la braise au pied du mur, cote interieur : elle se lit d'en haut) */
   g.traverse((o) => { o.raycast = () => {}; }); scene.add(g);
-  secousse(0.3, 0.45); solFendu(x, y, z, R * 0.9, true); mottes(x, y, z, 14, 1.3); poussiere(x, y, z, 14, R, '#cdb89a'); onde(x, y + 0.05, z, R, '#a08a6a', 0.4, 0.9, true); flashLumiere(x, y + 0.5, z, '#ff7a2e', 2.2, 6, 0.35);
+  for (let k = 0; k < 5; k++) fissureCq(x, z, a0 + 0.5 + k * Math.PI * 2 / 5, R - 0.7, y, c0, D, true); /* (le sol se fend en etoile depuis ses pieds, jusqu'au mur) */
+  secousse(0.3, 0.45); mottes(x, y, z, 14, 1.3); poussiere(x, y, z, 10, R, '#9a8a78'); onde(x, y + 0.05, z, R, '#a08a6a', 0.4, 0.9, true); flashLumiere(x, y + 0.5, z, '#ff7a2e', 2.2, 6, 0.35);
   emettre(FX_LUM, 20, { x, y: y + 0.1, z, r: R * 0.9, plat: true, v: [0, 2, 0], dv: 1.4, vie: [0.4, 0.8], taille: [0.12, 0.02], c: ['#fff1a8', '#ff7a1e'], grav: 4, etire: 0.03 });
   if (n) chiffre('Enfermé' + (n > 1 ? 's' : '') + ' !', new T.Vector3(x, y + 2.4, z), 'gros');
-  if (!c0.prisonVu && !enRejeuCq()) { c0.prisonVu = true; toast('Prison de pierre : les monstres pris dans le cratère ne peuvent plus en sortir et prennent 20 % de dégâts en plus tant qu\'ils sont enfermés.', 'or'); }
-  let t = 0; const D = dureeMax;
+  if (!c0.prisonVu && !enRejeuCq()) { c0.prisonVu = true; toast('Prison de pierre : les monstres pris dedans ne peuvent plus en sortir et prennent 20 % de dégâts en plus. Toi aussi tu es enfermé : pour sortir, saute par-dessus (Bond, Marteau de Moon).', 'or'); }
+  let t = 0;
   effets.push((dt) => { t += dt; if (combat !== c0 || c0.fin) { jeter(g); return true; } /* (le gardien : la prison part avec le combat) */
-    const e = t < 0.22 ? 1 - Math.pow(1 - t / 0.22, 3) : t < D ? 1 : Math.max(0, 1 - (t - D) / 0.35);
-    pics.forEach((p) => { const U = p.userData, r = R + 0.05; p.position.set(Math.sin(U.a) * r, -1.0 * U.h + 1.45 * U.h * e, Math.cos(U.a) * r); });
-    mB.opacity = 0.9 * e * (D - t < 0.8 && t < D ? 0.5 + 0.5 * Math.abs(Math.sin(t * 9)) : 0.75 + 0.25 * Math.sin(t * 5)); mF.opacity = 0.22 * e; /* (le bord clignote avant de ceder) */
-    if (t < D && Math.random() < dt * 10) { const a = Math.random() * Math.PI * 2; emettre(FX_FUM, 1, { x: x + Math.sin(a) * R, y: y + 0.3, z: z + Math.cos(a) * R, v: [0, 0.7, 0], vie: [0.6, 1.0], taille: [0.4, 1.0], c: ['#cdb89a', '#9a8a78'], a: 0.4, frein: 1.5 }); }
-    if (t < D + 0.35) return false; poussiere(x, y, z, 10, R, '#cdb89a'); jeter(g); return true; });
+    if (c0.prisonJ === J) { if (t < D) majPrisonJoueur(J); else c0.prisonJ = null; } /* (ici et pas dans majCombat : l'horloge du combat se fige pendant un Bond, celle des effets non) */
+    const tombe = t < D ? 0 : Math.min(1, (t - D) / 0.35);
+    P.forEach((q) => { const u = Math.max(0, Math.min(1, (t - q.t0) / 0.2)), e = (1 + 2.0 * Math.pow(u - 1, 3) + 1.0 * Math.pow(u - 1, 2)) * (1 - tombe * tombe); /* (il jaillit, depasse un peu, tient, rentre) */
+      q.m.visible = t >= q.t0; q.m.position.set(Math.sin(q.a) * q.r, q.bas + (q.haut - q.bas) * e, Math.cos(q.a) * q.r); });
+    const e = Math.min(1, t / 0.25) * (1 - tombe);
+    mB.opacity = 0.9 * e * (D - t < 0.8 && t < D ? 0.45 + 0.55 * Math.abs(Math.sin(t * 9)) : 0.78 + 0.22 * Math.sin(t * 5)); mF.opacity = 0.3 * e; /* (la braise clignote avant que le mur cede) */
+    if (t < D && Math.random() < dt * 8) { const a = Math.random() * Math.PI * 2; emettre(FX_FUM, 1, { x: x + Math.sin(a) * R, y: y + 0.9, z: z + Math.cos(a) * R, v: [0, 0.7, 0], vie: [0.6, 1.0], taille: [0.4, 1.0], c: ['#b8a890', '#8a7c6c'], a: 0.35, frein: 1.5 }); }
+    if (t < D + 0.35) return false; poussiere(x, y, z, 10, R, '#9a8a78'); jeter(g); return true; });
+}
+const PRISON_MUR = 0.7; /* (l'epaisseur du rempart cote interieur : personne ne s'approche plus pres du rayon) */
+/* lui aussi : tant que le mur tient, a pied il ne le traverse pas (il glisse le long) ; en l'air il passe, et on regarde de quel cote il retombe */
+function majPrisonJoueur(J) {
+  if (!paysanMesh) return; const u = paysanMesh.userData, p = paysanMesh.position, dx = p.x - J.x, dz = p.z - J.z, d = Math.hypot(dx, dz);
+  if (u.enVol) { J.vol = true; return; } if (J.vol) { J.vol = false; J.dedans = d < J.R; }
+  const lim = J.dedans ? J.R - PRISON_MUR : J.R + PRISON_MUR; if (J.dedans ? d <= lim : d >= lim) { J.bute = 0; return; }
+  const k = d > 0.001 ? lim / d : 1, nx = J.x + (d > 0.001 ? dx * k : lim), nz = J.z + dz * k; p.x = nx; p.z = nz;
+  J.bute++; if (J.bute > 18 && typeof chemin !== 'undefined' && chemin.length) { chemin = []; arrivee = null; J.bute = 0; } /* (bloque net contre le mur : il s'arrete, comme au bord de l'ile) */
 }
 /* enfermes : 20 % de degats en plus (les coups des coequipiers arrivent deja comptes, 29zs-multi-combat.js) */
 { const blCq = blesser; blesser = function (mo, n, gros, src) { if (mo && mo.prisonT > 0 && mo.prisonV > 0 && mo.etat === 'actif' && typeof n === 'number' && n > 1 && src !== 'allie') n = Math.round(n * (1 + mo.prisonV)); return blCq.call(this, mo, n, gros, src); }; }
 
 /* ---------- LA FAILLE (Cra) ---------- */
 /* le sol se fend en ligne droite depuis ses pieds vers ou il vise : les degats et l'enracinement tombent tout de suite (un effet ne retarde jamais les degats), la
-   faille court ensuite sur la bande en une fraction de seconde (la terre eclate en chapelet, comme celle du Craqueleur Legendaire, des eclats de roche sortent) */
-/* la fissure : un ruban sombre en zigzag, large au milieu et effile aux deux bouts, son fond rougeoie un instant ; elle court depuis ses pieds en 0,36 s, reste
-   une seconde puis se referme. Seulement la ou il y a du sol. Gardien : elle part avec le combat */
-function fissureCq(x0, z0, dx, dz, L, y0, c0) {
-  const nx = -dz, nz = dx, pas = 0.55, N = Math.ceil(L / pas), P = []; if (N < 2) return;
-  for (let i = 0; i <= N; i++) { const d = Math.min(L, i * pas), k = d / L, dec = i === 0 || i === N ? 0 : (((i * 37) % 11) / 10 - 0.5) * 0.75, x = x0 + dx * d + nx * dec, z = z0 + dz * d + nz * dec, ys = solA(x, z);
-    P.push({ x, z, y: Math.abs(ys - y0) > 1.2 ? y0 : ys, ok: solSort(x0 + dx * d, z0 + dz * d), w: 0.05 + 0.3 * Math.sin(Math.PI * Math.min(1, k * 0.92 + 0.08)) * (0.7 + 0.3 * ((i * 13) % 5) / 4) }); }
-  const ruban = (kw, h) => { const A = []; for (let i = 0; i < N; i++) { const a = P[i], b = P[i + 1]; if (!a.ok || !b.ok) continue; const wa = a.w * kw, wb = b.w * kw;
-      A.push(a.x + nx * wa, a.y + h, a.z + nz * wa, a.x - nx * wa, a.y + h, a.z - nz * wa, b.x + nx * wb, b.y + h, b.z + nz * wb, a.x - nx * wa, a.y + h, a.z - nz * wa, b.x - nx * wb, b.y + h, b.z - nz * wb, b.x + nx * wb, b.y + h, b.z + nz * wb); }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(A, 3)); return g; };
-  const mN = fxMat('#24170e', 0.92), mB = fxMat('#ff8a3a', 0.85), gN = ruban(1, 0.075), gB = ruban(0.4, 0.085), g = new T.Group(), a = new T.Mesh(gN, mN), b = new T.Mesh(gB, mB); a.renderOrder = 3; b.renderOrder = 4; a.frustumCulled = b.frustumCulled = false; g.add(a, b);
-  const n = gN.attributes.position.count; g.traverse((o) => { o.raycast = () => {}; }); scene.add(g); if (!n) { jeter(g); return; } let t = 0;
+   faille court ensuite sur la bande en une fraction de seconde (fissureCq) ; des eclats de roche serrent les pieds des monstres enracines */
+/* la fissure (refaite le 02/12/2026, « niveau design la flèche du Cra pour le sort du Craqueleur c'est bof », Mathieu : plus de bande terminee en pointe) : le sol
+   se dechire depuis ses pieds, dans la meme pierre que la Prison du Iop. Un trou noir au trace irregulier (il divague, ses deux bords ont chacun leur dessin), un
+   fond de braise qui reste allume tant qu'il est ouvert, des fentes en biais jusqu'au bord de la zone touchee (1 case de large), et sur ses deux levres une crete
+   d'eclats de roche qui jaillissent au passage de la dechirure, penches vers l'exterieur et vers l'avant. Elle court en 0,3 s, reste ouverte tant que les monstres
+   sont enracines (tenue), puis les eclats rentrent et le trou se referme. Dessinee dans le repere du tir (z : vers l'avant, x : en travers), seulement la ou il y
+   a du sol. Le hasard est fixe par maillon : la meme faille chez les coequipiers. Gardien : elle part avec le combat */
+function fissureCq(x0, z0, a, L, y0, c0, tenue, nue) { /* (nue : sans la crete d'eclats ni la poussiere, les fentes de la Prison du Iop) */
+  const pas = 0.4, N = Math.ceil(L / pas), kL = nue ? 0.5 : 1; if (N < 3) return; /* (kL : les fentes de la Prison, deux fois plus fines) */ const dx = Math.sin(a), dz = Math.cos(a), cs = Math.cos(a), sn = Math.sin(a);
+  const al = (i, s) => { const v = Math.sin(i * 12.9898 + s * 78.233) * 43758.5453; return v - Math.floor(v); };
+  const monde = (x, z) => [x0 + x * cs + z * sn, z0 - x * sn + z * cs]; /* (du repere du tir au monde) */
+  const P = []; let cc = 0; for (let i = 0; i <= N; i++) { const d = Math.min(L, i * pas), k = d / L, env = Math.pow(Math.sin(Math.PI * Math.pow(k, 0.6)), 0.6), bout = i === 0 || i === N;
+    cc = Math.max(-0.3, Math.min(0.3, cc * 0.55 + (al(i, 1) - 0.5) * 0.62)); if (bout) cc = 0;
+    P.push({ z: d, env, ok: solSort(x0 + dx * d, z0 + dz * d), c: cc, wl: bout ? 0.01 : (0.06 + 0.3 * env * (0.35 + 0.9 * al(i, 2))) * kL, wr: bout ? 0.01 : (0.06 + 0.3 * env * (0.35 + 0.9 * al(i, 3))) * kL }); }
+  const couche = (kw, plus, y, fentes) => { const A = [], cum = [0]; for (let i = 0; i < N; i++) { const p = P[i], q = P[i + 1];
+      if (p.ok && q.ok) { const pl = p.c - p.wl * kw - plus, pr = p.c + p.wr * kw + plus, ql = q.c - q.wl * kw - plus, qr = q.c + q.wr * kw + plus;
+        A.push(pl, y, p.z, pr, y, p.z, ql, y, q.z, pr, y, p.z, qr, y, q.z, ql, y, q.z);
+        if (fentes && i % 4 === 2 && p.env > 0.3) { const s = al(i, 9) > 0.5 ? 1 : -1, e = p.c + s * (s > 0 ? p.wr : p.wl), lg = (0.35 + 0.3 * al(i, 4)) * (0.6 + 0.4 * p.env), tx = e + s * lg, tz = p.z + (al(i, 5) - 0.2) * 0.8; /* (une fente en biais, jusqu'au bord de la zone) */
+          A.push(e, y, p.z - 0.1, e, y, p.z + 0.1, tx, y, tz); const mx = (e + tx) / 2 + s * 0.02, mz = (p.z + tz) / 2; A.push(mx, y, mz - 0.045, mx, y, mz + 0.045, mx + s * lg * 0.4, y, mz + (al(i, 6) > 0.5 ? 0.34 : -0.34)); } }
+      cum.push(A.length / 3); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(A, 3)); g.userData.cum = cum; return g; };
+  const g = new T.Group(), trou = new T.Group(); g.position.set(x0, y0, z0); g.rotation.y = a; g.add(trou);
+  const mS = fxMat('#2a1a10', 0.5), mN = fxMat('#0d0705', 0.97), mB = fxMat('#ff5a14', 0.95), mC = fxMat('#ffd27a', 0.95), C = [[couche(1, nue ? 0.04 : 0.09, 0.05, false), mS], [couche(1, 0, 0.06, true), mN], [couche(0.5, 0, 0.07, false), mB], [couche(0.18, 0, 0.078, false), mC]];
+  C.forEach(([geo, m], i) => { const me = new T.Mesh(geo, m); me.renderOrder = 3 + i; me.frustumCulled = false; trou.add(me); });
+  /* la crete : un eclat de roche tous les 0,8 de chaque cote (decales d'une levre a l'autre), plus hauts au milieu de la faille */
+  const D = []; for (let i = 1; i < N && !nue; i++) { const p = P[i]; if (!p.ok || p.env < 0.15) continue; const s = i % 2 ? 1 : -1, H = (0.42 + 0.55 * al(i, 7)) * (0.45 + 0.55 * p.env) * (i % 5 === 0 ? 1.35 : 1), bord = p.c + s * ((s > 0 ? p.wr : p.wl) + 0.1 + 0.16 * al(i, 8));
+    const pic = new T.Mesh(GEO_PIC_CQ, MAT_PIERRE_CQ[i % 3]); pic.scale.set(H * 0.72, H, H * 0.72); pic.rotation.order = 'YXZ'; pic.rotation.y = al(i, 10) * 6.28; pic.castShadow = false;
+    const piv = new T.Group(); piv.position.set(bord, 0, p.z + (al(i, 11) - 0.5) * 0.2); piv.rotation.z = -s * (0.32 + 0.3 * al(i, 12)); piv.rotation.x = 0.12 + 0.3 * al(i, 13); piv.add(pic); piv.visible = false; g.add(piv);
+    D.push({ piv, pic, H, t0: p.z / L * 0.3 }); }
+  g.traverse((o) => { o.raycast = () => {}; }); scene.add(g);
+  const T1 = Math.max(0.7, tenue || 1); let t = 0, vu = 0;
   effets.push((dt) => { t += dt; if (combat !== c0 || c0.fin) { jeter(g); return true; }
-    const vu = Math.ceil(n / 6 * Math.min(1, t / 0.36)) * 6; gN.setDrawRange(0, vu); gB.setDrawRange(0, vu);
-    const f = t < 1.1 ? 1 : Math.max(0, 1 - (t - 1.1) / 0.5); mN.opacity = 0.92 * f; mB.opacity = 0.85 * f * Math.max(0, 1 - t / 0.9) * (0.7 + 0.3 * Math.sin(t * 16));
-    if (t >= 1.6) { jeter(g); return true; } return false; });
+    const front = Math.min(N, Math.floor(N * t / 0.3)); C.forEach(([geo]) => geo.setDrawRange(0, geo.userData.cum[front]));
+    while (vu < front) { vu++; const p = P[vu]; if (nue || !p.ok || vu % 3) continue; const [x, z] = monde(p.c, p.z); /* (la tete de la dechirure : des eclats, des braises, un peu de poussiere) */
+      if (vu % 6 === 0) { poussiere(x, y0, z, 2, 0.6, '#8d7f6c'); mottes(x, y0, z, 2, 1.1); }
+      emettre(FX_VIF, 3, { x, y: y0 + 0.12, z, r: 0.3, dv: 2.8, haut: true, vie: [0.3, 0.6], taille: [0.1, 0.04], c: ['#ffb24a', '#ff5a14'], grav: 7 }); }
+    const ferme = Math.max(0, Math.min(1, (t - T1) / 0.45)), ch = (t < 0.35 ? 1 : Math.max(0.55, 1 - (t - 0.35) * 0.6)) * (1 - ferme); /* (le fond reste allume tant que le trou est ouvert) */
+    trou.scale.x = Math.max(0.001, 1 - ferme * ferme * (3 - 2 * ferme)); mS.opacity = 0.5 * (1 - ferme); mN.opacity = 0.97 * (1 - ferme * ferme);
+    mB.opacity = 0.95 * ch * (0.85 + 0.15 * Math.sin(t * 19)); mC.opacity = 0.95 * ch * (0.75 + 0.25 * Math.sin(t * 27 + 1));
+    D.forEach((d, i) => { const u = t - d.t0; if (u < 0) return; d.piv.visible = true; const m = Math.min(1, u / 0.14), e = 1 + 2.2 * Math.pow(m - 1, 3) + 1.2 * Math.pow(m - 1, 2), r = Math.max(0, Math.min(1, (t - T1 - (i % 5) * 0.03) / 0.3)); /* (il jaillit, depasse un peu, tient, rentre) */
+      d.pic.position.y = -0.85 * d.H + 1.2 * d.H * e * (1 - r * r); });
+    if (t >= T1 + 0.6) { jeter(g); return true; } return false; });
 }
+
 function failleCra(pt, st) {
   const C = COURONNE_CRAQ.cra, M = mxc(), c0 = combat, pp = paysanMesh.position, u0 = paysanMesh.userData, a = Math.hypot(pt.x - pp.x, pt.z - pp.z) > 0.05 ? Math.atan2(pt.x - pp.x, pt.z - pp.z) : paysanMesh.rotation.y, dx = Math.sin(a), dz = Math.cos(a);
   const x0 = pp.x, z0 = pp.z, y0 = pp.y, L = C.portee, dg = Math.round(st.deg * C.mult); u0.angle = a; paysanMesh.rotation.y = a; let n = 0;
@@ -124,11 +176,8 @@ function failleCra(pt, st) {
     blesser(o, dg, true); if (o.etat !== 'actif') return; o.bloqueT = Math.max(o.bloqueT || 0, (o.d.boss ? C.boss : C.racine) * M); n++;
     const yo = o.m.position.y; for (let i = 0; i < 3; i++) picDePierre(o.x + Math.sin(i * 2.1 + a) * (0.45 + r), yo, o.z + Math.cos(i * 2.1 + a) * (0.45 + r), i, 0.7, 0.9 * Math.max(0.6, M)); });
   let Lv = 0.6; for (let d = 0.6; d <= L + 0.01; d += 0.4) if (solSort(x0 + dx * d, z0 + dz * d)) Lv = d; /* (jusqu'ou il y a du sol : rien ne se dessine au-dessus du vide) */
-  secousse(0.22, 0.4); if (Lv > 1) bandeCharge(x0 + dx * 0.6, z0 + dz * 0.6, x0 + dx * Lv, z0 + dz * Lv, C.largeur, '#a08a6a', 0.45); fissureCq(x0, z0, dx, dz, Lv, y0, c0);
-  const N = Math.round(L / 1.25);
-  for (let i = 1; i <= N; i++) { const k = i / N, x = x0 + dx * L * k, z = z0 + dz * L * k; if (!solSort(x, z)) continue; setTimeout(() => { if (combat !== c0 || c0.fin) return; const ys = solA(x, z), y = Math.abs(ys - y0) > 1.2 ? y0 : ys;
-      if (i % 2 === 0) solFendu(x, y, z, 1.0, false); poussiere(x, y, z, 4, 0.8, '#b89a72'); if (i % 2) mottes(x, y, z, 2, 1.0); picDePierre(x + (i % 2 ? 0.35 : -0.35) * dz, y, z - (i % 2 ? 0.35 : -0.35) * dx, i, 0.55 + 0.25 * (i % 3), 0.7);
-      emettre(FX_VIF, 4, { x, y: y + 0.1, z, r: 0.4, dv: 3, haut: true, vie: [0.35, 0.55], taille: [0.1, 0.05], c: ['#7a5a3a', '#9a7a52'], grav: 10 }); }, i * 24); }
+  secousse(0.22, 0.4); fissureCq(x0, z0, a, Lv, y0, c0, C.racine * M);
+  flashLumiere(x0 + dx * Math.min(Lv, 3), y0 + 0.6, z0 + dz * Math.min(Lv, 3), '#ff7a2e', 2, 7, 0.3);
   if (n) chiffre('Enraciné' + (n > 1 ? 's' : '') + ' !', new T.Vector3(x0 + dx * Math.min(L, 4), y0 + 2.3, z0 + dz * Math.min(L, 4)), 'gros');
 }
 
@@ -136,8 +185,14 @@ function failleCra(pt, st) {
 /* une invocation de plus, sans vie ni menace (les monstres ne le visent pas) : il va vers le monstre le plus proche a la vitesse du Bouftou, s'arrete a portee
    (4 cases) et lui lance un gros rocher toutes les 2 s : 1,5 fois les degats de son maitre sur 1 case autour. A son arrivee (puis toutes les 16 s s'il vit assez
    longtemps) : 20 % de degats en moins pour son maitre et ses invocations pendant 6 s, 10 % pour les coequipiers. La Galvanisation le prend comme les autres */
+/* (02/12/2026, « t'as mis l'ancien Craqueboule aussi (fin l'ancien design) », Mathieu) : le Craqueboule refait le 17/11, a quatre pattes, avec son squelette et
+   ses mouvements (27f-craqueleurs-v2.js). Il se charge au debut du combat de l'Osamodas qui porte la Couronne ; s'il n'est pas encore la au lancer, le sort part
+   quand meme (anneau, rochers, resistance) et son corps arrive des qu'il est charge : rien n'attend un chargement */
+const CQB_V2 = 'craqueboule-v2';
+function chargerCraqbouleV2() { if (MODELES[CQB_V2]) return Promise.resolve(); return chargerCraqbouleV2.p || (chargerCraqbouleV2.p = chargerSquelettes([CQB_V2]).then(() => { try { prechaufferSquelettes([CQB_V2]); } catch (e) { /* rien */ } }).catch(() => {}).finally(() => { chargerCraqbouleV2.p = null; })); }
+function corpsCraqboule() { if (!MODELES[CQB_V2]) return null; const m = clonerSquelette(CQB_V2); m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); m.traverse((o) => { o.raycast = () => {}; }); return m; }
 function maillageCraqboule() {
-  const C = COURONNE_CRAQ.osa, g = new T.Group(), m = cloner('craqueboule'); m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); g.add(m); g.userData = { corps: m, k: C.echelle };
+  const C = COURONNE_CRAQ.osa, g = new T.Group(), m = corpsCraqboule(); if (m) g.add(m); g.userData = { corps: m, k: C.echelle };
   ombrePieds(g, 1.5); g.traverse((o) => { o.raycast = () => {}; });
   const anneau = new T.Mesh(new T.RingGeometry(0.72, 0.9, 28), new T.MeshBasicMaterial({ color: '#7fe3a1', transparent: true, opacity: 0.9, side: T.DoubleSide, depthWrite: false })); anneau.rotation.x = -Math.PI / 2; anneau.position.y = 0.06; anneau.raycast = () => {}; g.add(anneau);
   return g;
@@ -148,7 +203,7 @@ function finCraqboule(c, sansBruit) {
 }
 function craqbouleOsa(pt, st, S, M0) {
   const c0 = combat, M = M0 || mxc(); finCraqboule(c0, false);
-  if (!MODELES.craqueboule) { if (typeof chargerFamille === 'function') chargerFamille('craqueleurs').then(() => { if (combat === c0 && !c0.fin && MODELES.craqueboule) craqbouleOsa(pt, st, S, M); }).catch(() => {}); return; } /* (les Craqueleurs se chargent au besoin) */
+  if (!MODELES[CQB_V2]) chargerCraqbouleV2();
   const C = COURONNE_CRAQ.osa, pp = paysanMesh.position, q = pointSort(pt, (S && S.portee) || 10), x = q.x, z = q.z, ys = solA(x, z), y = Math.abs(ys - pp.y) > 1.2 ? pp.y : ys; /* (sur la passerelle du laboratoire : a la hauteur du perso) */
   const m = maillageCraqboule(); m.scale.setScalar(C.echelle * 0.2); poser(m, x, y, z, Math.atan2(pp.x - x, pp.z - z));
   const barre = document.createElement('div'); barre.className = 'pv-monstre allie'; barre.innerHTML = '<i></i>'; $('combat-zone').appendChild(barre);
@@ -197,13 +252,14 @@ function majCraqboule(dt) {
     if (solSort(nx, nz)) { cq.x = nx; cq.z = nz; v = pas / Math.max(dt, 1e-4); } if (!cib) tourner(cq, Math.atan2(tx - cq.x, tz - cq.z), dt); }
   if (cib) tourner(cq, Math.atan2(cib.x - cq.x, cib.z - cq.z), dt);
   { const ys = solA(cq.x, cq.z); cq.y = Math.abs(ys - pp.y) > 1.2 ? cq.y + (pp.y - cq.y) * Math.min(1, dt * 6) : ys; }
-  cq.cd -= dt; if (cib && d <= C.portee && cq.cd <= 0 && cq.nait >= 1) { cq.cd = C.periode / galvaCadOsa(); cq.lance = 0.32; rocherCraqboule(cq, cib); }
+  { const U = m.userData; if (!U.corps && MODELES[CQB_V2]) { const k = corpsCraqboule(); if (k) { m.add(k); U.corps = k; cq.faux = null; } } /* (son corps vient d'arriver) */
+    if (U.corps && !cq.faux) cq.faux = { m: U.corps, d: Object.assign({}, MONSTRES.craqueboule, { modele: CQB_V2, boss: false }), rugiArrivee: true, rugiRage: true, etat: 'allie', x: cq.x, z: cq.z }; }
+  cq.cd -= dt; if (cib && d <= C.portee && cq.cd <= 0 && cq.nait >= 1) { cq.cd = C.periode / galvaCadOsa(); cq.lance = 0.32;
+    rocherCraqboule(cq, cib); if (cq.faux) { try { cq.faux.geste = null; attaqueSquelette(cq.faux, 'coup', () => {}); } catch (e) { /* rien */ } } } /* (le rocher part a l'instant, comme avant : son geste se joue avec, il ne retarde rien) */
   cq.cdRes -= dt; if (cq.cdRes <= 0 && cq.nait >= 1) { cq.cdRes = C.resRecharge; resistanceCraqboule(c, cq); }
-  cq.pas += dt * (v > 0.3 ? 9 + v * 0.6 : 2.5);
-  const bond = v > 0.3 ? Math.abs(Math.sin(cq.pas)) * 0.24 : 0.02 * Math.sin(cq.pas), jet = cq.lance > 0 ? Math.sin((1 - cq.lance / 0.32) * Math.PI) : 0, ecr = v > 0.3 ? Math.max(0, 0.45 - Math.abs(Math.sin(cq.pas))) * 0.22 : 0;
   const e = 1 - Math.pow(1 - cq.nait, 3), fin = Math.min(1, cq.vie / 0.3), K = C.echelle * (0.2 + 0.8 * e) * fin;
-  m.scale.set(K * (1 + ecr * 0.5), K * (1 - ecr), K * (1 + ecr * 0.5)); m.position.set(cq.x, cq.y, cq.z); m.rotation.y = cq.ry;
-  { const B = m.userData.corps; if (B) { B.position.y = (bond + jet * 0.3) / Math.max(0.2, K); B.rotation.x = (v > 0.3 ? 0.14 * Math.sin(cq.pas * 2) : 0) - jet * 0.45; } } /* (il trottine en sautillant ; pour lancer, il se cabre) */
+  m.scale.setScalar(K); m.position.set(cq.x, cq.y, cq.z); m.rotation.y = cq.ry;
+  if (cq.faux) { cq.faux.x = cq.x; cq.faux.z = cq.z; cq.faux.vReel = v; try { majSquelette(cq.faux, v, dt); } catch (err) { /* rien */ } } /* (son trot, son repos, son coup : son squelette) */
   if (cq.barre) { cq.barre.firstChild.style.width = Math.max(0, Math.min(100, 100 * cq.vie / cq.vie0)).toFixed(0) + '%'; versEcran(VEC_CQB.set(cq.x, cq.y + C.haut * K + 0.6, cq.z), cq.barre); }
 }
 
@@ -218,8 +274,9 @@ function couronneCraq(pt, st, S) { const cl = classeDe(); if (cl === 'cra') retu
 /* chaque image du combat : la resistance qui s'ecoule, et les monstres enfermes ramenes au bord de leur prison */
 { const mcCq = majCombat; majCombat = function (dt) { const r = mcCq.apply(this, arguments);
     try { const c = combat; if (c && !c.fin && dt > 0) {
+        if (!c.cqbVu) { c.cqbVu = true; if (classeDe() === 'osa' && craqRefonte() && legPorte('craq')) chargerCraqbouleV2(); } /* (le Craqueboule pret avant le premier lancer) */
         if (c.pierreT > 0) { c.pierreT -= dt; const p = paysanMesh.position; if (Math.random() < dt * 9) emettre(FX_VIF, 1, { x: p.x + (Math.random() - 0.5) * 0.8, y: p.y + 0.1, z: p.z + (Math.random() - 0.5) * 0.8, r: 0.04, v: [0, 1.1, 0], dv: 0.2, vie: [0.4, 0.7], taille: [0.11, 0.03], c: ['#e6dcc8', '#a08a6a'] }); if (c.pierreT <= 0) { c.pierreT = 0; c.pierreR = 0; } }
-        c.monstres.forEach((o) => { if (!(o.prisonT > 0)) return; o.prisonT -= dt; if (o.etat !== 'actif' || o.prisonT <= 0) { o.prisonT = 0; o.prisonV = 0; return; } if (o.refletM || o.ancre) return; /* (le reflet d'un invite : c'est le chef qui le tient) */
+        c.monstres.forEach((o) => { if (!(o.prisonT > 0)) return; o.prisonT -= dt; if (o.prisonL > COURONNE_CRAQ.iop.rayon - PRISON_MUR) o.prisonL = Math.max(COURONNE_CRAQ.iop.rayon - PRISON_MUR, o.prisonL - dt * 3); /* (pris sur le bord : pousse doucement au pied du mur) */ if (o.etat !== 'actif' || o.prisonT <= 0) { o.prisonT = 0; o.prisonV = 0; return; } if (o.refletM || o.ancre) return; /* (le reflet d'un invite : c'est le chef qui le tient) */
           const dx = o.x - o.prisonX, dz = o.z - o.prisonZ, d = Math.hypot(dx, dz), lim = o.prisonL || COURONNE_CRAQ.iop.rayon; if (d > lim) { o.x = o.prisonX + dx / d * lim; o.z = o.prisonZ + dz / d * lim; if (o.m) { o.m.position.x = o.x; o.m.position.z = o.z; } } }); } } catch (e) { console.warn('Couronne du Craqueleur', e); }
     return r; }; }
 /* en groupe : la prison posee par un invite sur un reflet part chez le chef, qui tient le vrai monstre (comme les autres entraves, CHAMPS_ALLIE, 29zs-multi-combat.js) */
