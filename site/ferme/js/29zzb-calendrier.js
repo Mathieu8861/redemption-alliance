@@ -9,11 +9,13 @@
    basique ; des ressources, un coffre de ressources, +5 Soies d'Arakne ; des trucs cool, mais pas que des trucs cool en permanence »).
    - Des le 1er decembre 2026 (CAL.debut), il remplace la serie de 7 jours (cadeauDuJour, 16-progression.js) : plus de fenetre qui s'ouvre seule, un bouton dans la
      barre du haut qui scintille tant que la case du jour attend.
-   - Une case par jour de suite : la suivante si l'on etait la la veille, sinon la serie repart a la case 1 ; le 1er du mois, tout repart a la case 1. La derniere
-     case du mois a toujours la recompense de la 31e.
+   - (02/12/2026, « la hayden vient d'arriver sur le jeu, on est le 2 decembre, il aurait du ouvrir le 2 decembre la 2eme case, pas la premiere », puis « la case que
+     tu ouvres est en fonction du jour que l'on est », Mathieu) LA CASE DU JOUR EST CELLE DE LA DATE : le 2, la case 2, meme pour un joueur arrive ce jour-la. Un
+     jour manque : sa case reste fermee, perdue ; plus de serie qui repart a la case 1 (avant : une case par jour de suite, la suivante si l'on etait la la veille,
+     sinon la case 1). Le 1er du mois, tout repart. La derniere case du mois a toujours la recompense de la 31e.
    - Les coffres et les bons vont dans le sac (Perso), avec les autres coffres (rangerCoffre, 29zg-coffres-sac.js) ; un bon s'active a son ouverture, pour 24 h
      de temps reel. Jamais de Prospection sur un coffre (COFFRES_CAL tire sans elle).
-   - Etat dans la partie : S_.calendrier = { mois, n: derniere case prise, date: jour de cette prise } ; S_.bons = { xp: { pct, fin }, pros: { pct, fin } }. */
+   - Etat dans la partie : S_.calendrier = { mois, n: derniere case prise, date: jour de cette prise, faites: [les cases ouvertes] } ; S_.bons = { xp: { pct, fin }, pros: { pct, fin } }. */
 const CAL = { debut: new Date(2026, 11, 1, 0, 1).getTime(), forcer: null }; /* (30/11/2026 au soir, « a partir du 1er decembre a 12h01, les gens peuvent ouvrir la premiere case », Mathieu ; le 01/12 au matin : « j'avais dit minuit une », « pas midi » : 0 h 01) */ /* (forcer : une date pour essayer, dans le mode test seulement) */
 const calT = () => (CAL.forcer && typeof MODE_TEST !== 'undefined' && MODE_TEST ? CAL.forcer : tempsReel());
 const CAL_MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -139,14 +141,18 @@ function calDonner(R) { const [type, a, b] = R; S_.grange = S_.grange || {}; S_.
   } }
 /* ---------- l'etat du jour, l'ouverture d'une case ---------- */
 function calEtat() {
-  const t = calT(), auj = jourDe(t), hier = jourDe(t - 86400000), m = calMois(t); let C = S_.calendrier;
-  if (!C || C.mois !== m) C = S_.calendrier = { mois: m, n: 0, date: null };
-  const pris = C.date === auj, suite = C.date === hier;
-  return { C, t, pris, ici: pris ? C.n : suite ? C.n + 1 : 1, faites: pris || suite ? C.n : 0, N: calJours(t), mois: new Date(t).getMonth() };
+  const t = calT(), m = calMois(t), jour = new Date(t).getDate(); let C = S_.calendrier;
+  if (!C || C.mois !== m) C = S_.calendrier = { mois: m, n: 0, date: null, faites: [] };
+  /* (02/12/2026 : la case du jour est celle de la date. Une partie d'avant n'a pas la liste : ses cases 1 a n, ouvertes a la suite. Celui qui a ouvert la case 1 le
+     2 decembre, comme Hayden, peut donc encore ouvrir la 2 ce jour-la. n et date restent ecrits, pour une page pas encore rechargee) */
+  if (!Array.isArray(C.faites)) { C.faites = []; for (let k = 1; k <= (C.n || 0); k++) C.faites.push(k); }
+  if (C.date === jourDe(t) && C.n === jour && !C.faites.includes(jour)) C.faites.push(jour); /* (case du jour ouverte par une page d'avant la correction) */
+  const pris = C.faites.includes(jour);
+  return { C, t, pris, ici: jour, faites: C.faites, N: calJours(t), mois: new Date(t).getMonth() };
 }
 function calOuvrirCase() {
   if (!calOuvert() || combat) return; const E = calEtat(); if (E.pris) return;
-  const { k, R } = calCase(E.ici, E.t), o = calObjet(R); calDonner(R); E.C.n = E.ici; E.C.date = jourDe(E.t);
+  const { k, R } = calCase(E.ici, E.t), o = calObjet(R); calDonner(R); if (!E.C.faites.includes(E.ici)) E.C.faites.push(E.ici); E.C.n = E.ici; E.C.date = jourDe(E.t);
   sauver(); rendreHaut(); rendreGrange(); majPastilleCoffres(); try { if (typeof rendreBouftous === 'function') rendreBouftous(); } catch (e) { /* rien */ } calBouton();
   son(k ? 'niveau' : 'quete'); confettis(k === 'fin' ? 120 : k ? 50 : 25);
   fermerModale(); revelerRecompense({ ico: o.ico, q: R[0] === 'coffre' ? '' : o.q, titre: 'Case ' + E.ici, t: o.t[0].toUpperCase() + o.t.slice(1), sous: R[0] === 'coffre' || R[0] === 'bon' ? 'Rangé dans ton sac (Perso) : ouvre-le quand tu veux.' : '', rar: k === 'fin' || k === 'noel' ? 'leg' : k ? 'epique' : 'normal', dore: o.dore }, () => ouvrirCalendrier(true)); /* (30/11/2026 : la recompense surgit, facon jeux mobiles) */
@@ -154,16 +160,16 @@ function calOuvrirCase() {
 /* ---------- la fenetre : le calendrier de l'Avent ---------- */
 function ouvrirCalendrier(juste) {
   if (!calOuvert()) { if (calAvant()) calBientot(); return; } const E = calEtat(), img = (x) => '<img src="assets/icones/' + x + '.png?v=' + VERSION_MODELES + '" alt="">';
-  const cases = Array.from({ length: E.N }, (_, i) => { const n = i + 1, { k, R } = calCase(n, E.t), o = calObjet(R), fait = n <= E.faites, auj = n === E.ici && !E.pris;
+  const cases = Array.from({ length: E.N }, (_, i) => { const n = i + 1, { k, R } = calCase(n, E.t), o = calObjet(R), fait = E.faites.includes(n), auj = n === E.ici && !E.pris, manque = !fait && n < E.ici; /* (manque : un jour passe sans ouvrir, la porte reste fermee) */
     /* (30/11/2026 au soir, « il faut pas que les gens voient ce qu'il y a derriere avant d'ouvrir, comme un calendrier de l'Avent », Mathieu : une case pas encore
        ouverte est une porte fermee, son numero au milieu ; rien de son contenu dans la page, ni dans l'infobulle) */
-    if (!fait) return '<button class="cal-case ferme' + (k ? ' ' + k : '') + (auj ? ' auj' : '') + (n > E.ici ? ' futur' : '') + '"' + (auj ? ' data-cal-ouvrir data-info="Case ' + n + ' : touche-la pour l\'ouvrir"' : ' tabindex="-1" data-info="Case ' + n + '"') + '>'
+    if (!fait) return '<button class="cal-case ferme' + (k ? ' ' + k : '') + (auj ? ' auj' : '') + (n > E.ici ? ' futur' : '') + (manque ? ' manque' : '') + '"' + (auj ? ' data-cal-ouvrir data-info="Case ' + n + ' : touche-la pour l\'ouvrir"' : ' tabindex="-1" data-info="Case ' + n + (manque ? ' : manquée' : '') + '"') + '>'
       + '<i class="cal-rayons"></i><i class="cal-lumiere"></i><span class="cal-battant"><span class="cal-face"><i class="cal-porte"></i><b class="cal-n">' + n + '</b></span><i class="cal-dos"></i></span>' + (auj ? '<i class="cal-go">Ouvrir</i>' : '') + '</button>';
     return '<button class="cal-case' + (k ? ' ' + k : '') + ' fait' + (juste && n === E.ici && E.pris ? ' ouverte' : '') + '" tabindex="-1" data-info="Case ' + n + ' : ' + o.t + '">'
       + '<b class="cal-n">' + n + '</b><span class="cal-ico' + (o.dore ? ' dore' : '') + '">' + img(o.ico) + '</span><span class="cal-q">' + o.q + '</span><i class="cal-ok">✓</i></button>'; }).join('');
   const nomMois = CAL_MOIS[E.mois], titre = E.mois === 11 ? 'Calendrier de l\'Avent' : 'Calendrier de ' + nomMois;
-  ouvrirModale('calendrier', entete(titre) + '<p class="cal-aide">' + (E.pris ? '✓ Case ' + E.ici + ' ouverte aujourd\'hui. Reviens demain pour la case ' + Math.min(E.N, E.ici + 1) + ' !' : 'Ta case du jour : la <b>' + E.ici + '</b>. Touche-la pour l\'ouvrir !')
-    + '<br><small>Un jour de suite, une case de plus. Un jour manqué, et la série repart à la case 1. Les plus belles cases se méritent en venant tous les jours.</small></p>'
+  ouvrirModale('calendrier', entete(titre) + '<p class="cal-aide">' + (E.pris ? '✓ Case ' + E.ici + ' ouverte aujourd\'hui. ' + (E.ici < E.N ? 'Reviens demain pour la case ' + (E.ici + 1) + ' !' : 'C\'était la dernière case du mois !') : 'Ta case du jour : la <b>' + E.ici + '</b>. Touche-la pour l\'ouvrir !')
+    + '<br><small>Chaque jour, la case du jour : le 2, la case 2. Un jour manqué, c\'est une case perdue : viens tous les jours pour les ouvrir toutes.</small></p>'
     + bonsEnCours() + '<div class="cal-grille">' + cases + '</div>');
   try { document.getElementById('carte').classList.add('large', 'cal-carte'); } catch (e) { /* rien */ }
 }
@@ -184,7 +190,7 @@ function calBientot() {
   const t = CAL.debut, cases = Array.from({ length: calJours(t) }, (_, i) => { const n = i + 1, { k } = calCase(n, t);
     return '<button class="cal-case ferme' + (k ? ' ' + k : '') + ' futur" tabindex="-1" data-info="Case ' + n + '"><i class="cal-rayons"></i><i class="cal-lumiere"></i><span class="cal-battant"><span class="cal-face"><i class="cal-porte"></i><b class="cal-n">' + n + '</b></span><i class="cal-dos"></i></span></button>'; }).join('');
   ouvrirModale('calendrier', entete('Calendrier de l\'Avent') + '<p class="cal-aide">Disponible du <b>1er au 31 décembre</b>. La première case s\'ouvre le <b>mardi 1er décembre à 0 h 01</b>.'
-    + '<br><small>Chaque jour, une porte à ouvrir. Un jour de suite, une case de plus ; un jour manqué, et la série repart à la case 1. Les plus belles cases se méritent en venant tous les jours.</small></p>'
+    + '<br><small>Chaque jour, une porte à ouvrir : celle du jour. Un jour manqué, c\'est une case perdue : viens tous les jours pour les ouvrir toutes.</small></p>'
     + '<div class="cal-grille">' + cases + '</div>');
   try { document.getElementById('carte').classList.add('large', 'cal-carte'); } catch (e) { /* rien */ }
 }
@@ -225,6 +231,7 @@ setInterval(() => { try { calBouton(); } catch (e) { /* rien */ } }, 30000); /* 
   + '.cal-case.grand::after,.cal-case.noel::after,.cal-case.fin::after{position:absolute;top:2px;right:5px;font-size:.8rem;line-height:1;text-shadow:0 0 6px rgba(255,210,74,.9)}.cal-case.grand::after{content:"★";color:#ffe27a}.cal-case.noel::after{content:"🎄"}.cal-case.fin::after{content:"👑"}'
   + '.cal-case.fin{box-shadow:0 0 14px rgba(255,210,74,.65),inset 0 0 0 2px rgba(255,210,74,.5)}'
   + '.cal-case.fait{filter:brightness(.55) saturate(.6)}.cal-case.fait::after{display:none}'
+  + '.cal-case.manque{filter:brightness(.45) saturate(.3)}.cal-case.manque::after{display:none}' /* (02/12/2026 : un jour manque, la porte reste fermee, eteinte) */
   + '.cal-ok{position:absolute;top:50%;left:50%;transform:translate(-50%,-60%);font-style:normal;font-weight:900;color:#9be08a;font-size:2rem;text-shadow:0 2px 4px rgba(0,0,0,.8);filter:brightness(1.8)}'
   + '.cal-case.auj{cursor:pointer;border-color:#ffe27a;filter:none;animation:calLueur 1.6s ease-in-out infinite;transform:scale(1.04);z-index:1}.cal-case.auj:hover{transform:scale(1.08)}'
   + '.cal-go{position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);font:900 .62rem var(--f-texte);font-style:normal;color:#2a1d05;background:#ffd24a;border-radius:8px;padding:2px 7px;white-space:nowrap}'

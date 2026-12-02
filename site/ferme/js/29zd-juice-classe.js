@@ -66,7 +66,7 @@ function flechePercanteJuicy(pt) {
   const st = statsPerso(), pp = paysanMesh.position, u = paysanMesh.userData;
   const dir = new T.Vector3(pt.x - pp.x, 0, pt.z - pp.z); if (dir.lengthSq() < 0.01) dir.set(Math.sin(paysanMesh.rotation.y), 0, Math.cos(paysanMesh.rotation.y)); dir.normalize();
   combat.cdSort = rechargeSort(); chemin = []; arrivee = null; combat.ordre = false; u.angle = Math.atan2(dir.x, dir.z); paysanMesh.rotation.y = u.angle;
-  u.attaque = { t: -0.55, classe: 'cra', base: u.angle, tour: false, surFrappe: () => {} }; u.charge = true;
+  u.attaque = { t: 0, d: GESTE_PERCANTE, classe: 'cra', base: u.angle, tour: false, frappe: true, surFrappe: () => {} }; u.charge = true; /* (02/12/2026 : les fleches reprennent 0,2 s apres le sort, 22-sorts.js ; avant, 1,05 s) */
   const P = (u.tirPercant = { tension: 0, recul: 0 }), c0 = combat; voileEcran(0.6, 1.0); son('arc', undefined, 3, -250);
   const ox = pp.x, oz = pp.z;
   effets.push(() => { if (combat !== c0 || !paysanMesh) { u.tirPercant = null; u.charge = false; return true; } paysanMesh.rotation.y = u.angle; u.charge = false; tirer();

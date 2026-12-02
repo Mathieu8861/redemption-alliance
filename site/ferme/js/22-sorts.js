@@ -254,11 +254,16 @@ function bondIop(pt) {
   });
 }
 /* cra : une fleche doree qui part vers le point vise et traverse tous les monstres sur sa ligne */
+/* (02/12/2026, « la fleche percante du cra, il faut attendre que l'animation se finisse + un petit temps apres qu'il ait fini de toucher les monstres pour pouvoir
+   relancer une fleche (auto) », Mathieu) : le geste du sort gardait les 0,55 s de l'ancien temps a bander l'arc (retire le 06/11) puis 0,5 s de geste, soit 1,05 s
+   sans aucun tir, alors que la fleche a fini de toucher apres 0,3 a 0,7 s ; pire, l'arc se retendait a vide. Le geste dure maintenant GESTE_PERCANTE, le plus court
+   des gestes de tir (dureeGeste, 21-combat.js) : les fleches reprennent 0,2 s apres le sort ; le recul de l'arc (u.tirPercant) se joue par-dessus */
+const GESTE_PERCANTE = 0.2;
 function flechePercante(pt) {
   const st = statsPerso(), pp = paysanMesh.position, u = paysanMesh.userData;
   const dir = new T.Vector3(pt.x - pp.x, 0, pt.z - pp.z); if (dir.lengthSq() < 0.01) dir.set(Math.sin(paysanMesh.rotation.y), 0, Math.cos(paysanMesh.rotation.y)); dir.normalize();
   combat.cdSort = rechargeSort(); chemin = []; arrivee = null; combat.ordre = false; u.angle = Math.atan2(dir.x, dir.z); paysanMesh.rotation.y = u.angle; /* (sa recharge : 20 s) */
-  u.attaque = { t: -0.55, classe: 'cra', base: u.angle, tour: false, surFrappe: () => {} }; u.charge = true; /* (le temps de bander l'arc, pas d'autre tir ni de pas) */
+  u.attaque = { t: 0, d: GESTE_PERCANTE, classe: 'cra', base: u.angle, tour: false, frappe: true, surFrappe: () => {} }; u.charge = true; /* (le geste du sort : pas d'autre tir pendant GESTE_PERCANTE) */
   /* (04/11/2026, « j'ai envie de le voir prendre son arc, tendre son arc, la fleche part et ca desintegre tout », Mathieu) : il bande l'arc 0,42 s, la lumiere
      se concentre sur la pointe de la fleche encochee, puis il lache : tout le reste part de l'arc (pointeArc, 12-perso.js) */
   const P = (u.tirPercant = { tension: 0, recul: 0 }), c0 = combat, BANDER = 0; /* (plus de temps a bander l'arc depuis le 06/11/2026, « le temps de chargement retire-le », Mathieu ; avant, 0,42 s) */ let tb = 0; voileEcran(0.5, 0.95); son('arc');
