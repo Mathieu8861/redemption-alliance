@@ -32,10 +32,11 @@ const RARETE_CANNES = [0, 0, 10, 20, 35, 50];
    a l'atelier du pecheur ; les ressources viennent de la grange, les poissons du tonneau. */
 const RECETTES_CANNES = [ /* (25/11/2026, « triple le nombre de ressources necessaires », Mathieu : les ressources x3, les poissons inchanges) */null, null,
   { res: [['kaliptus', 18], ['poil_wabbit', 24], ['plume', 30]], poissons: [['goujon', 3]] }, /* (le bois souple du Kaliptus, la ligne tressee en poil de Wabbit, les bouchons en plume de Tofu) */
-  { res: [['ecaille_drag', 18], ['os_chafer', 30], ['laine_fine', 18]], poissons: [['brochet', 3]] }, /* (le vernis d'ecaille de Dragoeuf, les anneaux en os de Chafer, la ligne en laine fine) */
+  { res: [['ecaille_drag', 18], ['os_chafer', 30], ['laine_fine', 18, [['laine_ebene', 24]]]], poissons: [['brochet', 3]] }, /* (02/12/2026, « 18 laines fines ou 24 laines ébènes (pour ceux qui n'ont que des bouf noir) », Mathieu : un 3e element = les ressources acceptees a la place, choixResCanne) */ /* (le vernis d'ecaille de Dragoeuf, les anneaux en os de Chafer, la ligne en laine fine) */
   { res: [['dent_bwork', 24], ['ecaille_tortue', 18], ['plume_kanniboul', 24], ['laine_soyeuse', 18]], poissons: [['raie', 2]] }, /* (les engrenages du moulinet en dents de Bwork, la poignee en ecaille de Tortue, la mouche en plume de Kanniboul, la ligne en laine soyeuse) */
   { res: [['plume_doree', 24], ['laine_doree', 24], ['brassard_vsa', 12]], poissons: [['lotte', 1]] }]; /* (l'or des plumes et de la laine doree, des brassards de la VSA ; « c'est surtout la doree ou faut augmenter le nombre de ressources », Mathieu, 25/11 : x2 de plus, les autres cannes restent a x3) */
-const NOMS_RES_CANNES = { kaliptus: ['Branche de Kaliptus', 'Branches de Kaliptus'], poil_wabbit: ['Poil de Wabbit', 'Poils de Wabbit'], plume: ['Plume de Tofu', 'Plumes de Tofu'], ecaille_drag: ['Écaille de Dragoeuf', 'Écailles de Dragoeuf'], os_chafer: ['Os de Chafer', 'Os de Chafer'], laine_fine: ['Laine fine', 'Laines fines'], dent_bwork: ['Dent de Bwork', 'Dents de Bwork'], ecaille_tortue: ['Écaille de Tortue', 'Écailles de Tortue'], plume_kanniboul: ['Plume de Kanniboul', 'Plumes de Kanniboul'], laine_soyeuse: ['Laine soyeuse', 'Laines soyeuses'], plume_doree: ['Plume dorée', 'Plumes dorées'], laine_doree: ['Laine dorée', 'Laines dorées'], brassard_vsa: ['Brassard VSA', 'Brassards VSA'] };
+const NOMS_RES_CANNES = { kaliptus: ['Branche de Kaliptus', 'Branches de Kaliptus'], poil_wabbit: ['Poil de Wabbit', 'Poils de Wabbit'], plume: ['Plume de Tofu', 'Plumes de Tofu'], ecaille_drag: ['Écaille de Dragoeuf', 'Écailles de Dragoeuf'], os_chafer: ['Os de Chafer', 'Os de Chafer'], laine_fine: ['Laine fine', 'Laines fines'], laine_ebene: ['Laine d\'ébène', 'Laines d\'ébène'], dent_bwork: ['Dent de Bwork', 'Dents de Bwork'], ecaille_tortue: ['Écaille de Tortue', 'Écailles de Tortue'], plume_kanniboul: ['Plume de Kanniboul', 'Plumes de Kanniboul'], laine_soyeuse: ['Laine soyeuse', 'Laines soyeuses'], plume_doree: ['Plume dorée', 'Plumes dorées'], laine_doree: ['Laine dorée', 'Laines dorées'], brassard_vsa: ['Brassard VSA', 'Brassards VSA'] };
+const choixResCanne = (e, G) => [[e[0], e[1]]].concat(e[2] || []).find(([id, q]) => ((G || {})[id] || 0) >= q) || null; /* (la ressource qui paiera : la premiere que la grange couvre, celle de la recette d'abord) */
 const nomResCanne = (id, q) => { const N = NOMS_RES_CANNES[id]; return N ? N[q > 1 ? 1 : 0] : id; };
 const nomPoissonCanne = (id, q) => { const p = POISSONS.find((x) => x.id === id); return p ? (q > 1 ? p.nom.replace(/^(\S+)/, '$1s') : p.nom) : id; }; /* (5 : la Canne doree, la zone verte la plus large) */
 const MARE_Y = -0.05, FENETRE_FERRAGE = 1.0;
@@ -188,7 +189,7 @@ function ouvrirEtabliPecheur() {
     else if (!recetteCanneOuverte(k)) bas = '<span class="puce">Recette à ' + CANNE_ESPECES[k] + ' espèces pêchées</span>';
     else if (!canneAvantLa(k)) bas = '<span class="puce">Fabrique d\'abord la ' + CANNES[k - 1].nom + '</span>';
     else { const ok = (q, n) => MODE_TEST || n >= q;
-      bas = '<div class="pe-legende pe-recette">' + R.res.map(([id, q]) => '<span' + (ok(q, G[id] || 0) ? '' : ' class="manque"') + '>' + q + ' ' + nomResCanne(id, q) + ' (' + fmt(G[id] || 0) + ')</span>').join('') +
+      bas = '<div class="pe-legende pe-recette">' + R.res.map((e) => '<span' + (MODE_TEST || choixResCanne(e, G) ? '' : ' class="manque"') + '>' + [[e[0], e[1]]].concat(e[2] || []).map(([id, q]) => q + ' ' + nomResCanne(id, q) + ' (' + fmt(G[id] || 0) + ')').join('<br>ou ') + '</span>').join('') +
         R.poissons.map(([id, q]) => '<span' + (ok(q, P.prises[id] || 0) ? '' : ' class="manque"') + '>' + q + ' ' + nomPoissonCanne(id, q) + ' (' + fmt(P.prises[id] || 0) + ')</span>').join('') + '</div>' +
         '<button class="btn kamas mini" data-peche="fabriquer:' + k + '"' + (peutFabriquerCanne(k) ? '' : ' disabled') + '>Fabriquer</button>'; }
     return '<div class="pe-carte pe-canne' + (main ? ' choisi' : a ? '' : ' absent') + '">' + img('canne-' + k) + '<b class="pe-nom">' + CANNES[k].nom + '</b>' + bas +
@@ -217,12 +218,12 @@ const suiteSuccesPeche = () => { const n = especesPechees(), k = [2, 3, 4, 5].fi
 const recetteCanneOuverte = (k) => (typeof MODE_TEST !== 'undefined' && MODE_TEST) || especesPechees() >= CANNE_ESPECES[k];
 const canneAvantLa = (k) => k <= 2 || etatPeche().cannes.includes(k - 1); /* (25/11/2026, « pour debloquer une canne superieure il faut avoir debloque celle d'avant », Mathieu : meme en mode test) */
 function peutFabriquerCanne(k) { const P = etatPeche(), R = RECETTES_CANNES[k], G = S_.grange || {}; if (!R || P.cannes.includes(k) || !recetteCanneOuverte(k) || !canneAvantLa(k)) return false; if (MODE_TEST) return true;
-  return R.res.every(([id, q]) => (G[id] || 0) >= q) && R.poissons.every(([id, q]) => (P.prises[id] || 0) >= q); }
+  return R.res.every((e) => choixResCanne(e, G)) && R.poissons.every(([id, q]) => (P.prises[id] || 0) >= q); }
 function fabriquerCanne(k) {
   if (!canneAvantLa(k)) { toast('Fabrique d\'abord la ' + CANNES[k - 1].nom + '.'); return; }
   if (!peutFabriquerCanne(k)) { toast('Il te manque des ressources ou des poissons.'); return; }
   const P = etatPeche(), R = RECETTES_CANNES[k], G = S_.grange || (S_.grange = {});
-  if (!MODE_TEST) { R.res.forEach(([id, q]) => { G[id] -= q; }); R.poissons.forEach(([id, q]) => { P.prises[id] -= q; }); }
+  if (!MODE_TEST) { R.res.forEach((e) => { const c = choixResCanne(e, G); if (c) G[c[0]] -= c[1]; }); R.poissons.forEach(([id, q]) => { P.prises[id] -= q; }); }
   P.cannes.push(k); son('niveau'); toast('Tu as fabriqué la ' + CANNES[k].nom + ' : elle t\'attend sur le râtelier.', 'or');
   if (typeof majRatelier === 'function' && cabaneSalle) majRatelier(); sauver(); ouvrirEtabliPecheur();
 }

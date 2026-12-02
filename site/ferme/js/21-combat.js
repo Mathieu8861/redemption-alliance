@@ -3663,7 +3663,8 @@ function majMonstre(mo, dt, s) {
     }
   } else { /* il picore : une recolte volee toutes les 5 s */
     mo.picore += dt;
-    if (mo.picore >= 5) { mo.picore = 0.01; const p = mo.champ; p.vole = (p.vole || 0) + 1; rendreCase(p.id);
+    if (mo.picore >= 5 && typeof rvGratuit === 'function' && rvGratuit(combat)) { mo.picore = 0.01; if (!combat.culturesDit) { combat.culturesDit = 1; toast('Vague refaite : tes cultures ne risquent rien.', 'or'); } } /* (02/12/2026 : une vague refaite ne coute rien a la ferme, ni batiments ni cultures, 29zl-vagues-refaites.js) */
+    else if (mo.picore >= 5) { mo.picore = 0.01; const p = mo.champ; p.vole = (p.vole || 0) + 1; rendreCase(p.id);
       { const V = combat.cultures || (combat.cultures = {}), v = V[p.c] || (V[p.c] = { n: 0, par: [] }); v.n++; if (!v.par.includes(mo.type)) v.par.push(mo.type); } /* (pour le bilan : « Cultures perdues ») */ { const q = posCase(p), C = PAR_ID[p.c]; chiffre('-1 ' + C.nom, new T.Vector3(q.x, q.y + 0.9, q.z), 'vol'); pouf(q.x, q.y + 0.2, q.z, 1.1, C.couleur); } toast('Un ' + mo.d.nom + ' ' + (mo.type === 'tofu' ? 'picore' : 'grignote') + ' ton ' + PAR_ID[p.c].nom + ' : 1 récolte de moins !', 'alerte'); }
   }
   }
