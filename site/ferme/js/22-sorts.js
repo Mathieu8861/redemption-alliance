@@ -566,7 +566,7 @@ const CHUTE_INVOC = 0.22;
    5 cases et le Lapino ne valent que dans le mode test. Hors mode test, tout marche comme avant le 02/12/2026. A LA SORTIE POUR TOUS : OSA_REFONTE.tous = true
    (et les anciens chemins pourront partir). En groupe, celui qui lance dit a ses coequipiers s'il joue la refonte (P.r, 29zs-multi-combat.js) : son sort est rejoue
    chez eux comme chez lui, quel que soit leur propre reglage. OSA_REFONTE.essai : pour le banc. */
-const OSA_REFONTE = { tous: false, essai: false };
+const OSA_REFONTE = { tous: true, essai: false }; /* (SORTIE POUR TOUS le 02/12/2026 au soir : « ok tout est good », puis « Oui, sortie pour tous » au formulaire, Mathieu) */
 const osaRefonte = () => { if (typeof REJEU !== 'undefined' && REJEU.actif) return !!REJEU.actif.osaRef; return OSA_REFONTE.tous || OSA_REFONTE.essai || (typeof MODE_TEST !== 'undefined' && !!MODE_TEST); };
 const vitessePorteurOsa = () => VITESSE * VITESSE_OSA * (niv('bottes') ? 1 + BOTTES : 1) * (typeof vitDepEquip === 'function' ? 1 + vitDepEquip() / 100 : 1) * (combat && combat.citron ? VITESSE_CITRON : 1) * (meuteActive() ? 1 + MEUTE : 1);
 const vitInvocOsa = (base) => (osaRefonte() ? Math.max(base, vitessePorteurOsa()) : base);

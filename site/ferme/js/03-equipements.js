@@ -368,7 +368,7 @@ const BORNES_JET = { 'arakne-anneau': { puissance: [79, 128] }, 'arakne-anneau-r
 /* (02/12/2026, « augmente aussi un peu ses stats de PV de base, fais passer de 188 minimum à 294 et maximum de 313 à 457 », Mathieu, pour la Couronne du Craqueleur
    Légendaire refaite, 29zzh-couronne-craq.js) : les Couronnes deja tombees gardent leur place dans la fourchette (couronneCraqPv0212, 04-etat.js). C'est une conversion
    des sauvegardes de tous les joueurs : elle ne peut pas rester dans le mode test, elle part d'un coup. SORTIE : PV_COURONNE_CRAQ.sorti = true */
-const PV_COURONNE_CRAQ = { sorti: false, avant: [188, 313], apres: [294, 457], ref: 376 };
+const PV_COURONNE_CRAQ = { sorti: true, /* (sortie le 02/12/2026 au soir, avec la refonte de l'Osamodas) */ avant: [188, 313], apres: [294, 457], ref: 376 };
 if (PV_COURONNE_CRAQ.sorti) { OBJETS['leg-craq'].stats.vita = PV_COURONNE_CRAQ.ref; BORNES_JET['leg-craq'] = { vita: PV_COURONNE_CRAQ.apres.slice() }; }
 const fourchette = (v, id, c) => { const B = id && BORNES_JET[baseObjet(id)] && BORNES_JET[baseObjet(id)][c]; return B ? B.slice() : [Math.max(1, Math.round(v * JET_MIN)), Math.max(1, Math.round(v * JET_MAX))]; };
 function objBrut(k) { const o = OBJETS[baseObjet(k)]; if (!o) return null; const j = S_ && S_.jets && S_.jets[k]; return j ? Object.assign({}, o, { id: k, stats: j }) : o; } /* (la piece a son jet, sans l'eveil : pour la forgemagie et la qualite du jet) */
