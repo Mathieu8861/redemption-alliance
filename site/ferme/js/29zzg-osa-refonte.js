@@ -15,7 +15,7 @@
    porteur : pour un coequipier, il part dans un message « soin » (a qui, combien) ; celui qui le recoit se soigne et l'affiche.
    Le modele est provisoire (le Wabbit du jeu, blanc et rose, a 70 %) : les propositions sont a faire valider par Mathieu avant d'installer un vrai modele.
    A L'ESSAI : tout ceci ne vaut que dans le mode test (osaRefonte, 22-sorts.js) ; ce fichier porte aussi les textes de la refonte des autres sorts de l'Osamodas. */
-const LAPINO = { duree: 24, soin: 0.02, periode: 1, portee: 20, vitesse: 3.5, echelle: 0.7, hauteur: 1.2, tenue: 'B', flaque: { rayon: 5, duree: 8, soin: 0.02, recharge: 30 } }; /* (hauteur : oreilles comprises ; tenue : A le fidele, B le soigneur a la sacoche, C l'herboriste, blender/lapino.py : le choix de Mathieu est attendu, B en attendant) */
+const LAPINO = { duree: 24, soin: 0.02, periode: 1, portee: 20, vitesse: 3.5, echelle: 0.7, hauteur: 1.2, tenue: 'A', flaque: { rayon: 5, duree: 8, soin: 0.02, recharge: 30 } }; /* (hauteur : oreilles comprises ; tenue : A le fidele, B le soigneur a la sacoche, C l'herboriste, blender/lapino.py ; « le 1, il est vraiment mignon celui que tu as fait », Mathieu, 02/12/2026 : A, le premier de la planche) */
 const FLAQUES_LAPINO = []; /* les flaques visibles ici : les miennes et celles des Lapinos de mes coequipiers */
 const enRejeuLapino = () => typeof REJEU !== 'undefined' && !!REJEU.actif;
 /* le sort et les textes suivent le verrou (osaRefonte, 22-sorts.js) : hors mode test, la Cawotte geante et les textes d'avant */
@@ -38,7 +38,7 @@ if (typeof EFFETS_LEG !== 'undefined') { /* (les barres des cristaux, 29zn-crist
 /* ---------- le modele (provisoire) ---------- */
 /* LE MODELE (blender/lapino.py, d'apres le Lapino de Dofus, dans la patte des Wabbits du jeu) : charge au premier besoin (assets/modeles/jeu/lapino.glb). Ses oreilles,
    ses pieds et son pompon sont des pivots, animes par majLapino. Tant qu'il n'est pas arrive : le Wabbit du jeu en blanc et rose, remplace des qu'il est la. */
-VERSIONS_FICHIERS['lapino.glb'] = '20261202a';
+VERSIONS_FICHIERS['lapino.glb'] = '20261202a'; /* (le fichier porte les trois tenues : changer de tenue ne change pas le fichier) */
 const SC_LAPINO = new Set([...SC_MONSTRES, 'masque', 'lisere', 'oreille_in', 'oreille_pli', 'narine', 'bouche', 'dent', 'reflet', 'pupille', 'sourcil', 'griffe', 'bouton', 'piqure', 'nervure', 'potion', 'ficelle', 'liege', 'goulot', 'noeud', 'brin']);
 let lapinoCharge = null;
 function chargerLapino() {
