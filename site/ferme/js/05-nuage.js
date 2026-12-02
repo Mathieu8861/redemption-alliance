@@ -12,15 +12,32 @@ const NUAGE_URL = (LOCALHOTE && new URLSearchParams(location.search).get('nuageU
 const ENLIGNE = /[?&]nuage=1/.test(location.search) || !(TEST || LOCALHOTE);
 const NUAGE_META = CLE + '-nuage', JETON = 'ferme-amakna-jeton';
 /* le client du site : meme adresse, meme cle, meme stockage, donc un membre connecte sur le site l'est aussi ici */
-const sb = ENLIGNE && window.supabase ? window.supabase.createClient(SB_URL, SB_CLE) : null;
+/* LA SESSION DU SITE ET L'HORLOGE DU JEU (02/12/2026, « quand ils vont dans contact ça les demande de se reconnecter discord », « ça les a déco en boucle »,
+   Mathieu) : le client du site juge qu'une session est expiree avec Date.now, or ici Date.now est l'horloge du jeu (01-horloge.js), en avance de tout le temps
+   accelere depuis le debut. Pour lui la session etait donc toujours expiree : il la renouvelait a chaque appel et toutes les 30 s (plus de 4 000 fois en 11 h pour
+   un joueur, lu dans la base), jusqu'a ce que le serveur refuse, et la session etait perdue. Maintenant : pas de renouvellement automatique (autoRefreshToken),
+   et le jeton est garde ici jusqu'a sa vraie fin (jetonSite, a l'heure vraie) : une demande au chargement, puis une par heure. */
+const sb = ENLIGNE && window.supabase ? window.supabase.createClient(SB_URL, SB_CLE, { auth: { autoRefreshToken: false } }) : null;
 const enLigneSv = { joueur: null, version: 0, sale: false, ecraser: false, compte: null, pseudo: '', invite: false, refus: '', pseudoRefus: '', etat: '', dernier: 0, envoi: false, bloque: false, jwt: null };
 try { const m = JSON.parse(localStorage.getItem(NUAGE_META)) || {}; ['joueur', 'version', 'sale', 'ecraser'].forEach((k) => { if (m[k] !== undefined) enLigneSv[k] = m[k]; }); } catch (err) { /* rien */ }
 function sauverMeta() { try { localStorage.setItem(NUAGE_META, JSON.stringify({ joueur: enLigneSv.joueur, version: enLigneSv.version, sale: enLigneSv.sale, ecraser: enLigneSv.ecraser })); } catch (err) { /* rien */ } }
 function nuageMarquer() { if (!ENLIGNE || enLigneSv.sale) return; enLigneSv.sale = true; sauverMeta(); }
 const jetonInvite = () => { try { return localStorage.getItem(JETON) || null; } catch (err) { return null; } };
+const JWT_SITE = { j: null, exp: 0, u: null, en: null, n: 0 }; /* (j : le jeton garde ; exp : sa vraie fin, en secondes ; u : le compte ; n : les demandes faites au client, pour les essais) */
+const secondesVraies = () => (typeof horlogeJeu !== 'undefined' && horlogeJeu.reel ? horlogeJeu.reel() : new Date().getTime()) / 1000;
+function finJeton(s) { /* la fin du jeton, lue dans le jeton lui-meme (l'heure du serveur), sinon celle de la session */
+  try { const p = JSON.parse(atob(String(s.access_token).split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); if (p && p.exp > 0) return p.exp; } catch (err) { /* rien */ }
+  return s.expires_at || secondesVraies() + 3000; }
 async function jetonSite() { /* la session du site, rafraichie par supabase-js (en local, &membreTest=1 joue un membre face au faux serveur) */
   const mt = LOCALHOTE && new URLSearchParams(location.search).get('membreTest'); if (mt) return mt === 'autre' ? 'membre-autre' : 'membre-test';
-  if (!sb) return null; try { const { data } = await sb.auth.getSession(); return data && data.session ? data.session.access_token : null; } catch (err) { return null; }
+  if (!sb) return null;
+  if (JWT_SITE.j && secondesVraies() < JWT_SITE.exp - 60) return JWT_SITE.j; /* encore bon a l'heure vraie : rien a demander */
+  if (JWT_SITE.en) return JWT_SITE.en; /* une seule demande a la fois, les autres attendent la meme */
+  return (JWT_SITE.en = (async () => {
+    try { let s = ((await sb.auth.getSession()).data || {}).session || null; JWT_SITE.n++;
+      if (s && finJeton(s) < secondesVraies() + 60) { const r = await sb.auth.refreshSession(); s = (r && r.data && r.data.session) || null; JWT_SITE.n++; } /* (rendu tel quel alors qu'il finit : une horloge du jeu en retard) */
+      JWT_SITE.j = s ? s.access_token : null; JWT_SITE.exp = s ? finJeton(s) : 0; JWT_SITE.u = s ? s.user : null; return JWT_SITE.j;
+    } catch (err) { return null; } finally { JWT_SITE.en = null; } })());
 }
 async function rpc(nom, args, jwt) {
   if (MODE_TEST) throw new Error('mode test'); /* (rien ne part en ligne pendant le mode test, 04-etat.js) */
@@ -114,8 +131,8 @@ function ecranConnexion(carte) {
 const imgAvatar = () => (enLigneSv.avatar ? '<img src="' + echapper(enLigneSv.avatar) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : '');
 async function chargerAvatar() {
   try {
-    if (!sb) return; const { data } = await sb.auth.getSession(), u = data && data.session && data.session.user; if (!u) return;
-    const { data: p } = await sb.from('profiles').select('avatar_url').eq('id', u.id).maybeSingle(), m = u.user_metadata || {};
+    if (!sb) return; const jwt = await jetonSite(), u = JWT_SITE.u; if (!jwt || !u) return; /* (le jeton garde : pas une demande de session de plus, 02/12/2026) */
+    const rp = await fetch(SB_URL + '/rest/v1/profiles?select=avatar_url&id=eq.' + encodeURIComponent(u.id), { headers: { apikey: SB_CLE, Authorization: 'Bearer ' + jwt } }), Lp = rp.ok ? await rp.json() : [], p = Lp && Lp[0], m = u.user_metadata || {};
     const url = (p && p.avatar_url) || m.avatar_url || m.picture; if (!url || !/^https:\/\//.test(url)) return;
     enLigneSv.avatar = url; const av = document.querySelector('.connecte .av'); if (av && !av.querySelector('img')) av.insertAdjacentHTML('beforeend', imgAvatar());
   } catch (err) { /* l'initiale reste */ }
