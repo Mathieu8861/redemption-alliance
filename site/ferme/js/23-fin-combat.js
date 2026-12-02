@@ -17,6 +17,11 @@ function majCombat(dt, s) {
   if (!combat) { ANNEAU.visible = false; return; }
   const c = combat;
   if (c.fin) return;
+  /* (02/12/2026, Mathieu, Cra, à l'Arène : « je suis invincible je sais pas pourquoi, je l'étais pas de base et je le suis devenu ») le temps d'invincibilité n'était
+     décompté que pour le Iop (son ulti, juste dessous). Or d'autres choses en donnent à tout le monde : la chute dans le vide des arènes en relief (1,2 s au retour,
+     28e-arene-relief.js), la carte Dernier souffle (1,5 s, 28d-cartes-arene.js) : chez un Cra ou un Osamodas, elle ne finissait jamais, jusqu'à la fin de la partie.
+     Elle se décompte maintenant pour toutes les classes (le groupe avait déjà son propre décompte, invincibleMulti, 29zs) */
+  if (c.invincible > 0 && classeDe() !== 'iop') c.invincible -= dt;
   if (classeDe() === 'iop') { /* le Iop (18-geliere.js) : sa regeneration, son invincibilite, son Berserker */
     if (c.invincible > 0) { c.invincible -= dt; if (c.invincible <= 0) { c.elanIop = DUREE_ELAN_IOP; const p = paysanMesh.position.clone(); p.y += 1.7; chiffre('Vitesse +' + Math.round(ELAN_IOP * 100) + ' %', p, 'soin'); } } /* (l'invincibilite s'arrete : l'elan commence, 11/11/2026) */
     if (c.elanIop > 0) c.elanIop -= dt;
