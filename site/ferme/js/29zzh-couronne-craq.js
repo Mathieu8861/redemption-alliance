@@ -15,9 +15,9 @@
    Les cristaux : les degats par la source du sort (MULT_SRC), les durees et les bonus par mxc(). */
 const COURONNE_CRAQ = {
   passif: 0.05,
-  iop: { rayon: 3.6, mult: 1.5, duree: 3, boss: 1.5, vuln: 0.20, recharge: 12 }, /* (rayon : 1,8 case ; boss : la moitie, comme les autres entraves) */
+  iop: { rayon: 3.6, mult: 1.5, duree: 3, boss: 1.5, vuln: 0.20, recharge: 15 }, /* (rayon : 1,8 case ; boss : la moitie, comme les autres entraves ; recharge : 15 s, choix de Mathieu au formulaire du 02/12/2026) */
   cra: { portee: 16, largeur: 2, mult: 2, racine: 1, boss: 0.5, recharge: 12 }, /* (8 cases de long, 1 case de large) */
-  osa: { duree: 15, recharge: 16, portee: 8, periode: 2, mult: 1.5, zone: 2, vol: 0.45, res: 0.20, resAllie: 0.10, resDuree: 6, resRecharge: 16, echelle: 0.9, haut: 1.25 } /* (portee : 4 cases ; zone : 1 case autour ; duree : pas dite par Mathieu, 15 s, une seconde sous la recharge) */
+  osa: { duree: 8, recharge: 16, portee: 8, periode: 2, mult: 1.5, zone: 2, vol: 0.45, res: 0.20, resAllie: 0.10, resDuree: 6, resRecharge: 16, echelle: 0.9, haut: 1.25 } /* (portee : 4 cases ; zone : 1 case autour ; duree : 8 s, choix de Mathieu au formulaire du 02/12/2026 : 4 rochers par lancer, present la moitie du temps) */
 };
 const craqRefonte = () => osaRefonte(); /* (le meme verrou que la refonte de l'Osamodas : tout sortira ensemble) */
 const enRejeuCq = () => typeof REJEU !== 'undefined' && !!REJEU.actif;
@@ -31,9 +31,9 @@ const PIERRE_ALLIE = { jusque: 0, r: 0 }; /* (le Craqueboule d'un coequipier : 1
   Object.defineProperty(SORTS_LEG.craq, 'parClasse', { get: () => (craqRefonte() ? PC : undefined), enumerable: true, configurable: true }); }
 { const L = LEGENDAIRES.find((l) => l.cle === 'craq'), avant = L.pouvoir, passif = ' Et tu prends 5 % de dégâts en moins.';
   const TEXTES = {
-    epee: 'Sort Prison de pierre (touche 3) : sans viser, un cratère de pierre se referme autour de toi (1,8 case) : 1,5 fois tes dégâts aux monstres dedans, qui ne peuvent plus en sortir pendant 3 s (1,5 s pour un boss) et prennent 20 % de dégâts en plus tant qu\'ils sont enfermés. Recharge 12 s.' + passif,
+    epee: 'Sort Prison de pierre (touche 3) : sans viser, un cratère de pierre se referme autour de toi (1,8 case) : 1,5 fois tes dégâts aux monstres dedans, qui ne peuvent plus en sortir pendant 3 s (1,5 s pour un boss) et prennent 20 % de dégâts en plus tant qu\'ils sont enfermés. Recharge 15 s.' + passif,
     arc: 'Sort Faille (touche 3) : le sol se fend en ligne droite vers où tu vises (8 cases de long, 1 case de large) : 2 fois tes dégâts, et les monstres touchés restent enracinés 1 s (0,5 s pour un boss). Recharge 12 s.' + passif,
-    fouet: 'Sort Craqueboule (touche 3) : un Craqueboule allié apparaît là où tu vises (jusqu\'à 5 cases de toi) et reste 15 s. À son arrivée, toi et tes invocations prenez 20 % de dégâts en moins pendant 6 s (10 % pour tes coéquipiers). Toutes les 2 s, il lance un gros rocher sur le monstre le plus proche (4 cases de portée) : 1,5 fois tes dégâts sur 1 case autour. Il court aussi vite que ton Bouftou, et les monstres ne l\'attaquent pas. Recharge 16 s.' + passif };
+    fouet: 'Sort Craqueboule (touche 3) : un Craqueboule allié apparaît là où tu vises (jusqu\'à 5 cases de toi) et reste 8 s. À son arrivée, toi et tes invocations prenez 20 % de dégâts en moins pendant 6 s (10 % pour tes coéquipiers). Toutes les 2 s, il lance un gros rocher sur le monstre le plus proche (4 cases de portée) : 1,5 fois tes dégâts sur 1 case autour. Il court aussi vite que ton Bouftou, et les monstres ne l\'attaquent pas. Recharge 16 s.' + passif };
   Object.defineProperty(OBJETS['leg-craq'], 'pouvoir', { get: () => (craqRefonte() && typeof S_ !== 'undefined' && S_ && S_.perso && TEXTES[ARMES[classeDe()][0]]) || avant, enumerable: true, configurable: true }); }
 if (typeof EFFETS_LEG !== 'undefined' && EFFETS_LEG.craq) { /* (les barres des cristaux, 29zn-cristaux-barres.js) */
   const C = COURONNE_CRAQ, pas = cxE('Dégâts reçus', -C.passif * 100, ' %'), R = {
