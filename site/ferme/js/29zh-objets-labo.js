@@ -30,7 +30,7 @@ OBJETS_LABO.forEach(([id, emp, nom, monstre, icone, bornes]) => {
 });
 /* ---------------- le butin du labo ---------------- */
 function lootObjetLabo(mo) {
-  const c = combat; if (!(c && c.genre === 'donjon') || !mo || !mo.type) return; const L0 = OBJET_DU_MONSTRE[mo.type]; if (!L0) return;
+  const c = combat; if (!(c && c.genre === 'donjon') || !mo || !mo.type) return; if (mo.invoque || mo.renfort) return; /* (02/12/2026 : comme butin, 21-combat.js, « retire le drop sur les invocations », Mathieu le 23/11 : ni les creatures du Docteur, ni ses deux gardes, ni les renforts d'un chef ne donnent d'objet du labo) */ const L0 = OBJET_DU_MONSTRE[mo.type]; if (!L0) return;
   const pros = 1 + (caracs().prospection || 0) / 100; if (Math.random() >= (mo.specimen || mo.chef ? LOOT_OBJETS_LABO.chef : LOOT_OBJETS_LABO.mutant) * pros) return;
   const id = hasard(L0), rare = Math.random() < CHANCE_RARE * LOOT_OBJETS_LABO.rare * prosRare(pros), k = donnerObjet(rare ? id + '-rare' : id), o = OBJETS[rare ? id + '-rare' : id];
   const L = c.loot || (c.loot = { res: {}, objets: [] }); (L.objets = L.objets || []).push(k);

@@ -133,16 +133,18 @@ function retirerWabbitsLibres() { wabbitsLibres.forEach((W) => scene.remove(W.m)
 /* (26/11/2026, « il y a un poil trop de monstres, on n'est pas cense se battre contre autant de monstres dans des petits escaliers » et « les gardes t'attendent devant
    une porte, meme quand tu sors d'une salle ils peuvent t'attaquer », Mathieu : une seule patrouille par troncon, un drone et un garde (un drone de plus tous les deux
    etages), plus de mutants sauvages sur la tour ; et deux gardes postes devant chaque porte : ils attendent, et ne bougent que si le perso arrive a moins de 6) */
-const DRONES_RAMPE = { points: [0.5], drones: 1, gardes: 1, enrages: 0, avance: 1.0, ecart: 0.28, porte: 2 };
+/* (02/12/2026, « on peut retirer tous les gardes sur la passerelle aussi ? », Mathieu ; au formulaire : « Gardes et drones », puis « Garder 1 drone par tronçon »
+   pour que le Viseur du drone tombe encore, 29zh : plus aucun garde, un seul drone par troncon, 5 en tout ; avant, un garde et 1 a 3 drones par troncon) */
+const DRONES_RAMPE = { points: [0.5], drones: 1, gardes: 0, enrages: 0, parEtage: 0, avance: 1.0, ecart: 0.28, porte: 2 };
 function dronesRampe() {
   const E = donjonEtat, c = combat; if (!E || !c || c.fin || c.genre !== 'donjon' || E.gagne != null) return; const P = E.perso; if (!P || P.mode !== 'rampe') return;
   E.drones = E.drones || {}; const rm = (LABO.R_IN + LABO.R_OUT) / 2;
   for (let k = 0; k < 5; k++) { const t0 = k === 0 ? LABO.A0 : angleRampe(LABO.PORTES[k - 1]), t1 = angleRampe(LABO.PORTES[k]);
-    DRONES_RAMPE.points.forEach((f, j) => { const cle = k + '-' + j, tf = t0 + (t1 - t0) * f; if (E.drones[cle] || P.theta < tf - 0.05 || P.theta > t1 - 0.3) return; E.drones[cle] = true; const plus = Math.floor(k / 2);
+    DRONES_RAMPE.points.forEach((f, j) => { const cle = k + '-' + j, tf = t0 + (t1 - t0) * f; if (E.drones[cle] || P.theta < tf - 0.05 || P.theta > t1 - 0.3) return; E.drones[cle] = true; const plus = Math.floor(k / 2) * (DRONES_RAMPE.parEtage || 0);
       const L = [].concat(Array(DRONES_RAMPE.drones + plus).fill('wabDrone'), Array(DRONES_RAMPE.gardes).fill('wabGarde'), Array(DRONES_RAMPE.enrages).fill('wabEnrage')); c.total += L.length;
       L.forEach((t, i) => { const th = Math.min(t1 - 0.25 - i * 0.06, P.theta + DRONES_RAMPE.avance + i * DRONES_RAMPE.ecart), rr = t === 'wabDrone' ? rm : LABO.R_IN + 1.0 + (i % 2) * 1.3, x = DONJON.x + rr * Math.cos(th), z = DONJON.z + rr * Math.sin(th);
         setTimeout(() => { if (combat !== c || c.fin) return; apparaitre(t, { x, z, apres: (o) => { if (t !== 'wabDrone') transmuter(o); o.lab = { mode: 'rampe', theta: th }; o.drone = t === 'wabDrone'; o.aggro = true; o.troncon = k; /* (le troncon de la passerelle, celui qui mene a la porte k : rejoindreSalle, 29zu) */ pouf(o.x, hautRampe(th) + (t === 'wabDrone' ? 1.6 : 0.4), o.z, 1.1, '#8dff6a'); } }); }, i * 160); }); });
-    if (!E.dronesVus && Object.keys(E.drones).length) { E.dronesVus = true; toast('Les gardes et les drones du Docteur patrouillent sur la passerelle !', 'alerte'); } }
+    if (!E.dronesVus && Object.keys(E.drones).length) { E.dronesVus = true; toast(DRONES_RAMPE.gardes ? 'Les gardes et les drones du Docteur patrouillent sur la passerelle !' : 'Un drone du Docteur surveille la passerelle !', 'alerte'); } }
 }
 { const tickDonjonDrones = tickDonjon; tickDonjon = function () { const r = tickDonjonDrones.apply(this, arguments); try { dronesRampe(); } catch (e) { /* rien */ } return r; }; }
 /* le modele du drone, charge au depart pour l'ile (24/11/2026, 27n-mutants-labo.js) */
