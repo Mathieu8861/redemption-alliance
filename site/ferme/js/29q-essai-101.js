@@ -154,19 +154,21 @@ function rendreBatsEssai101(s, D) {
     const c = combat, es = c && !c.fin && es101(c), r = finVagueE.apply(this, arguments);
     if (es) { try { reparerApresEssai101(c); } catch (e) { /* (le bilan reste comme avant) */ } }
     return r; }; }
-function reparerApresEssai101(c) {
-  delete etatEssai101().batsEnCours; const L = rendreBatsEssai101(S_, c.bats); if (!L.length) { sauver(); return; }
+function reparerApresEssai101(c, rv) { /* (rv : une vague refaite du jour, 29zl-vagues-refaites.js, 02/12/2026 : les memes reparations gratuites, avec ses mots a elle) */
+  const quoi = !rv ? 'la vague d\'essai' : typeof combatCMde === 'function' && combatCMde(c) ? 'ce combat refait' : 'la vague refaite', Quoi = !rv ? 'Vague d\'essai' : quoi === 'la vague refaite' ? 'Vague refaite' : 'Combat refait';
+  if (rv) delete S_.batsRefaite; else delete etatEssai101().batsEnCours; const L = rendreBatsEssai101(S_, c.bats); if (!L.length) { sauver(); return; }
   L.forEach((x) => { majFeu(x.k, true); if (x.ruine) { ecarterPerso(casesDeCle(x.k)); if (typeCle(x.k) === 'grange') rendreArbaleteBulle(); } });
   majBarresBat(); rendreHaut(); sauver();
   const carte = $('carte'); if (!carte || modaleOuverte !== 'vague-fin') return;
   L.forEach((x) => carte.querySelectorAll('[data-reparer="' + x.k + '"], [data-reconstruire="' + x.k + '"]').forEach((e) => {
     const ligne = e.closest('.art'), d = ligne && ligne.querySelector('.desc'), reste = degatsBat(x.k) || enRuine(x.k), cout = enRuine(x.k) ? coutReconstruire(x.k) : coutReparer(x.k);
-    if (d) d.textContent = reste ? 'Les dégâts de la vague d\'essai sont réparés gratuitement. Restent ceux d\'avant : ' + fmt(pvBat(x.k)) + ' PV sur ' + fmt(pvMaxBat(x.k)) + '.' : 'Vague d\'essai : réparé gratuitement, ' + fmt(pvMaxBat(x.k)) + ' PV sur ' + fmt(pvMaxBat(x.k)) + '.';
+    if (d) d.textContent = reste ? 'Les dégâts de ' + quoi + ' sont réparés gratuitement. Restent ceux d\'avant : ' + fmt(pvBat(x.k)) + ' PV sur ' + fmt(pvMaxBat(x.k)) + '.' : Quoi + ' : réparé gratuitement, ' + fmt(pvMaxBat(x.k)) + ' PV sur ' + fmt(pvMaxBat(x.k)) + '.';
     e.outerHTML = reste ? '<button class="btn kamas" data-reparer="' + x.k + '">Réparer ' + fmt(cout) + ' ' + KAMA + '</button>' : '<span class="cadenas">✓ Gratuit</span>'; }));
   const tb = carte.querySelector('[data-tout-reparer]');
   if (tb) { const reste = tb.dataset.toutReparer.split(',').filter((k) => degatsBat(k) || enRuine(k)), total = reste.reduce((t, k) => t + (enRuine(k) ? coutReconstruire(k) : coutReparer(k)), 0);
     if (reste.length < 2) tb.parentNode.remove(); else { tb.dataset.toutReparer = reste.join(','); tb.innerHTML = 'Tout réparer ' + fmt(total) + ' ' + KAMA; } }
-  carte.querySelectorAll('b').forEach((b) => { if (b.textContent.includes('répare avant la prochaine vague')) b.textContent = b.textContent.replace('répare avant la prochaine vague', 'c\'est réparé gratuitement, c\'est une vague d\'essai'); });
+  carte.querySelectorAll('b').forEach((b) => { if (b.textContent.includes('répare avant la prochaine vague')) b.textContent = b.textContent.replace('répare avant la prochaine vague', rv ? 'c\'est réparé gratuitement' : 'c\'est réparé gratuitement, c\'est une vague d\'essai'); });
+  if (rv) carte.querySelectorAll('.hdv-section').forEach((h) => { if (h.textContent === 'Bâtiments touchés') h.insertAdjacentHTML('afterend', '<p style="font-size:.8rem;font-weight:600;margin:0 0 6px">' + Quoi + ' : les dégâts que tes bâtiments ont pris pendant ' + (Quoi === 'Combat refait' ? 'le combat' : 'la vague') + ' sont réparés gratuitement.</p>'); });
   const bloc = carte.querySelector('.essai-bilan'); if (bloc) { const p = bloc.querySelector('.essai-note'); if (p) p.insertAdjacentHTML('beforebegin', '<p>Tes bâtiments touchés pendant la vague sont réparés gratuitement.</p>'); }
 }
 document.addEventListener('click', (ev) => {

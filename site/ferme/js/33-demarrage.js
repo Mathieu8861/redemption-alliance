@@ -58,18 +58,20 @@ $('b-simu').addEventListener('click', (e) => { e.stopPropagation(); accepterSimu
 const TOUCHES_SORT = { Digit1: () => lancerSort(), Numpad1: () => lancerSort(), Digit2: () => lancerUlti(), Numpad2: () => lancerUlti(),
   Digit3: () => legTouche(3), Numpad3: () => legTouche(3), Digit4: () => legTouche(4), Numpad4: () => legTouche(4) };
 addEventListener('keyup', (e) => { if (e.code === 'Space' && !(e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) e.preventDefault(); }); /* (un bouton qui a le focus ne se reclique pas a la barre espace) */
-addEventListener('keydown', (e) => {
+function toucheBas(e) { /* (une touche du clavier, ou un bouton de souris lie a une action : 24e-touches.js, 02/12/2026) */
   if (e.key === 'Escape' && visee) annulerVisee();
   if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
   if (e.key === 'Escape' && !visee && !enPause && modaleOuverte && !lecon.ouverte && !$('modale').dataset.aLire) { fermerModale(); return; } /* (Echap ferme la fenetre ouverte, comme un clic a cote, 07/11/2026) */
   const sort = typeof actionTouche === 'function' ? actionTouche(e.code) : TOUCHES_SORT[e.code]; if (sort && combat && !combat.fin && !enPause && !e.repeat) { e.preventDefault(); sort(); } /* (les touches reglees dans Options > Commandes, 24c-manette.js) */
   if (lecon.ouverte) return;
-  if (e.key === 'p' || e.key === 'P' || (e.code === 'Space' && !e.repeat)) { if (e.code === 'Space') e.preventDefault(); mettrePause(!enPause); } else if (e.key === 'Escape' && enPause) mettrePause(false); /* (la barre espace met en pause aussi, combats compris, 20/11/2026, « mettre un raccourci sur la barre espace », Mathieu ; la peche garde la sienne, 14h-peche.js) */
+  if (tchEst('pause', e.code) && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) { if (e.code === 'Space') e.preventDefault(); mettrePause(!enPause); } else if (e.key === 'Escape' && enPause) mettrePause(false); /* (la barre espace met en pause aussi, combats compris, 20/11/2026, « mettre un raccourci sur la barre espace », Mathieu ; la peche garde la sienne, 14h-peche.js) */
   /* tourner la camera (29/10/2026) : A et E sur un clavier azerty (Q et E en qwerty : la meme place), R pour revenir a la vue de depart */
   /* (02/12/2026, le jeu au clavier, 24d-clavier.js : une touche qui sert a marcher ou a un sort ne bouge plus la camera ; les fleches et C la bougent alors) */
-  const camLibre = (k) => typeof toucheCamera !== 'function' || toucheCamera(k), monte = (e.code === 'KeyW' || e.code === 'ArrowUp') && camLibre(e.code), descend = (e.code === 'KeyS' || e.code === 'ArrowDown') && camLibre(e.code);
+  /* (02/12/2026 : toutes ces touches se reglent dans Options > Commandes, 24e-touches.js ; une fleche ne bouge pas la camera quand une fenetre est ouverte) */
+  const fleche = /^Arrow/.test(e.code), cam = (a) => tchEst(a, e.code) && !(fleche && modaleOuverte), monte = cam('camH'), descend = cam('camB');
   if (!enAccueil && !e.ctrlKey && !e.metaKey && !e.altKey && (monte || descend)) { if (e.code.startsWith('Arrow')) e.preventDefault(); const b = elevVise != null ? elevVise : elevCam; inclinerCameraVers(Math.min(ELEV_MAX, Math.max(ELEV_MIN, b + (monte ? 0.16 : -0.16)))); } /* (Z et S en azerty, W et S en qwerty : la camera monte, ou descend ; maintenus, elle continue, 09/11/2026) */
   if (!enAccueil && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) { const base = angleVise != null ? angleVise : angleCam;
-    if ((e.code === 'KeyQ' || e.code === 'ArrowLeft') && camLibre(e.code)) tournerCameraVers(base - Math.PI / 2); else if ((e.code === 'KeyE' || e.code === 'ArrowRight') && camLibre(e.code)) tournerCameraVers(base + Math.PI / 2); else if ((e.code === 'KeyR' || e.code === 'KeyC') && camLibre(e.code)) { tournerCameraVers(ANGLE_DEPART + Math.round((angleCam - ANGLE_DEPART) / (2 * Math.PI)) * 2 * Math.PI); inclinerCameraVers(ELEV_DEPART); } }
-});
+    if (cam('camG')) tournerCameraVers(base - Math.PI / 2); else if (cam('camD')) tournerCameraVers(base + Math.PI / 2); else if (cam('camR')) { tournerCameraVers(ANGLE_DEPART + Math.round((angleCam - ANGLE_DEPART) / (2 * Math.PI)) * 2 * Math.PI); inclinerCameraVers(ELEV_DEPART); } }
+}
+addEventListener('keydown', toucheBas);
 demarrer();

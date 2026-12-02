@@ -10,7 +10,7 @@ const ULTIS = {
   mono: { nom: { iop: 'Colère de Iop', cra: 'Flèche fatale', osa: 'Morsure du Dragoeuf' }, genre: 'Coup fatal', teinte: '#d9443a', desc: 'Un seul monstre, mais cinq fois ton attaque : de quoi entamer sérieusement un boss.', chiffres: (d) => [5 * d + ' dégâts', 'une seule cible'] }
 };
 const nomUlti = (id) => ULTIS[id].nom[classeDe()];
-const descUlti = (id) => (id === 'zone' && classeDe() === 'iop' ? 'Il tournoie sur place dès que tu appuies, sans visée, ' + DUREE_TEMPETE + ' s épée tendue : ' + COUPS_TEMPETE + ' coups sur tous les monstres autour de lui, trois fois son attaque en tout. Tu peux le déplacer pendant qu\'il tournoie.' : ULTIS[id].desc) +
+const descUlti = (id) => (id === 'gel' && classeDe() === 'iop' ? 'Le sol gèle tout autour de lui dès que tu appuies, sans visée : petits dégâts à tous les monstres à ' + String(RAYON_GIVRE_IOP / S).replace('.', ',') + ' case de lui, ralentis pendant 5 s : ils marchent bien plus lentement et frappent deux fois moins vite.' : id === 'zone' && classeDe() === 'iop' ? 'Il tournoie sur place dès que tu appuies, sans visée, ' + DUREE_TEMPETE + ' s épée tendue : ' + COUPS_TEMPETE + ' coups sur tous les monstres autour de lui, trois fois son attaque en tout. Tu peux le déplacer pendant qu\'il tournoie.' : ULTIS[id].desc) +
   (classeDe() === 'iop' ? ' En la lançant, il devient invincible ' + String(INVINCIBLE_IOP).replace('.', ',') + ' s, puis il court ' + Math.round(ELAN_IOP * 100) + ' % plus vite pendant ' + DUREE_ELAN_IOP + ' s.' : ''); /* (l'invincibilite du Iop, 30/10/2026) */ /* (la Tempete de lames du Iop n'est pas l'effet de zone commun) */
 /* « faut revoir l'esthetisme des sorts sur Osa et Iop, ca affiche les memes icones que Cra » (Mathieu, 11/10/2026) : chaque classe a ses icones
    (generer-ultis.html) ; celles du Cra gardent leur nom d'origine */
@@ -179,9 +179,22 @@ function tempeteDeLames(pt) {
     if (t >= dash + DUREE_TEMPETE || !combat) { jeter(fx); if (fant) { fant.fin(); fant = null; } u.charge = false; u.tempete = false; if (bras) { bras.rotation.x = 0; bras.rotation.z = 0; } if (cel && praticable(cel)) u.cellule = cel; onde(p.x, p.y, p.z, R + 0.6, '#ffffff', 0.4, 0.8); poussiere(p.x, p.y, p.z, 12, R * 0.7); flashLumiere(p.x, p.y + 1, p.z, '#ffd27a', 2.5, 7, 0.3); return true; }
   });
 }
+/* L'EPEE DE GIVRE DU IOP, SUR PLACE (02/12/2026, « le sort de givre du Iop, il faudrait qu'il fonctionne comme la coiffe Croca (sort autour de lui, à activation
+   directe) », Mathieu) : elle part a l'appui, sans viser, tout autour de lui (le meme rayon que l'ulti de givre des deux autres classes, RAYON_GIVRE_IOP) ; memes
+   degats, meme ralentissement de 5 s. Les degats tombent a l'appui (le geste, un tour sur lui-meme, ne retarde rien) et le corps des monstres compte, comme pour
+   le Cercle de feu : un boss qu'il frappe au contact est touche, meme si son centre est plus loin. */
+const RAYON_GIVRE_IOP = 3;
+function givreIop() {
+  const st = statsPerso(), u = paysanMesh.userData, pp = paysanMesh.position, x = pp.x, z = pp.z, cel = caseIci(x, z), y = cel ? posCase(cel).y : pp.y, r = RAYON_GIVRE_IOP;
+  combat.cdUlti = rechargeUlti(); toast(nomUlti('gel') + ' !', 'or');
+  if (!u.charge) u.attaque = { t: 0, classe: 'iop', base: u.angle, tour: true, surFrappe: () => {} }; /* (le geste seul) */
+  explosionGel(x, y, z, r, true);
+  combat.monstres.slice().forEach((o) => { if (o.etat !== 'actif' || Math.hypot(o.x - x, o.z - z) > r + 0.3 * (o.d.ombre || 1)) return; o.lent = 5; blesser(o, st.deg); });
+}
 function executerUlti(id, c, pt) {
   if (classeDe() === 'iop' && combat) { combat.invincible = INVINCIBLE_IOP; bulleInvincible(INVINCIBLE_IOP); } /* l'ulti du Iop le rend invincible (18-geliere.js) */
   if (id === 'zone' && classeDe() === 'iop' && !c && pt) { tempeteDeLames(pt); return; } /* le Iop tournoie au lieu de lancer l'effet de zone commun */
+  if (id === 'gel' && classeDe() === 'iop' && !c) { givreIop(); return; } /* (02/12/2026 : l'Epee de givre part autour de lui, sans viser) */
   const st = statsPerso(), classe = classeDe(), u = paysanMesh.userData, pp = paysanMesh.position, cx0 = c ? c.x : pt.x, cz0 = c ? c.z : pt.z;
   combat.cdUlti = rechargeUlti(); chemin = []; arrivee = null; combat.ordre = false; u.angle = Math.atan2(cx0 - pp.x, cz0 - pp.z); paysanMesh.rotation.y = u.angle;
   toast(nomUlti(id) + ' !', 'or');
@@ -534,7 +547,7 @@ const BOUTONS_SORT = {
   sort: { cd: 'cdSort', visee: () => Object.assign({ quoi: 'sort' }, viseeClasse()),
     tirer: (v, pt) => { annulerVisee(); if (combat.st) combat.st.sorts++; son('sort'); if (v.id === 'invoc') { invoquer(pt); combat.cdSort = RECHARGE_INVOC; } else if (v.id === 'bond') bondIop(pt); else flechePercante(pt); } },
   ulti: { cd: 'cdUlti', refus: () => S_.ulti ? '' : niveau(S_.xp) >= NIV_ULTI ? 'Choisis ton ulti dans la fiche des vagues, après ce combat.' : 'L\'ulti se débloque au niveau ' + NIV_ULTI + ' de Paysan.',
-    visee: () => { const id = S_.ulti; if (id === 'zone' && classeDe() === 'iop') return { quoi: 'ulti', id, instant: true }; /* (17/11/2026, « il veut plus avoir à cibler, quand il appuie sur la touche ça s'enclenche direct, sans que ça le déplace », Mathieu : la Tempête de lames part sur place) */ return { quoi: 'ulti', id, rayon: id === 'mono' ? 0.75 : id === 'zone' ? 2.8 : 3, teinte: ULTIS[id].teinte, portee: id === 'mono' ? porteeMono() : undefined }; }, /* (le coup fatal montre sa portee, 06/11/2026) */
+    visee: () => { const id = S_.ulti; if ((id === 'zone' || id === 'gel') && classeDe() === 'iop') return { quoi: 'ulti', id, instant: true }; /* (02/12/2026 : l'Epee de givre aussi, givreIop) */ /* (17/11/2026, « il veut plus avoir à cibler, quand il appuie sur la touche ça s'enclenche direct, sans que ça le déplace », Mathieu : la Tempête de lames part sur place) */ return { quoi: 'ulti', id, rayon: id === 'mono' ? 0.75 : id === 'zone' ? 2.8 : 3, teinte: ULTIS[id].teinte, portee: id === 'mono' ? porteeMono() : undefined }; }, /* (le coup fatal montre sa portee, 06/11/2026) */
     tirer: (v, pt) => { if (v.id === 'mono') { const m = monstreVise(pt, 2.2); if (!m) { toast('Vise un monstre.'); annulerVisee(); return false; }
         { const pp = paysanMesh.position; if (Math.hypot(m.x - pp.x, m.z - pp.z) > porteeMono()) { toast('Trop loin : ' + nomUlti('mono') + ' porte à ' + String(Math.round(porteeMono() / S * 2) / 2).replace('.', ',') + ' case' + (porteeMono() > S ? 's' : '') + '. Rapproche-toi.'); annulerVisee(); return false; } } /* (refuse : la visee s'annule et le clic deplace le perso, « des fois je peux pas bouger », Mathieu, 07/11/2026 ; avant, chaque clic retentait le sort) */ /* (avant : le perso marchait vers la cible, 06/11/2026) */
         annulerVisee(); if (combat.st) combat.st.sorts++; executerUlti('mono', m); return; } /* (le coup fatal : un monstre) */

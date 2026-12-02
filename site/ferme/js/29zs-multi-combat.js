@@ -43,7 +43,7 @@ const monstreUid = (u) => combat && combat.monstres.find((o) => MULTI_C.ids.get(
 function brancherCombatMulti(ch) {
   const on = (ev, f) => ch.on('broadcast', { event: ev }, ({ payload }) => { MULTI_C.rec[ev] = (MULTI_C.rec[ev] || 0) + 1; f(payload); }); /* (compte les messages recus, pour les mesures) */
   const sortsDe = (P) => { if (P && Array.isArray(P.s)) P.s.forEach((x) => { try { recevoirSort(x); } catch (e) { /* rien */ } }); };
-  on('etat', (P) => { if (!P) return; if (P.j) recevoirPos(P.j); if (P.h) recevoirTouches({ l: P.h }); recevoirEtat(P); if (Array.isArray(P.z)) P.z.forEach((Z) => recevoirZone(Z)); sortsDe(P); });
+  on('etat', (P) => { if (!P) return; if (P.j) recevoirPos(P.j); if (Array.isArray(P.z)) P.z.forEach((Z) => recevoirZone(Z)); /* (les zones avant les coups, 02/12/2026 : le coup d'une zone se juge chez l'invite, il lui faut la zone) */ if (P.h) recevoirTouches({ l: P.h }); recevoirEtat(P); sortsDe(P); });
   on('coups', (P) => { if (!P) return; if (P.j) recevoirPos(P.j); recevoirCoups(P); sortsDe(P); });
   on('touches', recevoirTouches); on('zone', recevoirZone); on('evt', recevoirEvt); on('sort', recevoirSort);
 }
@@ -104,22 +104,39 @@ function poserSurMoi() { const V = MULTI_C.vrai; if (!V) return null; const p = 
 const avecCibleM = (id, f) => function (...a) { const rend = MULTI.avatars.has(id) ? poserSurJoueur(id) : null; try { return f.apply(this, a); } finally { if (rend) rend(); } };
 { const push0 = effets.push; effets.push = function (...fs) { const id = MULTI_C.cible; return push0.apply(this, id ? fs.map((f) => (typeof f === 'function' ? avecCibleM(id, f) : f)) : fs); }; }
 { const st0 = window.setTimeout; window.setTimeout = function (f, ...r) { const id = MULTI_C.cible; return st0.call(window, id && typeof f === 'function' ? avecCibleM(id, f) : f, ...r); }; }
+/* (02/12/2026) un coup donne hors de l'effet d'une zone, mais au moment ou une zone finit et la ou elle est (le barrage du Docteur : le cercle orange s'annonce
+   par zoneDanger, la cawotte tombe par sa propre minuterie) : il porte le numero de cette zone, l'invite le jugera avec sa vraie place. La fenetre : de 0,25 s
+   avant la fin de la zone a 0,4 s apres ; le perso du chef est alors pose sur le joueur vise, sa place est celle de l'avatar */
+function zoneProcheM() { const L = MULTI_C.zL; if (!L || !L.length) return 0; const now = performance.now(), p = paysanMesh.position;
+  for (let k = L.length - 1; k >= 0; k--) { const z = L[k]; if (now - z.t > 3000) { L.splice(k, 1); continue; } if (now - z.t > 400 || z.t - now > 250) continue; if (dansDanger(z.d, p.x, p.z)) return z.d.i; } return 0; }
 /* les coups recus : chez le chef, celui qui vise un autre joueur part chez lui */
 { const bp0 = blesserPerso; blesserPerso = function (n, mo) {
-    if (chefMulti() && MULTI_C.cible && MULTI_C.cible !== MULTI.moi) { if (n > 0) MULTI_C.touches.push([MULTI_C.cible, Math.round(n), mo ? uidM(mo) : 0]); return true; }
+    if (chefMulti() && MULTI_C.cible && MULTI_C.cible !== MULTI.moi) { const zi = n > 0 ? MULTI_C.zid || zoneProcheM() : 0; if (n > 0) MULTI_C.touches.push(zi ? [MULTI_C.cible, Math.round(n), mo ? uidM(mo) : 0, zi] : [MULTI_C.cible, Math.round(n), mo ? uidM(mo) : 0]); return true; } /* (zid : ce coup vient d'une zone rouge, l'invite le juge avec sa vraie place, plus bas) */
     if (multiCombat() && MULTI_C.terre[MULTI.moi]) return; /* (a terre : plus rien ne l'atteint) */
     return bp0.apply(this, arguments); }; }
+/* LES ZONES ROUGES SE JUGENT CHEZ CELUI QUI LES SUBIT (02/12/2026, Mathieu, invite dans le labo de Dino : « je prends plein de degats ou je ne suis pas cense me
+   faire toucher, les zones au sol, je suis tout le temps en dehors je me fais toucher », « ca le fait pas a Dino, ca le fait que a moi ») : le jeu du chef decidait
+   avec la place de l'invite telle qu'il la voit, c'est-a-dire en retard (un envoi tous les 100 a 250 ms, le reseau, puis 200 ms de lissage de son avatar : pres
+   d'une demi-seconde, plus d'une case a la course). L'invite sorti de la zone chez lui y etait encore chez le chef. Maintenant le chef numerote ses zones (Z.i) et
+   marque les coups qui en viennent ; l'invite garde chaque zone recue et, quand elle eclate CHEZ LUI, note s'il est dedans a sa vraie place : un coup de zone ne
+   compte que si oui (arrive avant l'eclat, il attend l'eclat). Un coup sans numero (corps a corps, projectile, chef pas a jour) compte comme avant ; une zone que
+   l'invite n'a pas recue aussi. Le chef, lui, a toujours ete juge a sa vraie place. */
+const ZV_INVITE = { z: new Map(), epargnes: 0, pris: 0 };
+function toucheInvite(n, u) { const mo = refletParUid(u); try { blesserPerso(Math.min(n, 1e6), mo || null); } catch (e) { /* rien */ } }
 function recevoirTouches(P) { if (!inviteMulti() || !P || !Array.isArray(P.l)) return;
-  P.l.forEach(([to, n, u]) => { if (to !== MULTI.moi || !(n > 0)) return; const mo = refletParUid(u); try { blesserPerso(Math.min(n, 1e6), mo || null); } catch (e) { /* rien */ } }); }
+  P.l.forEach(([to, n, u, zi]) => { if (to !== MULTI.moi || !(n > 0)) return;
+    const rec = zi ? ZV_INVITE.z.get(zi) : null;
+    if (rec) { if (!rec.fini) { rec.file.push([n, u]); return; } if (!rec.dedans) { ZV_INVITE.epargnes++; return; } ZV_INVITE.pris++; }
+    toucheInvite(n, u); }); }
 /* les zones rouges : dessinees chez tout le monde ; au coup, chaque joueur qui est dedans est touche (le jeu du chef rejoue l'effet a sa place) */
 { const zd0 = zoneDanger; zoneDanger = function (o) {
     if (!chefMulti() || MULTI_C.rejeu || !o) return zd0.apply(this, arguments);
     const coul = o.couleur || (o.mo && o.mo.d && o.mo.d.couleurSorts && o.mo.d.couleurSorts[0]) || '#e2413a', Z = { x: o.x, z: o.z, r: o.r, a: o.a, ouv: o.ouv, x2: o.x2, z2: o.z2, larg: o.larg, duree: o.duree, couleur: coul, fort: o.fort, bord: o.bord };
-    Object.keys(Z).forEach((k) => { if (Z[k] == null) delete Z[k]; else if (typeof Z[k] === 'number') Z[k] = +Z[k].toFixed(2); }); MULTI_C.zones.push(Z); /* (part avec le prochain etat) */
+    Object.keys(Z).forEach((k) => { if (Z[k] == null) delete Z[k]; else if (typeof Z[k] === 'number') Z[k] = +Z[k].toFixed(2); }); Z.i = MULTI_C.zSeq = (MULTI_C.zSeq || 0) % 60000 + 1; /* (son numero : les coups qu'elle donne le portent, 02/12/2026) */ MULTI_C.zones.push(Z); /* (part avec le prochain etat) */ (MULTI_C.zL = MULTI_C.zL || []).push({ d: Z, t: performance.now() + (o.duree || 0) * 1000 }); if (MULTI_C.zL.length > 120) MULTI_C.zL.shift(); /* (sa fin prevue, pour zoneProcheM) */
     const e0 = o.effet; if (typeof e0 === 'function') o.effet = function (d) {
       const dedans = joueursDebout().filter((j) => dansDanger(d, j.p.x, j.p.z)).map((j) => j.id); if (!dedans.length) return e0.apply(this, arguments); /* (personne dedans : l'effet seul, pour l'image) */
-      let r, premier = true; dedans.forEach((id) => { const rend = id === MULTI.moi ? poserSurMoi() : poserSurJoueur(id); MULTI_C.rejeu = !premier;
-        try { const x = e0.call(this, d); if (premier) r = x; } catch (e) { /* rien */ } finally { MULTI_C.rejeu = false; if (rend) rend(); } premier = false; }); /* (le premier joue l'effet entier ; pour les suivants, rien ne naît deux fois) */
+      let r, premier = true; const zid0 = MULTI_C.zid; dedans.forEach((id) => { const rend = id === MULTI.moi ? poserSurMoi() : poserSurJoueur(id); MULTI_C.rejeu = !premier; MULTI_C.zid = Z.i;
+        try { const x = e0.call(this, d); if (premier) r = x; } catch (e) { /* rien */ } finally { MULTI_C.rejeu = false; MULTI_C.zid = zid0; if (rend) rend(); } premier = false; }); /* (le premier joue l'effet entier ; pour les suivants, rien ne naît deux fois) */
       return r; };
     return zd0.apply(this, arguments); }; }
 /* pendant un rejeu d'effet, rien ne naît deux fois */
@@ -166,7 +183,12 @@ function majReflet(mo, dt) { const E = MULTI_C.etats.get(mo.refletM), m = mo.m; 
 /* les coups de l'invite partent au chef, 10 fois par seconde au plus */
 setInterval(() => { try { if (inviteMulti()) { const now = performance.now(); if (now - MULTI_C.tCoups < pasEnvoiM() - 8) return; const j = posMulti(); if (!(MULTI_C.coups.length || j || MULTI_C.sorts.length || alliePret())) return;
       const C = { i: MULTI.moi, l: MULTI_C.coups.splice(0) }; if (j) C.j = j; if (MULTI_C.sorts.length) C.s = MULTI_C.sorts.splice(0); try { ajouterAllie(C); } catch (e) { /* rien */ } envoyerMulti('coups', C); MULTI_C.tCoups = now; } else MULTI_C.coups.length = 0; } catch (e) { /* rien */ } }, MC_PAS.etat);
-function recevoirZone(Z) { if (!inviteMulti() || !Z || !(Z.duree > 0)) return; try { zoneDanger(Object.assign({}, Z, { effet: () => {} })); } catch (e) { /* rien */ } }
+function recevoirZone(Z) { if (!inviteMulti() || !Z || !(Z.duree > 0)) return;
+  const now = performance.now(), rec = Z.i ? { fini: false, dedans: false, file: [], t: now } : null; /* (la zone gardee : a son eclat ici, l'invite note s'il est dedans, a sa vraie place) */
+  if (rec) { ZV_INVITE.z.forEach((r, k) => { if (now - r.t > 20000) ZV_INVITE.z.delete(k); }); ZV_INVITE.z.set(Z.i, rec); }
+  const O = Object.assign({}, Z, { effet: (d) => { if (!rec) return; rec.fini = true; rec.t = performance.now(); const p = paysanMesh.position; rec.dedans = dansDanger(d, p.x, p.z);
+    const F = rec.file.splice(0); if (!F.length) return; if (!rec.dedans) { ZV_INVITE.epargnes += F.length; return; } ZV_INVITE.pris += F.length; F.forEach(([n, u]) => toucheInvite(n, u)); } }); delete O.i;
+  try { zoneDanger(O); } catch (e) { if (rec) ZV_INVITE.z.delete(Z.i); } }
 
 /* ---- les salles, les grilles, les cuves et la fin : le chef decide, les invites suivent ---- */
 /* (29/11/2026, CHACUN SA PORTE, Mathieu en test avec Mada : « il ne faudrait pas que ca nous tp tous, chacun doit rentrer dans la porte a chaque fois pour rentrer dans

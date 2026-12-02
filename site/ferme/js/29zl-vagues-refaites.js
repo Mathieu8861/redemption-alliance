@@ -44,12 +44,23 @@ function refaireVague(n, k) {
       if (combat && combat !== avant && combat.rejoueVague != null) { const E = etatRejoue(); E.n++; E.L.push(L0.k != null ? L0.n + '.' + (L0.k + 1) : String(L0.n)); sauver(); } return r; }
     return lancerVagueRV2.apply(this, arguments); }; }
 
+/* LES BATIMENTS REPARES GRATUITEMENT APRES UNE VAGUE REFAITE (02/12/2026, « pour les vagues qu'on peut refaire, les 3 par jour, il faudrait que nos bâtiments
+   puissent être réparés gratuitement, sinon c'est contre-productif », Mathieu) : le mecanisme des vagues d'essai de la 101 (29q-essai-101.js). A la fin de la vague
+   refaite (gagnee, perdue ou fuie), chaque batiment perd exactement les degats pris pendant la vague (combat.bats), ruine comprise ; ce qu'il avait avant reste a
+   reparer. Les degats en cours sont notes dans la sauvegarde (S_.batsRefaite, hors de vaguesRefaites qui se vide chaque jour) : une page fermee en pleine vague
+   les rend au chargement suivant. */
+const rvGratuit = (c) => (c && c.rejoueVague != null && !es101(c) ? c : null);
+{ const blesserBatRV = blesserBat; blesserBat = function () { const r = blesserBatRV.apply(this, arguments);
+    try { if (rvGratuit(combat) && !combat.fin && combat.bats) S_.batsRefaite = Object.assign({}, combat.bats); } catch (e) { /* rien */ } return r; }; }
+{ const chargerRV = charger; charger = function () { const s = chargerRV.apply(this, arguments);
+    try { if (s && s.batsRefaite) { rendreBatsEssai101(s, s.batsRefaite); delete s.batsRefaite; } } catch (e) { /* (la sauvegarde reste comme elle est) */ } return s; }; }
 /* le bilan : le titre et la ligne des gains disent que c'etait une vague refaite */
 { const finVagueRV = finVague; finVague = function (gagne, fuite) { const c = combat, rv = c && !c.fin && c.rejoueVague != null ? c : null, r = finVagueRV.apply(this, arguments);
     try { if (rv && modaleOuverte === 'vague-fin') { const carte = $('carte'), h = carte && carte.querySelector('h2'), cm = typeof combatCMde === 'function' && combatCMde(rv), nom = cm ? 'Combat ' + cm.num : 'Vague ' + rv.n;
         if (h && h.firstChild && h.firstChild.nodeType === 3) h.firstChild.nodeValue = gagne ? nom + ' refait' + (cm ? '' : 'e') + ' !' : fuite ? 'Tu as fui : ' + nom.toLowerCase() + ' refait' + (cm ? '' : 'e') : nom + ' refait' + (cm ? '' : 'e') + ' : perdu' + (cm ? '' : 'e');
-        if (gagne) { const a = carte.querySelector('.art'); if (a) a.outerHTML = '<div class="art">' + ico('grange') + '<div><b>Le butin des monstres, et rien d\'autre</b><div class="desc">Une vague refaite ne rapporte ni kamas ni XP de fin de vague. ' + (MODE_TEST ? 'Mode test : sans limite.' : 'Il t\'en reste ' + refaitesRestantes() + ' sur ' + REJOUE_VAGUES.parJour + ' aujourd\'hui.') + '</div></div><div></div></div>'; }
+        if (gagne) { const a = carte.querySelector('.art'); if (a) a.outerHTML = '<div class="art">' + ico('grange') + '<div><b>Le butin des monstres, et rien d\'autre</b><div class="desc">Une vague refaite ne rapporte ni kamas ni XP de fin de vague, et tes bâtiments sont réparés gratuitement. ' + (MODE_TEST ? 'Mode test : sans limite.' : 'Il t\'en reste ' + refaitesRestantes() + ' sur ' + REJOUE_VAGUES.parJour + ' aujourd\'hui.') + '</div></div><div></div></div>'; }
         carte.querySelectorAll('p').forEach((p) => { if (/t'attend|tous les paliers sont termin|est ouverte|reste à faire/.test(p.textContent)) p.remove(); }); } } catch (e) { /* rien */ }
+    if (rvGratuit(rv)) { try { reparerApresEssai101(rv, true); } catch (e) { /* (le bilan reste comme avant) */ } }
     return r; }; }
 
 /* l'onglet « Refaire une vague » de la fenetre des vagues */
@@ -58,7 +69,7 @@ function refaireVague(n, k) {
 function ongletRefaire() {
   const L = listeRefaisables(), reste = refaitesRestantes(), test = typeof MODE_TEST !== 'undefined' && MODE_TEST, repos = !test && Date.now() < S_.vague.repos ? S_.vague.repos - Date.now() : 0, bloque = !test && (!reste || repos > 0);
   const quoi = (n, k) => { const T = k != null ? compoCM(combatCM(n, k)) : compoVague(n); return T.map(([t, x]) => x + ' ' + (MONSTRES[t].nom || t)).join(', '); };
-  let h = '<p class="vg-aide">Chaque jour, refais jusqu\'à ' + REJOUE_VAGUES.parJour + ' vagues ou combats déjà gagnés, au choix, pour récolter le butin de leurs monstres (ressources et pièces). Ni kamas ni XP de fin de vague, et ta progression ne bouge pas. Les vagues avec un boss ou un demi-boss ne se refont pas ici : leurs boss se rejouent dans l\'onglet Refaire un boss.</p>' +
+  let h = '<p class="vg-aide">Chaque jour, refais jusqu\'à ' + REJOUE_VAGUES.parJour + ' vagues ou combats déjà gagnés, au choix, pour récolter le butin de leurs monstres (ressources et pièces). Ni kamas ni XP de fin de vague, et ta progression ne bouge pas. Les dégâts que tes bâtiments prennent pendant la vague sont réparés gratuitement à la fin. Les vagues avec un boss ou un demi-boss ne se refont pas ici : leurs boss se rejouent dans l\'onglet Refaire un boss.</p>' +
     '<p class="vg-rv-reste">' + (test ? 'Mode test : sans limite (' + etatRejoue().n + ' refaite' + (etatRejoue().n > 1 ? 's' : '') + ' aujourd\'hui).' : reste ? 'Il t\'en reste ' + reste + ' sur ' + REJOUE_VAGUES.parJour + ' aujourd\'hui.' : 'Plus aucune aujourd\'hui : reviens demain.') + '</p>' +
     (repos > 0 ? '<p class="vg-repos">Ton perso se repose encore ' + dureeLisible(repos) + '.</p>' : '');
   if (!L.length) return h + '<p class="vg-aide">Aucune vague à refaire pour l\'instant : gagne d\'abord des vagues sans boss.</p>';
@@ -82,7 +93,7 @@ function apercuRefaire(orig, A) {
   { const t = carte.querySelector('[data-vg-onglet="vague"]'), n0 = vagueCourante(), fini = num0 > vaguesOuvertes(); if (t) t.innerHTML = (fini ? 'Les vagues' : 'Vague ' + n0) + '<small>' + PALIERS_TOUS[palierDe(n0)].nom + '</small>'; } /* (l'onglet de la vague en cours garde son numero) */
   { const t = carte.querySelector('[data-vg-onglet="boss"]'), nb = PALIERS.filter((x, k) => num0 > (k + 1) * VAGUES_PALIER).length; if (t && nb) { t.disabled = false; t.innerHTML = 'Refaire un boss<small>' + nb + ' boss battu' + (nb > 1 ? 's' : '') + '</small>'; } } /* (la vague prise un instant pour la 87 comptait 8 boss battus au lieu de 10) */
   { const i = carte.querySelector('.vg-pied img'); if (i) i.src = i.src.replace(/kama\.png/, 'grange.png'); } /* (le butin, pas des kamas) */
-  const g = carte.querySelector('.vg-gain'); if (g) g.innerHTML = 'Le butin des monstres seulement<small>' + Nom + ' refaite' + (A.k != null ? '' : '') + ' : ni kamas ni XP de fin de vague, ta progression ne bouge pas. ' + (test ? 'Mode test : sans limite.' : reste ? 'Il t\'en reste ' + reste + ' sur ' + REJOUE_VAGUES.parJour + ' aujourd\'hui.' : 'Plus aucune aujourd\'hui.') + '</small>';
+  const g = carte.querySelector('.vg-gain'); if (g) g.innerHTML = 'Le butin des monstres seulement<small>' + Nom + ' refaite' + (A.k != null ? '' : '') + ' : ni kamas ni XP de fin de vague, ta progression ne bouge pas, tes bâtiments sont réparés gratuitement à la fin. ' + (test ? 'Mode test : sans limite.' : reste ? 'Il t\'en reste ' + reste + ' sur ' + REJOUE_VAGUES.parJour + ' aujourd\'hui.' : 'Plus aucune aujourd\'hui.') + '</small>';
   const b = carte.querySelector('.vg-lancer'); if (b) b.outerHTML = repos > 0 ? '<button class="btn vg-lancer" disabled>Ton perso se repose encore ' + dureeLisible(repos) + '</button>' : !test && !reste ? '<button class="btn vg-lancer" disabled>Plus aucune aujourd\'hui : reviens demain</button>' : '<button class="btn kamas vg-lancer" data-refaire-lancer>Refaire ' + (A.k != null ? 'le ' : 'la ') + nom + '</button>';
   carte.querySelectorAll('p').forEach((p) => { if (/se prépare|t'attend|reste à faire|pour ouvrir la/.test(p.textContent)) p.remove(); });
 }

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Ferme d'Incarnam</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="version-jeu" content="1e41e90c9bec"> <!-- (remplace par l'empreinte de la page a la mise en ligne : la mise a jour automatique, js/29j-mise-a-jour.js) -->
+<meta name="version-jeu" content="5bb9358ee7b7"> <!-- (remplace par l'empreinte de la page a la mise en ligne : la mise a jour automatique, js/29j-mise-a-jour.js) -->
 <!-- l'apercu du lien (Discord, WhatsApp...) : la banniere de la ferme (06/11/2026, « quand on envoie le lien je veux que ca mette cette image », Mathieu) -->
 <meta name="description" content="Le jeu de l'alliance Redemption : cultive ta ferme, élève tes bêtes et défends-la contre les vagues de monstres.">
 <meta property="og:type" content="website">
@@ -33,7 +33,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
 <link rel="preload" as="image" href="assets/icones/chargement-fond.jpg?v=20261115b"><!-- (le fond de l'ecran de chargement, demande tout de suite) -->
-<link rel="stylesheet" href="css/jeu.css?v=25ce9472b7">
+<link rel="stylesheet" href="css/jeu.css?v=bf60fff34d">
 </head>
 <body>
 <canvas id="ciel" aria-hidden="true"></canvas>
@@ -135,16 +135,17 @@
 <script src="js/19-raids.js?v=db96327b08"></script>
 <script src="js/20-monstres.js?v=274f225dee"></script>
 <script src="js/21-combat.js?v=f2f12906e3"></script>
-<script src="js/22-sorts.js?v=e753e37990"></script>
+<script src="js/22-sorts.js?v=ff49ec147d"></script>
 <script src="js/22b-effets.js?v=a38a581a2a"></script>
 <script src="js/22c-squelettes.js?v=ff62685bdf"></script>
 <script src="js/23-fin-combat.js?v=b580b3dd55"></script>
 <script src="js/23b-journal-vagues.js?v=f223977026"></script>
 <script src="js/24-deplacement.js?v=45a2ddd9cb"></script>
 <script src="js/24b-doigt.js?v=17a87be85b"></script>
-<script src="js/24c-manette.js?v=901f135e76"></script>
-<script src="js/24d-clavier.js?v=86866664fe"></script> <!-- (02/12/2026 : le jeu au clavier, ZQSD et les sorts a l'appui) -->
-<script src="js/25-interface.js?v=4ec0011a35"></script>
+<script src="js/24c-manette.js?v=0f284d097c"></script>
+<script src="js/24d-clavier.js?v=8a58b36002"></script>
+<script src="js/24e-touches.js?v=8625ba397a"></script> <!-- (02/12/2026 : toutes les touches se reglent, camera, pause, marche, boutons de souris) --> <!-- (02/12/2026 : le jeu au clavier, ZQSD et les sorts a l'appui) -->
+<script src="js/25-interface.js?v=13f3a0db80"></script>
 <script src="js/25b-ensembles.js?v=769a713cbe"></script>
 <script src="js/26-casino.js?v=3cf2452654"></script>
 <script src="js/26b-casino-decor.js?v=285e3e9758"></script>
@@ -186,7 +187,7 @@
 <script src="js/29n-roue-legendaire.js?v=113988cfb0"></script> <!-- (les pieces rares et les jetons legendaires des coffres de l'ile, la roue legendaire du Casino, 21/11/2026) -->
 <script src="js/29o-roue-3d.js?v=a3ee818246"></script> <!-- (la roue legendaire en 3D dans le hall du palais du Casino, 21/11/2026) -->
 <script src="js/29p-spheres-runiques.js?v=2ad676c7ac"></script> <!-- (les spheres runiques, legendaires du palier 11 : leur rendu, en version dev, 21/11/2026) -->
-<script src="js/29q-essai-101.js?v=2c77e1c812"></script> <!-- (la serie d'essais de la vague 101, 22/11/2026) -->
+<script src="js/29q-essai-101.js?v=f8bc15bee3"></script> <!-- (la serie d'essais de la vague 101, 22/11/2026) -->
 <script src="js/29r-perf.js?v=ec014960a9"></script> <!-- (les performances : le prechauffage des vagues, 22/11/2026) -->
 <script src="js/29s-fin-labo.js?v=8dc5be91a5"></script> <!-- (la fin du donjon des Wabbits : liberation, coffre, record, 24/11/2026) -->
 <script src="js/29t-cristaux.js?v=52b49c3e6d"></script> <!-- (les cristaux runiques, au-dela du jet maximum, version dev, 24/11/2026) -->
@@ -195,7 +196,7 @@
 <script src="js/29w-juice-cra.js?v=6fec40e644"></script> <!-- (la fleche du Cra « juicy », version dev, 25/11/2026) -->
 <script src="js/29x-juice-iop.js?v=c36bb95d7d"></script> <!-- (l'epee du Iop « juicy », version dev, 25/11/2026) -->
 <script src="js/29y-juice-osa.js?v=1302c5c7d8"></script> <!-- (le fouet de l'Osamodas « juicy », 25/11/2026) -->
-<script src="js/29z-juice-sorts.js?v=d3f09c875b"></script> <!-- (les sorts « juicy » : Fleches enflammees, version dev, 25/11/2026) -->
+<script src="js/29z-juice-sorts.js?v=d00e5ce86e"></script> <!-- (les sorts « juicy » : Fleches enflammees, version dev, 25/11/2026) -->
 <script src="js/29zb-juice-leg.js?v=537a6f2113"></script> <!-- (les sorts legendaires « juicy », version dev, 25/11/2026) -->
 <script src="js/29zc-sorts-leg-refaits.js?v=3293552687"></script> <!-- (Bain de boue, Lance d'os, Pluies de cawottes, Fleche maudite refaits, version dev, 25/11/2026) -->
 <script src="js/29zd-juice-classe.js?v=3e9595e2b6"></script>
@@ -205,14 +206,14 @@
 <script src="js/29zj-gantelet-gorgouille.js?v=cd18d3a5ad"></script> <!-- (le Gantelet de la Gorgouille, anneau niveau 75, sort avec le palier 11, 26/11/2026) -->
 <script src="js/30-boucle.js?v=139b2e2e2a"></script>
 <script src="js/29zk-geliere.js?v=e3127d2f58"></script> <!-- (la Geliere : l'eau de ses mares et flaques qui bouge, 26/11/2026) -->
-<script src="js/29zl-vagues-refaites.js?v=643492bfd4"></script> <!-- (trois vagues a refaire chaque jour, le butin seul, 27/11/2026) -->
+<script src="js/29zl-vagues-refaites.js?v=a0b016106f"></script> <!-- (trois vagues a refaire chaque jour, le butin seul, 27/11/2026) -->
 <script src="js/29zm-memoire.js?v=61397f1784"></script> <!-- (la memoire : textures a 1024, le labo vide en rentrant a la ferme, 27/11/2026) -->
 <script src="js/29zn-cristaux-barres.js?v=cf551fb46e"></script> <!-- (les cristaux jusqu'a 200 %, barres et effets des legendaires, 27/11/2026) -->
 <script src="js/29zo-couronne-royal.js?v=cdc06e2f59"></script> <!-- (la Couronne du Bouftou Royal, un sort par classe : Charge rapide, Dash, Bouftou Royal, 27/11/2026) -->
 <script src="js/29zp-defis-niveau.js?v=e32de2a60e"></script> <!-- (les defis du jour selon le niveau : ferme, combat, exploit, et le nouveau coffre ; version dev, avec le palier 11, 27/11/2026) -->
 <script src="js/29zq-contacts.js?v=fa5d9992a1"></script> <!-- (les Contacts, etape 1 du multijoueur : amis, demandes, qui est en ligne ; version dev, 27/11/2026) -->
 <script src="js/29zr-multi-labo.js?v=9e3c63f136"></script> <!-- (le labo a plusieurs, premier temps de l'etape 3 du multijoueur : depart en groupe, on se voit sur l'ile ; version dev, 28/11/2026) -->
-<script src="js/29zs-multi-combat.js?v=afd6b297ce"></script> <!-- (le labo a plusieurs, deuxieme temps : le combat partage, le jeu du chef fait foi ; version dev, 28/11/2026) -->
+<script src="js/29zs-multi-combat.js?v=8df9170304"></script> <!-- (le labo a plusieurs, deuxieme temps : le combat partage, le jeu du chef fait foi ; version dev, 28/11/2026) -->
 <script src="js/29zt-multi-coffres.js?v=20c7ab089b"></script> <!-- (le labo a plusieurs : un coffre ouvert par un joueur s'ouvre chez tous, chacun son butin ; version dev, 28/11/2026) -->
 <script src="js/29zu-labo-potions-relever.js?v=07be56e1fe"></script> <!-- (le labo : relever un allie en 3 s, potions de soin a ramasser, bouton des potions en bas ; 28/11/2026) -->
 <script src="js/29zv-potion-ecailles.js?v=74560e9291"></script> <!-- (la Potion d'ecailles : 2 poissons rares a l'atelier du pecheur, 10 % de degats recus en moins pendant un combat ; version dev avec la peche, 28/11/2026) -->
@@ -229,6 +230,6 @@
 <script src="js/29zzh-couronne-craq.js?v=1542f28a25"></script> <!-- (02/12/2026 : la Couronne du Craqueleur Legendaire, un sort par classe, a l'essai dans le mode test) -->
 <script src="js/31-pepito.js?v=b44c25e0e3"></script>
 <script src="js/32-tuto.js?v=b12bee3dfb"></script>
-<script src="js/33-demarrage.js?v=aec866a0ef"></script>
+<script src="js/33-demarrage.js?v=ff57cb8f3d"></script>
 </body>
 </html>

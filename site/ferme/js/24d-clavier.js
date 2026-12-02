@@ -21,11 +21,11 @@ const CLAVIER_LENT = JOYSTICK_LENT, CLAVIER_MALUS_AUTO = true; /* (les regles du
 const CLV_DEP = { KeyW: [0, -1], KeyS: [0, 1], KeyA: [-1, 0], KeyD: [1, 0] }, CLV_AGIR = 'KeyF', CLV_CADRE = 20000; /* (le cadre dore reste 20 s apres le dernier pas au clavier ; un clic de souris le range) */
 const CLV_RESERVEES = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyC', 'KeyP', 'Space', 'Escape', 'Enter', 'Tab', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
 const CLV_PRESETS = { aerf: ['KeyQ', 'KeyE', 'KeyR', 'KeyF'], chiffres: ['Digit1', 'Digit2', 'Digit3', 'Digit4'] };
-const clv = { k: {}, vise: null, sx: null, sy: null, cadreT: -1e9, on: null, t: performance.now(), carte: null, vus: {}, dernier: '' };
+const clv = { k: {}, kc: {}, vise: null, sx: null, sy: null, cadreT: -1e9, on: null, t: performance.now(), carte: null, vus: {}, dernier: '' };
 const clvPermis = () => CLAVIER_POUR_TOUS || (typeof estAdmin === 'function' && estAdmin()) || (typeof MODE_TEST !== 'undefined' && !!MODE_TEST);
 const clvOn = () => commandesJeu.jeu === 'clavier' && commandesJeu.mode !== 'manette' && !dg.on && clvPermis();
 /* ---------- les libelles des touches ---------- */
-const CLV_AZERTY = { KeyQ: 'A', KeyW: 'Z', KeyA: 'Q', KeyZ: 'W', KeyM: ',', Semicolon: 'M' }, CLV_NOMS = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Space: 'Espace', ShiftLeft: 'Maj', ShiftRight: 'Maj', ControlLeft: 'Ctrl', ControlRight: 'Ctrl', AltLeft: 'Alt' };
+const CLV_AZERTY = { KeyQ: 'A', KeyW: 'Z', KeyA: 'Q', KeyZ: 'W', KeyM: ',', Semicolon: 'M' }, CLV_NOMS = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Space: 'Espace', ShiftLeft: 'Maj', ShiftRight: 'Maj', ControlLeft: 'Ctrl', ControlRight: 'Ctrl', AltLeft: 'Alt', AltRight: 'Alt Gr', Mouse1: 'Clic molette', Mouse3: 'Souris 4', Mouse4: 'Souris 5', CapsLock: 'Verr. maj' }; /* (les boutons de la souris, 24e-touches.js) */
 function libelleCode(code) {
   if (/^Digit\d$/.test(code)) return code.slice(5); if (/^Numpad\d$/.test(code)) return code.slice(6);
   if (clv.vus[code]) return clv.vus[code];
@@ -35,17 +35,12 @@ function libelleCode(code) {
   return code.replace(/^Key/, '');
 }
 try { if (navigator.keyboard && navigator.keyboard.getLayoutMap) navigator.keyboard.getLayoutMap().then((m) => { clv.carte = m; majToucheSorts(); }).catch(() => { /* rien */ }); } catch (e) { /* rien */ }
-const clvDepTxt = (sep) => ['KeyW', 'KeyA', 'KeyS', 'KeyD'].map(libelleCode).join(sep == null ? ' ' : sep);
+const clvDepTxt = (sep) => ['haut', 'gauche', 'bas', 'droite'].map((a) => tchLib(a, 'clavier')).join(sep == null ? ' ' : sep); /* (les touches de marche reglees, 24e-touches.js) */
 function clvPreset(p) { const L = CLV_PRESETS[p] || CLV_PRESETS.aerf; commandesJeu.preset = CLV_PRESETS[p] ? p : 'aerf'; CMD_ACTIONS.forEach(([a], i) => { commandesJeu.zqsd[a] = [L[i], '']; }); }
 const clvPresetActif = (p) => CMD_ACTIONS.every(([a], i) => (commandesJeu.zqsd[a] || [])[0] === CLV_PRESETS[p][i]);
 /* cette touche peut-elle bouger la camera ? Au clic : A, E, R, Z, S comme toujours, pas les fleches. Au clavier : les fleches et C, et les anciennes touches
    tant qu'elles ne servent ni a marcher ni a un sort */
-function toucheCamera(code) {
-  const neuve = /^Arrow/.test(code) || code === 'KeyC';
-  if (!clvOn()) return !neuve;
-  if (CLV_DEP[code] || (neuve && typeof modaleOuverte !== 'undefined' && modaleOuverte)) return false;
-  return !CMD_ACTIONS.some(([a]) => (commandesJeu.zqsd[a] || [])[0] === code);
-}
+function toucheCamera(code) { return ['camG', 'camD', 'camH', 'camB', 'camR'].some((a) => tchEst(a, code)); } /* (02/12/2026 : les touches de la camera se reglent, 24e-touches.js) */
 /* ---------- les sorts : a l'appui ---------- */
 function clvAppui(a) {
   const cle = cleAction(a); if (!cle || !combat) return;
@@ -63,10 +58,10 @@ function clvRelache() { /* la touche lachee : le cercle place a la souris part t
 }
 /* ---------- la marche ---------- */
 function clvToutLacher() { /* (la fenetre perd le clavier, ou le mode s'eteint : plus aucune touche tenue, une visee tenue est annulee) */
-  clv.k = {}; if (clv.vise) { const V = clv.vise; clv.vise = null; if (visee && visee.bouton === V.cle) annulerVisee(); }
+  clv.k = {}; clv.kc = {}; if (clv.vise) { const V = clv.vise; clv.vise = null; if (visee && visee.bouton === V.cle) annulerVisee(); }
   if (dg.joy && dg.joy.id === 'clavier') { dg.joy = null; if (!dg.on && dg.marche) dgArreter(); }
 }
-const clvDir = () => { const k = clv.k, x = (k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0), y = (k.KeyS ? 1 : 0) - (k.KeyW ? 1 : 0), n = Math.hypot(x, y); return n ? { x: x / n, y: y / n } : null; };
+const clvDir = () => { const k = clv.k, x = (k.droite ? 1 : 0) - (k.gauche ? 1 : 0), y = (k.bas ? 1 : 0) - (k.haut ? 1 : 0), n = Math.hypot(x, y); return n ? { x: x / n, y: y / n } : null; };
 function clvMaj() {
   const on = clvOn();
   if (on !== clv.on) { clv.on = on; document.body.classList.toggle('mode-clavier', on); majToucheSorts(); if (!on) { clvToutLacher(); if (commandesJeu.mode !== 'manette') { if (mnEtat.marche) mnStopMarche(); mnCadreVu(false); } } }
@@ -90,15 +85,19 @@ function clvBoucle() { try { clvMaj(); } catch (e) { console.error(e); } request
 const clvDansChamp = (e) => !!(e.target && (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable));
 addEventListener('keydown', (e) => {
   if (e.key && e.key.length === 1 && /^Key[A-Z]$/.test(e.code) && !e.ctrlKey && !e.altKey && !e.metaKey) { const L = e.key.toUpperCase(); if (clv.vus[e.code] !== L) { clv.vus[e.code] = L; if (clv.on) majToucheSorts(); } } /* (la lettre vraiment ecrite sur cette touche) */
-  clv.dernier = e.code;
+  clvBas(e.code, e);
+});
+function clvBas(code, e) { /* une touche enfoncee, ou un bouton de souris lie (24e-touches.js) : la marche et « agir » */
+  clv.dernier = code;
   if (!clvOn() || e.ctrlKey || e.metaKey || e.altKey || clvDansChamp(e) || mnEtat.capture) return;
-  if (CLV_DEP[e.code]) { clv.k[e.code] = true; return; }
-  if (e.code === CLV_AGIR && !e.repeat) { /* F, hors combat : agir sur la case devant le perso (le premier appui montre le cadre) */
+  { const d = tchDep(code); if (d) { clv.k[d] = true; clv.kc[code] = d; return; } }
+  if (tchEst('agir', code, 'clavier') && !e.repeat) { /* F, hors combat : agir sur la case devant le perso (le premier appui montre le cadre) */
     if ((combat && !combat.fin) || enPause || enAccueil || !paysanMesh || !S_ || !S_.perso || lieu === 'casino' || lieu === 'cabane' || (typeof peche !== 'undefined' && peche && peche.etat !== 'marche') || mnCouche()) return;
     const vu = performance.now() - clv.cadreT < CLV_CADRE; clv.cadreT = performance.now(); if (vu) mnAgir();
   }
-});
-addEventListener('keyup', (e) => { if (CLV_DEP[e.code]) clv.k[e.code] = false; const V = clv.vise; if (V && (V.code === e.code || !V.code)) clvRelache(); });
+}
+function clvHaut(code) { const d = clv.kc[code]; if (d) { delete clv.kc[code]; clv.k[d] = Object.values(clv.kc).includes(d); } const V = clv.vise; if (V && (V.code === code || !V.code)) clvRelache(); } /* (la deuxieme touche de la meme direction peut encore etre tenue) */
+addEventListener('keyup', (e) => clvHaut(e.code));
 addEventListener('blur', clvToutLacher); document.addEventListener('visibilitychange', () => { if (document.hidden) clvToutLacher(); });
 addEventListener('pointermove', (e) => { if (e.pointerType && e.pointerType !== 'mouse') return; clv.sx = e.clientX; clv.sy = e.clientY;
   const V = clv.vise; if (!V) return; if (V.x == null) { V.x = e.clientX; V.y = e.clientY; return; }
@@ -113,32 +112,27 @@ function clvChoixHtml() { /* la facon de jouer, et les reglages du jeu au clavie
     l('Visée des sorts', b('data-clv-visee', 'auto', 'Automatique', J.visee !== 'souris') + b('data-clv-visee', 'souris', 'Vers la souris', J.visee === 'souris'));
   return '<div class="dg-opt" style="margin:8px 0">' + h + '</div>';
 }
-const clvLibre = (codes) => codes.filter(toucheCameraClavier);
-function toucheCameraClavier(code) { return !CLV_DEP[code] && !CMD_ACTIONS.some(([a]) => (commandesJeu.zqsd[a] || [])[0] === code); }
-function clvCameraTxt() { /* les touches de la camera, selon ce que les sorts ont laisse libre */
-  const q = clvLibre(['KeyQ', 'KeyE']).map(libelleCode), r = clvLibre(['KeyR']).map(libelleCode);
-  return '<b>← →</b>' + (q.length === 2 ? ' ou <b>' + q.join('</b> et <b>') + '</b>' : '') + ' : un quart de tour. <b>↑ ↓</b> : la caméra monte ou descend. <b>C</b>' + (r.length ? ' ou <b>' + r[0] + '</b>' : '') + ' : la vue de départ.';
-}
+const clvCameraTxt = () => tchTxtCamera('clavier'); /* les touches de la camera, telles que reglees (24e-touches.js) */
 function clvAideHtml() {
   const dep = '<b>' + clvDepTxt() + '</b>', auto = commandesJeu.visee !== 'souris';
-  return '<p class="hdv-aide">Sur la ferme : ' + dep + ' pour marcher ; un cadre doré montre la case devant toi, <b>' + libelleCode(CLV_AGIR) + '</b> y agit comme le clic droit (labourer, planter, récolter, ouvrir un bâtiment). La souris garde ses rôles : clic gauche pour aller quelque part, clic droit pour agir.</p>' +
+  return '<p class="hdv-aide">Sur la ferme : ' + dep + ' pour marcher ; un cadre doré montre la case devant toi, <b>' + tchLib('agir', 'clavier') + '</b> y agit comme le clic droit (labourer, planter, récolter, ouvrir un bâtiment). La souris garde ses rôles : clic gauche pour aller quelque part, clic droit pour agir.</p>' +
     '<p class="hdv-aide">En combat : ' + dep + ' pour marcher' + (CLAVIER_LENT < 1 ? ' (' + Math.round((1 - CLAVIER_LENT) * 100) + ' % moins vite qu\'au clic, comme au joystick)' : '') + ' ; lâche les touches, ton paysan tient sa position et frappe ce qui est à portée. Clique un monstre pour le viser. ' +
     (auto ? 'Appuie sur la touche d\'un sort : il part tout seul' + (CLAVIER_MALUS_AUTO ? ' (recharge +' + Math.round((RECHARGE_AUTO_DOIGT - 1) * 100) + ' %)' : '') + '. Garde la touche appuyée et bouge la souris : tu places le sort toi-même, il part quand tu lâches, sans malus. Clic droit ou Échap annule.' : 'Appuie sur la touche d\'un sort : il part tout de suite, là où pointe ta souris.') +
-    '</p><p class="hdv-aide">Caméra : ' + clvCameraTxt() + ' <b>Ctrl + clic droit</b> en glissant la tourne aussi. <b>P</b> ou <b>Espace</b> met en pause.</p>';
+    '</p><p class="hdv-aide">Caméra : ' + clvCameraTxt() + ' <b>Ctrl + clic droit</b> en glissant la tourne aussi. ' + tchTxtPause('clavier') + '</p>';
 }
-const CLV_SVG = () => { const t = (x, y, c) => '<rect x="' + x + '" y="' + y + '" width="13" height="13" rx="3" fill="#fffdf6" stroke="#3b2a1a" stroke-width="2"/><text x="' + (x + 6.5) + '" y="' + (y + 10) + '" text-anchor="middle" font-size="8.5" font-weight="800" fill="#3b2a1a">' + c + '</text>';
-  return '<svg class="tuto-souris" viewBox="0 0 46 62" aria-hidden="true">' + t(16.5, 17, libelleCode('KeyW')) + t(2, 32, libelleCode('KeyA')) + t(16.5, 32, libelleCode('KeyS')) + t(31, 32, libelleCode('KeyD')) + '</svg>'; };
+const CLV_SVG = () => { const c = (a) => { const l = tchLib(a, 'clavier'); return l.length > 2 ? '·' : l; }, t = (x, y, c) => '<rect x="' + x + '" y="' + y + '" width="13" height="13" rx="3" fill="#fffdf6" stroke="#3b2a1a" stroke-width="2"/><text x="' + (x + 6.5) + '" y="' + (y + 10) + '" text-anchor="middle" font-size="8.5" font-weight="800" fill="#3b2a1a">' + c + '</text>';
+  return '<svg class="tuto-souris" viewBox="0 0 46 62" aria-hidden="true">' + t(16.5, 17, c('haut')) + t(2, 32, c('gauche')) + t(16.5, 32, c('bas')) + t(31, 32, c('droite')) + '</svg>'; };
 function clvGuide() { /* « Comment jouer », au clavier (25-interface.js) */
   const S = CMD_ACTIONS.map(([a]) => '<b>' + libelleTouche(a, 'souris') + '</b>'), auto = commandesJeu.visee !== 'souris';
-  return { touches: CLV_SVG(), titre: clvDepTxt(), marche: 'Ton paysan marche. Touche ' + libelleCode(CLV_AGIR) + ' : il agit sur la case devant lui (le cadre doré).',
+  return { touches: CLV_SVG(), titre: clvDepTxt(), marche: 'Ton paysan marche. Touche ' + tchLib('agir', 'clavier') + ' : il agit sur la case devant lui (le cadre doré).',
     souris: 'Clic gauche : aller quelque part, ou viser un monstre. Clic droit : agir sur la case.',
-    vue: 'Glisse pour déplacer la vue, molette pour zoomer.<br><b>Ctrl + clic droit</b> ou <b>clic molette</b> en glissant : tourner et incliner la caméra. ' + clvCameraTxt() + '<br><b>P</b> ou <b>Espace</b> : pause. <b>Échap</b> : fermer une fenêtre, annuler une visée ou quitter la pause.',
+    vue: 'Glisse pour déplacer la vue, molette pour zoomer.<br><b>Ctrl + clic droit</b> ou <b>clic molette</b> en glissant : tourner et incliner la caméra. ' + clvCameraTxt() + '<br>' + tchTxtPause('clavier') + ' <b>Échap</b> : fermer une fenêtre, annuler une visée ou quitter la pause.',
     combat: clvDepTxt() + ' pour te déplacer ; lâche les touches, ton paysan frappe ce qui est à portée (clique un monstre pour le viser). ' + S[0] + ' : ton sort, ' + S[1] + ' : ton ulti, ' + S[2] + ' et ' + S[3] + ' : tes légendaires. ' +
       (auto ? 'Un appui, le sort part tout seul ; garde la touche et bouge la souris pour le placer toi-même, il part quand tu lâches (clic droit ou Échap pour annuler).' : 'Le sort part tout de suite, là où pointe ta souris.') };
 }
 window.addEventListener('click', (e) => { const b = e.target && e.target.closest ? e.target.closest('[data-clv-jeu],[data-clv-preset],[data-clv-visee]') : null; if (!b || !clvPermis()) return;
   if (b.dataset.clvJeu) { const v = b.dataset.clvJeu === 'clavier' ? 'clavier' : 'clic'; if (v !== commandesJeu.jeu) { commandesJeu.jeu = v;
-    if (v === 'clavier') toast('Jeu au clavier : ' + clvDepTxt() + ' pour marcher, ' + libelleCode(CLV_AGIR) + ' pour agir sur la case devant toi ; en combat, ' + CMD_ACTIONS.map(([a]) => libelleTouche(a, 'souris')).join(', ') + ' lancent tes sorts. La souris marche toujours.', 'or'); } }
+    if (v === 'clavier') toast('Jeu au clavier : ' + clvDepTxt() + ' pour marcher, ' + tchLib('agir', 'clavier') + ' pour agir sur la case devant toi ; en combat, ' + CMD_ACTIONS.map(([a]) => libelleTouche(a, 'souris')).join(', ') + ' lancent tes sorts. La souris marche toujours.', 'or'); } }
   else if (b.dataset.clvPreset) clvPreset(b.dataset.clvPreset);
   else if (b.dataset.clvVisee) commandesJeu.visee = b.dataset.clvVisee === 'souris' ? 'souris' : 'auto';
   mnEtat.capture = null; cmdSauver(); ouvrirCommandes(); });
