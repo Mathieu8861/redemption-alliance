@@ -206,7 +206,7 @@ function rueeTroupeau(x, y, z, r) {
     m.scale.setScalar(0.001); poser(m, de.x, solA(de.x, de.z), de.z, Math.atan2(dx, dz)); m.traverse((o) => { o.raycast = () => {}; });
     let t = -retard, poudre = 0;
     effets.push((dt) => { t += dt; if (t < 0) return false; const k = Math.min(1, t / 0.75), X = de.x + (vers.x - de.x) * k, Z = de.z + (vers.z - de.z) * k;
-      m.position.set(X, solA(X, Z) + Math.abs(Math.sin(t * 18)) * 0.18, Z); m.rotation.x = Math.sin(t * 18) * 0.12; m.scale.setScalar(0.42 * Math.min(1, t / 0.08, (1 - k) / 0.12 + 0.001));
+      m.position.set(X, solA(X, Z) + Math.abs(Math.sin(t * 18)) * 0.18, Z); m.rotation.x = Math.sin(t * 18) * 0.12; m.scale.setScalar(0.42 * Math.min(1, t / 0.08, (1 - k) / 0.12 + 0.001)); if (m.userData.pattes) animerPattes(m, t * 36, 1); /* (02/12/2026 : leurs pattes galopent, au rythme de leurs bonds) */
       poudre += dt; if (poudre > 0.09) { poudre = 0; emettre(FX_FUM, 1, { x: X - dx * 0.5, y: solA(X, Z) + 0.2, z: Z - dz * 0.5, v: [-dx * 0.6, fxEntre(0.3, 0.8), -dz * 0.6], vie: [0.4, 0.7], taille: [0.3, 0.9], c: ['#e9dcc0', '#e9dcc0'], a: 0.4, frein: 3, vrot: 1.5, entree: 0.1 }); } /* (peu de poussiere, vite retombee : elle noyait toute la zone une seconde apres le passage) */
       if (k >= 1) { jeter(m); return true; } return false; });
   }

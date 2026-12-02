@@ -960,6 +960,33 @@ function animerPattes(m, pas, f) {
   if (u.anneaux) u.anneaux.forEach((o, i) => { o.position.y = o.userData.y0 + Math.max(0, Math.sin(pas * 1.3 - i * 0.9)) * 0.08 * Math.max(0.3, f); });
   if (u.tete) u.tete.rotation.x = Math.sin(pas * 1.3 + 0.6) * 0.08;
 }
+/* L'ALLURE DES BOUFTOUS (02/12/2026, « faut améliorer aussi les déplacements du bouftou, il est trop rigide », puis « fais en sorte que les bouftous en jeu, que ce soit
+   à la ferme, ceux invoqués ou ceux dans les premières vagues, ce soit pareil pour les mouvements corrigés », Mathieu) : une seule allure pour tous, pour l'oeil
+   seulement (ou il est, ou il va et quand il frappe ne changent pas). Il marche ou galope sur ses pattes, bondit a chaque foulee, se cabre en decollant et pique du
+   nez en retombant, s'ecrase un peu au sol, se couche dans ses virages, part et s'arrete en douceur, respire a l'arret ; l'ampleur suit sa vitesse (a la ferme, un
+   petit trot ; invoque, un vrai galop). Son corps, sa tete et ses pattes sont dans un pivot « allure » pose a ses pieds : ils basculent ensemble ; ce qui est a plat
+   (l'anneau, l'ombre) reste dehors, au sol.
+   E : ou ranger son allure (le monstre, l'invocation, sa place dans l'enclos) ; v : sa vitesse ; ry : ou il regarde ; o.k : la taille du modele dans le pivot
+   (0,55 pour ceux des vagues) ; o.coup : son coup de boule, de 0 a 1 ; o.hors : les morceaux a laisser hors du pivot ; o.sansCharge : pas de tete baissee a
+   grande vitesse (un monstre bouscule). Rend le bond, le tangage, le roulis et l'ecrasement du moment (pour le Bouftou Royal de la Couronne, pose a cote). */
+const ALLURE_BOUFTOU = { bond: 0.44, tangage: 0.17, ecrase: 0.3, roulis: 0.055, roulisMax: 0.24, pleine: 3, boule: 0.5, charge: 0.22, souffle: 0.025 }; /* (bond : dans le pivot, a pleine allure : 0,2 case pour le Bouftou invoque ; pleine : la vitesse du plein galop) */
+function pivotAllure(m, hors) {
+  let p = m.children.find((o) => o.name === 'allure'); if (p) return p;
+  p = new T.Group(); p.name = 'allure'; m.children.slice().forEach((o) => { if (!(hors && hors.includes(o)) && !(o.geometry && /Ring|Circle|Plane/.test(o.geometry.type))) p.add(o); }); m.add(p); return p;
+}
+function allureBouftou(E, m, v, ry, dt, o) {
+  const A = ALLURE_BOUFTOU; if (!E || !m || !(dt > 0)) return null; o = o || {};
+  const P = pivotAllure(m, o.hors), k = o.k || 1; let w = 0; if (E.alRy != null) { w = ry - E.alRy; w = Math.atan2(Math.sin(w), Math.cos(w)) / dt; } E.alRy = ry;
+  E.alV = (E.alV || 0) + (Math.min(v || 0, 10) - (E.alV || 0)) * Math.min(1, dt * 9); /* (il part et s'arrete en douceur) */
+  E.alC = (E.alC || 0) + ((v > 12 && !o.sansCharge ? 1 : 0) - (E.alC || 0)) * Math.min(1, dt * 14); /* (tete baissee quand il charge) */
+  const f = Math.min(1, E.alV / A.pleine); if (f > 0.04) E.alG = (E.alG || 0) + dt * Math.min(3 + 2.1 * E.alV, 9.5 + 0.7 * E.alV); /* (la foulee : des petits pas au trot, de grandes foulees au galop) */ E.alT = (E.alT || 0) + dt;
+  const g = (E.alG || 0) % Math.PI, haut = Math.sin(g), coup = o.coup || 0;
+  E.alR = (E.alR || 0) + (Math.max(-A.roulisMax, Math.min(A.roulisMax, -w * A.roulis)) * f - (E.alR || 0)) * Math.min(1, dt * 7);
+  const bond = (haut * A.bond * f + coup * 0.22) * k, tang = -Math.cos(g) * A.tangage * f + coup * A.boule + E.alC * A.charge, ecr = Math.max(0, 0.4 - haut) * A.ecrase * f - (1 - f) * A.souffle * Math.sin(E.alT * 3.2);
+  P.position.y = bond; P.rotation.x = tang; P.rotation.z = E.alR; P.scale.set(1 + ecr * 0.5, 1 - ecr, 1 + ecr * 0.5);
+  if (m.userData.pattes) animerPattes(m, (E.alG || 0) * 2, Math.min(1, E.alV * 1.2));
+  return { bond, tang, rou: E.alR, ecr };
+}
 function errer(dt, s) {
   let grandi = false;
   bouftousMesh.forEach((m, k) => {
@@ -983,7 +1010,7 @@ function errer(dt, s) {
     if (e.v > 0.001) { const nx = e.x + Math.sin(e.ry) * e.v * dt, nz = e.z + Math.cos(e.ry) * e.v * dt; if (dansEnclos(nx, nz) || !dansEnclos(e.x, e.z)) { e.x = nx; e.z = nz; } else { e.v = 0; e.cible = null; } } /* jamais a travers la cloture */
     e.pas += e.v * dt * 9;
     m.rotation.y = e.ry; m.rotation.z = Math.sin(e.pas) * 0.03 * Math.min(1, e.v * 1.5); /* un leger balancement de cote a cote, pas de sauts */
-    animerPattes(m, e.pas, Math.min(1, e.v * 1.6));
+    allureBouftou(e, m, e.v, e.ry, dt); /* (l'allure commune des Bouftous, plus haut ; avant : animerPattes seul) */
     if (S_.bouftous[k] && S_.bouftous[k].ne) { const t = tailleBouftou(S_.bouftous[k]); if (Math.abs(t - m.userData.taille) > 0.002) { m.userData.taille = t; m.scale.setScalar(t); } if (m.userData.bebe && adulte(S_.bouftous[k])) grandi = true; } /* (devenu adulte : redessine en bouclettes) */
     const sol = caseIci(e.x, e.z); m.position.set(e.x, (sol ? posCase(sol).y : 0) + (1 - Math.cos(e.pas * 2)) * 0.012 * Math.min(1, e.v * 1.5), e.z);
     const b = bullesDyn.get('b' + k); if (b) b._point = [e.x, 0.4 + 2.4 * (m.userData.taille || 0.5), e.z]; /* (la bulle au-dessus de sa tete, quelle que soit sa taille, 09/11/2026) */
@@ -1004,7 +1031,7 @@ function construireBoufcoul() {
 }
 function construireBouftou() { return emballerBouftou(fusionnerBouftou(creerBouftou(T, maille, {}))); }
 function emballerBouftou(b) { /* dans un groupe (le combat reecrit l'echelle du monstre a chaque image : celle du Bouftou reste dedans) ; ses pattes sur le groupe */
-  b.scale.setScalar(0.55); const g = new T.Group(); g.add(b); g.updateMatrixWorld(true);
+  b.scale.setScalar(0.55); const g = new T.Group(), piv = new T.Group(); piv.name = 'allure'; piv.add(b); g.add(piv); g.userData.bouf = 0.55; g.updateMatrixWorld(true); /* (le pivot de son allure, et sa taille dedans : allureBouftou) */
   const bo = new T.Box3().setFromObject(b); g.userData.hauteur = bo.max.y - bo.min.y; g.userData.pattes = b.userData.pattes; delete b.userData.pattes; return g;
 }
 /* LA TAILLE DES BOUFTOUS DE L'ENCLOS (09/11/2026, « un Bouftou taille adulte a peu pres de la taille d'un bebe, a la limite un petit peu plus gros que le bebe

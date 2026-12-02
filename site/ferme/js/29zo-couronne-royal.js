@@ -169,3 +169,11 @@ function chargeBouftouRoyal(iv) {
       if (Math.random() < dt * 10) emettre(FX_LUM, 1, { x: iv.x + (Math.random() - 0.5) * 1.2, y: iv.m.position.y + 0.3 + Math.random() * 0.8, z: iv.z + (Math.random() - 0.5) * 1.2, r: 0.04, v: [0, 1.0, 0], dv: 0.2, vie: [0.4, 0.7], taille: [0.12, 0.02], c: ['#fff6c8', '#ffd36a'], a: 0.9 }); /* (des paillettes d'or) */
       if (iv.royal <= 0) { iv.royal = 0; iv.royalD = 1; iv.royalV = 1; oterRoyal(iv); } } catch (e) { console.warn('Bouftou Royal', e); }
     return r; }; }
+/* L'ALLURE DU BOUFTOU INVOQUE (02/12/2026, l'allure commune des Bouftous, allureBouftou, 12-perso.js) : apres tout le reste de majInvoc, pour l'oeil seulement. Sa
+   vitesse est lue sur son deplacement (la charge du Bouftou Royal, menee par un effet, le fait galoper tete baissee) ; son coup de boule : la tete qui plonge ;
+   le Royal de la Couronne, pose a cote du pivot, prend le meme bond et la meme bascule (sa taille est reposee a chaque image, plus haut) */
+{ const majInvocA = majInvoc; majInvoc = function (dt) { const c = combat, iv0 = c && c.invoc, x0 = iv0 ? iv0.x : 0, z0 = iv0 ? iv0.z : 0; const r = majInvocA.apply(this, arguments);
+    try { const iv = combat && combat.invoc; if (iv && iv === iv0 && dt > 0) { const R3 = iv.royalM3, coup = iv.frappe > 0 ? Math.sin((1 - Math.max(0, iv.frappe) / 0.25) * Math.PI) : 0;
+        const a = allureBouftou(iv, iv.m, Math.hypot(iv.x - x0, iv.z - z0) / dt, iv.ry, dt, { coup, hors: [iv.aura, R3] });
+        if (R3 && a) { const s = R3.scale.x; R3.position.y = a.bond; R3.rotation.x = a.tang; R3.rotation.z = a.rou; R3.scale.set(s * (1 + a.ecr * 0.5), s * (1 - a.ecr), s * (1 + a.ecr * 0.5)); } } } catch (e) { console.warn('allure du Bouftou', e); }
+    return r; }; }
