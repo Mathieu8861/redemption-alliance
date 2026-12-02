@@ -117,7 +117,7 @@ function completerSauvegarde(e) {
   if (!e.pots) e.pots = { petit: POTS_DEPART }; /* (13/10/2026 : les pots de gelee, 3 petits pour commencer) */
   if (!Array.isArray(e.gelees)) e.gelees = [];
 }
-const MIGRATIONS = [convertirNiveaux, convertirRythme, convertirXp, convertirCultures, convertirPanos, convertirP10, convertirProspection, convertirMelanges, nerfTortue3011, crachopaudP11_3011, jetsDansFourchette, plafonnerArbres, cadeauRevancheMada, cadeauDoreMathieu, cadeauPotsMathieu, rendreRevancheDragon, cadeauRuneMada, renommerFermiers, cadeauUltisMoonsbir, figerEveilsAnciens]; /* (les niveaux des batiments le 11/10, le rythme fixe le 13/10, la courbe d'XP le 13/10 puis le 16/10, les temps de pousse le 16/10) */
+const MIGRATIONS = [convertirNiveaux, convertirRythme, convertirXp, convertirCultures, convertirPanos, convertirP10, convertirProspection, convertirMelanges, nerfTortue3011, crachopaudP11_3011, couronneCraqPv0212, jetsDansFourchette, plafonnerArbres, cadeauRevancheMada, cadeauDoreMathieu, cadeauPotsMathieu, rendreRevancheDragon, cadeauRuneMada, renommerFermiers, cadeauUltisMoonsbir, figerEveilsAnciens]; /* (les niveaux des batiments le 11/10, le rythme fixe le 13/10, la courbe d'XP le 13/10 puis le 16/10, les temps de pousse le 16/10) */
 function charger() {
   try { const e = JSON.parse(localStorage.getItem(CLE)); if (e && Array.isArray(e.cases) && typeof e.kamas === 'number') { completerSauvegarde(e); MIGRATIONS.forEach((f) => f(e)); return e; } } catch (err) { /* rien */ }
   return null;
@@ -280,6 +280,13 @@ function crachopaudP11_3011(e) {
       if (!pa) return;
       if (j.puissance && b !== 'croquevase-bottes') j.puissance = Math.round(j.puissance * PUIS_P11[pa] / PUIS_P11_AVANT[pa]);
       if (b === 'crachopaud-ceinture' && j.degFixe != null) j.degFixe = rare ? place(j.degFixe, 6, 12, 27, 42) : place(j.degFixe, 4, 8, 18, 28); }); });
+}
+/* (02/12/2026) la Couronne du Craqueleur Legendaire : sa Vitalite de base passe de 188-313 a 294-457 (PV_COURONNE_CRAQ, 03-equipements.js) ; les Couronnes deja
+   tombees gardent leur place dans la fourchette, une fois. Avant jetsDansFourchette, qui sinon les ramenerait toutes au bas de la nouvelle. Rien tant que ce n'est pas sorti */
+function couronneCraqPv0212(e) {
+  if (!PV_COURONNE_CRAQ.sorti) return; const [a, b] = PV_COURONNE_CRAQ.avant, [A, B] = PV_COURONNE_CRAQ.apres;
+  [e].concat(Object.values(e.parties || {})).forEach((p) => { if (!p || p.couronneCraqPv0212) return; p.couronneCraqPv0212 = true;
+    Object.entries(p.jets || {}).forEach(([k, j]) => { if (j && j.vita != null && baseObjet(k) === 'leg-craq') j.vita = Math.round(A + (Math.max(a, Math.min(b, j.vita)) - a) * (B - A) / (b - a)); }); });
 }
 function jetsDansFourchette(e) {
   [e].concat(Object.values(e.parties || {})).forEach((p) => {

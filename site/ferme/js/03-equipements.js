@@ -365,6 +365,11 @@ const BORNES_JET = { 'arakne-anneau': { puissance: [79, 128] }, 'arakne-anneau-r
   'crachopaud-ceinture': { vita: [240, 420], degFixe: [18, 28], prospection: [18, 34] }, 'crachopaud-ceinture-rare': { vita: [360, 630], degFixe: [27, 42], prospection: [27, 51] }, /* (degats fixes 18 a 28, 30/11/2026 ; 4 a 8 avant) */
   'crachopaud-coiffe': { degFixe: [42, 78] }, 'crachopaud-coiffe-rare': { degFixe: [63, 117] }, 'croquevase-anneau': { resFixe: [8, 12] }, 'croquevase-anneau-rare': { resFixe: [12, 18] },
   'croquevase-bottes': { puissance: [51, 80], vitDep: [2, 2] }, 'croquevase-bottes-rare': { puissance: [77, 120], vitDep: [3, 3] } }; /* (la ceinture du Crachopaud et les bottes du Croquevase, 25/11/2026, PIECES_P11) */ /* (le Crachopaud, palier 11 : celui de l'Arakne x1,19, 20/11/2026) */ /* (15/11/2026, « l'anneau Arakne, mets-le de 79 a 128 de Puissance, plus l'Agilite », Mathieu ; le rare : une fois et demie) */
+/* (02/12/2026, « augmente aussi un peu ses stats de PV de base, fais passer de 188 minimum à 294 et maximum de 313 à 457 », Mathieu, pour la Couronne du Craqueleur
+   Légendaire refaite, 29zzh-couronne-craq.js) : les Couronnes deja tombees gardent leur place dans la fourchette (couronneCraqPv0212, 04-etat.js). C'est une conversion
+   des sauvegardes de tous les joueurs : elle ne peut pas rester dans le mode test, elle part d'un coup. SORTIE : PV_COURONNE_CRAQ.sorti = true */
+const PV_COURONNE_CRAQ = { sorti: false, avant: [188, 313], apres: [294, 457], ref: 376 };
+if (PV_COURONNE_CRAQ.sorti) { OBJETS['leg-craq'].stats.vita = PV_COURONNE_CRAQ.ref; BORNES_JET['leg-craq'] = { vita: PV_COURONNE_CRAQ.apres.slice() }; }
 const fourchette = (v, id, c) => { const B = id && BORNES_JET[baseObjet(id)] && BORNES_JET[baseObjet(id)][c]; return B ? B.slice() : [Math.max(1, Math.round(v * JET_MIN)), Math.max(1, Math.round(v * JET_MAX))]; };
 function objBrut(k) { const o = OBJETS[baseObjet(k)]; if (!o) return null; const j = S_ && S_.jets && S_.jets[k]; return j ? Object.assign({}, o, { id: k, stats: j }) : o; } /* (la piece a son jet, sans l'eveil : pour la forgemagie et la qualite du jet) */
 function obj(k) { const o = objBrut(k), e = o && o.leg && S_ && S_.eveils && S_.eveils[k]; return e && typeof eveillerObjet === 'function' ? eveillerObjet(o, e, k) : o; } /* (l'eveil d'un legendaire, 27g-eveil-concasseur.js, 18/11/2026) */

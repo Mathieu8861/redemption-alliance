@@ -28,7 +28,7 @@ const estCoupLeg = () => typeof SRC_DEG === 'string' && SRC_DEG.indexOf('Sort l√
   if (S && pt) { const nom = nomSortLeg(S, emp), cl = classeDe(), pp = paysanMesh.position, L = (!tire || !LEG_LANCERS[nom]) ? (LEG_LANCERS[nom] = { premier: false }) : LEG_LANCERS[nom];
     let dx = pt.x - pp.x, dz = pt.z - pp.z, n = Math.hypot(dx, dz); if (n < 0.05) { dx = Math.sin(paysanMesh.rotation.y); dz = Math.cos(paysanMesh.rotation.y); n = 1; }
     Object.assign(L, { x: pt.x, z: pt.z, dx: dx / n, dz: dz / n, teinte: S.teinte || '#ffd36a',
-      mode: cle === 'royal' || cle === 'chafer' ? 'ligne' : S.ouv || (cl === 'cra' && (cle === 'wa' || cle === 'ancestral')) ? 'perso' : 'zone' }); }
+      mode: cle === 'royal' || cle === 'chafer' || (cle === 'craq' && S.ligne) ? 'ligne' : S.ouv || (cl === 'cra' && (cle === 'wa' || cle === 'ancestral')) ? 'perso' : 'zone' }); }
   const C0 = JUICE_CRA.coup; JUICE_CRA.coup = null; /* (le sort qui part au bout de la fleche, de l'epee ou du fouet : ses coups sont les siens, pas ceux de l'arme) */
   try { return executerLegJL.apply(this, arguments); } finally { JUICE_CRA.coup = C0; }
 }; }
