@@ -17,6 +17,7 @@ function nouveautesNiveau(avant, apres) {
   AMELIOS.filter((a) => nivRequis(a, 0) > avant && nivRequis(a, 0) <= apres).forEach((a) => L.push('Amélioration débloquée : ' + a.nom));
   if (avant < NIV_TOUR && apres >= NIV_TOUR) L.push('Tours de défense débloquées');
   if (avant < NIV_ULTI && apres >= NIV_ULTI) L.push('Ton ulti est à choisir !');
+  if (avant < NIV_ARENE && apres >= NIV_ARENE) L.push('L\'Arène ouvre : des vagues sans fin, en montgolfière'); /* (02/12/2026, l'Arene des le niveau 30) */
   return L.slice(0, 5);
 }
 /* ---------- les compteurs (objectifs et defis) ---------- */
@@ -25,35 +26,55 @@ function compter(cle, n) {
   const J = jourCourant(); if (J) J.defis.forEach((d) => { if (d.cle === cle && !d.reclame) d.fait = Math.min(d.but, (d.fait || 0) + n); });
   rendreObjectif();
 }
-const valeurCompteur = (cle) => cle === 'niveau' ? niveau(S_.xp) : cle === 'vagueMax' ? S_.vague.num - 1 : cle === 'equipes' ? Object.values(S_.equip || {}).filter(Boolean).length : cle === 'terrainsAchetes' ? Object.keys(S_.terrains || {}).length : ((S_.stats || {})[cle] || 0);
+const valeurCompteur = (cle) => cle === 'niveau' ? niveau(S_.xp) : cle === 'vagueMax' ? S_.vague.num - 1 : cle === 'equipes' ? Object.values(S_.equip || {}).filter(Boolean).length : cle === 'terrainsAchetes' ? Object.keys(S_.terrains || {}).length : cle === 'panoMax' ? panoMaxPorte() : cle === 'gardien' ? (S_.gardien ? 1 : 0) : ((S_.stats || {})[cle] || 0);
+/* le plus de pieces d'une meme panoplie portees a la fois (retenu : l'objectif reste gagne si on change de tenue avant de le reclamer) */
+function panoMaxPorte() { let n = 0; try { n = Math.max(0, ...Object.values(comptePanos())); } catch (e) { /* rien */ } S_.stats = S_.stats || {}; if (n > (S_.stats.panoMax || 0)) S_.stats.panoMax = n; return S_.stats.panoMax || 0; }
 /* ---------- les objectifs de Pepito : un fil qui apprend le jeu ---------- */
 const OBJECTIFS = [
   ['recoltes', 1, 'Récolte ton Blé : clic droit sur le champ mûr, ou sur sa bulle.', 20, 5],
   ['plantes', 3, 'Plante 3 graines : clic droit sur une parcelle vide.', 25, 5],
   ['arrosages', 3, 'Arrose 3 semis (clic droit dessus) : ça pousse deux fois et demie plus vite.', 25, 5],
   ['ventes', 1, 'Vends ta récolte à l\'HDV (bouton HDV, onglet Vendre).', 30, 5],
+  ['vagues', 1, 'Lance et gagne ta première vague (bouton Vagues).', 100, 15, 'pots'], /* (5e depuis le 02/12/2026, 11e avant : le combat des les premieres minutes) */
   ['achatsGraines', 1, 'Achète des graines à l\'HDV (onglet Acheter).', 25, 5],
   ['repas', 1, 'Nourris ton Bouftou : clic droit sur lui quand il a faim.', 25, 5],
   ['laines', 2, 'Tonds 2 laines sur tes Bouftous.', 40, 8],
   ['parcelles', 1, 'Laboure une nouvelle parcelle : clic droit sur une case d\'herbe.', 60, 8],
   ['niveau', 3, 'Atteins le niveau 3 de Paysan.', 80, 0],
   ['tofusChasses', 1, 'Chasse un Tofu qui picore tes champs.', 40, 8, 'filets'],
-  ['vagues', 1, 'Lance et gagne ta première vague (bouton Vagues).', 100, 15, 'pots'],
   ['amelios', 1, 'Achète ta première amélioration (HDV, onglet Améliorer).', 80, 10],
   ['vagueMax', 3, 'Gagne la vague 3.', 150, 15, 'fleches'],
   ['recolte_orge', 1, 'Récolte de l\'Orge (niveau 5).', 100, 10],
   ['vagueMax', 5, 'Gagne la vague 5.', 200, 20, 'fraises'],
   ['mets', 1, 'Mange une Fraise avant de lancer une vague (bouton Vagues, colonne Manger) : tu trouveras plus de butin.', 100, 10],
   ['terrainsAchetes', 1, 'Achète un terrain pour agrandir ta ferme.', 250, 20],
+  ['recolte_cawotte', 1, 'Récolte tes premières Cawottes (niveau 9) : mangées avant une vague, elles donnent +20 % de dégâts.', 150, 15, 'cawottes'],
   ['vagueMax', 10, 'Bats le Bouftou Royal à la vague 10.', 500, 40, 'panoBouftou'],
   ['equipes', 1, 'Équipe une pièce d\'équipement (bouton Perso).', 200, 20],
   ['naissances', 1, 'Fais naître un petit Bouftou (' + COUT_REPRO + ' Houblon, dans l\'enclos).', 600, 40],
+  ['ileBossEssais', 1, 'Monte dans la montgolfière (niveau 15) et fais un essai sur le boss de l\'Île des boss.', 500, 40, 'potsIle'],
+  ['casinoVisites', 1, 'Visite le Casino en montgolfière.', 1000, 20],
+  ['captures', 3, 'Capture 3 Tofus au filet : clique sur un Tofu, puis « Capturer ».', 400, 40, 'filets2'],
+  ['voleurs', 5, 'Abats 5 voleurs de VSA.', 800, 60, 'fleches2'],
   ['vagueMax', 20, 'Bats le Chafer Cuirassé à la vague 20.', 1500, 80],
+  ['revanches', 1, 'Rebats un boss en revanche (bouton Vagues, onglet des boss).', 1000, 80, 'piecePalier'],
   ['equipes', 6, 'Porte 6 pièces d\'équipement.', 2000, 100],
+  ['potsGeliere', 3, 'Construis la Gelière (niveau 25) et ramasse 3 pots de gelée.', 1500, 100, 'grandsPots'],
+  ['areneVagues', 5, 'Tiens 5 vagues dans l\'Arène (niveau 30, en montgolfière).', 5000, 150],
   ['vagueMax', 30, 'Bats le Bworker à la vague 30.', 5000, 150],
+  ['panoMax', 6, 'Porte les 6 pièces d\'une même panoplie : son bonus est alors au plus fort.', 3000, 200, 'pieceRare'],
   ['vagueMax', 40, 'Bats le Craqueleur Légendaire à la vague 40.', 10000, 250],
-  ['vagueMax', 50, 'Bats Crocabulia à la vague 50 : tu es le meilleur fermier d\'Incarnam.', 25000, 400]
+  ['vagueMax', 50, 'Bats Crocabulia à la vague 50 : tu es le meilleur fermier d\'Incarnam.', 25000, 400],
+  ['runes', 1, 'Pose ta première rune à l\'atelier de forgemagie (niveau 50).', 5000, 300, 'rune'],
+  ['gardien', 1, 'Adopte un gardien pour ta ferme (niveau 60 : HDV, onglet Construire).', 8000, 400, 'repasGardien']
 ];
+/* DES OBJECTIFS SUR TOUTE LA ROUTE (02/12/2026, Mathieu : « j'essaie d'ameliorer le cote fun au debut du jeu pour faire accrocher les gens », « et pas que sur les
+   10 premiers niveaux » ; ses choix au formulaire : « Premiere vague plus tot » et « Objectifs de Pepito », pas de rattrapage) :
+   - la premiere vague est le 5e objectif (11e avant), juste apres la premiere vente ;
+   - 11 objectifs en plus, un par nouveaute debloquee du niveau 9 au niveau 60 (Cawottes, Ile des boss, Casino, filets, voleurs de VSA, revanche, Geliere, Arene,
+     panoplie complete, premiere rune, gardien), chacun sur un compteur qui existait deja, avec son cadeau ;
+   - la liste n'est plus un rang (S_.obj) mais la liste des objectifs faits (S_.objFaits, par compteur:quantite) : on peut en ajouter ou les changer de place
+     sans rien recaler. Les sauvegardes d'avant sont converties une fois (S_.objV = 3) ; un nouvel objectif deja accompli ce jour-la est passe, sans recompense. */
 /* LES CADEAUX DE PEPITO (02/12/2026, Mathieu, apres les 7 premieres vagues de Hayden : « a bas niveau il faudrait qu'on offre : un stock de 100 fleches, 10 filets
    de capture, panoplie du Bouftou une fois le boss vaincu (Bouf Royal), des potions x10, des fraises x5 ; peut-etre en leur laissant plus de defis a accomplir sur
    les premiers niveaux ? » ; ses choix au formulaire : sur les objectifs de Pepito, rattrapage jusqu'au niveau 30, 10 petits pots) :
@@ -69,9 +90,25 @@ const CADEAUX_PEPITO = {
   fraises: { txt: '5 Fraises', icone: 'fraise', aide: 'Mange-en une avant de lancer une vague (bouton Vagues, colonne Manger) : +30 % de prospection pendant la vague, donc plus de butin.', donner: () => { S_.grange.fraise = (S_.grange.fraise || 0) + 5; } },
   panoBouftou: { txt: 'la panoplie du Bouftou', icone: 'obj-bouftou-coiffe', aide: 'Les pièces sont dans ton sac. Ouvre la fiche de ton perso (bouton Perso) et équipe-les : plus tu portes de pièces de la même panoplie, plus son bonus est gros.',
     donner: () => { const ids = EMPLACEMENTS.map(([e]) => 'bouftou-' + e).filter((id) => OBJETS[id]), L = ids.filter((id) => !possede(id)); L.forEach((id) => donnerObjet(id, 0.5));
-      return !L.length ? null : L.length < ids.length ? L.length + (L.length > 1 ? ' pièces' : ' pièce') + ' de la panoplie du Bouftou (' + (L.length > 1 ? 'celles' : 'celle') + ' qui te manquai' + (L.length > 1 ? 'ent' : 't') + ')' : undefined; } }
+      return !L.length ? null : L.length < ids.length ? L.length + (L.length > 1 ? ' pièces' : ' pièce') + ' de la panoplie du Bouftou (' + (L.length > 1 ? 'celles' : 'celle') + ' qui te manquai' + (L.length > 1 ? 'ent' : 't') + ')' : undefined; } },
+  /* (les cadeaux des objectifs ajoutes le 02/12/2026) */
+  cawottes: { txt: '5 Cawottes', icone: 'cawotte', aide: 'Mange-en une avant de lancer une vague (bouton Vagues, colonne Manger) : +20 % de dégâts pendant la vague.', donner: () => { S_.grange.cawotte = (S_.grange.cawotte || 0) + 5; } },
+  potsIle: { txt: '10 petits pots de gelée', icone: 'pot-petit', aide: 'Sur l\'Île des boss comme en vague, bois un pot pour te soigner (+25 % de vie) : touche ta barre de vie.', donner: () => { S_.pots = S_.pots || {}; S_.pots.petit = (S_.pots.petit || 0) + 10; } },
+  filets2: { txt: '10 filets de capture', icone: 'filet', aide: 'De quoi remplir ta volière : chaque Tofu capturé te donne des plumes à vendre.', donner: () => { S_.filets = (S_.filets || 0) + 10; } },
+  fleches2: { txt: '200 flèches', icone: 'fleches', aide: 'Pour ton arbalète et tes tours : elles tirent seules sur les voleurs de VSA et sur les monstres.', donner: () => { S_.fleches = (S_.fleches || 0) + 200; } },
+  piecePalier: { txt: 'une pièce d\'équipement de ton palier', icone: 'coffre', aide: 'Elle est dans ton sac : ouvre la fiche de ton perso (bouton Perso) pour l\'équiper.', donner: () => { donnerObjet(tirerPiece(panoDe(palierCourant()))); } },
+  grandsPots: { txt: '5 grands pots de gelée', icone: 'pot-grand', aide: 'Un grand pot rend 60 % de ta vie : garde-les pour les boss.', donner: () => { S_.pots = S_.pots || {}; S_.pots.grand = (S_.pots.grand || 0) + 5; } },
+  pieceRare: { txt: 'une pièce rare de ton palier', icone: 'coffre-rare', aide: 'Une pièce rare (★) a de meilleures caractéristiques que la pièce normale. Elle est dans ton sac.',
+    donner: () => { const P = panoDe(palierCourant()), ids = EMPLACEMENTS.map(([e]) => P.id + '-' + e + '-rare').filter((id) => OBJETS[id]);
+      if (!ids.length) { donnerObjet(tirerPiece(P)); return 'une pièce d\'équipement de ton palier'; } const neufs = ids.filter((id) => !possede(id)); donnerObjet(hasard(neufs.length ? neufs : ids)); } },
+  rune: { txt: 'une rune de forgemagie', icone: 'rune-forge', aide: 'À l\'atelier de forgemagie, elle ajoute 20 % de jet à la caractéristique de ton choix.', donner: () => { runes().forge = (runes().forge || 0) + 1; } },
+  repasGardien: { txt: 'trois repas pour ton gardien', icone: 'gardiens', aide: 'Ton gardien est rassasié pour trois repas : nourri, il défend ta ferme contre les voleurs de VSA.',
+    donner: () => { const G = gardienDe(); if (!G) return null; S_.gardien.rassasie = Date.now() + RESERVE_GARDIEN * dureeRepasGardien(G); } }
 };
 const NIV_RATTRAPAGE_PEPITO = 30, OBJ_V1 = ['recoltes:1', 'plantes:3', 'arrosages:3', 'ventes:1', 'achatsGraines:1', 'repas:1', 'laines:2', 'parcelles:1', 'niveau:3', 'tofusChasses:1', 'vagues:1', 'amelios:1', 'recolte_orge:1', 'vagueMax:5', 'terrainsAchetes:1', 'vagueMax:10', 'equipes:1', 'naissances:1', 'vagueMax:20', 'equipes:6', 'vagueMax:30', 'vagueMax:40', 'vagueMax:50'];
+/* (la liste du 02/12/2026 au matin, quand S_.obj etait encore un rang : S_.objV = 2) */
+const OBJ_V2 = ['recoltes:1', 'plantes:3', 'arrosages:3', 'ventes:1', 'achatsGraines:1', 'repas:1', 'laines:2', 'parcelles:1', 'niveau:3', 'tofusChasses:1', 'vagues:1', 'amelios:1', 'vagueMax:3', 'recolte_orge:1', 'vagueMax:5', 'mets:1', 'terrainsAchetes:1', 'vagueMax:10', 'equipes:1', 'naissances:1', 'vagueMax:20', 'equipes:6', 'vagueMax:30', 'vagueMax:40', 'vagueMax:50'];
+const cleObj = (o) => o[0] + ':' + o[1];
 /* le cadeau d'un objectif, une seule fois : rend { icone, txt, aide } s'il a ete donne (txt : ce qui a vraiment ete donne), sinon null */
 function donnerCadeauPepito(cle) {
   const C = CADEAUX_PEPITO[cle]; S_.cadeauxPepito = S_.cadeauxPepito || {}; if (!C || S_.cadeauxPepito[cle]) return null;
@@ -85,20 +122,25 @@ function montrerCadeauxPepito(L, rattrapage) {
       '<div style="display:flex;justify-content:flex-end;margin-top:10px"><button class="btn kamas" data-fermer>Merci Pépito !</button></div>'); };
   setTimeout(montrer, 600);
 }
-/* les sauvegardes d'avant les deux objectifs en plus : le rang est recale sur le meme objectif */
+/* les sauvegardes d'avant : le rang (dans la liste de leur epoque) devient la liste des objectifs faits. 1 : reclame ; 2 : passe sans recompense
+   (un nouvel objectif deja accompli avant son arrivee : « pas de rattrapage », Mathieu, 02/12/2026 ; ou « Mange une Fraise » quand il bloquerait).
+   S_.obj est mis hors liste : une page restee sur l'ancienne version ne peut pas faire reclamer deux fois le meme objectif */
 function migrerObjectifs() {
-  if (!S_ || (S_.objV || 1) >= 2) return; const i = S_.obj || 0, k = i < OBJ_V1.length ? OBJECTIFS.findIndex((o) => o[0] + ':' + o[1] === OBJ_V1[i]) : OBJECTIFS.length;
-  S_.obj = k < 0 ? i : k; S_.objV = 2; if (S_.obj > 0 && niveau(S_.xp) <= NIV_RATTRAPAGE_PEPITO) S_.rattrapagePepito = 1;
+  if (!S_ || (S_.objV || 1) >= 3) return; let k = S_.obj || 0;
+  if ((S_.objV || 1) < 2) { const i = k; k = i < OBJ_V1.length ? OBJ_V2.indexOf(OBJ_V1[i]) : OBJ_V2.length; if (k < 0) k = i; if (k > 0 && niveau(S_.xp) <= NIV_RATTRAPAGE_PEPITO) S_.rattrapagePepito = 1; }
+  const F = S_.objFaits = {}; OBJ_V2.slice(0, k).forEach((c) => { F[c] = 1; });
+  OBJECTIFS.forEach((o) => { const c = cleObj(o); if (!OBJ_V2.includes(c) && valeurCompteur(o[0]) >= o[1]) F[c] = 2; });
+  S_.objV = 3; S_.obj = 99;
 }
 /* le rattrapage : les cadeaux des objectifs deja passes, d'un coup, pour un joueur de niveau 30 ou moins (hors combat et hors tuto) */
 function rattraperCadeauxPepito() {
   if (!S_ || !S_.perso || !S_.rattrapagePepito || combat || (typeof tuto !== 'undefined' && tuto.actif)) return; delete S_.rattrapagePepito;
-  const L = []; for (let k = 0; k < Math.min(S_.obj || 0, OBJECTIFS.length); k++) { const c = OBJECTIFS[k][5] && donnerCadeauPepito(OBJECTIFS[k][5]); if (c) L.push(c); }
+  migrerObjectifs(); const F = S_.objFaits || {}, L = []; OBJECTIFS.forEach((o) => { if (F[cleObj(o)] !== 1 || !o[5]) return; const c = donnerCadeauPepito(o[5]); if (c) L.push(c); });
   if (!L.length) return; sauver(); rendreHaut(); rendreGrange(); montrerCadeauxPepito(L, true);
 }
 /* « Mange une Fraise » ne doit bloquer personne : sans rien a manger en grange et avant de pouvoir planter de quoi manger (les Fraises vendues a l'HDV), on passe au suivant */
 const objectifBloque = (o) => !!o && o[0] === 'mets' && valeurCompteur('mets') < o[1] && !CULTURES.some((c) => c.mange && ((S_.grange[c.id] || 0) > 0 || niveau(S_.xp) >= c.niv));
-const objectifCourant = () => { migrerObjectifs(); while (objectifBloque(OBJECTIFS[S_.obj || 0])) S_.obj = (S_.obj || 0) + 1; return OBJECTIFS[(S_.obj || 0)] || null; };
+const objectifCourant = () => { migrerObjectifs(); const F = S_.objFaits = S_.objFaits || {}; for (const o of OBJECTIFS) { const c = cleObj(o); if (F[c]) continue; if (objectifBloque(o)) { F[c] = 2; continue; } return o; } return null; }; /* (le premier de la liste qui n'est pas fait) */
 /* ---------- trois defis par jour, et le cadeau de connexion en serie ---------- */
 const POOL_DEFIS = [['recoltes', 6, 'Récolte {n} cultures'], ['ventes', 3, 'Vends {n} fois à l\'HDV'], ['arrosages', 8, 'Arrose {n} semis'], ['laines', 4, 'Tonds {n} laines'], ['repas', 3, 'Nourris tes Bouftous {n} fois'], ['tofusChasses', 2, 'Chasse {n} Tofus'], ['monstres', 12, 'Abats {n} monstres'], ['vagues', 1, 'Gagne {n} vague'], ['plantes', 6, 'Plante {n} graines'], ['plumes', 2, 'Ramasse des plumes {n} fois']];
 const jourDe = (t) => { const d = new Date(t); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
@@ -170,7 +212,7 @@ function rendreElevage() {
 }
 function reclamerObjectif() {
   const o = objectifCourant(); if (!o || valeurCompteur(o[0]) < o[1]) return;
-  S_.kamas += o[3]; if (o[4]) gagnerXp(o[4]); const xpObj = o[4] ? gagnerXp.dernier : 0; /* (le vrai gain : plafond de niveau compris) */ S_.obj = (S_.obj || 0) + 1; son('quete'); confettis(18);
+  S_.kamas += o[3]; if (o[4]) gagnerXp(o[4]); const xpObj = o[4] ? gagnerXp.dernier : 0; /* (le vrai gain : plafond de niveau compris) */ (S_.objFaits = S_.objFaits || {})[cleObj(o)] = 1; son('quete'); confettis(18);
   const pp = paysanMesh.position; gainFlottant('+' + fmt(o[3]), pp.x, pp.y + 2, pp.z, 'kama', 'kamas');
   let cad = null; try { cad = o[5] ? donnerCadeauPepito(o[5]) : null; } catch (err) { console.warn('cadeau de Pepito', err); } /* (le cadeau de l'objectif, une seule fois, 02/12/2026) */
   toast('Objectif réussi : +' + fmt(o[3]) + ' kamas' + (xpObj ? (cad ? ', ' : ' et ') + xpObj + ' XP' : '') + (cad ? ' et ' + cad.txt : '') + '. ' + (objectifCourant() ? 'Le suivant t\'attend.' : 'Tu as réussi tous les objectifs de Pépito !'), 'or');

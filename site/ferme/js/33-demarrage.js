@@ -13,7 +13,7 @@ function lancer(etat) {
   if (tutoCoupe()) { if (!S_.tuto) S_.tuto = 'coupe'; if (S_.objCache === undefined) S_.objCache = true; } /* (et les objectifs du debut masques, sauf si on les a rouverts dans les Options) */ /* (le tuto coupe dans les Options : une nouvelle partie demarre sans lui, 06/11/2026) */
   const tutoAuto = !S_.tuto && niveau(S_.xp) < 5; /* un debutant qui ne l'a jamais vu (ou pas fini) */
   rendreHaut(); rendreObjectif(); setTimeout(placerPanneaux, 50); if (!tutoAuto) setTimeout(astuceClics, 4000); setTimeout(nuageEnvoyer, 1500);
-  if (tutoAuto) setTimeout(() => demarrerTuto(S_.tutoEtape || 0), 700); else { if (absence) setTimeout(montrerAbsence, 400); setTimeout(cadeauDuJour, absence ? 2500 : 600); }
+  if (tutoAuto) setTimeout(() => demarrerTuto(S_.tutoEtape || 0), 700); else { if (absence) setTimeout(montrerAbsence, 400); setTimeout(cadeauDuJour, absence ? 2500 : 600); setTimeout(() => { try { annoncerArene30(); } catch (e) { /* rien */ } }, absence ? 6000 : 4000); /* (l'Arene des le niveau 30, 02/12/2026) */ }
 }
 /* LA FIN DU CHARGEMENT (15/11/2026, « il y a un petit freeze quand le chargement finit, l'arriere-plan derriere la selection des persos freeze une demi-seconde »,
    Mathieu ; mesure : environ 1 s saccadee, des images de 130 a 350 ms, la fin de demarrer puis le dessin des 3 portraits des parties) : l'ecran de chargement reste

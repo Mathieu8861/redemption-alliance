@@ -6,10 +6,17 @@
    un boss toutes les 5 vagues, puis un souffle pour boire et manger. Chaque vague tenue rapporte de l'experience et un peu de kamas, chaque boss
    un coffre (des kamas, parfois une piece de ta panoplie, rarement des runes : voir vagueAreneTenue). Ton record de la semaine compte au classement de l'alliance (DAMOCLES/sql/068) ;
    pour l'honneur (le podium et ses primes retires le 14/10/2026). L'entree : un ticket, trois par jour. Pendant ce temps, ni vague ni simu VSA sur la ferme. */
-const NIV_ARENE = 50, ENTREES_ARENE = 1, /* (1 par jour depuis le 06/11/2026, « l'Arene maintenant on peut la faire 1 fois par jour », Mathieu ; 3 avant) */ ARENE = new T.Vector3(240, 0, 0), ROT_ARENE = Math.PI / 4, R_ARENE = 12.2; /* (9,2 avant le 30/10/2026 : « agrandis un peu l'arene, de quelques cases de diametre », Mathieu ; 3 cases de plus, blender/arene-ile.py) */ /* (le podium et ses primes retires le 14/10/2026 : « oublie-le, si on a personne Moon va gagner les 100k », Mathieu) */
+/* L'ARENE DES LE NIVEAU 30 (02/12/2026, choix de Mathieu au formulaire, « Arene des le niveau 30 », pour couper le long tunnel du niveau 26 au niveau 49 ; 50 avant) :
+   le ticket suit, 5 000 kamas au niveau 30 et 7 500 au niveau 40 (a peu pres trois vagues et demie de ce niveau, comme les 10 000 du niveau 50). Rien d'autre a
+   regler : les monstres ont deja la force du dernier boss battu (nArene), les kamas sont une part du ticket et l'XP une part du niveau. La forgemagie, elle, reste
+   au niveau 50 (NIV_FORGE, 02-donnees.js) */
+const NIV_ARENE = 30, ENTREES_ARENE = 1, /* (1 par jour depuis le 06/11/2026, « l'Arene maintenant on peut la faire 1 fois par jour », Mathieu ; 3 avant) */ ARENE = new T.Vector3(240, 0, 0), ROT_ARENE = Math.PI / 4, R_ARENE = 12.2; /* (9,2 avant le 30/10/2026 : « agrandis un peu l'arene, de quelques cases de diametre », Mathieu ; 3 cases de plus, blender/arene-ile.py) */ /* (le podium et ses primes retires le 14/10/2026 : « oublie-le, si on a personne Moon va gagner les 100k », Mathieu) */
 /* LE TICKET SELON LE NIVEAU (09/11/2026, « augmente le prix du ticket de l'Arene : 10k au niveau 50, 20k au 60, 35k au 70, 50k au 80, 70k au 90 », Mathieu ;
    10 000 pour tous avant) : par tranche de 10 niveaux, au niveau du perso au moment d'entrer */
-const PALIERS_TICKET_ARENE = [[90, 70000], [80, 50000], [70, 35000], [60, 20000], [0, 10000]];
+/* un mot, une fois, a ceux qui sont deja entre le niveau 30 et le 49 le jour du changement (les autres l'apprennent par la fenetre du niveau 30) */
+function annoncerArene30() { if (!S_ || !S_.perso || S_.arene30Vue || combat || enAccueil || (typeof tuto !== 'undefined' && tuto.actif)) return; S_.arene30Vue = 1; const l = niveau(S_.xp);
+  if (l >= NIV_ARENE && l < 50 && !(S_.arene && S_.arene.parties)) toast('Nouveau : l\'Arène ouvre maintenant dès le niveau ' + NIV_ARENE + '. Vas-y en montgolfière !', 'or'); }
+const PALIERS_TICKET_ARENE = [[90, 70000], [80, 50000], [70, 35000], [60, 20000], [50, 10000], [40, 7500], [0, 5000]];
 const ticketArene = () => ticketDeNiveau(niveau(S_.xp)), ticketDeNiveau = (l) => (l >= 100 ? 95000 + 25000 * Math.floor((l - 100) / 10) : PALIERS_TICKET_ARENE.find(([n]) => l >= n)[1]); /* (14/11/2026, « et si quelqu'un fait vague 100 dans 3 mois ? », Mathieu : au-dela du 90 le ticket ne bougeait plus, ni les kamas de l'Arene ; maintenant 95 000 au niveau 100, puis +25 000 tous les 10 niveaux) */
 const PORTES_ARENE = [[0, -1], [-1, 0], [1, 0]].map(([dx, dz]) => { const d = new T.Vector3(dx, 0, dz).applyAxisAngle(new T.Vector3(0, 1, 0), ROT_ARENE); return { x: ARENE.x + d.x * 11.9, z: ARENE.z + d.z * 11.9, ox: ARENE.x + d.x * 14.6, oz: ARENE.z + d.z * 14.6 }; }); /* les trois herses : le fond, la gauche, la droite */
 let ileArene = null, areneSuite = false;

@@ -13,6 +13,12 @@ const COURONNE = {
   cra: { portee: 12, duree: 0.3, /* (6 cases : « 6 cases », Mathieu au formulaire, 27/11/2026 ; 7 avant) */ buff: 4, vit: 0.10, agi: 30, grace: 0.12 }, /* (duree : le dash entier en 0,3 s ; grace : encore intouchable un instant a l'arrivee) */
   osa: { duree: 6, deg: 0.30, vit: 0.20, charge: 12, mult: 2, sonne: 1, sonneBoss: 0.5, taille: 1.7 } /* (charge : jusqu'a 6 cases du Bouftou ; taille : le Royal 1,7 fois plus haut que le Bouftou) */
 };
+/* (02/12/2026, « il faudrait que le Bouftou Royal, au lieu qu'il reste pendant 6 secondes, il reste pendant 12 secondes. Et il frappe 40 % plus fort. Et sa charge, il peut
+   la faire toutes les 6 secondes. Sur l'Osamodas, évidemment », Mathieu, pendant ses essais de la refonte de l'Osamodas : ces trois reglages suivent le verrou de la
+   refonte (osaRefonte, 22-sorts.js : son mode test, puis tous a la sortie) ; recharge : une charge a l'arrivee, puis une toutes les 6 s tant qu'il est Royal ; sans
+   monstre a 6 cases, il reessaie une demi-seconde plus tard) */
+const COURONNE_OSA_REF = { duree: 12, deg: 0.40, recharge: 6 };
+const couronneOsa = () => (osaRefonte() ? Object.assign({}, COURONNE.osa, COURONNE_OSA_REF) : COURONNE.osa);
 SORTS_LEG.royal.parClasse = { /* (recharges : 10 s pour le Iop et le Cra, « met a 10s pour iop et cra », Mathieu, 27/11/2026 ; 12 s avant) */
   iop: { nom: 'Charge rapide', recharge: 10, portee: COURONNE.iop.portee, ligne: true, largeur: 1.0 },
   cra: { nom: 'Dash', teinte: '#8fd8ff', recharge: 10, portee: COURONNE.cra.portee, ligne: true, largeur: 0.8 },
@@ -114,10 +120,10 @@ function dashCra(pt, st) {
    6 s plus fort et plus vif (iv.royalD, iv.royalV : majInvoc, 22-sorts.js) ; il charge le monstre que tu vises, sinon le plus proche de lui (6 cases) :
    tete baissee, il renverse tout sur son passage (2 fois son coup, sonne 1 s, 0,5 s un boss). A la fin, il redevient un Bouftou dans un pouf */
 function bouftouRoyalOsa() {
-  const c0 = combat, iv = c0 && c0.invoc, C = COURONNE.osa, M = mxc(); if (!iv) { if (c0) c0.cdLegC = 0; return; } /* (le bot de test : rien sans Bouftou, sans recharge) */
+  const c0 = combat, iv = c0 && c0.invoc, C = couronneOsa(), M = mxc(); if (!iv) { if (c0) c0.cdLegC = 0; return; } /* (le bot de test : rien sans Bouftou, sans recharge) */
   const pp = paysanMesh.position, u = paysanMesh.userData, a = Math.atan2(iv.x - pp.x, iv.z - pp.z); u.angle = a; paysanMesh.rotation.y = a; chemin = []; arrivee = null; c0.ordre = false;
   u.attaque = { t: 0.08, classe: 'osa', base: a, tour: false, surFrappe: () => { if (combat === c0) coupDeFouet(mainDe(paysanMesh), new T.Vector3(iv.x, iv.m.position.y + 0.5, iv.z), paysanMesh, ''); } };
-  iv.royal = C.duree * M; iv.royal0 = iv.royal; iv.royalD = 1 + C.deg * M; iv.royalV = 1 + C.vit * M; iv.royalM = M; iv.royalAttend = 0.35; iv.vie = Math.max(iv.vie, iv.royal + 0.4); /* (il ne disparait pas en plein Royal) */
+  iv.royal = C.duree * M; iv.royal0 = iv.royal; iv.royalD = 1 + C.deg * M; iv.royalV = 1 + C.vit * M; iv.royalM = M; iv.royalAttend = 0.35; iv.royalRech = C.recharge || 0; iv.vie = Math.max(iv.vie, iv.royal + 0.4); /* (il ne disparait pas en plein Royal) */
   mettreRoyal(iv); const y = iv.m.position.y;
   son('royal'); secousse(0.08, 0.2); flashLumiere(iv.x, y + 1, iv.z, '#ffd36a', 3, 6, 0.4); onde(iv.x, y + 0.05, iv.z, 2.0, '#f0c96a', 0.45, 0.85); onde(iv.x, y + 0.05, iv.z, 1.2, '#ffffff', 0.3, 0.6);
   emettre(FX_LUM, 26, { x: iv.x, y: y + 0.6, z: iv.z, r: 0.6, dv: 3.2, haut: true, vie: [0.4, 0.8], taille: [0.16, 0.03], c: ['#fff6c8', '#ffd36a', '#e8a838'], a: 1, grav: 4, etire: 0.03 });
@@ -139,7 +145,7 @@ function oterRoyal(iv) {
 /* sa charge : vers le monstre vise par le perso s'il est a 6 cases du Bouftou, sinon le plus proche de lui ; il s'arrete juste devant (ou au premier obstacle) */
 function chargeBouftouRoyal(iv) {
   const c0 = combat, C = COURONNE.osa, d = (o) => Math.hypot(o.x - iv.x, o.z - iv.z), ok = (o) => o && o.etat === 'actif' && !o.ancre && !o.faible && d(o) <= C.charge;
-  const cib = ok(c0.cible) ? c0.cible : c0.monstres.filter(ok).sort((p, q) => d(p) - d(q))[0]; if (!cib) return;
+  const cib = ok(c0.cible) ? c0.cible : c0.monstres.filter(ok).sort((p, q) => d(p) - d(q))[0]; if (!cib) return false;
   const a = Math.atan2(cib.x - iv.x, cib.z - iv.z), dx = Math.sin(a), dz = Math.cos(a), x0 = iv.x, z0 = iv.z, but = Math.max(0, d(cib) - 0.6 - 0.3 * (cib.d.ombre || 1));
   let L = 0; while (L < but && solSort(x0 + dx * (L + 0.25), z0 + dz * (L + 0.25))) L += 0.25;
   const duree = Math.max(0.12, L / 22), touches = new Set(), dir = new T.Vector3(dx, 0, dz), M = iv.royalM || 1, coup = Math.round(degBouftou(statsPerso().niveau) * iv.royalD * C.mult * M); /* (le coup passe par la source du Bouftou invoque, que les cristaux ne multiplient pas : M ici, comme le dit la fiche) */
@@ -153,11 +159,12 @@ function chargeBouftouRoyal(iv) {
       o.bloqueT = Math.max(o.bloqueT || 0, (o.d.boss ? C.sonneBoss : C.sonne) * M); if (!o.d.boss && o !== cib) bousculer(o, a, x, z); });
     if (k < 1) return false;
     secousse(0.14, 0.22); onde(x, y + 0.05, z, 1.8, '#ffffff', 0.3, 0.8); onde(x, y + 0.05, z, 2.3, '#f0c96a', 0.45, 0.65); poussiere(x, y, z, 10, 1.3, '#d8c6a0'); mottes(x, y, z, 6, 0.8); return true; });
+  return true;
 }
 /* chaque image : il grossit en Royal, charge apres un souffle, scintille d'or tant que ca dure, puis rapetisse et redevient un Bouftou */
 { const majInvocCR = majInvoc; majInvoc = function (dt) { const c = combat, iv = c && c.invoc; const r = majInvocCR.apply(this, arguments);
     try { if (!iv || !combat || combat.invoc !== iv || !(iv.royal > 0)) return r; iv.royal -= dt;
-      if (iv.royalAttend > 0) { iv.royalAttend -= dt; if (iv.royalAttend <= 0) chargeBouftouRoyal(iv); }
+      if (iv.royalAttend > 0) { iv.royalAttend -= dt; if (iv.royalAttend <= 0) { const partie = chargeBouftouRoyal(iv); if (iv.royalRech > 0) iv.royalAttend = partie ? iv.royalRech : 0.5; } } /* (royalRech : la charge revient, dans la refonte) */
       const R3 = iv.royalM3; if (R3) { iv.royalT += dt; const t = iv.royalT, f = t < 0.3 ? 0.3 + 0.7 * (t / 0.3) + 0.18 * Math.sin(t / 0.3 * Math.PI) : 1, g = iv.royal < 0.25 ? Math.max(0.3, iv.royal / 0.25) : 1; R3.scale.setScalar(iv.royalK * f * g); }
       if (Math.random() < dt * 10) emettre(FX_LUM, 1, { x: iv.x + (Math.random() - 0.5) * 1.2, y: iv.m.position.y + 0.3 + Math.random() * 0.8, z: iv.z + (Math.random() - 0.5) * 1.2, r: 0.04, v: [0, 1.0, 0], dv: 0.2, vie: [0.4, 0.7], taille: [0.12, 0.02], c: ['#fff6c8', '#ffd36a'], a: 0.9 }); /* (des paillettes d'or) */
       if (iv.royal <= 0) { iv.royal = 0; iv.royalD = 1; iv.royalV = 1; oterRoyal(iv); } } catch (e) { console.warn('Bouftou Royal', e); }

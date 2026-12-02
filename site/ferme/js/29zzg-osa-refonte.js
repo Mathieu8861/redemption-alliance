@@ -26,14 +26,17 @@ const TEXTES_OSA_REFONTE = {
   corail: 'Sort Galvanisation (touche 4) : toutes tes invocations (Bouftou, Dragonnet, Tourelle...) frappent 30 % plus fort et 15 % plus vite pendant 8 s, et celles qui sont là restent 30 % plus longtemps. Recharge 15 s.',
   chene: 'Sort Bouture (touche 4) : un Tronknyde allié pousse là où tu vises (jusqu\'à 5 cases de toi) ; il se bat 10 s à tes côtés et attire sur lui les coups des monstres autour (pas les boss, ni les tireurs). Quand il tombe ou disparaît, ses racines retiennent 1,5 s les monstres à 2 cases de lui (0,75 s un boss). Recharge 16 s.',
   ancestral: 'Sort Têtes de l\'Ancestral (touche 4) : deux têtes de serpent surgissent du sol près de toi pendant 8 s. Elles frappent jusqu\'à 5 cases, une fois par seconde, 0,8 fois tes dégâts : le monstre le plus proche de toi, sinon le plus faible à leur portée. Recharge 15 s.',
+  royal: 'Sort Bouftou Royal (touche 3) : sans viser, ton Bouftou invoqué devient un Bouftou Royal pendant ' + COURONNE_OSA_REF.duree + ' s : il frappe ' + Math.round(COURONNE_OSA_REF.deg * 100) + ' % plus fort, court 20 % plus vite et charge un monstre en arrivant, puis toutes les ' + COURONNE_OSA_REF.recharge + ' s (2 fois son coup, sonné 1 s, 0,5 s pour un boss). Recharge 15 s. Et tes Bouftous donnent 25 % de laine en plus.',
   croc: 'Sort Dragonnet (touche 3) : un petit dragon de feu apparaît là où tu vises (jusqu\'à 5 cases de toi) et vole 8 s en crachant des boules de feu sur le monstre le plus proche (4 cases), qui touchent aussi ceux autour. Il tape comme ton Bouftou : 35 % de ta Puissance et de ton Agilité. Recharge 16 s.' };
 Object.keys(OBJETS).forEach((id) => { const o = OBJETS[id], neuf = o && o.arme && o.type === 'fouet' && TEXTES_OSA_REFONTE[o.leg]; if (!neuf) return; const avant = o.pouvoir; Object.defineProperty(o, 'pouvoir', { get: () => (osaRefonte() ? neuf : avant), enumerable: true, configurable: true }); }); /* (les fouets legendaires) */
 { const L = LEGENDAIRES.find((x) => x.cle === 'croc'); if (L && L.pouvoirs && L.pouvoirs.fouet) { const avant = L.pouvoirs.fouet; Object.defineProperty(L.pouvoirs, 'fouet', { get: () => (osaRefonte() ? TEXTES_OSA_REFONTE.croc : avant), enumerable: true, configurable: true }); } } /* (le Heaume de Crocabulia : son texte se lit par classe) */
+{ const L = LEGENDAIRES.find((x) => x.cle === 'royal'); if (L && L.pouvoirs && L.pouvoirs.fouet) { const avant = L.pouvoirs.fouet; Object.defineProperty(L.pouvoirs, 'fouet', { get: () => (osaRefonte() ? TEXTES_OSA_REFONTE.royal : avant), enumerable: true, configurable: true }); } } /* (la Couronne du Bouftou Royal, de meme) */
 if (typeof EFFETS_LEG !== 'undefined') { /* (les barres des cristaux, 29zn-cristaux-barres.js) */
   const R = { wa: [cxE('Soin du Lapino, par seconde', 2, ' % de ta vie max'), cxE('Soin de la flaque, par seconde', 2, ' % de la vie max')],
     corail: [cxSec('Durée', 8), cxE('Dégâts des invocations', 30, ' %', '+'), cxE('Cadence des invocations', 15, ' %', '+'), cxSec('Vie du Bouftou en plus', 3)],
     chene: [cxE('Vie de la Bouture', 100, ' % de tes PV'), cxDg(0.8, 'Coups de la Bouture'), cxSec('Durée', 10), cxSec('Monstres enracinés à la fin', 1.5)],
-    ancestral: [cxDg(0.8, 'Coups des têtes'), cxSec('Durée', 8)] };
+    ancestral: [cxDg(0.8, 'Coups des têtes'), cxSec('Durée', 8)],
+    royal: [cxSec('Durée', COURONNE_OSA_REF.duree), cxE('Dégâts du Bouftou', COURONNE_OSA_REF.deg * 100, ' %', '+'), cxE('Vitesse du Bouftou', COURONNE.osa.vit * 100, ' %', '+'), cxDg(COURONNE.osa.mult, 'Charge du Bouftou'), cxSec('Sonné', COURONNE.osa.sonne), cxE('Laine des Bouftous', 25, ' %', '+')] };
   Object.keys(R).forEach((k) => { const E = EFFETS_LEG[k]; if (!E || typeof E === 'function' || !E.osa) return; const avant = E.osa; Object.defineProperty(E, 'osa', { get: () => (osaRefonte() ? R[k] : avant), enumerable: true, configurable: true }); }); }
 /* ---------- le modele (provisoire) ---------- */
 /* LE MODELE (blender/lapino.py, d'apres le Lapino de Dofus, dans la patte des Wabbits du jeu) : charge au premier besoin (assets/modeles/jeu/lapino.glb). Ses oreilles,
@@ -51,7 +54,11 @@ function maillageLapino() {
   if (!MODELES.lapino) { chargerLapino(); const p = maillageLapinoProvisoire(); p.userData.k = LAPINO.echelle; p.userData.provisoire = true; return p; }
   const g = MODELES.lapino.clone(true), nom = (re) => { let r = null; g.traverse((o) => { if (!r && re.test(o.name)) r = o; }); return r; }; /* (Blender numerote les pivots de chaque tenue : oreille_G001...) */
   g.userData = { k: 1, oreilles: [nom(/^oreille_G/), nom(/^oreille_D/)], pieds: [nom(/^pied_G/), nom(/^pied_D/)], queue: nom(/^queue_pivot/) };
-  g.traverse((o) => { o.raycast = () => {}; if (o.isMesh) o.castShadow = true; });
+  /* (02/12/2026, « au niveau de son ombrage, ça fait comme des micros, comme s'il surbrillait à des moments, surtout de dos, quand on tourne proche de lui », Mathieu :
+     il etait le seul personnage a projeter et a recevoir de vraies ombres (versToon les pose), or la carte des ombres n'est redessinee qu'une image sur deux
+     (08-scene.js) : des qu'il bougeait, son dos etait compare a son ombre de l'image d'avant et scintillait. Comme les monstres et les autres invocations : une ombre
+     ronde sous les pieds, rien de projete ni de recu) */
+  ombrePieds(g, 1.1); g.traverse((o) => { o.raycast = () => {}; });
   const anneau = new T.Mesh(new T.RingGeometry(0.62, 0.78, 28), new T.MeshBasicMaterial({ color: '#7fe3a1', transparent: true, opacity: 0.9, side: T.DoubleSide, depthWrite: false })); anneau.rotation.x = -Math.PI / 2; anneau.position.y = 0.06; g.add(anneau);
   return g;
 }
@@ -65,7 +72,7 @@ function maillageLapinoProvisoire() {
         C.setXYZ(i, c.r, c.g, c.b); }
       C.needsUpdate = true; o.geometry = geo; });
     return w; });
-  g.traverse((o) => { o.raycast = () => {}; if (o.isMesh) o.castShadow = true; });
+  ombrePieds(g, 1.5); g.traverse((o) => { o.raycast = () => {}; });
   const anneau = new T.Mesh(new T.RingGeometry(0.62, 0.78, 28), new T.MeshBasicMaterial({ color: '#7fe3a1', transparent: true, opacity: 0.9, side: T.DoubleSide, depthWrite: false })); anneau.rotation.x = -Math.PI / 2; anneau.position.y = 0.06; g.add(anneau);
   return g;
 }
