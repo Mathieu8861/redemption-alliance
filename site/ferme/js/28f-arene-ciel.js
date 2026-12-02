@@ -4,12 +4,12 @@
    l'ilot de devant (le depart), l'ilot du milieu et son autel (1,4 de haut, un escalier), les ilots de gauche et de droite (leurs portes), l'ilot du fond, sa
    terrasse et son escalier, relies a l'autel par un pont haut ; deux petits ilots devant, au bout de ponts etroits. Partout ailleurs, le vide : on y tombe
    (28e-arene-relief.js). Le decor vit : la cascade qui tombe d'un ilot dans le vide, des rochers qui flottent, des nuages qui passent sous l'arene. */
-const PLAN_CIEL = [ /* (genere par blender/arenes-relief-plans.py, a garder identique) */
-  '________..sss...________',
-  '________.#sss.#.________',
-  '_...====.HHHHHH.====..._',
-  '_...====.HHHHHH.====..._',
-  '_...====.HHHHHH.====..._',
+const PLAN_CIEL = [ /* (genere par blender/arenes-relief-plans.py, a garder identique) */ /* (02/12/2026, « mets des escaliers de chaque côté ici, on est bloqué sinon », Mathieu : la terrasse du fond a un escalier de chaque côté, e et w, l'îlot du fond s'élargit de deux cases de chaque côté) */
+  '______....sss.....______',
+  '______...#sss.#...______',
+  '_...==.eeHHHHHHww.==..._',
+  '_...==.eeHHHHHHww.==..._',
+  '_...==.eeHHHHHHww.==..._',
   '_===______---_______===_',
   '_===______---_______===_',
   '_===______---_______===_',
