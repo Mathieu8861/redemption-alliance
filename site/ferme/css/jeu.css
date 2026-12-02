@@ -789,6 +789,8 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .objectif .txt { font-size: .8rem; font-weight: 800; line-height: 1.2; }
 .objectif .barre { height: 9px; border: 2px solid var(--bord); border-radius: 99px; background: #3a3c42; overflow: hidden; margin: 5px 0 3px; } .objectif .barre i { display: block; height: 100%; background: var(--vert); transition: width .3s; }
 .objectif small { font-size: .66rem; font-weight: 700; color: #a9adb5; display: flex; justify-content: space-between; gap: 6px; }
+.objectif .cadeau-obj { display: flex; align-items: center; gap: 6px; margin-top: 5px; padding: 3px 6px; border-radius: 8px; background: rgba(242, 182, 48, .14); font-size: .7rem; font-weight: 800; line-height: 1.15; color: var(--kamas); } /* (le cadeau de Pepito de l'objectif, 02/12/2026) */
+.objectif .cadeau-obj img { width: 22px; height: 22px; object-fit: contain; flex: none; }
 .objectif .btn { width: 100%; margin-top: 6px; animation: pouls-btn .7s ease-in-out infinite alternate; } /* (« pouls » est fait pour l'annonce de raid, centree : il decalait ce bouton de moitie vers la gauche) */
 .objectif.fini { background: #313338; box-shadow: 0 4px 0 var(--bord), 0 0 0 4px rgba(242, 182, 48, .45); }
 .objectif .defis { margin-top: 7px; padding-top: 6px; border-top: 2px dashed #43464e; display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: .72rem; font-weight: 800; }
