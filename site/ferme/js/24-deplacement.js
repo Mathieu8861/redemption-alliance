@@ -209,7 +209,7 @@ function actionBulle(ev) {
     const [premier, ...reste] = neufs; fileActions.push(...reste.slice(0, Math.max(0, 40 - fileActions.length))); if (premier) ACTIONS.toucherCase(premier); sauver(); return;
   }
   if (genre === 'case' && (arrivee || chemin.length) && !mode) { if (!fileActions.includes(val) && fileActions.length < 10) { fileActions.push(val); e.classList.add('file'); son('plouf'); } return; } /* il travaille deja : en file */
-  if (genre === 'case') ACTIONS.toucherCase(val); else if (genre === 'bouftou') toucherBouftou(parseInt(val, 10)); else if (genre === 'voleur') attaquerVoleur(); else if (genre === 'arbalete') { const g = S_.cases.find((c) => c.type === 'grange'); allerPuis(g, () => ACTIONS.recharger()); }
+  if (genre === 'case') ACTIONS.toucherCase(val); else if (genre === 'bouftou') toucherBouftou(parseInt(val, 10)); else if (genre === 'voleur') attaquerVoleur(); else if (genre === 'grosbras') parlerGrosBras(); else if (genre === 'arbalete') { const g = S_.cases.find((c) => c.type === 'grange'); allerPuis(g, () => ACTIONS.recharger()); }
   sauver();
 }
 function rendreEnclosBulles() {
@@ -365,6 +365,7 @@ canvas.addEventListener('pointerup', (e) => {
       continue;
     }
     if (h.object.userData.voleur) { attaquerVoleur(); return; }
+    if (!mode && h.object.userData.grosBras) { parlerGrosBras(); return; } /* (02/12/2026) Bouboule et Filou, venus pour l'ardoise du Casino : les toucher rouvre leur fenetre (26-casino.js) */
     if (!mode && clicGardien(h.object)) { if (agir) caresserGardien(); else if (gard) allerVers(caseIci(gard.x, gard.z)); return; } /* le gardien : on le caresse (le clic qui deplace, lui, emmene le perso pres de lui) */
     let o = h.object; let bouftou = null, cellule = null, terrain = null, friche = null;
     while (o) { if (o.userData.bouftou !== undefined && bouftou === null) bouftou = o.userData.bouftou; if (o.userData.cellule && !cellule) cellule = o.userData.cellule; if (o.userData.terrain !== undefined && terrain === null) terrain = o.userData.terrain; if (o.userData.friche !== undefined && friche === null) friche = o.userData.friche; o = o.parent; }

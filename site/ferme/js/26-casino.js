@@ -93,8 +93,28 @@ function expulser() {
   S_.ardoise.prochaine = Date.now() + VISITE_ARDOISE * MIN; sauver();
   ouvrirModale('ardoise', entete('Les gros bras du Casino') + '<div class="art">' + ico('cadenas') + '<div><b>« T\'as plus un kama, et tu nous dois ' + fmt(dette()) + '. »</b><div class="desc">Bouboule et Filou t\'attrapent par le col et te raccompagnent à ta montgolfière. « On passera chez toi récupérer ça. Avec les intérêts. »</div></div><div></div></div><button class="btn kamas grand" data-montgolfiere="rentrer" style="width:100%">Rentrer à la ferme</button>');
 }
+/* (02/12/2026, « des que tu cliques en dehors de la page du dialogue, les mecs sont buges, on peut plus leur parler et choisir une reponse », « c'est quand ils
+   viennent recuperer leur sous », Mathieu) : la fenetre fermee d'un clic a cote, de la croix ou d'Echap laissait Bouboule et Filou plantes la pour toujours, sans
+   plus rien pour leur repondre, et sans nouvelle visite (grosBras restait pose jusqu'au rechargement de la page). Maintenant : on les touche (clic gauche, droit
+   ou doigt) ou on touche la bulle au-dessus de Filou, et la fenetre revient ; une ardoise deja reglee, ils s'en vont des que la fenetre se ferme ; une vague ou un
+   depart de la ferme, ils s'ecartent et repasseront ; et s'ils attendent encore a l'heure de la visite suivante, c'est une nouvelle visite (10 % d'interets). */
+function parlerGrosBras() { if (!grosBras || !grosBras.length || combat || enAccueil) return; if (!dette()) { partirGrosBras(); return; } ouvrirArdoise(); }
+function ardoiseFermee() { /* (appelee par fermerModale) la fenetre vient de se fermer sans reponse */
+  if (!grosBras || !grosBras.length) return;
+  if (!dette()) { partirGrosBras(); return; }
+  toast('Bouboule et Filou attendent ta réponse : touche-les pour leur parler.', 'alerte');
+}
 function verifierRecouvreurs(maintenant) {
-  const a = S_.ardoise; if (!a || !a.dette || lieu === 'casino' || combat || raidAnnonce || voleur || grosBras || enAccueil || !joueurPresent()) return;
+  const a = S_.ardoise;
+  if (grosBras && grosBras.length) { /* ils attendent une reponse */
+    if (combat || lieu !== 'ferme') { partirGrosBras(a && a.dette ? 'Les gros bras s\'écartent. « On repassera. »' : ''); return; }
+    if (!a || !a.dette) { if (modaleOuverte !== 'ardoise') partirGrosBras(); return; } /* (ardoise reglee : la fenetre « Au revoir messieurs » reste le temps de la lire) */
+    if (maintenant >= a.prochaine && !modaleOuverte && !raidAnnonce && !voleur && !enAccueil && joueurPresent()) {
+      a.visites = (a.visites || 0) + 1; a.dette = Math.round(a.dette * (1 + INTERETS)); a.prochaine = maintenant + VISITE_ARDOISE * MIN; sauver();
+      son('alerte'); toast('Les gros bras s\'impatientent : ton ardoise reprend 10 % d\'intérêts.', 'alerte'); ouvrirArdoise(); }
+    return;
+  }
+  if (!a || !a.dette || lieu === 'casino' || combat || raidAnnonce || voleur || grosBras || enAccueil || !joueurPresent()) return;
   if (!a.prochaine) a.prochaine = maintenant + VISITE_ARDOISE * MIN;
   if (maintenant >= a.prochaine) visiteGrosBras();
 }
@@ -104,7 +124,8 @@ async function visiteGrosBras() {
   const a = S_.ardoise; a.visites = (a.visites || 0) + 1; a.dette = Math.round(a.dette * (1 + INTERETS)); a.prochaine = Date.now() + VISITE_ARDOISE * MIN;
   const pp = paysanMesh.position, ici = paysanMesh.userData.cellule; /* ils se plantent juste devant toi */
   const libres = S_.cases.filter((c) => PASSABLE[c.type] && c !== ici).map((c) => [c, posCase(c)]).sort((x, y) => Math.hypot(x[1].x - pp.x, x[1].z - pp.z) - Math.hypot(y[1].x - pp.x, y[1].z - pp.z));
-  ['bouboule', 'filou'].forEach((n, k) => { const q = libres[k] ? libres[k][1] : POS_MONTGOLFIERE, g = cloner(n); g.position.set(q.x, q.y || 0, q.z); g.rotation.y = Math.atan2(paysanMesh.position.x - q.x, paysanMesh.position.z - q.z); scene.add(g); pouf(q.x, q.y || 0, q.z, 2.5, '#3a3f4a'); grosBras.push(g); });
+  ['bouboule', 'filou'].forEach((n, k) => { const q = libres[k] ? libres[k][1] : POS_MONTGOLFIERE, g = cloner(n); g.position.set(q.x, q.y || 0, q.z); g.rotation.y = Math.atan2(paysanMesh.position.x - q.x, paysanMesh.position.z - q.z); g.traverse((o) => { o.userData.grosBras = true; }); /* (ils se touchent : 24-deplacement.js) */ scene.add(g); pouf(q.x, q.y || 0, q.z, 2.5, '#3a3f4a'); grosBras.push(g); });
+  { const f = grosBras[1] || grosBras[0]; if (f) bulle('grosbras', icoB('kama'), 'rouge', [f.position.x, f.position.y + 2.9, f.position.z], 'grosbras:1', '', 'Les gros bras du Casino attendent ta réponse : touche pour leur parler'); }
   son('alerte'); toast('Les gros bras du Casino débarquent pour ton ardoise !', 'alerte'); ouvrirArdoise();
 }
 function ouvrirArdoise(msg) {
@@ -131,8 +152,9 @@ function actionArdoise(a) {
   if (a === 'fin') partirGrosBras();
 }
 function partirGrosBras(msg) {
-  if (msg) toast(msg, 'alerte'); fermerModale();
-  (grosBras || []).forEach((g) => { pouf(g.position.x, g.position.y, g.position.z, 2.5, '#3a3f4a'); scene.remove(g); }); grosBras = null;
+  const L = grosBras || []; grosBras = null; retirerBulle('grosbras'); /* (avant de fermer la fenetre : sa fermeture ne doit plus les croire en attente, voir ardoiseFermee) */
+  if (msg) toast(msg, 'alerte'); if (modaleOuverte === 'ardoise') fermerModale();
+  L.forEach((g) => { if (lieu === 'ferme') pouf(g.position.x, g.position.y, g.position.z, 2.5, '#3a3f4a'); scene.remove(g); });
   if (S_.ardoise && !S_.ardoise.dette) toast('Ardoise réglée : le Casino te rouvre ses portes.', 'or');
 }
 
