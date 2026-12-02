@@ -294,7 +294,7 @@ function finRejeuAvatar(A) { const ctx = A.ctx; if (!ctx) return; ctx.fini = tru
 /* ---- l'annonce (chez celui qui lance) ---- */
 const q2M = (v) => +(+v).toFixed(2);
 const uidDeM = (o) => (o && (o.refletM || (typeof uidM === 'function' && o.m ? uidM(o) : 0))) || 0;
-function annoncerMulti(P) { if (REJEU.actif || !multiCombat()) return; P.i = MULTI.moi; P.c = classeDe(); MULTI_C.sorts.push(P); }
+function annoncerMulti(P) { if (REJEU.actif || !multiCombat()) return; P.i = MULTI.moi; P.c = classeDe(); if (typeof osaRefonte === 'function' && osaRefonte()) P.r = 1; /* (la refonte de l'Osamodas a l'essai : le sort est rejoue chez les autres comme chez celui qui le lance, 22-sorts.js) */ MULTI_C.sorts.push(P); }
 function annoncerSort(k, x, z) { annoncerMulti({ k, x: q2M(x), z: q2M(z) }); } /* (l'ancien nom) */
 { const t0 = BOUTONS_SORT.sort.tirer; BOUTONS_SORT.sort.tirer = function (v, pt) { const r = t0.apply(this, arguments); try { if (r !== false) { const q = pt || paysanMesh.position; annoncerMulti({ k: 'sort', x: q2M(q.x), z: q2M(q.z) }); } } catch (e) { /* rien */ } return r; }; }
 { const eu0 = executerUlti; executerUlti = function (id, cible, pt) { const r = eu0.apply(this, arguments); try { const q = cible || pt || paysanMesh.position; annoncerMulti({ k: 'ulti', id, u: cible ? uidDeM(cible) : 0, x: q2M(q.x), z: q2M(q.z) }); } catch (e) { /* rien */ } return r; }; }
@@ -307,7 +307,7 @@ function annoncerSort(k, x, z) { annoncerMulti({ k, x: q2M(x), z: q2M(z) }); } /
 /* ---- le rejeu (chez celui qui regarde) ---- */
 function monstreDeUidM(u) { if (!u || !combat) return null; const o = inviteMulti() ? refletParUid(u) : monstreUid(u); return o && o.etat === 'actif' ? o : null; }
 function rejouer(A, P) {
-  const ctx = ctxAvatar(A); if (!ctx || ctx.fini) return false; majProxies(ctx); if (!A.arme) armerAvatar(A);
+  const ctx = ctxAvatar(A); if (!ctx || ctx.fini) return false; ctx.osaRef = !!P.r; majProxies(ctx); if (!A.arme) armerAvatar(A);
   const cib = P.u ? monstreDeUidM(P.u) : null, prox = cib ? ctx.proxies.get(cib) : null, pt = { x: P.x, z: P.z }, g = A.g, gp = g.position; REJEU.n++;
   if (P.k === 'att') { const pv = prox ? new T.Vector3(prox.x, prox.m.position.y + ((prox.haut || 1.4) - ((prox.d && prox.d.vol) || 0)) * 0.5, prox.z) : new T.Vector3(P.x, isFinite(P.y) ? P.y : gp.y + 0.8, P.z);
     dansRejeu(ctx, () => { const u = g.userData; u.attaque = null; u.angle = Math.atan2(pv.x - gp.x, pv.z - gp.z); g.rotation.y = u.angle; ctx.fc.cible = prox;

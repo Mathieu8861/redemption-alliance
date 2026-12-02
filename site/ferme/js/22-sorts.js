@@ -376,7 +376,7 @@ function executerLeg(emp, pt, compter, tire) {
   } else if (cle === 'wa') { /* LA PLUIE DE CAWOTTES, un sort par classe (16/11/2026) : le Cra, quatre cawottes chercheuses, chacune sur un monstre different a 8 cases (elles se
        partagent ceux qui sont la s'il y en a moins) ; le Iop, six cawottes en cercle autour de lui ; l'Osamodas, sa Cawotte geante (cawotteGeante). 2 fois tes degats par cawotte */
     const cl = classeDe();
-    if (cl === 'osa') cawotteGeante(pt, st, S);
+    if (cl === 'osa') { if (osaRefonte()) lapinoOsa(pt, st, S); else cawotteGeante(pt, st, S); } /* (02/12/2026 : le Lapino remplace la Cawotte geante, a l'essai, 29zzg-osa-refonte.js) */
     else { const L = cl === 'cra' ? ciblesCawottes(S.portee) : [], N = cl === 'cra' ? CAWOTTES_CRA : 6, c0 = c, dg = Math.round(st.deg * 2);
       if (cl === 'iop') { onde(pp.x, solA(pp.x, pp.z) + 0.05, pp.z, 2.6, '#f08a24', 0.4, 0.7); chiffre('Pluie de cawottes', new T.Vector3(pp.x, pp.y + 2.4, pp.z), 'gros'); }
       for (let k = 0; k < N && (cl !== 'cra' || L.length); k++) { const o = cl === 'cra' ? L[k % L.length] : null, a = k / N * Math.PI * 2 + Math.random() * 0.5, ret = k * (cl === 'cra' ? 0.12 : 0.07);
@@ -509,7 +509,7 @@ const legTouche = (k) => { const e = empTouche(k); if (e) lancerLeg(e); };
 function majBoutonsLeg() { /* les boutons 3 et 4 : seulement si on porte une coiffe ou une arme legendaire a sort */
   const c = combat; if (typeof majToucheSorts === 'function') majToucheSorts(); else { const co = !!(c && legDe('coiffe')); $('leg-coiffe-rond').dataset.touche = '3'; $('leg-arme-rond').dataset.touche = co ? '4' : '3'; } /* (les touches reglees dans Options > Commandes) */ [['coiffe', 'cdLegC'], ['arme', 'cdLegA']].forEach(([emp, cd]) => { const b = $('b-leg-' + emp), cle = c && legDe(emp); b.hidden = !cle; if (!cle) return;
     const S = sortLeg(cle), r = $('leg-' + emp + '-rond'), k = S_.equip[emp];
-    if (r.dataset.cle !== k + classeDe()) { r.dataset.cle = k + classeDe(); r.innerHTML = '<img src="assets/icones/' + iconeObjet(k) + '.png?v=' + VERSION_MODELES + '" alt=""><span>' + S.nom + '</span>'; r.style.setProperty('--teinte', S.teinte); }
+    if (r.dataset.cle !== k + classeDe() + S.nom) { r.dataset.cle = k + classeDe() + S.nom; r.innerHTML = '<img src="assets/icones/' + iconeObjet(k) + '.png?v=' + VERSION_MODELES + '" alt=""><span>' + S.nom + '</span>'; r.style.setProperty('--teinte', S.teinte); }
     r.style.setProperty('--cd', (100 * (c[cd] || 0) / S.recharge).toFixed(1) + '%'); b.classList.toggle('pret', !(c[cd] > 0)); majEtatSort('leg-' + emp + '-etat', c[cd] || 0); });
 }
 /* LES QUATRE BOUTONS DE SORT (refonte du 16/10/2026) : 1 le sort de classe, 2 l'ulti, 3 et 4 les sorts des coiffes et armes legendaires.
@@ -518,7 +518,7 @@ function majBoutonsLeg() { /* les boutons 3 et 4 : seulement si on porte une coi
 const viseeClasse = () => ({ osa: { id: 'invoc', rayon: RAYON_INVOC, teinte: '#b48cff', portee: PORTEE_INVOC }, cra: { ligne: true, teinte: '#ffe08a' },
   iop: { id: 'bond', rayon: RAYON_BOND, teinte: '#ffe08a', portee: PORTEE_BOND } })[classeDe()]; /* (iop : on vise ou sauter, « qu'on puisse nous-meme cibler ou on saute », Mathieu, 12/10/2026) */
 const boutonLeg = (emp) => ({ cd: cdLeg(emp), dispo: () => !!legDe(emp),
-  refus: () => (legDe(emp) === 'corail' && classeDe() === 'osa' && !(combat && combat.invoc) ? 'Invoque d\'abord ton Bouftou : la Galvanisation le renforce.' : ''),
+  refus: () => (legDe(emp) !== 'corail' || classeDe() !== 'osa' ? '' : osaRefonte() ? (invocsOsa(combat).length ? '' : 'Invoque d\'abord : la Galvanisation renforce tes invocations.') : combat && combat.invoc ? '' : 'Invoque d\'abord ton Bouftou : la Galvanisation le renforce.'),
   visee: () => { const cle = legDe(emp), S = sortLeg(cle); return { quoi: 'leg', emp, cle, rayon: S.zone || 1, portee: S.portee, teinte: S.teinte, cone: cle === 'croc' && !!S.ouv, ouv: S.ouv, ligne: !!S.ligne, largeur: S.largeur, libre: true, instant: !!S.instant }; }, /* (la zone au sol, la portee autour du perso ; ligne : la bande de la charge ou de la lance) */
   tirer: (v, pt) => { annulerVisee(); executerLeg(v.emp, v.instant ? { x: paysanMesh.position.x, z: paysanMesh.position.z } : v.cone || v.ligne ? { x: pt.x, z: pt.z } : pointLibre(pt, v.portee), true); } });
 /* la portee du coup fatal (Colere de Iop, Fleche fatale, Morsure du Dragoeuf) : celle de l'attaque de ta classe (06/11/2026, « on ne voit pas la portee, et ca te fait
@@ -551,8 +551,32 @@ function lancerUlti() { armerSort('ulti'); }
 function lancerLeg(emp) { armerSort(emp); }
 const VEC_INVOC = new T.Vector3();
 const CHUTE_INVOC = 0.22;
+/* LES INVOCATIONS DE L'OSAMODAS VONT AUSSI VITE QUE LUI (02/12/2026, « il faudrait également que toutes les invocations de l'osa ai au minimum la vitesse de déplacement
+   de leur porteur, ou au moins 80% », puis au formulaire « 100 % de la tienne », Mathieu) : le Bouftou (3,5 avant), le Tronknyde (2,6), le Dragonnet (3,2) et le Lapino
+   marchent a la vitesse de leur porteur, bottes, equipement, pot de Citron et Meute compris (5,3 de base, 5,83 avec la Meute) ; jamais moins que leur vitesse d'avant.
+   Les ralentissements que subit l'Osamodas (vase, serum) ne les touchent pas. */
+/* LA REFONTE DES INVOCATIONS DE L'OSAMODAS EST A L'ESSAI (02/12/2026, « les modifications push rien pour le moment si jamais on fera tous nos test avant », puis au
+   formulaire « Mon mode test en ligne », Mathieu) : la vitesse des invocations, le Dragonnet a 35 %, la Galvanisation pour toutes, l'entrave du Tronknyde, les Tetes a
+   5 cases et le Lapino ne valent que dans le mode test. Hors mode test, tout marche comme avant le 02/12/2026. A LA SORTIE POUR TOUS : OSA_REFONTE.tous = true
+   (et les anciens chemins pourront partir). En groupe, celui qui lance dit a ses coequipiers s'il joue la refonte (P.r, 29zs-multi-combat.js) : son sort est rejoue
+   chez eux comme chez lui, quel que soit leur propre reglage. OSA_REFONTE.essai : pour le banc. */
+const OSA_REFONTE = { tous: false, essai: false };
+const osaRefonte = () => { if (typeof REJEU !== 'undefined' && REJEU.actif) return !!REJEU.actif.osaRef; return OSA_REFONTE.tous || OSA_REFONTE.essai || (typeof MODE_TEST !== 'undefined' && !!MODE_TEST); };
+const vitessePorteurOsa = () => VITESSE * VITESSE_OSA * (niv('bottes') ? 1 + BOTTES : 1) * (typeof vitDepEquip === 'function' ? 1 + vitDepEquip() / 100 : 1) * (combat && combat.citron ? VITESSE_CITRON : 1) * (meuteActive() ? 1 + MEUTE : 1);
+const vitInvocOsa = (base) => (osaRefonte() ? Math.max(base, vitessePorteurOsa()) : base);
+/* LA GALVANISATION VAUT POUR TOUTES LES INVOCATIONS (02/12/2026, « Fouet tortue, le boost concerne uniquement le bouftou je crois, il faudrait que ça boost toutes ses
+   invocations », Mathieu) : le sort pose son effet sur le combat (galvaT, le temps qu'il reste ; galvaM, les cristaux). Le Bouftou garde son habit d'eau (iv.galva),
+   pose aussi sur un Bouftou invoque pendant l'effet ; le Dragonnet, le Tronknyde, les Tetes, le Lapino et la Tourelle a cawottes lisent galvaDegOsa (+30 % de degats
+   ou de soins) et galvaCadOsa (+15 % de cadence) ; ceux qui sont la au lancer restent 30 % plus longtemps, comme le Bouftou. */
+const galvaOsa = () => { const c = combat; return osaRefonte() && c && c.galvaT > 0 ? c.galvaM || 1 : 0; }, galvaDegOsa = () => { const g = galvaOsa(); return g ? 1 + (CORAIL_LEG.galvaDeg - 1) * g : 1; }, galvaCadOsa = () => { const g = galvaOsa(); return g ? 1 + (CORAIL_LEG.galvaVit - 1) * g : 1; };
+const invocsOsa = (c) => { const L = []; if (!c) return L; if (c.invoc && c.invoc.m) L.push({ x: c.invoc.x, z: c.invoc.z, y: c.invoc.m.position.y + 0.5, bouftou: true }); if (c.dragonnet && c.dragonnet.m) L.push({ x: c.dragonnet.x, z: c.dragonnet.z, y: c.dragonnet.m.position.y });
+  if (c.bouture && c.bouture.m) L.push({ x: c.bouture.x, z: c.bouture.z, y: c.bouture.m.position.y + 0.9 }); if (c.lapino && c.lapino.m) L.push({ x: c.lapino.x, z: c.lapino.z, y: c.lapino.m.position.y + 0.5 }); if (c.tourelleDoc && c.tourelleDoc.M) L.push({ x: c.tourelleDoc.x, z: c.tourelleDoc.z, y: c.tourelleDoc.M.g.position.y + 0.9 });
+  (c.tetesOsa || []).forEach((i) => { if (i.m) L.push({ x: i.x, z: i.z, y: i.y0 + 1.6 }); }); return L; };
+function eclatGalva(x, y, z) { onde(x, solA(x, z) + 0.05, z, 1.4, '#5ccbf0', 0.4, 0.8); flechesBonus(x, y + 0.5, z, '#3aa6e0'); emettre(FX_VIF, 16, { x, y, z, r: 0.35, dv: 3, haut: true, vie: [0.35, 0.7], taille: [0.15, 0.05], c: ['#ffffff', '#9fe4ff', '#3aa6e0'], grav: 7, etire: 0.02 }); }
 function majInvoc(dt) {
+  if (combat.galvaT > 0) { combat.galvaT -= dt; if (Math.random() < dt * 9) invocsOsa(combat).forEach((q) => { if (!q.bouftou) emettre(FX_VIF, 1, { x: q.x + (Math.random() - 0.5) * 0.8, y: q.y - 0.3, z: q.z + (Math.random() - 0.5) * 0.8, r: 0.04, v: [0, 1.5, 0], dv: 0.2, vie: [0.45, 0.8], taille: [0.1, 0.03], c: ['#ffffff', '#9fe4ff'] }); }); } /* (des bulles montent des invocations galvanisees) */
   const iv = combat.invoc; if (!iv) return;
+  if (combat.galvaT > 0.3 && !(iv.galva > 0) && iv.pose <= 0) { iv.galva = combat.galvaT; iv.galva0 = combat.galvaT0 || combat.galvaT; iv.galvaM = combat.galvaM || 1; eauBouftou(iv, true); if (!iv.aura) { const r = new T.Mesh(new T.TorusGeometry(0.75, 0.06, 6, 24), new T.MeshBasicMaterial({ color: '#5ccbf0' })); r.rotation.x = Math.PI / 2; r.position.y = 0.1; iv.m.add(r); iv.aura = r; } } /* (un Bouftou invoque pendant la Galvanisation en profite) */
   iv.vie -= dt; if (iv.galva > 0) { iv.galva -= dt; const g0 = iv.galva0 || 8, gros = iv.galva > g0 - 0.45 ? 1 : iv.galva > g0 - 0.75 ? 1 + 0.3 * (g0 - 0.45 - iv.galva) / 0.3 : /* (il grossit a l'arrivee du jet) */ iv.galva < 0.3 ? 1 + 0.3 * Math.max(0, iv.galva / 0.3) : 1.3 + 0.03 * Math.sin(iv.galva * 9);
     iv.gros = gros; if (iv.aura) { iv.aura.rotation.z += dt * 3; iv.aura.scale.setScalar(1 + 0.1 * Math.sin(iv.galva * 8)); }
     if (Math.random() < dt * 12) emettre(FX_VIF, 1, { x: iv.x + (Math.random() - 0.5) * 1.0, y: iv.m.position.y + 0.15, z: iv.z + (Math.random() - 0.5) * 1.0, r: 0.04, v: [0, 1.6, 0], dv: 0.2, vie: [0.5, 0.9], taille: [0.11, 0.03], c: ['#ffffff', '#9fe4ff'] }); /* (des bulles qui montent, visibles en plein jour) */
@@ -565,7 +589,7 @@ function majInvoc(dt) {
   iv.cd -= dt; const c = iv.pose > 0 ? null : plusProcheMonstre(iv); let v = 0;
   if (c) {
     const d = Math.hypot(c.x - iv.x, c.z - iv.z);
-    if (d > 1.0) { const w = ligneLibre({ x: iv.x, z: iv.z }, { x: c.x, z: c.z }) ? { x: c.x, z: c.z } : prochainPas(iv, c.x, c.z, dt), /* (en ligne droite quand rien ne bloque, 09/11/2026 : il passait par le centre des cases) */ dx = w.x - iv.x, dz = w.z - iv.z, L = Math.hypot(dx, dz) || 1; v = VITESSE_BOUFTOU * (iv.royal > 0 ? iv.royalV || 1 : 1) /* (le Bouftou Royal de la Couronne, 29zo-couronne-royal.js) */; iv.x += dx / L * Math.min(L, v * dt); iv.z += dz / L * Math.min(L, v * dt); tourner(iv, Math.atan2(dx, dz), dt); }
+    if (d > 1.0) { const w = ligneLibre({ x: iv.x, z: iv.z }, { x: c.x, z: c.z }) ? { x: c.x, z: c.z } : prochainPas(iv, c.x, c.z, dt), /* (en ligne droite quand rien ne bloque, 09/11/2026 : il passait par le centre des cases) */ dx = w.x - iv.x, dz = w.z - iv.z, L = Math.hypot(dx, dz) || 1; v = vitInvocOsa(VITESSE_BOUFTOU) * (iv.royal > 0 ? iv.royalV || 1 : 1) /* (le Bouftou Royal de la Couronne, 29zo-couronne-royal.js) */; iv.x += dx / L * Math.min(L, v * dt); iv.z += dz / L * Math.min(L, v * dt); tourner(iv, Math.atan2(dx, dz), dt); }
     else { tourner(iv, Math.atan2(c.x - iv.x, c.z - iv.z), dt); if (iv.cd <= 0) { iv.cd = cadenceBouftou() / (iv.galva > 0 ? 1 + (CORAIL_LEG.galvaVit - 1) * (iv.galvaM || 1) : 1); iv.frappe = 0.25; blesser(c, Math.round(degBouftou(statsPerso().niveau) * (iv.galva > 0 ? 1 + (CORAIL_LEG.galvaDeg - 1) * (iv.galvaM || 1) : 1) * (iv.royal > 0 ? iv.royalD || 1 : 1))); if (iv.galva > 0) { onde(c.x, c.m.position.y + 0.05, c.z, 0.9, '#9fe4ff', 0.25, 0.7); emettre(FX_VIF, 10, { x: c.x, y: c.m.position.y + 0.5, z: c.z, r: 0.3, dv: 2.6, haut: true, vie: [0.3, 0.5], taille: [0.13, 0.04], c: ['#ffffff', '#9fe4ff', '#3aa6e0'], grav: 7 }); } } } /* (la Galvanisation : +30 % de vitesse, +50 % de degats, chaque coup eclabousse) */
   }
   iv.pas += v * dt * 6; let elan = 0; if (iv.frappe > 0) { iv.frappe -= dt; elan = Math.sin((1 - Math.max(0, iv.frappe) / 0.25) * Math.PI) * 0.4; }
@@ -581,9 +605,9 @@ const DUREE_BOUTURE = 10, RAYON_BOUTURE = 6, PORTEE_BOUTURE = 10, VEC_BOUTURE = 
 /* LE DRAGONNET (le Heaume de Crocabulia, Osamodas, 15/11/2026, « Dragonnet », Mathieu au formulaire, et « on va pas faire un dragonnet qui tape 2,5 fois les degats » : des degats
    etales dans le temps, le style de l'invocateur) : un petit Crocabulia (son modele, a 30 %) vole 8 s la ou tu vises, les ailes battantes ; chaque seconde il crache une boule
    de feu sur le monstre le plus proche (4 cases autour de lui) : 0,35 fois tes degats a lui et a ceux a moins d'une demi-case, et ils brulent 1 s. Il s'approche s'il n'y a rien a portee */
-const DRAGONNET = { duree: 8, cadence: 1, portee: 8, part: 0.2, zone: 1.1, vitesse: 3.2, echelle: 0.3, haut: 1.3 }, /* (part, 15/11/2026 : « le dragonnet, la meme formule que le Bouftou, juste peut-etre pas 35 % s'il tape en zone », Mathieu, au formulaire 20 % : le coup du Bouftou (degInvoc, Meute) avec 20 % de ta Puissance, et sa cadence avec 20 % de ton Agilite) */ BRULURE_CROC = { t: 2, part: 0.2 };
+const DRAGONNET = { duree: 8, cadence: 1, portee: 8, part: 0.2, partRefonte: 0.35 /* (02/12/2026, « Crocabulia (dragonnet) voir pour up les dégât », puis au formulaire « 35 %, comme le Bouftou », Mathieu : 731 toutes les 0,61 s chez un Osamodas de niveau 103, 518 toutes les 0,73 s avant ; a l'essai, voir osaRefonte) */, zone: 1.1, vitesse: 3.2, echelle: 0.3, haut: 1.3 }, /* (part, 15/11/2026 : « le dragonnet, la meme formule que le Bouftou, juste peut-etre pas 35 % s'il tape en zone », Mathieu, au formulaire 20 % : le coup du Bouftou (degInvoc, Meute) avec 20 % de ta Puissance, et sa cadence avec 20 % de ton Agilite) */ BRULURE_CROC = { t: 2, part: 0.2 };
 function brulerCroc(o, st, t, tic) { if (o.etat !== 'actif') return; const M = mxc(); o.brule = Math.max(o.brule || 0, (t || BRULURE_CROC.t) * M); o.bruleDeg = Math.max(o.bruleDeg && o.brule > 0 ? o.bruleDeg : 0, Math.max(1, Math.round((tic || st.deg * BRULURE_CROC.part) * M))); } /* (tic : les degats d'une demi-seconde de brulure, le Dragonnet : 20 % de sa boule) */
-const coupDragonnet = () => Math.round(degInvoc(niveau(S_.xp)) * (1 + DRAGONNET.part * caracs().puissance / 100) * (1 + MEUTE)), cadenceDragonnet = () => DRAGONNET.cadence / (1 + DRAGONNET.part * caracs().agilite / 100);
+const partDragonnet = () => (osaRefonte() ? DRAGONNET.partRefonte : DRAGONNET.part), coupDragonnet = () => Math.round(degInvoc(niveau(S_.xp)) * (1 + partDragonnet() * caracs().puissance / 100) * (1 + MEUTE)), cadenceDragonnet = () => DRAGONNET.cadence / (1 + partDragonnet() * caracs().agilite / 100);
 function finDragonnet(c) { const dr = c && c.dragonnet; if (!dr) return; c.dragonnet = null; if (dr.m) { const p = dr.m.position; pouf(p.x, solA(p.x, p.z), p.z, 1.6, '#ff8a2e'); emettre(FX_FUM, 8, { x: p.x, y: p.y, z: p.z, r: 0.4, v: [0, 0.8, 0], vie: [0.7, 1.1], taille: [0.4, 1.4], c: ['#5a4a42', '#9a8a80'], a: 0.5, frein: 1.2, entree: 0.1 }); jeter(dr.m); } }
 function dragonnet(pt, st) {
   const c0 = combat; finDragonnet(c0); if (!MODELES.crocabulia) { if (typeof chargerFamille === 'function') chargerFamille('dragoeufs').then(() => { if (combat === c0 && !c0.fin && MODELES.crocabulia) dragonnet(pt, st); }).catch(() => {}); return; } /* (Crocabulia se charge au besoin, 27/11/2026) */
@@ -601,7 +625,7 @@ function bouleDragonnet(dr, cib, st) {
     emettre(FX_LUM, 1, { x: b.position.x, y: b.position.y, z: b.position.z, v: [0, 0.3, 0], vie: [0.2, 0.32], taille: [0.35, 0.05], c: ['#ffd04a', '#ff5a1e'], a: 0.8 });
     if (u < 1) return false; jeter(b); const X = vers.x, Z = vers.z, Y = solA(X, Z);
     lueur(vers, '#ff7a1e', 1.2, 0.25); brulure(X, Y, Z, 0.5); emettre(FX_VIF, 8, { x: X, y: vers.y, z: Z, r: 0.2, v: [0, 1.4, 0], dv: 2, vie: [0.25, 0.45], taille: [0.25, 0.05], c: ['#fff1a8', '#ff8a1e', '#a02a08'], grav: 3, a: 0.9 });
-    const dg = coupDragonnet(); c0.monstres.forEach((o) => { if (o.etat === 'actif' && Math.hypot(o.x - X, o.z - Z) < DRAGONNET.zone + 0.2 * (o.d.ombre || 1)) { blesser(o, dg); brulerCroc(o, st, 1, dg * 0.2); } });
+    const dg = Math.round(coupDragonnet() * galvaDegOsa()); c0.monstres.forEach((o) => { if (o.etat === 'actif' && Math.hypot(o.x - X, o.z - Z) < DRAGONNET.zone + 0.2 * (o.d.ombre || 1)) { blesser(o, dg); brulerCroc(o, st, 1, dg * 0.2); } });
     return true; });
 }
 const GEO_BOULE_DRAG = new T.SphereGeometry(0.17, 12, 8), MAT_BOULE_DRAG = new T.MeshBasicMaterial({ color: '#ff9a3a' }); partager(GEO_BOULE_DRAG); partager(MAT_BOULE_DRAG);
@@ -610,21 +634,33 @@ function majDragonnet(dt, s) {
   dr.vie -= dt; if (dr.vie <= 0) { finDragonnet(c); return; }
   const m = dr.m, st = statsPerso(); dr.nait = Math.min(1, dr.nait + dt / 0.4); dr.ph += dt * 1.6 * Math.PI * 2;
   const cib = plusProcheMonstre(dr), d = cib ? Math.hypot(cib.x - dr.x, cib.z - dr.z) : Infinity;
-  if (cib && d > DRAGONNET.portee * 0.85) { const dx = cib.x - dr.x, dz = cib.z - dr.z, L = d || 1, pas = Math.min(L - DRAGONNET.portee * 0.7, DRAGONNET.vitesse * dt); dr.x += dx / L * pas; dr.z += dz / L * pas; }
+  if (cib && d > DRAGONNET.portee * 0.85) { const dx = cib.x - dr.x, dz = cib.z - dr.z, L = d || 1, pas = Math.min(L - DRAGONNET.portee * 0.7, vitInvocOsa(DRAGONNET.vitesse) * dt); dr.x += dx / L * pas; dr.z += dz / L * pas; }
   if (cib) tourner(dr, Math.atan2(cib.x - dr.x, cib.z - dr.z), dt);
-  dr.cd -= dt; if (cib && d <= DRAGONNET.portee && dr.cd <= 0 && dr.nait >= 1) { dr.cd = cadenceDragonnet(); bouleDragonnet(dr, cib, st); }
+  dr.cd -= dt; if (cib && d <= DRAGONNET.portee && dr.cd <= 0 && dr.nait >= 1) { dr.cd = cadenceDragonnet() / galvaCadOsa(); bouleDragonnet(dr, cib, st); }
   const th = 0.12 + 0.55 * Math.sin(dr.ph), av = 0.12 * Math.cos(dr.ph); if (dr.ailes[0]) dr.ailes[0].rotation.set(0, -av, -th); if (dr.ailes[1]) dr.ailes[1].rotation.set(0, av, th);
   const fin = Math.min(1, dr.vie / 0.35), k = (0.2 + 0.8 * (1 - Math.pow(1 - dr.nait, 3))) * fin;
   m.scale.setScalar(dr.echelle * k); m.position.set(dr.x, solA(dr.x, dr.z) + DRAGONNET.haut - 0.12 * Math.sin(dr.ph), dr.z); m.rotation.y = dr.ry; m.rotation.z = Math.sin(dr.ph * 0.5) * 0.04;
 }
+/* L'ENTRAVE DU TRONKNYDE (02/12/2026, « lorsque le tronknyde meurt / disparait il entrave à 2 cases les monstres autour de lui 1,5 secondes et 0,75s un boss »,
+   Mathieu) : abattu, arrive au bout de ses 10 s ou remplace par un autre, ses racines jaillissent et tiennent sur place les monstres a moins de 2 cases de lui.
+   bloqueT, comme l'Etreinte du Chene : il part aussi chez le chef d'un groupe quand c'est un invite qui le pose (CHAMPS_ALLIE, 29zs-multi-combat.js). */
+const ENTRAVE_BOUTURE = { rayon: 4, duree: 1.5, boss: 0.75 };
+function entraveBouture(c, bo) {
+  const x = bo.x, z = bo.z, y = bo.m.position.y, M = bo.mult || 1; let n = 0;
+  c.monstres.forEach((o) => { if (o.etat !== 'actif' || Math.hypot(o.x - x, o.z - z) > ENTRAVE_BOUTURE.rayon + 0.3 * (o.d.ombre || 1) || Math.abs((o.m ? o.m.position.y : y) - y) > 3.5) return;
+    o.bloqueT = Math.max(o.bloqueT || 0, (o.d.boss ? ENTRAVE_BOUTURE.boss : ENTRAVE_BOUTURE.duree) * M); racineJaillit(o.x, solA(o.x, o.z), o.z, n++); feuillesVolantes(o.x, solA(o.x, o.z) + 0.4, o.z, 0.5, 4, false); });
+  onde(x, solA(x, z) + 0.05, z, ENTRAVE_BOUTURE.rayon, '#86b84a', 0.5, 0.85); for (let i = 0; i < 6; i++) { const a = i * 1.05 + 0.4; racineJaillit(x + Math.sin(a) * 2.2, solA(x, z), z + Math.cos(a) * 2.2, i); }
+  if (n) chiffre('Enraciné' + (n > 1 ? 's' : '') + ' !', new T.Vector3(x, y + 2.2, z), 'gros');
+}
 function finBouture(c, abattu) {
   const bo = c && c.bouture; if (!bo) return; c.bouture = null; if (bo.barre) bo.barre.remove();
+  if (bo.m && !c.fin && osaRefonte()) { try { entraveBouture(c, bo); } catch (e) { /* rien */ } }
   if (bo.m) { const p = bo.m.position; pouf(p.x, p.y, p.z, 2, abattu ? '#6b4528' : '#86b84a'); feuillesVolantes(p.x, p.y + 0.6, p.z, 0.9, 10, false); mottes(p.x, p.y, p.z, 6, 0.7); jeter(bo.m); }
 }
 function boutureOsa(pt, st) {
   const c0 = combat; finBouture(c0, false);
   const q = pointSort(pt, PORTEE_BOUTURE), x = q.x, z = q.z, y = hauteurSol(x, z, caseIci(x, z)), pp = paysanMesh.position;
-  const bo = c0.bouture = { x, z, ry: Math.atan2(pp.x - x, pp.z - z), vie: DUREE_BOUTURE * mxc(), pv: Math.round(st.pvMax * mxc()), pvMax: Math.round(st.pvMax * mxc()), cd: 0.8, pousse: 0, m: null, frappe: 0, eclat: 0 };
+  const bo = c0.bouture = { x, z, ry: Math.atan2(pp.x - x, pp.z - z), vie: DUREE_BOUTURE * mxc(), mult: mxc(), pv: Math.round(st.pvMax * mxc()), pvMax: Math.round(st.pvMax * mxc()), cd: 0.8, pousse: 0, m: null, frappe: 0, eclat: 0 };
   onde(x, y + 0.05, z, 1.8, '#86b84a', 0.45, 0.85); onde(x, y + 0.05, z, 1.1, '#f7c843', 0.35, 0.7); secousse(0.08, 0.2); mottes(x, y, z, 10, 1.0); poussiere(x, y, z, 8, 1.0, '#8a6a48');
   for (let i = 0; i < 5; i++) { const a = i * 1.26 + 0.3; racineJaillit(x + Math.sin(a) * 1.0, y, z + Math.cos(a) * 1.0, i); }
   feuillesVolantes(x, y + 0.6, z, 1.1, 16, true);
@@ -634,7 +670,7 @@ function boutureOsa(pt, st) {
     const anneau = new T.Mesh(new T.RingGeometry(0.75, 0.95, 32), new T.MeshBasicMaterial({ color: '#56d27a', transparent: true, opacity: 0.9, side: T.DoubleSide, depthWrite: false })); anneau.rotation.x = -Math.PI / 2; anneau.position.y = 0.06; m.add(anneau);
     bo.echelle = m.scale.x; m.scale.setScalar(bo.echelle * 0.2); poser(m, x, y - 0.5, z, bo.ry); bo.m = m; };
   if (MODELES.tronknyde) pousser(); else chargerSquelettes(['tronknyde']).then(pousser);
-  toast('Un Tronknyde allié pousse et attire les coups des monstres autour de lui pendant ' + DUREE_BOUTURE + ' s.', 'or');
+  toast('Un Tronknyde allié pousse et attire les coups des monstres autour de lui pendant ' + DUREE_BOUTURE + ' s.' + (osaRefonte() ? ' Quand il tombe ou s\'en va, ses racines retiennent les monstres à 2 cases.' : ''), 'or');
 }
 /* LES CAWOTTES CHERCHEUSES (le Cra, 16/11/2026) : les monstres a portee, du plus proche au plus loin, sans ceux caches dans une fumee */
 const CAWOTTES_CRA = 2; /* (23/11/2026, « divise par 2 ce qu'elle fait de base, pas les degats mais le nombre envoye », Mathieu : 2 cawottes chercheuses au lieu de 4, toujours 2 fois tes degats chacune) */
@@ -708,10 +744,10 @@ function majBouture(dt) {
   bo.cd -= dt; if (bo.frappe > 0) bo.frappe -= dt; let v = 0;
   const cib = bo.pousse < 1 ? null : plusProcheMonstre(bo);
   if (cib) { const d = Math.hypot(cib.x - bo.x, cib.z - bo.z);
-    if (d > 1.3 + 0.2 * (cib.d.ombre || 1)) { const w = prochainPas(bo, cib.x, cib.z, dt), dx = w.x - bo.x, dz = w.z - bo.z, L = Math.hypot(dx, dz) || 1; v = 2.6; bo.x += dx / L * Math.min(L, v * dt); bo.z += dz / L * Math.min(L, v * dt); tourner(bo, Math.atan2(dx, dz), dt); }
-    else { tourner(bo, Math.atan2(cib.x - bo.x, cib.z - bo.z), dt); if (bo.cd <= 0) { bo.cd = 1; bo.frappe = 0.4; if (an) { const a = jouerAnim(an, piocher(an, 'coup'), 0.1); if (a) a.timeScale = 1.4; }
-      const c0 = c; setTimeout(() => { if (combat !== c0 || c0.bouture !== bo || cib.etat !== 'actif') return; blesser(cib, Math.round(st.deg * 0.8)); etoileImpact(new T.Vector3(cib.x, cib.m.position.y + cib.haut * 0.5, cib.z), 0.8, '#86b84a'); feuillesVolantes(cib.x, cib.m.position.y + 0.6, cib.z, 0.5, 4, false); }, 250); } } }
-  if (an) { if (!(bo.frappe > 0)) { const fam = v > 0.1 ? 'marche' : 'repos'; if (an.fam !== fam) jouerAnim(an, piocher(an, fam), 0.25); if (fam === 'marche' && an.A[an.cour]) an.A[an.cour].timeScale = 1.2; }
+    if (d > 1.3 + 0.2 * (cib.d.ombre || 1)) { const w = prochainPas(bo, cib.x, cib.z, dt), dx = w.x - bo.x, dz = w.z - bo.z, L = Math.hypot(dx, dz) || 1; v = vitInvocOsa(2.6); bo.x += dx / L * Math.min(L, v * dt); bo.z += dz / L * Math.min(L, v * dt); tourner(bo, Math.atan2(dx, dz), dt); }
+    else { tourner(bo, Math.atan2(cib.x - bo.x, cib.z - bo.z), dt); if (bo.cd <= 0) { bo.cd = 1 / galvaCadOsa(); bo.frappe = 0.4; if (an) { const a = jouerAnim(an, piocher(an, 'coup'), 0.1); if (a) a.timeScale = 1.4; }
+      const c0 = c; setTimeout(() => { if (combat !== c0 || c0.bouture !== bo || cib.etat !== 'actif') return; blesser(cib, Math.round(st.deg * 0.8 * galvaDegOsa())); etoileImpact(new T.Vector3(cib.x, cib.m.position.y + cib.haut * 0.5, cib.z), 0.8, '#86b84a'); feuillesVolantes(cib.x, cib.m.position.y + 0.6, cib.z, 0.5, 4, false); }, 250); } } }
+  if (an) { if (!(bo.frappe > 0)) { const fam = v > 0.1 ? 'marche' : 'repos'; if (an.fam !== fam) jouerAnim(an, piocher(an, fam), 0.25); if (fam === 'marche' && an.A[an.cour]) an.A[an.cour].timeScale = Math.min(2.6, 1.2 * v / 2.6); }
     an.peau.forEach((p) => { const b0 = p.emissiveMap ? 1 : 0, k = Math.max(0, bo.eclat) / 0.16; p.emissive.setRGB(b0 + 0.3 * k, b0 + 0.05 * k, b0); }); bo.eclat = Math.max(0, bo.eclat - dt); an.mixer.update(dt); }
   m.position.set(bo.x, hauteurSol(bo.x, bo.z, caseIci(bo.x, bo.z)) - 0.5 * (1 - e), bo.z); m.rotation.y = bo.ry; m.scale.setScalar(bo.echelle * (0.2 + 0.8 * e) * Math.min(1, bo.vie / 0.3 + 0.0001));
 }
@@ -805,25 +841,49 @@ function flecheMaudite(x, z, st) {
   if (!cib) return; blesser(cib, Math.round(st.deg), true); if (cib.etat === 'actif') maudire(cib);
 }
 /* LES TETES DE L'ANCESTRAL (le Fouet de l'Orbe Maudit, Osa) : il part au clic. Deux tetes de l'Ancestral (son modele, teintees de violet) surgissent du sol de part et
-   d'autre de l'Osa et restent 6 s ; chacune mord le monstre le plus proche a sa portee (1,3 case), 0,8 fois tes degats, une morsure par seconde */
-const DUREE_TETES_OSA = 6, PORTEE_TETE_OSA = 2.6;
+   d'autre de l'Osa ; chacune frappe une fois par seconde, 0,8 fois tes degats.
+   (02/12/2026, « les totem tape pas actuellement fin que au corps à corps, il faudrait qu'il ai 5 de Portées, qu'ils reste plus longtemps et au niveaux du focus,
+   qu'ils focus la cible la plus proche du porteur (l'osa) et si ils peuvent pas cibler cette personne, la cible la plus faible en HP », puis au formulaire « 8 s »,
+   Mathieu) : elles portent a 5 cases (1,3 avant) et restent 8 s (6 avant). Leur cible : le monstre le plus proche de l'Osamodas ; s'il est hors de leur portee,
+   celui qui a le moins de vie parmi ceux qu'elles atteignent. De pres (1,3 case) elles mordent comme avant ; de loin elles crachent un orbe maudit, qui arrive en
+   0,3 s au plus. */
+const TETES_OSA = { duree: 6, portee: 2.6, refonte: { duree: 8, portee: 10 } }, MORSURE_TETE_OSA = 2.6, dureeTetesOsa = () => (osaRefonte() ? TETES_OSA.refonte.duree : TETES_OSA.duree), porteeTeteOsa = () => (osaRefonte() ? TETES_OSA.refonte.portee : TETES_OSA.portee); /* (a l'essai, voir osaRefonte : hors mode test, 6 s et 1,3 case, la cible la plus proche de la tete) */
+const GEO_ORBE_TETE = new T.SphereGeometry(0.2, 12, 8), MAT_ORBE_TETE = new T.MeshBasicMaterial({ color: '#c77dff' }); partager(GEO_ORBE_TETE); partager(MAT_ORBE_TETE);
+function cibleTeteOsa(c0, info) {
+  if (!osaRefonte()) return c0.monstres.filter((o) => o.etat === 'actif' && Math.hypot(o.x - info.x, o.z - info.z) < TETES_OSA.portee + 0.3 * (o.d.ombre || 1)).sort((p1, p2) => Math.hypot(p1.x - info.x, p1.z - info.z) - Math.hypot(p2.x - info.x, p2.z - info.z))[0]; /* (la regle d'avant) */
+  const pp = paysanMesh.position, aP = (o) => o.etat === 'actif' && !(o.fume > 0) && Math.hypot(o.x - info.x, o.z - info.z) < porteeTeteOsa() + 0.3 * (o.d.ombre || 1) && (typeof memeEtageLabo !== 'function' || memeEtageLabo(o));
+  const pr = plusProcheMonstre(pp); if (pr && aP(pr) && !pr.ancre && !pr.faible) return pr; /* (le plus proche du porteur) */
+  const L = c0.monstres.filter(aP); if (!L.length) return null; const V = L.filter((o) => !o.ancre && !o.faible); /* (un monstre invulnerable passe apres les autres) */
+  return (V.length ? V : L).sort((a, b) => a.pv - b.pv)[0]; /* (sinon le plus faible a portee) */
+}
+function orbeTeteOsa(info, cib, dg, c1) { /* l'orbe maudit : de la gueule de la tete au monstre */
+  const de = info.m ? info.m.position.clone() : new T.Vector3(info.x, info.y0 + 1.7, info.z), b = new T.Mesh(GEO_ORBE_TETE, MAT_ORBE_TETE); b.position.copy(de); scene.add(b);
+  const vers = new T.Vector3(cib.x, cib.m.position.y + (cib.haut || 1) * 0.5, cib.z), duree = Math.min(0.3, Math.max(0.12, de.distanceTo(vers) / 34)); let u = 0;
+  effets.push((dt) => { if (combat !== c1 || c1.fin) { jeter(b); return true; } u += dt / duree; if (cib.etat === 'actif' && cib.m) vers.set(cib.x, cib.m.position.y + (cib.haut || 1) * 0.5, cib.z);
+    b.position.lerpVectors(de, vers, Math.min(1, u)); emettre(FX_LUM, 1, { x: b.position.x, y: b.position.y, z: b.position.z, v: [0, 0.2, 0], vie: [0.18, 0.3], taille: [0.32, 0.05], c: ['#e3bcff', '#a64dff'], a: 0.8 });
+    if (u < 1) return false; jeter(b); if (cib.etat === 'actif') { blesser(cib, dg, true); etoileImpact(vers, 0.8, '#c77dff'); emettre(FX_VIF, 8, { x: vers.x, y: vers.y, z: vers.z, r: 0.2, dv: 2.6, vie: [0.25, 0.45], taille: [0.13, 0.04], c: ['#ffffff', '#e3bcff', '#a64dff'], grav: 5 }); } return true; });
+}
 function tetesOsa(st) {
   const c0 = combat, pp = paysanMesh.position, u = paysanMesh.userData, a = u.angle || 0; u.attaque = { t: 0.08, classe: 'osa', base: a, tour: false, surFrappe: () => {} };
   son('sort'); onde(pp.x, pp.y + 0.05, pp.z, 2.2, '#a64dff', 0.4, 0.8); chiffre('Têtes de l\'Ancestral', new T.Vector3(pp.x, pp.y + 2.6, pp.z), 'gros');
-  [-1, 1].forEach((s, n) => { const q = pointValide(pp.x, pp.z, pp.x + Math.cos(a) * s * 1.5, pp.z - Math.sin(a) * s * 1.5), y0 = solA(q.x, q.z), info = { x: q.x, z: q.z, y0, cd: 0.5 + n * 0.5, mord: 0, m: null, cible: null };
+  c0.tetesOsa = [];
+  [-1, 1].forEach((s, n) => { const q = pointValide(pp.x, pp.z, pp.x + Math.cos(a) * s * 1.5, pp.z - Math.sin(a) * s * 1.5), y0 = solA(q.x, q.z), info = { x: q.x, z: q.z, y0, cd: 0.5 + n * 0.5, mord: 0, m: null, cible: null, dto: dureeTetesOsa() * mxc() }; c0.tetesOsa.push(info);
     mottes(q.x, y0, q.z, 8, 1.0); poussiere(q.x, y0, q.z, 8, 1.1, '#8a6a48');
     const faire = () => { if (combat !== c0 || c0.fin) return; const T0 = tetesAncestral(); if (!T0 || !T0[n * 2 + 1] || !T0[n * 2 + 1].tri) return; let src = null; MODELES.ancestral.traverse((o) => { if (!src && o.isSkinnedMesh && o.name !== 'contour') src = o.material; });
       const mat = new T.MeshToonMaterial({ map: src && src.map, emissiveMap: src && src.emissiveMap, emissive: new T.Color('#c77dff'), emissiveIntensity: 2.2, color: new T.Color('#d9c2ff'), gradientMap: grad, side: T.DoubleSide }); /* (les yeux luisent en violet : maudites) */
       const h = new T.Mesh(T0[n * 2 + 1].geo, mat); h.scale.setScalar(1.7); h.castShadow = true; sansClic(h); scene.add(h); info.m = h; info.mat = mat; info.cou = couAncestral(1); }; /* (09/11/2026 : sa branche qui sort de terre, voir couAncestral) */
     if (MODELES.ancestral) faire(); else chargerSquelettes(['ancestral']).then(faire);
-    const DTO = DUREE_TETES_OSA * mxc(); let t = 0; effets.push((dt) => { t += dt; const fin = combat !== c0 || c0.fin || t >= DTO + 0.4;
-      if (fin) { if (info.m) { scene.remove(info.m); info.mat.dispose(); info.cou.jeter(); mottes(info.x, info.y0, info.z, 6, 0.8); } return true; }
+    let t = 0; effets.push((dt) => { t += dt; const DTO = info.dto, fin = combat !== c0 || c0.fin || t >= DTO + 0.4;
+      if (fin) { if (c0.tetesOsa) { const k = c0.tetesOsa.indexOf(info); if (k >= 0) c0.tetesOsa.splice(k, 1); } if (info.m) { scene.remove(info.m); info.mat.dispose(); info.cou.jeter(); mottes(info.x, info.y0, info.z, 6, 0.8); } return true; }
       const monte = Math.min(1, t / 0.4), desc = t > DTO ? Math.max(0, 1 - (t - DTO) / 0.4) : 1, k = Math.min(monte, desc), e = k * (2 - k);
       info.cd -= dt; if (info.mord > 0) info.mord -= dt;
-      const cib = c0.monstres.filter((o) => o.etat === 'actif' && Math.hypot(o.x - info.x, o.z - info.z) < PORTEE_TETE_OSA + 0.3 * (o.d.ombre || 1)).sort((p1, p2) => Math.hypot(p1.x - info.x, p1.z - info.z) - Math.hypot(p2.x - info.x, p2.z - info.z))[0];
-      if (cib && info.cd <= 0 && monte >= 1 && t < DTO) { info.cd = 1; info.mord = 0.3; info.cible = cib; const c1 = c0; setTimeout(() => { if (combat !== c1 || cib.etat !== 'actif') return; blesser(cib, Math.round(st.deg * 0.8), true); etoileImpact(new T.Vector3(cib.x, cib.m.position.y + cib.haut * 0.5, cib.z), 0.8, '#c77dff'); }, 150); }
+      const cib = cibleTeteOsa(c0, info);
+      if (cib && info.cd <= 0 && monte >= 1 && t < DTO) { info.cd = 1 / galvaCadOsa(); info.cible = cib; const c1 = c0, dg = Math.round(st.deg * 0.8 * galvaDegOsa());
+        if (Math.hypot(cib.x - info.x, cib.z - info.z) < MORSURE_TETE_OSA + 0.3 * (cib.d.ombre || 1)) { info.mord = 0.3; setTimeout(() => { if (combat !== c1 || cib.etat !== 'actif') return; blesser(cib, dg, true); etoileImpact(new T.Vector3(cib.x, cib.m.position.y + cib.haut * 0.5, cib.z), 0.8, '#c77dff'); }, 150); } /* (de pres : la morsure) */
+        else { info.crache = 0.22; orbeTeteOsa(info, cib, dg, c1); } } /* (de loin : l'orbe maudit) */
+      if (info.crache > 0) info.crache -= dt;
       if (info.m) { const vise = info.cible && info.cible.etat === 'actif' ? info.cible : cib, ang = vise ? Math.atan2(vise.x - info.x, vise.z - info.z) : Math.atan2(paysanMesh.position.x - info.x, paysanMesh.position.z - info.z) + Math.PI;
-        const l = info.mord > 0 ? Math.sin((1 - info.mord / 0.3) * Math.PI) * 0.9 : 0; /* (elle se detend vers sa proie) */
+        const l = info.mord > 0 ? Math.sin((1 - info.mord / 0.3) * Math.PI) * 0.9 : info.crache > 0 ? -Math.sin((1 - info.crache / 0.22) * Math.PI) * 0.3 : 0; /* (elle se detend vers sa proie ; elle recule un peu en crachant) */
         info.m.position.set(info.x + Math.sin(ang) * l, info.y0 - 0.9 + 2.65 * e - l * 0.45 + Math.sin(t * 3 + n) * 0.06, info.z + Math.cos(ang) * l); info.m.rotation.y = ang + Math.sin(t * 9 + n) * 0.05; /* (la tete au bout de sa branche, 1,75 au-dessus du sol ; elle plonge un peu en mordant) */
         info.cou.poser(info.x, info.y0, info.z, info.m.position, ang, e); }
       if (Math.random() < dt * 6) emettre(FX_VIF, 1, { x: info.x + (Math.random() - 0.5) * 0.8, y: info.y0 + 0.1, z: info.z + (Math.random() - 0.5) * 0.8, r: 0.05, v: [0, 1.2, 0], dv: 0.2, vie: [0.5, 0.8], taille: [0.12, 0.03], c: ['#e3bcff', '#a64dff'] });
@@ -903,7 +963,12 @@ function sortCorail(x, y, z, S, st) {
       return true; });
   } else if (cl === 'osa') { /* la galvanisation : un filet d'eau file en arc de sa main vers son Bouftou, qui grossit, chevrons de bonus, bulles autour
        tant que ca dure, chaque coup eclabousse ; plus fort et plus vif 8 s, et il reste plus longtemps (05/11/2026, etoffee : « tres leger », Mathieu) */
-    const iv = c.invoc; if (!iv) return; const gm = mxc(); iv.galva = iv.galva0 = 8 * gm; iv.galvaM = gm; iv.vie = Math.min(DUREE_INVOC * (1 + 0.3 * gm), iv.vie + DUREE_INVOC * 0.3 * gm); 
+    const gm = mxc(); if (osaRefonte()) { const autres = invocsOsa(c).filter((q) => !q.bouftou); if (!c.invoc && !autres.length) return;
+    c.galvaT = c.galvaT0 = 8 * gm; c.galvaM = gm; /* (02/12/2026 : pour toutes les invocations, voir galvaOsa ; celles qui sont la restent 30 % plus longtemps) */
+    if (c.dragonnet) c.dragonnet.vie = Math.min(DRAGONNET.duree * (1 + 0.3 * gm), c.dragonnet.vie + DRAGONNET.duree * 0.3 * gm); if (c.bouture) c.bouture.vie = Math.min(DUREE_BOUTURE * (1 + 0.3 * gm), c.bouture.vie + DUREE_BOUTURE * 0.3 * gm);
+    if (c.lapino && typeof LAPINO !== 'undefined') c.lapino.vie = Math.min(LAPINO.duree * (1 + 0.3 * gm), c.lapino.vie + LAPINO.duree * 0.3 * gm); if (c.tourelleDoc) c.tourelleDoc.vie += 0.3 * gm * (typeof TOURELLE_DOC !== 'undefined' ? TOURELLE_DOC.duree : 8); (c.tetesOsa || []).forEach((i) => { i.dto += dureeTetesOsa() * 0.3 * gm; });
+    autres.forEach((q) => eclatGalva(q.x, q.y, q.z)); if (autres.length && !c.invoc) chiffre('Galvanisé !', new T.Vector3(autres[0].x, autres[0].y + 1.2, autres[0].z), 'gros'); }
+    const iv = c.invoc; if (!iv) return; iv.galva = iv.galva0 = 8 * gm; iv.galvaM = gm; iv.vie = Math.min(DUREE_INVOC * (1 + 0.3 * gm), iv.vie + DUREE_INVOC * 0.3 * gm); 
     /* (galvaniser, l'effet de la Tortue Corail, attend un monstre a squelette : appele avec le perso, il plantait et coupait la suite, 05/11/2026) */
     const de = mainDe(paysanMesh) || new T.Vector3(pp.x, pp.y + 1.2, pp.z), c0 = c; let tj = 0; /* le jet d'eau : de vraies gouttes bleues qui filent en arc de sa main a son Bouftou */
     effets.push((dt) => { tj += dt; if (combat !== c0 || !combat.invoc) return true; const k = Math.min(1, tj / 0.42), oy = iv.m.position.y + 0.5;

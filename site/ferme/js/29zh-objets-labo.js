@@ -75,7 +75,7 @@ function tirTourelleDoc(t, cib, c0) {
   const D = Math.max(0.5, de.distanceTo(vers)), duree = D / TOURELLE_DOC.vitesse; let u = 0, rot = 0;
   effets.push((dt) => { if (combat !== c0 || c0.fin) { jeter(g); return true; } u += dt / duree; rot += dt * 18; g.position.lerpVectors(de, vers, Math.min(1, u)); g.lookAt(vers); g.rotateZ(rot);
     if (u < 1) return false; jeter(g); pouf(vers.x, vers.y, vers.z, 0.9, '#ee7a26'); emettre(FX_VIF, 6, { x: vers.x, y: vers.y, z: vers.z, r: 0.1, dv: 3, haut: true, vie: [0.25, 0.4], taille: [0.1, 0.04], c: ['#ee7a26', '#5fae3a'], grav: 9, frein: 1.5 });
-    if (cib.etat === 'actif') { const p0 = SRC_DEG; SRC_DEG = 'Tourelle à cawottes'; try { blesser(cib, Math.max(1, Math.round(st.deg * TOURELLE_DOC.part))); } finally { SRC_DEG = p0; } } return true; });
+    if (cib.etat === 'actif') { const p0 = SRC_DEG; SRC_DEG = 'Tourelle à cawottes'; try { blesser(cib, Math.max(1, Math.round(st.deg * TOURELLE_DOC.part * (classeDe() === 'osa' && typeof galvaDegOsa === 'function' ? galvaDegOsa() : 1)))); } finally { SRC_DEG = p0; } } return true; }); /* (la Galvanisation de l'Osamodas vaut pour toutes ses invocations, 02/12/2026) */
 }
 function tourelleDocteur(pt) {
   const c0 = combat; finTourelleDoc(c0); const q = pointSort(pt, TOURELLE_DOC.portee), x = q.x, z = q.z, y = solA(x, z), pp = paysanMesh.position, M = maillageTourelleDoc();
