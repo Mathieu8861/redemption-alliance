@@ -21,20 +21,23 @@
    - LT et RT reculent et avancent la camera (21/11/2026, « a la manette, on peut mettre le recul et reavancer la cam avec les gachettes arriere LT RT ? »,
      Mathieu), comme la molette, plus ou moins vite selon l'appui ; en visee, LT annule toujours le sort. Ni l'une ni l'autre ne se donne a un sort. Les touches de la camera et de la pause ne bougent pas. */
 const CMD_CLE = 'ferme-commandes';
-const CMD_DEFAUT = { mode: 'souris', clavier: { sort: ['Digit1', '1'], ulti: ['Digit2', '2'], leg3: ['Digit3', '3'], leg4: ['Digit4', '4'] }, manette: { sort: 0, ulti: 1, leg3: 2, leg4: 3 } };
+const CMD_DEFAUT = { mode: 'souris', clavier: { sort: ['Digit1', '1'], ulti: ['Digit2', '2'], leg3: ['Digit3', '3'], leg4: ['Digit4', '4'] }, manette: { sort: 0, ulti: 1, leg3: 2, leg4: 3 },
+  jeu: 'clic', visee: 'auto', preset: 'aerf', zqsd: { sort: ['KeyQ', ''], ulti: ['KeyE', ''], leg3: ['KeyR', ''], leg4: ['KeyF', ''] } }; /* (jeu, visee, preset, zqsd : le jeu au clavier, 24d-clavier.js, 02/12/2026 ; un libelle vide se lit sur le clavier du joueur) */
 const CMD_ACTIONS = [['sort', 'Le sort de classe'], ['ulti', 'L\'ulti'], ['leg3', 'La 1re légendaire'], ['leg4', 'La 2e légendaire']];
 const NOMS_BOUTONS = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Menu', 'Stick G', 'Stick D', '↑', '↓', '←', '→'];
 const TOUCHES_RESERVEES = ['KeyQ', 'KeyE', 'KeyR', 'KeyW', 'KeyS', 'KeyP', 'Space', 'Escape', 'Enter', 'Tab'], BOUTONS_RESERVES = [4, 5, 6, 7, 8, 9]; /* (la camera, la pause, l'annulation ; RT avance la camera depuis le 21/11/2026) */
 const commandesJeu = (() => { let c = null; try { c = JSON.parse(localStorage.getItem(CMD_CLE) || 'null'); } catch (e) { c = null; }
   const d = JSON.parse(JSON.stringify(CMD_DEFAUT)); if (!c) return Object.assign(d, { choisi: false });
-  return { mode: c.mode === 'manette' ? 'manette' : 'souris', clavier: Object.assign(d.clavier, c.clavier || {}), manette: Object.assign(d.manette, c.manette || {}), choisi: true }; })();
+  return { mode: c.mode === 'manette' ? 'manette' : 'souris', clavier: Object.assign(d.clavier, c.clavier || {}), manette: Object.assign(d.manette, c.manette || {}), choisi: true,
+    jeu: c.jeu === 'clavier' ? 'clavier' : 'clic', visee: c.visee === 'souris' ? 'souris' : 'auto', preset: c.preset === 'chiffres' ? 'chiffres' : 'aerf', zqsd: Object.assign(d.zqsd, c.zqsd || {}) }; })();
 commandesJeu.mode = 'souris'; /* (au chargement : le navigateur ne montre une manette qu'au premier appui sur l'un de ses boutons, et c'est cet appui qui fait basculer) */
 CMD_ACTIONS.forEach(([a]) => { if (BOUTONS_RESERVES.includes(commandesJeu.manette[a])) commandesJeu.manette[a] = CMD_DEFAUT.manette[a]; });
-function cmdSauver() { commandesJeu.choisi = true; try { localStorage.setItem(CMD_CLE, JSON.stringify({ mode: commandesJeu.mode, clavier: commandesJeu.clavier, manette: commandesJeu.manette })); } catch (e) { /* rien */ } majToucheSorts(); }
+function cmdSauver() { commandesJeu.choisi = true; try { localStorage.setItem(CMD_CLE, JSON.stringify({ mode: commandesJeu.mode, clavier: commandesJeu.clavier, manette: commandesJeu.manette, jeu: commandesJeu.jeu, visee: commandesJeu.visee, preset: commandesJeu.preset, zqsd: commandesJeu.zqsd })); } catch (e) { /* rien */ } majToucheSorts(); }
 const mnPad = () => { let L = []; try { L = navigator.getGamepads ? navigator.getGamepads() : []; } catch (e) { L = []; } for (const p of L || []) if (p && p.connected) return p; return null; };
 const manetteEnJeu = () => commandesJeu.mode === 'manette' && !!mnPad();
 /* les libelles des touches, sur les boutons de sort (data-touche, css : le petit rond) */
-const libelleTouche = (a, m) => ((m || commandesJeu.mode) === 'manette' ? NOMS_BOUTONS[commandesJeu.manette[a]] || '?' : (commandesJeu.clavier[a] || [])[1] || '?');
+const cmdClavier = () => (commandesJeu.jeu === 'clavier' && typeof clvPermis === 'function' && clvPermis() ? commandesJeu.zqsd : commandesJeu.clavier); /* (les touches des sorts : celles du jeu au clic, ou celles du jeu au clavier, 24d-clavier.js) */
+const libelleTouche = (a, m) => { if ((m || commandesJeu.mode) === 'manette') return NOMS_BOUTONS[commandesJeu.manette[a]] || '?'; const k = cmdClavier()[a] || []; return k[1] || (k[0] && typeof libelleCode === 'function' ? libelleCode(k[0]) : '') || '?'; };
 function majToucheSorts() {
   const co = !!(typeof combat !== 'undefined' && combat && legDe('coiffe')), r = (id) => document.getElementById(id);
   if (r('sort-rond')) r('sort-rond').dataset.touche = libelleTouche('sort'); if (r('ulti-rond')) r('ulti-rond').dataset.touche = libelleTouche('ulti');
@@ -44,7 +47,8 @@ function majToucheSorts() {
 /* le clavier : la touche reglee (et son double du pave numerique pour les chiffres) */
 const LANCER_ACTION = { sort: () => lancerSort(), ulti: () => lancerUlti(), leg3: () => legTouche(3), leg4: () => legTouche(4) };
 function actionTouche(code) { /* (dans les deux modes : le clavier reste branche avec la manette) */
-  for (const [a] of CMD_ACTIONS) { const k = (commandesJeu.clavier[a] || [])[0]; if (k && (k === code || (/^Digit\d$/.test(k) && code === 'Numpad' + k.slice(5)))) return LANCER_ACTION[a]; }
+  const clav = typeof clvOn === 'function' && clvOn(), K = cmdClavier();
+  for (const [a] of CMD_ACTIONS) { const k = (K[a] || [])[0]; if (k && (k === code || (/^Digit\d$/.test(k) && code === 'Numpad' + k.slice(5)))) return clav ? () => clvAppui(a) : LANCER_ACTION[a]; } /* (au clavier : le sort part a l'appui, comme a la manette) */
   return null;
 }
 /* ---------- la manette en combat ---------- */
@@ -55,7 +59,7 @@ function cmdBascule(m) { /* le mode suit la derniere chose touchee : la manette,
   if (m !== 'manette') { mnHorsJeu(); if (mnEtat.vise) mnLacherVisee(true); if (dg.joy && dg.joy.id === 'manette') dg.joy = null; }
   if (typeof modaleOuverte !== 'undefined' && modaleOuverte === 'options') cmdOptions(); /* (la ligne Commandes des Options suit) */
 }
-function mnHorsJeu() { if (mnEtat.marche) mnStopMarche(); mnCurseur(false); mnCadreVu(false); mnFocus(null); mnEtat.hud = false; mnEtat.couche = null; }
+function mnHorsJeu() { if (!(typeof clvOn === 'function' && clvOn())) { if (mnEtat.marche) mnStopMarche(); mnCadreVu(false); } /* (au clavier, la marche et le cadre dore sont tenus par 24d-clavier.js) */ mnCurseur(false); mnFocus(null); mnEtat.hud = false; mnEtat.couche = null; }
 function mnLacherVisee(sansTir) { /* le bouton du sort lache : le cercle vise au stick droit part tel quel ; sinon, visee automatique (+15 % de recharge) */
   const V = mnEtat.vise; mnEtat.vise = null; if (!V || sansTir || !visee || visee.bouton !== V.cle) return;
   if (V.max >= 0.25 && visee.point) { tirerVisee(visee.point); return; }
@@ -112,8 +116,9 @@ function mnStopMarche() { if (!mnEtat.marche) return; mnEtat.marche = false; if 
 const mnAngle = () => (mnEtat.dir != null ? mnEtat.dir : paysanMesh.userData.angle != null ? paysanMesh.userData.angle : paysanMesh.rotation.y);
 function mnLibre(x0, z0, x, z) { /* sur la ferme : jusqu'ou il marche en ligne droite, a 0,3 d'un champ ou d'un batiment (il peut longer un champ) ; ailleurs, le sol du lieu */
   if (lieu !== 'ferme' || combat) return dgLibre(x0, z0, x, z);
-  const L = Math.hypot(x - x0, z - z0); if (L < 0.01) return { x: x0, z: z0 }; const ux = (x - x0) / L, uz = (z - z0) / L; let ok = 0, prec = caseSous(x0, z0);
+  const L = Math.hypot(x - x0, z - z0); if (L < 0.01) return { x: x0, z: z0 }; const ux = (x - x0) / L, uz = (z - z0) / L; let ok = 0, prec = caseSous(x0, z0), dehors = !!(prec && praticable(prec));
   for (let t = 0.2; t < L + 0.1; t += 0.2) { const tt = Math.min(t, L), qx = x0 + ux * tt, qz = z0 + uz * tt, c = caseSous(qx, qz), d = caseSous(qx + ux * 0.3, qz + uz * 0.3);
+    if (!dehors) { if (!c) break; if (praticable(c)) dehors = true; prec = c; ok = tt; continue; } /* (02/12/2026 : au chargement, le perso se tient sur la case du chateau, ou l'on ne marche pas : il en sort tout droit, au stick comme au clavier ; avant, il restait bloque jusqu'au premier clic) */
     if (!c || !praticable(c) || !d || !praticable(d)) break; if (prec && c !== prec && !voisins(prec).includes(c) && !coinLibre(prec, c)) break; prec = c; ok = tt; }
   return { x: x0 + ux * ok, z: z0 + uz * ok };
 }
@@ -304,7 +309,7 @@ function ouvrirCommandes(msg) {
   const m = mnEtat.onglet || commandesJeu.mode, tab = (v, t) => '<button class="sexe" data-cmd-mode="' + v + '" aria-pressed="' + (m === v) + '">' + t + '</button>';
   const lignes = CMD_ACTIONS.map(([a, nom]) => '<div class="art" style="grid-template-columns:1fr auto"><div><b>' + nom + '</b><div class="desc">' + (mnEtat.capture && mnEtat.capture.action === a ? (m === 'manette' ? 'Appuie sur un bouton de la manette…' : 'Appuie sur une touche…') : (m === 'manette' ? 'Bouton' : 'Touche') + ' : <span class="puce" style="font-weight:800">' + libelleTouche(a, m) + '</span>') + '</div></div><div class="act"><button class="btn discret" data-cmd-changer="' + a + '">Changer</button></div></div>').join('');
   const aide = m === 'manette' ? '<p class="hdv-aide">Sur la ferme : <b>stick gauche</b> pour marcher ; un cadre doré montre la case devant toi, <b>A</b> y agit (labourer, planter, récolter, ouvrir un bâtiment). <b>Y</b> passe sur les boutons du jeu (la barre du bas, Options), <b>X</b> sort un curseur pour tout le reste (A agit, Y déplace, B le range), <b>B</b> termine l\'aménagement. Le stick droit tourne la caméra, <b>LT</b> et <b>RT</b> la reculent et l\'avancent. Dans les fenêtres : la croix pour choisir, <b>A</b> pour cliquer, <b>B</b> pour fermer, le stick droit pour défiler, <b>LB</b> et <b>RB</b> pour changer d\'onglet.</p><p class="hdv-aide">En combat : <b>stick gauche</b> pour marcher (10 % moins vite qu\'au clic, comme le joystick du téléphone). Appuie puis lâche un bouton de sort : il vise tout seul (recharge +15 %). Garde-le appuyé et vise au <b>stick droit</b> : il part au lâcher, sans malus. <b>LT</b> annule. Hors visée, le stick droit tourne la caméra, <b>LT</b> et <b>RT</b> la reculent et l\'avancent, <b>LB</b> et <b>RB</b> font un quart de tour, <b>View</b> la remet, <b>Menu</b> met en pause.' + (mnPad() ? '' : ' <b>Aucune manette détectée</b> : branche-la et appuie sur un bouton.') + '</p>'
-    : '<p class="hdv-aide">En combat : clique pour marcher et viser, et lance les sorts avec ces touches (les chiffres marchent aussi au pavé numérique). <b>A</b> et <b>E</b> tournent la caméra, <b>Z</b> et <b>S</b> l\'inclinent, <b>R</b> la remet, <b>P</b> ou <b>Espace</b> met en pause.</p>';
+    : (typeof clvChoixHtml === 'function' ? clvChoixHtml() : '') + (typeof clvOn === 'function' && cmdClavier() === commandesJeu.zqsd ? clvAideHtml() : '<p class="hdv-aide">En combat : clique pour marcher et viser, et lance les sorts avec ces touches (les chiffres marchent aussi au pavé numérique). <b>A</b> et <b>E</b> tournent la caméra, <b>Z</b> et <b>S</b> l\'inclinent, <b>R</b> la remet, <b>P</b> ou <b>Espace</b> met en pause.</p>');
   ouvrirModale('commandes', entete(m === 'manette' ? 'Commandes à la manette' : 'Commandes à la souris et au clavier') + '<p class="hdv-aide">Le jeu passe tout seul de l\'un à l\'autre : touche la manette, il se joue à la manette ; clique ou tape au clavier, il revient à la souris et au clavier.</p>' + aide +
     '<div class="hdv-section">Les touches des sorts</div>' + lignes + (msg ? '<p class="hdv-aide" style="color:var(--rouge)">' + msg + '</p>' : '') +
     '<div class="boutons" style="margin-top:12px"><button class="btn discret" data-cmd-defaut>Touches par défaut</button><button class="btn discret" data-retour-options>Retour aux Options</button></div>');
@@ -313,8 +318,9 @@ function cmdCapturer(x) { /* x : le code d'une touche [code, libelle], ou l'indi
   const C = mnEtat.capture; if (!C) return; const a = C.action, m = C.manette ? 'manette' : 'souris'; let msg = '';
   if (m === 'manette') { if (BOUTONS_RESERVES.includes(x)) msg = NOMS_BOUTONS[x] + ' sert déjà à la caméra, à annuler ou à la pause : choisis un autre bouton.';
     else { const autre = CMD_ACTIONS.find(([b]) => b !== a && commandesJeu.manette[b] === x); if (autre) commandesJeu.manette[autre[0]] = commandesJeu.manette[a]; commandesJeu.manette[a] = x; } } /* (deja pris : les deux echangent) */
-  else { if (TOUCHES_RESERVEES.includes(x[0])) msg = 'Cette touche sert déjà à la caméra ou à la pause : choisis-en une autre.';
-    else { const autre = CMD_ACTIONS.find(([b]) => b !== a && (commandesJeu.clavier[b] || [])[0] === x[0]); if (autre) commandesJeu.clavier[autre[0]] = commandesJeu.clavier[a]; commandesJeu.clavier[a] = x; } }
+  else { const K = cmdClavier(), zq = K === commandesJeu.zqsd;
+    if ((zq ? CLV_RESERVEES : TOUCHES_RESERVEES).includes(x[0])) msg = zq ? 'Cette touche sert déjà à marcher, à la caméra ou à la pause : choisis-en une autre.' : 'Cette touche sert déjà à la caméra ou à la pause : choisis-en une autre.';
+    else { const autre = CMD_ACTIONS.find(([b]) => b !== a && (K[b] || [])[0] === x[0]); if (autre) K[autre[0]] = K[a]; K[a] = x; } }
   mnEtat.capture = null; cmdSauver(); ouvrirCommandes(msg);
 }
 addEventListener('keydown', (e) => { if (!mnEtat.capture || mnEtat.capture.manette) return; e.preventDefault(); e.stopImmediatePropagation(); if (e.code === 'Escape') { mnEtat.capture = null; ouvrirCommandes(); return; }
@@ -325,6 +331,6 @@ window.addEventListener('click', (e) => { const t = e.target && e.target.closest
   if (b.hasAttribute('data-cmd-ouvrir')) { mnEtat.onglet = b.dataset.cmdOuvrir || commandesJeu.mode; ouvrirCommandes(); return; }
   if (b.dataset.cmdMode) { mnEtat.onglet = b.dataset.cmdMode; mnEtat.capture = null; ouvrirCommandes(); return; }
   if (b.dataset.cmdChanger) { mnEtat.capture = { action: b.dataset.cmdChanger, manette: (mnEtat.onglet || commandesJeu.mode) === 'manette', avant: (mnPad() || { buttons: [] }).buttons.map((x) => !!(x && x.pressed)) }; ouvrirCommandes(); return; }
-  if (b.hasAttribute('data-cmd-defaut')) { const d = JSON.parse(JSON.stringify(CMD_DEFAUT)); commandesJeu.clavier = d.clavier; commandesJeu.manette = d.manette; mnEtat.capture = null; cmdSauver(); ouvrirCommandes(); }
+  if (b.hasAttribute('data-cmd-defaut')) { const d = JSON.parse(JSON.stringify(CMD_DEFAUT)); if (cmdClavier() === commandesJeu.zqsd && (mnEtat.onglet || commandesJeu.mode) !== 'manette') clvPreset(commandesJeu.preset); else { commandesJeu.clavier = d.clavier; commandesJeu.manette = d.manette; } mnEtat.capture = null; cmdSauver(); ouvrirCommandes(); }
 });
 majToucheSorts(); requestAnimationFrame(mnBoucle);
