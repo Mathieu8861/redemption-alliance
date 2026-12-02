@@ -22,8 +22,9 @@
    puis retombe sur toi (245). Montants avant les resistances, comme ses sorts ; il continue d'avancer pendant qu'il tire. */
 SQUELETTES_A_CHARGER.push(['wabbenstein', 'assets/modeles/jeu/wabbenstein-anime.glb', 4.5]); /* (26/11/2026, « 20 a 30 % plus grand », Mathieu : 3,6 avant) */ ALLURES.wabbenstein = { marche: 0.635, course: 1.39 };
 const KIT_WAB = {
-  rafale: { periode: 11, prepa: 0.45, R: 16, ouv: 0.5, avance: 0.5, tourne: 1.1, arret: 3.0, /* (avance, tourne, arret : il marche vers le joueur le plus proche en tirant, a la moitie de sa vitesse, et tourne a 1,1 rad/s, 26/11/2026) */ /* (26/11/2026, « la portee de ses sorts est pas tres grande par rapport a la map ; trop simple a esquiver », Mathieu : 9,5 de long, 0,42 d'ouverture, 0,6 s d'annonce avant) */ cadence: 0.12, vitesse: 15, pct: 0.02, toucher: 0.65 }, /* (pct : 2 % des PV max du perso par cawotte) */
+  rafale: { periode: 11, prepa: 0.45, R: 19.2, ouv: 0.5, avance: 0.5, tourne: 1.32, arret: 3.0, /* (02/12/2026, « sa portée et rapidité à tourner sur son sort de minigun cawotte », Mathieu : +20 %, 16 et 1,1 avant) */ /* (avance, tourne, arret : il marche vers le joueur le plus proche en tirant, a la moitie de sa vitesse, et tourne a 1,1 rad/s, 26/11/2026) */ /* (26/11/2026, « la portee de ses sorts est pas tres grande par rapport a la map ; trop simple a esquiver », Mathieu : 9,5 de long, 0,42 d'ouverture, 0,6 s d'annonce avant) */ cadence: 0.12, vitesse: 15, pct: 0.02, toucher: 0.65 }, /* (pct : 2 % des PV max du perso par cawotte) */
   autos: { cac: 0.075, tir: 0.055, portee: 14 * S, cadence: 1.6 }, /* (26/11/2026, « trop facile a distance » au banc : 14 cases, presque toute sa salle (5 avant), 5,5 % de tes PV (4,1 avant) toutes les 1,6 s (2 avant)) */ /* (22/11/2026 : en part des PV max, 450 et 245 sur un perso de 6 000 PV ; en montants fixes, ses coups au contact, 3/4 de ses degats, rattrapaient aussi le Cra et l'Osamodas et pesaient 11,5 % de la vie de l'Osa contre 7,5 % du Iop : le bot tombait 12 fois a distance contre 7 au Iop) */ /* (portee : 5 cases) */
+  calme: { puissance: 1.2, vitesse: 1.2 }, /* (02/12/2026, « boost-le dans sa phase où il est pas en rage (tout de 20 %) [...] on l'a explosé », Mathieu : avant l'injection, tous ses coups x1,2 (degWab) et sa marche x1,2 ; la rage reste a x1,25 de la base, coups et vitesse) */
   vie: { base: 180000, parJoueur: 0.75 }, /* (20/11/2026, « regle sa vie pour le donjon » : 180 000 en solo, environ 3 min pour un perso de niveau 105 equipe (1 000 de degats par seconde en vrai combat, 1 715 sans bouger) ; +75 % par joueur en plus, x4 a 5 joueurs) */
   phase: { seuil: 0.3, creatures: ['wabGarou', 'wabGarou', 'wabGarou', 'wabGarou'], /* (24/11/2026 : ses Wabbits garous, 27n-mutants-labo.js ; des Gwand Wabbits avant) */ parDeuxJoueurs: 2, vague: 20, max: 12, maxParJoueur: 3, puissance: 1.25, vitesse: 1.25, taille: 1.15, cadenceTir: 1.5 }, /* (sous 30 %, Mathieu, 20/11 : « 4 Gwand Wabbits toutes les 20 secondes », +25 %, la rage et la vitesse ; max : 12 en vie au plus, mon garde-fou) */
   saisie: { periode: 8, prepa: 0.6, R: 2.8 * S, /* (26/11/2026 : 0,8 s et 2,2 cases avant) */ ouv: 0.7, degats: 400, duree: 10, lent: 0.2, jet: 2.0 }, /* (le serum, Mathieu, 20/11 : « 400 degats + un malus de 20 % de vitesse de deplacement, degats pendant 10 s », toutes les 8 s : 400 en 10 s, 40 par seconde, et -20 % de vitesse les memes 10 s) */
@@ -33,7 +34,7 @@ const KIT_WAB = {
    fixes, elles faisaient 55 % des degats recus par l'Osamodas (3 900 PV, 14 % de sa vie par coup) et le bot tombait 10 a 12 fois a distance contre 5 a 7 au Iop */
 const CREATURE_WAB_PART = 0.087;
 MONSTRES.wabbenstein = { element: 'terre', nom: 'Docteur Wabbenstein', modele: 'wabbenstein', icone: 'wabbenstein', boss: true, stable: true,
-  desc: 'le savant fou du Laboratoire de la Cawotte, dans son armure : ses deux tourelles crachent des rafales de cawottes en éventail en marchant vers toi (2 % de tes PV par cawotte), et son harpon t\'attrape de loin (23 % de tes PV), te ramène contre lui et arme un coup de poing (9,5 % de tes PV) : 0,7 s pour sortir de la zone. Ses coups normaux : 7,5 % de tes PV au contact, et jusqu\'à 14 cases une cawotte de ses tourelles toutes les 1,6 s (5,5 % de tes PV). Sa main mécanique t\'attrape et t\'injecte son sérum : 400 dégâts en 10 s et 20 % de vitesse en moins. Seul, il tire aussi en l\'air : 44 cawottes retombent dans la salle (5 % de tes PV chacune), sors des cercles orange',
+  desc: 'le savant fou du Laboratoire de la Cawotte, dans son armure : ses deux tourelles crachent des rafales de cawottes en éventail en marchant vers toi (2,4 % de tes PV par cawotte), et son harpon t\'attrape de loin (28 % de tes PV), te ramène contre lui et arme un coup de poing (11,4 % de tes PV) : 0,7 s pour sortir de la zone. Ses coups normaux : 9 % de tes PV au contact, et jusqu\'à 14 cases une cawotte de ses tourelles toutes les 1,6 s (6,6 % de tes PV). Sa main mécanique t\'attrape et t\'injecte son sérum : 480 dégâts en 10 s et 20 % de vitesse en moins. Seul, il tire aussi en l\'air : 44 cawottes retombent dans la salle (6 % de tes PV chacune), sors des cercles orange. Sous 30 % de vie, il s\'injecte sa seringue : ses coups et sa marche montent encore un peu. Deux Gardes lapins-machines entrent par la porte au début du combat : ils s\'éteignent quand il tombe',
   pv: () => 60000, deg: () => 112, cadence: 1.6, vitesse: 2.0, portee: 3.75, ombre: 5.0, degSort: 3.2, wabKit: KIT_WAB,
   /* DEUX SORTS DE PLUS (26/11/2026, « il est beaucoup trop facile, meme pas touche une fois ; rajoute-lui des sorts, aussi dur que les boss de l'ile des boss, voire plus :
      on est plusieurs a taper dessus », Mathieu) : la pluie de cawottes (cinq cercles orange, un sur toi, 1,4 s pour en sortir, toutes les 5 s) et la decharge des
@@ -50,7 +51,7 @@ const joueursWab = (mo) => Math.max(1, Math.min(5, (combat && combat.joueurs) ||
    a la marche d'avant ; et pour les mutants, tu fais pareil ») : x1, x2, x4,4, x9,68, x21,3 (de 1 a 5 joueurs). Le Docteur, ses mutants et leurs chefs */
 /* (27/11/2026, Mathieu : « 1 : 400 000 ; 2 : 800 000 ; 3 : 1 400 000 ; 4 : 2 000 000 ; 5 : 2 500 000, mets ca comme vie plutot » : x1, x2, x3,5, x5, x6,25 ;
    les mutants et leurs chefs suivent les memes multiplicateurs) */
-const VIE_JOUEURS_LABO = [400000, 800000, 1400000, 2000000, 2500000];
+const VIE_JOUEURS_LABO = [600000, 1200000, 2100000, 3000000, 3750000]; /* (02/12/2026, « augmente ses PV de 50 % », Mathieu : 400 000, 800 000, 1 400 000, 2 000 000 et 2 500 000 avant ; memes rapports) */
 const coefJoueursLabo = (n) => { n = Math.max(1, Math.min(5, n || 1)); return VIE_JOUEURS_LABO[n - 1] / VIE_JOUEURS_LABO[0]; };
 /* ---------------- le modele : les pistes de chaque mouvement, les axes des tourelles et du harpon ---------------- */
 const OS_TOURELLES_WAB = /^(tourelle|barillet|fourreau|tige)[GD]\./, OS_HARPON_WAB = /^(harpon|maillon\d+)\./;
@@ -198,12 +199,13 @@ function poingWab(mo, H, c0) { /* le coup de poing de la main mecanique, juste a
     if (blesserPerso(degWab(mo, c0.pvMax * H.poing), mo)) repousserPerso(mo, H.repousse); } });
 }
 /* des degats fixes (les montants de Mathieu) : blesserPerso les multiplie par le bonus de degats du palier, on le retire avant */
-const degWab = (mo, v) => degatsFixes(v * ((mo && mo.wabPuissance) || 1)); /* (apres l'injection, sous 30 % : tous ses coups x1,25) */
+const calmeWab = (mo, quoi) => { const C = mo && mo.d && mo.d.wabKit && mo.d.wabKit.calme; return (C && C[quoi]) || 1; }; /* (sa phase calme, avant la rage : KIT_WAB.calme) */
+const degWab = (mo, v) => degatsFixes(v * ((mo && mo.wabPuissance) || calmeWab(mo, 'puissance'))); /* (apres l'injection, sous 30 % : tous ses coups x1,25) */
 const degatsFixes = (v) => { const c = combat; if (!c || c.raid) return Math.max(1, Math.round(v)); return Math.max(1, v / (multDegats(c.n) * multHautes(c.n, c.genre))); };
 /* ---------------- ses coups automatiques ---------------- */
 function capWabAutos(mo, ctx) {
   const K = mo.d.wabKit; if (!K || mo.etat !== 'actif') return; const A = K.autos, { pp, dt } = ctx;
-  if (!mo.wabVie && K.vie) { mo.wabVie = true; const n = joueursWab(mo), v = Math.round(K.vie.base * coefJoueursLabo(n)); mo.pvMax = mo.pv = v; } /* (sa vie du donjon, selon le nombre de joueurs) */
+  if (!mo.wabVie && K.vie) { mo.wabVie = true; const n = joueursWab(mo), v = Math.round(K.vie.base * coefJoueursLabo(n)); mo.pvMax = mo.pv = v; mo.vitM = (mo.vitM || 1) * calmeWab(mo, 'vitesse'); } /* (sa vie du donjon, selon le nombre de joueurs ; sa marche de la phase calme, 02/12/2026) */
   mo.deg = degWab(mo, ((combat && combat.pvMax) || 6000) * A.cac) / autoBoss(mo); /* (son coup au contact : mo.deg fois autoBoss, puis le bonus du palier dans blesserPerso ; 450 avant les resistances) */
   const dP = Math.hypot(pp.x - mo.x, pp.z - mo.z), cac = mo.d.portee * (mo.allonge || 1) + 0.6;
   /* (26/11/2026 : il ne tirait que sans aucun sort en cours, donc presque jamais une fois ses sorts accelerés (au banc, changer sa portee ne changeait rien) ; ses tourelles
@@ -259,7 +261,7 @@ function tenirWab(mo, G, c0) { /* il te tient a bout de bras : 0,6 s puis l'inje
 function injecterWab(mo, G, c0) { /* le serum : 400 degats en 10 s (comme un poison, 40 par seconde) et 20 % de vitesse en moins les memes 10 s */
   const p = paysanMesh.position.clone(); p.y += 1.1; emettre(FX_VIF, 16, { x: p.x, y: p.y, z: p.z, r: 0.2, dv: 3, haut: true, vie: [0.3, 0.6], taille: [0.14, 0.04], c: ['#b6ff6a', '#5fe03a', '#e8ffd0'], grav: 6, frein: 1.4 }); etoileImpact(p, 0.8, '#7cff5a');
   if (combat !== c0 || c0.fin || c0.invincible > 0) return;
-  (c0.poisons = c0.poisons || []).push({ pct: G.degats * (mo.wabPuissance || 1) / G.duree / c0.pvMax, t: G.duree, serumWab: true });
+  (c0.poisons = c0.poisons || []).push({ pct: G.degats * (mo.wabPuissance || calmeWab(mo, 'puissance')) / G.duree / c0.pvMax, t: G.duree, serumWab: true });
   c0.serumLentJusque = performance.now() + G.duree * 1000; c0.serumLent = G.lent;
   const q = paysanMesh.position.clone(); q.y += 2.4; chiffre('Sérum !', q, 'vol'); auraSerum(c0, G.duree);
   if (!c0.wabSerumVu) { c0.wabSerumVu = true; toast('Le sérum du Docteur : ' + G.degats + ' dégâts en ' + G.duree + ' s, et ' + Math.round(G.lent * 100) + ' % de vitesse en moins pendant ce temps.', 'alerte'); }
@@ -352,7 +354,7 @@ function injectionWab(mo, P, c0) {
       an.lueur = vert.clone().multiplyScalar(g * (0.45 + 0.12 * Math.sin(t * 9))); /* (une lueur discrete : plus forte, l'orange de l'armure virait au jaune) */ an.peau.forEach((m) => { if (m.emissive) m.emissive.copy(an.lueur); });
       if (!aura && ti >= 1.75) { aura = true; const d0 = mo.d; mo.d = Object.assign({}, d0, { element: 'poison' }); auraRageCorps(mo); mo.d = d0; secousse(0.22, 0.5); onde(mo.x, solA(mo.x, mo.z) + 0.05, mo.z, 6 * e0, '#7dff5a', 0.5, 0.8); } }
     if (t >= tot) { /* surpuissant */
-      mo.wabInvuln = false; mo.wabOccupe = false; mo.wabPhase = 'surpuissant'; mo.enrage = true; mo.wabPuissance = P.puissance; mo.vitM = (mo.vitM || 1) * P.vitesse; if (ser) jeter(ser);
+      mo.wabInvuln = false; mo.wabOccupe = false; mo.wabPhase = 'surpuissant'; mo.enrage = true; mo.wabPuissance = P.puissance; mo.vitM = (mo.vitM || 1) * P.vitesse / calmeWab(mo, 'vitesse'); /* (la rage : x1,25 de sa vitesse de base, pas par-dessus la phase calme) */ if (ser) jeter(ser);
       toast(leNom(mo.d) + ' est surpuissant : ses coups font plus mal, il est plus rapide et frappe bien plus souvent !', 'alerte'); lueurWab(mo, c0); return true; }
     return false;
   });
@@ -392,7 +394,7 @@ const blesserWabP = blesser; blesser = function (mo, n) { if (mo && mo.wabInvuln
 function capWabLibere(mo) {
   if (!mo.wabCreature || mo.etat !== 'actif' || !combat) return; const inv = combat.monstres.find((o) => o.id === mo.invoqueur); if (inv && inv.etat !== 'mort') return;
   const y = mo.m.position.y; pouf(mo.x, y + 0.4, mo.z, 1.8, '#7dff5a'); emettre(FX_VIF, 10, { x: mo.x, y: y + 0.6, z: mo.z, r: 0.3, dv: 2, haut: true, vie: [0.4, 0.7], taille: [0.12, 0.04], c: ['#e8ffd0', '#7dff5a'], grav: -1, frein: 1 });
-  chiffre('Libéré !', new T.Vector3(mo.x, y + (mo.haut || 1.6) + 0.4, mo.z), 'vol'); mo.pv = 0; mo.etat = 'mort'; mo.t = 0; mo.m.visible = false; if (mo.barre) mo.barre.remove(); if (combat.cible === mo) combat.cible = null;
+  chiffre(mo.horsService ? 'Hors service' : 'Libéré !', new T.Vector3(mo.x, y + (mo.haut || 1.6) + 0.4, mo.z), 'vol'); /* (ses deux gardes de cuivre s'éteignent : gardesDocteur, 29c) */ mo.pv = 0; mo.etat = 'mort'; mo.t = 0; mo.m.visible = false; if (mo.barre) mo.barre.remove(); if (combat.cible === mo) combat.cible = null;
 }
 CAPACITES.unshift(capWabPhase, capWabLibere, capWabRenforts);
 

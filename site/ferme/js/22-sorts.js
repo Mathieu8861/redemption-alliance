@@ -918,7 +918,7 @@ function majBarreBoss(mo) {
     if (el._w !== w || el._t !== txt) { el._w = w; el._t = txt; $('boss-pv').style.width = w; $('boss-pv-txt').textContent = txt; }
     if (A.palierVu == null) A.palierVu = n; else if (n > A.palierVu) { A.palierVu = n; son('niveau'); toast('Palier ' + n + ' de l\'alliance atteint : ' + fmt(PALIERS_ILE[n - 1].seuil) + ' dégâts !', 'or'); chiffre('Palier ' + n + ' !', new T.Vector3(mo.x, mo.m.position.y + mo.haut + 0.6, mo.z), 'gros'); }
   } else { const pv = Math.max(0, Math.ceil(mo.pv)), w = (100 * pv / mo.pvMax).toFixed(1) + '%';
-  if (el._w !== w) { el._w = w; $('boss-pv').style.width = w; $('boss-pv-txt').textContent = fmt(pv) + ' / ' + fmt(mo.pvMax) + ' PV'; } }
+  if (el._w !== w || el._m !== mo.pvMax) { el._w = w; el._m = mo.pvMax; $('boss-pv').style.width = w; $('boss-pv-txt').textContent = fmt(pv) + ' / ' + fmt(mo.pvMax) + ' PV'; } } /* (02/12/2026 : aussi quand sa vie max change, barre pleine ; le Docteur affichait son ancienne vie jusqu'au premier coup recu) */
   el.classList.toggle('rage', !!mo.enrage); el.classList.toggle('carapace', mo.carapace > 0); el.classList.toggle('protege', mo.protege > 0);
   const etat = mo.faible ? 'affaibli, invulnérable' : mo.carapace > 0 ? 'sous sa carapace' : mo.pierre > 0 ? 'en pierre' : mo.protege > 0 ? 'protégé' + ac(mo.d) + ' à ' + Math.round(100 * mo.protege) + ' %' : mo.enrage ? 'en rage' : mo.infini ? 'vie sans fin' : ''; /* (« protégée » pour la Gorgouille, et sa peau de pierre, 20/10/2026) */
   if (el._e !== etat) { el._e = etat; $('boss-etat').textContent = etat; }

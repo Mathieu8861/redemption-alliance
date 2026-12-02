@@ -763,9 +763,27 @@ function ouvrirSalleLabo(i, sansMoi) {
     try { if (typeof rejoindreSalle === 'function') rejoindreSalle(i); } catch (e) { console.warn('rejoindreSalle', e); } /* (les gardes de la passerelle qui n'ont pas combattu la rejoignent, 29zu) */
     L.forEach((t, k) => { const a = ENTREE_SALLE + Math.PI + (L.length > 1 ? (k / (L.length - 1) - 0.5) * 1.6 : 0), rr = i === 4 ? 6.5 : 3.6 + (k % 2) * 2.4, x = DONJON.x + S.x + Math.cos(a) * rr, z = DONJON.z + S.z + Math.sin(a) * rr;
       setTimeout(() => { if (combat !== c || c.fin) return; apparaitre(t, { x, z, apres: (o) => { if (t !== 'wabbenstein') transmuter(o); o.lab = { mode: 'salle', i }; o.salle = i; o.y = Y_SALLE; o.ry = Math.atan2(Math.cos(ENTREE_SALLE), Math.sin(ENTREE_SALLE)); if (o.dep) { o.dep.x = x; o.dep.z = z; o.dep.y = Y_SALLE - 1.4; } } }); }, 450 + k * 240); });
+    if (i === 4) gardesDocteur(c);
   };
   if (sansMoi) { peupler(); return; }
   fonduDonjon(() => { placerDansSalle(i); peupler(); });
+}
+/* LES DEUX GARDES DU DOCTEUR (02/12/2026, « rajoute-lui 2 gardes aussi au début qui rentrent dans la salle », Mathieu) : peu après le début du combat, deux
+   Gardes lapins-machines entrent par la porte, derrière le joueur, un de chaque côté. Ce sont ses créatures (comme le Garou géant) : pas de butin, et ils
+   s'éteignent quand il tombe (capWabLibere, 27k). Chez un invité, ils viennent du chef comme tous les mutants */
+const GARDES_DOCTEUR = { type: 'wabGarde', n: 2, delai: 2200, ecart: 500 };
+function gardesDocteur(c) {
+  const S = SALLES_LABO[4], G = GARDES_DOCTEUR, cx = DONJON.x + S.x, cz = DONJON.z + S.z; if (!MONSTRES[G.type]) return;
+  const pt = (a, r) => [cx + Math.cos(a) * r, cz + Math.sin(a) * r];
+  setTimeout(() => { if (combat !== c || c.fin) return; const doc = c.monstres.find((o) => o.type === 'wabbenstein' && o.salle === 4 && o.etat !== 'mort'); if (!doc) return;
+    toast('Deux gardes entrent dans le labo, derrière toi !', 'alerte');
+    for (let k = 0; k < G.n; k++) { const cote = k % 2 ? 1 : -1, [x, z] = pt(ENTREE_SALLE + cote * 0.32, S.R - 3.2), [dx, dz] = pt(ENTREE_SALLE + cote * 0.14, S.R - 1.2), [ox, oz] = pt(ENTREE_SALLE + cote * 0.1, S.R + 3);
+      c.total++; if (donjonEtat && donjonEtat.salles[4]) donjonEtat.salles[4].n++;
+      setTimeout(() => { if (combat !== c || c.fin || doc.etat === 'mort') { c.total--; return; }
+        apparaitre(G.type, { x, z, apres: (o) => { transmuter(o); o.lab = { mode: 'salle', i: 4 }; o.salle = 4; o.y = Y_SALLE; o.aggro = true;
+          o.invoqueur = doc.id; o.invoque = true; o.wabCreature = true; o.horsService = true; o.ry = Math.atan2(cx - x, cz - z);
+          o.dep = { x: dx, y: Y_SALLE, z: dz, friche: true, haut: 0.3, loin: { x: ox, z: oz, k: 0 } }; if (o.m) o.m.position.set(ox, Y_SALLE, oz); } }); }, k * G.ecart); }
+  }, G.delai);
 }
 /* LE SPECIMEN D'UNE CUVE (24/11/2026, « dans chaque salle un lapin mutant qui est dans une cuve et qui sort a un certain moment de la vague », Mathieu) : la moitie
    des mutants de la salle abattue, la cuve du fond se brise (eclats de verre, flot vert) et le specimen du theme en sort : le meme mutant, plus grand et bien plus
