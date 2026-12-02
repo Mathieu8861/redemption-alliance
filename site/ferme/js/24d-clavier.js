@@ -16,7 +16,7 @@
      l'inclinent, C la remet. Deux jeux de touches au choix pour les sorts (A E R F, ou 1 2 3 4 comme au clic), chaque touche se change ensuite.
    - Les libelles suivent le clavier du joueur : la carte du clavier quand le navigateur la donne, sinon la derniere lettre tapee sur la touche, sinon azerty
      pour un navigateur en francais. */
-const CLAVIER_POUR_TOUS = false; /* (d'abord a l'essai : le compte de Mathieu, le mode test et le jeu lance sur le PC) */
+const CLAVIER_POUR_TOUS = true; /* (02/12/2026, au formulaire : « Tous les joueurs », « A E R F » par defaut, « Oui, les memes » malus qu'a la manette, Mathieu ; d'abord a l'essai sur son compte le matin meme) */
 const CLAVIER_LENT = JOYSTICK_LENT, CLAVIER_MALUS_AUTO = true; /* (les regles du joystick : en combat 10 % moins vite qu'au clic, +15 % de recharge sur un sort vise tout seul) */
 const CLV_DEP = { KeyW: [0, -1], KeyS: [0, 1], KeyA: [-1, 0], KeyD: [1, 0] }, CLV_AGIR = 'KeyF', CLV_CADRE = 20000; /* (le cadre dore reste 20 s apres le dernier pas au clavier ; un clic de souris le range) */
 const CLV_RESERVEES = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyC', 'KeyP', 'Space', 'Escape', 'Enter', 'Tab', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
