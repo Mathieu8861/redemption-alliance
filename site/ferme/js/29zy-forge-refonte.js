@@ -76,7 +76,7 @@ function ficheForge(k, porte, cx) {
     if (typeof CX_RETOUR !== 'undefined') CX_RETOUR.perso = false; return forgeGrille(); }; }
 /* ---------- LE CONCASSEUR ---------- */
 { const ouvrirConcasseurV1 = ouvrirConcasseur; ouvrirConcasseur = function () { if (!FORGE_REFONTE()) return ouvrirConcasseurV1.apply(this, arguments); return concasseurListe(); }; }
-const fg2Chance = (o) => { const T = o.rare ? CONCASSE.rare : CONCASSE.normale, s = (x) => (x >= 1 ? 'sûre' : '1 chance sur ' + Math.round(1 / x));
+const fg2Chance = (o) => { const T = tauxConcasse(o) /* (02/12/2026 : divisées par deux sous le niveau 60, 27g) */, s = (x) => (x >= 1 ? 'sûre' : '1 chance sur ' + Math.round(1 / x));
   return (T.forge >= 1 ? '1 rune de forgemagie sûre' : s(T.forge) + ' d\'une rune') + ' · ' + (T.parfaite >= 1 ? '1 parfaite sûre' : s(T.parfaite).replace('1 chance sur', '1 sur') + ' d\'une parfaite'); };
 function concasseurListe() {
   const tous = Object.keys(S_.sac || {}).filter(concassable), r = (k) => (objBrut(k).rare ? 'rare' : 'n'), n = (L) => L.reduce((t, k) => t + (S_.sac[k] || 0), 0);
@@ -92,9 +92,9 @@ function concasseurListe() {
       '<div class="forge-jet fg2-jet j-' + fg2Couleur(q) + '"><div class="barre"><i style="width:' + Math.round(q * 100) + '%"></i></div><small>' + Math.round(q * 100) + ' %</small></div><div class="fg2-chance">' + fg2Chance(o) + '</div></div>' +
       '<div class="act"><button class="btn ' + (o.rare ? 'kamas' : 'discret') + '" data-concasser="' + k + '">' + (nb > 1 ? 'Concasser les ' + nb : 'Concasser') + '</button></div></div>'; }; /* (concasser() broie tous les exemplaires d'une meme cle, avec confirmation des qu'il y en a plusieurs) */
   ouvrirModale('concasseur', entete('Le concasseur') + barreForge('concasseur') + fg2Stock(false) +
-    '<p class="hdv-aide fg2-aide">Une pièce de <b>niveau ' + NIV_CONCASSE + ' ou plus</b> se broie contre des runes : elle est détruite. Les pièces portées et les légendaires ne se concassent pas (les légendaires servent à l\'éveil).</p>' +
+    '<p class="hdv-aide fg2-aide">Toute pièce de ton sac se broie contre des runes, <b>quel que soit son niveau</b> : elle est détruite. <b>Sous le niveau ' + NIV_CONCASSE + '</b>, les chances de rune sont divisées par deux. Les pièces portées et les légendaires ne se concassent pas (les légendaires servent à l\'éveil).</p>' +
     (tous.length ? filtres : '') + (nN > 1 ? '<div class="fg2-ensemble"><span>' + nN + ' pièces normales affichées</span><button class="btn kamas" data-fg2-concasser>Concasser les ' + nN + ' normales</button></div>' : '') +
-    (vus.length ? vus.map(ligne).join('') : '<p class="hdv-aide">' + (tous.length ? 'Aucune pièce avec ces filtres.' : 'Aucune pièce de niveau ' + NIV_CONCASSE + ' ou plus dans ton sac.') + '</p>'));
+    (vus.length ? vus.map(ligne).join('') : '<p class="hdv-aide">' + (tous.length ? 'Aucune pièce avec ces filtres.' : 'Aucune pièce à concasser dans ton sac.') + '</p>'));
 }
 /* les clics : filtres, choix d'une piece, la barre, concasser les normales affichees */
 document.addEventListener('click', (e) => {

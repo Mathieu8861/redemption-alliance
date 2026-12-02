@@ -5,7 +5,7 @@
      palier suivant : la coiffe du Craqueleur Légendaire (niveau 40) passe au niveau 50, avec les stats d'une coiffe du palier de Crocabulia, puis du Wa
      Wabbit, etc. Elle garde ses lignes de stats, proportionnées au palier atteint (et son jet), sans dépasser le dernier palier ouvert (aujourd'hui le 10,
      niveau 100, celui des légendaires du Chêne Mou). S_.eveils : { exemplaire: nombre de fusions } ; obj() applique l'éveil (03-equipements.js).
-   - LE CONCASSEUR : une pièce de niveau 60 ou plus se détruit contre des runes. Normale : 1 chance sur 40 d'une rune de forgemagie, 1 sur 100 d'une rune
+   - LE CONCASSEUR : une pièce se détruit contre des runes (de tout niveau depuis le 02/12/2026, chances divisées par deux sous le niveau 60 ; avant, niveau 60 ou plus seulement). Normale : 1 chance sur 40 d'une rune de forgemagie, 1 sur 100 d'une rune
      parfaite. Rare : une rune de forgemagie à coup sûr, et 1 chance sur 5 d'une parfaite. Les légendaires ne se concassent pas (elles servent à l'éveil).
    - OU : de nouveaux bâtiments débloqués au niveau 100 (à concevoir) ; en attendant, en version dev, depuis l'atelier de forgemagie, dans le mode test. */
 const NIV_EVEIL = NIV_MAX, NIV_CONCASSE = 60; /* (NIV_EVEIL : le niveau le plus haut d'une piece eveillee, celui du jeu, 110 depuis le palier 11 ; « monte le plafond a 110, puisque maintenant on peut aller jusqu'au 110 », Mathieu, 30/11/2026 ; 100 avant) */
@@ -19,7 +19,7 @@ function assurerEveilConcasseur() {
     construireBatiments(); }).catch(() => { chargeEC = null; });
   return chargeEC;
 }
-const CONCASSE = { normale: { forge: 1 / 40, parfaite: 1 / 100 }, rare: { forge: 1, parfaite: 1 / 5 } };
+const CONCASSE = { normale: { forge: 1 / 40, parfaite: 1 / 100 }, rare: { forge: 1, parfaite: 1 / 5 }, petit: 0.5 }; /* (petit, 02/12/2026 : sous le niveau 60, les chances sont divisées par deux) */
 const eveilDev = () => !!MODE_TEST; /* (version dev : seulement dans le mode test de Mathieu, tant que les bâtiments ne sont pas faits) */
 const rangLeg = (o) => { const L = o && LEGENDAIRES.find((x) => x.cle === o.leg); return L ? (L.rang != null ? L.rang : o.pano) : null; };
 const rangMaxLeg = () => Math.max(0, Math.min(VALEURS.vita.length - 1, Math.ceil(vaguesOuvertes() / VAGUES_PALIER) - 1)); /* (le dernier palier ouvert : 10, soit le rang 9) */
@@ -195,17 +195,22 @@ function fusionnerLeg(cible, sacrifice, confirme, silencieux) { /* (silencieux :
   if (silencieux) { sauver(); rendreHaut(); return k; } son('niveau'); confettis(40);
   toast(obj(k).nom + ' s\'éveille : niveau ' + obj(k).niv + ' !', 'or'); sauver(); rendreHaut(); ouvrirEveil();
 }
-const concassable = (k) => { const o = objBrut(k); return !!o && !o.leg && o.niv >= NIV_CONCASSE && !Object.values(S_.equip || {}).includes(k); };
+const concassable = (k) => { const o = objBrut(k); return !!o && !o.leg && !Object.values(S_.equip || {}).includes(k); };
+/* (02/12/2026, « fais en sorte qu'on puisse briser n'importe quel item au concasseur aussi », Mathieu ; au formulaire : « tout niveau, sans légendaires » et « chances
+   divisées par deux » sous le niveau 60, parce que ces pièces tombent facilement en refaisant de vieilles vagues. Les légendaires : « pour le moment rien », mais
+   il trouve intéressant de pouvoir un jour en briser une contre des récompenses tirées au sort (un cristal, une rune de forgemagie), avec une confirmation ; « et pareil, le niveau de la légende influe sur les chances de récupérer des ressources rares, comme les cristaux ou les runes parfaites ») */
+const tauxConcasse = (o) => { const T = o.rare ? CONCASSE.rare : CONCASSE.normale, k = o.niv < NIV_CONCASSE ? CONCASSE.petit : 1; return { forge: T.forge * k, parfaite: T.parfaite * k }; };
+const texteConcasse = (o) => { const T = tauxConcasse(o), n = (p) => Math.round(1 / p); return T.forge >= 1 ? 'une rune de forgemagie à coup sûr, 1 chance sur ' + n(T.parfaite) + ' d\'une rune parfaite' : '1 chance sur ' + n(T.forge) + ' d\'une rune de forgemagie, 1 sur ' + n(T.parfaite) + ' d\'une rune parfaite'; };
 function ouvrirConcasseur() {
   const L = Object.keys(S_.sac || {}).filter(concassable).sort((a, b) => (objBrut(b).rare ? 1 : 0) - (objBrut(a).rare ? 1 : 0) || objBrut(b).niv - objBrut(a).niv), nr = runes();
-  const ligne = (k) => { const o = objBrut(k), T = o.rare ? CONCASSE.rare : CONCASSE.normale, n = S_.sac[k];
-    return '<div class="art">' + icoObjet(k) + '<div><b>' + (o.rare ? '★ ' : '') + o.nom + (n > 1 ? ' <span class="puce">×' + n + '</span>' : '') + '</b><div class="desc">Niveau ' + o.niv + ' · ' + (o.rare ? 'une rune de forgemagie à coup sûr, 1 chance sur 5 d\'une rune parfaite' : '1 chance sur 40 d\'une rune de forgemagie, 1 sur 100 d\'une rune parfaite') + '</div></div>' +
+  const ligne = (k) => { const o = objBrut(k), n = S_.sac[k];
+    return '<div class="art">' + icoObjet(k) + '<div><b>' + (o.rare ? '★ ' : '') + o.nom + (n > 1 ? ' <span class="puce">×' + n + '</span>' : '') + '</b><div class="desc">Niveau ' + o.niv + ' · ' + texteConcasse(o) + '</div></div>' +
       '<div class="act"><button class="btn ' + (o.rare ? 'kamas' : 'discret') + '" data-concasser="' + k + '">Concasser</button></div></div>'; };
   const normales = L.filter((k) => !objBrut(k).rare), nbN = normales.reduce((t, k) => t + S_.sac[k], 0);
-  ouvrirModale('concasseur', entete('Le concasseur') + '<p class="hdv-aide">Une pièce de <b>niveau ' + NIV_CONCASSE + ' ou plus</b> se broie contre des runes. <b>Normale</b> : 1 chance sur 40 d\'une rune de forgemagie et 1 sur 100 d\'une rune parfaite. <b>Rare</b> : une rune de forgemagie à coup sûr, et 1 chance sur 5 d\'une parfaite. La pièce est détruite. Les légendaires ne se concassent pas : elles servent à l\'éveil. Les pièces portées ne sont pas proposées.</p>' +
+  ouvrirModale('concasseur', entete('Le concasseur') + '<p class="hdv-aide">Toute pièce de ton sac se broie contre des runes, <b>quel que soit son niveau</b>. <b>Normale</b> : 1 chance sur 40 d\'une rune de forgemagie et 1 sur 100 d\'une rune parfaite. <b>Rare</b> : une rune de forgemagie à coup sûr, et 1 chance sur 5 d\'une parfaite. <b>Sous le niveau ' + NIV_CONCASSE + '</b>, ces chances sont divisées par deux. La pièce est détruite. Les légendaires ne se concassent pas : elles servent à l\'éveil. Les pièces portées ne sont pas proposées.</p>' +
     '<div class="forge-stock">' + Object.keys(RUNES).map((t) => '<span class="puce"><img src="assets/icones/rune-' + t + '.png?v=' + VERSION_MODELES + '" alt=""><b>' + (nr[t] || 0) + '</b> ' + ((nr[t] || 0) > 1 ? RUNES[t].court : RUNES[t].nom).toLowerCase() + '</span>').join('') + '</div>' + /* (comme à la forgemagie) */
     (nbN > 1 ? '<div class="act-bas" style="margin:6px 0"><small>' + nbN + ' pièces normales</small><button class="btn discret" data-concasser-tout>Concasser toutes les normales</button></div>' : '') +
-    (L.length ? '<div class="hdv-section">Tes pièces de niveau ' + NIV_CONCASSE + ' et plus</div>' + L.map(ligne).join('') : '<p class="hdv-aide">Aucune pièce de niveau ' + NIV_CONCASSE + ' ou plus dans ton sac.</p>') +
+    (L.length ? '<div class="hdv-section">Tes pièces</div>' + L.map(ligne).join('') : '<p class="hdv-aide">Aucune pièce à concasser dans ton sac.</p>') +
     (eveilDev() ? '<div class="act-bas"><small>Version dev (mode test)</small><button class="btn discret" data-ouvrir-eveil>L\'éveil des légendaires</button><button class="btn discret" data-ouvrir-fusion-pieces>La fusion des pièces</button></div>' : ''));
 }
 function concasser(liste, confirme) {
@@ -213,7 +218,7 @@ function concasser(liste, confirme) {
   const L = liste.filter(concassable); if (!L.length) return; const nb = L.reduce((t, k) => t + (S_.sac[k] || 0), 0), rares = L.filter((k) => objBrut(k).rare).length;
   if (!confirme && (rares || nb > 1)) { ouvrirModale('concasseur', entete('Concasser ?') + '<div class="confirme"><p>' + (nb > 1 ? '<b>' + nb + ' pièces</b> seront détruites' : '<b>' + objBrut(L[0]).nom + '</b> sera détruite') + ' contre des runes. Tu ne pourras pas revenir en arrière.</p><div class="boutons"><button class="btn discret" data-ouvrir-concasseur>Non</button><button class="btn kamas" data-concasser-ok="' + L.join(',') + '">Oui, concasser</button></div></div>'); return; }
   const nr = runes(); let f = 0, p = 0;
-  L.forEach((k) => { const o = objBrut(k), T = o.rare ? CONCASSE.rare : CONCASSE.normale; for (let i = S_.sac[k] || 0; i > 0; i--) { if (Math.random() < T.forge) f++; if (Math.random() < T.parfaite) p++; }
+  L.forEach((k) => { const o = objBrut(k), T = tauxConcasse(o); for (let i = S_.sac[k] || 0; i > 0; i--) { if (Math.random() < T.forge) f++; if (Math.random() < T.parfaite) p++; }
     delete S_.sac[k]; if (S_.jets) delete S_.jets[k]; if (S_.eveils) delete S_.eveils[k]; });
   nr.forge = (nr.forge || 0) + f; nr.parfaite = (nr.parfaite || 0) + p; compter('concasses', nb); son(f || p ? 'niveau' : 'kamas'); if (p) confettis(40);
   toast((nb > 1 ? nb + ' pièces concassées' : 'Pièce concassée') + ' : ' + (f || p ? (f ? '+' + f + ' rune' + (f > 1 ? 's' : '') + ' de forgemagie' : '') + (f && p ? ', ' : '') + (p ? '+' + p + ' rune' + (p > 1 ? 's' : '') + ' parfaite' + (p > 1 ? 's' : '') : '') : 'aucune rune cette fois.'), f || p ? 'or' : ''); sauver(); rendreHaut(); ouvrirConcasseur();

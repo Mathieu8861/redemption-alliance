@@ -146,7 +146,7 @@ const AMELIOS = [
   /* LES BATIMENTS DU NIVEAU 100 (18/11/2026, Mathieu : « Nouveaux bâtiments débloqué au niveau 100 », « Deux bâtiments », « 600 000 chacun » ; modeles :
      blender/eveil-concasseur.py ; dev : seulement dans le mode test tant qu'ils ne sont pas sortis, amelioCachee 25-interface.js ; 27g-eveil-concasseur.js) */
   { id: 'eveil', nom: 'Le sanctuaire de l\'éveil', desc: 'Le cercle de pierres levées : tu y sacrifies le doublon d\'un légendaire pour faire monter l\'autre de 10 niveaux, avec les stats du palier suivant. Il prend une case d\'herbe libre, près de la grange.', couts: [600000], niv: 100, dev: true },
-  { id: 'concasseur', nom: 'Le concasseur', desc: 'Le mortier et son pilon : tu y broies tes pièces de niveau 60 ou plus contre des runes (une rune de forgemagie à coup sûr pour une pièce rare). Il prend une case d\'herbe libre, près de la grange.', couts: [600000], niv: 100, dev: true },
+  { id: 'concasseur', nom: 'Le concasseur', desc: 'Le mortier et son pilon : tu y broies tes pièces contre des runes, quel que soit leur niveau (une rune de forgemagie à coup sûr pour une pièce rare de niveau 60 ou plus). Il prend une case d\'herbe libre, près de la grange.', couts: [600000], niv: 100, dev: true },
   /* LA TOUR A FILETS (20/11/2026, « ok fais la tour à filets en vrai bâtiment », Mathieu) : la tour mecanique C2 (blender/tour-filet-pistes.py), contre les
      voleurs de VSA, au charbon de bois ou a la tourbe ; dev : seulement dans le mode test tant que le palier 11 n'est pas sorti (29d-tour-filet-essai.js,
      29e-combustible.js) */
