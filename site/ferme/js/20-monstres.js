@@ -578,8 +578,13 @@ const compoBase = (n) => {
 /* UNE VAGUE DE TON NIVEAU (14/11/2026, « ameliorer les systemes de recompenses en kamas au prorata des niveaux (defis du jour, Arene, etc.) », Mathieu) :
    les kamas d'une vague normale (pas un boss) du numero de ton niveau, de 1 a 99 ; c'est l'etalon des defis du jour, du coffre et de la serie de connexion */
 const vagueDeNiveau = (l) => { const n = Math.max(1, Math.min(VAGUES_TOTAL - 1, Math.round(l) || 1)); /* (jusqu'a la derniere vague ouverte aux joueurs : elle suivra les prochains paliers) */
-  let m = 0; for (let v = 1; v <= n; v++) if (v % VAGUES_PALIER) m = Math.max(m, gainsVague(v, false).kamas); return m; }; /* (la meilleure vague normale jusqu'a ton niveau : au debut d'un palier, ses premieres vagues rapportent moins que la fin du palier d'avant, 6 480 a la 94 contre 8 316 a la 89 ; l'etalon ne baisse jamais en montant) */
-const XP_VAGUES = 0.85, KAMAS_VAGUES = 0.8, gainsVague = (n, rejoue) => { const g = gainsVagueBrut(n, rejoue); return Object.assign({}, g, { xp: Math.round(g.xp * XP_VAGUES), kamas: kamasGagnes(g.kamas * KAMAS_VAGUES) }); };
+  let m = 0; for (let v = 1; v <= n; v++) if (v % VAGUES_PALIER) m = Math.max(m, kamasEtalonVague(v)); return m; }; /* (la meilleure vague normale jusqu'a ton niveau : au debut d'un palier, ses premieres vagues rapportent moins que la fin du palier d'avant, 6 480 a la 94 contre 8 316 a la 89 ; l'etalon ne baisse jamais en montant) */
+/* (02/12/2026, Mathieu, après avoir vu ce que donne une vague palier par palier : « retire la règle des -20 %, une fois fait, mets un +50 % (soit x1,5) » : KAMAS_VAGUES
+   passe de 0,8 à 1,5, soit +87,5 % sur toutes les vagues, boss, revanches et combats du palier 11 compris ; la baisse générale de 10 % (NERF_KAMAS) reste.
+   L'étalon « une vague de ton niveau » (vagueDeNiveau : défis du jour, coffre, série de connexion, bourse des voleurs) et celui des défis de niveau gardent
+   l'ancien réglage (KAMAS_ETALON 0,8) : il n'a demandé que les vagues ; à lui de dire s'ils doivent suivre) */
+const KAMAS_ETALON = 0.8, kamasEtalonVague = (n) => kamasGagnes(gainsVagueBrut(n, false).kamas * KAMAS_ETALON);
+const XP_VAGUES = 0.85, KAMAS_VAGUES = 1.5, gainsVague = (n, rejoue) => { const g = gainsVagueBrut(n, rejoue); return Object.assign({}, g, { xp: Math.round(g.xp * XP_VAGUES), kamas: kamasGagnes(g.kamas * KAMAS_VAGUES) }); };
 /* L'XP DES COMBATS DU PALIER 11 (01/12/2026, Mathieu : « j'ai l'impression que ca xp pas les vagues, je suis a la 102.3, en 8 combats je sais meme pas si j'ai pris
    1 % d'xp », puis au formulaire : « un combat gagne = 0,15 % d'un niveau avant Sagesse ») : l'XP des vagues montait de 22 par vague quand un niveau passait de
    48 000 XP (niveau 88) a 181 000 (niveau 101) ; a la 102, un combat gagne donnait 81 XP, 0,05 % du niveau. Elle se regle maintenant sur la taille du niveau de la

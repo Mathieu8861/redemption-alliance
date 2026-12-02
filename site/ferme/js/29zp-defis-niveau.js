@@ -35,7 +35,7 @@ const defisNiveauOuverts = () => p11Ouvert();
    et son dernier niveau pour l'XP et le plancher des petits niveaux. Tous les niveaux d'un palier touchent donc la meme somme, qui ne monte qu'au palier suivant.
    Jamais au-dela du dernier palier ouvert aux joueurs. */
 function etalonPalier(L) { const dernier = Math.floor((VAGUES_TOTAL - 1) / VAGUES_PALIER), p = Math.min(dernier, Math.max(0, Math.floor((Math.max(1, Math.round(L) || 1) - 1) / VAGUES_PALIER)));
-  let v = 0; for (let q = 0; q <= p; q++) v = Math.max(v, gainsVague(q * VAGUES_PALIER + VAGUES_PALIER - 1, false).kamas); return { palier: p, niveau: (p + 1) * VAGUES_PALIER, vague: v }; }
+  let v = 0; for (let q = 0; q <= p; q++) v = Math.max(v, kamasEtalonVague(q * VAGUES_PALIER + VAGUES_PALIER - 1)); /* (l'étalon d'avant le x1,5 des vagues, 02/12/2026, 20-monstres.js) */ return { palier: p, niveau: (p + 1) * VAGUES_PALIER, vague: v }; }
 function fabriquerDefi(d, rang, L) {
   const [cle, q, txt, , max] = d, b = Math.max(1, Math.min(max || 1e9, typeof q === 'function' ? q(L) : Math.round(q * (1 + L / 25)))), R = DEFIS_RANGS[rang], E = etalonPalier(L);
   return { cle, but: b, txt: txt.replace('{n}', b).replace('{s}', b > 1 ? 's' : ''), fait: 0, reclame: false, rang,
