@@ -13,14 +13,14 @@ const KIT_CROCO = {
   traque: { periode: 4.5, prepa: 0.8, max: 12, vitesse: 24 },
   odeur: { vit: 0.4, cad: 0.6, soinPvMax: 0.03, seuilVol: 1 }, /* (29/11/2026, « chaque coup qu'il nous fait le soigne de 3 % de ses PV max », Mathieu : a chaque coup, quelle que soit sa vie ; avant, 30 % des degats faits, sous la moitie de sa vie) */ /* (vit et cad : en plus, PV du perso a 0 ; vol : la part des degats qui le soigne, sous seuilVol de sa vie) */
   machoire: { periode: 4, min: 0, max: 10, prepa: 0.5, /* (29/11/2026, Mathieu : toutes les 4 s, 0,5 s pour esquiver ; 9 s et 0,85 s avant) */ R: 1.4, tenu: 1.5, morsures: 3, x: 0.8, saut: 2.4 },
-  plongee: { periode: 15, suit: 1.8, vBosse: 7.5, prepa: 0.8, /* (0,8 s pour esquiver, 1 s avant le 29/11/2026) */ R: 1.8, x: 1.6, assomme: 0.6 },
+  plongee: { periode: 15, tell: 0.15, desc: 0.25, suit: 0.7, vBosse: 16, prepa: 0.5, /* (03/12/2026, « quand il sort de terre, il met trop de temps à sortir », Mathieu, au formulaire « 1,6 s en tout » : il s'enfonce en 0,4 s (1 s avant), la bosse te suit 0,7 s (1,8 s) et court a 16 (7,5) pour te rejoindre quand meme, 0,5 s pour esquiver (0,8 s) ; 3,6 s avant) */ R: 1.8, x: 1.6, assomme: 0.6 },
   crue: { periode: 22, n: 5, R: [1.8, 2.6], duree: 12, vit: 1.35 },
   frenesie: { seuil: 0.3, vit: 1.3, sorts: 0.7 },
 };
 /* (« pas assez fluide et rapide dans ses mouvements, et il fait aucun degat », Mathieu : ses coups passaient par les poings du Gorille, 57 toutes les 3 s avec un
    cercle a eviter ; ce sont maintenant des coups de griffes directs, a la cadence des boss (autoX : environ 290 par coup), plus vite, et sa ruee court a quatre pattes) */
-const MACHEFANGE_PV = 1.2; /* (29/11/2026, « augmente tout de 20 % », Mathieu : vie et coups +20 %, deg 84 -> 100,8) */ /* (23/11/2026, la nouvelle logique : la vie du boss du palier, x1,3 le 22/11) */
-Object.assign(MONSTRES.crocoBoss, { boss: true, element: 'eau', couleurSorts: ['#e2413a', '#ffb3a8', '#8a1c14'], pv: () => Math.round(pvBoss(11) * MACHEFANGE_PV), deg: () => 100.8, /* (22/11/2026, equilibrage : x1,3 de vie, 171 523 PV, et coups de 66 a 84 ; la 110 se finissait avec 3,4 vies du bot contre 7 pour la 109) */ autoX: 2.0, degSort: 1.7, cadence: 1.0, vitesse: 4.2, portee: 3.0, ombre: 4.2, armure: 0.2, gestes: { charge: 'charge' },
+const MACHEFANGE_PV = 1.8; /* (03/12/2026, « faut rendre le boss plus dur [...] augmenter ses PV de 50 % », Mathieu, Dino l'ayant battu du premier coup en 2 min sans descendre sous 80 % de vie : vie x1,5 (1,2 avant) ; au formulaire « vitesse 5,8 et +20 % de dégâts » : deg 100,8 -> 120,96, vitesse 4,2 -> 5,8 ; « Garde + renforts » : il rappelle 2 Piranhargnes toutes les 16 s, 6 au plus (renforts), et arrive avec sa meute (PHASES_BOSS, 20-monstres.js)) */ /* (29/11/2026, « augmente tout de 20 % », Mathieu : vie et coups +20 %, deg 84 -> 100,8) */ /* (23/11/2026, la nouvelle logique : la vie du boss du palier, x1,3 le 22/11) */
+Object.assign(MONSTRES.crocoBoss, { boss: true, element: 'eau', couleurSorts: ['#e2413a', '#ffb3a8', '#8a1c14'], pv: () => Math.round(pvBoss(11) * MACHEFANGE_PV), deg: () => 120.96, renforts: ['piranha', 'Piranhargnes'], /* (22/11/2026, equilibrage : x1,3 de vie, 171 523 PV, et coups de 66 a 84 ; la 110 se finissait avec 3,4 vies du bot contre 7 pour la 109) */ autoX: 2.0, degSort: 1.7, cadence: 1.0, vitesse: 5.8, portee: 3.0, ombre: 4.2, armure: 0.2, gestes: { charge: 'charge' },
   charge: KIT_CROCO.traque.periode, chargePrepa: KIT_CROCO.traque.prepa, chargeMax: KIT_CROCO.traque.max, chargeVitesse: KIT_CROCO.traque.vitesse,
   machoire: KIT_CROCO.machoire, plongeeVase: KIT_CROCO.plongee, crue: KIT_CROCO.crue, odeurSang: KIT_CROCO.odeur, frenesie: KIT_CROCO.frenesie,
   desc: 'le chasseur de la mare, il ne te laisse pas respirer : il fonce sur toi dès que tu t\'éloignes (sors de la bande rouge), plus tu es blessé plus il est rapide, et chacun de ses coups le soigne. Il bondit pour te happer et te secouer (sors du cercle rouge), plonge dans la vase et jaillit sous toi, fait déborder la mare (les flaques te ralentissent, lui accélèrent), et sous 30 % de vie il passe à quatre pattes : la frénésie de sang' });
@@ -69,7 +69,7 @@ function capMachoire(mo, ctx) {
 function capPlongeeVase(mo, ctx) {
   const P = mo.d.plongeeVase; if (!P || mo.etat !== 'actif' || mo.plonge || mo.geste) return; const { sortPret } = ctx;
   if (!sortPret('plongeeT', P.periode * (mo.frenesie ? mo.d.frenesie.sorts : 1)) || combat.colle > 0) return;
-  const c0 = combat, x0 = mo.x, z0 = mo.z, y0 = solA(x0, z0), H = (mo.haut || 4) * 1.05, TELL = 0.4, DESC = 0.6;
+  const c0 = combat, x0 = mo.x, z0 = mo.z, y0 = solA(x0, z0), H = (mo.haut || 4) * 1.05, TELL = P.tell != null ? P.tell : 0.4, DESC = P.desc != null ? P.desc : 0.6;
   mo.plongeeT = 0; mo.plonge = true; mo.bloqueT = TELL + DESC + P.suit + P.prepa + 1.2;
   if (!c0.plongeeVu) { c0.plongeeVu = true; toast(leNom(mo.d) + ' plonge dans la vase : la bosse de boue te suit, il va jaillir sous toi. Sors du cercle rouge !', 'alerte'); }
   const bosse = new T.Mesh(new T.SphereGeometry(0.95, 14, 8), new T.MeshLambertMaterial({ color: '#5a3d22' })); bosse.scale.set(1, 0.32, 1); bosse.visible = false; scene.add(bosse);
@@ -121,11 +121,11 @@ CAPACITES_AVANT.push(capOdeurSang); CAPACITES.push(capMachoire, capPlongeeVase, 
    - la ruee remplace la charge des boss : une bande rouge, il s'accroupit, bondit le long de la bande et retombe a quatre pattes, le sol se fend ; sur son
      passage, tu es touche et repousse */
 Object.assign(KIT_CROCO, {
-  ruee: { periode: 4.5, prepa: 0.8, max: 12, vitesse: 17, decolle: 0.55, atterrit: 1.25, x: 1.2, repousse: 1.6, haut: 0.25 },
+  ruee: { periode: 4.5, prepa: 0.8, max: 12, vitesse: 17, decolle: 0.55, atterrit: 1.25, x: 1.2, repousse: 1.6, haut: 0.25, suite: 2, suiteFrenesie: 3, suitePrepa: 0.6 }, /* (03/12/2026, « augmenter son nombre de dash d'affilée », Mathieu, au formulaire « 2, puis 3 en frénésie » : a peine retombe, il repart sur toi, la bande revisee, 0,6 s pour en sortir) */
   queue: { periode: 6, R: 3.8, prepa: 0.7, tour: 0.85, x: 1.1, repousse: 1.4 }, /* (tour : 0,45 s avant, illisible en 4 images, « analyse ta propre video », Mathieu) */
 });
 Object.assign(MONSTRES.crocoBoss, { charge: 0, ruee: KIT_CROCO.ruee, queue360: KIT_CROCO.queue, portee: 3.8, elanCoup: 0.75, coupDuree: 1.05, corps: 2.9, /* (portee : il se tenait au-dessus du perso ; elanCoup : son elan durait une ou deux images, 18/11/2026) */
-  desc: 'le chasseur de la mare, il ne te laisse pas respirer : griffes, morsures, et de près il fauche tout autour de lui avec sa queue (sors du cercle bleu). Dès que tu t\'éloignes, il bondit sur toi le long d\'une bande rouge. Plus tu es blessé plus il est rapide, et sous la moitié de sa vie ses coups le soignent. Il bondit pour te happer et te secouer (sors du cercle rouge), plonge dans la vase et jaillit sous toi, fait déborder la mare (les flaques te ralentissent, lui accélèrent), et sous 30 % de vie il passe à quatre pattes : la frénésie de sang' });
+  desc: 'le chasseur de la mare, il ne te laisse pas respirer : griffes, morsures, et de près il fauche tout autour de lui avec sa queue (sors du cercle bleu). Dès que tu t\'éloignes, il bondit sur toi le long d\'une bande rouge, deux fois de suite. Il arrive avec sa meute et rappelle des Piranhargnes. Plus tu es blessé plus il est rapide, et chacun de ses coups le soigne. Il bondit pour te happer et te secouer (sors du cercle rouge), plonge dans la vase et jaillit sous toi, fait déborder la mare (les flaques te ralentissent, lui accélèrent), et sous 30 % de vie il passe à quatre pattes : la frénésie de sang' });
 GROUPES_DEV.crocoBoss.nom = 'Le boss de la 110 : le Croco sauvage';
 const devant = (mo, d) => ({ x: mo.x + Math.sin(mo.ry) * d, z: mo.z + Math.cos(mo.ry) * d });
 /* le vent d'une griffe : un croissant blanc qui balaie devant lui et s'efface (a plat pour la griffe de cote, debout pour celle d'en haut) */
@@ -175,22 +175,30 @@ function capRuee(mo, ctx) {
   const R = mo.d.ruee; if (!R || mo.etat !== 'actif' || mo.plonge || mo.geste || mo.rueeOn) return; const { pp, sortPret } = ctx;
   const per = R.periode * (mo.frenesie ? mo.d.frenesie.sorts : 1), dP = Math.hypot(pp.x - mo.x, pp.z - mo.z);
   if (!sortPret('rueeT', per)) return; if (dP < 3.2 || dP > R.max || combat.colle > 0) { mo.rueeT = per - 0.3; return; }
+  partirRuee(mo, pp, ((mo.frenesie && R.suiteFrenesie) || R.suite || 1) - 1, false);
+}
+/* une ruee : la premiere (capRuee), ou la suivante de la serie, lancee a l'instant ou il retombe (reste : celles qui suivront ; suite : pas la premiere) */
+function partirRuee(mo, pp, reste, suite) {
+  const R = mo.d.ruee, PREPA = suite ? (R.suitePrepa || R.prepa) : R.prepa, dP = Math.hypot(pp.x - mo.x, pp.z - mo.z);
   const c0 = combat, x0 = mo.x, z0 = mo.z, a = Math.atan2(pp.x - x0, pp.z - z0), L = Math.min(R.max + 2, dP + 2.5), f = pointValide(x0, z0, x0 + Math.sin(a) * L, z0 + Math.cos(a) * L);
   const D = Math.max(0.45, Math.hypot(f.x - x0, f.z - z0) / R.vitesse), an = mo.m.userData.anim, nom = an && an.F.ruee && an.F.ruee[0];
-  mo.rueeT = 0; mo.rueeOn = true; mo.ry = a; mo.bloqueT = R.prepa + D + 0.45; mo.cd = Math.max(mo.cd || 0, R.prepa + D + 0.3);
-  const ac = nom ? jouerAnim(an, nom, 0.12) : null; if (ac) { ac.timeScale = R.decolle / R.prepa; mo.geste = { t: 0, d: R.prepa + D + 0.4 }; }
+  mo.rueeT = 0; mo.rueeOn = true; mo.ry = a; mo.bloqueT = PREPA + D + 0.45; mo.cd = Math.max(mo.cd || 0, PREPA + D + 0.3);
+  const ac = nom ? jouerAnim(an, nom, 0.12) : null; if (ac) { ac.timeScale = R.decolle / PREPA; mo.geste = { t: 0, d: PREPA + D + 0.4 }; }
+  if (suite && !c0.rueeSuiteVu) { c0.rueeSuiteVu = true; toast(leNom(mo.d) + ' enchaîne les ruées : à peine retombé, il repart sur toi. Sors de la nouvelle bande rouge !', 'alerte'); }
   if (!c0.rueeVu) { c0.rueeVu = true; toast(leNom(mo.d) + ' s\'accroupit pour bondir sur toi : sors de la bande rouge !', 'alerte'); }
   let t = 0, touche = false, parti = false; const fin = () => { mo.rueeOn = false; mo.hop = 0; return true; };
   effets.push((dt) => { t += dt; if (combat !== c0 || c0.fin || mo.etat !== 'actif' || mo.piegeT > 0) return fin(); /* (piegeT : pris dans un piege a dents, sa ruee s'arrete net, 29i-piege-dents.js) */ const y = solA(mo.x, mo.z);
-    if (t < R.prepa) { mo.ry = a; if (Math.random() < dt * 12) poussiere(x0 - Math.sin(a) * 1.2, y, z0 - Math.cos(a) * 1.2, 1, 0.5, '#9a8a70'); return false; } /* (il gratte le sol, ramasse) */
+    if (t < PREPA) { mo.ry = a; if (Math.random() < dt * 12) poussiere(x0 - Math.sin(a) * 1.2, y, z0 - Math.cos(a) * 1.2, 1, 0.5, '#9a8a70'); return false; } /* (il gratte le sol, ramasse) */
     if (!parti) { parti = true; if (ac) ac.timeScale = (R.atterrit - R.decolle) / D; poussiere(x0, y, z0, 8, 1.0, '#9a8a70'); mottes(x0, y, z0, 4, 1.2); secousse(0.05, 0.12); } /* (il decolle) */
-    const k = Math.min(1, (t - R.prepa) / D); mo.x = x0 + (f.x - x0) * k; mo.z = z0 + (f.z - z0) * k; mo.hop = R.haut * Math.sin(k * Math.PI);
+    const k = Math.min(1, (t - PREPA) / D); mo.x = x0 + (f.x - x0) * k; mo.z = z0 + (f.z - z0) * k; mo.hop = R.haut * Math.sin(k * Math.PI);
     for (const sgn of [-1, 1]) emettre(FX_VIF, 1, { x: mo.x + Math.cos(a) * 1.4 * sgn, y: y + 1 + Math.random() * 2, z: mo.z - Math.sin(a) * 1.4 * sgn, v: [-Math.sin(a) * 11, 0, -Math.cos(a) * 11], vie: [0.15, 0.25], taille: [0.08, 0.03], c: ['#ffffff', '#e4f0ff'], a: 0.85, etire: 0.05 }); /* (le vent de sa course) */
     const p2 = paysanMesh.position; if (!touche && Math.hypot(p2.x - mo.x, p2.z - mo.z) < 1.9) { touche = true; blesserPerso(Math.max(1, Math.round(degSort(mo) * R.x)), mo); repousserPerso(mo, R.repousse); }
     if (k >= 1) { const yf = solA(f.x, f.z); solFendu(f.x, yf, f.z, 2.4, false); poussiere(f.x, yf, f.z, 12, 1.4, '#9a8a70'); mottes(f.x, yf, f.z, 8, 1.6); onde(f.x, yf + 0.05, f.z, 2.6, '#ffffff', 0.35, 0.5); secousse(0.14, 0.3); /* (il retombe a quatre pattes : le sol se fend) */
-      if (ac) ac.timeScale = 1.6; if (mo.geste) mo.geste.d = mo.geste.t + 0.25; mo.bloqueT = Math.min(mo.bloqueT, 0.3); return fin(); } /* (il ne reste plus a plat : il se releve et repart tout de suite, 18/11/2026) */
+      if (ac) ac.timeScale = 1.6; if (mo.geste) mo.geste.d = mo.geste.t + 0.25; mo.bloqueT = Math.min(mo.bloqueT, 0.3); fin(); /* (il ne reste plus a plat : il se releve et repart tout de suite, 18/11/2026) */
+      if (reste > 0 && !(c0.colle > 0) && c0.deroute == null && paysanMesh) partirRuee(mo, paysanMesh.position, reste - 1, true); /* (la ruee suivante de la serie, 03/12/2026) */
+      return true; }
     return false; });
-  zoneDanger({ mo, x: x0, z: z0, x2: f.x, z2: f.z, larg: 2.0, duree: R.prepa, effet: () => {} });
+  zoneDanger({ mo, x: x0, z: z0, x2: f.x, z2: f.z, larg: 2.0, duree: PREPA, effet: () => {} });
 }
 CAPACITES.unshift(capQueue, capRuee); /* (avec les sorts, apres la rage : leurs minuteurs viennent de ctx.sortPret) */
 /* la Machoire : il retombe sur toi, le sol se fend ; pendant qu'il te tient, il te secoue (son geste « secoue ») ; la Plongee : il plonge, buste en avant */
@@ -203,7 +211,8 @@ const capMachoire0 = capMachoire; capMachoire = function (mo, ctx) { const avant
     if (tenu) { mo.elanB = 0; mo.cd = Math.min(mo.cd || 0, 0.15); mo.bloqueT = Math.min(mo.bloqueT || 0, 0.15); return true; } return false; }); }; /* (la prise finie, il enchaine aussitot : « a partir de la seconde 9 il freeze sur nous », Mathieu) */
 { const i = CAPACITES.indexOf(capMachoire0); if (i >= 0) CAPACITES[i] = capMachoire; }
 const capPlongeeVase0 = capPlongeeVase; capPlongeeVase = function (mo, ctx) { const avant = mo.plonge; capPlongeeVase0(mo, ctx); if (avant || !mo.plonge) return;
-  const an = mo.m.userData.anim; if (an && an.F.plonge) { const a2 = jouerAnim(an, an.F.plonge[0], 0.12); if (a2) { a2.timeScale = a2.getClip().duration / 1.0; mo.geste = { t: 0, d: 1.0 }; } }
+  const an = mo.m.userData.anim; const PV = mo.d.plongeeVase, dPl = PV && PV.tell != null && PV.desc != null ? PV.tell + PV.desc : 1.0; /* (son geste de plongee dure le temps qu'il met a s'enfoncer, 03/12/2026) */
+  if (an && an.F.plonge) { const a2 = jouerAnim(an, an.F.plonge[0], 0.08); if (a2) { a2.timeScale = a2.getClip().duration / dPl; mo.geste = { t: 0, d: dPl }; } }
   const c0 = combat; let t = 0; effets.push((dt) => { t += dt; if (combat !== c0 || c0.fin) return true; if (mo.etat === 'grimpe') { jaillir(mo); return true; } return t > 8; }); };
 /* sa sortie de terre (18/11/2026, « quand il sort de terre, on dirait juste qu'il prend l'ascenseur », Mathieu) : il jaillit de la vase d'un coup, monte
    au-dessus du sol, bras leves (le haut de son saut), et retombe a quatre pattes en fendant le sol ; la terre et l'eau explosent autour */

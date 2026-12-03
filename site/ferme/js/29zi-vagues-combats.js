@@ -60,7 +60,7 @@ const STYLES_CM = {
     L: () => [['tetard', 3], ['crapaud', 2], ['fouette', 1], ['triton', 1]], P: { horde: 3.5, pv: 1, deg: 3.4, vit: 1.2, cl: { iop: 0.96, cra: 0.95, osa: 1.1 } },
     temps: (n) => [{ nom: 'la tribu de la mare', L: [['crocoVase', 2], ['piranha', 3]].concat(n >= 107 ? [['brochet', 1], ['libeclair', 1]] : [['piranha', 1]]).concat(n >= 108 ? [['silure', 1]] : []), horde: 3 }] },
   boss: { boss: true, nom: (n) => (n === 11 * VAGUES_PALIER ? 'Le Mâchefange' : 'La Mère Crapustule'),
-    desc: (n) => (n === 11 * VAGUES_PALIER ? 'la horde, puis la Mère Crapustule et la garde de la tribu, puis le Mâchefange en personne' : 'la reine de la mare et sa troupe : elle arrive quand il ne reste que 6 monstres'),
+    desc: (n) => (n === 11 * VAGUES_PALIER ? 'la horde, puis la Mère Crapustule et la garde de la tribu, puis le Mâchefange et sa meute' : 'la reine de la mare et sa troupe : elle arrive quand il ne reste que 6 monstres'),
     L: (n) => COMPO_MARE[n - 10 * VAGUES_PALIER].map((x) => x.slice()), P: { pv: 1, deg: 3.2, vit: 1.15 } } };
 /* LES 5 COMBATS DE CHAQUE VAGUE : trois facons deja vues et une ou deux nouvelles, les nouveaux monstres avec leur facon */
 const PLAN_CM = {
