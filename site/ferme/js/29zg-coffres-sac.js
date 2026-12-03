@@ -113,7 +113,7 @@ COFFRES_SAC.labo = { titre: (d) => (COFFRES_ILE_LABO[d.rang] || COFFRES_ILE_LABO
     const kamas = kamasGagnes(hasard(T0.kamas[0], T0.kamas[1])); S_.kamas += kamas; cartes.push({ ico: 'kama', n: kamas, t: 'kamas', son: 'kamas' });
     T0.L.forEach(([p, type, a, b, c]) => { if (Math.random() >= Math.min(1, p * pros)) return;
       if (type === 'pot') { const t = a[Math.floor(Math.random() * a.length)], n = hasard(b, c); S_.pots[t] = (S_.pots[t] || 0) + n; cartes.push({ ico: 'pot-' + t, n, t: (n > 1 ? POTS[t].court : POTS[t].nom).toLowerCase() }); }
-      else if (type === 'res') { const n = hasard(b, c); G[a] = (G[a] || 0) + n; cartes.push({ ico: a, n, t: nomRessources(a, n) }); }
+      else if (type === 'res') { const id = a === '?' ? resHasardLabo() : a, n = hasard(b, c), deja = cartes.find((q) => q.ico === id); G[id] = (G[id] || 0) + n; if (deja) { deja.n += n; deja.t = nomRessources(id, deja.n); } else cartes.push({ ico: id, n, t: nomRessources(id, n) }); } /* ('?' : une ressource au hasard, 03/12/2026, resHasardLabo, 29u) */
       else if (type === 'forge') { runes().forge = (runes().forge || 0) + a; cartes.push({ ico: 'rune-forge', n: a, t: 'rune de forgemagie', son: 'quete' }); }
       else if (type === 'parfaite') { runes().parfaite = (runes().parfaite || 0) + a; cartes.push({ ico: 'rune-parfaite', n: a, t: 'rune parfaite', brille: true }); }
       else if (type === 'cristal' && typeof gagnerCristaux === 'function') { gagnerCristaux(a); cartes.push({ ico: 'rune-cristal', n: a, t: a > 1 ? 'cristaux runiques' : 'cristal runique', brille: true }); } });

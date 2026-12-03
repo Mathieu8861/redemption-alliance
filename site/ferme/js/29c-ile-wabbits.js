@@ -926,7 +926,7 @@ function finDonjon(gagne, fuite) { /* (fuite : « Fuir » dans le labo, 28/11/20
   ouvrirModale('donjon-fin', entete(gagne ? 'Le Docteur Wabbenstein est tombé !' : fuite ? 'Tu quittes le laboratoire' : 'À terre !') +
     '<div class="recap-combat">' + ligneRecap('cadence', 'Temps', (m ? m + ' min ' : '') + sec + ' s') + ligneRecap('renfort', 'Salles nettoyées', salles + ' sur 5') + ligneRecap('renfort', 'Monstres abattus', c.st.tues) +
     ligneRecap('degats', 'Tes dégâts', fmt(Math.round(c.st.inflige))) + ligneRecap('vita', 'Dégâts reçus', fmt(Math.round(c.st.recus))) + '</div>' + detailCombat(c) +
-    '<p class="hdv-aide">Essai (version dev) : l\'île en relief et ses biomes, la tour, sa passerelle, les camps et les cinq salles. Prochaine étape : un coffre et un record de temps à la fin, les Wabbits mutants redessinés.</p>' +
+    '<p class="hdv-aide">' + (gagne ? 'Les Wabbits sont libres !' : 'Ce que tu as ramassé est à toi : les coffres pris sont dans ton sac (Perso).') + '</p>' +
     '<div class="act-bas"><button class="btn discret" data-montgolfiere="rentrer">Rentrer à la ferme</button><button class="btn kamas" data-donjon="partir">Recommencer</button></div>');
 }
 function effacerTourReset() { const I = ileWabbits.userData; [I.tour, I.passerelle].concat(I.portes || []).forEach((G) => G && G.traverse((q) => { if (q.isMesh && q.material) { q.material.transparent = false; q.material.opacity = 1; q.material.depthWrite = true; q.material.needsUpdate = true; } })); }
@@ -949,6 +949,7 @@ document.addEventListener('click', (e) => { const b = e.target.closest('[data-do
 function ouvrirPrepaLabo() {
   if (combat) { toast('Finis ou quitte le combat d\'abord.'); return; }
   ouvrirModale('labo-prepa', entete('Le laboratoire du Docteur Wabbenstein') + '<p class="hdv-aide">Avant de monter dans la montgolfière : mange et bois tes potions. Ce que tu prends vaut pour toute ta partie du labo.</p>' +
+    '<p class="hdv-aide">🎁 Ce que tu ramasses est <b>à toi tout de suite</b>, même si tu perds. Chaque coffre se prend <b>' + (typeof COFFRES_SEMAINE !== 'undefined' ? COFFRES_SEMAINE.max : 3) + ' fois par semaine</b> au plus : les coffres de l’île, celui de chaque boss (il tombe au sol, marche dessus), et le coffre du labo à la victoire.</p>' + /* (03/12/2026 : les nouvelles règles, dites aussi quand on part seul, 29zzi) */
     avantBataille() + '<div class="act-bas"><button class="btn discret" data-fermer>Pas maintenant</button><button class="btn kamas" data-donjon="partir">Partir pour le labo</button></div>');
 }
 { const rafraichirLabo = rafraichirAvantCombat; rafraichirAvantCombat = function () { if (modaleOuverte === 'labo-prepa') { ouvrirPrepaLabo(); return; } return rafraichirLabo.apply(this, arguments); }; }

@@ -392,7 +392,7 @@ function seringueWab() { /* une grosse seringue : le corps en verre, le serum ve
 const blesserWabP = blesser; blesser = function (mo, n) { if (mo && mo.wabInvuln && mo.etat === 'actif') { if (!((mo.wabInvT || 0) > performance.now())) { mo.wabInvT = performance.now() + 450; const p = mo.m.position.clone(); p.y += (mo.haut || 3.6) * 0.8; chiffre('Invulnérable', p); } return; } return blesserWabP.apply(this, arguments); };
 /* a sa mort, ses creatures sont liberees (« a sa mort, les cages s'ouvrent, les Wabbits sont liberes ») : un nuage vert, elles disparaissent */
 function capWabLibere(mo) {
-  if (!mo.wabCreature || mo.etat !== 'actif' || !combat) return; const inv = combat.monstres.find((o) => o.id === mo.invoqueur); if (inv && inv.etat !== 'mort') return;
+  if (!mo.wabCreature || mo.geantWab || mo.etat !== 'actif' || !combat) return; /* (geantWab, 03/12/2026, Mathieu : « que le wabbit garou qui sort de la cuve ne meure pas lorsque le boss meurt » : au labo il reste, il faut l'abattre) */ const inv = combat.monstres.find((o) => o.id === mo.invoqueur); if (inv && inv.etat !== 'mort') return;
   const y = mo.m.position.y; pouf(mo.x, y + 0.4, mo.z, 1.8, '#7dff5a'); emettre(FX_VIF, 10, { x: mo.x, y: y + 0.6, z: mo.z, r: 0.3, dv: 2, haut: true, vie: [0.4, 0.7], taille: [0.12, 0.04], c: ['#e8ffd0', '#7dff5a'], grav: -1, frein: 1 });
   chiffre(mo.horsService ? 'Hors service' : 'Libéré !', new T.Vector3(mo.x, y + (mo.haut || 1.6) + 0.4, mo.z), 'vol'); /* (ses deux gardes de cuivre s'éteignent : gardesDocteur, 29c) */ mo.pv = 0; mo.etat = 'mort'; mo.t = 0; mo.m.visible = false; if (mo.barre) mo.barre.remove(); if (combat.cible === mo) combat.cible = null;
 }
@@ -477,6 +477,6 @@ function sortirGeantWab(mo, L, cuve, c0) { /* la cuve eclate : eclats de verre, 
   toast('La cuve éclate : le Garou géant, sa dernière création, en sort !', 'alerte');
   if (!MONSTRES.wabGarou) return;
   apparaitre('wabGarou', { x, z, apres: (o) => { if (typeof transmuter === 'function') transmuter(o); if (typeof grandirMutant === 'function') grandirMutant(o, GEANT_WAB, '#7dff5a', GEANT_WAB.nom);
-    o.invoqueur = mo.id; o.invoque = true; o.wabCreature = true; o.aggro = true; o.vitM = (o.vitM || 1) * GEANT_WAB.vit; o.ry = Math.atan2(paysanMesh.position.x - x, paysanMesh.position.z - z);
+    o.invoqueur = mo.id; o.invoque = true; o.wabCreature = true; o.geantWab = !!L.labo; o.aggro = true; o.vitM = (o.vitM || 1) * GEANT_WAB.vit; o.ry = Math.atan2(paysanMesh.position.x - x, paysanMesh.position.z - z);
     if (L.labo) { o.lab = { mode: 'salle', i: 4 }; o.salle = 4; o.y = Y_SALLE; if (o.dep) { o.dep.x = x; o.dep.z = z; o.dep.y = Y_SALLE; } } } }); combat.total++;
 }

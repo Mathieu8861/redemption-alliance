@@ -16,10 +16,15 @@
    coffreLaboMesh), et son rang se tire a l'ouverture (TIRAGE_COFFRE_LABO : precieux 10 %, rare 30 %, sinon commun ; plus « fois la prospection » depuis le 26/11/2026) */
 const RECOLTE_LABO = { parChamp: 4, min: 3, max: 5, repousse: 360, contact: 1.25 };
 const COFFRES_ILE_LABO = {
-  commun: { look: 'rare', nom: 'Petit coffre', kamas: [3000, 6000], L: [[0.6, 'pot', ['petit', 'grand'], 1, 2], [0.5, 'res', 'bananagrume', 2, 4], [0.4, 'res', 'poil_wabbit', 1, 3], [0.05, 'forge', 1, 1]] },
-  rare: { look: 'epique', nom: 'Coffre rare', kamas: [8000, 14000], L: [[0.7, 'pot', ['menthe', 'fraise', 'citron'], 1, 2], [0.5, 'res', 'bananagrume', 3, 5], [0.6, 'res', 'poil_wabbit', 2, 4], [0.25, 'forge', 1, 1], [0.01, 'cristal', 1, 1]] }, /* (cristal : 5 % avant le 26/11/2026) */
+  commun: { look: 'rare', nom: 'Petit coffre', kamas: [3000, 6000], L: [[0.6, 'pot', ['petit', 'grand'], 1, 2], [0.5, 'res', '?', 2, 4], [0.4, 'res', '?', 1, 3], [0.05, 'forge', 1, 1]] },
+  rare: { look: 'epique', nom: 'Coffre rare', kamas: [8000, 14000], L: [[0.7, 'pot', ['menthe', 'fraise', 'citron'], 1, 2], [0.5, 'res', '?', 3, 5], [0.6, 'res', '?', 2, 4], [0.25, 'forge', 1, 1], [0.01, 'cristal', 1, 1]] }, /* (cristal : 5 % avant le 26/11/2026) */
   precieux: { look: 'legendaire', nom: 'Coffre précieux', kamas: [18000, 28000], L: [[0.6, 'forge', 1, 1] /* (60 % : une sure avant le 29/11/2026, Mathieu) */, [0.6, 'pot', ['menthe', 'fraise', 'citron'], 2, 2], [0.1, 'pot', ['royale'], 1, 1], [0.03, 'cristal', 1, 1], [0.04, 'parfaite', 1, 1]] } }; /* (cristal : 20 % avant le 26/11/2026) */
 const TIRAGE_COFFRE_LABO = { precieux: 0.10, rare: 0.30 };
+/* UNE RESSOURCE AU HASARD (03/12/2026, Mathieu : « les ressources que l'on drop sont tirées au hasard, ça peut être des poils de wabbit, de la tourbe, soie d'arakne,
+   etc. ») : une ligne « res » dont la ressource est '?' en tire une parmi celles des monstres de tous les paliers (RES_PALIER, 21-combat.js). Le tirage passe par
+   Math.random : a plusieurs, la graine du coffre donne la meme a tout le groupe (29zt-multi-coffres.js) */
+function ressourcesHasardLabo() { return RES_PALIER.reduce((a, L) => a.concat(L), []).filter((id) => PAR_ID[id]); }
+function resHasardLabo() { const L = ressourcesHasardLabo(); return L[Math.floor(Math.random() * L.length)] || 'poil_wabbit'; }
 function rangCoffreLabo() { const k = 1, u = Math.random(); /* (k = 1 : sans la Prospection, 26/11/2026) */ return u < TIRAGE_COFFRE_LABO.precieux * k ? 'precieux' : u < (TIRAGE_COFFRE_LABO.precieux + TIRAGE_COFFRE_LABO.rare) * k ? 'rare' : 'commun'; }
 /* LE COFFRE DU LABO : une caisse de fer sombre cerclee de cuivre, des coins de laiton rivetes, une fenetre de mutagene qui luit devant, un couvercle a charniere
    (ch, il pivote sur l'arete du fond) avec sa poignee et son cadenas vert ; dedans, une lueur verte qu'on voit a l'ouverture */
@@ -44,9 +49,9 @@ function coffreLaboMesh() {
   return { g, ch };
 }
 /* leurs places (en coordonnees de l'ile) : la premiere libre autour de chaque point ; le rang suit l'eloignement du ponton */
-const PLACES_COFFRES_LABO = [['commun', () => leLongDuChemin(41, 10.5)], ['commun', () => leLongDuChemin(30, -12)], ['commun', () => polL(0.15, 38)],
-  ['rare', () => polL(2.0, 33)], ['rare', () => polL(5.6, 26)], ['rare', () => polL(1.35, 25)],
-  ['precieux', () => polL(2.8, 44)], ['precieux', () => polL(4.15, 37)], ['precieux', () => polL(3.45, 46.5)]];
+const PLACES_COFFRES_LABO = [['commun', () => leLongDuChemin(41, 10.5)], /* (03/12/2026, « on réduit à 5 le nombre de coffres sur l'île au lieu de 9 », Mathieu ; retires : le 2e du chemin, polL(0.15, 38), polL(1.35, 25), polL(2.8, 44)) */
+  ['rare', () => polL(2.0, 33)], ['rare', () => polL(5.6, 26)],
+  ['precieux', () => polL(4.15, 37)], ['precieux', () => polL(3.45, 46.5)]];
 const butinLabo = { recoltes: [], coffres: [] };
 /* ---------- 1. LA CLE ---------- */
 { const butinCle = butin; butin = function (mo) { const r = butinCle.apply(this, arguments);
@@ -94,7 +99,7 @@ function tirerCoffreLabo(rang) {
   const kamas = kamasGagnes(hasard(T0.kamas[0], T0.kamas[1])); S_.kamas += kamas; txt.push(fmt(kamas) + ' kamas');
   T0.L.forEach(([p, type, a, b, c]) => { if (Math.random() >= Math.min(1, p * pros)) return;
     if (type === 'pot') { const t = a[Math.floor(Math.random() * a.length)], n = hasard(b, c); S_.pots[t] = (S_.pots[t] || 0) + n; txt.push(n + ' ' + (n > 1 ? POTS[t].court : POTS[t].nom).toLowerCase()); }
-    else if (type === 'res') { const n = hasard(b, c); G[a] = (G[a] || 0) + n; txt.push(n + ' ' + nomRessources(a, n)); }
+    else if (type === 'res') { const id = a === '?' ? resHasardLabo() : a, n = hasard(b, c); G[id] = (G[id] || 0) + n; txt.push(n + ' ' + nomRessources(id, n)); }
     else if (type === 'forge') { runes().forge = (runes().forge || 0) + a; txt.push(a + ' rune de forgemagie'); }
     else if (type === 'parfaite') { runes().parfaite = (runes().parfaite || 0) + a; txt.push('une rune parfaite !'); }
     else if (type === 'cristal' && typeof gagnerCristaux === 'function') { gagnerCristaux(a); txt.push(a + ' cristal runique'); } });
@@ -146,5 +151,6 @@ function majBoutonPotionLabo() {
 }
 { const majHudPotion = majCombatHud; majCombatHud = function () { const r = majHudPotion.apply(this, arguments); try { majBoutonPotionLabo(); } catch (e) { /* rien */ } return r; }; }
 document.addEventListener('keydown', (e) => { if (e.repeat || !(combat && combat.genre === 'donjon')) return; const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
-  if ((e.key || '').toLowerCase() === POTIONS_LABO.touche) { e.preventDefault(); boirePotionLabo(); } });
+  if (typeof mnEtat !== 'undefined' && mnEtat.capture) return; /* (on regle une touche dans les Options) */
+  if (typeof tchEst === 'function' ? tchEst('potion', e.code) : (e.key || '').toLowerCase() === POTIONS_LABO.touche) { e.preventDefault(); boirePotionLabo(); } }); /* (03/12/2026 : la touche se regle, Options > Commandes ; G ou H d'origine, 24e-touches.js) */
 { const st = document.createElement('style'); st.textContent = '@media (max-width: 720px) { #b-potion-labo { left: auto !important; right: 0 !important; top: calc(100% + 6px) !important; transform: none !important; } }'; document.head.appendChild(st); } /* (au telephone, le bandeau prend toute la largeur : le bouton passe dessous, a droite) */

@@ -12,18 +12,18 @@
    3. LE BOUTON : dans l'encadre de ta vie, en bas a gauche (une fiole et son nombre), au lieu d'en haut a cote de « Fuir ». Touche H inchangee.
    4. MANGER ET BOIRE AVANT LE DEPART A PLUSIEURS : voir plus bas. */
 const RELEVER = { rayon: 1.6, duree: 3, vie: 0.3, auto: 15, autoVie: 0.3 }; /* (auto, autoVie : le releve tout seul, 15 s a 30 %, « on coupe la poire en deux », Mathieu au formulaire, 28/11/2026 ; 10 s a 50 % avant) */
-const POTIONS_BUTIN = { mutant: 0.04, chef: 1, coffre: 1, max: 6 }; /* (« moins genereux », Mathieu au formulaire, 28/11/2026 : 6 %, 2 par chef et 8 au plus avant) */
+const POTIONS_BUTIN = { mutant: 0, chef: 1, specimen: 1, coffre: 0, max: 0 }; /* (03/12/2026, Mathieu : « les coffres n'offrent plus de potion de soin ; les potions se récupèrent à la fin d'un boss, à l'extérieur ou à l'intérieur du donjon ; la limite de 6 potions est retirée » : une par chef de camp et par spécimen, plus rien sur les mutants ni dans les coffres ; max 0 = sans plafond ; avant : 4 % par mutant, 1 par chef, 1 par coffre, 6 au plus) */ /* (« moins genereux », Mathieu au formulaire, 28/11/2026 : 6 %, 2 par chef et 8 au plus avant) */
 
 /* ---------- 2. LES POTIONS A RAMASSER ---------- */
 function gagnerPotionsLabo(n, ou, partage) {
-  const E = donjonEtat; if (!E || !n) return 0; const avant = potionsLabo(), apres = Math.min(POTIONS_BUTIN.max, avant + n), g = apres - avant; if (g <= 0) return 0;
+  const E = donjonEtat; if (!E || !n) return 0; const avant = potionsLabo(), apres = POTIONS_BUTIN.max > 0 ? Math.min(POTIONS_BUTIN.max, avant + n) : avant + n, g = apres - avant; if (g <= 0) return 0;
   E.potions = apres; try { if (ou && typeof chiffre === 'function') chiffre('+' + g + ' 🧪', new T.Vector3(ou.x, ou.y, ou.z), 'soin'); } catch (e) { /* rien */ }
   toast('🧪 ' + (g > 1 ? g + ' potions de soin' : 'Une potion de soin') + (partage ? ' pour le groupe' : '') + ' ! Tu en as ' + apres + '.', 'or'); majBoutonPotionLabo(); return g;
 }
 function partagerPotions(n) { try { if (MULTI.role && MULTI.canal) MULTI.canal.send({ type: 'broadcast', event: 'potion', payload: { n, j: MULTI.moi } }).catch(() => {}); } catch (e) { /* rien */ } }
 { const butinPot = butin; butin = function (mo) {
     const r = butinPot.apply(this, arguments);
-    try { const c = combat; if (c && c.genre === 'donjon' && donjonEtat && mo && !mo.refletM) { const n = mo.chef ? POTIONS_BUTIN.chef : !mo.specimen && Math.random() < POTIONS_BUTIN.mutant ? 1 : 0;
+    try { const c = combat; if (c && c.genre === 'donjon' && donjonEtat && mo && !mo.refletM) { const n = mo.chef ? POTIONS_BUTIN.chef : mo.specimen ? POTIONS_BUTIN.specimen || 0 : POTIONS_BUTIN.mutant > 0 && Math.random() < POTIONS_BUTIN.mutant ? 1 : 0;
         if (n) gagnerPotionsLabo(n, { x: mo.x, y: (mo.m ? mo.m.position.y : 0) + (mo.haut || 2) + 1.1, z: mo.z }, false); /* (chacun sa chance depuis le 28/11/2026 au soir : chaque monstre tue par le groupe est rejoue chez chacun, section 12) */ } } catch (e) { /* rien */ }
     return r; }; }
 { const ocPot = ouvrirCoffreLabo; ouvrirCoffreLabo = function (C) { const neuf = !!C && !C.ouvert, r = ocPot.apply(this, arguments);
@@ -37,7 +37,7 @@ majBoutonPotionLabo = function () {
   if (!ici) { if (b) b.hidden = true; return; }
   if (b && !b.classList.contains('pot-labo')) { b.remove(); b = null; } /* (l'ancien, en haut) */ /* (29/11/2026, « le visuel de la potion c'est une potion bleue, j'aimerais une potion orange avec un bouchon de fanes de carotte », Mathieu : assets/icones/pot-labo.png, le grand pot recolore, ses fanes dessinees) */
   if (!b) { const cadre = document.querySelector('#combat .combat-perso'); if (!cadre) return;
-    cadre.insertAdjacentHTML('beforeend', '<button class="b-pots pot-labo" id="b-potion-labo" data-info="Potion de soin du labo : +' + Math.round(POTIONS_LABO.soin * 100) + ' % de vie (touche H). On en trouve sur les mutants et dans les coffres de l\'île."><img src="assets/icones/pot-labo.png?v=' + VERSION_MODELES + '" alt=""><b></b><em></em></button>');
+    cadre.insertAdjacentHTML('beforeend', '<button class="b-pots pot-labo" id="b-potion-labo" data-info="Potion de soin du labo : +' + Math.round(POTIONS_LABO.soin * 100) + ' % de vie. Une de plus à chaque boss vaincu : les chefs de camp de l\'île et les spécimens des cuves."><img src="assets/icones/pot-labo.png?v=' + VERSION_MODELES + '" alt=""><b></b><em></em></button>');
     b = document.getElementById('b-potion-labo'); b.addEventListener('click', (e) => { e.stopPropagation(); boirePotionLabo(); }); }
   const E = donjonEtat, n = potionsLabo(), reste = E ? Math.ceil(POTIONS_LABO.recharge - (E.t - (E.potionT == null ? -1e9 : E.potionT))) : 0;
   b.hidden = false; b.classList.toggle('vide', n <= 0); b.classList.toggle('attend', reste > 0); b.querySelector('b').textContent = n; b.querySelector('em').textContent = reste > 0 ? reste : '';
@@ -107,7 +107,7 @@ aTerreMulti = function () {
 const PREPA_GROUPE = { s: 300, id: null, fin: 0, prets: {}, attendus: [], depart: false, moiPret: false, chefId: null, relance: false }; /* (29/11/2026, « il faut attendre que tout le monde ait mis pret, sinon ca ne lance pas », Mathieu : plus de depart au bout de 20 s ; s : au bout de 5 min sans tout le monde, le depart est annule) */
 function ouvrirPrepaGroupe() {
   const P = PREPA_GROUPE, reste = Math.max(0, Math.ceil((P.fin - Date.now()) / 1000));
-  ouvrirModale('labo-prepa-groupe', entete('Le groupe part pour le labo') + '<p class="hdv-aide">' + (P.relance ? 'On relance le labo : mange et bois tes potions avant de repartir. ' : 'Avant de monter dans la montgolfière : mange et bois tes potions. ') + 'Ce que tu prends vaut pour toute ta partie du labo. <b>Départ dès que tout le monde est prêt.</b></p><p class="hdv-aide">🔑 La tour est fermée à clé : à vous de trouver <b>la clé du labo</b> sur l\'île.</p><p class="hdv-aide">🎁 Les petits coffres et les cawottes de l\'île sont <b>mis de côté</b> pendant la partie : tu les gardes seulement si vous battez le Docteur (' + DONJON_SEMAINE.max + ' victoires par semaine). Si tu fuis ou si vous perdez, ils sont perdus.</p>' + (reussitesDonjon().n >= DONJON_SEMAINE.max ? '<p class="hdv-aide"><b>Tu as déjà tes ' + DONJON_SEMAINE.max + ' victoires cette semaine</b> : tu accompagnes ton groupe, sans coffre ni victoire de plus.</p>' : '')
+  ouvrirModale('labo-prepa-groupe', entete('Le groupe part pour le labo') + '<p class="hdv-aide">' + (P.relance ? 'On relance le labo : mange et bois tes potions avant de repartir. ' : 'Avant de monter dans la montgolfière : mange et bois tes potions. ') + 'Ce que tu prends vaut pour toute ta partie du labo. <b>Départ dès que tout le monde est prêt.</b></p><p class="hdv-aide">🔑 La tour est fermée à clé : à vous de trouver <b>la clé du labo</b> sur l\'île.</p><p class="hdv-aide">🎁 Ce que tu ramasses est <b>à toi tout de suite</b>, même si vous perdez. Chaque coffre se prend <b>' + COFFRES_SEMAINE.max + ' fois par semaine</b> au plus : les coffres de l\'île, celui de chaque boss (il tombe au sol, marche dessus), et le coffre du labo à la victoire.</p>' + (reussitesDonjon().n >= DONJON_SEMAINE.max ? '<p class="hdv-aide"><b>Tu as déjà tes ' + DONJON_SEMAINE.max + ' victoires cette semaine</b> : tu accompagnes ton groupe, sans le coffre du labo ni victoire de plus.</p>' : '')
     + avantBataille() + '<div class="pg-bas"><div class="pg-etat" id="prepa-g-qui">' + etatPrepaGroupe() + '</div><button class="btn ' + (P.moiPret ? 'pg-ok' : 'kamas') + ' pg-bouton" data-prepa-pret' + (P.moiPret ? ' disabled' : '') + '>' + (P.moiPret ? '✓ Tu es prêt' : 'Je suis prêt') + '</button></div>');
   majPrepaGroupe();
 }
@@ -417,52 +417,9 @@ function plafondRampe(o) { try { if (o.troncon != null) return angleRampe(LABO.P
    enregistre), ses victoires s'accumulaient en memoire, relance apres relance, jusqu'a 5 : elle aidait sans coffre. Pendant l'essai, le compte de la semaine repart
    de zero a chaque fois ; a la sortie du palier 11 (plus d'essai), la vraie limite de 5 revient d'elle-meme */
 { const rdE = reussitesDonjon; reussitesDonjon = function (W) { const r = rdE.apply(this, arguments); try { if (typeof MULTI !== 'undefined' && MULTI.essai) return { cle: r.cle, n: 0 }; } catch (e) { /* rien */ } return r; }; }
-/* LE COFFRE DU GAROU ALPHA (29/11/2026, Mathieu : « sur le Garou, mets a 10 % la parfaite, 60 % la rune de forgemagie ») : 60 % de chance d'une rune de forgemagie (une sure
-   avant), 10 % d'une rune parfaite (20 % avant). Le coffre du Chef des gardes ne change pas (une rune sure, 20 % de parfaite) */
-const LOOT_GAROU = { forge: 0.6, parfaite: 0.1 };
-{ const CG = COFFRES_SAC.chefLabo, oG = CG.ouvrir; CG.ouvrir = function (d) { if (!d || d.nom !== 'Garou alpha') return oG.apply(this, arguments);
-    const R = LOOT_LABO.chef, sv = { forge: R.forge, parfaite: R.parfaite }; R.forge = Math.random() < LOOT_GAROU.forge ? 1 : 0; R.parfaite = LOOT_GAROU.parfaite;
-    try { return oG.apply(this, arguments); } finally { R.forge = sv.forge; R.parfaite = sv.parfaite; } }; }
-/* GARDES SEULEMENT SI TU GAGNES (30/11/2026 vers 0 h 20, Mathieu par Discord : « le truc des coffres, je ne suis pas 100 % convaincu de notre maniere de faire.
-   Pour moi, une fois que tu as recupere un coffre (ceux au sol), tu peux les ramasser, et tu les recuperes tous seulement si tu gagnes le dj, max 5 fois par
-   semaine comme prevu. Ce sera le plus simple. Il faut juste l'expliquer clairement ») : remplace la regle « une fois par victoire » du 29/11 au soir. A chaque
-   entree, les petits coffres et les cawottes de l'ile sont pleins ; ce qu'on y prend est MIS DE COTE (LABO_ATTENTE) : a la victoire (si elle compte, pas
-   au-dela des 5 de la semaine : MULTI.sansRecompense), tout part dans le sac et la grange ; si l'on fuit ou si l'on perd, c'est perdu. A plusieurs, chacun met
-   de cote le meme coffre (29zt-multi-coffres.js, sa graine). Les coffres des chefs de camp et le coffre du labo ne changent pas. Le titre du combat compte ce
-   qui est mis de cote. Les sauvegardes qui ont garde l'etat de la regle d'avant (S_.donjons.wabbits.ile) le perdent a l'entree. */
-const LABO_ATTENTE = { coffres: [], cawottes: 0, dit: false };
-const enPartieLabo = () => !!(typeof combat !== 'undefined' && combat && !combat.fin && combat.genre === 'donjon' && typeof donjonEtat !== 'undefined' && donjonEtat);
-function appliquerEtatIleLabo() { /* une nouvelle partie : tout est plein, rien n'est mis de cote */
-  try { const W = etatDonjonWab(); if (W.ile) delete W.ile; } catch (e) { /* rien */ }
-  LABO_ATTENTE.coffres = []; LABO_ATTENTE.cawottes = 0; LABO_ATTENTE.dit = false;
-  butinLabo.recoltes.forEach((R) => { R.pret = 0; R.grp.visible = true; R.m.scale.setScalar(1); R.m.position.y = 0; });
-  butinLabo.coffres.forEach((C) => { C.ouvert = false; if (C.ch) C.ch.rotation.x = 0; }); return { coffres: [], champs: [] }; }
-{ const rcAtt = rangerCoffre; rangerCoffre = function (type, d, calme) {
-    if (type !== 'labo' || !enPartieLabo()) return rcAtt.apply(this, arguments);
-    const D = Object.assign({}, d || {}); if (typeof COFFRES_M !== 'undefined' && COFFRES_M.graine != null) D.graine = COFFRES_M.graine; /* (le meme contenu pour tout le groupe) */
-    LABO_ATTENTE.coffres.push(D); try { majCombatHud(); } catch (e) { /* rien */ }
-    const nom = (COFFRES_SAC.labo && COFFRES_SAC.labo.titre ? COFFRES_SAC.labo.titre(D) : 'Petit coffre'), n = LABO_ATTENTE.coffres.length;
-    const sansR = !!(typeof MULTI !== 'undefined' && MULTI.sansRecompense); /* (deja 5 victoires cette semaine : il aide, ses coequipiers mettent le coffre de cote, pas lui) */
-    if (sansR) { if (!LABO_ATTENTE.dit) { LABO_ATTENTE.dit = true; toast('🎁 ' + nom + ' : tu as déjà tes ' + DONJON_SEMAINE.max + ' victoires cette semaine, les coffres de l\'île ne sont plus pour toi. Tes coéquipiers, eux, le mettent de côté.', 'or'); } }
-    else if (!LABO_ATTENTE.dit) { LABO_ATTENTE.dit = true; toast('🎁 ' + nom + ' mis de côté : les coffres et les cawottes de l\'île sont à toi seulement si vous battez le Docteur. Si tu fuis ou si vous perdez, ils sont perdus.', 'or'); }
-    else if (!sansR) toast('🎁 ' + nom + ' mis de côté (' + n + ' à gagner).', 'or');
-    return null; };
-  /* la victoire, la fuite, la defaite : ce qui etait mis de cote part dans le sac, ou il est perdu */
-  const fdAtt = finDonjon; finDonjon = function (gagne, fuite) {
-    const c = combat, enJeu = !!(c && !c.fin && c.genre === 'donjon'), A = { coffres: LABO_ATTENTE.coffres.slice(), cawottes: LABO_ATTENTE.cawottes }, sansR = !!(typeof MULTI !== 'undefined' && MULTI.sansRecompense);
-    LABO_ATTENTE.coffres = []; LABO_ATTENTE.cawottes = 0;
-    const r = fdAtt.apply(this, arguments);
-    try { if (!enJeu || (!A.coffres.length && !A.cawottes)) return r; const garde = !!gagne && !sansR, quoi = [A.coffres.length ? A.coffres.length + ' petit' + (A.coffres.length > 1 ? 's coffres' : ' coffre') : '', A.cawottes ? A.cawottes + ' ' + nomRessources('cawotte', A.cawottes) : ''].filter(Boolean).join(' et ');
-      if (garde) { A.coffres.forEach((D) => rcAtt('labo', D, true)); const G = S_.grange = S_.grange || {}; G.cawotte = (G.cawotte || 0) + A.cawottes; sauver(); rendreGrange(); }
-      const recap = document.querySelector('#carte .recap-combat'); if (recap) recap.insertAdjacentHTML('beforeend', ligneRecap('etoile', 'Butin de l\'île', garde ? quoi + ' : dans ton sac' + (A.cawottes ? ' et ta grange' : '') : gagne ? 'tu avais déjà tes ' + DONJON_SEMAINE.max + ' victoires de la semaine : ' + quoi + ' perdus' : 'perdu : ' + quoi + ' (gardés seulement si vous battez le Docteur)').replace('class="rc-l"', 'class="rc-l large"'));
-    } catch (e) { /* rien */ }
-    return r; }; }
-{ const rcAtt2 = recolterLabo; recolterLabo = function (R) { const G = S_.grange = S_.grange || {}, avant = G.cawotte || 0, r = rcAtt2.apply(this, arguments), n = (G.cawotte || 0) - avant;
-    if (n > 0 && enPartieLabo()) { G.cawotte = avant; LABO_ATTENTE.cawottes += n; rendreGrange(); try { majCombatHud(); } catch (e) { /* rien */ } } /* (mises de cote comme les coffres) */
-    return r; }; }
-{ const majHudAtt = majCombatHud; majCombatHud = function () { const r = majHudAtt.apply(this, arguments);
-    try { const n = LABO_ATTENTE.coffres.length; if (n && enPartieLabo()) { const t = $('combat-titre'); if (t) t.textContent += (typeof MULTI !== 'undefined' && MULTI.sansRecompense) ? (innerWidth < 600 ? ' · sans coffre' : ' · déjà ' + DONJON_SEMAINE.max + ' victoires : sans coffre') : innerWidth < 600 ? ' · 🎁 ' + n : ' · 🎁 ' + n + ' coffre' + (n > 1 ? 's' : '') + ' à gagner'; } } catch (e) { /* rien */ }
-    return r; }; }
+/* (03/12/2026, la refonte des recompenses du labo, Mathieu) RETIRES D'ICI : le coffre du Garou alpha (LOOT_GAROU, 29/11) et « gardes seulement si tu gagnes »
+   (LABO_ATTENTE, 30/11 : les petits coffres et les cawottes mis de cote jusqu'a la victoire). Desormais ce qu'on ramasse est garde tout de suite, gagne ou perdu,
+   et chaque coffre se prend 3 fois par semaine : js/29zzi-labo-butin.js (appliquerEtatIleLabo y est aussi) */
 /* LE LABO A DEUX AU MOINS (30/11/2026, Mathieu par Discord : « pour moi, le labo, tu ne peux pas le lancer seul : minimum a 2 ») : plus de depart en solo (« Y aller »
    de la carte des vents, « Partir pour le labo », « Recommencer ») : un clic y explique la regle et ouvre l'onglet Groupe des Contacts ; on le lance depuis son
    groupe (« Lancer le labo », qui demandait deja un ami au moins, departPossible, 29zr). Pendant une partie a plusieurs (MULTI.role), rien ne change. Le mode test
@@ -473,13 +430,5 @@ document.addEventListener('click', (e) => { const b = e.target && e.target.close
   try { if (niveau(S_.xp) < LABO_NIV) return; } catch (er) { /* rien */ } /* (sous le niveau 100, l'autre message suffit) */
   e.stopImmediatePropagation(); e.preventDefault(); toast('Le laboratoire du Docteur Wabbenstein se joue à ' + LABO_MIN + ' au moins : invite un ami, puis lance-le depuis ton groupe (« Lancer le labo »).', 'alerte');
   try { if (combat) return; fermerModale(); ouvrirContacts('groupe'); } catch (er) { /* rien */ } }, true);
-/* LE COFFRE D'UN CHEF DE CAMP, UNE FOIS PAR SEMAINE (30/11/2026, Mathieu : « quand on perd, on peut recuperer a chaque fois le coffre Garou, c'est qu'une seule fois par
-   semaine comme les autres ») : le Garou alpha et le Chef des gardes donnaient leur coffre a chaque mort, et une partie perdue puis relancee les refaisait apparaitre.
-   Chaque coffre de chef se prend une fois par semaine et par joueur (la semaine du labo, du samedi au vendredi, semaineDonjon), gagne ou perdu ; a plusieurs, chacun
-   le sien (recevoirCoffreChef passe aussi par ici). Le chef tombe quand meme et lache la cle */
-function chefsLaboSemaine() { const W = etatDonjonWab(), k = semaineDonjon(); if (!W.chefs || W.chefs.cle !== k) W.chefs = { cle: k, faits: [] }; return W.chefs; }
-const chefDejaPris = (nom) => { try { return chefsLaboSemaine().faits.includes(nom); } catch (e) { return false; } };
-{ const rcChef = rangerCoffre; rangerCoffre = function (type, d) {
-    if (type !== 'chefLabo' || !d || !d.nom) return rcChef.apply(this, arguments);
-    const C = chefsLaboSemaine(); if (C.faits.includes(d.nom)) { toast('🎁 Coffre de ' + d.nom + ' : déjà pris cette semaine. Il revient samedi.', 'or'); return null; }
-    C.faits.push(d.nom); try { sauver(); } catch (e) { /* rien */ } return rcChef.apply(this, arguments); }; }
+/* (03/12/2026) RETIRE D'ICI : « le coffre d'un chef de camp, une fois par semaine » (chefsLaboSemaine, 30/11). Les coffres des boss tombent au sol et se prennent
+   3 fois par semaine, comme tous les autres : js/29zzi-labo-butin.js (qui reprend ce qui etait deja pris cette semaine) */

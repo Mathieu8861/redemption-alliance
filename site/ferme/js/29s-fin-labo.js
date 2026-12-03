@@ -95,7 +95,7 @@ function sceneDocteur() {
     const pp = paysanMesh.position, vise = t < SCENE_DOC.tourne ? doc.dosT : Math.atan2(pp.x - doc.x, pp.z - doc.z); doc.ryForce = vise; /* (ryForce : son comportement de combat le tournait vers le perso a chaque image ; stable, il tourne en douceur, ryLisse) */
     if (t >= SCENE_DOC.rugit && !doc.rugi) { doc.rugi = true; if (!geste(doc, 'rugir', true)) geste(doc, 'appel', true); secousse(0.3, 0.5); son('vague', null, 2); }
     majBulleDoc(doc);
-    if (t >= SCENE_DOC.duree || doc.etat !== 'actif') { doc.wabInvuln = false; doc.wabOccupe = false; doc.dosT = null; doc.ryForce = null; finCamera(); if (doc.etat === 'actif') toast('Le Docteur Wabbenstein attaque !', 'alerte'); return !bulleDoc; }
+    if (t >= SCENE_DOC.duree || doc.etat !== 'actif') { doc.wabInvuln = false; doc.wabOccupe = false; doc.dosT = null; doc.ryForce = null; finCamera(); if (doc.etat === 'actif' && !doc.ditAttaque) { doc.ditAttaque = true; toast('Le Docteur Wabbenstein attaque !', 'alerte'); } /* (03/12/2026 : une seule fois ; tant que sa bulle restait, le message repartait a chaque image, « ×42 » au banc) */ return !bulleDoc; }
     return false;
   });
 }
@@ -111,7 +111,7 @@ function retirerWabbitsLibres() { wabbitsLibres.forEach((W) => scene.remove(W.m)
     retirerWabbitsLibres(); const r = finDonjonLabo.apply(this, arguments);
     try { const recap0 = document.querySelector('#carte .recap-combat'); if (recap0 && E && enJeu) recap0.insertAdjacentHTML('beforeend', ligneRecap('renfort', 'Wabbits libérés', (E.wabLiberes || 0) + ' des cages' + (gagne ? ', et ceux du labo' : '')).replace('class="rc-l"', 'class="rc-l large"')); /* (sur toute la largeur : la phrase depassait a droite, 25/11/2026) */ } catch (e) { /* rien */ }
     if (!gagne || !enJeu) return r;
-    if (typeof MULTI !== 'undefined' && MULTI.sansRecompense) { MULTI.sansRecompense = false; try { const recap = document.querySelector('#carte .recap-combat'); if (recap) recap.insertAdjacentHTML('beforeend', ligneRecap('etoile', 'Cette semaine', 'tu avais déjà tes ' + DONJON_SEMAINE.max + ' réussites : tu as aidé ton groupe, sans coffre ni réussite de plus')); } catch (e) { /* rien */ } return r; } /* (le labo a plusieurs : un joueur a 5 reussites aide sans recompense, 28/11/2026) */
+    if (typeof MULTI !== 'undefined' && MULTI.sansRecompense) { MULTI.sansRecompense = false; try { const recap = document.querySelector('#carte .recap-combat'); if (recap) recap.insertAdjacentHTML('beforeend', ligneRecap('etoile', 'Cette semaine', 'tu avais déjà tes ' + DONJON_SEMAINE.max + ' réussites : tu as aidé ton groupe, sans le coffre du labo ni réussite de plus')); } catch (e) { /* rien */ } return r; } /* (le labo a plusieurs : un joueur a 5 reussites aide sans recompense, 28/11/2026) */
     try {
       const W = etatDonjonWab(), ancien = W.record, premier = !W.fois, nouveau = !ancien || t < ancien; W.fois++; if (nouveau) W.record = Math.round(t); const Sm = reussitesDonjon(W); Sm.n++; /* (une reussite de plus cette semaine, 5 au plus : plus bas) */
       const C = FIN_LABO.coffre, G = S_.grange = S_.grange || {}, parfaite = premier || Math.random() < C.parfaite ? 1 : 0, cristal = typeof tirerCristaux === 'function' ? tirerCristaux(C.cristal) : 0;
@@ -120,9 +120,9 @@ function retirerWabbitsLibres() { wabbitsLibres.forEach((W) => scene.remove(W.m)
       const recap = document.querySelector('#carte .recap-combat');
       if (recap) recap.insertAdjacentHTML('beforeend', ligneRecap('etoile', 'Record', nouveau ? duree(t) + (ancien ? ' (nouveau record ! avant : ' + duree(ancien) + ')' : ' (ton premier)') : duree(ancien) + ' (cette fois : ' + duree(t) + ')'));
       if (recap) recap.insertAdjacentHTML('beforeend', ligneRecap('etoile', 'Cette semaine', Sm.n + ' réussite' + (Sm.n > 1 ? 's' : '') + ' sur ' + DONJON_SEMAINE.max + (Sm.n >= DONJON_SEMAINE.max ? ' : le donjon rouvre samedi' : '')));
-      const aide = document.querySelector('#carte .hdv-aide'); if (aide) aide.textContent = 'Essai (version dev) : les Wabbits sont libres ! Le coffre du labo est rangé dans ton sac (Perso) : ouvre-le quand tu veux. Victoire n° ' + W.fois + '.';
+      const aide = document.querySelector('#carte .hdv-aide'); if (aide) aide.textContent = 'Les Wabbits sont libres ! Le coffre du labo est rangé dans ton sac (Perso) : ouvre-le quand tu veux. Victoire n° ' + W.fois + '.';
       const cartes = [{ ico: 'kama', n: C.kamas, t: 'kamas', son: 'kamas' }, { ico: 'poil_wabbit', n: C.poils, t: 'Poils de Wabbit' }, { ico: 'rune-forge', n: C.forge, t: 'runes de forgemagie', son: 'quete' }].concat(C.cristal ? [{ ico: 'rune-cristal', n: C.cristal, t: 'cristaux runiques', brille: true }] : []).concat(parfaite ? [{ ico: 'rune-parfaite', n: 1, t: premier ? 'rune parfaite (première victoire)' : 'rune parfaite', brille: true }] : []);
-      if (typeof rangerCoffre === 'function') rangerCoffre('finLabo', { premier, parfaite, cristal, sous: nouveau ? 'Nouveau record : ' + duree(t) : 'Les Wabbits sont libres !' }); void cartes;
+      if (typeof rangerCoffre === 'function') rangerCoffre('finLabo', { premier, sous: nouveau ? 'Nouveau record : ' + duree(t) : 'Les Wabbits sont libres !' }); void cartes;
     } catch (e) { console.warn('fin du labo', e); }
     return r; }; }
 /* LES DRONES DE LA PASSERELLE (24/11/2026, « oui carrement », Mathieu) : la passerelle de la tour est coupee en cinq troncons (du pied a la porte 1, puis d'une
@@ -187,12 +187,12 @@ function postesPortes() {
    fois : tant que tu perds, tu as le droit de reessayer autant de fois que tu veux ») : 5 victoires par semaine et par donjon ; la semaine est celle de l'ile des
    boss (du samedi au vendredi). Une defaite ou une fuite ne compte pas. Dans le mode test, la limite s'affiche mais ne bloque pas. Les cristaux runiques ne
    tombent qu'en donjon (celui-ci pour l'instant, d'autres plus tard : « l'idee, c'est que les cristaux, ce soit que en donjon », Mathieu, le meme soir). */
-const DONJON_SEMAINE = { max: 5 };
+const DONJON_SEMAINE = { max: 3 }; /* (03/12/2026, Mathieu : « les coffres peuvent être récupérés au maximum 3 fois par semaine » : le coffre du labo aussi, donc 3 victoires ; 5 avant) */
 const semaineDonjon = (t) => { const d = new Date((t == null ? tempsReel() : t) - DECALAGE_ILE_J * 864e5); /* (comme l'ile des boss : la semaine va du samedi 0 h au vendredi soir, sa cle est le vendredi d'avant) */ d.setDate(d.getDate() - ((d.getDay() - JOUR_ILE_BOSS + 7) % 7)); return cleJour(d.getTime()); };
 function reussitesDonjon(W) { W = W || etatDonjonWab(); const k = semaineDonjon(); if (!W.sem || W.sem.cle !== k) W.sem = { cle: k, n: 0 }; return W.sem; }
 { const partirDonjonSem = partirDonjon; partirDonjon = function () { let S = { n: 0 }; try { S = reussitesDonjon(); } catch (e) { /* rien */ }
     const enGroupe = typeof MULTI !== 'undefined' && !!MULTI.role; if (enGroupe) MULTI.sansRecompense = S.n >= DONJON_SEMAINE.max; /* (30/11/2026 : le chef aussi, pas seulement l'invite) */
-    if (S.n >= DONJON_SEMAINE.max && enGroupe) toast('Tu as déjà tes ' + DONJON_SEMAINE.max + ' victoires cette semaine : tu accompagnes ton groupe, sans coffre ni victoire de plus.', 'or'); /* (30/11/2026, « quelqu'un qui est a 5/5, ca fait quoi ? », Mathieu : en groupe, il part quand meme et aide ; avant, il etait bloque au depart, chef comme invite) */
+    if (S.n >= DONJON_SEMAINE.max && enGroupe) toast('Tu as déjà tes ' + DONJON_SEMAINE.max + ' victoires cette semaine : tu accompagnes ton groupe, sans le coffre du labo ni victoire de plus.', 'or'); /* (30/11/2026, « quelqu'un qui est a 5/5, ca fait quoi ? », Mathieu : en groupe, il part quand meme et aide ; avant, il etait bloque au depart, chef comme invite) */
     else if (S.n >= DONJON_SEMAINE.max) { if (!MODE_TEST) { toast('Tu as déjà réussi ce donjon ' + DONJON_SEMAINE.max + ' fois cette semaine. Il rouvre samedi.', 'alerte'); return Promise.resolve(); }
       toast('Donjon réussi ' + S.n + ' fois cette semaine : la limite de ' + DONJON_SEMAINE.max + ' est atteinte (le mode test te laisse entrer).', 'or'); }
     else if (lieu !== 'donjon' && MODE_TEST) toast(typeof MULTI !== 'undefined' && MULTI.essai ? 'Laboratoire : essai à plusieurs, victoires sans limite.' : 'Laboratoire : encore ' + (DONJON_SEMAINE.max - S.n) + ' victoire' + (DONJON_SEMAINE.max - S.n > 1 ? 's' : '') + ' possible' + (DONJON_SEMAINE.max - S.n > 1 ? 's' : '') + ' cette semaine (sur ' + DONJON_SEMAINE.max + ').'); /* (29/11/2026 : « 0 reussite sur 5 » se lisait « 0 possibilite », Mathieu) */

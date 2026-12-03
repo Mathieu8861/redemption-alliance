@@ -144,7 +144,7 @@ function oterRoyal(iv) {
 }
 /* sa charge : vers le monstre vise par le perso s'il est a 6 cases du Bouftou, sinon le plus proche de lui ; il s'arrete juste devant (ou au premier obstacle) */
 function chargeBouftouRoyal(iv) {
-  const c0 = combat, C = COURONNE.osa, d = (o) => Math.hypot(o.x - iv.x, o.z - iv.z), ok = (o) => o && o.etat === 'actif' && !o.ancre && !o.faible && d(o) <= C.charge;
+  const c0 = combat, C = COURONNE.osa, d = (o) => Math.hypot(o.x - iv.x, o.z - iv.z), ok = (o) => o && o.etat === 'actif' && !o.ancre && !o.faible && d(o) <= C.charge && !(typeof auReposLabo === 'function' && auReposLabo(o)); /* (03/12/2026 : pas sur un camp du labo qui dort, 29zzi) */
   const cib = ok(c0.cible) ? c0.cible : c0.monstres.filter(ok).sort((p, q) => d(p) - d(q))[0]; if (!cib) return false;
   const a = Math.atan2(cib.x - iv.x, cib.z - iv.z), dx = Math.sin(a), dz = Math.cos(a), x0 = iv.x, z0 = iv.z, but = Math.max(0, d(cib) - 0.6 - 0.3 * (cib.d.ombre || 1));
   let L = 0; while (L < but && solSort(x0 + dx * (L + 0.25), z0 + dz * (L + 0.25))) L += 0.25;

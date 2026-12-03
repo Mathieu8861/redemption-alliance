@@ -33,7 +33,7 @@ function chargeArc(a) {
   return animerAttaqueJC.apply(this, arguments); }; }
 
 /* ---- 2 et 3. la fleche en vol : pointe qui brille, etirement, trainee continue ---- */
-const posFleche = (de, pv, k, o) => o.lerpVectors(de, pv, k).setY(o.y + Math.sin(k * Math.PI) * JC.arc);
+const posFleche = (de, pv, k, o) => { o.lerpVectors(de, pv, k).setY(o.y + Math.sin(k * Math.PI) * JC.arc); return typeof leverVolLabo === 'function' ? leverVolLabo(o) : o; }; /* (03/12/2026 : sur la colline du labo, la fleche passe au-dessus du sol au lieu de traverser la butte, 29zzi) */
 function traineeJuicy(a, b, style) {
   const n = 3; for (let i = 0; i < n; i++) { const k = (i + 0.5) / n, x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k, z = a.z + (b.z - a.z) * k;
     emettre(FX_LUM, 1, { x, y, z, vie: [0.1, 0.16], taille: [0.26, 0.03], c: style === 'feu' ? ['#fff3b0', '#ff8a1e'] : ['#ffffff', '#ffd98a'], a: 0.6 });

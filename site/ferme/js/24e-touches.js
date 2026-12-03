@@ -16,10 +16,10 @@
      plus (ni clic, ni glisser de caméra). Les boutons latéraux ne font plus jamais « page précédente » : on ne quitte plus le jeu par erreur. */
 const TCH_ACTIONS = [['haut', 'Marcher vers le haut', 'dep'], ['gauche', 'Marcher vers la gauche', 'dep'], ['bas', 'Marcher vers le bas', 'dep'], ['droite', 'Marcher vers la droite', 'dep'], ['agir', 'Agir sur la case devant toi', 'dep'],
   ['camG', 'Tourner la caméra à gauche', 'cam'], ['camD', 'Tourner la caméra à droite', 'cam'], ['camH', 'Monter la caméra', 'cam'], ['camB', 'Descendre la caméra', 'cam'], ['camR', 'Revenir à la vue de départ', 'cam'],
-  ['pause', 'Mettre en pause, reprendre', 'pause']];
+  ['pause', 'Mettre en pause, reprendre', 'pause'], ['potion', 'Boire une potion de soin', 'labo']]; /* (potion : la potion de soin du labo, 03/12/2026, « rajouter dans les paramètres une touche pour pouvoir utiliser les potions de dj », Mathieu) */
 const TCH_DEFAUT = { /* (les touches d'avant, telles quelles) */
-  clic: { camG: ['KeyQ'], camD: ['KeyE'], camH: ['KeyW'], camB: ['KeyS'], camR: ['KeyR'], pause: ['KeyP', 'Space'] },
-  clavier: { haut: ['KeyW'], gauche: ['KeyA'], bas: ['KeyS'], droite: ['KeyD'], agir: ['KeyF'], camG: ['ArrowLeft', 'KeyQ'], camD: ['ArrowRight', 'KeyE'], camH: ['ArrowUp'], camB: ['ArrowDown'], camR: ['KeyC', 'KeyR'], pause: ['KeyP', 'Space'] } };
+  clic: { camG: ['KeyQ'], camD: ['KeyE'], camH: ['KeyW'], camB: ['KeyS'], camR: ['KeyR'], pause: ['KeyP', 'Space'], potion: ['KeyG', 'KeyH'] }, /* (potion : G, a cote des sorts ; H, la touche d'avant, marche toujours) */
+  clavier: { haut: ['KeyW'], gauche: ['KeyA'], bas: ['KeyS'], droite: ['KeyD'], agir: ['KeyF'], camG: ['ArrowLeft', 'KeyQ'], camD: ['ArrowRight', 'KeyE'], camH: ['ArrowUp'], camB: ['ArrowDown'], camR: ['KeyC', 'KeyR'], pause: ['KeyP', 'Space'], potion: ['KeyG', 'KeyH'] } };
 const TCH_DIR = { haut: [0, -1], bas: [0, 1], gauche: [-1, 0], droite: [1, 0] }, TCH_SOURIS = [1, 3, 4]; /* (clic molette, bouton latéral arrière, bouton latéral avant) */
 const tchProfil = () => (cmdClavier() === commandesJeu.zqsd ? 'clavier' : 'clic');
 const tchSortsDe = (P) => (P === 'clavier' ? commandesJeu.zqsd : commandesJeu.clavier);
@@ -29,7 +29,9 @@ function tchCodesSorts(P) { /* les touches des sorts de ce profil, avec leur dou
 function tchBruts(a, P) { /* les deux cases d'une action, telles que rangées (ou celles d'origine) */
   const T = (commandesJeu.touches || {})[P], L = T && Array.isArray(T[a]) ? T[a] : (TCH_DEFAUT[P] || {})[a] || []; return [L[0] || '', L[1] || ''];
 }
-function tchCases(a, P) { P = P || tchProfil(); if (!(TCH_DEFAUT[P] || {})[a]) return ['', '']; const pris = a === 'agir' ? [] : tchCodesSorts(P); return tchBruts(a, P).map((c) => (c && pris.includes(c) ? '' : c)); }
+function tchCases(a, P) { P = P || tchProfil(); if (!(TCH_DEFAUT[P] || {})[a]) return ['', '']; const pris = a === 'agir' ? [] : tchCodesSorts(P);
+  if (a === 'potion' && !(((commandesJeu.touches || {})[P] || {}).potion)) TCH_ACTIONS.forEach(([b]) => { if (b !== 'potion' && (TCH_DEFAUT[P] || {})[b]) tchBruts(b, P).forEach((c) => { if (c) pris.push(c); }); }); /* (03/12/2026 : la potion arrive apres coup ; tant qu'on ne l'a pas reglee, ses touches d'origine s'effacent devant une touche deja donnee a autre chose) */
+  return tchBruts(a, P).map((c) => (c && pris.includes(c) ? '' : c)); }
 const tchListe = (a, P) => tchCases(a, P).filter(Boolean);
 const tchEst = (a, code, P) => !!code && tchCases(a, P).includes(code);
 const tchDep = (code) => { for (const a in TCH_DIR) if (tchEst(a, code, 'clavier')) return a; return null; }; /* (la marche du jeu au clavier) */
@@ -82,7 +84,7 @@ function tchLignesHtml() {
       return '<button class="btn ' + (ici ? 'kamas' : 'discret' + (L[i] ? '' : ' vide')) + '" data-tch-changer="' + a + '" data-tch-case="' + i + '" data-info="' + (L[i] ? 'Changer cette touche' : 'Ajouter une deuxième touche') + '">' + (ici ? 'Appuie…' : L[i] ? libelleCode(L[i]) : '+') + '</button>'; }).join('') + '</div></div>'; };
   const bloc = (g, titre) => { const A = TCH_ACTIONS.filter(([a, , x]) => x === g && (TCH_DEFAUT[P] || {})[a]); return A.length ? '<div class="hdv-section">' + titre + '</div>' + A.map(ligne).join('') : ''; };
   return '<p class="hdv-aide" style="margin-top:10px">Toutes les touches se changent : touche une case, puis appuie sur une touche du clavier ou sur un bouton de la souris (clic molette, boutons latéraux). Deux cases par action. <b>Suppr</b> vide la case, <b>Échap</b> annule. Le clic gauche et le clic droit gardent leurs rôles.</p>' +
-    bloc('dep', 'Se déplacer') + bloc('cam', 'La caméra') + bloc('pause', 'La pause');
+    bloc('dep', 'Se déplacer') + bloc('cam', 'La caméra') + bloc('pause', 'La pause') + bloc('labo', 'Le laboratoire');
 }
 { const ouvrir0 = ouvrirCommandes; ouvrirCommandes = function () { /* la fenêtre redessinée garde sa place (les touches de la caméra sont en bas) */
     const el = () => { const c = document.getElementById('carte'); if (!c) return null; let x = c; while (x && x !== document.body) { if (x.scrollHeight > x.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(x).overflowY)) return x; x = x.parentElement; } return c; };
@@ -100,7 +102,9 @@ addEventListener('mousedown', (e) => { if (!TCH_SOURIS.includes(e.button)) retur
   if (mnEtat.capture && !mnEtat.capture.manette) { e.preventDefault(); e.stopImmediatePropagation(); tch.avale[e.button] = true; cmdCapturer([code, '']); return; } /* (on règle une touche : ce bouton) */
   if (!tchSourisLiee(e.button)) return; e.preventDefault(); tch.avale[e.button] = true;
   if (typeof enAccueil !== 'undefined' && enAccueil) return; const f = tchFaux(code, e);
-  try { if (typeof clvBas === 'function') clvBas(code, f); if (typeof toucheBas === 'function') toucheBas(f); } catch (err) { console.error(err); } }, true);
+  try { if (typeof clvBas === 'function') clvBas(code, f); if (typeof toucheBas === 'function') toucheBas(f);
+    if (tchEst('potion', code) && typeof boirePotionLabo === 'function' && typeof combat !== 'undefined' && combat && combat.genre === 'donjon') boirePotionLabo(); /* (un bouton de souris pour la potion du labo, 03/12/2026) */
+  } catch (err) { console.error(err); } }, true);
 addEventListener('mouseup', (e) => { if (!TCH_SOURIS.includes(e.button)) return; if (e.button !== 1) e.preventDefault(); /* (les boutons latéraux : jamais « page précédente ») */
   if (!tch.avale[e.button]) return; tch.avale[e.button] = false; e.preventDefault(); try { if (typeof clvHaut === 'function') clvHaut('Mouse' + e.button); } catch (err) { console.error(err); } }, true);
 addEventListener('auxclick', (e) => { if (e.button === 3 || e.button === 4 || (e.button === 1 && tchSourisLiee(1))) e.preventDefault(); }, true);

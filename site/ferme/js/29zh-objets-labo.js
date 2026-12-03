@@ -20,7 +20,7 @@ const OBJETS_LABO = [
   ['labo-garou', 'ceinture', 'Ceinture du garou', 'wabGarou', 'wab-garou', { vita: [700, 1000], ecailles: [6, 10] }],
   ['labo-enrage', 'bottes', 'Pattes d\'enragé', 'wabEnrage', 'wab-enrage', { agilite: [30, 45], vitDep: [2, 4] }], /* (la vitesse de deplacement a la place de la Ruee, 26/11/2026) */
 ];
-const FIXES_RARE_LABO = new Set(['portee', 'volVie']), LOOT_OBJETS_LABO = { mutant: 0.07 / 3, chef: 0.07, rare: 0.5 }, OBJET_DU_MONSTRE = {};
+const FIXES_RARE_LABO = new Set(['portee', 'volVie']), LOOT_OBJETS_LABO = { mutant: 0.07 / 6, chef: 0, rare: 0.5 } /* (03/12/2026, Mathieu : « le drop d'item est divisé par deux ; le drop qu'on devrait avoir sur un boss vaincu est transféré dans le coffre » : 1,17 % par mutant au lieu de 2,33 %, plus rien sur un chef ou un spécimen, leur pièce est dans leur coffre, 29zzi) */, OBJET_DU_MONSTRE = {};
 OBJETS_LABO.forEach(([id, emp, nom, monstre, icone, bornes]) => {
   const ref = (a, b) => Math.round((a + b) / 2), st = Object.fromEntries(Object.entries(bornes).map(([c, [a, b]]) => [c, ref(a, b)])), rid = id + '-rare';
   OBJETS[id] = { id, emp, nom, niv: 100, labo: monstre, icone: 'obj-' + id, stats: st }; /* (icone : obj-labo-..., 26/11/2026 ; avant, celle du monstre) */ OBJET_DU_MONSTRE[monstre] = (OBJET_DU_MONSTRE[monstre] || []).concat(id);
@@ -51,7 +51,7 @@ const volVieLabo = () => { if (!combat) return 0; if (combat.volLabo == null) co
    En plus : tes invocations (le Bouftou de l'Osamodas, le Dragonnet, la Bouture, la tourelle) font +15 %. Les tirs de la tourelle sont ceux d'une invocation (SRC_DEG
    « Tourelle a cawottes ») : ni degats fixes ni vol de vie. Portees en bandeau au niveau des yeux (plus bas, 26/11/2026) ; icone obj-leg-docteur ================= */
 const TOURELLE_DOC = { duree: 8, periode: 2, rafale: 3, ecart: 0.18, portee: 10, part: 0.4, vitesse: 24, invoc: 0.15 }, SOURCES_INVOC = new Set(['Bouftou invoqué', 'Bouture', 'Dragonnet', 'Tourelle à cawottes']);
-LEGENDAIRES.push({ cle: 'docteur', boss: 'wabbenstein', nom: 'Lunettes du Docteur', rang: PANOS.findIndex((P) => P.id === 'ecorce'), chance: 0.25,
+LEGENDAIRES.push({ cle: 'docteur', boss: 'wabbenstein', nom: 'Lunettes du Docteur', rang: PANOS.findIndex((P) => P.id === 'ecorce'), chance: 0.25, coffre: 'dans le coffre du labo : 1 %', /* (coffre, 03/12/2026 : elles ne tombent plus sur le Docteur, elles sont dans le coffre du labo a 1 %, 29zzi ; butin, 21-combat.js, saute un legendaire « coffre ») */
   pouvoir: 'Sort Tourelle à cawottes (touche 3) : tu poses une tourelle là où tu vises (jusqu\'à 5 cases de toi) ; pendant 8 s, elle tire des rafales de 3 cawottes sur le monstre le plus proche (5 cases autour d\'elle), chacune 40 % de tes dégâts. Recharge 14 s. Et tes invocations (le Bouftou de l\'Osamodas, le Dragonnet, la Bouture, la tourelle) font 15 % de dégâts en plus.' });
 { const L = LEGENDAIRES[LEGENDAIRES.length - 1], k = L.rang; OBJETS['leg-docteur'] = { id: 'leg-docteur', pano: k, leg: 'docteur', emp: 'coiffe', nom: L.nom, niv: 100, icone: 'obj-leg-docteur', pouvoir: L.pouvoir, stats: { vita: 2 * VALEURS.vita[k], sagesse: 2 * VALEURS.sagesse[k], puissance: VALEURS.puissance[k] } }; }
 SORTS_LEG.docteur = { nom: 'Tourelle à cawottes', teinte: '#f08a24', recharge: 14, portee: TOURELLE_DOC.portee, zone: 1.2 };
