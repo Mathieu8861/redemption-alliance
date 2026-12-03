@@ -234,7 +234,7 @@ function blocSuccesPeche() { /* la ligne « Succes » de la fiche du perso */
 /* LA VENTE DES POISSONS (11/11/2026, par Discord : « on peut les vendre ouais », puis « ouais nickel » sur les prix) : au tonneau, un bouton par espece.
    Ce qui est affiche est ce qui est paye, la baisse de 10 % comprise (kamasGagnes) : 600, 1 400, 2 500, et 100 000 pour le Poisson-Chaton dore
    (« les poissons prix de vente : 600 / 1400 / 2500 », Mathieu, 11/11/2026 au soir ; d'abord 150, 500, 2 000). */
-const VENTE_POISSON = [667, 1556, 2778, 111111];
+const VENTE_POISSON = [1333, 3111, 5556, 222222]; /* (03/12/2026, « double le prix de revente des poissons », Mathieu : 1 200, 2 800, 5 000 et 200 000 payés ; 667, 1556, 2778, 111111 avant, soit 600, 1 400, 2 500 et 100 000) */
 /* L'XP D'UNE PRISE (« et faut que ca xp un peu aussi », Mathieu, 11/11/2026 au soir) : un peu, selon le rang ; elle passe par gagnerXp (la baisse de 10 % et la
    Sagesse comprises). Triplee le soir meme (« triple l'xp gagnee des poissons », apres 20, 45, 100 et 1 500) : au ver de terre, a peu pres 78 par lancer avant Sagesse. */
 const XP_POISSON = [60, 135, 300, 4500];
