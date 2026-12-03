@@ -96,11 +96,14 @@ async function chargerSalle() {
   g.visible = false; scene.add(g); salleCasino = g; grilleSalle();
 }
 async function entrerPalais() {
+  if (entrerPalais.enCours || VOYAGE.retour || lieu !== 'casino') return; /* (03/12/2026 : pas deux entrees a la fois, ni pendant un retour a la ferme) */
   const ban = (etatCasino().banni || 0) - Date.now(); /* (trop embete les gardes : interdit de palais 30 min, 08/11/2026) */
   if (ban > 0) { const mn = Math.ceil(ban / MIN); toast('Bouboule te barre la porte : « Toi, t\'es interdit. Reviens dans ' + mn + ' minute' + (mn > 1 ? 's' : '') + '. Calmé. »', 'alerte'); return; }
   Object.assign(moquerie, { perte: 0, serie: 0, palier: 0, t: 0 }); appelFait = false;
   $('voile').classList.add('on'); fermerModale();
-  try { await Promise.all([chargerSalle(), attendreMs(700)]); } catch (e) { $('voile').classList.remove('on'); ouvrirSalle(); return; } /* (le hall n'a pas pu se charger : le vestibule, comme avant) */
+  const nV = VOYAGE.n; let okS = true; entrerPalais.enCours = true; try { await Promise.all([chargerSalle(), attendreMs(700)]); } catch (e) { okS = false; } finally { entrerPalais.enCours = false; }
+  if (voyageRompu(nV)) return; /* (03/12/2026, le perso dans le ciel de HaydenFrost : rentre a la ferme pendant que le hall se chargeait, il y etait repose apres coup, la camera avec lui ; VOYAGE, 28-voyage.js) */
+  if (!okS) { $('voile').classList.remove('on'); ouvrirSalle(); return; } /* (le hall n'a pas pu se charger : le vestibule, comme avant) */
   casinoDedans = true; casinoMarche = null; montrerIles(); majBarreCasino();
   const u = paysanMesh.userData, [x, z] = SALLE_PLACES.porte; paysanMesh.position.set(SALLE_CASINO.x + x, SALLE_CASINO.y, SALLE_CASINO.z + z); u.y = SALLE_CASINO.y; u.angle = Math.PI; paysanMesh.rotation.y = u.angle;
   angleAvantSalle = angleCam; angleCam = ANGLE_DEPART; /* (la salle se regarde du sud-est : ses murs hauts sont au nord et a l'ouest) */
@@ -110,7 +113,9 @@ async function entrerPalais() {
   setTimeout(appelFilou, 2200); /* (le million est fait : Filou t'appelle, 29b-casino-patron.js) */
 }
 async function sortirPalais() {
+  if (VOYAGE.retour || lieu !== 'casino') return; const nV = VOYAGE.n; /* (03/12/2026 : pas pendant un retour a la ferme, ni apres : les gardes qui te jettent dehors arrivent 1,9 s plus tard) */
   $('voile').classList.add('on'); fermerModale(); await attendreMs(600); taireSalle();
+  if (voyageRompu(nV)) return;
   casinoDedans = false; casinoMarche = null; montrerIles(); majBarreCasino();
   const u = paysanMesh.userData, [x, z] = SPOTS.casino; paysanMesh.position.set(CASINO.x + x, CASINO.y, CASINO.z + z); u.y = CASINO.y; u.angle = 0; paysanMesh.rotation.y = 0;
   if (angleAvantSalle != null) { angleCam = angleAvantSalle; angleAvantSalle = null; }

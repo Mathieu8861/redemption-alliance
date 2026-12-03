@@ -55,7 +55,7 @@ function viderCasino() { if (lieu === 'casino' || course || !(ileCasino || salle
   viderGroupes([ileCasino, salleCasino, bureauCasino]); ileCasino = null; casinoAnim = null; salleCasino = null; barman = null; gardesSalle = []; bureauCasino = null; patronB = null; feuB = null; poissonsB = null; porteFondateur = null;
   try { porteAnim = null; } catch (e) { /* rien */ } try { fumeeB.length = 0; } catch (e) { /* rien */ }
   try { Object.assign(ROUE3D, { g: null, disque: null, clapet: null, lampes: [], anim: null, ouvert: false }); } catch (e) { /* rien */ } /* (la roue du hall : reconstruite avec la salle, 29o-roue-3d.js) */ MEMOIRE.vides++; return true; }
-function viderLieux() { const R = {}; [['labo', viderLabo], ['arene', viderArene], ['ile', viderIleBoss], ['casino', viderCasino]].forEach(([k, f]) => { try { R[k] = f(); } catch (e) { R[k] = 'erreur'; console.warn('vider ' + k, e); } }); return R; }
+function viderLieux() { const R = {}; if (VOYAGE.depart) return R; /* (03/12/2026 : pas pendant un decollage, le lieu vise serait vide sous le ballon ; VOYAGE, 28-voyage.js) */ [['labo', viderLabo], ['arene', viderArene], ['ile', viderIleBoss], ['casino', viderCasino]].forEach(([k, f]) => { try { R[k] = f(); } catch (e) { R[k] = 'erreur'; console.warn('vider ' + k, e); } }); return R; }
 /* en rentrant a la ferme : on vide ce qu'on quitte (une seconde apres, le voile leve) */
 { const rentrerMem = rentrerFerme; rentrerFerme = async function () { const r = await rentrerMem.apply(this, arguments);
     setTimeout(() => { if (lieu === 'ferme' && !combat) viderLieux(); }, 1200); return r; }; }

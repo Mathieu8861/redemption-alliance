@@ -514,7 +514,7 @@ async function partirIleBoss() {
   const p = new T.Vector3(2.2, 0, 3.0).applyAxisAngle(new T.Vector3(0, 1, 0), ROT_ILE_BOSS).add(ILE_BOSS), u = paysanMesh.userData; paysanMesh.position.set(p.x, 0, p.z); u.y = 0; u.angle = Math.atan2(ILE_BOSS.x - p.x, ILE_BOSS.z - p.z); paysanMesh.rotation.set(0, u.angle, 0); u.charge = false;
   if (ileBossTotal == null) classementIleBoss(cle).then((r) => { if (r) { ileBossTotal = r.total; ileBossListe = r.joueurs; } });
   toast('L\'île des boss ! ' + MONSTRES[bossDuJour(cle)].nom + ' sort de l\'arche-crâne...', 'alerte');
-  setTimeout(() => { if (lieu === 'ile' && !combat) lancerIleBoss(); }, 1800);
+  setTimeout(() => { if (lieu === 'ile' && !combat && !VOYAGE.retour) lancerIleBoss(); }, 1800); /* (pas pendant un retour a la ferme, 03/12/2026 : VOYAGE, 28-voyage.js) */
 }
 function lancerIleBoss() {
   const cle = semaineIleBoss(); if (combat || !paysanMesh || lieu !== 'ile') return; const J = jourIle(cle); if (essaisCompte(cle) >= essaisMax(cle)) return;
@@ -788,7 +788,7 @@ async function partirArene() {
   }
   const u = paysanMesh.userData; paysanMesh.position.set(ARENE.x + 0.6, 0, ARENE.z + 0.6); u.y = 0; u.angle = ROT_ARENE + Math.PI; paysanMesh.rotation.set(0, u.angle, 0); u.charge = false;
   toast('Bienvenue dans l\'Arène ! Ticket payé : ' + fmt(ticketArene()) + ' kamas. Tiens le plus longtemps possible.', 'or');
-  setTimeout(() => { if (lieu === 'arene' && !combat) lancerArene(); }, 1600);
+  setTimeout(() => { if (lieu === 'arene' && !combat && !VOYAGE.retour) lancerArene(); }, 1600); /* (pas pendant un retour a la ferme, 03/12/2026) */
 }
 function lancerArene() {
   if (combat || !paysanMesh || lieu !== 'arene') return;

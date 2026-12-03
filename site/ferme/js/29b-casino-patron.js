@@ -160,8 +160,11 @@ function assombrir(on) { /* le bureau est sombre : moins de ciel et de soleil, l
   else if (!on && lumieresSalvees) { if (hemi) hemi.intensity = lumieresSalvees[0]; soleil.intensity = lumieresSalvees[1]; contre.intensity = lumieresSalvees[2]; lumieresSalvees = null; }
 }
 async function entrerBureau() {
-  $('voile').classList.add('on'); await attendreMs(450);
-  try { await Promise.all([chargerBureau(), attendreMs(300)]); } catch (e) { $('voile').classList.remove('on'); toast('Le couloir est trop sombre, tu rebrousses chemin. Réessaie.', 'alerte'); revenirAuHall(); return; }
+  if (entrerBureau.enCours || VOYAGE.retour || lieu !== 'casino') return; const nV = VOYAGE.n; let okB = true; entrerBureau.enCours = true; /* (03/12/2026 : un seul voyage a la fois, VOYAGE, 28-voyage.js) */
+  $('voile').classList.add('on');
+  try { await attendreMs(450); await Promise.all([chargerBureau(), attendreMs(300)]); } catch (e) { okB = false; } finally { entrerBureau.enCours = false; }
+  if (voyageRompu(nV)) return; /* (rentre a la ferme entre-temps) */
+  if (!okB) { $('voile').classList.remove('on'); toast('Le couloir est trop sombre, tu rebrousses chemin. Réessaie.', 'alerte'); revenirAuHall(); return; }
   taireSalle(); casinoBureau = true; casinoMarche = null; porteAnim = null; if (porteFondateur) porteFondateur.rotation.y = porteFondateur.userData.r0.y;
   montrerIles(); majBarreCasino(); assombrir(true);
   const u = paysanMesh.userData, [x, z] = BUREAU_PLACES.entree; paysanMesh.position.set(BUREAU_CASINO.x + x, BUREAU_CASINO.y, BUREAU_CASINO.z + z); u.y = BUREAU_CASINO.y; u.angle = Math.PI / 2; paysanMesh.rotation.y = u.angle;
@@ -182,7 +185,9 @@ function quitterBureau() {
   sortirBureau();
 }
 async function sortirBureau() {
+  if (VOYAGE.retour || lieu !== 'casino') return; const nV = VOYAGE.n; /* (03/12/2026 : un seul voyage a la fois) */
   $('voile').classList.add('on'); fermerModale(); await attendreMs(500); taireBureau();
+  if (voyageRompu(nV)) return;
   casinoBureau = false; casinoMarche = null; montrerIles(); majBarreCasino(); assombrir(false); revenirAuHall();
   setTimeout(() => $('voile').classList.remove('on'), 150);
 }

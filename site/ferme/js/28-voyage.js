@@ -27,6 +27,17 @@ function suivreOmbres() {
    revient par le meme retour (rentrerFerme). lieu dit ou est le perso : 'ferme', 'casino', 'arene' ou 'ile' (avant : trois drapeaux, auCasino, enArene
    et enIleBoss). Seule l'ile ou l'on est est dessinee : le Casino et l'ile des boss, au meme endroit, pouvaient se superposer. */
 let lieu = 'ferme';
+/* UN SEUL VOYAGE A LA FOIS (03/12/2026, « petit bug en prenant la montgolfière en repartant », Mathieu ; capture de HaydenFrost : son perso dans le ciel, plus
+   d'ile sous lui, le HUD de la ferme). Un voyage attend (le voile, un chargement) puis pose le perso et la camera : il le faisait sans regarder si l'on etait
+   toujours la. Rentrer a la ferme pendant que le hall du palais se chargeait, et le perso etait repose dans le hall (cache) une fois rentre. Reproduit au banc
+   (traces/chargement/plans-voyages-croises.js), avec deux cousins : repartir dans la seconde qui suit un retour (l'ile, videe de la memoire pendant le decollage,
+   29zm-memoire.js) et deux departs coup sur coup (deux iles du Casino dans la scene, dont une jamais rangee). Les regles :
+   - VOYAGE.depart (un decollage) et VOYAGE.retour (un retour) : tant que l'un est en cours, aucun autre voyage ne commence et aucun lieu n'est vide de la memoire ;
+   - VOYAGE.n compte les changements de lieu : apres son attente, une piece du Casino (le hall, le bureau du patron) s'arrete la si l'on a change de lieu
+     entre-temps, ou si l'on est en train d'en changer (voyageRompu) ;
+   - apres son attente, un depart ou un retour s'arrete si un combat a commence, ou si l'on n'est plus la d'ou il partait. */
+const VOYAGE = { depart: null, retour: false, n: 0 };
+const voyageRompu = (n) => VOYAGE.n !== n || VOYAGE.retour || !!VOYAGE.depart;
 const VOYAGES = {
   casino: { centre: CASINO, charger: () => chargerCasino(), zoom: () => Math.max(zoom, 0.6) },
   arene: { centre: ARENE, charger: () => chargerArene(), zoom: () => 0.6 }, /* (0,72 avant l'agrandissement du 30/10/2026) */
@@ -34,14 +45,17 @@ const VOYAGES = {
 };
 function montrerIles() { if (cabaneSalle) cabaneSalle.visible = lieu === 'cabane'; /* (la piece de la cabane du pecheur, 14g-cabane.js) */ if (ileCasino) ileCasino.visible = lieu === 'casino' && !casinoDedans; if (salleCasino) salleCasino.visible = lieu === 'casino' && casinoDedans && !casinoBureau; if (bureauCasino) bureauCasino.visible = lieu === 'casino' && casinoBureau; /* (le bureau du patron, 10/11/2026) */ /* (le grand hall du palais, 08/11/2026) */ if (ileArene) ileArene.visible = lieu === 'arene'; if (ileBoss) ileBoss.visible = lieu === 'ile'; }
 function peutPartir(nom) { /* ce qui empeche tout voyage : une attaque en cours, ou etre deja sur une autre ile */
+  if (VOYAGE.depart || VOYAGE.retour) { toast('Le ballon est déjà en route.'); return false; } /* (un seul voyage a la fois, 03/12/2026) */
   if (combat || raidAnnonce || voleur || simuEnAttente || S_.simuDue) { toast('Impossible de partir pendant une attaque.'); return false; }
   if (lieu !== 'ferme' && lieu !== nom) { toast('Rentre d\'abord à la ferme.'); return false; }
   return true;
 }
 async function allerSur(nom) { /* le ballon decolle : le voile, l'ile chargee, puis la camera et les ombres sur elle (une boite fixe de 32) ; false si le chargement a rate */
-  const I = VOYAGES[nom]; chemin = []; arrivee = null; fileActions.length = 0; $('voile').classList.add('on');
-  try { await Promise.all([I.charger(), attendreMs(750)]); } catch (e) { $('voile').classList.remove('on'); return false; }
-  lieu = nom; montrerIles();
+  if (VOYAGE.depart || VOYAGE.retour) return false; /* (un voyage deja en cours, 03/12/2026) */
+  const I = VOYAGES[nom], de = lieu; let ok = true; chemin = []; arrivee = null; fileActions.length = 0; $('voile').classList.add('on');
+  VOYAGE.depart = nom; try { await Promise.all([I.charger(), attendreMs(750)]); } catch (e) { ok = false; } finally { VOYAGE.depart = null; }
+  if (!ok || lieu !== de || combat) { $('voile').classList.remove('on'); return false; } /* (le chargement a rate ; ou, pendant qu'il durait, une attaque a commence, ou l'on est entre ailleurs) */
+  lieu = nom; VOYAGE.n++; montrerIles();
   zoom = I.zoom(); VISEE.set(I.centre.x + 0.6, 0.6, I.centre.z + 0.6); placerCamera(); cadrer(); soleilVers(I.centre);
   Object.assign(soleil.shadow.camera, { left: -32, right: 32, top: 32, bottom: -32, far: 100 }); soleil.shadow.camera.updateProjectionMatrix(); suivreOmbres.r = null; rendu.shadowMap.needsUpdate = true;
   setTimeout(() => $('voile').classList.remove('on'), 120);
@@ -63,9 +77,11 @@ async function partirCasino() {
 async function rentrerFerme() {
   if (lieu === 'ferme') return; if (combat) return;
   if (course) { toast('Attends la fin de la course.'); return; }
-  fermerModale(); $('voile').classList.add('on'); await attendreMs(700);
+  if (VOYAGE.retour || VOYAGE.depart) return; /* (deja en route, 03/12/2026) */
+  VOYAGE.retour = true; try { fermerModale(); $('voile').classList.add('on'); await attendreMs(700); } finally { VOYAGE.retour = false; }
+  if (lieu === 'ferme' || combat) { $('voile').classList.remove('on'); return; } /* (un combat a commence pendant l'attente : on reste) */
   S_.cases.forEach((c) => { if (c.tofu) c.tofu = Date.now(); }); /* (un nuisible deja la au depart : son delai repart a zero au retour, on n'a pas pu le chasser) */
-  lieu = 'ferme'; casinoDedans = false; casinoBureau = false; assombrir(false); if (angleAvantSalle != null) { angleCam = angleAvantSalle; angleAvantSalle = null; } montrerIles(); /* (les iles ne sont plus dessinees ni animees une fois rentre) */ casinoMarche = null; $('casino-barre').hidden = true; $('hud').classList.remove('au-casino'); if (modaleOuverte) { areneSuite = true; fermerModale(); areneSuite = false; }
+  lieu = 'ferme'; VOYAGE.n++; casinoDedans = false; casinoBureau = false; assombrir(false); if (angleAvantSalle != null) { angleCam = angleAvantSalle; angleAvantSalle = null; } montrerIles(); /* (les iles ne sont plus dessinees ni animees une fois rentre) */ casinoMarche = null; $('casino-barre').hidden = true; $('hud').classList.remove('au-casino'); if (modaleOuverte) { areneSuite = true; fermerModale(); areneSuite = false; }
   const libres = S_.cases.filter((c) => PASSABLE[c.type]).map((c) => [c, posCase(c)]).sort((a, b) => Math.hypot(a[1].x - POS_MONTGOLFIERE.x, a[1].z - POS_MONTGOLFIERE.z) - Math.hypot(b[1].x - POS_MONTGOLFIERE.x, b[1].z - POS_MONTGOLFIERE.z));
   if (libres[0]) { const [c, q] = libres[0], u = paysanMesh.userData; u.cellule = c; u.y = hauteurSol(q.x, q.z, c); paysanMesh.position.set(q.x, u.y, q.z); u.angle = Math.atan2(POS_MONTGOLFIERE.x - q.x, POS_MONTGOLFIERE.z - q.z); }
   VISEE.set(0.6, 0.6, 0.6); placerCamera(); cadrer(); soleilVers(new T.Vector3(0, 0, 0));
