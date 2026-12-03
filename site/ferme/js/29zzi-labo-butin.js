@@ -113,19 +113,33 @@ function retirerCoffreSol(K) { /* (le modèle généré partage sa forme et sa t
   if (K.g) { if (K.ia) { if (K.g.parent) K.g.parent.remove(K.g); K.g.traverse((q) => { [].concat(q.material || []).forEach((m) => { if (m && m.dispose) m.dispose(); }); }); } else jeter(K.g); }
   if (K.anneau) jeter(K.anneau);
   K.g = K.anneau = null; }
+function ditCoffrePris(K) { /* (03/12/2026, « quand on récupère un coffre au sol, mets une petite animation ou un petit texte pour confirmer », Mathieu) « ✓ Coffre ramassé ! » au-dessus du perso : il le suit 1,9 s, apparaît en grossissant puis s’efface */
+  try { const nom = COFFRES_SAC[K.genre === 'chef' ? 'chefLabo' : 'specLabo'].titre({ type: K.type }), e = document.createElement('div'), q = new T.Vector3(); let t = 0;
+    e.className = 'degat butin coffre-pris'; e.textContent = '✓ ' + nom + ' ramassé !'; (combat ? $('combat-zone') : zoneBulles).appendChild(e);
+    effets.push((dt) => { t += dt; const p = paysanMesh.position, k = Math.min(1, t / 0.3); q.set(p.x, p.y + 2.6 + 0.7 * (1 - Math.pow(1 - k, 3)), p.z); versEcran(q, e);
+      e.style.opacity = String(t < 0.12 ? t / 0.12 : Math.max(0, 1 - Math.max(0, t - 1.5) / 0.4)); e.style.transform = 'translate(-50%, -100%) scale(' + (1 + 0.45 * Math.max(0, 1 - t / 0.28)).toFixed(3) + ')'; if (t >= 1.9) { e.remove(); return true; } });
+  } catch (e) { /* rien */ } }
 function prendreCoffreSol(K, calme) {
   if (K.pris) return; K.pris = true; const type = K.genre === 'chef' ? 'chefLabo' : 'specLabo';
   NOTE_PRIS.n = compterPrisLabo(K.id);
   try { rangerCoffre(type, K.genre === 'chef' ? { type: K.type } : { type: K.type, rang: 'specimen' }, !!calme); } finally { NOTE_PRIS.n = 0; }
   try { sauver(); } catch (e) { /* rien */ }
-  if (!K.g) return; if (!calme) { son('quete'); try { emettre(FX_LUM, 22, { x: K.x, y: K.y + 0.7, z: K.z, r: 0.35, v: [0, 2.6, 0], dv: 1.2, vie: [0.6, 1.0], taille: [0.22, 0.04], c: ['#ffffff', TEINTES_LABO[K.genre === 'chef' ? 'chef' : 'specimen']], a: 0.95, frein: 0.4 }); } catch (e) { /* rien */ } }
-  K.t = 0; /* (le couvercle s'ouvre, puis le coffre s'efface : tickCoffresSol) */
+  K.calme = !!calme; if (!K.g) return; if (!calme) { ditCoffrePris(K); son('quete'); try { pouf(K.x, K.y, K.z, 2.6, TEINTES_LABO[K.genre === 'chef' ? 'chef' : 'specimen']); emettre(FX_LUM, 22, { x: K.x, y: K.y + 0.7, z: K.z, r: 0.35, v: [0, 2.6, 0], dv: 1.2, vie: [0.6, 1.0], taille: [0.22, 0.04], c: ['#ffffff', TEINTES_LABO[K.genre === 'chef' ? 'chef' : 'specimen']], a: 0.95, frein: 0.4 }); } catch (e) { /* rien */ } }
+  K.t = 0; /* (le couvercle s'ouvre, puis le coffre file vers le perso ; rangé sans bruit, il s'efface sur place : tickCoffresSol) */
 }
 function tickCoffresSol(dt) {
   if (!COFFRES_SOL.length) return; const E = donjonEtat, p = paysanMesh.position;
   for (let i = COFFRES_SOL.length - 1; i >= 0; i--) { const K = COFFRES_SOL[i]; if (K.E !== E || !K.g) { retirerCoffreSol(K); COFFRES_SOL.splice(i, 1); continue; }
     K.t += dt; if (K.anim) { try { K.anim(dt); } catch (e) { /* rien */ } }
-    if (K.pris) { const k = Math.min(1, K.t / 0.4); if (K.ch) K.ch.rotation.x = -1.9 * k; if (K.anneau) K.anneau.material.opacity = 0.6 * (1 - k);
+    if (K.pris) { const k = Math.min(1, K.t / 0.4); if (K.ch) K.ch.rotation.x = -1.9 * k; if (K.anneau) { K.anneau.material.opacity = 0.6 * (1 - k); if (!K.calme) K.anneau.scale.setScalar(1 + 1.4 * k); }
+      if (!K.calme) { /* (03/12/2026) ramassé en marchant dessus : le couvercle s’ouvre, le coffre saute, puis il file vers le perso en tournant et disparaît dans une gerbe à sa couleur */
+        const D = 0.45, V = 0.5;
+        if (K.t <= D) { const j = Math.min(1, K.t / D); K.g.scale.setScalar(K.s0 * (1 + 0.18 * Math.sin(j * Math.PI))); K.g.position.set(K.x, K.y + 0.35 * Math.sin(j * Math.PI / 2), K.z); }
+        else { const u = Math.min(1, (K.t - D) / V), a = u * u, by = K.y + 0.35, cy = p.y + 1.2; K.g.position.set(K.x + (p.x - K.x) * a, by + (cy - by) * a + Math.sin(u * Math.PI) * 0.9, K.z + (p.z - K.z) * a); K.g.scale.setScalar(K.s0 * Math.max(0.05, 1 - 0.8 * a)); K.g.rotation.y += dt * 10;
+          if (u >= 1) { try { const c = TEINTES_LABO[K.genre === 'chef' ? 'chef' : 'specimen']; emettre(FX_VIF, 18, { x: p.x, y: p.y + 1.2, z: p.z, r: 0.3, dv: 3.2, haut: true, vie: [0.35, 0.7], taille: [0.16, 0.04], c: ['#ffffff', c, '#fff3c4'], grav: 5 });
+              emettre(FX_LUM, 10, { x: p.x, y: p.y + 1.0, z: p.z, r: 0.5, v: [0, 2.2, 0], dv: 0.6, vie: [0.5, 0.9], taille: [0.3, 0.05], c: ['#ffffff', c], a: 0.9, frein: 0.4 }); pouf(p.x, p.y, p.z, 2.2, c); son('kamas'); } catch (e2) { /* rien */ }
+            retirerCoffreSol(K); COFFRES_SOL.splice(i, 1); } }
+        continue; }
       K.g.position.y = K.y; if (K.t > 0.9) { const s = Math.max(0.01, 1 - (K.t - 0.9) / 0.35); K.g.scale.setScalar(K.s0 * s); } else K.g.scale.setScalar(K.s0); if (K.t > 1.25) { retirerCoffreSol(K); COFFRES_SOL.splice(i, 1); } continue; }
     const k = Math.min(1, K.t / 0.45), e = 1 - Math.pow(1 - k, 3), rebond = k < 1 ? Math.sin(k * Math.PI) * 0.7 : 0; K.g.scale.setScalar(K.s0 * Math.max(0.01, e)); K.g.position.y = K.y + rebond; /* (il jaillit du boss et retombe) */
     K.anneau.material.opacity = 0.4 + 0.25 * Math.sin(K.t * 4); K.anneau.scale.setScalar(1 + 0.08 * Math.sin(K.t * 4));

@@ -778,6 +778,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .degat.bat { color: #ffb36b; font-size: 1.1rem; }
 .degat.butin { color: #ffe27a; font-size: 1.05rem; }
 .degat.vol { color: #ff6b5e; font-size: 1.1rem; }
+.degat.coffre-pris { color: #fff3c4; font-size: 1.4rem; text-shadow: 0 0 10px rgba(255, 205, 90, .95), 0 0 22px rgba(255, 170, 40, .55); z-index: 3; } /* (« ✓ Coffre ramassé ! » au-dessus du perso, 03/12/2026) */
 /* ---- les gains qui s'envolent (recolte, vente, XP) ---- */
 .gain { position: absolute; transform: translate(-50%, -100%); display: flex; align-items: center; gap: 3px; font: 400 1.05rem/1 var(--f-titre); color: #fff; -webkit-text-stroke: 1.6px var(--bord); paint-order: stroke fill; white-space: nowrap; pointer-events: none; }
 .gain img { width: 24px; height: 24px; object-fit: contain; filter: drop-shadow(0 1px 0 rgba(59, 42, 26, .6)); }

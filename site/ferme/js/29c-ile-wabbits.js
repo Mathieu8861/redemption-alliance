@@ -740,7 +740,7 @@ function demanderPorteLabo(i) {
     '<p class="hdv-aide"><b>Es-tu sûr de vouloir entrer ?</b></p><div class="act-bas"><button class="btn kamas" data-porte-oui="' + i + '">Oui, entrer</button><button class="btn discret" data-porte-non>Non</button></div>');
 }
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-porte-oui], [data-porte-non]'); if (!b) return; const E = donjonEtat, i = E ? E.porteQ : null; if (!E || i == null) { fermerModale(); return; }
-  E.porteQ = null; fermerModale(); mettrePause(false); if (b.dataset.porteOui != null) ouvrirSalleLabo(i); else E.porteNon = i; });
+  E.porteQ = null; fermerModale(); mettrePause(false); E.porteNon = i; if (b.dataset.porteOui != null) ouvrirSalleLabo(i); }); /* (03/12/2026, « le message reste quand on rentre dans une salle », Mathieu : oui ou non, la porte est répondue ; sans cela, pendant le fondu d’entrée (0,3 s, le perso encore sur la passerelle), la question était reposée et restait affichée dans la salle, le jeu en pause) */
 { const fermerPorte0 = fermerModale; fermerModale = function () { const E = donjonEtat, ouvert = modaleOuverte === 'porte-labo', r = fermerPorte0.apply(this, arguments); if (ouvert && E && E.porteQ != null) { E.porteNon = E.porteQ; E.porteQ = null; mettrePause(false); } return r; }; } /* (fermee par la croix ou B : c'est non, et le jeu reprend ; en pause, la boucle du donjon ne tourne pas) */
 /* on passe la porte i : la salle, ses mutants (ou le Docteur) qui attendent au fond */
 /* CHACUN SA PORTE (29/11/2026, Mathieu en test avec Mada : « il ne faudrait pas que ca nous tp tous, chacun doit rentrer dans la porte a chaque fois pour rentrer dans la
