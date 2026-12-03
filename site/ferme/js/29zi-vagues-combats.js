@@ -185,7 +185,14 @@ function apresCM(cm, gagne, fuite, G) {
   const art = carte.querySelector('.art'); if (art) art.insertAdjacentHTML('afterend', bloc); else carte.insertAdjacentHTML('beforeend', bloc);
 }
 /* LA FENETRE DES VAGUES : a la place des monstres de la vague, ses 5 combats ; le combat choisi, sa troupe, ses gains et son bouton */
+/* (03/12/2026, « Dino a fini toutes les vagues du palier 11, il voulait lancer la vague 110, celle du boss, il peut pas, ça reste bloqué », Mathieu : sa fenetre etait
+   restee sur la 109 (la vague regardee, gardee dans la sauvegarde), dont les 5 combats etaient gagnes, donc bouton grise ; et dans la frise la 110 est l'icone du boss,
+   qui ne se touchait pas : aucun moyen de revenir a la vague en cours. Deux reparations : l'icone du boss se touche comme les numeros (habillerCM), et a l'ouverture
+   de la fenetre une vague regardee ou il ne reste rien a gagner laisse la place a la vague en cours ; une vague ancienne pas finie reste affichee) */
+function recalerVueCM() { const E = S_ && S_.combatsMare, v = E ? +E.vue : 0; if (!v || (typeof REJOUE_VAGUES !== 'undefined' && REJOUE_VAGUES.dessin)) return;
+  if (v !== vagueCourante() && (!PLAN_CM[v] || nbGagnesCM(v) >= PLAN_CM[v].length)) E.vue = null; }
 { const ouvrirVaguesCM = ouvrirVagues; ouvrirVagues = function (onglet) {
+    try { if (modaleOuverte !== 'vagues') recalerVueCM(); } catch (e) { /* rien */ }
     const r = ouvrirVaguesCM.apply(this, arguments);
     try { if (modaleOuverte === 'vagues' && ouvrirVagues.onglet === 'vague' && S_.vague.num <= VAGUES_MAX && vagueEnCombats(vagueCourante())) habillerCM(); } catch (e) { console.error(e); }
     return r; }; }
@@ -199,6 +206,9 @@ function habillerCM() {
   const cur = vagueCourante(), n = vueCM(), V = etatVagueCM(n), plan = planCM(n), k = choixCM(n), C = plan[k], img = (x) => '<img src="assets/icones/' + x + '.png?v=' + VERSION_MODELES + '" alt="">';
   carte.querySelectorAll('.vg-entete .vg-piste i').forEach((i) => { const v = +i.textContent; if (!(v > 10 * VAGUES_PALIER && v <= cur)) return;
     i.dataset.cmVague = v; i.style.cursor = 'pointer'; i.className = v === n ? 'ici' : v < S_.vague.num ? 'fait' : ''; i.dataset.info = 'Vague ' + v + ' : ' + nbGagnesCM(v) + ' combat' + (nbGagnesCM(v) > 1 ? 's' : '') + ' gagné' + (nbGagnesCM(v) > 1 ? 's' : '') + ' sur ' + COMBATS_MARE.nb + '. Touche pour la voir'; });
+  { const fin = 11 * VAGUES_PALIER, ib = carte.querySelector('.vg-entete .vg-piste img'); /* (la derniere vague du palier : l'icone du boss, 03/12/2026) */
+    if (ib && cur >= fin) { ib.dataset.cmVague = fin; ib.style.cursor = 'pointer'; ib.className = fin === n ? 'ici' : fin < S_.vague.num ? 'fait' : '';
+      ib.dataset.info = 'Vague ' + fin + ' : ' + nbGagnesCM(fin) + ' combat' + (nbGagnesCM(fin) > 1 ? 's' : '') + ' gagné' + (nbGagnesCM(fin) > 1 ? 's' : '') + ' sur ' + COMBATS_MARE.nb + '. Touche pour la voir'; } }
   const h = carte.querySelector('h2'); if (h && h.firstChild && h.firstChild.nodeType === 3 && n !== cur) h.firstChild.nodeValue = 'Vague ' + n + ' (' + (n - 10 * VAGUES_PALIER) + ' sur ' + VAGUES_PALIER + ')';
   const tuiles = plan.map((X, j) => { const g = V.g[j] || 0, e = V.e[j] || 0;
     return '<button class="cm-c' + (j === k ? ' ici' : '') + (g ? ' fait' : '') + (X.boss ? ' boss' : '') + '" data-cm-choix="' + j + '" data-info="' + X.num + ' : ' + X.nom + '. Touche pour le choisir"><small>' + X.num + '</small><b>' + X.nom + '</b><span>' +
