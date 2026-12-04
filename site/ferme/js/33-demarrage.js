@@ -1,5 +1,6 @@
 'use strict';
 function lancer(etat) {
+  if (ILE_FOND.attend && !ILE_FOND.ok) { attendreIle(() => lancer(etat)); return; } /* (l'ile se charge encore derriere l'accueil : l'ecran de chargement, puis la partie) */
   lancer.t = performance.now(); pDown = null;
   S_ = etat; rendreArmeEssai(true); rendreTenueEssai(true); completerTerrains(); arbresSurCases(); sauver(); /* (une arme a l'essai de l'Arene dev, page fermee en plein combat : rendue) */
   document.getElementById('accueil').hidden = true; document.getElementById('hud').classList.remove('cache');
@@ -28,11 +29,17 @@ async function finirChargement() {
   let calme = 0, t = performance.now(); while (calme < 4 && !assez()) { await image(); const n = performance.now(); calme = n - t < 70 ? calme + 1 : 0; t = n; }
   ch.classList.add('fini'); setTimeout(() => { ch.hidden = true; }, 700);
 }
-async function demarrer() {
-  { const a = document.getElementById('chargement-astuce'); if (a) a.textContent = 'Pépito : « ' + hasard(PEPITO) + ' »'; }
-  S_ = charger() || etatInitial(); completerTerrains(); const nuageP = identifier();
-  try { await chargerModeles(); } catch (err) { document.getElementById('chargement-texte').textContent = 'Le chargement de l\'île a échoué, recharge la page.'; window.__erreur = String(err); throw err; }
-  { const n = await nuageP; if (n) choisirVersion(n); } /* le compte et sa ferme en ligne, si elle est plus recente */
+/* LE LANCEUR D'ABORD, L'ILE DERRIERE (04/12/2026, « c'est normal qu'on ait un chargement en amont ? celui qu'on est cense avoir quand on clique sur Jouer »,
+   Mathieu) : avec l'accueil facon lanceur (05b-lanceur.js), l'ecran de chargement ne dure plus que le temps de reconnaitre le compte. L'accueil s'ouvre aussitot,
+   sur une image de l'ile (#ln-fond), et l'ile se charge derriere (ILE_FOND) : quand elle est prete, elle apparait en fondu sous l'accueil et les portraits des
+   parties sont dessines. « Jouer » avant la fin rouvre l'ecran de chargement la ou il en est, et la partie se lance des que l'ile est prete (lancer, attendreIle).
+   Sans le lanceur, le demarrage d'avant, inchange : tout se charge, puis l'accueil. */
+const ILE_FOND = { attend: false, pret: null, resoudre: null, p: null, charge: false, ok: false, suite: null, erreur: false };
+async function chargerIle(nuageP) {
+  try { await chargerModeles(); } catch (err) { document.getElementById('chargement-texte').textContent = 'Le chargement de l’île a échoué, recharge la page.'; window.__erreur = String(err); ILE_FOND.erreur = true; throw err; }
+  if (nuageP) { const n = await nuageP; if (n) choisirVersion(n); } /* le compte et sa ferme en ligne, si elle est plus recente */
+}
+function construireIle() {
   appliquerGraphismes(); /* les reglages graphiques du joueur, ou le niveau trouve par « Auto » a une visite precedente (08-scene.js) */
   arbresSurCases(); construireStatique(); poserMontgolfiere(); /* la montgolfiere du Casino, au bord de la ferme */
   S_.cases.forEach((p) => construireCase(p));
@@ -44,6 +51,43 @@ async function demarrer() {
   addEventListener('resize', () => { cadrer(); placerBulles(); placerPanneaux(); });
   cadrer(); rendu.shadowMap.needsUpdate = true; rendu.render(scene, camera); placerBulles();
   placerCamera();
+}
+function attendreIle(suite) { /* « Jouer » avant que l'ile soit prete : l'ecran de chargement revient, et la partie part des qu'elle l'est (la derniere demande compte) */
+  const ch = document.getElementById('chargement'); ILE_FOND.suite = suite; ch.hidden = false; ch.classList.remove('fini'); /* (le texte et le pourcentage sont ceux du chargement en cours, ou son erreur) */
+}
+function imagesAccueil(max) { /* les images de l'accueil (balises et fonds), max millisecondes au plus */
+  if (!max) return Promise.resolve(); const U = new Set(), A = document.getElementById('accueil'), f = document.getElementById('ln-fond');
+  if (A) A.querySelectorAll('img').forEach((i) => { if (i.src) U.add(i.src); });
+  [A, f].concat(A ? [...A.querySelectorAll('*')] : []).forEach((e) => { if (!e) return; const b = getComputedStyle(e).backgroundImage || ''; for (const m of b.matchAll(/url\("?(.*?)"?\)/g)) U.add(m[1]); });
+  const une = (u) => new Promise((r) => { const i = new Image(); i.onload = i.onerror = r; i.src = u; });
+  return Promise.race([new Promise((r) => setTimeout(r, max)), Promise.all([...U].map(une))]);
+}
+function cacherChargement() { const ch = document.getElementById('chargement'); ch.classList.add('fini'); setTimeout(() => { if (ch.classList.contains('fini')) ch.hidden = true; }, 700); }
+async function demarrer() {
+  { const a = document.getElementById('chargement-astuce'); if (a) a.textContent = 'Pépito : « ' + hasard(PEPITO) + ' »'; }
+  S_ = charger() || etatInitial(); completerTerrains(); const nuageP = identifier();
+  if (LANCEUR) {
+    ILE_FOND.attend = true; ILE_FOND.pret = new Promise((r) => { ILE_FOND.resoudre = r; }); document.body.insertAdjacentHTML('afterbegin', '<div id="ln-fond" aria-hidden="true"></div>'); document.body.classList.add('ile-attente'); /* (l'image de l'ile, sous l'accueil, en attendant la vraie) */
+    /* (« le launcher a-t-il vraiment besoin d'un chargement ? », Mathieu : non. Il s'ouvre tout de suite, barre, video, nouveautes et semaine ; seul le panneau
+       attend le compte, une fraction de seconde, car c'est lui qui dit quoi montrer : la connexion ou les parties. L'ecran de chargement ne reste que si une
+       partie choisie juste avant le rechargement repart aussitot) */
+    let repart = false; try { repart = sessionStorage.getItem('ferme-lancer') === '1'; } catch (err) { /* rien */ }
+    if (!repart) { document.getElementById('accueil-carte').innerHTML = '<div class="ln-attente"><span></span><span></span><span></span></div>'; lanceurHabiller(); cacherChargement(); }
+    const compte = (async () => { const n = await nuageP; if (n) choisirVersion(n); })(); /* (la ferme du compte, si elle est plus recente : avant de construire l'ile) */
+    await compte; ouvrirAccueil(); if (repart && !ILE_FOND.suite) cacherChargement(); /* (la partie est deja partie, ou il n'y en avait pas : l'ecran s'en va ; sinon il attend l'ile) */
+    await imagesAccueil(ILE_FOND.suite ? 0 : 2500); /* (les images de l'accueil d'abord, 2,5 s au plus : l'ile prendrait tout le debit, et l'accueil resterait vide sur une connexion lente) */
+    ILE_FOND.p = (async () => {
+      await chargerIle(null); ILE_FOND.charge = true; { const tx = document.getElementById('chargement-texte'); if (tx) tx.textContent = 'On prépare ta ferme...'; }
+      await new Promise((r) => setTimeout(r, 30)); /* (une image de l'accueil passe entre le chargement et la construction) */
+      construireIle(); ILE_FOND.ok = true; ILE_FOND.resoudre(); window.__pret = true; requestAnimationFrame(boucle); setTimeout(prechargerIcones, 4000);
+      requestAnimationFrame(() => requestAnimationFrame(() => { document.body.classList.remove('ile-attente'); setTimeout(() => { const f = document.getElementById('ln-fond'); if (f) f.remove(); }, 1500); })); /* (l'ile apparait en fondu sous l'accueil) */
+      const suite = ILE_FOND.suite; ILE_FOND.suite = null; if (suite) { suite(); requestAnimationFrame(() => requestAnimationFrame(cacherChargement)); }
+    })();
+    ILE_FOND.p.catch(() => { /* (le message est sur l'ecran de chargement, qui revient a « Jouer ») */ });
+    return;
+  }
+  await chargerIle(nuageP);
+  construireIle();
   ouvrirAccueil();
   window.__pret = true; requestAnimationFrame(boucle); finirChargement(); setTimeout(prechargerIcones, 4000); /* (les icones de la grange, en fond, 07/11/2026) */
 }

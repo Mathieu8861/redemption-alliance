@@ -8,7 +8,7 @@
      dernieres nouveautes, infos de la semaine, gros bouton Jouer) et remplace seulement l'ecran de connexion ;
    - les comptes : sql/096 du site (ferme_inscription, ferme_connexion2, ferme_oubli_*, ferme_compte_*). La reponse secrete part sans accents ni majuscules, le
      serveur la chiffre comme le mot de passe. Pas d'e-mail pendant la beta. */
-const LANCEUR_POUR_TOUS = false;
+const LANCEUR_POUR_TOUS = true; /* (04/12/2026 au soir, « ok tu peux le push », Mathieu : la page d arrivee de tous les joueurs) */
 const LANCEUR = LANCEUR_POUR_TOUS || (() => { try { const p = new URLSearchParams(location.search).get('lanceur'); if (p === '1') localStorage.setItem('ferme-lanceur', '1'); else if (p === '0') localStorage.removeItem('ferme-lanceur'); return localStorage.getItem('ferme-lanceur') === '1'; } catch (err) { return false; } })();
 /* les questions secretes : le serveur garde le NUMERO, ne jamais changer l'ordre ni retirer une ligne (en ajouter a la fin seulement, 20 au plus) */
 const LN_QUESTIONS = ['Le nom de ton premier animal ?', 'La ville où tu es né ?', 'Le prénom de ton meilleur ami d’enfance ?', 'Ton plat préféré ?', 'Ton tout premier jeu vidéo ?', 'Le prénom de ta grand-mère ?', 'Ton personnage de fiction préféré ?', 'Le nom de ta première école ?'];
@@ -167,6 +167,10 @@ function lanceurHabiller() {
   if (carte.querySelector('.heros-grille') && !carte.querySelector('.ln-gros')) carte.insertAdjacentHTML('beforeend', '<button class="ln-gros" data-ln-jouer>Jouer</button><p class="ln-sous"></p>');
   lnMajJouer(carte); lnVerifierCompte(carte);
 }
+/* LA TAILLE DES PERSOS SUR LES CARTES (04/12/2026, « que nos personnages ne depassent pas des cases, qu'il y ait un peu d'espace, surtout en haut », puis « trop
+   petit la, trouve le bon dosage », Mathieu) : chacun a sa taille normale, et un perso trop grand (un chapeau haut, une coiffe) est reduit juste assez pour garder
+   14 px en haut (avec les 2,5 % de la respiration) ; les pieds ne bougent pas, sur le sol du decor */
+function lnTaillePortrait(im, h) { const sc = im.closest('.scene'), pieds = 30, dispo = sc ? sc.clientHeight - pieds - 14 : 0; im.style.scale = dispo > 0 ? String(Math.min(1, dispo / (h * 1.025)).toFixed(3)) : ''; }
 function lnMajJouer(carte) { /* sous le gros bouton : la partie choisie */
   const s = carte.querySelector('.ln-sous'); if (!s) return; const h = carte.querySelector('.heros.choisie') || carte.querySelector('.heros[data-carte]'), n = h && h.querySelector('.nom');
   s.textContent = n ? 'La ferme de ' + n.textContent + (h.classList.contains('actif') ? ', là où tu l’as laissée' : '') : '';
