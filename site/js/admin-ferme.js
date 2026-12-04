@@ -258,6 +258,32 @@
         return html + '</div>';
     }
 
+    /* LES MOTS DE PASSE OUBLIES (04/12/2026, sql/096 : « ils doivent attendre qu'un admin reset leur mot de passe », Mathieu). Un compte de jeu (sans Discord) dont
+       le joueur ne connait plus ni le mot de passe ni la reponse secrete fait une demande depuis l'ecran de connexion du jeu. « Reinitialiser » cree un mot de passe
+       provisoire, affiche ici une seule fois (garde tant que la page reste ouverte) : a transmettre au joueur, qui devra le changer a sa connexion. */
+    var demandes = [], mdpDonnes = {};
+    function ilYaD(d) { var t = ilYa(d); return t === 'en ligne' ? 'à l’instant' : t; }
+    function vueDemandes() {
+        var att = demandes.filter(function (d) { return !d.traite_le; }), faites = demandes.filter(function (d) { return d.traite_le; }).slice(0, 5), donnes = Object.keys(mdpDonnes);
+        if (!att.length && !donnes.length && !faites.length) return '';
+        var h = '<div style="margin:14px 0;padding:14px 16px;border-radius:14px;border:2px solid ' + (att.length ? '#e0a52a' : 'rgba(255,255,255,.14)') + ';background:rgba(224,165,42,' + (att.length ? '.09' : '.03') + ');">'
+            + '<div style="font-weight:800;margin-bottom:4px;">Mots de passe oubliés' + (att.length ? ' : ' + att.length + ' demande' + (att.length > 1 ? 's' : '') + ' en attente' : ' : aucune demande en attente') + '</div>'
+            + '<div class="text-muted" style="font-size:.82rem;margin-bottom:10px;">Des joueurs en compte de jeu (sans Discord) qui ne connaissent plus ni leur mot de passe ni leur réponse secrète. « Réinitialiser » crée un mot de passe provisoire à transmettre au joueur : il devra le changer à sa prochaine connexion.</div>';
+        att.forEach(function (d) {
+            h += '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:9px 0;border-top:1px solid rgba(255,255,255,.1);">'
+                + '<div style="flex:1;min-width:220px;"><b>' + esc(d.pseudo) + '</b> <span class="text-muted" style="font-size:.82rem;">' + (d.nom_fermier ? esc(d.nom_fermier) + ', ' + esc(CLASSES[d.classe] || d.classe || '?') + ' niveau ' + esc(d.niveau) : 'pas encore de perso') + ' · demandé ' + ilYaD(d.cree_le) + (d.derniere_partie ? ' · a joué ' + ilYa(d.derniere_partie) : '') + '</span>'
+                + (d.message ? '<div style="font-size:.86rem;margin-top:2px;">Pour le joindre : <b>' + esc(d.message) + '</b></div>' : '<div class="text-muted" style="font-size:.82rem;margin-top:2px;">Il n\'a pas dit comment le joindre.</div>') + '</div>'
+                + '<button class="btn btn--primary btn--small" data-dm-reset="' + esc(d.id) + '" data-dm-pseudo="' + esc(d.pseudo) + '">Réinitialiser</button><button class="btn btn--secondary btn--small" data-dm-fermer="' + esc(d.id) + '" data-dm-pseudo="' + esc(d.pseudo) + '">Classer sans rien faire</button></div>';
+        });
+        donnes.forEach(function (k) {
+            var m = mdpDonnes[k];
+            h += '<div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(63,174,90,.14);border:2px solid #3fae5a;">Mot de passe provisoire de <b>' + esc(m.pseudo) + '</b> : <code style="font-size:1.05rem;user-select:all;padding:2px 8px;border-radius:6px;background:rgba(0,0,0,.35);">' + esc(m.mdp) + '</code> '
+                + '<button class="btn btn--secondary btn--small" data-dm-copier="' + esc(m.mdp) + '">Copier</button><div class="text-muted" style="font-size:.8rem;margin-top:4px;">Note-le et envoie-le au joueur maintenant : il ne sera plus affiché une fois la page rechargée. Son ancien mot de passe ne marche plus.</div></div>';
+        });
+        if (faites.length) h += '<div class="text-muted" style="font-size:.8rem;margin-top:10px;">Dernières demandes traitées : ' + faites.map(function (d) { return esc(d.pseudo) + ' (' + esc(d.suite || 'traitée') + ', ' + ilYaD(d.traite_le) + ')'; }).join(' · ') + '</div>';
+        return h + '</div>';
+    }
+
     function rendre(container, data) {
         if (!document.getElementById('fb-css')) { var st = document.createElement('style'); st.id = 'fb-css'; st.textContent = CSS; document.head.appendChild(st); }
         var joueurs = (data.joueurs || []).slice();
@@ -281,6 +307,7 @@
             + '<span class="fb-maj"><span class="fb-pouls"></span>à jour à ' + new Date().toLocaleTimeString('fr-FR') + ', tout seul toutes les 30 s</span></div>';
         var mode = MODES.filter(function (m) { return m[0] === data.acces; })[0];
         html += '<p class="text-muted" id="ferme-acces-aide" style="margin:2px 0 0;font-size:.82rem;">' + (mode ? mode[2] : '') + '</p>';
+        html += vueDemandes();
 
         /* les chiffres */
         html += '<div class="fb-kpis">';
@@ -405,6 +432,22 @@
             data.acces = r.data.acces; b.textContent = 'Enregistré ✓'; setTimeout(function () { b.textContent = 'Enregistrer'; }, 1500);
         });
         document.getElementById('ferme-rafraichir').addEventListener('click', function () { vaguesData = null; vaguesErr = null; window.tabFerme(container); });
+        container.querySelectorAll('[data-dm-reset]').forEach(function (b) { b.addEventListener('click', async function () {
+            var ps = b.getAttribute('data-dm-pseudo');
+            if (!confirm('Réinitialiser le mot de passe de ' + ps + ' ?\n\nSon mot de passe actuel ne marchera plus. Tu recevras un mot de passe provisoire à lui transmettre.')) return;
+            b.disabled = true; var r = await window.REN.supabase.rpc('ferme_admin_reset_mdp', { p_demande: b.getAttribute('data-dm-reset') });
+            if (r.error || !r.data || !r.data.ok) { b.disabled = false; alert('La réinitialisation n\'est pas passée : ' + (r.error ? r.error.message : (r.data && r.data.erreur) || '?')); return; }
+            mdpDonnes[b.getAttribute('data-dm-reset')] = { pseudo: r.data.pseudo, mdp: r.data.mdp }; lire(container);
+        }); });
+        container.querySelectorAll('[data-dm-fermer]').forEach(function (b) { b.addEventListener('click', async function () {
+            if (!confirm('Classer la demande de ' + b.getAttribute('data-dm-pseudo') + ' sans toucher à son compte ?')) return;
+            b.disabled = true; var r = await window.REN.supabase.rpc('ferme_admin_demande_fermer', { p_demande: b.getAttribute('data-dm-fermer') });
+            if (r.error || !r.data || !r.data.ok) { b.disabled = false; alert('Ça n\'est pas passé : ' + (r.error ? r.error.message : (r.data && r.data.erreur) || '?')); return; }
+            lire(container);
+        }); });
+        container.querySelectorAll('[data-dm-copier]').forEach(function (b) { b.addEventListener('click', function () {
+            try { navigator.clipboard.writeText(b.getAttribute('data-dm-copier')); b.textContent = 'Copié ✓'; setTimeout(function () { b.textContent = 'Copier'; }, 1500); } catch (e) { /* le texte reste selectionnable */ }
+        }); });
     }
 
     /* les photos (sql/085) : chargees a part, seulement celles qui ont change depuis la derniere fois */
@@ -425,6 +468,7 @@
         var r = await window.REN.supabase.rpc('ferme_admin_joueurs');
         if (r.error || !r.data || !r.data.ok) return r;
         apercusOk = true;
+        try { var dm = await window.REN.supabase.rpc('ferme_admin_demandes'); demandes = (dm.data && dm.data.ok && dm.data.demandes) || []; } catch (e) { demandes = []; } /* (les mots de passe oublies, sql/096) */
         if ((r.data.joueurs || []).length && r.data.joueurs[0].id === undefined) apercusOk = false; /* (la base n'a pas encore sql/085) */
         rendre(container, r.data);
         if (await chargerApercus(r.data.joueurs || []) && container.isConnected) rendre(container, r.data);

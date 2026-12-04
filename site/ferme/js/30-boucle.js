@@ -168,7 +168,7 @@ function ouvrirAccueil() {
   const sauve = charger();
   let classe = (sauve && sauve.perso && sauve.perso.classe) || 'cra', look = (sauve && sauve.perso && sauve.perso.look) || 'classique', sexe = (sauve && sauve.perso && sauve.perso.sexe) || 'm';
   const carte = document.getElementById('accueil-carte');
-  if (ENLIGNE && !enLigneSv.compte && enLigneSv.refus !== 'hors ligne') { ecranConnexion(carte); return; } /* beta fermee : il faut un compte */
+  if (ENLIGNE && !enLigneSv.compte && enLigneSv.refus !== 'hors ligne') { if (LANCEUR && enLigneSv.refus !== 'pas_testeur') ecranConnexion2(carte); else { ecranConnexion(carte); lanceurHabiller(); } return; } /* (l'accueil facon lanceur, a l'essai : 05b-lanceur.js) */ /* beta fermee : il faut un compte */
   { let go = false; try { go = sessionStorage.getItem('ferme-lancer') === '1'; sessionStorage.removeItem('ferme-lancer'); } catch (err) { /* rien */ } if (go && sauve && sauve.perso) { lancer(sauve); return; } } /* (on vient de choisir une partie) */
   const actif = (sauve && sauve.emplacement) || 1; let creer = null; /* creer : l'emplacement d'une nouvelle partie */
   const partieDe = (k) => (k === actif ? (sauve && sauve.perso ? sauve : null) : (sauve && sauve.parties && sauve.parties[k] && sauve.parties[k].perso ? sauve.parties[k] : null));
@@ -182,7 +182,7 @@ function ouvrirAccueil() {
       '<div class="nom">' + echapper(e.perso.nom) + '</div><div class="cl">' + (cl ? cl.nom : '') + (look ? ' · ' + look : '') + '</div>' +
       '<div class="stats">' + (vg ? '<span class="pil">Vague ' + vg + '</span>' : '') + '<span class="pil">' + fmt(e.kamas) + ' kamas</span></div>' +
       '<button class="btn kamas" data-jouer="' + k + '">' + (k === actif ? 'Reprendre' : 'Jouer') + '</button></div>'; };
-  const rendre = () => {
+  const rendre0 = () => {
     const choix = !!(sauve && sauve.perso && creer == null); carte.classList.toggle('nuit', choix); /* (le ciel de nuit : l'ecran des parties seulement) */
     if (choix) { carte.innerHTML = '<h1>Ferme d\'Incarnam</h1>' + bandeauCompte() + '<p class="parties-titre">Tes parties (' + MAX_PARTIES + ' au plus)</p><div class="heros-grille">' + [1, 2, 3].map(ligneP).join('') + '</div>';
       carte.querySelectorAll('img[data-portrait]').forEach((im) => { const e = partieDe(+im.dataset.portrait); if (e) PORTRAITS_ACCUEIL[PORTRAITS_ACCUEIL.push(portraitDePartie(e)) - 1].then((src) => { if (!src || !im.isConnected) return; const n = new Image(); n.onload = () => { if (!im.isConnected) return; im.style.width = (n.naturalWidth * ECHELLE_HEROS).toFixed(1) + 'px'; im.src = src; im.classList.add('rendu'); }; n.src = src; }).catch(() => {}); });
@@ -193,6 +193,7 @@ function ouvrirAccueil() {
       (classe === 'iop' && sexe === 'm' ? '<div class="looks"><p>Ton Iop : choisis son apparence</p><div class="looks-grille">' + LOOKS_IOP.map(([id, nom]) => '<button class="look" data-look="' + id + '" aria-pressed="' + (look === id) + '"><img src="assets/icones/iop-look-' + id + '.png?v=' + VERSION_MODELES + '" alt=""><b>' + nom + '</b></button>').join('') + '</div></div>' : '') +
       '<button class="btn grand" data-commencer>Commencer</button>');
   };
+  const rendre = () => { rendre0(); lanceurHabiller(); }; /* (l'habillage facon lanceur, a l'essai : 05b-lanceur.js ; sans effet quand il est eteint) */
   rendre();
   /* (23/10/2026, « si on clique sur la carte sans cliquer sur jouer, que ca la selectionne, que ca reste », Mathieu) */
   const choisirCarte = (h) => { carte.querySelectorAll('.heros.choisie').forEach((x) => x.classList.remove('choisie')); h.classList.add('choisie'); };
