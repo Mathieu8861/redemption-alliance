@@ -30,6 +30,7 @@ function zoneBat(cle) {
   const o = blocBati(t); if (!o) return null;
   const meshes = t === 'voliere' ? volieresMesh.slice() : batisMesh.filter((m) => { const c = S_.cases.find((x) => x.id === m.userData.cellule); return c && c.type === t; });
   if (t === 'grange' && arbalete) meshes.push(arbalete);
+  if (t === 'grange') toursMesh.forEach((g) => { if (g.userData.chateau) meshes.push(g); }); /* (04/12/2026, « quand le chateau est detruit, les arbaletes restent dans les airs », Mathieu : les quatre balistes d'angle tombent avec lui) */
   if (t === 'epouvantail' && epou && epou.remplace) meshes.push(epou.g); /* le Pepito-Tron brule a sa place */
   return { x: o.x, y: o.y, z: o.z, hw: Math.max(0.5, o.w * S / 2 - 0.3), hd: Math.max(0.5, o.h * S / 2 - 0.3), meshes, cell: o.c0 };
 }
