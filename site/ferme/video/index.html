@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ferme d'Incarnam : la vidéo de présentation</title>
+<meta name="description" content="Découvre la Ferme d'Incarnam en 76 secondes : cultive ta ferme, élève tes bêtes, équipe ton héros et défends ton île contre les vagues de monstres.">
+<meta name="theme-color" content="#1e1f22">
+<link rel="canonical" href="https://ferme-incarnam.vercel.app/video/">
+<meta property="og:type" content="video.other">
+<meta property="og:site_name" content="Ferme d'Incarnam">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="Ferme d'Incarnam : la vidéo de présentation">
+<meta property="og:description" content="Cultive ta ferme, élève tes bêtes, équipe ton héros et défends ton île contre les vagues de monstres. Gratuit, dans ton navigateur.">
+<meta property="og:url" content="https://ferme-incarnam.vercel.app/video/">
+<meta property="og:image" content="https://ferme-incarnam.vercel.app/video/affiche.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
+<meta property="og:video" content="https://ferme-incarnam.vercel.app/video/presentation.mp4">
+<meta property="og:video:secure_url" content="https://ferme-incarnam.vercel.app/video/presentation.mp4">
+<meta property="og:video:type" content="video/mp4">
+<meta property="og:video:width" content="1280">
+<meta property="og:video:height" content="720">
+<meta name="twitter:card" content="player">
+<meta name="twitter:title" content="Ferme d'Incarnam : la vidéo de présentation">
+<meta name="twitter:image" content="https://ferme-incarnam.vercel.app/video/affiche.jpg">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body { background: #1e1f22; color: #f0ead8; font: 16px/1.5 system-ui, "Segoe UI", Roboto, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 24px 16px; min-height: 100vh; }
+  h1 { margin: 0; font-size: clamp(24px, 4.5vw, 40px); color: #f2b630; text-align: center; letter-spacing: .01em; }
+  video { width: min(1100px, 100%); aspect-ratio: 16 / 9; background: #000; border-radius: 16px; border: 2px solid #3a3c42; box-shadow: 0 18px 50px rgba(0, 0, 0, .55); }
+  p { margin: 0; text-align: center; color: #cfc8b4; max-width: 640px; }
+  a.jouer { display: inline-block; padding: 14px 34px; border-radius: 999px; background: #f2b630; color: #2a1d10; font-weight: 800; font-size: 18px; text-decoration: none; box-shadow: 0 6px 0 #a87412; transition: transform .12s, box-shadow .12s; }
+  a.jouer:hover { transform: translateY(2px); box-shadow: 0 4px 0 #a87412; }
+</style>
+</head>
+<body>
+  <h1>Ferme d'Incarnam</h1>
+  <video controls playsinline preload="metadata" poster="affiche.jpg">
+    <source src="presentation.mp4" type="video/mp4">
+  </video>
+  <p>Cultive ta ferme, élève tes bêtes, équipe ton héros et défends ton île contre les vagues de monstres. Gratuit, dans ton navigateur : PC, téléphone ou manette.</p>
+  <a class="jouer" href="/">Jouer maintenant</a>
+</body>
+</html>
