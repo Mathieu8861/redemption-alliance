@@ -160,9 +160,15 @@ function blocCoffresSac() {
 }
 { const ouvrirPersoSac = ouvrirPerso; ouvrirPerso = function () { const r = ouvrirPersoSac.apply(this, arguments);
     try { const h = blocCoffresSac(); if (h) { const blocs = document.querySelectorAll('#carte .fp-corps > .fp-bloc'), d = blocs[blocs.length - 1]; if (d) { const t = d.querySelector('h3'); if (t) t.insertAdjacentHTML('beforebegin', h); } } } catch (e) { /* rien */ }
+    try { S_.coffresVus = listeCoffresSac().length; majPastilleCoffres(); } catch (e) { /* rien */ } /* (04/12/2026 : la fiche ouverte, les coffres sont vus, la pastille s’en va jusqu’au prochain coffre) */
     return r; }; }
-function majPastilleCoffres() { const b = document.getElementById('b-perso'); if (!b) return; const n = S_ ? listeCoffresSac().length : 0; let p = b.querySelector('.pastille-coffres');
-  if (!n) { if (p) p.remove(); return; } if (!p) { p = document.createElement('span'); p.className = 'pastille-coffres'; b.appendChild(p); } p.textContent = '🎁' + (n > 1 ? n : ''); }
+function majPastilleCoffres() { const b = document.getElementById('b-perso'); if (!b) return; const tout = S_ ? listeCoffresSac().length : 0; let p = b.querySelector('.pastille-coffres');
+  /* (04/12/2026, « la notif elle est coupée / pas belle, et une fois qu’on ouvre la page perso la notif reste », Mathieu : la pastille dans la tuile, en haut à gauche,
+     avec l’image du coffre ; elle ne compte que les coffres arrivés depuis la dernière ouverture de la fiche) */
+  if (S_ && (S_.coffresVus || 0) > tout) S_.coffresVus = tout; const n = S_ ? tout - (S_.coffresVus || 0) : 0;
+  if (n <= 0) { if (p) p.remove(); return; } const tu = b.querySelector('.tuile') || b;
+  if (!p) { p = document.createElement('span'); p.className = 'pastille-coffres'; p.innerHTML = '<img src="assets/icones/coffre.png" alt=""><i></i>'; tu.appendChild(p); }
+  const t = n > 1 ? String(n) : '', i = p.querySelector('i'); if (i.textContent !== t) i.textContent = t; }
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-coffre-sac], [data-coffres-tout]'); if (!b) return; e.preventDefault(); e.stopPropagation();
   if (b.dataset.coffreSac) ouvrirCoffreSac(b.dataset.coffreSac); else toutOuvrirCoffres(); }, true);
 setInterval(() => { try { majPastilleCoffres(); } catch (e) { /* rien */ } }, 4000);
