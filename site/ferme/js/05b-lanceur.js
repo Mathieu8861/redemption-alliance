@@ -148,12 +148,12 @@ function lanceurHabiller() {
   if (!LANCEUR) return; const A = document.getElementById('accueil'), carte = document.getElementById('accueil-carte'); if (!A || !carte) return;
   A.classList.add('lanceur');
   if (!A.querySelector('.ln-barre')) {
-    const v = '?v=' + VERSION_MODELES, version = (document.querySelector('meta[name="version-jeu"]') || {}).content || '';
+    const v = '?v=' + VERSION_MODELES;
     A.insertAdjacentHTML('afterbegin', '<header class="ln-barre"><b class="ln-titre">Ferme d’Incarnam</b><span class="ln-beta">BÊTA</span><nav><a class="ici" href="#" data-ln-nav="jouer">Jouer</a><a href="maj/" target="_blank" rel="noopener">Nouveautés</a><a href="#" data-ln-nav="video">Vidéo</a></nav><div class="ln-compte" hidden></div></header>');
-    A.insertAdjacentHTML('beforeend', '<section class="ln-semaine"><h2 class="ln-ruban bleu"><span>Cette semaine</span></h2><div class="ln-tuiles">' + lnTuilesSemaine() + '</div></section>' +
-      '<div class="ln-cote"><button class="ln-video" data-ln-nav="video" style="background-image:url(assets/icones/video-affiche.jpg' + v + ')"><span class="duree">1 min 16</span><span class="lire"></span><span class="legende"><b>Découvre le jeu en vidéo</b><span>La ferme, les trois classes, les boss, l’Arène et le laboratoire</span></span></button>' +
-      '<section class="ln-actus" hidden><h2 class="ln-ruban vert"><span>Dernières nouveautés</span><a href="maj/" target="_blank" rel="noopener">Toutes les mises à jour →</a></h2><div class="ln-cartes"></div></section></div>' +
-      '<footer class="ln-pied"><a href="maj/" target="_blank" rel="noopener">Toutes les nouveautés</a><a href="https://redemption-alliance.vercel.app/" target="_blank" rel="noopener">Alliance Redemption</a><span class="v">' + (version && version !== 'dev' ? 'Version ' + echapper(version) : 'Version d’essai') + '</span></footer>');
+    /* (04/12 au soir : la video, la semaine et les nouveautes sont chacune a leur place dans la grille de l'accueil ; plus de barre en bas, « inutile », Mathieu) */
+    A.insertAdjacentHTML('beforeend', '<button class="ln-video" data-ln-nav="video" style="background-image:url(assets/icones/video-affiche.jpg' + v + ')"><span class="duree">1 min 16</span><span class="lire"></span><span class="legende"><b>Découvre le jeu en vidéo</b><span>La ferme, les trois classes, les boss, l’Arène et le laboratoire</span></span></button>' +
+      '<section class="ln-semaine"><h2 class="ln-ruban bleu"><span>Cette semaine</span></h2><div class="ln-tuiles">' + lnTuilesSemaine() + '</div></section>' +
+      '<section class="ln-actus" hidden><h2 class="ln-ruban vert"><span>Dernières nouveautés</span><a href="maj/" target="_blank" rel="noopener">Toutes les mises à jour →</a></h2><div class="ln-cartes"></div></section>');
     lnChargerActus(A.querySelector('.ln-actus'));
     A.addEventListener('click', (e) => {
       const n = e.target.closest('[data-ln-nav]'); if (n) { e.preventDefault(); if (n.dataset.lnNav === 'video') lnOuvrirVideo(); return; }

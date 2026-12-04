@@ -1907,12 +1907,17 @@ body.fp-en-glisse, body.fp-en-glisse * { cursor: grabbing !important; user-selec
 
 /* L'ACCUEIL FACON LANCEUR (04/12/2026, a l'essai avec ?lanceur=1 : js/05b-lanceur.js). Piste D « Prairie vive » retenue par Mathieu sur maquette : voile vert vif
    sur l'ile, barre et panneau de bois, titres en rubans de couleur, blocs en images pleines, gros bouton Jouer qui brille. Rien ici ne s'applique sans .lanceur. */
-.accueil.lanceur { display: grid; grid-template: "barre barre" auto "carte cote" auto "semaine cote" 1fr "pied pied" auto / minmax(0, 1.25fr) minmax(0, 1fr); gap: 0 24px; padding: 0; place-items: stretch; overflow: hidden auto;
+/* (04/12 au soir, « trop etire sur les cotes, laisse plus d'espace a gauche et a droite », Mathieu : tout tient dans une colonne de 1 360 px au plus, centree ;
+   en haut les parties et la video cote a cote, en bas « Cette semaine » en colonne etroite et les nouveautes en cartes verticales ; plus de barre en bas.
+   --ln-w : la largeur du contenu ; --ln-v : celle de la video ; la barre du haut aligne son contenu sur les memes bords) */
+.accueil.lanceur { --ln-w: min(1360px, 100% - 96px); --ln-v: calc((var(--ln-w) - 24px) * .44); display: grid;
+  grid-template-columns: minmax(0, 1fr) 270px calc(var(--ln-w) - 318px - var(--ln-v)) var(--ln-v) minmax(0, 1fr); grid-template-rows: auto auto auto;
+  grid-template-areas: "barre barre barre barre barre" ". carte carte video ." ". semaine actus actus ."; gap: 0 24px; padding: 0 0 24px; place-items: stretch; align-content: start; overflow: hidden auto;
   background: radial-gradient(ellipse 70% 60% at 92% 0%, rgba(255, 224, 110, .55) 0%, rgba(255, 224, 110, 0) 60%), linear-gradient(120deg, rgba(34, 118, 46, .86) 0%, rgba(54, 150, 54, .66) 45%, rgba(104, 184, 72, .36) 100%); }
 .accueil.lanceur::before { content: ""; position: fixed; inset: 0; pointer-events: none; background: repeating-conic-gradient(from 200deg at 96% -4%, rgba(255, 240, 170, .13) 0 5deg, rgba(255, 240, 170, 0) 5deg 12deg); mix-blend-mode: screen; }
 @media (min-width: 901px) { .accueil.lanceur { -webkit-backdrop-filter: blur(4px) saturate(1.15); backdrop-filter: blur(4px) saturate(1.15); } }
 .accueil.lanceur > * { position: relative; }
-.ln-barre { grid-area: barre; display: flex; align-items: center; gap: 18px; padding: 10px 26px; min-height: 66px; background: linear-gradient(180deg, #6a4424, #4a2f18); border-bottom: 4px solid #2a1a0c; color: #fff3d6; }
+.ln-barre { grid-area: barre; display: flex; align-items: center; gap: 18px; padding: 10px calc((100% - var(--ln-w)) / 2); min-height: 66px; background: linear-gradient(180deg, #6a4424, #4a2f18); border-bottom: 4px solid #2a1a0c; color: #fff3d6; }
 .ln-titre { font: 400 1.9rem/1 var(--f-titre); color: #ffd23f; -webkit-text-stroke: 2px #2a1a0c; paint-order: stroke fill; text-shadow: 0 4px 0 #2a1a0c; rotate: -1.5deg; white-space: nowrap; }
 .ln-beta { font: 400 .72rem/1 var(--f-titre); background: #e8456b; color: #fff; border: 2px solid #2a1a0c; border-radius: 8px; padding: 3px 7px; margin-left: -8px; }
 .ln-barre nav { display: flex; gap: 4px; }
@@ -1931,7 +1936,7 @@ body.fp-en-glisse, body.fp-en-glisse * { cursor: grabbing !important; user-selec
 .ln-ruban.bleu > span { background: #3db7e4; rotate: 1.5deg; } .ln-ruban.vert > span { background: #6cc12f; rotate: -1.5deg; }
 .ln-ruban a { margin-left: auto; font: 800 .78rem var(--f-texte); color: #fff; text-decoration: none; text-shadow: 0 2px 0 rgba(0, 0, 0, .35); background: rgba(42, 26, 12, .55); padding: 4px 12px; border-radius: 999px; }
 /* le panneau de bois : les parties, ou la connexion (pas la creation du perso, qui garde son ecran) */
-.accueil.lanceur .carte { grid-area: carte; align-self: start; margin: 36px 0 0 26px; }
+.accueil.lanceur .carte { grid-area: carte; align-self: start; margin: 30px 0 0; }
 .accueil.lanceur .carte:not(:has(.classes)) { width: auto; max-width: none; text-align: left; padding: 0 16px 16px; color: #fff3d6; border: 4px solid #2a1a0c; border-radius: 22px; box-shadow: 0 7px 0 #2a1a0c, 0 18px 30px rgba(20, 50, 15, .35); background: linear-gradient(180deg, #7a4f2a, #55361b); -webkit-backdrop-filter: none; backdrop-filter: none; overflow: visible; }
 .accueil.lanceur .carte > h1, .accueil.lanceur .carte > .beta, .accueil.lanceur .carte > .connecte:not(.hors) { display: none; }
 .accueil.lanceur .carte:not(:has(.classes)) > .ln-ruban:first-child, .accueil.lanceur .carte:not(:has(.classes)) > .retour-parties + .ln-ruban { margin-top: -20px; }
@@ -1940,13 +1945,13 @@ body.fp-en-glisse, body.fp-en-glisse * { cursor: grabbing !important; user-selec
 .accueil.lanceur .carte:has(.classes) > .retour-parties { float: none; color: #a9adb5; }
 .accueil.lanceur .carte > .connecte.hors { margin-top: 14px; }
 .accueil.lanceur .carte .confirme { padding-top: 18px; }
-.accueil.lanceur:has(.carte .classes) { grid-template-areas: "barre barre" "carte carte" "carte carte" "pied pied"; }
-.accueil.lanceur:has(.carte .classes) .ln-cote, .accueil.lanceur:has(.carte .classes) .ln-semaine { display: none; }
+.accueil.lanceur:has(.carte .classes) { grid-template-areas: "barre barre barre barre barre" ". carte carte carte ." ". carte carte carte ."; }
+.accueil.lanceur:has(.carte .classes) :is(.ln-video, .ln-semaine, .ln-actus) { display: none; }
 .accueil.lanceur .carte:has(.classes) { justify-self: center; margin: 18px 16px; max-height: none; }
 .accueil.lanceur .heros-grille { gap: 14px; padding-top: 14px; }
 .accueil.lanceur .heros { border-color: #2a1a0c; background: linear-gradient(#3d2614, #2a1a0c); box-shadow: 0 5px 0 #2a1a0c; }
 .accueil.lanceur .heros.choisie { border-color: #ffb21f; animation: none; box-shadow: 0 0 0 3px #ffb21f, 0 6px 0 #b5560a; }
-.accueil.lanceur .heros .scene { height: 176px; } .accueil.lanceur .heros .cl { color: #f1dcb6; }
+.accueil.lanceur .heros .scene { height: 164px; } .accueil.lanceur .heros .cl { color: #f1dcb6; }
 .accueil.lanceur .heros .niv, .accueil.lanceur .heros .nom { -webkit-text-stroke-color: #2a1a0c; border-color: #2a1a0c; box-shadow: 0 3px 0 #2a1a0c; } .accueil.lanceur .heros .niv small { color: #2a1a0c; }
 .accueil.lanceur .heros .encours, .accueil.lanceur .heros .partie-suppr { border-color: #2a1a0c; }
 .accueil.lanceur .heros:not(.vide) .btn[data-jouer] { display: none; } .accueil.lanceur .heros .stats { margin-bottom: 12px; }
@@ -1969,42 +1974,46 @@ body.fp-en-glisse, body.fp-en-glisse * { cursor: grabbing !important; user-selec
 .accueil.lanceur .bloc select { width: 100%; font: 800 .9rem var(--f-texte); padding: 8px 11px; border: 3px solid var(--bord); border-radius: 12px; background: #2b2d31; color: var(--encre); margin-bottom: 8px; }
 .ln-cote-a-cote { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .accueil.lanceur .carte:not(:has(.classes)) > .lien { color: #f1dcb6; margin-top: 8px; }
-/* cette semaine */
-.ln-semaine { grid-area: semaine; align-self: start; margin: 32px 0 18px 26px; }
-.ln-tuiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.ln-tuile { position: relative; display: flex; align-items: center; min-height: 78px; padding: 12px 12px 12px 78px; border: 3px solid #2a1a0c; border-radius: 16px; box-shadow: 0 5px 0 #2a1a0c; color: #fff; font: 800 .95rem/1.25 var(--f-texte); text-shadow: 0 2px 0 rgba(0, 0, 0, .3); background: linear-gradient(135deg, #7b4bd6, #3d6ff0); }
+/* cette semaine : une colonne etroite, les tuiles l'une sous l'autre, a la hauteur des nouveautes */
+.ln-semaine { grid-area: semaine; display: flex; flex-direction: column; margin: 28px 0 0; min-width: 0; }
+.ln-tuiles { flex: 1; display: flex; flex-direction: column; gap: 14px; }
+.ln-tuile { flex: 1; position: relative; display: flex; align-items: center; min-height: 92px; padding: 12px 12px 12px 86px; border: 3px solid #2a1a0c; border-radius: 16px; box-shadow: 0 5px 0 #2a1a0c; color: #fff; font: 800 1rem/1.25 var(--f-texte); text-shadow: 0 2px 0 rgba(0, 0, 0, .3); background: linear-gradient(135deg, #7b4bd6, #3d6ff0); }
 .ln-tuile:last-child { background: linear-gradient(135deg, #e8456b, #ff8a1f); }
-.ln-tuile img { position: absolute; left: 6px; top: 50%; translate: 0 -50%; width: 66px; height: 66px; object-fit: contain; filter: drop-shadow(0 4px 0 rgba(0, 0, 0, .3)); }
-.ln-tuile small { display: block; font-size: .76rem; font-weight: 700; opacity: .94; }
-/* la video et les nouveautes */
-.ln-cote { grid-area: cote; display: flex; flex-direction: column; gap: 26px; margin: 36px 26px 20px 0; min-width: 0; }
-.ln-video { position: relative; display: block; width: 100%; padding: 0; aspect-ratio: 16 / 7.6; border: 4px solid #2a1a0c; border-radius: 22px; overflow: hidden; background: #2a1a0c center 42% / cover; box-shadow: 0 7px 0 #2a1a0c, 0 18px 30px rgba(20, 50, 15, .35); rotate: .4deg; cursor: pointer; text-align: left; font: inherit; color: #fff; }
-.ln-video::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, 0) 38%, rgba(12, 8, 3, .9) 74%, rgba(12, 8, 3, .96) 100%); }
+.ln-tuile img { position: absolute; left: 8px; top: 50%; translate: 0 -50%; width: 72px; height: 72px; object-fit: contain; filter: drop-shadow(0 4px 0 rgba(0, 0, 0, .3)); }
+.ln-tuile small { display: block; margin-top: 3px; font-size: .78rem; font-weight: 700; opacity: .94; }
+/* la video : a cote des parties, a leur hauteur ; son affiche est agrandie et calee en haut, pour que le titre incruste en bas de l image reste sous le bord */
+.ln-video { grid-area: video; position: relative; display: block; width: 100%; min-height: 280px; margin: 30px 0 0; padding: 0; border: 4px solid #2a1a0c; border-radius: 22px; overflow: hidden; background: #2a1a0c 50% 0 / auto 128%; box-shadow: 0 7px 0 #2a1a0c, 0 18px 30px rgba(20, 50, 15, .35); rotate: .4deg; cursor: pointer; text-align: left; font: inherit; color: #fff; }
+.ln-video::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, 0) 45%, rgba(12, 8, 3, .9) 80%, rgba(12, 8, 3, .96) 100%); }
 .ln-video .lire { position: absolute; left: 50%; top: 44%; translate: -50% -50%; width: 84px; height: 84px; border-radius: 50%; background: #ff8a1f; border: 3px solid #2a1a0c; box-shadow: 0 6px 0 #b5560a, 0 0 0 12px rgba(255, 255, 255, .35); display: grid; place-items: center; transition: scale .15s; }
 .ln-video:hover .lire { scale: 1.08; }
 .ln-video .lire::after { content: ""; border-left: 26px solid #fff; border-top: 16px solid transparent; border-bottom: 16px solid transparent; margin-left: 7px; }
 .ln-video .legende { position: absolute; left: 18px; bottom: 14px; right: 18px; } .ln-video .legende b { display: block; font: 400 1.45rem/1.1 var(--f-titre); text-shadow: 0 2px 0 rgba(0, 0, 0, .6); } .ln-video .legende span { color: #e9e3d2; font: 700 .84rem var(--f-texte); }
 .ln-video .duree { position: absolute; right: 14px; top: 12px; background: #e8456b; border: 2px solid #3b2a1a; border-radius: 8px; padding: 3px 8px; font: 800 .76rem var(--f-texte); }
+/* les dernieres nouveautes : des cartes verticales, l'image en haut, le texte dessous */
+.ln-actus { grid-area: actus; margin: 28px 0 0; min-width: 0; }
 .ln-actus[hidden] { display: none; }
-.ln-cartes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.ln-actu { position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: 214px; border: 3px solid #2a1a0c; border-radius: 18px; overflow: hidden; background: #2a1a0c; box-shadow: 0 6px 0 #2a1a0c; color: #fff; text-decoration: none; transition: translate .15s; }
+.ln-cartes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.ln-actu { position: relative; display: flex; flex-direction: column; border: 3px solid #2a1a0c; border-radius: 18px; overflow: hidden; background: linear-gradient(180deg, #6e4625, #4a2f18); box-shadow: 0 6px 0 #2a1a0c; color: #fff; text-decoration: none; transition: translate .15s; }
 .ln-actu:hover { translate: 0 -4px; } .ln-actu:nth-child(1) { rotate: -.6deg; } .ln-actu:nth-child(3) { rotate: .6deg; }
-.ln-actu .img { position: absolute; inset: 0; background: #3d2614 center / cover; }
-.ln-actu .txt { position: relative; display: block; padding: 46px 13px 12px; background: linear-gradient(180deg, rgba(24, 14, 5, 0) 0%, rgba(24, 14, 5, .9) 44%); }
-.ln-actu .date { display: inline-block; font: 800 .68rem var(--f-texte); letter-spacing: .06em; color: #fff; background: #ff8a1f; border: 2px solid #3b2a1a; border-radius: 6px; padding: 1px 7px; margin-bottom: 6px; }
+.ln-actu .img { display: block; aspect-ratio: 2 / 1; background: #3d2614 center / cover; border-bottom: 3px solid #2a1a0c; }
+.ln-actu .txt { flex: 1; display: block; padding: 12px 14px 14px; }
+.ln-actu .date { position: absolute; left: 10px; top: 10px; font: 800 .7rem var(--f-texte); letter-spacing: .06em; color: #fff; background: #ff8a1f; border: 2px solid #3b2a1a; border-radius: 6px; padding: 2px 8px; box-shadow: 0 2px 0 #3b2a1a; }
 .ln-actu:nth-child(2) .date { background: #3db7e4; } .ln-actu:nth-child(3) .date { background: #e8456b; }
-.ln-actu b { display: block; font: 400 1.08rem/1.15 var(--f-titre); margin-bottom: 4px; text-shadow: 0 2px 0 rgba(0, 0, 0, .5); } .ln-actu .res { display: block; font: 700 .76rem/1.3 var(--f-texte); color: #f3e7cc; }
-.ln-pied { grid-area: pied; display: flex; align-items: center; gap: 18px; padding: 8px 26px; background: #4a2f18; border-top: 4px solid #2a1a0c; color: #e6cfa5; font: 700 .76rem var(--f-texte); }
-.ln-pied a { color: #fff3d6; text-decoration: none; font-weight: 800; } .ln-pied .v { margin-left: auto; }
+.ln-actu b { display: block; font: 400 1.15rem/1.15 var(--f-titre); margin-bottom: 6px; color: #ffe9b8; text-shadow: 0 2px 0 rgba(0, 0, 0, .45); } .ln-actu .res { display: block; font: 700 .8rem/1.35 var(--f-texte); color: #f3e7cc; }
 /* la video en grand */
 .ln-plein { position: fixed !important; inset: 0; z-index: 30; display: grid; place-items: center; padding: 18px; background: rgba(12, 8, 3, .86); }
 .ln-plein-boite { position: relative; width: min(1100px, 100%); } .ln-plein video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; border: 4px solid #2a1a0c; border-radius: 18px; box-shadow: 0 18px 50px rgba(0, 0, 0, .6); }
 .ln-plein .fp-fermer { position: absolute; top: -14px; right: -14px; z-index: 1; }
-@media (max-width: 900px) { /* au telephone et en fenetre etroite : une seule colonne, dans l'ordre jouer, la semaine, la video, les nouveautes */
-  .accueil.lanceur { grid-template: "barre" auto "carte" auto "semaine" auto "cote" auto "pied" auto / minmax(0, 1fr); }
-  .accueil.lanceur:has(.carte .classes) { grid-template-areas: "barre" "carte" "pied"; }
-  .ln-barre { padding: 8px 12px; gap: 10px; min-height: 54px; } .ln-titre { font-size: 1.35rem; } .ln-barre nav a { padding: 6px 9px; font-size: .82rem; } .ln-compte small, .ln-barre nav a.ici { display: none; } .ln-compte .qui { max-width: 110px; }
-  .accueil.lanceur .carte { margin: 30px 12px 0; } .ln-semaine { margin: 22px 12px 0; } .ln-cote { margin: 26px 12px 18px; } .ln-pied { padding: 8px 12px; flex-wrap: wrap; gap: 6px 14px; }
+@media (max-width: 1180px) { /* en fenetre etroite et au telephone : une seule colonne de 860 px au plus, dans l'ordre jouer, la semaine, la video, les nouveautes */
+  .accueil.lanceur { --ln-w: min(860px, 100% - 24px); grid-template-columns: minmax(0, 1fr) var(--ln-w) minmax(0, 1fr); grid-template-rows: none; column-gap: 0;
+    grid-template-areas: "barre barre barre" ". carte ." ". semaine ." ". video ." ". actus ."; }
+  .accueil.lanceur:has(.carte .classes) { grid-template-areas: "barre barre barre" ". carte ."; }
+  .ln-semaine { margin-top: 26px; } .ln-tuiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .ln-tuile { min-height: 82px; }
+  .ln-video { align-self: start; height: calc(min(860px, 100vw - 24px) * .475); min-height: 0; margin-top: 26px; } /* (une hauteur donnee : avec aspect-ratio, la grille lui comptait une rangee trop basse et les nouveautes la chevauchaient) */ .ln-actus { margin-top: 26px; }
+}
+@media (max-width: 900px) { /* au telephone */
+  .ln-barre { padding-block: 8px; gap: 10px; min-height: 54px; } .ln-titre { font-size: 1.35rem; } .ln-barre nav a { padding: 6px 9px; font-size: .82rem; } .ln-compte small, .ln-barre nav a.ici { display: none; } .ln-compte .qui { max-width: 110px; }
+  .accueil.lanceur { padding-bottom: 18px; } .accueil.lanceur .carte { margin-top: 30px; } .ln-semaine { margin-top: 22px; }
   .ln-cartes { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 72%; overflow-x: auto; padding-bottom: 8px; } .ln-video { rotate: none; }
 }
 @media (max-width: 620px) { .ln-barre nav { display: none; } } /* (la video et les nouveautes sont plus bas dans la page : la barre garde le titre et le compte, sur une ligne) */
