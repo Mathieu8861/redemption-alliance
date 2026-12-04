@@ -1955,7 +1955,9 @@ body.fp-en-glisse, body.fp-en-glisse * { cursor: grabbing !important; user-selec
 /* (« trop petit la, trouve le bon dosage », puis « evite l'effet ou on a l'impression que le personnage flotte dans le vide », Mathieu) : le portrait a sa taille,
    reduit seulement s'il depasserait du haut (lnTaillePortrait, 05b-lanceur.js) ; l'icone d'attente, avant le portrait, a peu pres a la meme taille, et ses pieds
    au meme endroit : l'icone a 13 px vides sous les semelles sur 192, d'ou le bas a 22 px (30 moins 8) */
-.accueil.lanceur .heros .perso:not(.rendu) { height: 120px; bottom: 22px; } .accueil.lanceur .heros .cl { color: #f1dcb6; }
+.accueil.lanceur .heros .perso:not(.rendu) { height: 120px; bottom: 22px; opacity: 0; animation: ln-icone-tard .4s 10s forwards; } /* (« je veux le bon direct », Mathieu : plus d'icone d'attente, sauf si rien n'est venu au bout de 10 s ; les portraits sont gardes, lnPortraitGarde) */
+.accueil.lanceur .heros .perso.rendu { animation: heros-respire 3.4s ease-in-out infinite, ln-apparait .3s ease-out; }
+@keyframes ln-icone-tard { to { opacity: 1; } } @keyframes ln-apparait { from { opacity: 0; } } .accueil.lanceur .heros .cl { color: #f1dcb6; }
 .accueil.lanceur .heros .niv, .accueil.lanceur .heros .nom { -webkit-text-stroke-color: #2a1a0c; border-color: #2a1a0c; box-shadow: 0 3px 0 #2a1a0c; } .accueil.lanceur .heros .niv small { color: #2a1a0c; }
 .accueil.lanceur .heros .encours, .accueil.lanceur .heros .partie-suppr { border-color: #2a1a0c; }
 .accueil.lanceur .heros:not(.vide) .btn[data-jouer] { display: none; } .accueil.lanceur .heros .stats { margin-bottom: 12px; }

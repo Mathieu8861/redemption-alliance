@@ -171,6 +171,29 @@ function lanceurHabiller() {
    petit la, trouve le bon dosage », Mathieu) : chacun a sa taille normale, et un perso trop grand (un chapeau haut, une coiffe) est reduit juste assez pour garder
    14 px en haut (avec les 2,5 % de la respiration) ; les pieds ne bougent pas, sur le sol du decor */
 function lnTaillePortrait(im, h) { const sc = im.closest('.scene'), pieds = 30, dispo = sc ? sc.clientHeight - pieds - 14 : 0; im.style.scale = dispo > 0 ? String(Math.min(1, dispo / (h * 1.025)).toFixed(3)) : ''; }
+/* LES PORTRAITS GARDES (04/12/2026, « pourquoi ca m'affiche ca quand j'arrive ? et ensuite ca me met le bon ; je veux le bon direct », Mathieu) : le portrait d'un
+   perso est un rendu 3D qui attend que l'ile soit chargee ; en attendant, l'accueil montrait l'icone de la classe (chapeau de paille). Chaque portrait dessine est
+   donc garde dans ce navigateur (en webp, quelques dizaines de Ko), sous une signature de son apparence (classe, look, sexe, coiffe, cape, arme, version des
+   modeles) : a l'arrivee suivante il s'affiche aussitot, sans rien redessiner. Si l'apparence a change depuis (une nouvelle coiffe), l'ancien portrait de la
+   meme partie sert le temps que le nouveau soit dessine. Plus d'icone d'attente : la scene reste vide jusqu'au premier portrait (l'icone revient au bout de 10 s
+   si l'ile ne se charge pas, css). 8 portraits au plus. */
+const LN_PORTRAITS = 'ferme-portraits';
+const lnSigPortrait = (e) => { const q = e.equip || {}; return [VERSION_MODELES, e.perso.classe, e.perso.look || '', e.perso.sexe || '', q.coiffe || '', q.cape || '', q.arme || ''].join('|'); };
+const lnClePartie = (e) => e.perso.classe + '|' + e.perso.nom;
+const lnLirePortraits = () => { try { const L = JSON.parse(localStorage.getItem(LN_PORTRAITS) || 'null'); return L && L.s ? L : { s: {}, p: {}, o: [] }; } catch (err) { return { s: {}, p: {}, o: [] }; } };
+function lnPortraitGarde(e) { /* { src, exact } : le portrait de cette apparence, sinon le dernier de cette partie */
+  const L = lnLirePortraits(), sig = lnSigPortrait(e); if (L.s[sig]) return { src: L.s[sig], exact: true };
+  const v = L.p[lnClePartie(e)]; return v && L.s[v] ? { src: L.s[v], exact: false } : null;
+}
+function lnGarderPortrait(e, src) {
+  const im = new Image(); im.onload = () => { try {
+    const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext('2d').drawImage(im, 0, 0);
+    let d = c.toDataURL('image/webp', 0.9); if (!d.startsWith('data:image/webp')) d = src; /* (un navigateur sans webp : le png tel quel) */
+    const L = lnLirePortraits(), sig = lnSigPortrait(e); L.s[sig] = d; L.p[lnClePartie(e)] = sig; L.o = L.o.filter((x) => x !== sig).concat(sig);
+    while (L.o.length > 8) { const x = L.o.shift(); delete L.s[x]; Object.keys(L.p).forEach((k) => { if (L.p[k] === x) delete L.p[k]; }); }
+    try { localStorage.setItem(LN_PORTRAITS, JSON.stringify(L)); } catch (err) { try { localStorage.removeItem(LN_PORTRAITS); } catch (e2) { /* rien */ } } /* (plus de place : on ne garde rien, la sauvegarde passe avant) */
+  } catch (err) { /* rien : le portrait sera redessine la prochaine fois */ } }; im.src = src;
+}
 function lnMajJouer(carte) { /* sous le gros bouton : la partie choisie */
   const s = carte.querySelector('.ln-sous'); if (!s) return; const h = carte.querySelector('.heros.choisie') || carte.querySelector('.heros[data-carte]'), n = h && h.querySelector('.nom');
   s.textContent = n ? 'La ferme de ' + n.textContent + (h.classList.contains('actif') ? ', là où tu l’as laissée' : '') : '';
