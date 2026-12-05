@@ -21,12 +21,12 @@ const DC_TITAN_POUR_TOUS = true; /* (05/12/2026 : « Oui, sors-le pour tous », 
 CORRECTIONS_ILE.push({ nom: 'Rorschach-cra', cle: '2026-12-04', si: 84329 });
 const DC_TITAN = {
   souffle: { periode: 7, R: 13, ouv: 0.55, sol: 4, prepa: 1.1, solX: 0.2 }, /* (05/12/2026 au soir, Mathieu : cone de 13 au lieu de 11, 1,1 s pour esquiver au lieu de 1, sol en feu 4 s au lieu de 3 et deux fois plus brulant, 244 toutes les 0,5 s) */ /* (ouv : la demi-ouverture du cone, en radians, 0,5 et 7 de long chez Crocabulia) */
-  geysers: { periode: 9, n: 5, ecart: 0.5, prepa: 0.9 /* (1,0 avant le 05/12/2026 au soir, « geysers 0,9 s pour esquiver », Mathieu) */, R: 2.1, x: 0.8, flaque: 3, portee: 24 },
+  geysers: { periode: 9, n: 5, ecart: 0.5, prepa: 1.2 /* (1,2 s pour esquiver depuis le 05/12/2026 tard, Mathieu ; 0,9 juste avant, 1,0 a l'origine) */, R: 2.1, x: 0.8, flaque: 3, portee: 24 },
 };
 MONSTRES.dragonCochon.titan = DC_TITAN;
 MONSTRES.dragonCochon.iconeIle = 'dragon-cochon-titan'; /* (son portrait de titan sur l'ile et sur l'accueil, 05/12/2026, « change l'image du boss dans l'ile du boss », Mathieu : rendu du modele en jeu, teinte Indigo, halo bleu pour se lire sur les fonds sombres) */
-{ const R = { d: { cadence: 1.2, armure: 0.45, boue: 4, boueR: 2.6, boueN: 4, boueEcart: 6.5, charge: 4.5, chargeMax: 28, chargePrepa: 1.0, chargeLarg: 2.28, bondit: 4.5, bondPrepa: 1.2, /* (05/12/2026 au soir, Mathieu : charge 1 s pour esquiver au lieu de 1,4, portee doublee (28 au lieu de 14), bande 20 % plus large (2,28 au lieu de 1,9) ; envol 1,2 s au lieu de 1,6) */ bonditR: 3.0, bonditPortee: 15,
-    seisme: 6.5, seismeR: 4.4, seismeDuree: 1.2, bain: Object.assign({}, MONSTRES.dragonCochon.bain, { repos: 7, R: 11, n: 12 }),
+{ const R = { d: { cadence: 1.2, armure: 0.45, boue: 4, boueR: 2.6, boueN: 4, boueEcart: 6.5, charge: 4.5, chargeMax: 28, chargePrepa: 1.2 /* (1,2 s pour esquiver depuis le 05/12/2026 tard, Mathieu ; 1,0 juste avant) */, chargeLarg: 2.28, bondit: 4.5, bondPrepa: 1.2, /* (05/12/2026 au soir, Mathieu : charge 1 s pour esquiver au lieu de 1,4, portee doublee (28 au lieu de 14), bande 20 % plus large (2,28 au lieu de 1,9) ; envol 1,2 s au lieu de 1,6) */ bonditR: 3.0, bonditPortee: 15,
+    seisme: 6.5, seismeR: 4.4, seismeDuree: 1.2, bain: Object.assign({}, MONSTRES.dragonCochon.bain, { repos: 9, R: 11, n: 12, v: 1.5 }) /* (05/12/2026 tard, Mathieu : de nouveau 9 s apres la fin de la boue au lieu de 7, et x1,5 de vitesse dans la boue au lieu de x1,6, il y courait trop vite) */,
     sortsX: { charge: 1.2, seisme: 0.9, boue: 0.7 }, souffle: DC_TITAN.souffle.periode, souffleR: DC_TITAN.souffle.R, souffleOuv: DC_TITAN.souffle.ouv, souffleSol: DC_TITAN.souffle.sol, soufflePrepa: DC_TITAN.souffle.prepa, souffleSolX: DC_TITAN.souffle.solX, souffleFeu: FEU_BLEU },
     deg: 1.3, vit: 1.15, rappel: 12 };
   (DC_TITAN_POUR_TOUS ? RENFORT_ILE : RENFORT_ILE_ESSAI).dragonCochon = R;
