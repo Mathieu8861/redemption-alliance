@@ -131,7 +131,7 @@ async function lnChargerActus(zone) {
   try {
     const r = await fetch('maj/dernieres.json?t=' + Math.floor(lnMaintenant().getTime() / 600000)); if (!r.ok) throw new Error('HTTP ' + r.status); const L = await r.json();
     if (!Array.isArray(L) || !L.length) throw new Error('vide');
-    zone.querySelector('.ln-cartes').innerHTML = L.slice(0, 3).map((a) => '<a class="ln-actu" href="maj/#' + encodeURIComponent(a.cle) + '" target="_blank" rel="noopener"><span class="img"' + (a.image ? ' style="background-image:url(' + encodeURI(a.image) + ')"' : '') + '></span><span class="txt"><span class="date">' + echapper(a.date) + '</span><b>' + echapper(a.titre) + '</b><span class="res">' + echapper(a.resume) + '</span></span></a>').join('');
+    zone.querySelector('.ln-cartes').innerHTML = L.slice(0, 3).map((a) => '<a class="ln-actu" href="maj/#' + encodeURIComponent(a.cle) + '" data-ln-nav="maj"><span class="img"' + (a.image ? ' style="background-image:url(' + encodeURI(a.image) + ')"' : '') + '></span><span class="txt"><span class="date">' + echapper(a.date) + '</span><b>' + echapper(a.titre) + '</b><span class="res">' + echapper(a.resume) + '</span></span></a>').join('');
     zone.hidden = false;
   } catch (err) { zone.hidden = true; }
 }
@@ -144,19 +144,29 @@ function lnOuvrirVideo() {
   k.addEventListener('click', (e) => { if (e.target === k || e.target.closest('[data-ln-fermer]')) fermer(); }); addEventListener('keydown', touche, true);
   document.getElementById('accueil').appendChild(k);
 }
+/* LES NOUVEAUTES SUR PLACE (04/12/2026, « quand on clique sur Nouveautes, que ca nous laisse sur la page, que ca n'en ouvre pas une autre, comme pour la video »,
+   Mathieu) : la page des nouveautes s'ouvre dans une grande fenetre par-dessus l'accueil (la carte d'une mise a jour l'ouvre a sa date) ; la croix, un clic
+   a cote ou Echap la ferment. Dans cette fenetre, la page cache son bouton « Jouer a la ferme » (outils/page_maj.py) */
+function lnOuvrirMaj(url) {
+  if (document.querySelector('.ln-plein')) return; const k = document.createElement('div'); k.className = 'ln-plein ln-maj';
+  k.innerHTML = '<div class="ln-maj-boite"><button class="fp-fermer" data-ln-fermer aria-label="Fermer">✕</button><iframe src="' + echapper(url || 'maj/') + '" title="Les nouveautés"></iframe></div>';
+  const fermer = () => { k.remove(); removeEventListener('keydown', touche, true); }, touche = (e) => { if (e.key === 'Escape') { e.stopPropagation(); fermer(); } };
+  k.addEventListener('click', (e) => { if (e.target === k || e.target.closest('[data-ln-fermer]')) fermer(); }); addEventListener('keydown', touche, true);
+  document.getElementById('accueil').appendChild(k); const f = k.querySelector('iframe'); f.addEventListener('load', () => { try { f.contentWindow.addEventListener('keydown', touche, true); } catch (err) { /* rien */ } }); /* (Echap marche aussi quand la page a la main) */
+}
 function lanceurHabiller() {
   if (!LANCEUR) return; const A = document.getElementById('accueil'), carte = document.getElementById('accueil-carte'); if (!A || !carte) return;
   A.classList.add('lanceur');
   if (!A.querySelector('.ln-barre')) {
     const v = '?v=' + VERSION_MODELES;
-    A.insertAdjacentHTML('afterbegin', '<header class="ln-barre"><b class="ln-titre">Ferme d’Incarnam</b><span class="ln-beta">BÊTA</span><nav><a class="ici" href="#" data-ln-nav="jouer">Jouer</a><a href="maj/" target="_blank" rel="noopener">Nouveautés</a><a href="#" data-ln-nav="video">Vidéo</a></nav><div class="ln-compte" hidden></div></header>');
+    A.insertAdjacentHTML('afterbegin', '<header class="ln-barre"><b class="ln-titre">Ferme d’Incarnam</b><span class="ln-beta">BÊTA</span><nav><a class="ici" href="#" data-ln-nav="jouer">Jouer</a><a href="maj/" data-ln-nav="maj">Nouveautés</a><a href="#" data-ln-nav="video">Vidéo</a></nav><div class="ln-compte" hidden></div></header>');
     /* (04/12 au soir : la video, la semaine et les nouveautes sont chacune a leur place dans la grille de l'accueil ; plus de barre en bas, « inutile », Mathieu) */
     A.insertAdjacentHTML('beforeend', '<button class="ln-video" data-ln-nav="video" style="background-image:url(assets/icones/video-affiche.jpg' + v + ')"><span class="duree">1 min 16</span><span class="lire"></span><span class="legende"><b>Découvre le jeu en vidéo</b><span>La ferme, les trois classes, les boss, l’Arène et le laboratoire</span></span></button>' +
       '<section class="ln-semaine"><h2 class="ln-ruban bleu"><span>Cette semaine</span></h2><div class="ln-tuiles">' + lnTuilesSemaine() + '</div></section>' +
-      '<section class="ln-actus" hidden><h2 class="ln-ruban vert"><span>Dernières nouveautés</span><a href="maj/" target="_blank" rel="noopener">Toutes les mises à jour →</a></h2><div class="ln-cartes"></div></section>');
+      '<section class="ln-actus" hidden><h2 class="ln-ruban vert"><span>Dernières nouveautés</span><a href="maj/" data-ln-nav="maj">Toutes les mises à jour →</a></h2><div class="ln-cartes"></div></section>');
     lnChargerActus(A.querySelector('.ln-actus'));
     A.addEventListener('click', (e) => {
-      const n = e.target.closest('[data-ln-nav]'); if (n) { e.preventDefault(); if (n.dataset.lnNav === 'video') lnOuvrirVideo(); return; }
+      const n = e.target.closest('[data-ln-nav]'); if (n) { e.preventDefault(); if (n.dataset.lnNav === 'video') lnOuvrirVideo(); else if (n.dataset.lnNav === 'maj') lnOuvrirMaj(n.getAttribute('href')); return; }
       if (e.target.closest('.ln-compte [data-deconnexion]')) { deconnecter(); return; }
       if (e.target.closest('[data-ln-jouer]')) { const j = carte.querySelector('.heros.choisie [data-jouer]') || carte.querySelector('.heros [data-jouer]'); if (j) j.click(); return; }
       if (e.target.closest('.heros')) lnMajJouer(carte);

@@ -134,7 +134,7 @@ async function chargerAvatar() {
     if (!sb) return; const jwt = await jetonSite(), u = JWT_SITE.u; if (!jwt || !u) return; /* (le jeton garde : pas une demande de session de plus, 02/12/2026) */
     const rp = await fetch(SB_URL + '/rest/v1/profiles?select=avatar_url&id=eq.' + encodeURIComponent(u.id), { headers: { apikey: SB_CLE, Authorization: 'Bearer ' + jwt } }), Lp = rp.ok ? await rp.json() : [], p = Lp && Lp[0], m = u.user_metadata || {};
     const url = (p && p.avatar_url) || m.avatar_url || m.picture; if (!url || !/^https:\/\//.test(url)) return;
-    enLigneSv.avatar = url; const av = document.querySelector('.connecte .av'); if (av && !av.querySelector('img')) av.insertAdjacentHTML('beforeend', imgAvatar());
+    enLigneSv.avatar = url; document.querySelectorAll('.connecte .av, .ln-compte .av').forEach((av) => { if (!av.querySelector('img')) av.insertAdjacentHTML('beforeend', imgAvatar()); }); /* (et dans la barre du nouvel accueil, 04/12/2026, « connecte notre vraie image de profil », Mathieu : la photo arrivait apres la barre, qui gardait l'initiale) */
   } catch (err) { /* l'initiale reste */ }
 }
 function bandeauCompte() { /* en haut de l'accueil : qui est connecte */

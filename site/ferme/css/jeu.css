@@ -1958,7 +1958,12 @@ body.fp-en-glisse, body.fp-en-glisse * { cursor: grabbing !important; user-selec
 .accueil.lanceur .heros .perso:not(.rendu) { height: 120px; bottom: 22px; opacity: 0; animation: ln-icone-tard .4s 10s forwards; } /* (« je veux le bon direct », Mathieu : plus d'icone d'attente, sauf si rien n'est venu au bout de 10 s ; les portraits sont gardes, lnPortraitGarde) */
 .accueil.lanceur .heros .perso.rendu { animation: heros-respire 3.4s ease-in-out infinite, ln-apparait .3s ease-out; }
 @keyframes ln-icone-tard { to { opacity: 1; } } @keyframes ln-apparait { from { opacity: 0; } } .accueil.lanceur .heros .cl { color: #f1dcb6; }
-.accueil.lanceur .heros .niv, .accueil.lanceur .heros .nom { -webkit-text-stroke-color: #2a1a0c; border-color: #2a1a0c; box-shadow: 0 3px 0 #2a1a0c; } .accueil.lanceur .heros .niv small { color: #2a1a0c; }
+.accueil.lanceur .heros .nom { -webkit-text-stroke-color: #2a1a0c; border-color: #2a1a0c; box-shadow: 0 3px 0 #2a1a0c; }
+/* la pastille du niveau (04/12/2026, « refait propre ca », Mathieu : l'ancienne avait une tache grise en haut a gauche et un « NIV » presque illisible) : une piece
+   d'or nette, comme le bouton Jouer, contour brun, reflet en haut, chiffre blanc cerne de brun */
+.accueil.lanceur .heros .niv { top: 9px; left: 9px; width: 54px; height: 54px; border: 3px solid #2a1a0c; background: linear-gradient(180deg, #ffe680 0%, #ffc531 50%, #f0960f 100%);
+  box-shadow: 0 3px 0 #2a1a0c, inset 0 0 0 2px rgba(255, 244, 196, .75), inset 0 -5px 0 rgba(160, 72, 0, .28); gap: 1px; font: 400 1.4rem/.82 var(--f-titre); color: #fff; -webkit-text-stroke: 5px #6b3304; paint-order: stroke fill; text-shadow: 0 2px 0 #6b3304; text-align: center; }
+.accueil.lanceur .heros .niv small { margin: 0; font: 900 .55rem/1 var(--f-texte); letter-spacing: .14em; padding-left: .14em; color: #7a3d06; -webkit-text-stroke: 0; text-shadow: 0 1px 0 rgba(255, 246, 210, .7); }
 .accueil.lanceur .heros .encours, .accueil.lanceur .heros .partie-suppr { border-color: #2a1a0c; }
 .accueil.lanceur .heros:not(.vide) .btn[data-jouer] { display: none; } .accueil.lanceur .heros .stats { margin-bottom: 12px; }
 .accueil.lanceur .heros.vide { border: 3px dashed #d9b98a; background: rgba(42, 26, 12, .35); } .accueil.lanceur .heros.vide .cl { color: #f1dcb6; }
@@ -2017,6 +2022,8 @@ body.ile-attente #ln-fond { opacity: 1; }
 .ln-plein { position: fixed !important; inset: 0; z-index: 30; display: grid; place-items: center; padding: 18px; background: rgba(12, 8, 3, .86); }
 .ln-plein-boite { position: relative; width: min(1100px, 100%); } .ln-plein video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; border: 4px solid #2a1a0c; border-radius: 18px; box-shadow: 0 18px 50px rgba(0, 0, 0, .6); }
 .ln-plein .fp-fermer { position: absolute; top: -14px; right: -14px; z-index: 1; }
+.ln-maj-boite { position: relative; width: min(1100px, 100%); height: min(100%, 900px); } .ln-maj-boite iframe { display: block; width: 100%; height: 100%; border: 4px solid #2a1a0c; border-radius: 18px; background: #1d1e22; box-shadow: 0 18px 50px rgba(0, 0, 0, .6); } /* (les nouveautes sur place, lnOuvrirMaj) */
+.ln-plein.ln-maj { place-items: stretch center; padding: 22px 18px; }
 @media (max-width: 1180px) { /* en fenetre etroite et au telephone : une seule colonne de 860 px au plus, dans l'ordre jouer, la semaine, la video, les nouveautes */
   .accueil.lanceur { --ln-w: min(860px, 100% - 24px); grid-template-columns: minmax(0, 1fr) var(--ln-w) minmax(0, 1fr); grid-template-rows: none; column-gap: 0;
     grid-template-areas: "barre barre barre" ". carte ." ". semaine ." ". video ." ". actus ."; }

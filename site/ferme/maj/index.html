@@ -79,7 +79,10 @@ footer { text-align: center; color: var(--doux); font-size: .8rem; padding: 0 16
   .banniere { aspect-ratio: 16 / 9; border-radius: 16px; }
   details.maj > summary { padding: 12px 14px; }
 }
+/* (04/12/2026) ouverte dans le jeu, par-dessus l'accueil : pas de bouton « Jouer a la ferme », on y est deja */
+.dans-le-jeu .titre-page .btn { display: none; }
 </style>
+<script>if (window.top !== window) document.documentElement.classList.add('dans-le-jeu');</script>
 </head>
 <body>
 <header class="haut">
