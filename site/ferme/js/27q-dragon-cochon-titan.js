@@ -13,9 +13,10 @@
        et le sol brule derriere 3 s. Au corps a corps, passe dans son dos ; de loin, sors du cone par le cote ;
      . les GEYSERS DE FANGE : il se cabre et frappe le sol ; cinq geysers de boue jaillissent l'un apres l'autre sous tes pieds, chacun la ou tu es quand il
        s'annonce : il faut bouger sans arret. Chacun laisse une petite flaque qui ralentit 3 s.
-   A L'ESSAI (05/12/2026) : tout passe par RENFORT_ILE_ESSAI et VITESSE_ILE_ESSAI, lus seulement dans le mode test, tant que Mathieu n'a pas valide. Pour le sortir :
-   DC_TITAN_POUR_TOUS = true (il passe alors dans RENFORT_ILE et VITESSE_ILE). */
-const DC_TITAN_POUR_TOUS = false;
+   D'abord a l'essai dans le mode test (RENFORT_ILE_ESSAI, VITESSE_ILE_ESSAI), puis SORTI POUR TOUS le 05/12/2026 (DC_TITAN_POUR_TOUS : RENFORT_ILE, VITESSE_ILE). */
+const DC_TITAN_POUR_TOUS = true; /* (05/12/2026 : « Oui, sors-le pour tous », Mathieu, au formulaire, sur la planche des captures en jeu) */
+/* (et son essai de la semaine contre le Dragon Cochon normal, 84 329 avec Rorschach-cra, le seul joue avant la sortie du titan : remis a zero, « Le remettre a zero », Mathieu ; CORRECTIONS_ILE, 27-arene.js, une seule fois) */
+CORRECTIONS_ILE.push({ nom: 'Rorschach-cra', cle: '2026-12-04', si: 84329 });
 const DC_TITAN = {
   souffle: { periode: 7, R: 11, ouv: 0.55, sol: 3 }, /* (ouv : la demi-ouverture du cone, en radians, 0,5 et 7 de long chez Crocabulia) */
   geysers: { periode: 9, n: 5, ecart: 0.5, prepa: 1.0, R: 2.1, x: 0.8, flaque: 3, portee: 24 },

@@ -1,5 +1,12 @@
 [
  {
+  "cle": "2026-12-05",
+  "date": "5 DÉC.",
+  "titre": "Île des boss : le Dragon Cochon se réveille en titan",
+  "resume": "Page d'accueil : quelques retouches",
+  "image": "maj/img/2026-12-02-osa-invocations.webp"
+ },
+ {
   "cle": "2026-12-04",
   "date": "4 DÉC.",
   "titre": "Une nouvelle page d’accueil",
@@ -12,12 +19,5 @@
   "titre": "Saison des pluies : la vague 110 de nouveau accessible",
   "resume": "Saison des pluies : le boss de la vague 110 est bien plus dur · Montgolfière : plus de perso perdu dans le ciel",
   "image": "maj/img/2026-12-03-pluie.webp"
- },
- {
-  "cle": "2026-12-02",
-  "date": "2 DÉC.",
-  "titre": "Osamodas : toutes les invocations refaites",
-  "resume": "Couronne du Craqueleur Légendaire : un sort par classe · Bananagrume : 3 bananiers au lieu de 2",
-  "image": "maj/img/2026-12-02-osa-invocations.webp"
  }
 ]
