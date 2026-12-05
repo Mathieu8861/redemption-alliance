@@ -53,7 +53,7 @@ function capDcGeysers(mo, ctx) {
     let t = 0; const depart = i * K.ecart;
     effets.push((dt) => { t += dt; if (combat !== c0 || c0.fin) return true; if (t < depart) return false; if (mo.etat !== 'actif') return true;
       const p = paysanMesh.position, q = pointValide(mo.x, mo.z, p.x, p.z);
-      zoneDanger({ mo, x: q.x, z: q.z, r: K.R, duree: K.prepa, couleur: '#a0602a', effet: (d) => {
+      zoneDanger({ mo, x: q.x, z: q.z, r: K.R, duree: K.prepa, effet: (d) => { /* (rouge comme ses autres sorts : le cercle marron se voyait mal, « mets le rond en rouge », Mathieu, 05/12/2026) */
         const y = solA(q.x, q.z); geyserEau(q.x, y, q.z, K.R, C, true, { ecume: '#b89464', epais: true }); mottes(q.x, y, q.z, 6, 0.9); secousse(0.06, 0.12);
         const p2 = paysanMesh.position; if (combat === c0 && !c0.fin && dansDanger(d, p2.x, p2.z)) blesserPerso(Math.max(1, Math.round(degSort(mo) * K.x)), mo);
         if (K.flaque > 0 && combat === c0 && !c0.fin) { /* la petite flaque qu'il laisse : dedans, ralenti */
