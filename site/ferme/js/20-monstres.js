@@ -415,7 +415,14 @@ const BOSS_PV = [2.6, 1.84, 1.38, 1.67, 1.7, 3.68, 3.4, 3.3, 3.3, 3.3, 3.3], BOS
    de 6 cases lui retire 12 % des degats recus, jusqu'a -60 %), et il la rappelle toutes les 16 s tant qu'il est debout. Taper le boss au milieu de ses gardes
    ne sert presque a rien, nettoyer la troupe sans fin non plus : on degage, puis on tape le boss avant le retour des renforts */
 const PROTEGE_TROUPE = 0.12, PROTEGE_MAX = 0.6, RAYON_TROUPE = 6, RAPPEL_TROUPE = 16, TROUPE_MAX = 6;
-const protectionBoss = (mo) => (combat ? Math.min(PROTEGE_MAX, PROTEGE_TROUPE * combat.monstres.filter((o) => o !== mo && o.etat === 'actif' && !o.d.boss && !o.d.totem && !o.d.oeuf && o.gardeMoon == null && Math.hypot(o.x - mo.x, o.z - mo.z) < RAYON_TROUPE).length) : 0); /* (01/11/2026 : les totems du Lemurien et les Gorilles de Moon ne sont pas une troupe) */
+/* LA RAGE ET LES RENFORTS REGLABLES PAR MONSTRE (05/12/2026, « ajoute aussi la rage et les renforts dans l'admin », Mathieu) : chaque reglage du monstre passe avant
+   la regle commune, qui ne change pas : rageSeuil (sous 30 % de sa vie ; 0 = jamais de rage ; en revanche difficile, 5 points de plus, comme DUR.rage), rageCoups
+   (ses coups 1,7 fois plus vite), rageSorts (ses sorts 1,3 fois plus souvent) ; renfortsN (2 monstres par appel), troupeMax (6 debout au plus), renfortsPremier
+   (le premier appel 12 s apres son arrivee), troupeProtege (12 % de tes degats en moins par monstre de sa troupe pres de lui). Le bestiaire admin les pose. */
+const RAGE_BOSS = { seuil: 0.3, coups: 1.7, sorts: 1.3 };
+const seuilRage = (d, combatEnCours = true) => { const dif = combatEnCours && typeof combat !== 'undefined' && combat && combat.difficile; return d && d.rageSeuil != null ? (dif && d.rageSeuil > 0 ? d.rageSeuil + 0.05 : d.rageSeuil) : dif ? DUR.rage : RAGE_BOSS.seuil; };
+const nbRenforts = (d, lettres) => { const n = Math.max(1, Math.round((d && d.renfortsN) || 2)); return lettres ? (['un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit'][n - 1] || String(n)) : n; };
+const protectionBoss = (mo) => (combat ? Math.min(PROTEGE_MAX, (mo.d.troupeProtege != null ? mo.d.troupeProtege : PROTEGE_TROUPE) * combat.monstres.filter((o) => o !== mo && o.etat === 'actif' && !o.d.boss && !o.d.totem && !o.d.oeuf && o.gardeMoon == null && Math.hypot(o.x - mo.x, o.z - mo.z) < RAYON_TROUPE).length) : 0); /* (01/11/2026 : les totems du Lemurien et les Gorilles de Moon ne sont pas une troupe) */
 const degSort = (mo) => Math.max(1, Math.round(mo.d.boss ? mo.deg / BOSS_DEG[palierDe(combat.n || 1)] * (mo.degSortA || mo.d.degSort) : mo.deg * (mo.d.degSort || 1.5))); /* (un monstre ordinaire qui charge, le Drakoalak : degSort fois ses degats) */ /* les sorts : degSort fois ses degats de base, quel que soit BOSS_DEG */
 const forceBoss = (t, n, k) => (MONSTRES[t].boss && n >= 1 ? (k ? BOSS_DEG : BOSS_PV)[palierDe(n)] : 1);
 /* LA FORCE D'UN MONSTRE (refonte du 16/10/2026), ses PV (c = 'pv') ou ses degats (c = 'deg') a la vague n : sa fiche, x la durete du palier (DURETE),

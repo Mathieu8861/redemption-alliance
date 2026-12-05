@@ -31,6 +31,8 @@ const RM_CHAMPS = {
   bourrasque: ['Bourrasque : toutes les', 's'], bourrasqueR: ['Bourrasque : portée', 'cases'], brassardEsquive: ['Coup de brassard : temps pour esquiver', 's'], bucheron: ['Coups sur les tours', 'x'],
   cawotteRoyale: ['Cawotte royale : toutes les', 's'], fumee: ['Nuages de fumée : toutes les', 's'], fumeeN: ['Nuages de fumée : nombre', 'n'], fumeeR: ['Nuages de fumée : rayon', 'cases'], garde: ['Recule si tu es à moins de', 'cases'],
   geyser: ['Geyser : toutes les', 's'], moulinetR: ['Moulinet : rayon', 'cases'], pierre: ['Peau de pierre : toutes les', 's'], pluie: ['Pluie : toutes les', 's'], rappel: ['Renforts : toutes les', 's'], revitRage: ['Se relève enragé : force', 'x'],
+  rageSeuil: ['Rage : sous', 'pct', 'part de sa vie ; 0 = jamais de rage'], rageCoups: ['Rage : coups plus rapides', 'x'], rageSorts: ['Rage : sorts plus souvent', 'x'],
+  renfortsN: ['Renforts : monstres par appel', 'n'], troupeMax: ['Renforts : troupe debout au plus', 'n'], renfortsPremier: ['Renforts : premier appel après', 's'], troupeProtege: ['Renforts : chaque monstre près de lui retire', 'pct', 'de tes dégâts au boss (60 % au plus)'],
   roulade: ['Roulade : toutes les', 's'], soinBoss: ['Soin sur un boss', 'pct', 'part de la vie du boss'], chargeLarg: ['Charge : largeur de la bande', 'n'],
   souffle: ['Souffle : toutes les', 's'], souffleR: ['Souffle : longueur', 'cases'], souffleOuv: ['Souffle : ouverture du cône', 'n', 'demi-angle en radians'], souffleSol: ['Souffle : sol en feu pendant', 's'], soufflePrepa: ['Souffle : temps pour esquiver', 's']
 };
@@ -46,7 +48,9 @@ const RM_SOUS = { periode: ['toutes les', 's'], R: ['rayon', 'cases'], prepa: ['
   repos: ['de nouveau après la fin', 's'], repousse: ['recul', 'cases'], seuil: ['sous', 'pct'], soin: ['soin', 'pct'], souches: ['souches', 'n'], tour: ['durée d’un tour', 's'], tours: ['tours', 'n'], v: ['sa vitesse dedans', 'x'], xBond: ['dégâts du bond', 'x'], larg2: ['largeur', 'cases'] };
 const RM_CACHES = new Set(['ombre', 'vol', 'battements', 'feuTaille', 'haut', 'taille', 'basCorps', 'titan', 'iconeIle']); /* (l'allure, pas le jeu) */
 /* les reglages que le combat lit pour chaque monstre meme quand sa fiche ne les donne pas (leur valeur par defaut entre parentheses dans le code) */
-const RM_FACULTATIFS = (d) => [(d.charge || d.pique) && ['chargePrepa', d.boss ? ESQUIVE.grandeCharge : ESQUIVE.charge], d.bondit && ['bondPrepa', ESQUIVE.bond], d.seisme && ['seismeDuree', 1.3], d.souffle && ['soufflePrepa', 1.0]].filter(Boolean);
+const RM_FACULTATIFS = (d) => [(d.charge || d.pique) && ['chargePrepa', d.boss ? ESQUIVE.grandeCharge : ESQUIVE.charge], d.bondit && ['bondPrepa', ESQUIVE.bond], d.seisme && ['seismeDuree', 1.3], d.souffle && ['soufflePrepa', 1.0],
+  d.rage && ['rageSeuil', RAGE_BOSS.seuil], d.rage && ['rageCoups', RAGE_BOSS.coups], d.rage && ['rageSorts', RAGE_BOSS.sorts], /* (la rage et les renforts, 05/12/2026 : 20-monstres.js, RAGE_BOSS, nbRenforts) */
+  d.boss && d.renforts && ['rappel', RAPPEL_TROUPE], d.boss && d.renforts && ['renfortsN', 2], d.boss && d.renforts && ['troupeMax', TROUPE_MAX], d.boss && d.renforts && ['renfortsPremier', 12], d.boss && d.renforts && ['troupeProtege', PROTEGE_TROUPE]].filter(Boolean);
 
 /* ---------- lire et poser les reglages ---------- */
 const rmOrigine = (t, p) => { const O = RM_ORIG[t] || {}, d = MONSTRES[t], k = p.split('.'); if (k.length === 1) return p in O ? O[p].v : d[p]; const o = ('@' + k[0]) in O ? O['@' + k[0]].v : d[k[0]]; return o && typeof o === 'object' ? o[k[1]] : undefined; };
@@ -56,6 +60,7 @@ function rmChamps(t) { /* les reglages modifiables d'un monstre, dans leur ordre
   Object.keys(base).forEach((k) => { const v = base[k]; if (RM_CACHES.has(k) || k === 'pv' || k === 'deg') return;
     if (typeof v === 'number') voir(k, v); else if (v && typeof v === 'object' && !Array.isArray(v)) Object.keys(v).forEach((s) => { if (typeof v[s] === 'number') voir(k + '.' + s, v[s]); }); });
   RM_FACULTATIFS(base).forEach(([p, def]) => { if (!vu.has(p)) { vu.add(p); L.push({ p, v0: def, defaut: true }); } });
+  const fin = (c) => /^(rage|renforts|troupe|rappel)/.test(c.p) ? 1 : 0; L.sort((a, b) => fin(a) - fin(b)); /* (la rage et les renforts en dernier, ensemble) */
   return L;
 }
 function rmEtiquette(t, p) { /* le nom d'un reglage, en clair */
@@ -198,3 +203,9 @@ document.addEventListener('click', async (e) => {
 /* le bouton dans le bestiaire des joueurs, pour les admins */
 { const ob = typeof ouvrirBestiaire === 'function' ? ouvrirBestiaire : null; if (ob) ouvrirBestiaire = function () { const r = ob.apply(this, arguments); try { if (rmPeutOuvrir() && modaleOuverte === 'bestiaire') { const h = document.querySelector('#modale .hdv-tete'); if (h && !h.querySelector('[data-ba-ouvrir]')) h.insertAdjacentHTML('beforeend', '<button class="btn kamas" data-ba-ouvrir="">Bestiaire admin</button>'); } } catch (e) { /* rien */ } return r; }; }
 { const om = ouvrirModale; ouvrirModale = function (nom) { const r = om.apply(this, arguments); $('carte').classList.toggle('bestiaire-admin', nom === 'bestiaire-admin'); return r; }; } /* (la grande fenetre du bestiaire admin) */
+/* LE LIEN DIRECT (05/12/2026, « communique-moi le lien », Mathieu) : https://ferme-incarnam.vercel.app/?admin=bestiaire ouvre le bestiaire admin des que la partie
+   est lancee (apres « Jouer » sur l'accueil), pour un admin du site connecte avec Discord, ou sur le PC de Mathieu */
+if (/[?&]admin=bestiaire/.test(location.search)) { let essais = 0; const t = setInterval(() => { essais++; if (essais > 600) { clearInterval(t); return; }
+  if (typeof S_ === 'undefined' || !S_ || !S_.perso || (typeof enAccueil !== 'undefined' && enAccueil) || (typeof combat !== 'undefined' && combat) || modaleOuverte) return;
+  if (RM.admin == null && typeof ENLIGNE !== 'undefined' && ENLIGNE) { if (!t.verif) { t.verif = true; rmVerifierAdmin(); } return; }
+  clearInterval(t); if (rmPeutOuvrir()) ouvrirBestiaireAdmin(); else toast('Le bestiaire admin est réservé aux admins du site : connecte-toi avec ton compte Discord.', 'alerte'); }, 1000); }
