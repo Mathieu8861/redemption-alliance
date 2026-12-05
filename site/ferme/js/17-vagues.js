@@ -25,8 +25,10 @@ const POTS_HDV = ['petit', 'grand', 'menthe', 'citron'], VIE_APRES_DEFAITE = 0.3
    « met pas 1 %, mais 1 PV par minute ; et une vraie minute, sinon les gelees perdent tout leur interet » (Mathieu, 13/10/2026) : 1 PV par VRAIE minute,
    quelle que soit la vitesse du jeu (regenVie recoit du temps reel : avancer divise par la vitesse du curseur). Les pots restent le vrai moyen de se soigner.
    Hors combat seulement. Sans toi (pause, absence), elle remonte au meme rythme, pas ralentie comme les cultures : attendre reste attendre. */
-const REGEN_PV = 1, REGEN_PAS = 60000;
-function regenVie(dtReel) { if (!S_ || S_.pv == null || combat || !S_.perso || !(dtReel > 0)) return; const max = statsPerso().pvMax; S_.pv = Math.min(max, S_.pv + REGEN_PV * dtReel / REGEN_PAS); if (S_.pv >= max) S_.pv = null; }
+/* (05/12/2026, « fais en sorte que la vie se recharge plus vite aussi, que l'on soit connecte ou non, 1 minute = 2 % hp », Mathieu : 2 % de la vie max par vraie minute, en jeu
+   comme absent ; 1 PV par minute avant, des heures pour remonter une vie de plusieurs milliers) */
+const REGEN_PV = 1, REGEN_PAS = 60000, REGEN_PCT = 0.02;
+function regenVie(dtReel) { if (!S_ || S_.pv == null || combat || !S_.perso || !(dtReel > 0)) return; const max = statsPerso().pvMax; S_.pv = Math.min(max, S_.pv + max * REGEN_PCT * dtReel / REGEN_PAS); if (S_.pv >= max) S_.pv = null; }
 /* LA VIE SUIT SON POURCENTAGE (26/11/2026, Dinomight par Discord : « les hp et les potions ne sont pas indexes en % : j'ai 1000/10000, ma potion 25 % me met a
    3500/10000, je change de stuff et je passe a 3500 hp max, mes hp sont toujours a 3500 : ma potion 25 % m'a regenere 90 % ») : hors combat, quand la vie max
    change (equipement, ensemble, forgemagie, eveil, niveau...), la vie garde le meme pourcentage. S_.pvMaxVu : la derniere vie max vue ; controle a chaque
@@ -128,7 +130,7 @@ function fusionnerPetitsPots() {
 }
 function ouvrirPots() {
   const max = statsPerso().pvMax, pv = vieActuelle(), pc = Math.round(100 * pv / max), plein = pv >= max; S_.pots = S_.pots || {};
-  const seule = plein ? 'Ta vie est pleine.' : 'Elle remonte doucement toute seule : ' + REGEN_PV + ' PV par minute, pleine dans ' + dureeLisible((max - pv) / REGEN_PV * REGEN_PAS) + '. Un pot fait gagner ce temps.';
+  const seule = plein ? 'Ta vie est pleine.' : 'Elle remonte toute seule, même quand tu n\'es pas là : ' + Math.round(REGEN_PCT * 100) + ' % de ta vie par minute (' + fmt(Math.max(1, Math.round(max * REGEN_PCT))) + ' PV), pleine dans ' + dureeLisible((max - pv) / Math.max(1e-6, max * REGEN_PCT) * REGEN_PAS) + '. Un pot fait gagner ce temps.';
   const tete = '<div class="vie-alerte' + (pc < 40 ? ' bas' : '') + '"><div><b>' + (plein ? 'Ta vie est pleine' : 'Ta vie : ' + pc + ' %') + '</b><div class="pvb"><i style="width:' + pc + '%"></i></div><small>' + Math.floor(pv) + ' / ' + max + ' PV. ' + seule + (S_.menthe ? ' La Menthe est bue : elle te soignera pendant la prochaine vague.' : '') + (S_.royale ? ' La Royale est bue : +' + Math.round(ROYALE_AGI * 100) + ' % d\'Agilité pendant la prochaine vague.' : '') + (S_.citron ? ' Le Citron est bu : tu courras plus vite pendant la prochaine vague.' : '') + '</small></div></div>';
   const types = POTS_HDV.concat(Object.keys(POTS).filter((t) => POTS[t].geliere && !POTS_HDV.includes(t) && ((S_.pots[t] || 0) > 0 || niv('geliere')))); /* (le Citron, aussi a l'HDV depuis le 23/11/2026 : une seule ligne) */
   const lignes = types.map((t) => { const n = S_.pots[t] || 0, non = (plein && !POTS[t].menthe && !POTS[t].citron && !POTS[t].agi) || (POTS[t].agi && S_.royale) || (bonusBu(t) && plein); /* (une Menthe ou un Citron deja bu : un autre ne fait que soigner, 14/11/2026) */
