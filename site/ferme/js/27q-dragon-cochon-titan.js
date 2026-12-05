@@ -20,13 +20,13 @@ const DC_TITAN_POUR_TOUS = true; /* (05/12/2026 : « Oui, sors-le pour tous », 
 /* (et son essai de la semaine contre le Dragon Cochon normal, 84 329 avec Rorschach-cra, le seul joue avant la sortie du titan : remis a zero, « Le remettre a zero », Mathieu ; CORRECTIONS_ILE, 27-arene.js, une seule fois) */
 CORRECTIONS_ILE.push({ nom: 'Rorschach-cra', cle: '2026-12-04', si: 84329 });
 const DC_TITAN = {
-  souffle: { periode: 7, R: 11, ouv: 0.55, sol: 3 }, /* (ouv : la demi-ouverture du cone, en radians, 0,5 et 7 de long chez Crocabulia) */
-  geysers: { periode: 9, n: 5, ecart: 0.5, prepa: 1.0, R: 2.1, x: 0.8, flaque: 3, portee: 24 },
+  souffle: { periode: 7, R: 13, ouv: 0.55, sol: 4, prepa: 1.1, solX: 0.2 }, /* (05/12/2026 au soir, Mathieu : cone de 13 au lieu de 11, 1,1 s pour esquiver au lieu de 1, sol en feu 4 s au lieu de 3 et deux fois plus brulant, 244 toutes les 0,5 s) */ /* (ouv : la demi-ouverture du cone, en radians, 0,5 et 7 de long chez Crocabulia) */
+  geysers: { periode: 9, n: 5, ecart: 0.5, prepa: 0.9 /* (1,0 avant le 05/12/2026 au soir, « geysers 0,9 s pour esquiver », Mathieu) */, R: 2.1, x: 0.8, flaque: 3, portee: 24 },
 };
 MONSTRES.dragonCochon.titan = DC_TITAN;
-{ const R = { d: { cadence: 1.2, armure: 0.45, boue: 4, boueR: 2.6, boueN: 4, boueEcart: 6.5, charge: 4.5, chargeMax: 14, chargePrepa: 1.4, bondit: 4.5, bondPrepa: 1.6, bonditR: 3.0, bonditPortee: 15,
+{ const R = { d: { cadence: 1.2, armure: 0.45, boue: 4, boueR: 2.6, boueN: 4, boueEcart: 6.5, charge: 4.5, chargeMax: 28, chargePrepa: 1.0, chargeLarg: 2.28, bondit: 4.5, bondPrepa: 1.2, /* (05/12/2026 au soir, Mathieu : charge 1 s pour esquiver au lieu de 1,4, portee doublee (28 au lieu de 14), bande 20 % plus large (2,28 au lieu de 1,9) ; envol 1,2 s au lieu de 1,6) */ bonditR: 3.0, bonditPortee: 15,
     seisme: 6.5, seismeR: 4.4, seismeDuree: 1.2, bain: Object.assign({}, MONSTRES.dragonCochon.bain, { repos: 7, R: 11, n: 12 }),
-    sortsX: { charge: 1.2, seisme: 0.9, boue: 0.7 }, souffle: DC_TITAN.souffle.periode, souffleR: DC_TITAN.souffle.R, souffleOuv: DC_TITAN.souffle.ouv, souffleSol: DC_TITAN.souffle.sol, souffleFeu: FEU_BLEU },
+    sortsX: { charge: 1.2, seisme: 0.9, boue: 0.7 }, souffle: DC_TITAN.souffle.periode, souffleR: DC_TITAN.souffle.R, souffleOuv: DC_TITAN.souffle.ouv, souffleSol: DC_TITAN.souffle.sol, soufflePrepa: DC_TITAN.souffle.prepa, souffleSolX: DC_TITAN.souffle.solX, souffleFeu: FEU_BLEU },
     deg: 1.3, vit: 1.15, rappel: 12 };
   (DC_TITAN_POUR_TOUS ? RENFORT_ILE : RENFORT_ILE_ESSAI).dragonCochon = R;
   (DC_TITAN_POUR_TOUS ? VITESSE_ILE : VITESSE_ILE_ESSAI).dragonCochon = 4.5 / ((MONSTRES.dragonCochon.vitesse + VITESSE_PLUS_MONSTRES) * R.vit); } /* (4,5 de vitesse sur l'ile) */
@@ -100,20 +100,19 @@ function teinterDC(mo, V) {
   m.traverse((o) => { if (/^aile_[GD]$/.test(o.name || '')) o.scale.setScalar(P.ailesX); }); /* (les ailes, plus grandes, depuis l'epaule) */
   mo.dcTeinte = V;
 }
-/* LES AILES EN FLAMMES (05/12/2026, « mets un cote flamme a ses ailes, enfin au niveau de son dos », Mathieu) : des flammes bleues, celles de son souffle (FEU_BLEU),
-   montent sans arret de ses plumes et du haut de son dos, entre ses deux ailes ; elles suivent ses ailes quand elles battent */
+/* LES AILES EN FLAMMES (05/12/2026, « mets un cote flamme a ses ailes, au niveau de son dos », puis « ameliore esthetiquement les flammes au niveau de ses ailes, on a
+   l'impression que les flammes sont partout ; faut juste que ce soit leger, mais juste autour des extremites de ses ailes », Mathieu) : de petites flammes bleues
+   (celles de son souffle, sans le blanc) leches au bout de chaque plume, la ou elle s'eloigne le plus de l'epaule ; elles suivent ses ailes quand elles battent */
 function flammesAilesDC(mo) {
-  const c0 = combat, P = FEU_BLEU, VIF = ['#bfeaff', '#4aa8ff', '#1f63ff', '#1a2f9e'], plumes = [], piv = []; /* (sans le blanc du coeur du souffle : de pres, ca faisait de la fumee) */ mo.m.traverse((o) => { if (o.isMesh && /^aile/.test(o.userData.dcPiece || '')) plumes.push(o); if (/^aile_[GD]$/.test(o.name || '')) piv.push(o); });
+  const c0 = combat, P = FEU_BLEU, VIF = ['#bfeaff', '#4aa8ff', '#1f63ff', '#1a2f9e'], plumes = []; mo.m.traverse((o) => { if (o.isMesh && /^aile/.test(o.userData.dcPiece || '')) plumes.push(o); });
   if (!plumes.length) return; plumes.forEach((o) => { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); });
-  const v = new T.Vector3(), w = new T.Vector3(), k = Math.max(1, (mo.haut || 4) / 4.4); let acc = 0;
-  effets.push((dt) => { if (combat !== c0 || c0.fin || mo.etat === 'mort') return true; if (!mo.m.visible) return false; acc += dt; if (acc < 0.04) return false; acc = 0;
-    for (let i = 0; i < 6; i++) { const o = plumes[Math.floor(fxAlea() * plumes.length)], S = o.geometry.boundingSphere; v.copy(S.center).applyMatrix4(o.matrixWorld);
-      const r = S.radius * o.matrixWorld.getMaxScaleOnAxis() * 0.7; v.x += (fxAlea() - 0.5) * r; v.y += (fxAlea() - 0.3) * r; v.z += (fxAlea() - 0.5) * r;
-      emettre(FX_VIF, 1, { x: v.x, y: v.y, z: v.z, r: 0.1, v: [0, 3.0 * k, 0], dv: 0.6, vie: [0.35, 0.6], taille: [0.85 * k, 0.08], c: VIF, a: 0.95, grav: -3, frein: 1, vrot: 4, entree: 0.03 });
-      if (i < 2) emettre(FX_LUM, 1, { x: v.x, y: v.y + 0.2 * k, z: v.z, r: 0.2, v: [0, 2.4 * k, 0], vie: [0.25, 0.4], taille: [1.1 * k, 0.2], c: P.lum, a: 0.55, frein: 1 }); }
-    if (piv.length === 2) { piv[0].getWorldPosition(v); piv[1].getWorldPosition(w); v.add(w).multiplyScalar(0.5); /* (le haut de son dos, entre ses ailes) */
-      for (let i = 0; i < 3; i++) emettre(FX_VIF, 1, { x: v.x, y: v.y + 0.2 * k, z: v.z, r: 0.8 * k, v: [0, 3.2 * k, 0], dv: 0.6, vie: [0.35, 0.6], taille: [1.0 * k, 0.08], c: VIF, a: 0.95, grav: -3, frein: 1, vrot: 4, entree: 0.03 });
-      if (fxAlea() < 0.6) emettre(FX_LUM, 1, { x: v.x, y: v.y + 0.4 * k, z: v.z, r: 0.6 * k, v: [0, 2 * k, 0], vie: [0.3, 0.5], taille: [1.6 * k, 0.3], c: P.lum, a: 0.5, frein: 1 }); }
+  const epaule = (o) => { let x = o.parent; while (x && !/^aile_[GD]$/.test(x.name || '')) x = x.parent; return x; };
+  const v = new T.Vector3(), e = new T.Vector3(), k = Math.max(1, (mo.haut || 4) / 4.4); let acc = 0;
+  effets.push((dt) => { if (combat !== c0 || c0.fin || mo.etat === 'mort') return true; if (!mo.m.visible) return false; acc += dt; if (acc < 0.05) return false; acc = 0;
+    for (let i = 0; i < 3; i++) { const o = plumes[Math.floor(fxAlea() * plumes.length)], S = o.geometry.boundingSphere, ep = epaule(o); v.copy(S.center).applyMatrix4(o.matrixWorld);
+      const r = S.radius * o.matrixWorld.getMaxScaleOnAxis(); if (ep) { ep.getWorldPosition(e); e.subVectors(v, e).normalize(); v.addScaledVector(e, r * (0.55 + 0.35 * fxAlea())); } /* (le bout de la plume : plus loin de l'epaule que son milieu) */
+      emettre(FX_VIF, 1, { x: v.x, y: v.y, z: v.z, r: 0.08 * k, v: [0, 1.5 * k, 0], dv: 0.3, vie: [0.25, 0.42], taille: [0.52 * k, 0.04], c: VIF, a: 0.9, grav: -2, frein: 1.2, vrot: 4, entree: 0.03 });
+      if (fxAlea() < 0.35) emettre(FX_LUM, 1, { x: v.x, y: v.y, z: v.z, r: 0.05, v: [0, 1.0 * k, 0], vie: [0.2, 0.3], taille: [0.6 * k, 0.1], c: P.lum, a: 0.4, frein: 1 }); }
     return false; });
 }
 /* sur l'ile, des son apparition (regleIleBoss, apparaitre) : le Dragon Cochon titan prend sa teinte et ses ailes s'embrasent */
