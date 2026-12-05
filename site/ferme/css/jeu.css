@@ -2066,6 +2066,7 @@ body.ile-attente #ln-fond { opacity: 1; }
 .ba-tag { display: inline-block; margin-left: 6px; padding: 3px 7px; border-radius: 99px; background: #3a3d44; font: 800 .64rem/1 var(--f-texte); vertical-align: 3px; }
 .ba-tag.essai { background: #7a4a12; } .ba-tag.publie { background: #2f6a35; }
 .ba-vagues { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0 4px; } .ba-vagues small { align-self: center; color: #a9adb5; }
+.ba-vagues-t { flex-basis: 100%; margin: 0 0 1px 2px; font: 700 .7rem/1.2 var(--f-texte); color: #a9adb5; } .ba-pct { color: #f2c06a; font-weight: 800; }
 .ba-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin: 10px 0 6px; padding: 4px; border-radius: 14px; background: rgba(0, 0, 0, .28); }
 .ba-mode { padding: 8px 10px 7px; border: 0; border-radius: 10px; background: transparent; color: #c9ccd2; font: 400 1.02rem/1.05 var(--f-titre); cursor: pointer; }
 .ba-mode small { display: block; margin-top: 3px; font: 700 .64rem/1.2 var(--f-texte); color: #a9adb5; }
