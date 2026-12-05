@@ -65,3 +65,57 @@ function capDcGeysers(mo, ctx) {
   mo.dcFin = dure; /* (pour le banc) */
 }
 CAPACITES.push(capDcGeysers);
+/* ---------------- ses couleurs de titan (05/12/2026, « pour la version hardcore change les couleurs du Dragon Cochon, agrandis un peu ses ailes et fais-les bleues
+   comme la couleur du feu qu'il crache, et sa couleur de peau fais-la sombre, un bleu / violet sombre, et les yeux rouges ; fais-moi 3 versions de test avant de
+   changer », Mathieu) : trois teintes a essayer (DC_TEINTES), posees sur une COPIE de ses matieres et de son corps (le Dragon Cochon des vagues ne change pas).
+   Le corps fusionne porte ses couleurs par sommet (peau rose, ventre, plaques creme) : on les classe par teinte (creme = plaques, rose = peau, rose clair = ventre)
+   et on garde leur clair-obscur ; les autres morceaux sont classes par leur couleur d'origine. DC_TEINTE_CHOIX : celle qui sera posee sur l'ile (null : aucune) */
+const DC_TEINTES = {
+  1: { nom: 'Indigo', corps: '#2c2a62', ventre: '#45438a', plaque: '#a9b8ff', corne: '#e6ecff', sabot: '#100e24', fente: '#0e0c22', groin: '#3a3878', aile: ['#2f8cff', '#9fe0ff'], aileLueur: 0.55, ailesX: 1.35, iris: '#ff2a1a', sclere: null, oeilLueur: 0.8, contour: '#0d0b20' },
+  2: { nom: 'Violet nuit', corps: '#3b1f55', ventre: '#5a3478', plaque: '#d8c4ff', corne: '#f2e8ff', sabot: '#140a1e', fente: '#12081c', groin: '#4c2a6a', aile: ['#4aa8ff', '#bfe6ff'], aileLueur: 0.75, ailesX: 1.55, iris: '#ff1a1a', sclere: '#2a0808', oeilLueur: 1.0, contour: '#120818' },
+  3: { nom: 'Abysse', corps: '#161b40', ventre: '#262f63', plaque: '#3e5bd6', corne: '#cfe0ff', sabot: '#07081a', fente: '#06071a', groin: '#202a5a', aile: ['#1e6bff', '#7fd0ff'], aileLueur: 1.0, ailesX: 1.75, iris: '#ff2200', sclere: '#ff3b1a', oeilLueur: 1.2, contour: '#05061a' },
+};
+let DC_TEINTE_CHOIX = 1; /* (05/12/2026 : « 1 · Indigo », Mathieu, au formulaire, sur la planche des trois versions capturees en jeu) */
+function teinterDC(mo, V) {
+  const P = DC_TEINTES[V]; if (!P || !mo || !mo.m) return; const m = mo.m, col = (h) => new T.Color(h), hex = (o) => '#' + o.material.color.getHexString();
+  const lum = (r, g, b) => 0.2126 * r + 0.7152 * g + 0.0722 * b, teinte = (r, g, b) => { const mx = Math.max(r, g, b), mn = Math.min(r, g, b); if (mx === mn) return 0; let h = mx === r ? (g - b) / (mx - mn) : mx === g ? 2 + (b - r) / (mx - mn) : 4 + (r - g) / (mx - mn); h *= 60; return h < 0 ? h + 360 : h; };
+  const PIECES = { '#eda17e': 'corps', '#f0a989': 'groin', '#592517': 'fente', '#482c1a': 'sabot', '#d9c89d': 'plaque', '#f3e6c5': 'plaque', '#fbf3dc': 'corne', '#f0e2bd': 'corne', '#7a481c': 'fente', '#fbf8f0': 'aile0', '#d9d7dc': 'aile1', '#371e0c': 'iris', '#fef6e0': 'sclere' };
+  m.traverse((o) => {
+    if (!o.isMesh || !o.material) return;
+    if (o.material.type === 'MeshBasicMaterial') { const h0 = o.userData.dcContour || (o.material.color ? hex(o) : ''); if (h0 === '#3a2b1f') { o.userData.dcContour = h0; o.material = o.material.clone(); o.material.color.set(P.contour); } return; } /* (le contour seulement : ni son ombre ni son aura) */
+    if (o.material.type !== 'MeshToonMaterial') return;
+    const g = o.geometry; if (g && g.attributes.color && !o.name) { /* le corps fusionne : ses couleurs par sommet */
+      if (!o.userData.dcGeo0) o.userData.dcGeo0 = g; const g2 = o.userData.dcGeo0.clone(), A = g2.attributes.color, k = A.array.some((v) => v > 1.5) ? 255 : 1;
+      const cP = col(P.plaque), cC = col(P.corps), cV = col(P.ventre), lRef = lum(238 / 255, 161 / 255, 127 / 255);
+      for (let i = 0; i < A.count; i++) { const r = A.getX(i) / k, gg = A.getY(i) / k, b = A.getZ(i) / k, h = teinte(r, gg, b), L = lum(r, gg, b);
+        const c = h > 32 ? cP.clone().multiplyScalar(Math.min(1.25, L / 0.85)) : L > 0.78 ? cV.clone() : cC.clone().multiplyScalar(Math.min(1.3, Math.max(0.6, L / lRef)));
+        const f = (v) => Math.max(0, Math.min(1, v)) * k; A.setXYZ(i, f(c.r), f(c.g), f(c.b)); } /* (borne a 1 : un octet qui depasse 255 repart de zero, des plaques sortaient jaunes) */
+      A.needsUpdate = true; o.geometry = g2; return; }
+    const piece = PIECES[hex(o)] || (o.userData.dcPiece); if (!piece) return; o.userData.dcPiece = piece; o.material = o.material.clone();
+    if (piece === 'aile0' || piece === 'aile1') { o.material.color.set(P.aile[piece === 'aile0' ? 0 : 1]); o.material.emissive = col(P.aile[0]); o.material.emissiveIntensity = P.aileLueur; }
+    else if (piece === 'iris') { o.material.color.set(P.iris); o.material.emissive = col(P.iris); o.material.emissiveIntensity = P.oeilLueur; }
+    else if (piece === 'sclere') { if (P.sclere) { o.material.color.set(P.sclere); if (V === 3) { o.material.emissive = col(P.sclere); o.material.emissiveIntensity = 0.6; } } }
+    else o.material.color.set(P[piece]);
+  });
+  m.traverse((o) => { if (/^aile_[GD]$/.test(o.name || '')) o.scale.setScalar(P.ailesX); }); /* (les ailes, plus grandes, depuis l'epaule) */
+  mo.dcTeinte = V;
+}
+/* LES AILES EN FLAMMES (05/12/2026, « mets un cote flamme a ses ailes, enfin au niveau de son dos », Mathieu) : des flammes bleues, celles de son souffle (FEU_BLEU),
+   montent sans arret de ses plumes et du haut de son dos, entre ses deux ailes ; elles suivent ses ailes quand elles battent */
+function flammesAilesDC(mo) {
+  const c0 = combat, P = FEU_BLEU, VIF = ['#bfeaff', '#4aa8ff', '#1f63ff', '#1a2f9e'], plumes = [], piv = []; /* (sans le blanc du coeur du souffle : de pres, ca faisait de la fumee) */ mo.m.traverse((o) => { if (o.isMesh && /^aile/.test(o.userData.dcPiece || '')) plumes.push(o); if (/^aile_[GD]$/.test(o.name || '')) piv.push(o); });
+  if (!plumes.length) return; plumes.forEach((o) => { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); });
+  const v = new T.Vector3(), w = new T.Vector3(), k = Math.max(1, (mo.haut || 4) / 4.4); let acc = 0;
+  effets.push((dt) => { if (combat !== c0 || c0.fin || mo.etat === 'mort') return true; if (!mo.m.visible) return false; acc += dt; if (acc < 0.04) return false; acc = 0;
+    for (let i = 0; i < 6; i++) { const o = plumes[Math.floor(fxAlea() * plumes.length)], S = o.geometry.boundingSphere; v.copy(S.center).applyMatrix4(o.matrixWorld);
+      const r = S.radius * o.matrixWorld.getMaxScaleOnAxis() * 0.7; v.x += (fxAlea() - 0.5) * r; v.y += (fxAlea() - 0.3) * r; v.z += (fxAlea() - 0.5) * r;
+      emettre(FX_VIF, 1, { x: v.x, y: v.y, z: v.z, r: 0.1, v: [0, 3.0 * k, 0], dv: 0.6, vie: [0.35, 0.6], taille: [0.85 * k, 0.08], c: VIF, a: 0.95, grav: -3, frein: 1, vrot: 4, entree: 0.03 });
+      if (i < 2) emettre(FX_LUM, 1, { x: v.x, y: v.y + 0.2 * k, z: v.z, r: 0.2, v: [0, 2.4 * k, 0], vie: [0.25, 0.4], taille: [1.1 * k, 0.2], c: P.lum, a: 0.55, frein: 1 }); }
+    if (piv.length === 2) { piv[0].getWorldPosition(v); piv[1].getWorldPosition(w); v.add(w).multiplyScalar(0.5); /* (le haut de son dos, entre ses ailes) */
+      for (let i = 0; i < 3; i++) emettre(FX_VIF, 1, { x: v.x, y: v.y + 0.2 * k, z: v.z, r: 0.8 * k, v: [0, 3.2 * k, 0], dv: 0.6, vie: [0.35, 0.6], taille: [1.0 * k, 0.08], c: VIF, a: 0.95, grav: -3, frein: 1, vrot: 4, entree: 0.03 });
+      if (fxAlea() < 0.6) emettre(FX_LUM, 1, { x: v.x, y: v.y + 0.4 * k, z: v.z, r: 0.6 * k, v: [0, 2 * k, 0], vie: [0.3, 0.5], taille: [1.6 * k, 0.3], c: P.lum, a: 0.5, frein: 1 }); }
+    return false; });
+}
+/* sur l'ile, des son apparition (regleIleBoss, apparaitre) : le Dragon Cochon titan prend sa teinte et ses ailes s'embrasent */
+const regleIleBossDC = regleIleBoss; regleIleBoss = function (o) { regleIleBossDC.apply(this, arguments);
+  if (DC_TEINTE_CHOIX && o && o.type === 'dragonCochon' && o.m && renfortIle('dragonCochon')) { try { teinterDC(o, DC_TEINTE_CHOIX); flammesAilesDC(o); } catch (err) { /* ses couleurs d'origine */ } } };
