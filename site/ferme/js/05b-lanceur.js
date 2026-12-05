@@ -181,7 +181,7 @@ function lanceurHabiller() {
   A.classList.add('lanceur');
   if (!A.querySelector('.ln-barre')) {
     const v = '?v=' + VERSION_MODELES;
-    A.insertAdjacentHTML('afterbegin', '<header class="ln-barre"><b class="ln-titre">Ferme d’Incarnam</b><span class="ln-beta">BÊTA</span><nav><a class="ici" href="#" data-ln-nav="jouer">Jouer</a><a href="maj/" data-ln-nav="maj">Nouveautés</a><a href="#" data-ln-nav="video">Vidéo</a></nav><div class="ln-compte" hidden></div></header>');
+    A.insertAdjacentHTML('afterbegin', '<header class="ln-barre"><b class="ln-titre">Ferme d’Incarnam</b><span class="ln-beta">BÊTA</span><nav><a class="ici" href="#" data-ln-nav="jouer">Jouer</a><a href="maj/" data-ln-nav="maj">Nouveautés</a><a href="#" data-ln-nav="video">Vidéo</a>' + lnMenuAdmin() + '</nav><div class="ln-compte" hidden></div></header>');
     /* (04/12 au soir : la video, la semaine et les nouveautes sont chacune a leur place dans la grille de l'accueil ; plus de barre en bas, « inutile », Mathieu) */
     A.insertAdjacentHTML('beforeend', '<button class="ln-video" data-ln-nav="video" style="background-image:url(assets/icones/video-affiche.jpg' + v + ')"><span class="duree">1 min 16</span><span class="lire"></span><span class="legende"><b>Découvre le jeu en vidéo</b><span>La ferme, les trois classes, les boss, l’Arène et le laboratoire</span></span></button>' +
       '<section class="ln-semaine"><h2 class="ln-ruban bleu"><span>Cette semaine</span></h2><div class="ln-tuiles">' + lnTuilesSemaine() + '</div></section>' +
@@ -189,16 +189,41 @@ function lanceurHabiller() {
     lnChargerActus(A.querySelector('.ln-actus'));
     A.addEventListener('click', (e) => {
       const n = e.target.closest('[data-ln-nav]'); if (n) { e.preventDefault(); if (n.dataset.lnNav === 'video') lnOuvrirVideo(); else if (n.dataset.lnNav === 'maj') lnOuvrirMaj(n.getAttribute('href')); return; }
+      const ad = e.target.closest('[data-ln-admin]'), menu = A.querySelector('.ln-admin-menu'); if (ad) { e.preventDefault(); if (ad.dataset.lnAdmin === 'menu') { if (menu) menu.hidden = !menu.hidden; } else { if (menu) menu.hidden = true; lnAdmin(ad.dataset.lnAdmin); } return; }
+      if (menu && !menu.hidden && !e.target.closest('.ln-admin-zone')) menu.hidden = true; /* (un clic ailleurs referme le menu admin) */
       if (e.target.closest('.ln-compte [data-deconnexion]')) { deconnecter(); return; }
       if (e.target.closest('[data-ln-jouer]')) { const j = carte.querySelector('.heros.choisie [data-jouer]') || carte.querySelector('.heros [data-jouer]'); if (j) j.click(); return; }
       if (e.target.closest('.heros')) lnMajJouer(carte);
     });
   }
+  { const z = A.querySelector('.ln-admin-zone'); if (z) { z.hidden = !(typeof estAdmin === 'function' && estAdmin()); if (z.hidden) z.querySelector('.ln-admin-menu').hidden = true; } } /* (le menu admin : le compte de Mathieu seulement) */
   { const c = A.querySelector('.ln-compte'), ok = ENLIGNE && !!enLigneSv.compte; c.hidden = !ok; /* (le compte, dans la barre : il remplace le bandeau de la carte) */
     if (ok) c.innerHTML = '<span class="av">' + echapper((enLigneSv.pseudo || '?').charAt(0).toUpperCase()) + imgAvatar() + '</span><span class="qui">' + echapper(enLigneSv.pseudo) + '<small>' + (enLigneSv.invite ? 'Compte de jeu' : 'Connecté avec Discord') + '</small></span><button data-deconnexion>Changer</button>'; }
   if (carte.querySelector('.heros-grille') && !carte.querySelector('.ln-gros')) carte.insertAdjacentHTML('beforeend', '<button class="ln-gros" data-ln-jouer>Jouer</button><p class="ln-sous"></p>');
   lnMajJouer(carte); lnVerifierCompte(carte);
 }
+/* LE MENU ADMIN DE LA BARRE (05/12/2026, « mets-moi le mode admin dans la barre header, visible que par mon profil », Mathieu) : visible seulement pour le compte
+   de Mathieu (estAdmin : compteTest, 22-sorts.js ; ou le jeu lance sur son PC). Chaque outil lance la partie choisie, puis s'ouvre une fois la ferme prete ; un
+   changement de partie recharge la page (ecrirePartie) : l'outil demande est garde le temps du rechargement (sessionStorage) */
+const LN_ADMIN = [['bestiaire', 'livre', 'Bestiaire admin', 'Régler la vie, les coups et les sorts des monstres'], ['test', 'etoile', 'Mode test', 'N’importe quelle vague, rien n’est enregistré'], ['arene', 'degats', 'Arène dev', 'Les boss et leurs sorts en avant-première']];
+function lnMenuAdmin() {
+  return '<span class="ln-admin-zone" hidden><a href="#" class="ln-admin" data-ln-admin="menu">' + picto('couronne') + 'Admin<i>▾</i></a><span class="ln-admin-menu" hidden>' +
+    LN_ADMIN.map(([k, p, t, d]) => '<button type="button" data-ln-admin="' + k + '"><span class="ic">' + picto(p) + '</span><span><b>' + t + '</b><small>' + d + '</small></span></button>').join('') +
+    '<em>Ouvre ta partie choisie, puis l’outil.</em></span></span>';
+}
+function lnAdmin(quoi) {
+  if (!(typeof estAdmin === 'function' && estAdmin())) return; const carte = document.getElementById('accueil-carte'), j = carte && (carte.querySelector('.heros.choisie [data-jouer]') || carte.querySelector('.heros [data-jouer]'));
+  if (!j) { toast('Choisis d’abord une partie.', 'alerte'); return; }
+  try { sessionStorage.setItem('ferme-admin-apres', quoi); } catch (e) { /* rien */ } lnAdminAttendre(quoi); j.click();
+}
+function lnAdminAttendre(quoi) { /* la ferme prete (pas l'accueil, ni un combat, ni une fenetre, deux fois de suite), puis l'outil */
+  let n = 0, pret = 0; clearInterval(lnAdminAttendre.t);
+  lnAdminAttendre.t = setInterval(() => { if (++n > 1200) { clearInterval(lnAdminAttendre.t); return; }
+    const libre = typeof S_ !== 'undefined' && S_ && S_.perso && !enAccueil && !(typeof combat !== 'undefined' && combat) && !modaleOuverte && !(typeof tuto !== 'undefined' && tuto && tuto.actif);
+    pret = libre ? pret + 1 : 0; if (pret < 2) return; clearInterval(lnAdminAttendre.t); try { sessionStorage.removeItem('ferme-admin-apres'); } catch (e) { /* rien */ }
+    if (!estAdmin()) return; if (quoi === 'bestiaire') ouvrirBestiaireAdmin(); else if (quoi === 'test') ouvrirModeTest(); else if (quoi === 'arene') ouvrirAreneDev(); }, 700);
+}
+try { const q = sessionStorage.getItem('ferme-admin-apres'); if (q) lnAdminAttendre(q); } catch (e) { /* rien */ }
 /* LA TAILLE DES PERSOS SUR LES CARTES (04/12/2026, « que nos personnages ne depassent pas des cases, qu'il y ait un peu d'espace, surtout en haut », puis « trop
    petit la, trouve le bon dosage », Mathieu) : chacun a sa taille normale, et un perso trop grand (un chapeau haut, une coiffe) est reduit juste assez pour garder
    14 px en haut (avec les 2,5 % de la respiration) ; les pieds ne bougent pas, sur le sol du decor */
