@@ -63,7 +63,7 @@ function ouvrirMontgolfiere() {
     ile(null, 'Les donjons', 'Encore dans la brume.', '<span class="puce">bientôt</span>', '')));
 }
 function actionMontgolfiere(a) {
-  if (a === 'reparer') { if (S_.montgolfiere || niveau(S_.xp) < NIV_MONTGOLFIERE || S_.kamas < PRIX_MONTGOLFIERE) return; S_.kamas -= PRIX_MONTGOLFIERE; S_.montgolfiere = true; son('niveau'); toast('La montgolfière est réparée : cap sur l\'île du Casino quand tu veux !', 'or'); rendreHaut(); sauver(); ouvrirMontgolfiere(); }
+  if (a === 'reparer') { if (S_.montgolfiere || niveau(S_.xp) < NIV_MONTGOLFIERE || S_.kamas < PRIX_MONTGOLFIERE) return; S_.kamas -= PRIX_MONTGOLFIERE; S_.montgolfiere = true; son('niveau'); toast(niveau(S_.xp) >= NIV_CASINO ? 'La montgolfière est réparée : cap sur les îles quand tu veux !' : 'La montgolfière est réparée : cap sur l\'Île des boss quand tu veux ! Le Casino et l\'Arène t\'attendront au niveau ' + NIV_CASINO + '.', 'or'); /* (05/12/2026 : « cap sur l'ile du Casino » alors qu'il ouvre au niveau 30) */ rendreHaut(); sauver(); ouvrirMontgolfiere(); }
   else if (a === 'partir') partirCasino();
   else if (a === 'rentrer') { areneSuite = true; rentrerFerme(); areneSuite = false; }
   else if (a === 'arene') ouvrirArene();

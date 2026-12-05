@@ -17,8 +17,12 @@ function nouveautesNiveau(avant, apres) {
   AMELIOS.filter((a) => nivRequis(a, 0) > avant && nivRequis(a, 0) <= apres).forEach((a) => L.push('Amélioration débloquée : ' + a.nom));
   if (avant < NIV_TOUR && apres >= NIV_TOUR) L.push('Tours de défense débloquées');
   if (avant < NIV_ULTI && apres >= NIV_ULTI) L.push('Ton ulti est à choisir !');
-  if (avant < NIV_ARENE && apres >= NIV_ARENE) L.push('L\'Arène ouvre : des vagues sans fin, en montgolfière'); /* (02/12/2026, l'Arene des le niveau 30) */
-  return L.slice(0, 5);
+  /* les iles de la montgolfiere en tete (05/12/2026, le Casino passe au niveau 30 : la fenetre dit ce qui s'ouvre, et rien ne les coupe derriere les cultures) */
+  const I = [];
+  if (avant < NIV_MONTGOLFIERE && apres >= NIV_MONTGOLFIERE) I.push('La montgolfière se répare : cap sur l\'Île des boss');
+  if (avant < NIV_ARENE && apres >= NIV_ARENE) I.push('L\'Arène ouvre : des vagues sans fin, en montgolfière'); /* (02/12/2026, l'Arene des le niveau 30) */
+  if (avant < NIV_CASINO && apres >= NIV_CASINO) I.push('Le Casino ouvre : tes kamas en jeu, en montgolfière');
+  return I.concat(L).slice(0, 5);
 }
 /* ---------- les compteurs (objectifs et defis) ---------- */
 function compter(cle, n) {
