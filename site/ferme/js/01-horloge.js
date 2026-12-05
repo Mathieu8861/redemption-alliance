@@ -8,15 +8,22 @@
    Une seule fois, au passage au rythme, l'avance et la vitesse de l'ancien curseur s'effacent (elles etaient comptees a l'ancienne minute) : les dates
    de la ferme se recalent toutes seules sur l'heure vraie (reprendreTemps). */
 const CURSEUR_LIBRE = /[?&](test|curseur)=1/.test(location.search) && !/[?&]curseur=0/.test(location.search), VITESSE_MAX = CURSEUR_LIBRE ? 10 : 2; /* (curseur=0 : un test qui joue comme tout le monde) */
-/* (06/11/2026, « laisse x2 jusqu'au 50, mais a partir du 51 le max c'est 1,5 », Mathieu) : la vitesse permise selon le niveau du perso (la sauvegarde n'est pas
-   encore chargee ici au demarrage : x2, puis tick et majVitesse ramenent a x1,5 si besoin) */
-const NIV_TEMPS_LENT = 51, VITESSE_MAX_HAUT = 1.5;
-const vitesseMaxi = () => !CURSEUR_LIBRE && typeof S_ !== 'undefined' && S_ && typeof niveau === 'function' && niveau(S_.xp) >= NIV_TEMPS_LENT ? VITESSE_MAX_HAUT : VITESSE_MAX;
+/* LE TEMPS NORMAL ET LE BOOST (05/12/2026, Mathieu : « le temps qu'on met en x1,5 pour tout le monde devient la norme du temps ; tu peux laisser le sablier,
+   le sablier servira pour acheter un boost pour faire accelerer le temps ; on donne plutot un boost de x2 avec un coupon a utiliser quand ils veulent, qui dure
+   48 h reelles » ; au formulaire : « deux fois le normal », « on nous l'offre a la premiere connexion, pour les joueurs beta test », le boost compte aussi pendant
+   l'absence). Le curseur x1 / x1,5 / x2 (x2 jusqu'au niveau 50, x1,5 au plus ensuite) disparait : tout le monde joue a l'ancien x1,5, que le jeu affiche « x1 » ;
+   un boost (S_.boostT, au niveau du compte, 29zzf-boost-temps.js) le double 48 vraies heures (l'ancien x3, affiche « x2 »). Les durees du code restent
+   ecrites a l'ancien x1 (LE TEMPS, 02-donnees.js) : seule l'horloge va plus vite. Le curseur libre (?test=1 en local) garde ses x1 a x10 pour les essais. */
+const VITESSE_NORMALE = 1.5, VITESSE_BOOST = 2 * VITESSE_NORMALE, BOOST_TEMPS_DUREE = 48 * 3600e3;
+const heureReelle = Date.now.bind(Date); /* (la vraie horloge, prise avant que horlogeJeu ne remplace Date.now) */
+const boostTempsActif = () => typeof S_ !== 'undefined' && !!S_ && !!S_.boostT && S_.boostT.fin * 1000 > heureReelle(); /* (fin : une vraie heure, celle de l'appareil, en SECONDES comme S_.vuReel : les recalages de dates d'une pause ne touchent que les millisecondes et laissent le boost a ses 48 vraies heures) */
+const vitesseVoulue = () => boostTempsActif() ? VITESSE_BOOST : VITESSE_NORMALE;
+const vitesseMaxi = () => CURSEUR_LIBRE ? VITESSE_MAX : vitesseVoulue();
 const pasVitesse = (v) => Math.min(vitesseMaxi(), Math.max(1, Math.round(v * 2) / 2));
 const horlogeJeu = (() => {
   const vrai = Date.now.bind(Date); let avance = 0, vitesse = 1, ancre = vrai();
   try { if (localStorage.getItem('ferme-horloge') !== 'rythme') { localStorage.removeItem('ferme-avance'); localStorage.removeItem('ferme-vitesse'); localStorage.setItem('ferme-horloge', 'rythme'); }
-    avance = +localStorage.getItem('ferme-avance') || 0; vitesse = pasVitesse(+localStorage.getItem('ferme-vitesse') || 1); } catch (e) { /* rien */ }
+    avance = +localStorage.getItem('ferme-avance') || 0; vitesse = CURSEUR_LIBRE ? pasVitesse(+localStorage.getItem('ferme-vitesse') || 1) : VITESSE_NORMALE; } /* (hors essais : le temps normal ; le boost se pose des que la sauvegarde est la, synchroVitesse) */ catch (e) { /* rien */ }
   const jeu = () => { const t = vrai(); return t + avance + (t - ancre) * (vitesse - 1); };
   const fixer = () => { avance = jeu() - vrai(); ancre = vrai(); try { localStorage.setItem('ferme-avance', String(Math.round(avance))); } catch (e) { /* rien */ } };
   Date.now = jeu; setInterval(fixer, 2000); addEventListener('pagehide', fixer);

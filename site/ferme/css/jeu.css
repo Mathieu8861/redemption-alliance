@@ -161,6 +161,9 @@ button.stock { cursor: pointer; } .stock[hidden] { display: none; } .stock img {
 .vitesse-ligne input { flex: 1; accent-color: var(--kamas); }
 .vitesse-ligne output { font: 400 1.1rem var(--f-titre); min-width: 38px; text-align: right; }
 .vitesse-panneau small { display: block; font-size: .72rem; font-weight: 600; color: #a9adb5; }
+.boost-etat { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, .06); font-weight: 800; font-size: .86rem; } .boost-etat em { font: 400 1.1rem var(--f-titre); font-style: normal; }
+.boost-etat.on { background: var(--or); color: #1d1e22; } .boost-etat.on em { font-size: .95rem; font-variant-numeric: tabular-nums; }
+.vitesse-panneau .boost-lancer { width: 100%; margin: 2px 0 4px; } .vitesse-panneau small + small { margin-top: 6px; } /* (le boost du temps, 05/12/2026) */
 #bulles { position: absolute; inset: 0; z-index: 1; } /* les bulles de la scene restent sous l'interface (bandeau, barre d'actions, messages) */
 .actions, .commis, .toasts { z-index: 3; }
 .haut { z-index: 4; } /* au-dessus des panneaux (grange, objectifs) : le panneau de vitesse s'ouvre par-dessus */

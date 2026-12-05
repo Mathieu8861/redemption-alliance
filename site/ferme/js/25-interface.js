@@ -17,7 +17,9 @@ function confirmerVente(b, k, faire) {
   non.addEventListener('click', (e) => { e.stopPropagation(); fermer(); });
   zone.style.display = 'none'; zone.insertAdjacentElement('afterend', q);
 }
-function majVitesse() { if (horlogeJeu.vitesse() > vitesseMaxi()) horlogeJeu.regler(vitesseMaxi()); /* (x1,5 au plus a partir du niveau 51, 06/11/2026) */ const v = horlogeJeu.vitesse(), b = $('b-vitesse'), t = 'x' + String(v).replace('.', ','); /* (« x1 » au lieu de « normal », 07/11/2026) */ /* (virgule() n'est pas encore definie ici) */ b.innerHTML = '<span class="lib">Temps </span>' + t; b.classList.toggle('rapide', v > 1); $('vitesse').max = vitesseMaxi(); $('vitesse').value = v; $('vitesse-val').textContent = t; }
+function majVitesse() { if (horlogeJeu.vitesse() > vitesseMaxi()) horlogeJeu.regler(vitesseMaxi()); /* (x1,5 au plus a partir du niveau 51, 06/11/2026) */
+  if (!CURSEUR_LIBRE) { const boost = horlogeJeu.vitesse() >= VITESSE_BOOST, b = $('b-vitesse'); b.innerHTML = '<span class="lib">Temps </span>' + (boost ? 'x2' : 'x1'); b.classList.toggle('rapide', boost); if (typeof panneauBoostTemps === 'function') panneauBoostTemps(); return; } /* (05/12/2026 : plus de curseur pour les joueurs ; le temps normal s'affiche x1, le boost x2, 29zzk-boost-temps.js) */
+  const v = horlogeJeu.vitesse(), b = $('b-vitesse'), t = 'x' + String(v).replace('.', ','); /* (« x1 » au lieu de « normal », 07/11/2026) */ /* (virgule() n'est pas encore definie ici) */ b.innerHTML = '<span class="lib">Temps </span>' + t; b.classList.toggle('rapide', v > 1); $('vitesse').max = vitesseMaxi(); $('vitesse').value = v; $('vitesse-val').textContent = t; }
 $('b-vitesse').addEventListener('click', (e) => { e.stopPropagation(); $('vitesse-panneau').hidden = !$('vitesse-panneau').hidden; majVitesse(); });
 $('vitesse').addEventListener('input', (e) => { horlogeJeu.regler(+e.target.value); majVitesse(); });
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#vitesse-panneau, #b-vitesse')) $('vitesse-panneau').hidden = true; });

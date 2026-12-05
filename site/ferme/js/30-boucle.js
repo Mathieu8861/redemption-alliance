@@ -25,26 +25,37 @@ function reprendreTemps(maintenant) {
    recouvreurs du Casino attendent ton retour (leurs dates sont decalees, comme pendant l'ancienne pause). Le temps avance par petits pas, pour que la
    mangeoire serve ses repas un par un. Au retour, Pepito resume ce qui a pousse (montrerAbsence). */
 /* Puis (« on va se connecter, on va faire 50000 kamas lol », Mathieu) : sans toi, la ferme pousse au rythme d'avant le x20, 20 fois moins vite qu'en jeu
-   (VITESSE_ABSENCE) : une nuit de 8 h compte comme 24 min de jeu, une Fraise plantee le soir est mure le matin, un Millet a pousse d'un tiers. 10 h comptent au plus. */
-const ABSENCE_MAX = 10 * 3600e3, VITESSE_ABSENCE = 1 / 20; /* (« quand la personne met en pause ou quitte le jeu, le temps sera ralenti de x20 tout simplement », Mathieu, 14/10/2026) */
+   (VITESSE_ABSENCE) : une nuit de 8 h compte comme 24 min de jeu, une Fraise plantee le soir est mure le matin, un Millet a pousse d'un tiers. 10 h comptent au plus.
+   (Regle changee le 05/12/2026 : voir VITESSE_ABSENCE, juste dessous.) */
+const VITESSE_ABSENCE = 1 / 6; /* (« quand la personne met en pause ou quitte le jeu, le temps sera ralenti de x20 tout simplement », Mathieu, 14/10/2026 ; puis le 05/12/2026,
+   apres un retour de 3 jours ou rien n'avait pousse : « compte au plus 10 h -> plus de limite de temps ; 20 fois moins vite -> 6 fois moins vite », Mathieu) : sans toi,
+   la ferme va 6 fois moins vite que le jeu, sans limite (3 jours d'absence : 12 h de ferme au temps normal ; 30 min avant, comme pour 10 h). Le boost du temps
+   compte aussi pendant l'absence (choix de Mathieu) : la part de l'absence passee sous boost va deux fois plus vite. Mesure en vraies heures (S_.vuReel). */
+function tempsAbsence(d) {
+  const now = horlogeJeu.reel(), R = S_.vuReel ? Math.max(0, now - S_.vuReel * 1000) : d / horlogeJeu.vitesse(); /* (la vraie duree de l'absence) */
+  const vN = CURSEUR_LIBRE ? horlogeJeu.vitesse() : VITESSE_NORMALE, fin = ((S_.boostT && S_.boostT.fin) || 0) * 1000; /* (boostT.fin : en secondes) */
+  const sousBoost = fin ? Math.max(0, Math.min(now, fin) - Math.max(now - R, fin - BOOST_TEMPS_DUREE)) : 0;
+  return { R, garde: Math.min(d, Math.round(((R - sousBoost) * vN + sousBoost * VITESSE_BOOST) * VITESSE_ABSENCE)) };
+}
 function fermeSansToi(maintenant, d) {
-  const avant = photoFerme(), garde = Math.round(Math.min(d, ABSENCE_MAX) * VITESSE_ABSENCE); /* (le temps qui compte pour la ferme ; le reste est une pause) */
+  const avant = photoFerme(), { R, garde } = tempsAbsence(d); /* (le temps qui compte pour la ferme ; le reste est une pause) */
   if (d > garde) { const x = d - garde; const decaler = (o) => { for (const k in o) { if (k === 'parties') continue; const v = o[k]; if (typeof v === 'number') { if (v > 1.5e12 && v < 4e12) o[k] = v + x; } else if (v && typeof v === 'object') decaler(v); } }; decaler(S_); if (raidAnnonce) raidAnnonce.fin += x; } /* (ce qui ne compte pas : comme une pause, toutes les dates avancent d'autant) */
   ['prochainRaid', 'prochainVoleur'].forEach((k) => { if (S_[k]) S_[k] += garde; });
   if (S_.ardoise && S_.ardoise.prochaine) S_.ardoise.prochaine += garde;
   if (S_.sauvage && S_.sauvage.fin) S_.sauvage.fin += garde;
   S_.cases.forEach((p) => { if (p.tofu) p.tofu += garde; if (p.tofuParti) p.tofuParti += garde; });
   if (raidAnnonce) raidAnnonce.fin += garde;
-  const de = S_.vu, pas = Math.max(1000, garde / 300);
+  const de = S_.vu, pas = Math.max(1000, Math.min(garde / 300, 2 * MIN), garde / 4000); /* (des pas de 2 min au plus, pour que la mangeoire serve ses repas un par un, meme apres une longue absence ; 4 000 pas au plus) */
   for (let t = de + pas; ; t += pas) { const tt = Math.min(t, maintenant); avancer(tt, false); if (tt >= maintenant) break; }
-  S_.vu = maintenant; regenVie(Math.min(d, ABSENCE_MAX) - garde); /* (la vie remonte au rythme normal, pas ralentie : le reste des 10 h) */
+  S_.vu = maintenant; regenVie(Math.max(0, R - garde / horlogeJeu.vitesse())); /* (la vie remonte au rythme normal, pas ralentie : 1 PV par vraie minute, toute l'absence) */
   S_.cases.forEach((p) => rendreCase(p.id)); rendreEnclosBulles(); rendreHaut(); sauver();
-  const apres = photoFerme(), a = { duree: d, murs: Math.max(0, apres.murs - avant.murs), laine: Math.max(0, apres.laine - avant.laine), plumes: Math.max(0, apres.plumes - avant.plumes) };
-  if (d >= 2 * 60000 && (a.murs || a.laine || a.plumes)) { absence = a; setTimeout(montrerAbsence, 600); }
+  const apres = photoFerme(), a = { duree: R, murs: Math.max(0, apres.murs - avant.murs), laine: Math.max(0, apres.laine - avant.laine), plumes: Math.max(0, apres.plumes - avant.plumes) };
+  if (R >= 2 * 60000 && (a.murs || a.laine || a.plumes)) { absence = a; setTimeout(montrerAbsence, 600); }
 }
 function tick() {
   if (enAccueil || enPause || document.hidden) return; /* en pause */
-  if (horlogeJeu.vitesse() > vitesseMaxi()) { majVitesse(); toast('À partir du niveau ' + NIV_TEMPS_LENT + ', le temps va au plus en x' + String(VITESSE_MAX_HAUT).replace('.', ',') + '.'); } /* (06/11/2026) */
+  if (typeof synchroVitesse === 'function') synchroVitesse(); /* (le temps normal, ou le boost tant qu'il dure ; le plafond par niveau, x2 jusqu'au 50 puis x1,5, a disparu le 05/12/2026 : 29zzk-boost-temps.js) */
+  if (S_.perso && !S_.boostT && typeof offrirBoostTemps === 'function') offrirBoostTemps(); /* (le boost offert aux joueurs de la beta, une fois par compte) */
   coffreIleAuto(); /* (le coffre de l'ile, la semaine finie : il s'ouvre tout seul, 27-arene.js) */
   { const m = Date.now(); if (Math.abs(m - S_.vu) > 4000 * horlogeJeu.vitesse()) reprendreTemps(m); } /* (une boucle toutes les 500 ms : un trou plus long, c'est une pause) */
   const ch = avancer(Date.now(), !combat); /* pendant une vague : pas de Tofu nuisible ni de voleur en plus */
@@ -120,12 +131,12 @@ const MAX_PARTIES = 3;
 const sansParties = (e) => { const x = Object.assign({}, e); delete x.parties; delete x.emplacement; return x; };
 function ecrirePartie(etat, lancerApres) { S_ = etat; try { localStorage.setItem(CLE, JSON.stringify(etat)); if (lancerApres) sessionStorage.setItem('ferme-lancer', '1'); } catch (err) { /* rien */ } nuageMarquer(); location.reload(); }
 function prendrePartie(sauve, k) { /* la partie k devient celle en cours, celle en cours est rangee */
-  const actif = sauve.emplacement || 1, autres = Object.assign({}, sauve.parties || {}); autres[actif] = sansParties(sauve);
-  const nv = Object.assign({}, autres[k]); delete autres[k]; nv.parties = autres; nv.emplacement = k; return nv;
+  const actif = sauve.emplacement || 1, autres = Object.assign({}, sauve.parties || {}); autres[actif] = sansParties(sauve); delete autres[actif].boostT;
+  const nv = Object.assign({}, autres[k]); delete autres[k]; nv.parties = autres; nv.emplacement = k; if (sauve.boostT) nv.boostT = sauve.boostT; return nv; /* (le boost du temps est au compte : il suit la partie en cours, 05/12/2026) */
 }
 function sansPartieActive(sauve) { /* effacer la partie en cours : la premiere des autres prend sa place (null s'il n'y en a pas) */
   const autres = Object.assign({}, sauve.parties || {}), ks = Object.keys(autres).map(Number).filter((k) => autres[k] && autres[k].perso).sort((a, b) => a - b); if (!ks.length) return null;
-  const nv = Object.assign({}, autres[ks[0]]); delete autres[ks[0]]; nv.parties = autres; nv.emplacement = ks[0]; return nv;
+  const nv = Object.assign({}, autres[ks[0]]); delete autres[ks[0]]; nv.parties = autres; nv.emplacement = ks[0]; if (sauve.boostT) nv.boostT = sauve.boostT; return nv; /* (le boost du temps reste au compte) */
 }
 /* LES PARTIES MONTRENT LE PERSO HABILLE (23/10/2026, « tu penses y'a moyen que ca affiche ton personnage avec tes equipements etc de visible comme en jeu ? », Mathieu) :
    le portrait de la fiche perso, rendu pour chaque partie (sa classe, son apparence, sa coiffe, sa cape, son arme) ; l'icone de la classe reste le temps du rendu.
@@ -229,7 +240,7 @@ function ouvrirAccueil() {
       if (nom.length < 2) { document.getElementById('perso-nom').focus(); document.getElementById('perso-nom').placeholder = 'Il faut un nom (2 lettres au moins)'; return; }
       if (creer != null && sauve && sauve.perso) { /* une nouvelle partie a cote des autres : celle en cours est rangee */
         const e0 = etatInitial(); e0.perso = { nom, classe, niveau: 1, xp: 0 }; if (classe === 'iop') e0.perso.look = look; if (sexe === 'f') e0.perso.sexe = 'f';
-        const autres = Object.assign({}, sauve.parties || {}); autres[actif] = sansParties(sauve); delete autres[creer]; e0.parties = autres; e0.emplacement = creer; ecrirePartie(e0, true); return;
+        const autres = Object.assign({}, sauve.parties || {}); autres[actif] = sansParties(sauve); delete autres[actif].boostT; delete autres[creer]; e0.parties = autres; e0.emplacement = creer; if (sauve.boostT) e0.boostT = sauve.boostT; /* (le boost du temps reste au compte) */ ecrirePartie(e0, true); return;
       }
       const e0 = sauve || etatInitial(); e0.perso = { nom, classe, niveau: 1, xp: 0 }; if (classe === 'iop') e0.perso.look = look; if (sexe === 'f') e0.perso.sexe = 'f'; lancer(e0);
     }
