@@ -1245,7 +1245,7 @@ function gesteAppel(mo, points, apres) {
 function capTroupe(mo, ctx) {
   const { m, dt, s, pp, bloque, vSort, sortPret } = ctx; /* (m : le modele du monstre, pp : la position du perso, bloque : il prepare un sort ou s'abrite) */
   if (mo.d.boss) { /* sa troupe : il la rappelle toutes les 16 s (deux monstres, s'il n'en a pas deja 6 debout), et elle le protege tant qu'elle est pres de lui */
-    const perR = combat.difficile ? DUR.rappel : (mo.rappel || mo.d.rappel || RAPPEL_TROUPE);
+    const perR = combat.difficile ? (mo.d.rappelDif || DUR.rappel) : (mo.rappel || mo.d.rappel || RAPPEL_TROUPE); /* (rappelDif : les renforts en revanche difficile, reglables a part dans le bestiaire admin, 05/12/2026) */
     if (mo.renfortT == null) mo.renfortT = mo.d.renfortsPremier != null ? Math.max(0, perR - mo.d.renfortsPremier) : 4; /* (le premier rappel 12 s apres son arrivee ; renfortsPremier : le bestiaire admin, 05/12/2026) */
     if (mo.d.renforts && sortPret('renfortT', perR)) {
       mo.renfortT = 0;
