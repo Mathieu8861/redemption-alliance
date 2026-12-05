@@ -9,7 +9,7 @@ function gainFlottant(texte, x, y, z, icone, genre) {
 function confettis(n) { const cols = ['#f2b630', '#e07c0a', '#5aa02c', '#3a95d1', '#d9443a', '#c87ae0']; for (let i = 0; i < n; i++) { const c = document.createElement('i'); c.className = 'confetti'; c.style.left = (Math.random() * 100) + 'vw'; c.style.background = hasard(cols); c.style.animationDuration = (1.6 + Math.random() * 1.6) + 's'; c.style.animationDelay = (Math.random() * 0.4) + 's'; document.body.appendChild(c); setTimeout(() => c.remove(), 3800); } }
 function feterNiveau(n, nouveautes, avant) { /* (avant : le niveau d'avant ; les PV et les degats gagnes s'affichent, 22/10/2026) */
   son('niveau'); confettis(70); const f = document.createElement('div'); f.className = 'fete';
-  f.innerHTML = '<div class="ban"><span>Paysan</span><b>Niveau ' + n + ' !</b>' + gainsNiveau(avant || n - 1, n) + (nouveautes.length ? '<ul>' + nouveautes.map((x) => '<li>' + x + '</li>').join('') + '</ul>' : '') + '<button class="btn kamas">Super !</button></div>';
+  f.innerHTML = '<div class="ban"><span>Bravo !</span><b>Niveau ' + n + ' !</b>' + gainsNiveau(avant || n - 1, n) + (nouveautes.length ? '<ul>' + nouveautes.map((x) => '<li>' + x + '</li>').join('') + '</ul>' : '') + '<button class="btn kamas">Super !</button></div>';
   document.body.appendChild(f); const fin = () => f.remove(); f.querySelector('.btn').addEventListener('click', fin); setTimeout(fin, 8000);
 }
 function nouveautesNiveau(avant, apres) {
@@ -40,7 +40,7 @@ const OBJECTIFS = [
   ['repas', 1, 'Nourris ton Bouftou : clic droit sur lui quand il a faim.', 25, 5],
   ['laines', 2, 'Tonds 2 laines sur tes Bouftous.', 40, 8],
   ['parcelles', 1, 'Laboure une nouvelle parcelle : clic droit sur une case d\'herbe.', 60, 8],
-  ['niveau', 3, 'Atteins le niveau 3 de Paysan.', 80, 0],
+  ['niveau', 3, 'Atteins le niveau 3.', 80, 0],
   ['tofusChasses', 1, 'Chasse un Tofu qui picore tes champs.', 40, 8, 'filets'],
   ['amelios', 1, 'Achète ta première amélioration (HDV, onglet Améliorer).', 80, 10],
   ['vagueMax', 3, 'Gagne la vague 3.', 150, 15, 'fleches'],

@@ -402,3 +402,31 @@ function leverVolLabo(p) { try { if (!p || !DRAPE_LABO.actif || typeof lieu === 
 function penteTraitLabo(de, fin) { try { if (!DRAPE_LABO.actif || typeof lieu === 'undefined' || lieu !== 'donjon' || !donjonEtat || !donjonEtat.perso || donjonEtat.perso.mode !== 'sol') return;
     const h = (v) => Math.max(0, hSolVu(v.x - DONJON.x, v.z - DONJON.z)), dy = de.y - h(de); if (!(dy > -0.5 && dy < 4)) return;
     const mi = de.clone().lerp(fin, 0.5), y = h(fin) + dy, bosse = de.y + (h(mi) + 0.45 - de.y) * 2; fin.y = Math.max(y, Math.min(bosse, y + 3)); } catch (e) { /* rien */ } }
+
+/* ---------- 11. TES COFFRES DE LA SEMAINE, AVANT DE PARTIR (05/12/2026, Mathieu : « quand on ouvre l'interface pour lancer le donjon du labo, il faudrait que ça
+   nous dise les coffres consommés, genre 1/3 boss spécimen, 3/4 rare etc., et le temps qu'il reste avant le reset des coffres qui repassent à 0/3 chaque semaine ») :
+   le coffre du labo (les victoires), les coffres des chefs de camp et des spécimens, les 5 coffres de l'île, chacun « pris / 3 », et le temps jusqu'au samedi 0 h.
+   Dans l'onglet Groupe des Contacts (d'où l'on lance le labo) et dans les fenêtres avant le départ (seul et en groupe). ---------- */
+function resetLaboDans() { /* le temps jusqu'au changement de semaine (samedi 0 h, semaineDonjon) */
+  try { const t0 = tempsReel(), k = semaineDonjon(t0); let a = t0, b = t0 + 8 * 864e5; if (semaineDonjon(b) === k) return null;
+    for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (semaineDonjon(m) === k) a = m; else b = m; } return b - t0; } catch (e) { return null; } }
+const dureeJours = (ms) => { const m = Math.max(1, Math.round(ms / 60000)), j = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mn = m % 60; return j ? j + ' j ' + h + ' h' : h ? h + ' h ' + String(mn).padStart(2, '0') : mn + ' min'; };
+function htmlCoffresSemaineLabo() {
+  try { const M = COFFRES_SEMAINE.max, pris = (id) => Math.min(M, nbPrisLabo(id)), S = reussitesDonjon(), V = DONJON_SEMAINE.max;
+    const chip = (nom, k, max, cl) => '<span class="cl-chip ' + (cl || '') + (k >= max ? ' plein' : '') + '"><b>' + k + '/' + max + '</b>' + nom + '</span>';
+    const chefs = [], specs = []; CAMPS_LABO.forEach((K) => K.L.forEach(([t, , ch]) => { if (ch === 'chef' && !chefs.includes(t)) chefs.push(t); }));
+    SALLES_LABO.slice(0, 4).forEach((Sa, i) => { const t = Sa.L[0][0]; specs.push([t, i]); });
+    const nIle = typeof PLACES_COFFRES_LABO !== 'undefined' ? PLACES_COFFRES_LABO.length : 5, r = resetLaboDans();
+    const ligne = (titre, chips) => '<div class="cl-ligne"><span class="cl-t">' + titre + '</span><span class="cl-chips">' + chips + '</span></div>';
+    return '<div class="cl-semaine"><div class="cl-tete"><b>🎁 Tes coffres cette semaine</b><span>' + (r != null ? 'tout repasse à 0 dans <b>' + dureeJours(r) + '</b> (samedi 0 h)' : 'tout repasse à 0 samedi') + '</span></div>' +
+      ligne('Coffre du labo', chip('victoires', Math.min(V, S.n), V, 'labo')) +
+      ligne('Chefs de camp', chefs.map((t) => chip(t === 'wabGarou' ? 'Garou alpha' : 'Chef des gardes', pris('chef:' + t), M, 'chef')).join('')) +
+      ligne('Spécimens', specs.map(([t, i]) => chip('n°' + (i + 1) + ' ' + MONSTRES[t].nom, pris('spec:' + t), M, 'spec')).join('')) +
+      ligne('Coffres de l’île', Array.from({ length: nIle }, (x, k) => chip('n°' + (k + 1), pris('ile' + k), M, 'ile')).join('')) +
+      (sansLimiteLabo() ? '<p class="cl-note">Mode test : les coffres se comptent, sans bloquer.</p>' : '') + '</div>';
+  } catch (e) { return ''; } }
+{ const vgC = vueGroupe; vueGroupe = function () { const h = vgC.apply(this, arguments); try { if (typeof laboOuvert === 'function' && laboOuvert() && /data-multi-lancer|Le labo à plusieurs/.test(h)) return h + htmlCoffresSemaineLabo(); } catch (e) { /* rien */ } return h; }; }
+function poserCoffresSemaineLabo() { try { const c = document.querySelector('#modale .carte') || document.getElementById('carte'); if (!c || c.querySelector('.cl-semaine')) return;
+    const p = [...c.querySelectorAll('.hdv-aide')].find((x) => /🎁/.test(x.textContent)); const h = htmlCoffresSemaineLabo(); if (!h) return; if (p) p.insertAdjacentHTML('afterend', h); else { const e = c.querySelector('.hdv-aide'); if (e) e.insertAdjacentHTML('afterend', h); } } catch (e) { /* rien */ } }
+{ const opl = ouvrirPrepaLabo; ouvrirPrepaLabo = function () { const r = opl.apply(this, arguments); if (modaleOuverte === 'labo-prepa') poserCoffresSemaineLabo(); return r; }; }
+if (typeof ouvrirPrepaGroupe === 'function') { const opg = ouvrirPrepaGroupe; ouvrirPrepaGroupe = function () { const r = opg.apply(this, arguments); if (modaleOuverte === 'labo-prepa-groupe') poserCoffresSemaineLabo(); return r; }; }

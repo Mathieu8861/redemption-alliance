@@ -2132,3 +2132,14 @@ body.ile-attente #ln-fond { opacity: 1; }
 .bv-force tbody th { text-align: left; color: #c9ccd2; } .bv-force td b { color: #fff; } .bv-force td:nth-child(4) { background: rgba(242, 200, 90, .07); }
 .bv-aide { border-color: rgba(242, 200, 90, .3); background: rgba(242, 200, 90, .06); color: #e8e2d2; }
 @media (max-width: 1150px) { .ba-corps { grid-template-columns: 220px minmax(0, 1fr); height: auto; } .ba-fiche { grid-column: 1 / -1; } .ba-liste { max-height: 60vh; } }
+/* TES COFFRES DE LA SEMAINE AU LABO (05/12/2026, 29zzi-labo-butin.js, partie 11) */
+.cl-semaine { margin: 8px 0 10px; padding: 9px 11px 7px; border-radius: 14px; border: 2px solid rgba(255, 196, 110, .35); background: rgba(20, 16, 40, .35); font: 700 .78rem/1.3 var(--f-texte); }
+.cl-tete { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; } .cl-tete b { font: 400 1rem/1.1 var(--f-titre); } .cl-tete span { font-size: .72rem; color: #c9ccd2; } .cl-tete span b { font: 800 .74rem/1 var(--f-texte); color: #ffd27a; }
+.cl-ligne { display: flex; gap: 8px; align-items: flex-start; padding: 4px 0; border-top: 1px solid rgba(255, 255, 255, .07); }
+.cl-t { flex: 0 0 104px; padding-top: 3px; font-size: .72rem; color: #c9ccd2; }
+.cl-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.cl-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px 3px 4px; border-radius: 99px; background: rgba(255, 255, 255, .07); font: 700 .7rem/1.1 var(--f-texte); color: #e8e9ec; }
+.cl-chip b { padding: 2px 6px; border-radius: 99px; background: #2f6a35; color: #fff; font: 800 .68rem/1 var(--f-texte); }
+.cl-chip.chef b { background: #8a5a12; } .cl-chip.spec b { background: #8a2f6a; } .cl-chip.labo b { background: #4a3a9e; }
+.cl-chip.plein { opacity: .6; } .cl-chip.plein b { background: #5a5d66; }
+.cl-note { margin: 4px 0 0; font-size: .66rem; color: #a9adb5; }

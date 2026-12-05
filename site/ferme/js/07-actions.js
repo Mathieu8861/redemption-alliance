@@ -521,7 +521,7 @@ const ACTIONS = {
   tournerEnclos() { const E = casesEnclos(); if (E.length) ACTIONS.deplacerEnclos(milieuEnclos(E), [1, 2, 3]); },
   construireTour(id) {
     const p = S_.cases.find((c) => c.id === id); if (!p || p.type !== 'libre') return;
-    if (niveau(S_.xp) < NIV_TOUR) { toast('Les tours de défense se débloquent au niveau ' + NIV_TOUR + ' de Paysan.'); return; }
+    if (niveau(S_.xp) < NIV_TOUR) { toast('Les tours de défense se débloquent au niveau ' + NIV_TOUR + '.'); return; }
     if (nbTours() >= TOURS_MAX) { toast('Tu as déjà ' + TOURS_MAX + ' tours de défense.', 'alerte'); return; }
     const cout = PRIX_TOUR[nbTours()]; if (S_.kamas < cout) { toast('Une tour coûte ' + fmt(cout) + ' kamas.'); return; }
     const deja = inaccessibles(), avant = avantCases([p]); p.type = 'tour'; if (refuserSiBloque(deja, avant)) return;
@@ -530,7 +530,7 @@ const ACTIONS = {
   },
   ameliorerTour(id) {
     const p = caseTour(id); if (!p) return; const n = nivTour(p); if (n >= 4) return;
-    const prix = NIV_TOURS.prix[n]; if (niveau(S_.xp) < NIV_TOURS.nivs[n]) { toast('Il faut le niveau ' + NIV_TOURS.nivs[n] + ' de Paysan.'); return; }
+    const prix = NIV_TOURS.prix[n]; if (niveau(S_.xp) < NIV_TOURS.nivs[n]) { toast('Il faut le niveau ' + NIV_TOURS.nivs[n] + '.'); return; }
     if (S_.kamas < prix) { toast('Il manque ' + fmt(prix - S_.kamas) + ' kamas.'); return; }
     S_.kamas -= prix; p.niv = n + 2; p.prixPaye = (p.prixPaye || PRIX_TOUR[0]) + prix; compter('amelios'); son('quete');
     toast('Tour de défense : niveau ' + p.niv + ' ! ' + NIV_TOURS.deg[n + 1] + ' dégâts, ' + enCases(NIV_TOURS.portee[n + 1]) + ' cases de portée.', 'or');
@@ -610,7 +610,7 @@ const ACTIONS = {
   acheterTerrain(k, confirme) { /* (05/11/2026) le clic (bulle, panneau, friche) ouvre d'abord la fenetre qui explique l'achat ; il ne se fait qu'au bouton « Acheter » */
     const t = TERRAINS[k]; if (!t || S_.terrains[t.id]) return;
     if (!aVendre(t)) { const u = prochainTerrain(); toast('Les terrains s\u2019achètent dans l\u2019ordre : d\u2019abord celui du niveau ' + u.niv + '.'); return; }
-    if (!nivTerrainOk(t)) { toast('Ce terrain s\u2019achète à partir du niveau ' + t.niv + ' de Paysan.'); return; }
+    if (!nivTerrainOk(t)) { toast('Ce terrain s\u2019achète à partir du niveau ' + t.niv + '.'); return; }
     if (!confirme) {
       const q = quotaParcelles(), manque = t.prix - S_.kamas;
       ouvrirModale('terrain', entete('Acheter ce terrain ?') + '<div class="confirme"><div class="gros"><img src="assets/icones/pelle.png?v=' + VERSION_MODELES + '" alt=""></div>' +

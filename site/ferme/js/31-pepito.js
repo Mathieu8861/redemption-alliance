@@ -31,7 +31,7 @@ const LECONS = [ /* (les dernieres, « premiere fois », 22/10/2026 : en bas de 
   /* les boutons du bas (« amenager, ameliorer etc aussi stp », Mathieu, 12/10/2026) : une lecon la premiere fois qu'on ouvre chacun */
   { id: 'graines', titre: 'Les graines', ico: 'ble', resume: 'Choisir ce que ton perso plante.', fenetre: 'graines', quand: () => true,
     pages: [() => `Ici, tu choisis la <em>graine</em> que ton perso plante quand tu ${toucherQ('une parcelle vide')}. Le chiffre sur chaque graine : combien il t'en reste en grange.`,
-      () => `Une graine grisée n'est pas encore débloquée : elle arrive avec ton niveau de Paysan. Les graines s'achètent à l'<em>HDV</em>, onglet Acheter.`] },
+      () => `Une graine grisée n'est pas encore débloquée : elle arrive avec ton niveau. Les graines s'achètent à l'<em>HDV</em>, onglet Acheter.`] },
   { id: 'hdv', titre: 'L\'Hôtel de vente', ico: 'etal', resume: 'Acheter, vendre, les prix qui bougent.', fenetre: 'hdv', quand: () => ouvrirHdv.dernier !== 'ameliorer',
     pages: [() => `L'<em>Hôtel de vente</em> a quatre onglets : <em>Acheter</em> (graines, animaux, matériel comme les filets et les flèches, outils, pots de gelée, décorations), <em>Vendre</em> (tes récoltes, la laine, les plumes, le butin des monstres), <em>Construire</em> (les bâtiments que tu n'as pas encore) et <em>Améliorer</em> (monter de niveau ceux que tu as).`,
       () => `Les prix bougent : toutes les ${dureeLisible(CADENCE_COURS)}, chaque produit monte ou descend un peu, jusqu'à 20 % au-dessus ou en dessous de son prix normal, puis revient peu à peu vers la normale. L'onglet Vendre donne l'écart en % : <em>vert</em>, un bon prix ; <em>rouge</em>, un prix bas, qui remontera. Vends plutôt quand c'est vert.`,
@@ -50,7 +50,7 @@ const LECONS = [ /* (les dernieres, « premiere fois », 22/10/2026 : en bas de 
   { id: 'perso', titre: 'Ta fiche', ico: () => icoClasse(), resume: 'Équipement, sorts, bestiaire, caractéristiques.', fenetre: 'perso', quand: () => true,
     pages: [() => `Ta <em>fiche</em> a trois onglets : <em>Équipement</em> (tes 6 emplacements, ton arme et ton sac), <em>Sorts</em> (ton attaque, ton sort et ton ulti) et <em>Bestiaire</em> (les monstres de chaque palier et ce qu'ils lâchent).`,
       () => `En bas, tes <em>caractéristiques</em> : la Vitalité donne des PV, la Puissance des dégâts, l'Agilité de la vitesse d'attaque, la Sagesse de l'XP, la Prospection du butin. Touche-en une pour le détail.`,
-      () => `Pour t'équiper : touche un emplacement, puis une pièce du sac. Une flèche verte, c'est mieux que ce que tu portes. Ton niveau de Paysan est aussi ton niveau de combat.`] },
+      () => `Pour t'équiper : touche un emplacement, puis une pièce du sac. Une flèche verte, c'est mieux que ce que tu portes. Un seul niveau pour tout : la ferme comme les combats.`] },
   { id: 'amenager', titre: 'Aménager', ico: 'pelle', resume: 'Déplacer, tourner, agrandir l\'enclos.', urgent: true, quand: () => mode === 'choisir',
     pages: [() => `Mode <em>Aménager</em> : touche une parcelle, un bâtiment, une tour, un arbre ou l'enclos pour le choisir, puis une case d'herbe libre pour l'y poser. Autant de fois que tu veux, puis <em>Terminer</em>.`,
       () => `Un bâtiment ou un arbre se pivote avec <em>Tourner</em>. Pour l'<em>enclos</em> : touche une case collée pour l'agrandir, une case de l'enclos pour la rendre, ou une case plus loin pour le déplacer en entier.`,
