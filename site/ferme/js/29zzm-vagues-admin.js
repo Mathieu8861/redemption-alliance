@@ -57,9 +57,10 @@ function rvCombats(n) { /* les 5 combats d'une vague du palier 11 */
   return '<div class="bv-combats">' + PLAN_CM[n].map((x, k) => { const C = rvCombat(n, k), e = rvEtat(rvCle(n, k));
     return '<button type="button" class="bv-cb' + (k === RM.vk ? ' on' : '') + (C && C.boss ? ' boss' : '') + '" data-bv-combat="' + k + '">' + n + '.' + (k + 1) + '<small>' + (C ? C.nom : '') + '</small>' + (e ? '<i class="ba-pastille ' + e + '"></i>' : '') + '</button>'; }).join('') + '</div>';
 }
-function rvLigne(t, k0, k) {
+function rvLigne(t, k0, k, n, C) {
   const d = MONSTRES[t], chg = k !== k0, plein = d.boss || (d.unique && k >= Math.max(1, k0)) || k >= RV_MAX;
-  const qui = (d.distance ? 'à distance' : 'au contact') + (d.boss ? (d.demi ? ' · demi-boss : il reste' : ' · le boss : il reste') : '') + (d.unique ? ' · pas plus qu’à l’origine' : '');
+  let ch = null; try { ch = C && typeof chiffresCM === 'function' ? chiffresCM(C, t) : chiffresMonstre(t, n); } catch (e) { ch = null; } /* (ses vrais chiffres ici : ceux du combat au palier 11, 05/12/2026) */
+  const qui = (ch ? fmt(ch.pv) + ' PV · ' + fmt(ch.coup) + ' dégâts · ' : '') + (d.distance ? 'à distance' : 'au contact') + (d.boss ? (d.demi ? ' · demi-boss : il reste' : ' · le boss : il reste') : '') + (d.unique ? ' · pas plus qu’à l’origine' : '');
   return '<div class="bv-ligne' + (chg ? ' change' : '') + (d.boss ? ' boss' : '') + '"><img src="' + rvIcone(t) + '" alt=""><span class="ba-nom">' + d.nom + '<small>' + qui + '</small></span>' +
     (d.boss ? '<span class="bv-pm"><b class="bv-fixe">' + k + '</b></span>' : '<span class="bv-pm"><button type="button" data-bv-moins="' + t + '"' + (k <= 0 ? ' disabled' : '') + ' aria-label="Un de moins">−</button><input inputmode="numeric" data-bv-nb="' + t + '" value="' + k + '"><button type="button" data-bv-plus="' + t + '"' + (plein ? ' disabled' : '') + ' aria-label="Un de plus">+</button></span>') +
     '<span class="ba-orig">' + (chg ? (k0 ? 'd’origine ' + k0 : 'ajouté') + ' <button type="button" class="ba-reset" data-bv-reset="' + t + '" aria-label="Remettre">↺</button>' : '') + '</span></div>';
@@ -85,6 +86,7 @@ function rvFiche(n, k, L0, L) { /* a droite : la force de la vague (ou du combat
   return '<p class="ba-fiche-titre"><b>La force ' + (C ? 'du combat' : 'de la vague') + '</b> · comparée à ses voisins, tels qu’ils sont enregistrés' + (C ? ' (vie et coups de ce combat)' : '') + '</p>' +
     '<table class="bv-force"><thead><tr><th></th><th>' + nom(V0) + '</th><th>' + ici + '<small>d’origine</small></th><th>' + ici + '<small>retouché' + (C ? '' : 'e') + '</small></th><th>' + nom(V1) + '</th></tr></thead><tbody>' +
     ligne('Monstres', 'nb') + ligne('Vie totale', 'vie') + ligne('Coups par seconde', 'dps') + '</tbody></table>' +
+    (C && typeof leviersCM === 'function' ? '<div class="ba-regles bv-leviers"><b>Les multiplicateurs de ce combat</b><ul>' + leviersCM(C).map(([q, v, x]) => '<li><b>' + q + ' ' + foisCM(v) + '</b> : ' + x + '</li>').join('') + '</ul>Ils sont déjà comptés dans la vie et les dégâts de chaque monstre, à gauche (les dégâts : ce que reçoit le joueur, avant ses résistances).</div>' : '') + /* (« ajoute le multiplicateur partout », Mathieu, 05/12/2026) */
     (temps ? '<p class="ba-legende">' + (C ? 'Ce combat' : 'Cette vague') + ' a aussi ' + temps + ' temps après la horde : ils ne sont pas comptés ici et ne changent pas.</p>' : '') +
     '<div class="ba-regles bv-aide"><b>Comment ça marche</b><ul><li>Les nombres sont ceux de l’écran, horde comprise.</li><li>Un monstre ajouté a la vie et les coups de cette vague, même s’il vient d’un autre palier.</li>' +
     '<li>Le boss et les demi-boss ne se retirent pas ; un monstre « pas plus qu’à l’origine » ne monte pas au-dessus de son nombre d’origine.</li>' +
@@ -100,7 +102,7 @@ function rvRendre() {
   const tot0 = L0.reduce((s, [, x]) => s + x, 0), tot = L.reduce((s, [, x]) => s + x, 0), ic = MONSTRES[(L.slice().sort((a, b) => b[1] - a[1])[0] || [P.boss])[0]] || MONSTRES[P.boss];
   const titre = C ? 'Combat ' + cle + ' · ' + C.nom : 'Vague ' + n;
   const edit = rvCombats(n) + '<div class="ba-tete"><img src="assets/icones/' + ic.icone + '.png?v=' + VERSION_MODELES + '" alt=""><div><b>' + titre + '</b> ' + statut + '<small>' + P.nom.replace(/^./, (c) => c.toUpperCase()) + ' · niveau ' + niveauRequis(n) + ' · <b>' + tot + '</b> monstre' + (tot > 1 ? 's' : '') + (tot !== tot0 ? ' (d’origine ' + tot0 + ')' : '') + '</small></div></div>' +
-    '<div class="ba-bloc bv-compo"><h4>Ses monstres<small>− et + : un de moins, un de plus</small></h4>' + types.map((t) => rvLigne(t, k0.get(t) || 0, k1.get(t) || 0)).join('') + '</div>' + rvAjout(n, new Set(types)) +
+    '<div class="ba-bloc bv-compo"><h4>Ses monstres<small>− et + : un de moins, un de plus</small></h4>' + types.map((t) => rvLigne(t, k0.get(t) || 0, k1.get(t) || 0, n, C)).join('') + '</div>' + rvAjout(n, new Set(types)) +
     '<div class="ba-actions"><button class="btn" data-bv-origine' + (rvVide(RM.vb) ? ' disabled' : '') + '>D’origine</button><button class="btn" data-bv-essayer' + (sale ? '' : ' disabled') + '>Essayer dans mon mode test</button><button class="btn" data-bv-lancer>Lancer en mode test</button><button class="btn kamas" data-bv-direct' + (direct ? '' : ' disabled') + '>Enregistrer pour tous</button></div>' +
     (sale ? '<p class="ba-note">Pas encore enregistré : « Essayer » l’envoie dans ton mode test, « Enregistrer pour tous » à tous les joueurs.</p>' : e === 'essai' ? '<p class="ba-note">Dans ton mode test. Lance-le pour le voir, puis « Enregistrer pour tous ».</p>' : '');
   const html = '<h2>Bestiaire admin<span class="bx-compte">les vagues 1 à ' + H + ' : ajoute ou retire des monstres</span><button data-fermer aria-label="Fermer">✕</button></h2>' + rmBarre() + rmVuesHtml() +

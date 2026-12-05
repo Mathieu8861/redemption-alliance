@@ -198,6 +198,28 @@ function recalerVueCM() { const E = S_ && S_.combatsMare, v = E ? +E.vue : 0; if
     return r; }; }
 function chiffresCM(C, t) { const x = chiffresMonstre(t, C.n); if (MONSTRES[t].boss) return x; const cl = 1; /* (plus de coefficient de classe, 29/11/2026) */
   return { pv: Math.round(x.pv * (C.P.pv || 1) * cl), coup: Math.max(1, Math.round(x.coup * (C.P.deg || 1) * cl)) }; }
+/* LES CHIFFRES EN COMBAT DANS LES FICHES (05/12/2026, devant le Libeclair a 117 dans le bestiaire, qui tape 500 a 600 en jeu : « ajoute le multiplicateur partout », puis
+   « que je vois reellement le multiplicateur applique et affiche aussi les degats reels », Mathieu) : aux vagues 101 a 110, la vie et le coup d'un monstre sont ceux des
+   combats de la vague qui l'ont dans leur troupe (chiffresCM : P.pv, P.deg) ; ses sorts suivent son coup. Le coup est celui que recoit le joueur, avant ses resistances */
+const foisCM = (k) => '×' + String(Math.round(k * 100) / 100).replace('.', ',');
+function combatsAvec(t, n) { /* les combats de la vague n qui ont t dans leur troupe, ou dans un de leurs temps (pas le boss : il garde ses chiffres) */
+  if (!PLAN_CM[n] || !MONSTRES[t] || MONSTRES[t].boss) return []; const dedans = (M) => (M || []).some(([x]) => x === t), R = [];
+  PLAN_CM[n].forEach((id, k) => { try { const C = combatCM(n, k); if (dedans(compoCM(C)) || (C.P.tempsCM || []).some((T) => dedans(T.L))) R.push(C); } catch (e) { /* rien */ } });
+  return R;
+}
+function enCombatFiche(t, n) { /* la vie et le coup en combat : le milieu (pour ses sorts), l'ecart d'un combat a l'autre, et les multiplicateurs */
+  const L = combatsAvec(t, n); if (!L.length) return null; const X = L.map((C) => chiffresCM(C, t)), mil = (a) => a.slice().sort((x, y) => x - y)[Math.floor((a.length - 1) / 2)];
+  const de = (a) => { const lo = Math.min(...a), hi = Math.max(...a); return lo === hi ? fmt(lo) : fmt(lo) + ' à ' + fmt(hi); }, k = (q) => [...new Set(L.map((C) => foisCM(C.P[q] || 1)))].join(' ou ');
+  return { combats: L, nums: L.map((C) => C.num), pv: mil(X.map((x) => x.pv)), coup: mil(X.map((x) => x.coup)), pvTxt: de(X.map((x) => x.pv)), coupTxt: de(X.map((x) => x.coup)), kPv: k('pv'), kDeg: k('deg') };
+}
+function leviersCM(C) { /* les multiplicateurs d'un combat, en clair : [nom, valeur, ce qu'il change] */
+  const P = C.P, L = [['Vie', P.pv || 1, 'la vie de chaque monstre'], ['Coups', P.deg || 1, 'leurs coups et leurs sorts']];
+  if (P.horde) L.push(['Nombre', P.horde, 'la horde : sa troupe de base multipliée']);
+  const v = vitesseMare(C.n) * (P.vit || 1); if (Math.abs(v - 1) > 1e-3) L.push(['Vitesse', v, 'leur marche']);
+  if (P.cad && P.cad !== 1) L.push(['Cadence', P.cad, 'le temps entre deux coups (moins = plus vite)']);
+  if (P.sorts && P.sorts !== 1) L.push(['Sorts', P.sorts, 'le temps entre deux sorts (moins = plus souvent)']);
+  return L;
+}
 function habillerCM() {
   const carte = $('carte'); if (!carte) return;
   carte.querySelectorAll('.essai-carte, .vg-boss').forEach((x) => x.remove()); /* (la serie d'essais de la 101 : remplacee par les combats ; d'abord, elle a aussi sa liste de monstres) */

@@ -282,6 +282,17 @@ function rmBlocsHtml(t, C, vu, avantCarac) { /* les reglages ranges par bloc : l
       return rmBloc(b, titre, K.map(([c, court]) => rmLigne(t, c, court, vu, !!tout)).join(''), '', tout ? '<i class="ba-seul ' + tout + '">' + tout + ' seulement</i>' : ''); }).join('');
 }
 const rmLecture = (nom, aide, val, u) => '<div class="ba-ligne lecture"><span class="ba-nom">' + nom + '<small>' + aide + '</small></span><span class="ba-val"><b>' + val + '</b><em>' + u + '</em></span><span class="ba-orig"></span></div>';
+/* LA VIE ET LE COUP EN COMBAT (05/12/2026, devant le Libeclair a 117 a la vague 107 : « en realite elle me tape environ du 500/600, y'a quoi comme coefficient ? », Mathieu) :
+   aux vagues 101 a 110, chaque combat (107.1...) multiplie la vie et les coups de sa troupe (P.pv, P.deg : combatCM, 29zi-vagues-combats.js) ; les champs au-dessus restent la base.
+   Le coup montre est celui que le joueur recoit, avant ses resistances (chiffresCM : la reduction des hautes vagues comprise) */
+function rmEnCombat(t, n) {
+  if (typeof enCombatFiche !== 'function' || typeof PLAN_CM === 'undefined' || !PLAN_CM[n] || MONSTRES[t].boss) return '';
+  let E = null; try { E = rmAvec(t, RM.brouillon || {}, () => enCombatFiche(t, n)); } catch (e) { E = null; }
+  const h = !E ? rmLecture('En combat', 'aucun combat de la vague ' + n + ' n’a ce monstre dans sa troupe', '-', '')
+    : rmLecture('Vie en combat', 'la vie ci-dessus ' + E.kPv + ' (combat' + (E.nums.length > 1 ? 's ' : ' ') + E.nums.join(', ') + ')', E.pvTxt, 'PV') +
+      rmLecture('Coup en combat', 'le coup ci-dessus ' + E.kDeg + ', ses sorts aussi ; c’est ce que le joueur reçoit, avant ses résistances', E.coupTxt, 'dégâts');
+  return '<div class="ba-encombat" style="display:contents">' + h + '</div>';
+}
 function rmFormIle(t) { /* l'onglet Colossal */
   const regles = '<div class="ba-regles ile"><b>Sur l’île des boss, le jeu ajoute (pour tous les boss) :</b><ul><li>une vie sans fin : les dégâts de chacun comptent pour les paliers de l’alliance ;</li>' +
     '<li>une fois et demie plus grand, et il enrage toutes les ' + ENRAGE_ILE.periode + ' s (+' + Math.round(ENRAGE_ILE.pas * 100) + ' % de tout à chaque fois) ;</li><li>ses coups et sa troupe au niveau de l’île.</li></ul>' +
@@ -297,6 +308,7 @@ function rmFormulaire(t, n) {
       lecture('Coup', 'celui de ' + (Rd.ref === t ? 'sa propre vague ' + Rd.nr : leNom(MONSTRES[Rd.ref])) + ' × ' + String(AUTO_DIFFICILE).replace('.', ','), '≈ ' + fmt(Rd.coup), 'dégâts') : '')
     : '<label class="ba-ligne' + (chg('pvX') ? ' change' : '') + '"><span class="ba-nom">Vie<small>' + rmAideVie(t, n, 'pvX') + '</small></span><span class="ba-val"><input inputmode="decimal" data-ba-vie value="' + cur.pv + '"><em>PV</em></span><span class="ba-orig">' + (chg('pvX') ? 'avant ' + fmt(base.pv) + ' <button type="button" class="ba-reset" data-ba-reset="pvX">↺</button>' : '') + '</span></label>' +
     '<label class="ba-ligne' + (chg('degX') ? ' change' : '') + '"><span class="ba-nom">Coup<small>' + rmAideVie(t, n, 'degX') + '</small></span><span class="ba-val"><input inputmode="decimal" data-ba-coup value="' + cur.coup + '"><em>dégâts</em></span><span class="ba-orig">' + (chg('degX') ? 'avant ' + fmt(base.coup) + ' <button type="button" class="ba-reset" data-ba-reset="degX">↺</button>' : '') + '</span></label>' +
+    rmEnCombat(t, n) + /* (les vagues 101 a 110 : la vie et le coup dans les combats de la vague) */
     '<label class="ba-ligne' + (chg('batX') ? ' change' : '') + '"><span class="ba-nom">Coups sur les bâtiments<small>' + rmAideVie(t, n, 'batX') + '</small></span><span class="ba-val"><input inputmode="decimal" data-ba-bat value="' + rmBat(t, n, B) + '"><em>par s</em></span><span class="ba-orig">' + (chg('batX') ? 'avant ' + fmt(rmBat(t, n, {})) + ' <button type="button" class="ba-reset" data-ba-reset="batX">↺</button>' : '') + '</span></label>'; /* (05/12/2026, « y'a pas la case pour les coups sur les batiments aussi », Mathieu) */
   /* les reglages du mode vu, ranges par bloc : les caracteristiques, puis un bloc par sort, la rage et les renforts a la fin */
   const T = rmChamps(t), pos = new Map(T.map((c, i) => [c.p, i])), rang = (p) => p.startsWith('normal.') && pos.has(p.slice(7)) ? pos.get(p.slice(7)) + 0.5 : p === 'rappelDif' && pos.has('rappel') ? pos.get('rappel') + 0.5 : pos.get(p); /* (le meme ordre dans les deux onglets : un reglage du mode normal a la place du meme reglage) */
@@ -343,6 +355,7 @@ function ouvrirBestiaireAdmin(t) { if (!rmPeutOuvrir()) return; if (t) { RM.sel 
 function rmMajFiche() { /* une saisie : la fiche et les chiffres se recalculent sans redessiner les champs (le curseur reste ou il est) */
   const t = RM.sel, n = RM.n, F = document.querySelector('#modale .ba-fiche'); if (F) F.innerHTML = rmFicheVue(t, n);
   [['data-ba-vie', 'pvX'], ['data-ba-coup', 'degX'], ['data-ba-bat', 'batX']].forEach(([a, k]) => { const i = document.querySelector('#modale [' + a + ']'), sm = i && i.closest('.ba-ligne').querySelector('.ba-nom small'); if (sm) sm.innerHTML = rmAideVie(t, n, k); }); /* (le pourcentage, en tapant) */
+  { const ec = document.querySelector('#modale .ba-encombat'); if (ec) ec.outerHTML = rmEnCombat(t, n); } /* (la vie et le coup en combat suivent la saisie) */
   document.querySelectorAll('#modale .ba-ligne').forEach((l) => { const i = l.querySelector('input'); if (!i) return; const p = i.dataset.baChamp; if (p) { const c = rmChampsTous(t).find((x) => x.p === p), B = RM.brouillon || {}; l.classList.toggle('change', !!c && B[p] != null && Math.abs(B[p] - c.v0) > 1e-9); } });
   const sale = JSON.stringify(RM.brouillon || {}) !== JSON.stringify(RM.essai[t] || RM.publie[t] || {}), b = document.querySelector('#modale [data-ba-essayer]'); if (b) b.disabled = !sale;
 }
