@@ -2043,3 +2043,31 @@ body.ile-attente #ln-fond { opacity: 1; }
 }
 @media (max-width: 620px) { .ln-barre nav { display: none; } } /* (la video et les nouveautes sont plus bas dans la page : la barre garde le titre et le compte, sur une ligne) */
 @media (max-width: 520px) { .ln-tuiles, .ln-cote-a-cote { grid-template-columns: minmax(0, 1fr); } .ln-deux { grid-template-columns: minmax(0, 1fr); } }
+/* LE BESTIAIRE ADMIN (05/12/2026, 29zzl-bestiaire-admin.js) */
+.carte.bestiaire-admin { width: min(100%, 1480px); max-height: 92vh; }
+.ba-barre { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 10px; margin: 4px 0 10px; border-radius: 12px; background: rgba(255, 255, 255, .05); font: 700 .78rem/1.3 var(--f-texte); color: #c9ccd2; }
+.ba-boutons { display: flex; gap: 6px; flex-wrap: wrap; }
+.ba-corps { display: grid; grid-template-columns: 280px minmax(0, 1fr) minmax(0, 1.05fr); gap: 14px; height: min(76vh, 800px); }
+.ba-liste, .ba-edit, .ba-fiche { overflow: auto; min-height: 0; padding-right: 4px; }
+.ba-liste .bx-grille { grid-template-columns: repeat(4, 1fr); }
+.bx-case i.ba-pastille { position: absolute; top: 4px; right: 4px; bottom: auto; width: 11px; height: 11px; border-radius: 50%; border: 2px solid #1d1e22; padding: 0; }
+.bx-case i.ba-pastille.essai { background: #f2a23a; } .bx-case i.ba-pastille.publie { background: #5ad06a; }
+.ba-tete { display: flex; gap: 10px; align-items: center; } .ba-tete img { width: 58px; height: 58px; object-fit: contain; } .ba-tete b { font: 400 1.15rem/1.1 var(--f-titre); }
+.ba-tete small { display: block; margin-top: 3px; font: 700 .7rem/1.3 var(--f-texte); color: #a9adb5; }
+.ba-tag { display: inline-block; margin-left: 6px; padding: 3px 7px; border-radius: 99px; background: #3a3d44; font: 800 .64rem/1 var(--f-texte); vertical-align: 3px; }
+.ba-tag.essai { background: #7a4a12; } .ba-tag.publie { background: #2f6a35; }
+.ba-vagues { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0 4px; } .ba-vagues small { align-self: center; color: #a9adb5; }
+.ba-groupe h4 { margin: 12px 0 4px; font: 400 .95rem/1 var(--f-titre); }
+.ba-ligne { display: grid; grid-template-columns: minmax(0, 1fr) 126px 112px; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 8px; font: 700 .78rem/1.25 var(--f-texte); cursor: default; }
+.ba-ligne:nth-child(even) { background: rgba(255, 255, 255, .03); } .ba-ligne.change { background: rgba(242, 162, 58, .17); }
+.ba-nom small { display: block; font: 600 .66rem/1.2 var(--f-texte); color: #a9adb5; }
+.ba-val { display: flex; align-items: center; gap: 5px; }
+.ba-val input { width: 82px; padding: 5px 7px; border-radius: 8px; border: 2px solid var(--bord); background: #1d1e22; color: #fff; font: 800 .82rem/1 var(--f-texte); text-align: right; }
+.ba-val input:focus { outline: 2px solid var(--or); } .ba-val em { font-style: normal; font-size: .7rem; color: #a9adb5; }
+.ba-orig { font: 700 .68rem/1.2 var(--f-texte); color: #a9adb5; }
+.ba-reset { margin-left: 3px; padding: 1px 6px; border: 0; border-radius: 6px; background: #3a3d44; color: #fff; cursor: pointer; }
+.ba-actions { position: sticky; bottom: 0; display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; padding: 8px 0 2px; background: var(--papier); }
+.ba-note { margin: 4px 0 0; text-align: right; font: 700 .72rem/1.3 var(--f-texte); color: #f2c06a; }
+.ba-journal { max-height: 60vh; overflow: auto; } .ba-jl { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 8px; border-bottom: 1px solid rgba(255, 255, 255, .07); font: 700 .78rem/1.3 var(--f-texte); }
+.ba-jl small { display: block; color: #a9adb5; font-weight: 600; }
+@media (max-width: 1150px) { .ba-corps { grid-template-columns: 220px minmax(0, 1fr); height: auto; } .ba-fiche { grid-column: 1 / -1; } .ba-liste { max-height: 60vh; } }
