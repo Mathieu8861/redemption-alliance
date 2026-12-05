@@ -4,35 +4,60 @@ const cielCanvas = document.getElementById('ciel'), cx2 = cielCanvas.getContext(
 let gC = 11; const aC = () => { gC = (gC * 16807) % 2147483647; return (gC - 1) / 2147483646; };
 const banc = (y, n, rmin, rmax) => Array.from({ length: n }, (_, k) => ({ x: -0.1 + 1.2 * (k + aC() * 0.8) / n, y: y + (aC() - 0.5) * 0.05, r: rmin + aC() * (rmax - rmin), p: aC() * 6.28 }));
 const BANCS = [banc(0.6, 22, 0.025, 0.05), banc(0.83, 18, 0.05, 0.1), banc(0.94, 16, 0.07, 0.12)];
-/* LES VRAIES ILES AU LOIN (05/12/2026, « voir les autres iles dans le fond de la ferme au lieu de faux blocs bizarres ; fais ce qui coute le moins cher, mais
-   j'aimerais remplacer les fausses iles qui ne ressemblent pas au jeu », Mathieu ; version C choisie sur planche) : l'Arene, l'ile des boss et le Casino,
-   photographies dans le jeu sous leurs quatre cotes (outils/iles_loin.py, 12 images de 40 Ko), a la place des iles peintes (ile-loin-1 a 3, retirees).
-   Ce sont des images posees sur le ciel peint, rien dans la scene 3D : 0 objet en plus, 7 Mo de memoire, aucun ecart d'images par seconde mesure au banc.
-   Quand la camera tourne, chaque ile montre le cote qu'on en verrait d'ici (fondu entre deux photos a mi-chemin) et glisse un peu ; on ne voit pas l'ile ou
-   l'on est. Le laboratoire du Docteur Wabbenstein n'y est pas : « elle est au sol, pas dans les airs, alors laisse » (Mathieu). */
-const LOINTAINES = [['arene', 0.115, 0.4, 0.16, 0.26], ['ile', 0.885, 0.47, 0.12, 0.36], ['casino', 0.3, 0.14, 0.075, 0.5]].map(([nom, x, y, l, brume], n) => ({ nom, x, y, l, brume, phase: n * 1.9, toiles: [] }));
-LOINTAINES.forEach((I) => { for (let q = 0; q < 4; q++) { /* (la photo q : la camera de depart, puis un quart de tour de plus a chaque fois) */
-  const img = new Image();
-  img.onload = () => { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d'); x.drawImage(img, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(207,233,243,' + I.brume + ')'; x.fillRect(0, 0, c.width, c.height); I.toiles[q] = c; }; /* (le voile de brume, plus fort au loin, pose une fois au chargement) */
-  img.src = 'assets/icones/loin-' + I.nom + '-' + q + '.webp?v=' + VERSION_MODELES;
-} });
-const lointainesPretes = () => LOINTAINES.every((I) => I.toiles.filter(Boolean).length === 4);
-function dessinerLointaines(w, h, s, dec) {
-  const f = ((((angleCam - ANGLE_DEPART) / (Math.PI / 2)) % 4) + 4) % 4, q0 = Math.floor(f), b = Math.min(1, Math.max(0, (f - q0 - 0.35) / 0.3)), glisse = Math.sin(angleCam - ANGLE_DEPART) * 0.035 * w;
-  LOINTAINES.forEach((I) => {
-    if (I.nom === lieu) return; /* (l'ile ou l'on est ne se voit pas au loin) */
-    const X = I.x * w + dec * 0.5 + glisse, Y = I.y * h + Math.sin(s * 2 * Math.PI / 6 + I.phase) * 3, L = I.l * w;
-    [[q0, 1 - b], [(q0 + 1) % 4, b]].forEach(([q, a]) => { const t = I.toiles[q]; if (!t || a <= 0.01) return; cx2.globalAlpha = a; cx2.drawImage(t, X - L / 2, Y - L * t.height / t.width / 2, L, L * t.height / t.width); });
-    cx2.globalAlpha = 1;
-  });
+/* LES VRAIES ILES AU LOIN (05/12/2026, « voir les autres iles dans le fond de la ferme au lieu de faux blocs bizarres ; fais ce qui coute le moins cher », Mathieu) :
+   l'Arene, l'ile des boss et le Casino a la place des iles peintes (le laboratoire du Docteur Wabbenstein n'y est pas : « elle est au sol, pas dans les airs »).
+   D'abord des photos posees sur le ciel peint ; puis le soir meme, « il faudrait que les iles dans le fond, lorsqu'on fait pivoter la camera, ce soit aussi
+   fluide que la ferme, et neglige pas de deplacer les iles aussi en fonction de si on place la cam vers le haut / le bas » : de VRAIES iles 3D, allegees.
+   Chaque ile du jeu fondue en un seul maillage a ses couleurs et simplifiee a 20 000 triangles (au lieu de 210 000 a 800 000 ; outils/iles_loin.py fabrique
+   assets/modeles/jeu/iles-loin.glb), dessinee en toon comme le jeu, dans un voile de brume, le dessous qui s'efface. Version 1 choisie sur planche et video :
+   elles sont posees en cercle autour de la ferme (ILES_LOIN.theta, en degres) ; la camera tourne et s'incline, elles suivent exactement, comme la ferme.
+   A chaque image, chacune est placee loin derriere tout (LOIN.profondeur), a une taille fixe a l'ecran (w, part de la largeur, quel que soit le zoom) : le
+   cercle est vu comme la ferme (une ellipse qui s'ouvre quand la camera monte), celles de devant ne se montrent que vue du dessus, l'ile ou l'on est jamais.
+   Cout mesure au banc : 3 dessins et 60 000 triangles de plus par image (+2,6 %), aucun ecart d'images par seconde, 4,6 Mo de memoire (7 avec les photos).
+   Chargees une fois la ferme prete ; ni ombre, ni lot, ni clic. */
+const ILES_LOIN = { arene: { theta: 165, brume: 0.22, w: 0.15 }, ile: { theta: 285, brume: 0.3, w: 0.12 }, casino: { theta: 45, brume: 0.4, w: 0.1 } };
+const LOIN = { charge: null, iles: [], A: 0.84, yH: -0.05, Bmax: 0.8, profondeur: 330 };
+const LIEUX_CIEL = new Set(['ferme', 'arene', 'ile', 'casino']); /* (les lieux ou le ciel peint se voit derriere) */
+function chargerIlesLoin() {
+  if (LOIN.charge) return; LOIN.charge = chargerGlb('assets/modeles/jeu/iles-loin.glb?v=' + (VERSIONS_FICHIERS['iles-loin.glb'] || VERSION_MODELES)).then((sc) => {
+    const ciel = new T.Color('#cfe9f3'), R = new T.Vector3(), U = new T.Vector3(), F = new T.Vector3(), P = new T.Vector3();
+    sc.traverse((o) => {
+      const r = ILES_LOIN[o.name]; if (!o.isMesh || !r) return;
+      const src = o.geometry, ix = src.index.array, pa = src.attributes.position.array, ca = src.attributes.color.array, n = ix.length;
+      const pos = new Float32Array(n * 3), col = new Uint8Array(n * 3); /* (sommets separes : une normale par face, le rendu plat des iles du jeu) */
+      for (let k = 0; k < n; k++) { const v = ix[k]; pos[k * 3] = pa[v * 3]; pos[k * 3 + 1] = pa[v * 3 + 1]; pos[k * 3 + 2] = pa[v * 3 + 2]; col[k * 3] = ca[v * 4]; col[k * 3 + 1] = ca[v * 4 + 1]; col[k * 3 + 2] = ca[v * 4 + 2]; }
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('color', new T.BufferAttribute(col, 3, true)); g.computeVertexNormals(); g.computeBoundingBox(); src.dispose();
+      const bb = g.boundingBox, uni = { uBrume: { value: r.brume }, uCiel: { value: ciel }, uBas: { value: bb.min.y } };
+      const m = new T.MeshToonMaterial({ vertexColors: true, gradientMap: grad, transparent: true });
+      m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, uni); /* (la brume du lointain, et le dessous qui s'efface dans les nuages) */
+        sh.vertexShader = 'varying float vLocY;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLocY = position.y;');
+        sh.fragmentShader = 'uniform float uBrume; uniform vec3 uCiel; uniform float uBas; varying float vLocY;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.rgb = mix(gl_FragColor.rgb, uCiel, uBrume);\ngl_FragColor.a *= smoothstep(uBas, uBas + 9.0, vLocY);'); };
+      m.customProgramCacheKey = () => 'ile-loin';
+      const mesh = new T.Mesh(g, m), larg = bb.max.x - bb.min.x, th = r.theta * Math.PI / 180, dx = Math.cos(th), dz = Math.sin(th);
+      mesh.name = 'ile-loin-' + o.name; mesh.matrixAutoUpdate = false; mesh.frustumCulled = false; mesh.raycast = () => {}; mesh.userData.sansLot = true; mesh.castShadow = mesh.receiveShadow = false;
+      mesh.onBeforeRender = (ren, scn, cam) => { /* (placee a chaque image, pour la camera qui dessine : rien dans les autres rendus, portraits, ombres) */
+        const M = mesh.matrixWorld; let vis = 0;
+        if (cam === camera && LIEUX_CIEL.has(lieu) && lieu !== o.name && !(lieu === 'casino' && typeof casinoDedans !== 'undefined' && casinoDedans)) {
+          cam.matrixWorld.extractBasis(R, U, F); F.negate(); /* (F : la ou regarde la camera) */
+          const halfW = (cam.right - cam.left) / 2, halfH = (cam.top - cam.bottom) / 2, e = elevActuelle(), fh = Math.hypot(F.x, F.z) || 1, dF = (dx * F.x + dz * F.z) / fh; /* (dF : 1 = juste derriere la ferme, -1 = devant) */
+          const haut = Math.min(1, Math.max(0, (e - 0.95) / 0.55)); vis = Math.min(1, Math.max(0, (dF + 0.12 + 1.15 * haut) / 0.3)); /* (celles de devant : seulement vues du dessus) */
+          if (vis > 0) { const sx = LOIN.A * (dx * R.x + dz * R.z), sy = LOIN.yH * Math.cos(e) + Math.min(LOIN.Bmax, LOIN.A * (halfW / halfH) * Math.sin(e)) * dF, k = r.w * 2 * halfW / larg;
+            P.copy(cam.position).addScaledVector(F, LOIN.profondeur).addScaledVector(R, sx * halfW).addScaledVector(U, sy * halfH); M.makeScale(k, k, k); M.setPosition(P); }
+        }
+        if (vis <= 0) M.makeScale(1e-6, 1e-6, 1e-6); m.opacity = vis;
+      };
+      scene.add(mesh); LOIN.iles.push(mesh);
+    });
+  }).catch(() => { LOIN.essais = (LOIN.essais || 0) + 1; LOIN.charge = null; }); /* (rate : le ciel reste vide, on reessaie a l'image suivante, trois fois au plus) */
 }
 const OISEAUX = [[0.25, 0.18, 0.0], [0.29, 0.2, 1.3], [0.27, 0.23, 2.1], [0.62, 0.12, 3.4]];
 const TEINTE = { haut: ['#3f9fe0', '#86c9ef', '#cfe9f3', '#fbe6c4', '#f6cfa6'], soleil: 'rgba(255,248,220,', nuage: '#fffaf2', ombre: '#e9d6c8', ile: 'rgba(120,165,190,', oiseau: 'rgba(40,60,80,0.45)' };
 function dessinerCiel(s) {
   const w = innerWidth, h = innerHeight, d = TEINTE;
   if (cielCanvas.width !== w || cielCanvas.height !== h) { cielCanvas.width = w; cielCanvas.height = h; }
+  if (!LOIN.charge && !(LOIN.essais >= 3) && LIEUX_CIEL.has(lieu)) chargerIlesLoin(); /* (les iles au loin, chargees une fois la ferme prete) */
   if (typeof GRAPH !== 'undefined' && GRAPH.decor === false) { /* (01/12/2026, reglages graphiques : sans les animations du decor, ce grand dessin plein ecran n'est refait que si quelque chose change, la taille, le lieu, les couleurs du ciel) */
-    const sig = [w, h, lieu, typeof casinoDedans !== 'undefined' && casinoDedans, d.haut.join(), d.soleil, d.nuage, d.ombre, lointainesPretes(), Math.round(angleCam * 40)].join('|'); if (dessinerCiel.sig === sig) return; dessinerCiel.sig = sig; s = 0; }
+    const sig = [w, h, lieu, typeof casinoDedans !== 'undefined' && casinoDedans, d.haut.join(), d.soleil, d.nuage, d.ombre].join('|'); if (dessinerCiel.sig === sig) return; dessinerCiel.sig = sig; s = 0; }
   else dessinerCiel.sig = null;
   if ((lieu === 'casino' && typeof casinoDedans !== 'undefined' && casinoDedans) || lieu === 'cabane') { /* (la cabane du pecheur aussi, 11/11/2026 : « mets pas le ciel en fond, mais fond noir comme au casino », Mathieu) */ /* (08/11/2026, « l'interieur, mets pas le ciel en arriere-plan, c'est pas une piece qui vole, on est dans le batiment », Mathieu) : l'ombre chaude du palais */
     const gp = cx2.createRadialGradient(w * 0.5, h * 0.45, 0, w * 0.5, h * 0.45, Math.max(w, h) * 0.75); gp.addColorStop(0, '#3a1a1c'); gp.addColorStop(0.6, '#1e0c0f'); gp.addColorStop(1, '#0c0507'); cx2.fillStyle = gp; cx2.fillRect(0, 0, w, h); return; }
@@ -40,7 +65,6 @@ function dessinerCiel(s) {
   const sx = 0.2 * w, sy = 0.13 * h, sr = 0.5 * h; const gs = cx2.createRadialGradient(sx, sy, 0, sx, sy, sr);
   gs.addColorStop(0, d.soleil + '0.9)'); gs.addColorStop(0.25, d.soleil + '0.35)'); gs.addColorStop(1, d.soleil + '0)'); cx2.fillStyle = gs; cx2.fillRect(0, 0, w, h);
   const dec = Math.sin(s * 2 * Math.PI / 6) * 0.004 * w;
-  if (lointainesPretes()) dessinerLointaines(w, h, s, dec); /* (toutes les photos chargees : rien avant, pas d'ile a moitie la) */
   BANCS.forEach((b, k) => {
     cx2.globalAlpha = k === 0 ? 0.7 : 1; cx2.fillStyle = d.ombre;
     b.forEach((c) => { cx2.beginPath(); cx2.arc(c.x * w + dec * (k + 1), c.y * h + c.r * w * 0.28, c.r * w, 0, Math.PI * 2); cx2.fill(); });
