@@ -135,7 +135,7 @@ function armerCM(n, k) {
     if (!rejoueB && !combat && !enAccueil && !lancerVague.charge && !ESSAI101.lance && !(typeof REJOUE_VAGUES !== 'undefined' && REJOUE_VAGUES.lance) && S_.vague.num <= VAGUES_MAX && vagueEnCombats(vagueCourante())) { /* (une vague refaite du jour passe a cote, 29zl) */
       const n = vueCM(); if (lieu !== 'ferme') return lancerVagueCM.apply(this, arguments);
       if (!MODE_TEST && Date.now() < S_.vague.repos) { toast('Ton perso se repose encore ' + dureeLisible(S_.vague.repos - Date.now()) + '.'); return; }
-      if (!MODE_TEST && niveau(S_.xp) < niveauRequis(n)) { toast('Il faut le niveau ' + niveauRequis(n) + ' pour la vague ' + n + ' : cultive et élève tes bêtes pour gagner de l\'expérience.', 'alerte'); return; }
+      /* (05/12/2026, « retire la limite de niveau qu'il faut avoir pour faire une vague, on garde uniquement la condition d'avoir battu la vague d'avant, peu importe ton niveau », Mathieu : plus de niveau requis pour lancer une vague ; niveauRequis sert encore a la force des revanches et a l'XP) */
       const k = choixCM(n); if (!MODE_TEST && (etatVagueCM(n).g[k] || 0) > 0) { toast('Combat déjà gagné : il ne se rejoue plus ici. Refais-le avec « Refaire une vague » (3 par jour).', 'alerte'); return; } /* (30/11/2026, UN COMBAT GAGNE NE SE REJOUE PLUS, sauf par les vagues a refaire du jour, 29zl : « une fois que tu l'as gagne, t'es pas cense pouvoir les rejouer », Mathieu) */
       etatVagueCM(n).choix = k; armerCM(n, k);
     }
@@ -224,7 +224,7 @@ function habillerCM() {
     '<p class="cm-aide">Gagne ' + COMBATS_MARE.gagner + ' combats sur ' + COMBATS_MARE.nb + ' pour ouvrir la vague suivante' + (b >= 0 && COMBATS_MARE.bossObligatoire ? ', dont celui du boss' : '') + '. Chacun est dur à sa façon : joue-les dans l\'ordre que tu veux. Un combat gagné ne se rejoue plus ici : refais-le avec « Refaire une vague » (3 par jour).</p>' +
     '<div class="cm-combats">' + tuiles + '</div><p class="cm-v"><b>' + C.num + ' · ' + C.nom + '</b> : ' + C.desc + '.' + (temps.length ? ' En ' + (temps.length + 1) + ' temps : la troupe, puis ' + temps.join(', puis ') + ', avec une pause pour manger et boire entre deux.' : '') + '</p><div class="vg-mons">' + monstres + '</div></div>';
   const f = partCM(n, k), plein = gainsVague(n, false), repos = S_.vague.repos - Date.now(), requis = niveauRequis(n), deja = (V.g[k] || 0) > 0;
-  const bouton = repos > 0 && !MODE_TEST ? '<button class="btn vg-lancer" disabled>Ton perso se repose encore ' + dureeLisible(repos) + '</button>' : !MODE_TEST && niveau(S_.xp) < requis ? '<button class="btn vg-lancer" disabled>Niveau ' + requis + ' requis (tu es niveau ' + niveau(S_.xp) + ')</button>'
+  const bouton = repos > 0 && !MODE_TEST ? '<button class="btn vg-lancer" disabled>Ton perso se repose encore ' + dureeLisible(repos) + '</button>'
     : deja && !MODE_TEST ? '<button class="btn vg-lancer" disabled>Combat ' + C.num + ' gagné</button>'
     : '<button class="btn kamas vg-lancer" data-lancer-vague>' + (deja ? 'Rejouer' : 'Lancer') + ' le combat ' + C.num + '</button>';
   pied.innerHTML = img('kama') + '<span class="vg-gain">' + fmt(Math.round(plein.kamas * f)) + ' kamas et ' + xpReel(Math.round(plein.xp * f), true) + ' XP à gagner<small>' + (deja ? 'Combat déjà gagné : choisis-en un autre, ou refais-le avec « Refaire une vague ».' : 'Première victoire : la moitié des gains de la vague.') + '</small></span>' + bouton;

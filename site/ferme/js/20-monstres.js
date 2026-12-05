@@ -242,7 +242,13 @@ const TIREURS_EN_PLUS = { 71: 1, 72: 1, 73: 2, 74: 2, 75: 3, 76: 3, 77: 4, 78: 4
    Le manque est reparti sur tous les monstres ordinaires de la vague, un par un dans l'ordre (jamais un boss ni un monstre unique), apres la horde et les tireurs en plus.
    Il ne compte pas dans le lissage des renforts (forceBrute lit compoVague0) : ce sont des monstres en plus, pas des monstres plus faibles */
 const EFFECTIF_MIN = { 71: 26, 72: 27, 73: 28, 74: 29, 75: 27 };
-const compoVague = (n) => { const L = compoVague0(n).map((x) => x.slice()); if (n <= VAGUES_PALIER || n > VAGUES_MAX) return L;
+/* LES VAGUES RETOUCHEES DANS LE BESTIAIRE ADMIN (05/12/2026, « dans le mode admin, tu peux me mettre les vagues et me permettre d'ajouter ou de retirer des monstres
+   a une vague ? », Mathieu) : compoVagueJeu est la vague telle que le jeu la compose ; compoVague y ajoute les monstres ajoutes ou retires dans l'onglet Vagues
+   (retoucheVague, 29zzl-bestiaire-admin.js : le publie pour tous, l'essai par-dessus dans le mode test). Les calculs d'equilibrage (caleSurWabbits, l'Arene)
+   lisent compoVagueJeu : une retouche ne se repercute pas sur les autres vagues */
+let retoucheVague = (n, L) => L;
+const compoVague = (n) => retoucheVague(n, compoVagueJeu(n));
+const compoVagueJeu = (n) => { const L = compoVague0(n).map((x) => x.slice()); if (n <= VAGUES_PALIER || n > VAGUES_MAX) return L;
   let k = -1; L.forEach(([t, nb], i) => { if (!MONSTRES[t].boss && !MONSTRES[t].unique && (k < 0 || nb > L[k][1])) k = i; }); if (k >= 0) L[k][1] += MOBS_EN_PLUS;
   const x = multVague(n); if (x > 1) L.forEach((y) => { if (!MONSTRES[y[0]].boss && !MONSTRES[y[0]].unique) y[1] = Math.round(y[1] * x); });
   if (TIREURS_EN_PLUS[n]) { const g = L.filter((y) => MONSTRES[y[0]].distance && !MONSTRES[y[0]].boss && !MONSTRES[y[0]].unique).sort((p, q) => q[1] - p[1])[0]; if (g) g[1] += TIREURS_EN_PLUS[n]; } /* (les tireurs en plus du palier des Cochons) */
@@ -258,7 +264,7 @@ const compoVague = (n) => { const L = compoVague0(n).map((x) => x.slice()); if (
    l'interet ; fais comme au Wabbit le nombre et les apparitions ») : les apparitions sont deja les memes (un premier groupe, puis 3 toutes les 4 s) ; le nombre de
    Koalaks des vagues 61 a 69 est cale sur celui des Wabbits a la meme place (la 61 sur la 51...), jamais au-dessus de ce qu'il etait : les groupes les plus
    nombreux perdent un monstre l'un apres l'autre, chacun garde au moins un des siens */
-function caleSurWabbits(F, n) { const cible = effectif(compoVague(n - VAGUES_PALIER).filter(([t]) => !MONSTRES[t].boss)); let trop = effectif(F.filter(([t]) => !MONSTRES[t].boss)) - cible;
+function caleSurWabbits(F, n) { const cible = effectif(compoVagueJeu(n - VAGUES_PALIER).filter(([t]) => !MONSTRES[t].boss)); let trop = effectif(F.filter(([t]) => !MONSTRES[t].boss)) - cible;
   while (trop > 0) { const g = F.filter((y) => !MONSTRES[y[0]].boss && y[1] > 1).sort((p, q) => q[1] - p[1])[0]; if (!g) break; g[1]--; trop--; } }
 /* (06/11/2026, « 21 mobs a distance pour 3 au corps a corps, au max du max 70-30 », Mathieu, apres la vague 81 : les Javelots des Kannibouls, qui comblent l'effectif) :
    jamais plus de 70 % de tireurs (hors boss) ; le surplus, pris au groupe de tireurs le plus nombreux, passe au monstre au corps a corps le plus nombreux de la vague */

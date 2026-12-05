@@ -306,10 +306,20 @@ function rmFormulaire(t, n) {
     '<li>la rage 5 points plus tôt, sa troupe remise au niveau du joueur, et ' + DUR.leg + ' fois plus de chances pour sa pièce légendaire.</li></ul></div>' : '';
   return onglets + regles + '<div class="ba-blocs">' + html + '</div>';
 }
+/* la barre du haut, commune aux onglets Monstres et Vagues (29zzm-vagues-admin.js) : les monstres et les vagues retouches, en essai et publies */
+const rmMonstresDe = (o) => Object.keys(o || {}).filter((k) => k !== '_vagues');
+const rmNbEssai = () => rmMonstresDe(RM.essai).length + Object.keys((RM.essai && RM.essai._vagues) || {}).length;
+function rmBarre() {
+  const nEssai = rmNbEssai(), nPub = rmMonstresDe(RM.publie).filter((k) => Object.keys(RM.publie[k] || {}).length).length, V = (RM.publie && RM.publie._vagues) || {}, vPub = Object.keys(V).filter((k) => Object.keys(V[k] || {}).length).length;
+  return '<div class="ba-barre"><span>' + (RM.admin ? 'Connecté en admin' : estAdmin() ? 'Ton PC : rien ne part en ligne sans connexion admin' : '') + ' · <b>' + nPub + '</b> monstre' + (nPub > 1 ? 's' : '') + ' et <b>' + vPub + '</b> vague' + (vPub > 1 ? 's' : '') + ' modifié' + (nPub + vPub > 1 ? 's' : '') + ' pour tous · <b>' + nEssai + '</b> en essai</span>' +
+    '<span class="ba-boutons"><button class="btn mini" data-ba-journal>Historique</button><button class="btn mini" data-ba-annuler' + (nEssai ? '' : ' disabled') + '>Annuler l’essai</button><button class="btn mini kamas" data-ba-publier' + (nEssai ? '' : ' disabled') + '>Publier pour tous (' + nEssai + ')</button></span></div>';
+}
+const rmVuesHtml = () => '<div class="ba-vues">' + [['monstres', 'Monstres', 'leur vie, leurs coups, leurs sorts'], ['vagues', 'Vagues', 'ajouter ou retirer des monstres']].map(([k, t, d]) => '<button type="button" class="ba-vue' + ((RM.vue || 'monstres') === k ? ' on' : '') + '" data-ba-vue="' + k + '">' + t + '<small>' + d + '</small></button>').join('') + '</div>';
 function rmRendre() {
+  if (RM.vue === 'vagues' && typeof rvRendre === 'function') { rvRendre(); return; }
   const P = rmTypes(), tous = P.flatMap((x) => x.types); if (!RM.sel || !tous.includes(RM.sel)) RM.sel = tous[0]; const t = RM.sel, d = MONSTRES[t], V = rmVagues(t); if (!V.includes(RM.n)) RM.n = V[0]; const n = RM.n, v = '?v=' + VERSION_MODELES;
   if (!RM.brouillon || RM.brouillonDe !== t) { RM.brouillon = Object.assign({}, RM.essai[t] || RM.publie[t] || {}); RM.brouillonDe = t; }
-  const nEssai = Object.keys(RM.essai).length, nPub = Object.keys(RM.publie).filter((k) => Object.keys(RM.publie[k] || {}).length).length, B = RM.brouillon, sale = JSON.stringify(B) !== JSON.stringify(RM.essai[t] || RM.publie[t] || {});
+  const B = RM.brouillon, sale = JSON.stringify(B) !== JSON.stringify(RM.essai[t] || RM.publie[t] || {});
   const liste = P.map((x) => '<h3 class="bx-titre">' + x.nom.replace(/^./, (c) => c.toUpperCase()) + '<small>' + (x.sous || 'vagues ' + (x.base + 1) + ' à ' + (x.base + VAGUES_PALIER)) + '</small></h3><div class="bx-grille">' + x.types.map((k) => { const e = rmEtat(k), ic = x.ile && MONSTRES[k].iconeIle ? MONSTRES[k].iconeIle : MONSTRES[k].icone;
     return '<button class="bx-case' + (MONSTRES[k].boss ? ' boss' : '') + (k === t && !!x.ile === (rmModeVu(t) === 'colossal') ? ' choisie' : '') + '" data-ba-monstre="' + k + '"' + (x.ile ? ' data-ba-colossal' : '') + ' data-info="' + MONSTRES[k].nom + (x.ile ? ' colossal' + (MONSTRES[k].fem ? 'e' : '') : '') + '"><img src="assets/icones/' + ic + '.png' + v + '" alt="">' + (e ? '<i class="ba-pastille ' + e + '"></i>' : '') + '</button>'; }).join('') + '</div>').join('');
   const etat = rmEtat(t), statut = etat === 'essai' ? '<span class="ba-tag essai">en essai</span>' : etat === 'publie' ? '<span class="ba-tag publie">modifié, publié</span>' : '<span class="ba-tag">d’origine</span>';
@@ -318,8 +328,7 @@ function rmRendre() {
     '<div class="ba-form">' + rmFormulaire(t, n) + '</div>' +
     '<div class="ba-actions"><button class="btn" data-ba-origine>Valeurs d’origine</button><button class="btn kamas" data-ba-essayer' + (sale ? '' : ' disabled') + '>Essayer dans mon mode test</button></div>' +
     (sale ? '<p class="ba-note">Pas encore enregistré : « Essayer » l’envoie dans ton mode test.</p>' : etat === 'essai' ? '<p class="ba-note">Dans ton mode test. Lance une vague en mode test pour le voir, puis « Publier pour tous » en haut.</p>' : '');
-  const barre = '<div class="ba-barre"><span>' + (RM.admin ? 'Connecté en admin' : estAdmin() ? 'Ton PC : rien ne part en ligne sans connexion admin' : '') + ' · <b>' + nPub + '</b> monstre' + (nPub > 1 ? 's' : '') + ' modifié' + (nPub > 1 ? 's' : '') + ' pour tous · <b>' + nEssai + '</b> en essai</span>' +
-    '<span class="ba-boutons"><button class="btn mini" data-ba-journal>Historique</button><button class="btn mini" data-ba-annuler' + (nEssai ? '' : ' disabled') + '>Annuler l’essai</button><button class="btn mini kamas" data-ba-publier' + (nEssai ? '' : ' disabled') + '>Publier pour tous (' + nEssai + ')</button></span></div>';
+  const barre = rmBarre() + rmVuesHtml();
   const html = '<h2>Bestiaire admin<span class="bx-compte">tous les monstres du jeu : vagues 1 à ' + PALIERS_TOUS.length * VAGUES_PALIER + ', île des boss, laboratoire, simu VSA</span><button data-fermer aria-label="Fermer">✕</button></h2>' + barre +
     '<div class="ba-corps"><div class="ba-liste">' + liste + '</div><div class="ba-edit">' + edit + '</div><div class="ba-fiche">' + rmFicheVue(t, n) + '</div></div>';
   const z = document.querySelector('#modale .carte.bestiaire-admin .ba-form input:focus'); const focus = z && (z.dataset.baChamp || (z.hasAttribute('data-ba-vie') ? 'vie' : 'coup'));
@@ -327,7 +336,7 @@ function rmRendre() {
   ouvrirModale('bestiaire-admin', html); Object.keys(defile).forEach((k) => { const e = document.querySelector('#modale ' + k); if (e) e.scrollTop = defile[k]; });
   if (focus) { const e = focus === 'vie' || focus === 'coup' ? document.querySelector('#modale [data-ba-' + focus + ']') : document.querySelector('#modale [data-ba-champ="' + focus + '"]'); /* (un champ de l'autre onglet n'est plus la : rien a reprendre) */ if (e) { e.focus(); const L = e.value.length; try { e.setSelectionRange(L, L); } catch (er) { /* rien */ } } }
 }
-function ouvrirBestiaireAdmin(t) { if (!rmPeutOuvrir()) return; if (t) { RM.sel = t; RM.brouillon = null; } rmRendre(); if (RM.admin == null && typeof ENLIGNE !== 'undefined' && ENLIGNE) rmVerifierAdmin().then(() => { if (modaleOuverte === 'bestiaire-admin') rmRendre(); }); }
+function ouvrirBestiaireAdmin(t) { if (!rmPeutOuvrir()) return; if (t) { RM.sel = t; RM.brouillon = null; RM.vue = 'monstres'; } rmRendre(); if (RM.admin == null && typeof ENLIGNE !== 'undefined' && ENLIGNE) rmVerifierAdmin().then(() => { if (modaleOuverte === 'bestiaire-admin') rmRendre(); }); }
 function rmMajFiche() { /* une saisie : la fiche et les chiffres se recalculent sans redessiner les champs (le curseur reste ou il est) */
   const t = RM.sel, n = RM.n, F = document.querySelector('#modale .ba-fiche'); if (F) F.innerHTML = rmFicheVue(t, n);
   [['data-ba-vie', 'pvX'], ['data-ba-coup', 'degX']].forEach(([a, k]) => { const i = document.querySelector('#modale [' + a + ']'), sm = i && i.closest('.ba-ligne').querySelector('.ba-nom small'); if (sm) sm.innerHTML = rmAideVie(t, n, k); }); /* (le pourcentage, en tapant) */
@@ -352,9 +361,10 @@ document.addEventListener('click', async (e) => {
   if (b.hasAttribute('data-ba-origine')) { RM.brouillon = {}; rmRendre(); return; }
   if (b.hasAttribute('data-ba-essayer')) { b.disabled = true; const E = Object.assign({}, RM.essai); E[t] = Object.assign({}, B); if (await rmEcrire('monstres_essai', E, 'essai : ' + MONSTRES[t].nom)) toast('« ' + MONSTRES[t].nom + ' » est dans ton mode test : lance une vague en mode test pour essayer.', 'or'); RM.brouillon = null; rmRendre(); return; }
   if (b.hasAttribute('data-ba-annuler')) { if (!confirm('Annuler l’essai ? Ton mode test reprend les réglages publiés.')) return; if (await rmEcrire('monstres_essai', {}, 'essai annulé')) toast('Essai annulé.', 'or'); RM.brouillon = null; rmRendre(); return; }
-  if (b.hasAttribute('data-ba-publier')) { const noms = Object.keys(RM.essai).map((k) => MONSTRES[k] ? MONSTRES[k].nom : k);
+  if (b.hasAttribute('data-ba-publier')) { const VE = RM.essai._vagues || {}, noms = rmMonstresDe(RM.essai).map((k) => MONSTRES[k] ? MONSTRES[k].nom : k).concat(Object.keys(VE).map((n) => 'vague ' + n));
     if (!confirm('Publier pour tous les joueurs les réglages de : ' + noms.join(', ') + ' ?\n\nIls les auront à leur prochain combat (5 min au plus).')) return;
-    const Pu = Object.assign({}, RM.publie); Object.keys(RM.essai).forEach((k) => { const R = RM.essai[k] || {}; if (Object.keys(R).length) Pu[k] = R; else delete Pu[k]; });
+    const Pu = Object.assign({}, RM.publie); rmMonstresDe(RM.essai).forEach((k) => { const R = RM.essai[k] || {}; if (Object.keys(R).length) Pu[k] = R; else delete Pu[k]; });
+    { const V = Object.assign({}, RM.publie._vagues || {}); Object.keys(VE).forEach((n) => { const D = VE[n] || {}; if (Object.keys(D).length) V[n] = D; else delete V[n]; }); if (Object.keys(V).length) Pu._vagues = V; else delete Pu._vagues; } /* (les vagues, une par une, 29zzm) */
     if (await rmEcrire('monstres_publie', Pu, 'publié : ' + noms.join(', ')) && await rmEcrire('monstres_essai', {}, 'essai vidé après publication')) toast('Publié pour tous : ' + noms.join(', ') + '.', 'or'); RM.brouillon = null; rmRendre(); return; }
   if (b.hasAttribute('data-ba-journal')) { if (!RM.admin) await rmVerifierAdmin(); const J = RM.journal || [];
     ouvrirModale('bestiaire-admin', '<h2>Historique des réglages<button data-fermer aria-label="Fermer">✕</button></h2><p class="hdv-aide">Chaque enregistrement. « Charger dans l’essai » remet une version dans ton mode test : tu essaies, puis tu publies.</p><div class="ba-journal">' +
@@ -362,7 +372,8 @@ document.addEventListener('click', async (e) => {
       '</div><div class="vg-pied"><button class="btn discret" data-ba-retour>Retour</button></div>'); return; }
   if (b.hasAttribute('data-ba-retour')) { rmRendre(); return; }
   if (b.dataset.baVersion) { const r = await rmAppelAdmin('ferme_admin_reglages_version', { p_id: +b.dataset.baVersion }); if (!r || !r.ok) { toast('Version introuvable.', 'alerte'); return; }
-    const E = {}; const pub = RM.publie, val = r.valeur || {}; new Set(Object.keys(pub).concat(Object.keys(val))).forEach((k) => { E[k] = val[k] || {}; }); /* (l'essai remet chaque monstre comme dans cette version, y compris ceux qui y etaient d'origine) */
+    const E = {}; const pub = RM.publie, val = r.valeur || {}; new Set(rmMonstresDe(pub).concat(rmMonstresDe(val))).forEach((k) => { E[k] = val[k] || {}; });
+    { const V0 = pub._vagues || {}, V1 = val._vagues || {}, V = {}; new Set(Object.keys(V0).concat(Object.keys(V1))).forEach((n) => { V[n] = V1[n] || {}; }); if (Object.keys(V).length) E._vagues = V; } /* (les vagues de cette version, celles d'origine comprises) */ /* (l'essai remet chaque monstre comme dans cette version, y compris ceux qui y etaient d'origine) */
     if (await rmEcrire('monstres_essai', E, 'version ' + b.dataset.baVersion + ' chargée')) toast('Version chargée dans ton mode test : essaie-la, puis publie.', 'or'); RM.brouillon = null; rmRendre(); }
 });
 /* le bouton dans le bestiaire des joueurs, pour les admins */

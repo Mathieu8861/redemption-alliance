@@ -2098,4 +2098,32 @@ body.ile-attente #ln-fond { opacity: 1; }
 .ba-note { margin: 4px 0 0; text-align: right; font: 700 .72rem/1.3 var(--f-texte); color: #f2c06a; }
 .ba-journal { max-height: 60vh; overflow: auto; } .ba-jl { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 8px; border-bottom: 1px solid rgba(255, 255, 255, .07); font: 700 .78rem/1.3 var(--f-texte); }
 .ba-jl small { display: block; color: #a9adb5; font-weight: 600; }
+/* les onglets Monstres / Vagues, et l'onglet Vagues (05/12/2026, 29zzm-vagues-admin.js) */
+.ba-vues { display: inline-flex; gap: 5px; margin: 0 0 10px; padding: 4px; border-radius: 14px; background: rgba(0, 0, 0, .28); }
+.ba-vue { padding: 7px 16px 6px; border: 0; border-radius: 10px; background: transparent; color: #c9ccd2; font: 400 1.02rem/1.05 var(--f-titre); text-align: left; cursor: pointer; }
+.ba-vue small { display: block; margin-top: 2px; font: 700 .62rem/1.2 var(--f-texte); color: #a9adb5; }
+.ba-vue:hover { background: rgba(255, 255, 255, .06); } .ba-vue.on { background: var(--or); color: #2a1a05; } .ba-vue.on small { color: rgba(42, 26, 5, .75); }
+.bv-grille { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-bottom: 10px; }
+.bv-n { position: relative; padding: 8px 0 7px; border: 2px solid rgba(255, 255, 255, .08); border-radius: 10px; background: rgba(255, 255, 255, .05); color: #e8e9ec; font: 800 .86rem/1 var(--f-texte); cursor: pointer; }
+.bv-n:hover { background: rgba(255, 255, 255, .1); } .bv-n.boss { border-color: rgba(240, 110, 90, .45); color: #f3b3a6; } .bv-n.choisie { background: var(--or); border-color: var(--or); color: #2a1a05; }
+.bv-n i.ba-pastille { position: absolute; top: -4px; right: -4px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid #1d1e22; }
+.bv-n i.ba-pastille.essai { background: #f2a23a; } .bv-n i.ba-pastille.publie { background: #5ad06a; }
+.bv-compo, .bv-ajout { margin-top: 10px; }
+.bv-ligne { display: grid; grid-template-columns: 40px minmax(0, 1fr) 132px 96px; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 8px; font: 700 .8rem/1.25 var(--f-texte); }
+.bv-ligne:nth-child(odd) { background: rgba(255, 255, 255, .03); } .bv-ligne.change { background: rgba(242, 162, 58, .17); } .bv-ligne.boss .ba-nom { color: #f3b3a6; }
+.bv-ligne img { width: 40px; height: 40px; object-fit: contain; }
+.bv-pm { display: flex; align-items: center; gap: 4px; }
+.bv-pm button { width: 30px; height: 30px; border: 0; border-radius: 8px; background: #3a3d44; color: #fff; font: 800 1.05rem/1 var(--f-texte); cursor: pointer; }
+.bv-pm button:hover:not(:disabled) { background: #4c505a; } .bv-pm button:disabled { opacity: .35; cursor: default; }
+.bv-pm input { width: 48px; padding: 5px 4px; border-radius: 8px; border: 2px solid var(--bord); background: #1d1e22; color: #fff; font: 800 .9rem/1 var(--f-texte); text-align: center; }
+.bv-pm input:focus { outline: 2px solid var(--or); }
+.bv-fixe { display: inline-block; width: 48px; margin-left: 34px; padding: 5px 0; border-radius: 8px; border: 2px dashed rgba(255, 255, 255, .14); text-align: center; font: 800 .9rem/1 var(--f-texte); color: #f3b3a6; }
+.bv-sous { margin: 6px 2px 4px; font: 800 .7rem/1.2 var(--f-texte); color: #a9adb5; text-transform: uppercase; letter-spacing: .04em; }
+.bv-ajout .bx-grille { grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); }
+.bv-autres summary { margin: 8px 2px 2px; font: 800 .76rem/1.2 var(--f-texte); color: #f2c06a; cursor: pointer; }
+.bv-force { width: 100%; border-collapse: collapse; margin: 0 0 10px; font: 700 .8rem/1.25 var(--f-texte); }
+.bv-force th, .bv-force td { padding: 7px 8px; text-align: right; border-bottom: 1px solid rgba(255, 255, 255, .07); }
+.bv-force thead th { font-size: .72rem; color: #a9adb5; vertical-align: bottom; } .bv-force thead th small { display: block; font-weight: 600; }
+.bv-force tbody th { text-align: left; color: #c9ccd2; } .bv-force td b { color: #fff; } .bv-force td:nth-child(4) { background: rgba(242, 200, 90, .07); }
+.bv-aide { border-color: rgba(242, 200, 90, .3); background: rgba(242, 200, 90, .06); color: #e8e2d2; }
 @media (max-width: 1150px) { .ba-corps { grid-template-columns: 220px minmax(0, 1fr); height: auto; } .ba-fiche { grid-column: 1 / -1; } .ba-liste { max-height: 60vh; } }

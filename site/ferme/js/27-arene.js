@@ -133,7 +133,7 @@ const hautArene = () => Math.max(9, Math.min(S_.vague.num - 1, VAGUES_TOTAL - 1)
 function famillesArene() {
   const F = new Map();
   for (let n = 1; n <= hautArene(); n++) { if (n % VAGUES_PALIER === 0) continue; const p = palierDe(n);
-    compoVague(n).forEach(([t]) => { const d = MONSTRES[t]; if (d && !d.boss && !d.vole && !d.fabrique) { if (!F.has(p)) F.set(p, new Set()); F.get(p).add(t); } }); }
+    compoVagueJeu(n).forEach(([t]) => { const d = MONSTRES[t]; if (d && !d.boss && !d.vole && !d.fabrique) { if (!F.has(p)) F.set(p, new Set()); F.get(p).add(t); } }); }
   return F.size ? [...F.entries()].map(([p, s]) => Object.assign([...s], { p })) : [['bouftou']]; /* (p : le palier de la famille) */
 }
 /* la force d'un monstre dans l'Arene : celle de sa vague d'origine (la derniere battue ou il vient), multipliee par le rapport entre la moyenne d'une
@@ -141,9 +141,9 @@ function famillesArene() {
 const STATS_ARENE = new Map();
 function statsArene(t) {
   const haut = hautArene(), cle = t + '|' + haut + '|' + nArene(); if (STATS_ARENE.has(cle)) return STATS_ARENE.get(cle);
-  let nt = 0; for (let n = haut; n >= 1 && !nt; n--) if (n % VAGUES_PALIER && compoVague(n).some(([x]) => x === t)) nt = n;
+  let nt = 0; for (let n = haut; n >= 1 && !nt; n--) if (n % VAGUES_PALIER && compoVagueJeu(n).some(([x]) => x === t)) nt = n;
   const N = nArene() - 1; if (!nt) nt = N; /* (la reference : la vague normale juste avant le dernier boss battu) */
-  const moy = (n, f) => { let s = 0, c = 0; compoVague(n).forEach(([x, q]) => { if (MONSTRES[x] && !MONSTRES[x].boss) { s += f(x, n) * q; c += q; } }); return c ? s / c : 1; };
+  const moy = (n, f) => { let s = 0, c = 0; compoVagueJeu(n).forEach(([x, q]) => { if (MONSTRES[x] && !MONSTRES[x].boss) { s += f(x, n) * q; c += q; } }); return c ? s / c : 1; };
   const pvB = (x, n) => pvMonstre(x, n, true), degB = (x, n) => degMonstre(x, n, true); /* (les forces brutes : la horde des vagues ne touche pas l'Arene, 04/11/2026) */
   const r = { pv: pvB(t, nt) * moy(N, pvB) / moy(nt, pvB), deg: degB(t, nt) * moy(N, degB) / moy(nt, degB), p: palierDe(nt) };
   STATS_ARENE.set(cle, r); return r;

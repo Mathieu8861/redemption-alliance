@@ -205,7 +205,7 @@ function lanceurHabiller() {
 /* LE MENU ADMIN DE LA BARRE (05/12/2026, « mets-moi le mode admin dans la barre header, visible que par mon profil », Mathieu) : visible seulement pour le compte
    de Mathieu (estAdmin : compteTest, 22-sorts.js ; ou le jeu lance sur son PC). Chaque outil lance la partie choisie, puis s'ouvre une fois la ferme prete ; un
    changement de partie recharge la page (ecrirePartie) : l'outil demande est garde le temps du rechargement (sessionStorage) */
-const LN_ADMIN = [['bestiaire', 'livre', 'Bestiaire admin', 'Régler la vie, les coups et les sorts des monstres'], ['test', 'etoile', 'Mode test', 'N’importe quelle vague, rien n’est enregistré'], ['arene', 'degats', 'Arène dev', 'Les boss et leurs sorts en avant-première']];
+const LN_ADMIN = [['bestiaire', 'livre', 'Bestiaire admin', 'Régler la vie, les coups et les sorts des monstres'], ['vagues', 'renfort', 'Vagues', 'Ajouter ou retirer des monstres d’une vague'], ['test', 'etoile', 'Mode test', 'N’importe quelle vague, rien n’est enregistré'], ['arene', 'degats', 'Arène dev', 'Les boss et leurs sorts en avant-première']];
 function lnMenuAdmin() {
   return '<span class="ln-admin-zone" hidden><a href="#" class="ln-admin" data-ln-admin="menu">' + picto('couronne') + 'Admin<i>▾</i></a><span class="ln-admin-menu" hidden>' +
     LN_ADMIN.map(([k, p, t, d]) => '<button type="button" data-ln-admin="' + k + '"><span class="ic">' + picto(p) + '</span><span><b>' + t + '</b><small>' + d + '</small></span></button>').join('') +
@@ -221,7 +221,7 @@ function lnAdminAttendre(quoi) { /* la ferme prete (pas l'accueil, ni un combat,
   lnAdminAttendre.t = setInterval(() => { if (++n > 1200) { clearInterval(lnAdminAttendre.t); return; }
     const libre = typeof S_ !== 'undefined' && S_ && S_.perso && !enAccueil && !(typeof combat !== 'undefined' && combat) && !modaleOuverte && !(typeof tuto !== 'undefined' && tuto && tuto.actif);
     pret = libre ? pret + 1 : 0; if (pret < 2) return; clearInterval(lnAdminAttendre.t); try { sessionStorage.removeItem('ferme-admin-apres'); } catch (e) { /* rien */ }
-    if (!estAdmin()) return; if (quoi === 'bestiaire') ouvrirBestiaireAdmin(); else if (quoi === 'test') ouvrirModeTest(); else if (quoi === 'arene') ouvrirAreneDev(); }, 700);
+    if (!estAdmin()) return; if (quoi === 'bestiaire' || quoi === 'vagues') { if (typeof RM !== 'undefined') RM.vue = quoi === 'vagues' ? 'vagues' : 'monstres'; ouvrirBestiaireAdmin(); } else if (quoi === 'test') ouvrirModeTest(); else if (quoi === 'arene') ouvrirAreneDev(); }, 700);
 }
 try { const q = sessionStorage.getItem('ferme-admin-apres'); if (q) lnAdminAttendre(q); } catch (e) { /* rien */ }
 /* LA TAILLE DES PERSOS SUR LES CARTES (04/12/2026, « que nos personnages ne depassent pas des cases, qu'il y ait un peu d'espace, surtout en haut », puis « trop
