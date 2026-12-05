@@ -117,11 +117,31 @@ function lnEcranCompte(carte, vue, puisSecret) {
 
 /* L'HABILLAGE : la barre du haut, la video, les dernieres nouveautes, les infos de la semaine, le gros bouton Jouer. Pose une fois dans #accueil, autour de la carte. */
 const lnMaintenant = () => new Date(typeof tempsReel === 'function' ? tempsReel() : (typeof horlogeJeu !== 'undefined' && horlogeJeu.reel ? horlogeJeu.reel() : new Date().getTime()));
+/* le compte a rebours de l'ile des boss (05/12/2026) : l'instant exact ou la semaine de l'ile change, cherche avec la regle du jeu elle-meme (semaineIleBoss), a la seconde pres */
+function lnFinSemaineIle(t0) {
+  const ici = semaineIleBoss(t0); let lo = t0, hi = t0 + 8 * 86400000; if (semaineIleBoss(hi) === ici) return 0;
+  while (hi - lo > 1000) { const m = Math.floor((lo + hi) / 2); if (semaineIleBoss(m) === ici) lo = m; else hi = m; }
+  return hi;
+}
+function lnRebours(ms) {
+  const s = Math.max(0, Math.ceil(ms / 1000)), j = Math.floor(s / 86400), h = Math.floor(s / 3600) % 24, mi = Math.floor(s / 60) % 60, se = s % 60, z = (n) => String(n).padStart(2, '0');
+  return (j ? j + ' j ' : '') + z(h) + ':' + z(mi) + ':' + z(se);
+}
+let lnReboursT = 0;
+function lnLancerRebours() {
+  if (lnReboursT) return;
+  lnReboursT = setInterval(() => {
+    const E = document.querySelectorAll('.ln-rebours'); if (!E.length) { clearInterval(lnReboursT); lnReboursT = 0; return; }
+    const now = lnMaintenant().getTime(); let fini = false;
+    E.forEach((e) => { const r = +e.dataset.fin - now; if (r <= 0) fini = true; else e.textContent = lnRebours(r); });
+    if (fini) { const z = document.querySelector('.ln-semaine .ln-tuiles'); if (z) z.innerHTML = lnTuilesSemaine(); } /* (le boss change : la tuile passe au suivant) */
+  }, 1000);
+}
 function lnTuilesSemaine() {
   const v = '?v=' + VERSION_MODELES, d = lnMaintenant(), T = [];
   { let sous = 'Un boss colossal chaque semaine, pour toute l’alliance';
-    try { const ici = semaineIleBoss(d.getTime()); let j = 0; for (let k = 1; k <= 7 && !j; k++) if (semaineIleBoss(d.getTime() + k * 86400000) !== ici) j = k; /* (dans combien de jours la semaine de l'ile change, avec la regle du jeu elle-meme) */
-      if (j >= 1 && j <= 7) sous = j === 1 ? 'Dernier jour pour le boss de la semaine' : 'Encore ' + j + ' jours pour le boss de la semaine'; } catch (err) { /* le texte general */ }
+    try { const fin = lnFinSemaineIle(d.getTime()); if (fin) { sous = 'Prochain boss dans <b class="ln-rebours" data-fin="' + fin + '">' + lnRebours(fin - d.getTime()) + '</b>'; lnLancerRebours(); } } catch (err) { /* le texte general */ }
+    /* (05/12/2026, « mets un timer au lieu de dire 7 jours », Mathieu : un compte a rebours a la seconde jusqu'au prochain boss ; avant, « Encore 7 jours pour le boss de la semaine ») */
     /* (05/12/2026, « sur le launcher ce serait bien qu'on voie le boss de la semaine aussi », Mathieu : son portrait et son nom, a la place de l'image de l'ile) */
     let ico = 'ile-boss', titre = 'Île des boss'; try { const t = bossDuJour(semaineIleBoss(d.getTime())), B = MONSTRES[t]; if (B) { ico = B.iconeIle || B.icone || ico; titre = 'Île des boss : ' + B.nom; } } catch (err) { /* l'ile */ }
     T.push([ico, titre, sous, 'boss']); }
