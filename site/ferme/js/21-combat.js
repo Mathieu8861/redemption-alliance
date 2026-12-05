@@ -1999,17 +1999,17 @@ function capSouffle(mo, ctx) {
     if (mo.souffleT == null) mo.souffleT = mo.d.souffle - 3; if (!mo.vise && !(mo.bloqueT > 0)) mo.souffleT += vSort;
     if (mo.souffleT >= mo.d.souffle && !mo.vise) { /* elle prend son souffle : le cone s'affiche au sol, on a une seconde pour en sortir */
       const a = Math.atan2(pp.x - mo.x, pp.z - mo.z), R = mo.d.souffleR || 7, OUV = mo.d.souffleOuv || 0.5; mo.ry = a; /* (souffleR, souffleOuv : sa longueur et sa demi-ouverture, 31/10/2026) */
-      const c = new T.Mesh(new T.CircleGeometry(R, 32, Math.PI / 2 - OUV, OUV * 2), new T.MeshBasicMaterial({ color: '#ff5a1e', transparent: true, opacity: 0.25, depthWrite: false, side: T.DoubleSide }));
+      const c = new T.Mesh(new T.CircleGeometry(R, 32, Math.PI / 2 - OUV, OUV * 2), new T.MeshBasicMaterial({ color: (mo.d.souffleFeu || FEU_ORANGE).cone, transparent: true, opacity: 0.25, depthWrite: false, side: T.DoubleSide }));
       c.rotation.set(-Math.PI / 2, 0, a - Math.PI); c.position.set(mo.x, (mo.d.vol ? solA(mo.x, mo.z) : mo.m.position.y) + 0.06, mo.z); c.renderOrder = 2; scene.add(c); /* (au sol : elle vole, son cone flottait a 1,5 au-dessus et paraissait decale vu d'en haut, 03/11/2026) */
       effets.push(() => { if (!combat || mo.etat !== 'actif' || !mo.vise) { jeter(c); if (mo.vise && mo.vise.c === c) mo.vise = null; return true; } }); /* le cone disparait si elle tombe avant de cracher */
       mo.vise = { a, t: 0, c };
-      if (!combat.souffleVu) { combat.souffleVu = true; toast(leNom(mo.d) + ' prend son souffle : sors du cône rouge !', 'alerte'); } /* (le nom du monstre, et plus toujours Crocabulia : le Dragon Cochon titan souffle aussi, 05/12/2026) */
+      if (!combat.souffleVu) { combat.souffleVu = true; toast(leNom(mo.d) + ' prend son souffle : sors du cône !', 'alerte'); } /* (le nom du monstre, et plus toujours Crocabulia : le Dragon Cochon titan souffle aussi, 05/12/2026) */
     }
     if (mo.vise) { mo.vise.t += dt; mo.vise.c.material.opacity = 0.2 + 0.25 * Math.abs(Math.sin(mo.vise.t * 9)); }
     if (mo.vise && mo.vise.t >= 1.0) {
       const a = mo.vise.a, R = mo.d.souffleR || 7, OUV = mo.d.souffleOuv || 0.5; jeter(mo.vise.c); mo.vise = null; mo.souffleT = 0;
       if (mo.d.souffleR) { const tete = mo.m.getObjectByName('tete'), src = () => tete ? tete.getWorldPosition(new T.Vector3()) : new T.Vector3(mo.x + Math.sin(a) * mo.d.ombre * 0.4, mo.m.position.y + (mo.haut || 2) * 0.6, mo.z + Math.cos(a) * mo.d.ombre * 0.4);
-        souffleDeFeu(new T.Vector3(mo.x, mo.m.position.y, mo.z), a, R, { src, ouv: OUV }); } else souffleFeu(mo, a); /* (le grand jet de flammes du perso, parti de sa gueule, 31/10/2026) */
+        souffleDeFeu(new T.Vector3(mo.x, mo.m.position.y, mo.z), a, R, { src, ouv: OUV, c: mo.d.souffleFeu }); } else souffleFeu(mo, a); /* (le grand jet de flammes du perso, parti de sa gueule, 31/10/2026) */
       if (mo.d.souffleSol) solEnFeu(mo, a, R, OUV, mo.d.souffleSol);
       const dans = (x, z) => { const d = Math.hypot(x - mo.x, z - mo.z); let e = Math.atan2(x - mo.x, z - mo.z) - a; e = Math.atan2(Math.sin(e), Math.cos(e)); return d < R && Math.abs(e) < OUV; };
       if (dans(pp.x, pp.z)) blesserPerso(degSort(mo), mo);
@@ -2025,7 +2025,7 @@ function solEnFeu(mo, a, R, ouv, duree) {
   effets.push((dt) => { t += dt; if (combat !== c0 || c0.fin || t >= duree) { const i = c0.dangers.indexOf(d); if (i >= 0) c0.dangers.splice(i, 1); return true; }
     if ((fx += dt) > 0.04) { fx = 0; const n = t < duree - 0.6 ? 8 : 3;
       for (let i = 0; i < n; i++) { const u = 1.2 + Math.sqrt(fxAlea()) * (R - 1.2), e = a + (fxAlea() - 0.5) * 2 * ouv * 0.9, x = x0 + Math.sin(e) * u, z = z0 + Math.cos(e) * u, y = solA(x, z);
-        emettre(FX_VIF, 1, { x, y: y + 0.1, z, r: 0.25, v: [0, 1.6, 0], dv: 0.5, vie: [0.35, 0.6], taille: [0.35, 0.9], c: ['#fff1a8', '#ffb02e', '#ff5a1e', '#7a1a06'], a: 0.9, grav: -1.5, frein: 1, vrot: 3, entree: 0.05 });
+        emettre(FX_VIF, 1, { x, y: y + 0.1, z, r: 0.25, v: [0, 1.6, 0], dv: 0.5, vie: [0.35, 0.6], taille: [0.35, 0.9], c: (mo.d.souffleFeu || FEU_ORANGE).sol, a: 0.9, grav: -1.5, frein: 1, vrot: 3, entree: 0.05 });
         if (i === 0 && fxAlea() < 0.4) emettre(FX_FUM, 1, { x, y: y + 0.6, z, r: 0.3, v: [0, 1.4, 0], vie: [0.8, 1.2], taille: [0.6, 1.8], c: ['#3a2e28', '#6a605a'], a: 0.4, frein: 1, vrot: 1, entree: 0.2 }); } }
     if ((tic += dt) >= 0.5) { tic = 0; const p = paysanMesh.position; if (dansDanger(d, p.x, p.z)) { blesserPerso(dg, mo); if (!c0.solFeuVu && combat && !combat.fin) { c0.solFeuVu = true; toast('Le sol brûle derrière le souffle de ' + leNom(mo.d) + ' : sors des flammes !', 'alerte'); } } } });
 }
@@ -2239,23 +2239,24 @@ function capBoue(mo, ctx) { /* le Crachat de boue du Dragon Cochon (le Bain de b
   const { pp, sortPret } = ctx;
   if (!mo.d.boue || combat.deroute != null || !sortPret('boueT', mo.d.boue)) return;
   const ESQ = mo.d.boueEsq || ESQUIVE.boue; /* (boueEsq, boueColle : propres a un monstre, l'Abrakne depuis le 16/11/2026) */
-  mo.boueT = 0; mo.bloqueT = ESQ + 0.3; mo.frappe = 0.4; const x0 = pp.x, z0 = pp.z, c0 = combat;
+  mo.boueT = 0; mo.bloqueT = ESQ + 0.3; mo.frappe = 0.4; const c0 = combat, a0 = Math.atan2(pp.x - mo.x, pp.z - mo.z);
   /* (la toile de l'Abrakne, 08/11/2026 : le meme crachat, en blanc ; le geste « sort » des monstres a squelette, sa gueule qui crache) */
   const C_ = mo.d.toile ? ['#e9ede4', '#ffffff', '#c7cfbf', '#f4f6f0', '#e3e8de', '#ffffff'] : ['#5a3a1e', '#7a5230', '#4a2f18', '#6a4524', '#9a7650', '#8e6640']; gesteSort(mo, gesteDe(mo, 'boue', 'sort'), 0.5);
   if (!combat.boueVu) { combat.boueVu = true; toast(leNom(mo.d) + (mo.d.toile ? ' te crache une toile collante' : ' te crache de la boue') + ' : sors du cercle rouge, sinon tu restes collé !', 'alerte'); }
-  const a = Math.atan2(x0 - mo.x, z0 - mo.z), k = Math.max(1, (mo.haut || 3) / 3.2), av = (mo.d.ombre || 2) * 0.45, R = mo.d.boueR || 1.6; mo.ry = a; /* (boueR : 2,6 pour le Dragon Cochon depuis le 07/11/2026) */
+  const crache = (x0, z0, i) => { const G = i ? {} : mo; /* (G : le geste du boss, porte par la premiere boule seulement) */
+  const a = Math.atan2(x0 - mo.x, z0 - mo.z), k = Math.max(1, (mo.haut || 3) / 3.2), av = (mo.d.ombre || 2) * 0.45, R = mo.d.boueR || 1.6; if (!i) mo.ry = a; /* (boueR : 2,6 pour le Dragon Cochon depuis le 07/11/2026) */
   const boule = new T.Group(), coeur = new T.Mesh(new T.IcosahedronGeometry(0.5 * k, 1), mat(C_[0])); boule.add(coeur);
   for (let i = 0; i < 4; i++) { const b = new T.Mesh(new T.IcosahedronGeometry(0.22 * k, 0), mat(i % 2 ? C_[1] : C_[2])), u = i * 1.7; b.position.set(Math.cos(u) * 0.4 * k, Math.sin(u * 1.3) * 0.3 * k, Math.sin(u) * 0.4 * k); boule.add(b); } /* (des grumeaux, pas une bille lisse) */
   boule.traverse((o) => { if (o.isMesh) o.castShadow = true; }); boule.scale.setScalar(0.01); scene.add(boule);
   const tg = 0.55, vol = ESQ - tg, dP = Math.hypot(x0 - mo.x, z0 - mo.z), H = 2 + dP * 0.15, vers = new T.Vector3(x0, solA(x0, z0) + 0.35 * k, z0);
-  const bouche = () => new T.Vector3(mo.x + Math.sin(a) * av, mo.m.position.y + (mo.haut || 3) * 0.5, mo.z + Math.cos(a) * av);
+  const bouche = () => new T.Vector3(mo.x + Math.sin(a0) * av, mo.m.position.y + (mo.haut || 3) * 0.5, mo.z + Math.cos(a0) * av); /* (toutes les boules partent de sa gueule) */
   let t = 0, de = null, goutte = 0;
-  effets.push((dt) => { t += dt; if (combat !== c0 || c0.fin || (!de && mo.etat !== 'actif')) { jeter(boule); mo.penche = 0; mo.teteB = 0; return true; }
-    if (t < tg) { const u = Math.min(1, t / tg); boule.position.copy(bouche()); boule.scale.setScalar(0.15 + 0.85 * u); boule.rotation.y += dt * 3; mo.penche = -0.25 * u; mo.teteB = -0.3 * u; /* (il se cabre, la boule gonfle dans sa gueule) */
+  effets.push((dt) => { t += dt; if (combat !== c0 || c0.fin || (!de && mo.etat !== 'actif')) { jeter(boule); G.penche = 0; G.teteB = 0; return true; }
+    if (t < tg) { const u = Math.min(1, t / tg); boule.position.copy(bouche()); boule.scale.setScalar(0.15 + 0.85 * u); boule.rotation.y += dt * 3; G.penche = -0.25 * u; G.teteB = -0.3 * u; /* (il se cabre, la boule gonfle dans sa gueule) */
       if ((goutte += dt) > 0.08) { goutte = 0; emettre(FX_VIF, 2, { x: boule.position.x, y: boule.position.y - 0.3 * k, z: boule.position.z, r: 0.3 * k, dv: 0.6, vie: [0.3, 0.5], taille: [0.14, 0.06], c: [C_[3], C_[2]], grav: 9 }); }
       return false; }
-    if (!de) { de = boule.position.clone(); mo.penche = 0.3; mo.teteB = 0.35; secousse(0.05, 0.12); poussiere(de.x, solA(de.x, de.z), de.z, 6, 0.8, C_[4]); }
-    const u = Math.min(1, (t - tg) / vol); mo.penche = 0.3 * (1 - u); mo.teteB = 0.35 * (1 - u); boule.position.lerpVectors(de, vers, u); boule.position.y += Math.sin(u * Math.PI) * H; boule.rotation.set(u * 7, a, u * 4); boule.scale.setScalar(1);
+    if (!de) { de = boule.position.clone(); G.penche = 0.3; G.teteB = 0.35; secousse(0.05, 0.12); poussiere(de.x, solA(de.x, de.z), de.z, 6, 0.8, C_[4]); }
+    const u = Math.min(1, (t - tg) / vol); G.penche = 0.3 * (1 - u); G.teteB = 0.35 * (1 - u); boule.position.lerpVectors(de, vers, u); boule.position.y += Math.sin(u * Math.PI) * H; boule.rotation.set(u * 7, a, u * 4); boule.scale.setScalar(1);
     if ((goutte += dt) > 0.05) { goutte = 0; emettre(FX_VIF, 2, { x: boule.position.x, y: boule.position.y, z: boule.position.z, r: 0.25 * k, dv: 0.8, vie: [0.35, 0.6], taille: [0.16, 0.06], c: [C_[3], C_[2]], grav: 10 }); } /* (elle goutte en vol) */
     if (u < 1) return false; jeter(boule); return true; });
   zoneDanger({ mo, x: x0, z: z0, r: R, duree: ESQ, effet: (d) => { const y = solA(x0, z0); pouf(x0, y, z0, 4, C_[3]); pouf(x0, y, z0, 2.2, C_[5]);
@@ -2266,6 +2267,13 @@ function capBoue(mo, ctx) { /* le Crachat de boue du Dragon Cochon (le Bain de b
     effets.push((d2) => { s2 += d2; bulle += d2; if (combat !== c0 || c0.fin || s2 >= 3) { jeter(fl); return true; } mf.opacity = 0.8 * Math.min(1, (3 - s2) / 0.6); fl.scale.setScalar(Math.min(1, 0.6 + s2 * 2));
       if (bulle >= 0.18 && s2 < 2.5) { bulle = 0; const b = fxAlea() * Math.PI * 2, r2 = fxAlea() * R * 0.8; lueur(new T.Vector3(x0 + Math.cos(b) * r2, y + 0.12, z0 + Math.sin(b) * r2), C_[2], 1.6, 0.4); } }); /* (la flaque bouillonne puis seche) */
     const p2 = paysanMesh.position; if (dansDanger(d, p2.x, p2.z)) { if (mo.d.boss && (mo.d.sortsX || {}).boue) { blesserPerso(Math.max(1, Math.round(degSort(mo) * mo.d.sortsX.boue)), mo); effetsCoup(mo); if (!combat || combat.fin || combat !== c0) return; } coller(mo.d.boueColle || DUREE_COLLE, 'Collé !', true); } } }); /* (07/11/2026 : la boule de boue frappe aussi, sortsX.boue fois ses degats de sort) */
+  };
+  /* PLUSIEURS BOULES D'UN COUP (05/12/2026, le Dragon Cochon titan : « le crachat, fais en sorte qu'il en crache plusieurs d'un seul coup », Mathieu) : boueN boules,
+     la premiere sur toi, les autres autour, a boueEcart (de 1 a 1,25 fois) et assez ecartees pour laisser un passage entre deux cercles ; une boule sans place est retiree */
+  const cibles = [{ x: pp.x, z: pp.z }], N = mo.d.boueN || 1, Rb = mo.d.boueR || 1.6, E = mo.d.boueEcart || 7;
+  for (let n = 1; n < N; n++) for (let e = 0; e < 14; e++) { const an = fxAlea() * Math.PI * 2, d = E * (1 + 0.25 * fxAlea()), q = pointValide(pp.x, pp.z, pp.x + Math.cos(an) * d, pp.z + Math.sin(an) * d);
+    if (cibles.every((c) => Math.hypot(q.x - c.x, q.z - c.z) >= 2 * Rb + 0.9)) { cibles.push(q); break; } }
+  cibles.forEach((q, i) => crache(q.x, q.z, i));
 }
 /* LE COUP D'AILE DE CROCABULIA (03/11/2026, « ouais coup d'aile vas y », Mathieu) : pendant l'arc rouge (ESQUIVE.brassard), une aile se leve et se tire en
    arriere, le corps tourne pour armer, l'aile tremble de tension ; puis elle la balaie vers l'avant en 0,2 s, a l'horizontale, le corps tourne avec, des braises

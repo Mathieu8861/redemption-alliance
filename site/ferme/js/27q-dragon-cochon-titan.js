@@ -10,9 +10,11 @@
      l'ile (contre le kite, comme Moon et Scorpal).
    - Deux sorts en plus, sur l'ile seulement (MONSTRES.dragonCochon.titan) :
      . le SOUFFLE DE FLAMMES : le dragon qu'il cache se reveille ; il crache un large cone de feu vers toi (capSouffle, le meme feu que Crocabulia, plus large),
-       et le sol brule derriere 3 s. Au corps a corps, passe dans son dos ; de loin, sors du cone par le cote ;
+       et le sol brule derriere 3 s, en flammes BLEUES depuis le 05/12 au soir (« fais-lui des flammes bleues », Mathieu : FEU_BLEU, 22b-effets.js). Au corps a corps, passe dans son dos ; de loin, sors du cone par le cote ;
      . les GEYSERS DE FANGE : il se cabre et frappe le sol ; cinq geysers de boue jaillissent l'un apres l'autre sous tes pieds, chacun la ou tu es quand il
        s'annonce : il faut bouger sans arret. Chacun laisse une petite flaque qui ralentit 3 s.
+   - Retouches du 05/12 au soir (Mathieu) : son crachat de boue part en QUATRE boules d'un coup, une sur toi et trois autour, a 6,5 a 8, avec un passage entre deux
+     cercles (boueN, boueEcart, capBoue) ; ses geysers de fange en colonne pleine et opaque (« trop transparent, pour de l'eau ca passe, pour de la boue pas trop » : geyserEau, opt.epais).
    D'abord a l'essai dans le mode test (RENFORT_ILE_ESSAI, VITESSE_ILE_ESSAI), puis SORTI POUR TOUS le 05/12/2026 (DC_TITAN_POUR_TOUS : RENFORT_ILE, VITESSE_ILE). */
 const DC_TITAN_POUR_TOUS = true; /* (05/12/2026 : « Oui, sors-le pour tous », Mathieu, au formulaire, sur la planche des captures en jeu) */
 /* (et son essai de la semaine contre le Dragon Cochon normal, 84 329 avec Rorschach-cra, le seul joue avant la sortie du titan : remis a zero, « Le remettre a zero », Mathieu ; CORRECTIONS_ILE, 27-arene.js, une seule fois) */
@@ -22,15 +24,15 @@ const DC_TITAN = {
   geysers: { periode: 9, n: 5, ecart: 0.5, prepa: 1.0, R: 2.1, x: 0.8, flaque: 3, portee: 24 },
 };
 MONSTRES.dragonCochon.titan = DC_TITAN;
-{ const R = { d: { cadence: 1.2, armure: 0.45, boue: 4, boueR: 3.0, charge: 4.5, chargeMax: 14, chargePrepa: 1.4, bondit: 4.5, bondPrepa: 1.6, bonditR: 3.0, bonditPortee: 15,
+{ const R = { d: { cadence: 1.2, armure: 0.45, boue: 4, boueR: 2.6, boueN: 4, boueEcart: 6.5, charge: 4.5, chargeMax: 14, chargePrepa: 1.4, bondit: 4.5, bondPrepa: 1.6, bonditR: 3.0, bonditPortee: 15,
     seisme: 6.5, seismeR: 4.4, seismeDuree: 1.2, bain: Object.assign({}, MONSTRES.dragonCochon.bain, { repos: 7, R: 11, n: 12 }),
-    sortsX: { charge: 1.2, seisme: 0.9, boue: 0.7 }, souffle: DC_TITAN.souffle.periode, souffleR: DC_TITAN.souffle.R, souffleOuv: DC_TITAN.souffle.ouv, souffleSol: DC_TITAN.souffle.sol },
+    sortsX: { charge: 1.2, seisme: 0.9, boue: 0.7 }, souffle: DC_TITAN.souffle.periode, souffleR: DC_TITAN.souffle.R, souffleOuv: DC_TITAN.souffle.ouv, souffleSol: DC_TITAN.souffle.sol, souffleFeu: FEU_BLEU },
     deg: 1.3, vit: 1.15, rappel: 12 };
   (DC_TITAN_POUR_TOUS ? RENFORT_ILE : RENFORT_ILE_ESSAI).dragonCochon = R;
   (DC_TITAN_POUR_TOUS ? VITESSE_ILE : VITESSE_ILE_ESSAI).dragonCochon = 4.5 / ((MONSTRES.dragonCochon.vitesse + VITESSE_PLUS_MONSTRES) * R.vit); } /* (4,5 de vitesse sur l'ile) */
 /* le titan se voit (fiche, description) la ou il joue : pour tous une fois sorti, sinon dans le mode test */
 const titanDCVisible = () => DC_TITAN_POUR_TOUS || (typeof MODE_TEST !== 'undefined' && MODE_TEST);
-{ const D0 = MONSTRES.dragonCochon.desc, plus = ' ; sur l\'île des boss, en titan, il crache aussi un large souffle de flammes (passe dans son dos ou sors du cône par le côté) et fait jaillir des geysers de boue sous tes pieds, l\'un après l\'autre : ne t\'arrête pas';
+{ const D0 = MONSTRES.dragonCochon.desc, plus = ' ; sur l\'île des boss, en titan, il crache quatre boules de boue d\'un coup (une sur toi, trois autour), un large souffle de flammes bleues (passe dans son dos ou sors du cône par le côté) et fait jaillir des geysers de boue sous tes pieds, l\'un après l\'autre : ne t\'arrête pas';
   Object.defineProperty(MONSTRES.dragonCochon, 'desc', { get: () => D0 + (titanDCVisible() ? plus : ''), enumerable: true, configurable: true }); }
 const titanDCIci = (mo) => !!(combat && combat.genre === 'ile' && mo && mo.type === 'dragonCochon' && mo.d.titan && renfortIle('dragonCochon') && mo.etat === 'actif' && combat.deroute == null);
 /* ---------------- les geysers de fange ---------------- */
@@ -51,7 +53,7 @@ function capDcGeysers(mo, ctx) {
     effets.push((dt) => { t += dt; if (combat !== c0 || c0.fin) return true; if (t < depart) return false; if (mo.etat !== 'actif') return true;
       const p = paysanMesh.position, q = pointValide(mo.x, mo.z, p.x, p.z);
       zoneDanger({ mo, x: q.x, z: q.z, r: K.R, duree: K.prepa, couleur: '#a0602a', effet: (d) => {
-        const y = solA(q.x, q.z); geyserEau(q.x, y, q.z, K.R, C, true, '#b89464'); mottes(q.x, y, q.z, 6, 0.9); secousse(0.06, 0.12);
+        const y = solA(q.x, q.z); geyserEau(q.x, y, q.z, K.R, C, true, { ecume: '#b89464', epais: true }); mottes(q.x, y, q.z, 6, 0.9); secousse(0.06, 0.12);
         const p2 = paysanMesh.position; if (combat === c0 && !c0.fin && dansDanger(d, p2.x, p2.z)) blesserPerso(Math.max(1, Math.round(degSort(mo) * K.x)), mo);
         if (K.flaque > 0 && combat === c0 && !c0.fin) { /* la petite flaque qu'il laisse : dedans, ralenti */
           const f = flaqueBoue(q.x, q.z, K.R * 0.85); let u = 0;
