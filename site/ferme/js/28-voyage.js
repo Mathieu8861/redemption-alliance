@@ -64,6 +64,7 @@ async function allerSur(nom) { /* le ballon decolle : le voile, l'ile chargee, p
 async function partirCasino() {
   if (!peutPartir('casino')) return;
   if (!S_.montgolfiere) return;
+  if (!MODE_TEST && niveau(S_.xp) < NIV_CASINO) { toast('Le Casino ouvre au niveau ' + NIV_CASINO + '.', 'alerte'); return; } /* (05/12/2026, Mathieu) */
   if (casinoEnTravaux()) { toast('Le Casino est fermé pour cause de travaux : il rouvre bientôt, plus grand et plus beau !', 'alerte'); return; }
   casinoDedans = false; casinoBureau = false;
   if (dette()) { toast('Le Casino t\'est fermé tant que ton ardoise n\'est pas réglée.', 'alerte'); return; }
