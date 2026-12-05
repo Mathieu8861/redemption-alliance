@@ -25,13 +25,26 @@ const RM_CHAMPS = {
   carapace: ['Carapace : toutes les', 's'], epinesRenvoi: ['Carapace : coups renvoyés', 'pct'], lance: ['Lance d’os : toutes les', 's'], lanceVolee: ['Lance d’os : écart de l’éventail', 'n'], lancePrepa: ['Lance d’os : temps pour esquiver', 's'],
   bondit: ['Bond : toutes les', 's'], bondPrepa: ['Bond : temps pour esquiver', 's'],
   seisme: ['Séisme : toutes les', 's'], seismeR: ['Séisme : rayon', 'cases'], seismeProche: ['Séisme : il attend que tu sois à', 'cases', 'en plus du rayon'], seismeDuree: ['Séisme : temps pour esquiver', 's'],
+  appel: ['Attraction : toutes les', 's'], appelStun: ['Attraction : étourdi pendant', 's'], appelX: ['Attraction : dégâts', 'x'], assomme: ['T’assomme pendant', 's'], ralentit: ['Te ralentit pendant', 's'], menotte: ['Menottes : pendant', 's'],
+  vivacite: ['Vivacité de ses gestes', 'x', 'plus haut = sorts au contact plus rapides'], bondVif: ['Bond : vivacité en plus', 'x'], bonditR: ['Bond : rayon', 'cases'], bonditPortee: ['Bond : portée (en cases)', 'n'], bonditMax: ['Bond : portée max', 'cases'], bonditH: ['Bond : hauteur du saut', 'n'],
+  boue: ['Crachat : toutes les', 's'], boueR: ['Crachat : rayon', 'cases'], boueColle: ['Crachat : collé pendant', 's'], boueEsq: ['Crachat : temps pour esquiver', 's'], boueN: ['Crachat : boules d’un coup', 'n'], boueEcart: ['Crachat : écart entre les boules', 'cases'],
+  bourrasque: ['Bourrasque : toutes les', 's'], bourrasqueR: ['Bourrasque : portée', 'cases'], brassardEsquive: ['Coup de brassard : temps pour esquiver', 's'], bucheron: ['Coups sur les tours', 'x'],
+  cawotteRoyale: ['Cawotte royale : toutes les', 's'], fumee: ['Nuages de fumée : toutes les', 's'], fumeeN: ['Nuages de fumée : nombre', 'n'], fumeeR: ['Nuages de fumée : rayon', 'cases'], garde: ['Recule si tu es à moins de', 'cases'],
+  geyser: ['Geyser : toutes les', 's'], moulinetR: ['Moulinet : rayon', 'cases'], pierre: ['Peau de pierre : toutes les', 's'], pluie: ['Pluie : toutes les', 's'], rappel: ['Renforts : toutes les', 's'], revitRage: ['Se relève enragé : force', 'x'],
+  roulade: ['Roulade : toutes les', 's'], soinBoss: ['Soin sur un boss', 'pct', 'part de la vie du boss'], chargeLarg: ['Charge : largeur de la bande', 'n'],
   souffle: ['Souffle : toutes les', 's'], souffleR: ['Souffle : longueur', 'cases'], souffleOuv: ['Souffle : ouverture du cône', 'n', 'demi-angle en radians'], souffleSol: ['Souffle : sol en feu pendant', 's'], soufflePrepa: ['Souffle : temps pour esquiver', 's']
 };
-const RM_GROUPES = { jet: 'Jet', tourbillon: 'Tourbillon', faille: 'Faille', malefice: 'Maléfice', epinesVolee: 'Volée d’épines', reincarnation: 'Réincarnation', lanceLoin: 'Lance d’os de loin', seismeCentre: 'Séisme', normal: 'Mode normal', sortsX: 'Dégâts' };
+const RM_GROUPES = { jet: 'Jet', tourbillon: 'Tourbillon', faille: 'Faille', malefice: 'Maléfice', epinesVolee: 'Volée d’épines', reincarnation: 'Réincarnation', lanceLoin: 'Lance d’os de loin', seismeCentre: 'Séisme', normal: 'Mode normal', sortsX: 'Dégâts des sorts',
+  bain: 'Bain de boue', marteauMoon: 'Marteau de Moon', affaibli: 'À genoux', lanceVent: 'Lance de vent', tornades: 'Tornades', geyserRage: 'Geysers de rage', invoque: 'Invocation', racines: 'Racines', lianes: 'Lianes', pluieGlands: 'Pluie de glands',
+  enfouit: 'Enfouissement', enracine: 'Enracinement', regard: 'Regard', tempete: 'Tempête', avale: 'Avale', lancer: 'Lancer de Tronknyde', tirLoin: 'Tir de loin', titan: 'Titan' };
 const RM_SOUS = { periode: ['toutes les', 's'], R: ['rayon', 'cases'], prepa: ['temps pour esquiver', 's'], x: ['dégâts', 'x'], n: ['nombre', 'n'], max: ['au plus', 'n'], duree: ['dure', 's'], min: ['distance mini', 'cases'],
   loin: ['il lance quand tu es à plus de', 'cases'], monte: ['temps pour sortir de terre', 's'], parCase: ['dégâts en plus par case', 'x'], centre: ['dégâts au centre', 'x'], bord: ['dégâts au bord', 'x'],
-  lance: ['lance d’os : toutes les', 's'], lancePrepa: ['lance d’os : temps pour esquiver', 's'], epinesRenvoi: ['carapace : coups renvoyés', 'pct'], charge: ['charge', 'x'], seisme: ['séisme', 'x'], boue: ['crachat', 'x'] };
-const RM_CACHES = new Set(['ombre', 'vol', 'battements', 'feuTaille', 'haut', 'taille']); /* (l'allure, pas le jeu) */
+  lance: ['lance d’os : toutes les', 's'], lancePrepa: ['lance d’os : temps pour esquiver', 's'], epinesRenvoi: ['carapace : coups renvoyés', 'pct'], charge: ['charge', 'x'], seisme: ['séisme', 'x'], boue: ['crachat', 'x'],
+  R2: ['grand rayon', 'cases'], Rr: ['rayon des racines', 'cases'], Rz: ['rayon', 'cases'], avant: ['avant', 's'], balaye: ['balayage', 'x'], bond: ['bond', 'x'], bourrasque: ['bourrasque', 'x'], geyser: ['geyser', 'x'], marteau: ['marteau', 'x'], moulinet: ['moulinet', 'x'], brassard: ['coup de brassard', 'x'],
+  bat: ['part de la vie d’un bâtiment touché', 'pct'], cadence: ['toutes les', 's'], portee: ['portée', 'cases'], casse: ['part qui casse les bâtiments', 'pct'], coupPrepa: ['coup : temps pour esquiver', 's'], ecorce: ['écorce', 'n'], ecrase: ['écrasement', 'x'],
+  larg: ['largeur', 'cases'], noeuds: ['nœuds', 'n'], renoeuds: ['nœuds en plus', 'n'], pas: ['pas', 's'], plante: ['planté pendant', 's'], pousse: ['pousse en', 's'], pv: ['vie', 'n'], r: ['rayon', 'cases'], reSeuil: ['seuil', 'pct'], regen: ['soin', 'pct'],
+  repos: ['de nouveau après la fin', 's'], repousse: ['recul', 'cases'], seuil: ['sous', 'pct'], soin: ['soin', 'pct'], souches: ['souches', 'n'], tour: ['durée d’un tour', 's'], tours: ['tours', 'n'], v: ['sa vitesse dedans', 'x'], xBond: ['dégâts du bond', 'x'], larg2: ['largeur', 'cases'] };
+const RM_CACHES = new Set(['ombre', 'vol', 'battements', 'feuTaille', 'haut', 'taille', 'basCorps', 'titan', 'iconeIle']); /* (l'allure, pas le jeu) */
 /* les reglages que le combat lit pour chaque monstre meme quand sa fiche ne les donne pas (leur valeur par defaut entre parentheses dans le code) */
 const RM_FACULTATIFS = (d) => [(d.charge || d.pique) && ['chargePrepa', d.boss ? ESQUIVE.grandeCharge : ESQUIVE.charge], d.bondit && ['bondPrepa', ESQUIVE.bond], d.seisme && ['seismeDuree', 1.3], d.souffle && ['soufflePrepa', 1.0]].filter(Boolean);
 
@@ -48,7 +61,7 @@ function rmChamps(t) { /* les reglages modifiables d'un monstre, dans leur ordre
 function rmEtiquette(t, p) { /* le nom d'un reglage, en clair */
   const d = MONSTRES[t], k = p.split('.'), dif = d.normal && k.length === 1 && d.normal[k[0]] !== undefined ? ' (difficile)' : '';
   if (RM_CHAMPS[p]) { const c = RM_CHAMPS[p]; let nom = c[0]; if (p === 'seisme' || p.startsWith('seisme')) nom = nom.replace('Séisme', d.seismeNom || 'Séisme'); return [nom + dif, c[1], c[2] || '']; }
-  if (k.length === 2) { const g = d[k[0]] || {}, G = k[0] === 'normal' ? 'Mode normal' : (g.nom || RM_GROUPES[k[0]] || k[0]), s = RM_SOUS[k[1]] || [k[1], 'n'];
+  if (k.length === 2) { const g = d[k[0]] || {}, G = k[0] === 'normal' ? 'Mode normal' : (g.nom || RM_GROUPES[k[0]] || k[0]), s = (k[0] === 'pluieGlands' && k[1] === 'lance') ? ['temps du lancer', 's'] : (k[0] === 'pluieGlands' && k[1] === 'pousse') ? ['un gland germe en', 's'] : (k[0] === 'enracine' && k[1] === 'pousse') ? ['un nœud repousse en', 's'] : RM_SOUS[k[1]] || [k[1], 'n'];
     return [G + ' : ' + s[0] + (k[0] === 'normal' ? ' (vagues et revanche normale)' : ''), s[1], '']; }
   return [p + dif, 'n', 'réglage avancé'];
 }
@@ -66,7 +79,7 @@ function rmPoser(t, R) {
     if (!d[k[0]] || typeof d[k[0]] !== 'object') return; if (!(('@' + k[0]) in O)) { O['@' + k[0]] = { v: d[k[0]], had: true }; d[k[0]] = Object.assign({}, d[k[0]]); } d[k[0]][k[1]] = v; });
 }
 const rmJeu = () => (typeof MODE_TEST !== 'undefined' && MODE_TEST) ? Object.assign({}, RM.publie, RM.essai) : RM.publie; /* (le mode test : l'essai par-dessus le publie, monstre par monstre) */
-function rmToutPoser() { Object.keys(RM_ORIG).forEach(rmRestaurer); const J = rmJeu(); Object.keys(J || {}).forEach((t) => { try { rmPoser(t, J[t]); } catch (e) { console.warn('reglage', t, e); } }); }
+function rmToutPoser() { Object.keys(RM_ORIG).forEach(rmRestaurer); if (RM.ile) return; const J = rmJeu(); Object.keys(J || {}).forEach((t) => { try { rmPoser(t, J[t]); } catch (e) { console.warn('reglage', t, e); } }); }
 function rmPoserQuandLibre() { clearTimeout(RM.t); if (typeof combat !== 'undefined' && combat) { RM.t = setTimeout(rmPoserQuandLibre, 2000); return; } rmToutPoser(); } /* (jamais pendant un combat : au suivant) */
 function rmAvec(t, R, fn) { /* calculer quelque chose avec d'autres reglages pour un monstre, puis remettre ceux du jeu */
   rmRestaurer(t); try { rmPoser(t, R); return fn(); } finally { rmRestaurer(t); const J = rmJeu(); if (J[t]) rmPoser(t, J[t]); }
@@ -79,6 +92,9 @@ async function rmCharger() {
   } catch (e) { /* hors ligne : les reglages d'avant restent */ }
 }
 rmCharger(); setInterval(rmCharger, 5 * 60000);
+/* L'ILE DES BOSS A PART : ses boss (titans compris) et leur troupe gardent les reglages du jeu ; ceux du bestiaire admin reviennent au retour a la ferme */
+{ const pib = typeof partirIleBoss === 'function' ? partirIleBoss : null; if (pib) partirIleBoss = function () { RM.ile = true; clearTimeout(RM.t); Object.keys(RM_ORIG).forEach(rmRestaurer); return pib.apply(this, arguments); }; }
+{ const rf = typeof rentrerFerme === 'function' ? rentrerFerme : null; if (rf) rentrerFerme = async function () { const r = await rf.apply(this, arguments); if (RM.ile && (typeof lieu === 'undefined' || lieu !== 'ile')) { RM.ile = false; rmPoserQuandLibre(); } return r; }; }
 { const emt = typeof entrerModeTest === 'function' ? entrerModeTest : null; if (emt) entrerModeTest = function () { const r = emt.apply(this, arguments); rmPoserQuandLibre(); return r; }; } /* (le mode test lit l'essai ; on en sort en rechargeant la page) */
 
 /* ---------- les droits : les admins du site (profiles.is_admin), ou le compte de Mathieu et le jeu lance sur son PC ---------- */
@@ -100,13 +116,13 @@ async function rmEcrire(cle, valeur, note) {
 
 /* ---------- la fenetre ---------- */
 function rmTypes() { /* les monstres des vagues 1 a 50, par palier (les boss en dernier) */
-  const P = []; for (let k = 0; k < 5 && k < PALIERS_TOUS.length; k++) { const L = []; for (let n = k * VAGUES_PALIER + 1; n <= (k + 1) * VAGUES_PALIER; n++) { try { compoTotale(n).forEach(([t]) => { if (MONSTRES[t] && !L.includes(t)) L.push(t); }); } catch (e) { /* rien */ } }
+  const P = []; for (let k = 0; k < 10 && k < PALIERS_TOUS.length; k++) { const L = []; for (let n = k * VAGUES_PALIER + 1; n <= (k + 1) * VAGUES_PALIER; n++) { try { compoTotale(n).forEach(([t]) => { if (MONSTRES[t] && !L.includes(t)) L.push(t); }); } catch (e) { /* rien */ } }
     const b = PALIERS_TOUS[k].boss; if (MONSTRES[b] && !L.includes(b)) L.push(b); L.sort((a, b2) => (MONSTRES[a].boss ? 1 : 0) - (MONSTRES[b2].boss ? 1 : 0)); P.push({ nom: PALIERS_TOUS[k].nom, base: k * VAGUES_PALIER, types: L }); }
   return P;
 }
 const rmFmt = (v, f) => { const x = v * RM_FORMATS[f][1]; return String(Math.round(x * 1000) / 1000).replace('.', ','); };
 const rmLireNombre = (s) => { const x = parseFloat(String(s).replace(/\s/g, '').replace(',', '.')); return isFinite(x) ? x : null; };
-const rmVagues = (t) => { try { const V = vaguesFiche(t).filter((n) => n <= 50); return V.length ? V : [1]; } catch (e) { return [1]; } };
+const rmVagues = (t) => { try { const V = vaguesFiche(t).filter((n) => n <= 100); return V.length ? V : [1]; } catch (e) { return [1]; } };
 const rmEtat = (t) => (RM.essai[t] ? 'essai' : RM.publie[t] && Object.keys(RM.publie[t]).length ? 'publie' : '');
 function rmFicheJoueur(t, n) { const v0 = S_.vague.num; try { S_.vague.num = n; return rmAvec(t, RM.brouillon || {}, () => ficheMonstre(t)); } catch (e) { return '<p class="bx-verrou">Fiche indisponible : ' + String(e.message || e).slice(0, 80) + '</p>'; } finally { S_.vague.num = v0; } }
 const rmChiffres = (t, n, R) => rmAvec(t, R, () => chiffresMonstre(t, n));
@@ -137,7 +153,7 @@ function rmRendre() {
     (sale ? '<p class="ba-note">Pas encore enregistré : « Essayer » l’envoie dans ton mode test.</p>' : etat === 'essai' ? '<p class="ba-note">Dans ton mode test. Lance une vague en mode test pour le voir, puis « Publier pour tous » en haut.</p>' : '');
   const barre = '<div class="ba-barre"><span>' + (RM.admin ? 'Connecté en admin' : estAdmin() ? 'Ton PC : rien ne part en ligne sans connexion admin' : '') + ' · <b>' + nPub + '</b> monstre' + (nPub > 1 ? 's' : '') + ' modifié' + (nPub > 1 ? 's' : '') + ' pour tous · <b>' + nEssai + '</b> en essai</span>' +
     '<span class="ba-boutons"><button class="btn mini" data-ba-journal>Historique</button><button class="btn mini" data-ba-annuler' + (nEssai ? '' : ' disabled') + '>Annuler l’essai</button><button class="btn mini kamas" data-ba-publier' + (nEssai ? '' : ' disabled') + '>Publier pour tous (' + nEssai + ')</button></span></div>';
-  const html = '<h2>Bestiaire admin<span class="bx-compte">les monstres des vagues 1 à 50</span><button data-fermer aria-label="Fermer">✕</button></h2>' + barre +
+  const html = '<h2>Bestiaire admin<span class="bx-compte">les monstres des vagues 1 à 100 (l’île des boss garde ses propres réglages)</span><button data-fermer aria-label="Fermer">✕</button></h2>' + barre +
     '<div class="ba-corps"><div class="ba-liste">' + liste + '</div><div class="ba-edit">' + edit + '</div><div class="ba-fiche">' + rmFicheJoueur(t, n) + '</div></div>';
   const z = document.querySelector('#modale .carte.bestiaire-admin .ba-form input:focus'); const focus = z && (z.dataset.baChamp || (z.hasAttribute('data-ba-vie') ? 'vie' : 'coup'));
   ouvrirModale('bestiaire-admin', html);
