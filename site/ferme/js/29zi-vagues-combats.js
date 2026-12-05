@@ -113,7 +113,7 @@ function compoCM(C) { const r = compoCMbrut(C), M = C.moins || {}; return Object
 function compoCMbrut(C) {
   if (STYLES_CM[C.id] && STYLES_CM[C.id].brut) return compoTempsCM({ L: C.L, horde: C.P.horde || 3 });
   const i = C.n - 10 * VAGUES_PALIER, sauve = COMPO_MARE[i], h0 = HORDE_ESSAI; COMPO_MARE[i] = C.L.map((x) => x.slice()); if (C.P.horde) HORDE_ESSAI = C.P.horde;
-  try { return compoVague(C.n).map(([t, k]) => [t, C.axo && t === 'axolotl' ? C.axo : MAX_CM[t] ? Math.min(MAX_CM[t], k) : k]); } finally { COMPO_MARE[i] = sauve; HORDE_ESSAI = h0; } /* (C.axo : compoVague garde un seul monstre unique, le combat en veut plus, 29/11/2026) */
+  try { return compoVagueJeu(C.n).map(([t, k]) => [t, C.axo && t === 'axolotl' ? C.axo : MAX_CM[t] ? Math.min(MAX_CM[t], k) : k]); } finally { COMPO_MARE[i] = sauve; HORDE_ESSAI = h0; } /* (C.axo : compoVague garde un seul monstre unique, le combat en veut plus, 29/11/2026) */
 }
 /* l'etat, dans la sauvegarde : S_.combatsMare[n] = { g : victoires par combat, e : essais par combat, choix : le combat choisi }, vue : la vague regardee */
 const etatCM = () => (S_.combatsMare = S_.combatsMare || {});

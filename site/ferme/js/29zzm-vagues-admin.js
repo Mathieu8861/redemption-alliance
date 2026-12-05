@@ -6,8 +6,12 @@
    - Rangees avec les reglages des monstres (ferme_reglages, DAMOCLES/sql/097), sous la cle « _vagues » : l'essai (le mode test) par-dessus le publie (tous les
      joueurs), vague par vague. Une vague vide dans l'essai la remet d'origine a la publication.
    - Le jeu l'applique a la composition (retoucheVague, compoVague, 20-monstres.js) : la vague jouee, sa fenetre et le bestiaire la voient. Le boss et les
-     demi-boss ne se retirent pas ; un monstre unique reste seul ; un monstre ajoute prend la force de la vague ou il arrive (sa vie et ses coups a cette vague).
-     Les temps suivants d'une vague (la horde de la 70) ne changent pas. */
+     demi-boss ne se retirent pas ; un monstre unique ne depasse pas son nombre d'origine (1, ou les Axolutins d'un combat) ; un monstre ajoute prend la force
+     de la vague ou il arrive (sa vie et ses coups a cette vague). Les temps suivants d'une vague (la horde de la 70) ne changent pas.
+   - LES COMBATS DU PALIER 11 (« pour le palier 11 t'as oublie de me mettre les combats, je fais comment pour modifier la 109.1 ? », Mathieu) : les vagues 101 a
+     110 se jouent en 5 combats (29zi-vagues-combats.js) ; chacun a sa retouche, sous son numero (« 109.1 »), posee sur compoCM.
+   - « ENREGISTRER POUR TOUS » (« mets-moi un bouton pour enregistrer direct aussi, sans passer par le test », Mathieu) : la retouche part tout de suite chez
+     tous les joueurs, sans l'essai ; dans l'onglet Monstres aussi (29zzl). */
 const RV_CLE = '_vagues', RV_MAX = 60;
 const rvDe = (o) => (o && o[RV_CLE] && typeof o[RV_CLE] === 'object') ? o[RV_CLE] : {};
 const rvJeu = () => (typeof MODE_TEST !== 'undefined' && MODE_TEST) ? Object.assign({}, rvDe(RM.publie), rvDe(RM.essai)) : rvDe(RM.publie);
@@ -15,31 +19,47 @@ const rvVide = (D) => !D || !Object.keys(D).some((t) => Math.round(+D[t] || 0) &
 function rvAppliquer(L, D) {
   if (rvVide(D)) return L; const F = L.map((x) => x.slice());
   Object.keys(D).forEach((t) => { const d = Math.round(+D[t] || 0), M = MONSTRES[t]; if (!M || !d || M.boss) return; const g = F.find((y) => y[0] === t);
-    if (g) g[1] = Math.max(0, Math.min(RV_MAX, g[1] + d)); else if (d > 0) F.push([t, Math.min(RV_MAX, d)]); });
-  return F.filter((y) => y[1] > 0).map((y) => (MONSTRES[y[0]].unique ? [y[0], Math.min(1, y[1])] : y));
+    if (g) g[1] = Math.max(0, Math.min(M.unique ? Math.max(1, g[1]) : RV_MAX, g[1] + d)); else if (d > 0) F.push([t, Math.min(M.unique ? 1 : RV_MAX, d)]); }); /* (unique : jamais plus que son nombre d'origine, 1 ou les Axolutins d'un combat) */
+  return F.filter((y) => y[1] > 0);
 }
 retoucheVague = function (n, L) { try { return rvAppliquer(L, rvJeu()[n]); } catch (e) { return L; } };
+/* les combats du palier 11 : leur retouche, sous leur numero */
+const rvCompoCM0 = typeof compoCM === 'function' ? compoCM : null;
+if (rvCompoCM0) compoCM = function (C) { const L = rvCompoCM0.apply(this, arguments); try { return C && C.num ? rvAppliquer(L, rvJeu()[C.num]) : L; } catch (e) { return L; } };
+const rvCM = (n) => !!rvCompoCM0 && typeof PLAN_CM !== 'undefined' && !!PLAN_CM[n] && typeof combatCM === 'function';
+const rvCle = (n, k) => (rvCM(n) ? n + '.' + ((k || 0) + 1) : String(n));
+const rvCombat = (n, k) => { try { return rvCM(n) ? combatCM(n, k || 0) : null; } catch (e) { return null; } };
 
 /* ---------- ce que l'onglet montre ---------- */
-const rvEtat = (n) => (n in rvDe(RM.essai)) ? 'essai' : !rvVide(rvDe(RM.publie)[n]) ? 'publie' : '';
-const rvEnPlace = (n) => rvDe(RM.essai)[n] || rvDe(RM.publie)[n] || {}; /* (la retouche de la vague comme elle est enregistree : l'essai, sinon le publie) */
+const rvEtat = (c) => (c in rvDe(RM.essai)) ? 'essai' : !rvVide(rvDe(RM.publie)[c]) ? 'publie' : '';
+const rvEtatVague = (n) => { if (!rvCM(n)) return rvEtat(String(n)); const E = PLAN_CM[n].map((x, k) => rvEtat(rvCle(n, k))); return E.includes('essai') ? 'essai' : E.includes('publie') ? 'publie' : ''; };
+const rvEnPlace = (c) => rvDe(RM.essai)[c] || rvDe(RM.publie)[c] || {}; /* (la retouche comme elle est enregistree : l'essai, sinon le publie) */
 const rvPropre = (D) => { const R = {}; Object.keys(D || {}).forEach((t) => { const d = Math.round(+D[t] || 0); if (d && MONSTRES[t] && !MONSTRES[t].boss) R[t] = d; }); return R; }; /* (le boss ne se retire pas : son ecart ne compte pas) */
-const rvSale = () => JSON.stringify(rvPropre(RM.vb)) !== JSON.stringify(rvPropre(rvEnPlace(RM.vn)));
+const rvCleVue = () => rvCle(RM.vn, RM.vk);
+const rvSale = () => JSON.stringify(rvPropre(RM.vb)) !== JSON.stringify(rvPropre(rvEnPlace(rvCleVue())));
+const rvPasPublie = () => JSON.stringify(rvPropre(RM.vb)) !== JSON.stringify(rvPropre(rvDe(RM.publie)[rvCleVue()])) || rvEtat(rvCleVue()) === 'essai';
 const rvBase = (n) => { try { return compoVagueJeu(n); } catch (e) { return []; } };
+const rvBaseDe = (n, k) => { if (!rvCM(n)) return rvBase(n); try { return rvCompoCM0(combatCM(n, k || 0)); } catch (e) { return []; } };
 const rvAjoutable = (t) => { const d = MONSTRES[t]; return !!d && !d.boss && !d.vole && !d.fabrique && !d.totem && !RM_HORS.has(t) && !RM_VSA.has(t); };
-function rvForce(L, n) { /* le nombre de monstres, leur vie totale et leurs coups par seconde a cette vague (le boss compris) */
-  let nb = 0, vie = 0, dps = 0; L.forEach(([t, k]) => { let c = null; try { c = chiffresMonstre(t, n); } catch (e) { c = null; } nb += k; if (c) { vie += k * c.pv; dps += k * c.coup / Math.max(0.2, MONSTRES[t].cadence || 1); } });
+function rvForce(L, n, C) { /* le nombre de monstres, leur vie totale et leurs coups par seconde (le boss compris ; un combat du palier 11 avec ses multiplicateurs) */
+  let nb = 0, vie = 0, dps = 0; L.forEach(([t, k]) => { let c = null; try { c = C && typeof chiffresCM === 'function' ? chiffresCM(C, t) : chiffresMonstre(t, n); } catch (e) { c = null; } nb += k; if (c) { vie += k * c.pv; dps += k * c.coup / Math.max(0.2, MONSTRES[t].cadence || 1); } });
   return { nb, vie: Math.round(vie), dps: Math.round(dps) };
 }
+const rvForceDe = (n, k) => rvForce(rvAppliquer(rvBaseDe(n, k), rvEnPlace(rvCle(n, k))), n, rvCombat(n, k));
 const rvIcone = (t) => 'assets/icones/' + MONSTRES[t].icone + '.png?v=' + VERSION_MODELES;
 function rvListe() { /* a gauche : les vagues par palier */
   return PALIERS_TOUS.map((P, k) => { const a = k * VAGUES_PALIER + 1, b = (k + 1) * VAGUES_PALIER, B = [];
-    for (let n = a; n <= b; n++) { const e = rvEtat(n); B.push('<button class="bv-n' + (n === b ? ' boss' : '') + (n === RM.vn ? ' choisie' : '') + '" data-bv-vague="' + n + '"' + (n === b && MONSTRES[P.boss] ? ' data-info="' + MONSTRES[P.boss].nom + '"' : '') + '>' + n + (e ? '<i class="ba-pastille ' + e + '"></i>' : '') + '</button>'); }
-    return '<h3 class="bx-titre">' + P.nom.replace(/^./, (c) => c.toUpperCase()) + '<small>vagues ' + a + ' à ' + b + '</small></h3><div class="bv-grille">' + B.join('') + '</div>'; }).join('');
+    for (let n = a; n <= b; n++) { const e = rvEtatVague(n); B.push('<button class="bv-n' + (n === b ? ' boss' : '') + (n === RM.vn ? ' choisie' : '') + '" data-bv-vague="' + n + '"' + (n === b && MONSTRES[P.boss] ? ' data-info="' + MONSTRES[P.boss].nom + '"' : '') + '>' + n + (e ? '<i class="ba-pastille ' + e + '"></i>' : '') + '</button>'); }
+    return '<h3 class="bx-titre">' + P.nom.replace(/^./, (c) => c.toUpperCase()) + '<small>vagues ' + a + ' à ' + b + (PLAN_CM && PLAN_CM[a] ? ', en 5 combats' : '') + '</small></h3><div class="bv-grille">' + B.join('') + '</div>'; }).join('');
+}
+function rvCombats(n) { /* les 5 combats d'une vague du palier 11 */
+  if (!rvCM(n)) return '';
+  return '<div class="bv-combats">' + PLAN_CM[n].map((x, k) => { const C = rvCombat(n, k), e = rvEtat(rvCle(n, k));
+    return '<button type="button" class="bv-cb' + (k === RM.vk ? ' on' : '') + (C && C.boss ? ' boss' : '') + '" data-bv-combat="' + k + '">' + n + '.' + (k + 1) + '<small>' + (C ? C.nom : '') + '</small>' + (e ? '<i class="ba-pastille ' + e + '"></i>' : '') + '</button>'; }).join('') + '</div>';
 }
 function rvLigne(t, k0, k) {
-  const d = MONSTRES[t], chg = k !== k0, plein = d.boss || (d.unique && k >= 1) || k >= RV_MAX;
-  const qui = (d.distance ? 'à distance' : 'au contact') + (d.boss ? (d.demi ? ' · demi-boss : il reste' : ' · le boss : il reste') : '') + (d.unique ? ' · un seul par vague' : '');
+  const d = MONSTRES[t], chg = k !== k0, plein = d.boss || (d.unique && k >= Math.max(1, k0)) || k >= RV_MAX;
+  const qui = (d.distance ? 'à distance' : 'au contact') + (d.boss ? (d.demi ? ' · demi-boss : il reste' : ' · le boss : il reste') : '') + (d.unique ? ' · pas plus qu’à l’origine' : '');
   return '<div class="bv-ligne' + (chg ? ' change' : '') + (d.boss ? ' boss' : '') + '"><img src="' + rvIcone(t) + '" alt=""><span class="ba-nom">' + d.nom + '<small>' + qui + '</small></span>' +
     (d.boss ? '<span class="bv-pm"><b class="bv-fixe">' + k + '</b></span>' : '<span class="bv-pm"><button type="button" data-bv-moins="' + t + '"' + (k <= 0 ? ' disabled' : '') + ' aria-label="Un de moins">−</button><input inputmode="numeric" data-bv-nb="' + t + '" value="' + k + '"><button type="button" data-bv-plus="' + t + '"' + (plein ? ' disabled' : '') + ' aria-label="Un de plus">+</button></span>') +
     '<span class="ba-orig">' + (chg ? (k0 ? 'd’origine ' + k0 : 'ajouté') + ' <button type="button" class="ba-reset" data-bv-reset="' + t + '" aria-label="Remettre">↺</button>' : '') + '</span></div>';
@@ -49,67 +69,84 @@ function rvAjout(n, dans) { /* les monstres a ajouter : ceux du palier de la vag
   const case_ = (t) => '<button type="button" class="bx-case" data-bv-plus="' + t + '" data-info="' + MONSTRES[t].nom + (MONSTRES[t].distance ? ' (à distance)' : '') + '"><img src="' + rvIcone(t) + '" alt=""></button>';
   const ici = G.find((x) => x.k === P), autres = G.filter((x) => x.k !== P);
   return '<div class="ba-bloc bv-ajout"><h4>Ajouter un monstre<small>un clic = un de plus</small></h4>' +
-    (ici ? '<p class="bv-sous">De ce palier</p><div class="bx-grille">' + ici.types.map(case_).join('') + '</div>' : '<p class="bv-sous">Tous les monstres de ce palier sont déjà dans la vague : + sur leur ligne.</p>') +
+    (ici ? '<p class="bv-sous">De ce palier</p><div class="bx-grille">' + ici.types.map(case_).join('') + '</div>' : '<p class="bv-sous">Tous les monstres de ce palier sont déjà là : + sur leur ligne.</p>') +
     (autres.length ? '<details class="bv-autres"><summary>Des autres paliers</summary>' + autres.map((x) => '<p class="bv-sous">' + x.nom.replace(/^./, (c) => c.toUpperCase()) + '</p><div class="bx-grille">' + x.types.map(case_).join('') + '</div>').join('') + '</details>' : '') + '</div>';
 }
-function rvFiche(n, L0, L) { /* a droite : la force de la vague, et ses voisines */
-  const H = PALIERS_TOUS.length * VAGUES_PALIER, f0 = rvForce(L0, n), f = rvForce(L, n), pc = (a, b) => (b && a !== b ? ' <span class="ba-pct">' + (a > b ? '+' : '') + Math.round((a / b - 1) * 100) + ' %</span>' : '');
-  const voisine = (m) => (m >= 1 && m <= H ? rvForce(rvAppliquer(rvBase(m), rvEnPlace(m)), m) : null), av = voisine(n - 1), ap = voisine(n + 1);
+function rvVoisine(n, k, s) { /* la vague (ou le combat) d'avant (s = -1) ou d'apres (s = 1) */
+  const H = PALIERS_TOUS.length * VAGUES_PALIER, nb = (m) => (rvCM(m) ? PLAN_CM[m].length : 1);
+  if (rvCM(n) && k + s >= 0 && k + s < nb(n)) return [n, k + s]; const m = n + s; if (m < 1 || m > H) return null; return [m, s < 0 ? nb(m) - 1 : 0];
+}
+function rvFiche(n, k, L0, L) { /* a droite : la force de la vague (ou du combat), et ses voisines */
+  const C = rvCombat(n, k), f0 = rvForce(L0, n, C), f = rvForce(L, n, C), pc = (a, b) => (b && a !== b ? ' <span class="ba-pct">' + (a > b ? '+' : '') + Math.round((a / b - 1) * 100) + ' %</span>' : '');
+  const V0 = rvVoisine(n, k, -1), V1 = rvVoisine(n, k, 1), av = V0 && rvForceDe(V0[0], V0[1]), ap = V1 && rvForceDe(V1[0], V1[1]), nom = (V) => (V ? rvCle(V[0], V[1]) : '-'), ici = rvCle(n, k), mot = C ? 'Combat' : 'Vague';
   const col = (x) => (x ? fmt(x) : '-');
-  const ligne = (nom, k) => '<tr><th>' + nom + '</th><td>' + col(av && av[k]) + '</td><td>' + col(f0[k]) + '</td><td><b>' + col(f[k]) + '</b>' + pc(f[k], f0[k]) + '</td><td>' + col(ap && ap[k]) + '</td></tr>';
-  const ph = (PHASES_BOSS[n] || []).length;
-  return '<p class="ba-fiche-titre"><b>La force de la vague</b> · comparée à ses voisines, telles qu’elles sont enregistrées</p>' +
-    '<table class="bv-force"><thead><tr><th></th><th>Vague ' + (n - 1 >= 1 ? n - 1 : '-') + '</th><th>Vague ' + n + '<small>d’origine</small></th><th>Vague ' + n + '<small>retouchée</small></th><th>Vague ' + (n + 1 <= H ? n + 1 : '-') + '</th></tr></thead><tbody>' +
+  const ligne = (t, q) => '<tr><th>' + t + '</th><td>' + col(av && av[q]) + '</td><td>' + col(f0[q]) + '</td><td><b>' + col(f[q]) + '</b>' + pc(f[q], f0[q]) + '</td><td>' + col(ap && ap[q]) + '</td></tr>';
+  const temps = C ? (C.boss ? (PHASES_BOSS[n] || []).length : (C.P.tempsCM || []).length) : (PHASES_BOSS[n] || []).length;
+  return '<p class="ba-fiche-titre"><b>La force ' + (C ? 'du combat' : 'de la vague') + '</b> · comparée à ses voisins, tels qu’ils sont enregistrés' + (C ? ' (vie et coups de ce combat)' : '') + '</p>' +
+    '<table class="bv-force"><thead><tr><th></th><th>' + nom(V0) + '</th><th>' + ici + '<small>d’origine</small></th><th>' + ici + '<small>retouché' + (C ? '' : 'e') + '</small></th><th>' + nom(V1) + '</th></tr></thead><tbody>' +
     ligne('Monstres', 'nb') + ligne('Vie totale', 'vie') + ligne('Coups par seconde', 'dps') + '</tbody></table>' +
-    (ph ? '<p class="ba-legende">Cette vague a aussi ' + ph + ' temps après la horde : ils ne sont pas comptés ici et ne changent pas.</p>' : '') +
+    (temps ? '<p class="ba-legende">' + (C ? 'Ce combat' : 'Cette vague') + ' a aussi ' + temps + ' temps après la horde : ils ne sont pas comptés ici et ne changent pas.</p>' : '') +
     '<div class="ba-regles bv-aide"><b>Comment ça marche</b><ul><li>Les nombres sont ceux de l’écran, horde comprise.</li><li>Un monstre ajouté a la vie et les coups de cette vague, même s’il vient d’un autre palier.</li>' +
-    '<li>Le boss et les demi-boss ne se retirent pas ; un monstre « un seul par vague » reste seul.</li><li>« Essayer » l’envoie dans ton mode test ; « Publier pour tous » (en haut) l’envoie à tous les joueurs, à leur prochaine vague.</li></ul></div>';
+    '<li>Le boss et les demi-boss ne se retirent pas ; un monstre « pas plus qu’à l’origine » ne monte pas au-dessus de son nombre d’origine.</li>' +
+    '<li>« Essayer » l’envoie dans ton mode test, puis « Publier pour tous » (en haut). « Enregistrer pour tous » l’envoie tout de suite à tous les joueurs, à leur prochaine vague, sans passer par le test.</li></ul></div>';
 }
 function rvRendre() {
   const H = PALIERS_TOUS.length * VAGUES_PALIER; if (!(RM.vn >= 1 && RM.vn <= H)) RM.vn = Math.max(1, Math.min((S_.vague && S_.vague.num) || 1, H)); const n = RM.vn, P = PALIERS_TOUS[palierDe(n)];
-  if (!RM.vb || RM.vbDe !== n) { RM.vb = rvPropre(rvEnPlace(n)); RM.vbDe = n; }
-  const L0 = rvBase(n), L = rvAppliquer(L0, RM.vb), k0 = new Map(L0), k1 = new Map(L), types = L0.map(([t]) => t).concat(L.map(([t]) => t).filter((t) => !k0.has(t)));
+  if (!rvCM(n)) RM.vk = 0; else if (!(RM.vk >= 0 && RM.vk < PLAN_CM[n].length)) RM.vk = 0; const k = RM.vk, cle = rvCle(n, k), C = rvCombat(n, k);
+  if (!RM.vb || RM.vbDe !== cle) { RM.vb = rvPropre(rvEnPlace(cle)); RM.vbDe = cle; }
+  const L0 = rvBaseDe(n, k), L = rvAppliquer(L0, RM.vb), k0 = new Map(L0), k1 = new Map(L), types = L0.map(([t]) => t).concat(L.map(([t]) => t).filter((t) => !k0.has(t)));
   types.sort((a, b) => (MONSTRES[a].boss ? 1 : 0) - (MONSTRES[b].boss ? 1 : 0));
-  const e = rvEtat(n), sale = rvSale(), statut = e === 'essai' ? '<span class="ba-tag essai">en essai</span>' : e === 'publie' ? '<span class="ba-tag publie">retouchée, publiée</span>' : '<span class="ba-tag">d’origine</span>';
-  const tot0 = L0.reduce((s, [, k]) => s + k, 0), tot = L.reduce((s, [, k]) => s + k, 0), ic = MONSTRES[(L.slice().sort((a, b) => b[1] - a[1])[0] || [P.boss])[0]] || MONSTRES[P.boss];
-  const edit = '<div class="ba-tete"><img src="assets/icones/' + ic.icone + '.png?v=' + VERSION_MODELES + '" alt=""><div><b>Vague ' + n + '</b> ' + statut + '<small>' + P.nom.replace(/^./, (c) => c.toUpperCase()) + ' · niveau ' + niveauRequis(n) + ' · <b>' + tot + '</b> monstre' + (tot > 1 ? 's' : '') + (tot !== tot0 ? ' (d’origine ' + tot0 + ')' : '') + '</small></div></div>' +
+  const e = rvEtat(cle), sale = rvSale(), direct = rvPasPublie(), statut = e === 'essai' ? '<span class="ba-tag essai">en essai</span>' : e === 'publie' ? '<span class="ba-tag publie">retouché' + (C ? '' : 'e') + ', publié' + (C ? '' : 'e') + '</span>' : '<span class="ba-tag">d’origine</span>';
+  const tot0 = L0.reduce((s, [, x]) => s + x, 0), tot = L.reduce((s, [, x]) => s + x, 0), ic = MONSTRES[(L.slice().sort((a, b) => b[1] - a[1])[0] || [P.boss])[0]] || MONSTRES[P.boss];
+  const titre = C ? 'Combat ' + cle + ' · ' + C.nom : 'Vague ' + n;
+  const edit = rvCombats(n) + '<div class="ba-tete"><img src="assets/icones/' + ic.icone + '.png?v=' + VERSION_MODELES + '" alt=""><div><b>' + titre + '</b> ' + statut + '<small>' + P.nom.replace(/^./, (c) => c.toUpperCase()) + ' · niveau ' + niveauRequis(n) + ' · <b>' + tot + '</b> monstre' + (tot > 1 ? 's' : '') + (tot !== tot0 ? ' (d’origine ' + tot0 + ')' : '') + '</small></div></div>' +
     '<div class="ba-bloc bv-compo"><h4>Ses monstres<small>− et + : un de moins, un de plus</small></h4>' + types.map((t) => rvLigne(t, k0.get(t) || 0, k1.get(t) || 0)).join('') + '</div>' + rvAjout(n, new Set(types)) +
-    '<div class="ba-actions"><button class="btn" data-bv-origine' + (rvVide(RM.vb) ? ' disabled' : '') + '>Vague d’origine</button><button class="btn kamas" data-bv-essayer' + (sale ? '' : ' disabled') + '>Essayer dans mon mode test</button><button class="btn" data-bv-lancer>Lancer la vague ' + n + ' en mode test</button></div>' +
-    (sale ? '<p class="ba-note">Pas encore enregistré : « Essayer » l’envoie dans ton mode test.</p>' : e === 'essai' ? '<p class="ba-note">Dans ton mode test. Lance-la pour la voir, puis « Publier pour tous » en haut.</p>' : '');
+    '<div class="ba-actions"><button class="btn" data-bv-origine' + (rvVide(RM.vb) ? ' disabled' : '') + '>D’origine</button><button class="btn" data-bv-essayer' + (sale ? '' : ' disabled') + '>Essayer dans mon mode test</button><button class="btn" data-bv-lancer>Lancer en mode test</button><button class="btn kamas" data-bv-direct' + (direct ? '' : ' disabled') + '>Enregistrer pour tous</button></div>' +
+    (sale ? '<p class="ba-note">Pas encore enregistré : « Essayer » l’envoie dans ton mode test, « Enregistrer pour tous » à tous les joueurs.</p>' : e === 'essai' ? '<p class="ba-note">Dans ton mode test. Lance-le pour le voir, puis « Enregistrer pour tous ».</p>' : '');
   const html = '<h2>Bestiaire admin<span class="bx-compte">les vagues 1 à ' + H + ' : ajoute ou retire des monstres</span><button data-fermer aria-label="Fermer">✕</button></h2>' + rmBarre() + rmVuesHtml() +
-    '<div class="ba-corps"><div class="ba-liste">' + rvListe() + '</div><div class="ba-edit">' + edit + '</div><div class="ba-fiche">' + rvFiche(n, L0, L) + '</div></div>';
-  const defile = {}; if (modaleOuverte === 'bestiaire-admin') (RM.vuDe === 'v' + n ? ['.ba-liste', '.ba-edit', '.ba-fiche'] : ['.ba-liste']).forEach((k) => { const x = document.querySelector('#modale ' + k); if (x) defile[k] = x.scrollTop; }); RM.vuDe = 'v' + n;
+    '<div class="ba-corps"><div class="ba-liste">' + rvListe() + '</div><div class="ba-edit">' + edit + '</div><div class="ba-fiche">' + rvFiche(n, k, L0, L) + '</div></div>';
+  const defile = {}; if (modaleOuverte === 'bestiaire-admin') (RM.vuDe === 'v' + cle ? ['.ba-liste', '.ba-edit', '.ba-fiche'] : ['.ba-liste']).forEach((q) => { const x = document.querySelector('#modale ' + q); if (x) defile[q] = x.scrollTop; }); RM.vuDe = 'v' + cle;
   const ouv = !!document.querySelector('#modale .bv-autres[open]');
-  ouvrirModale('bestiaire-admin', html); Object.keys(defile).forEach((k) => { const x = document.querySelector('#modale ' + k); if (x) x.scrollTop = defile[k]; });
+  ouvrirModale('bestiaire-admin', html); Object.keys(defile).forEach((q) => { const x = document.querySelector('#modale ' + q); if (x) x.scrollTop = defile[q]; });
   if (ouv) { const d = document.querySelector('#modale .bv-autres'); if (d) d.open = true; }
 }
 
 /* ---------- les clics ---------- */
-function rvChanger(t, k) { /* la vague a k monstres de ce type : l'ecart a l'origine va dans le brouillon */
-  const d = MONSTRES[t]; if (!d || d.boss) return; k = Math.max(0, Math.min(d.unique ? 1 : RV_MAX, Math.round(k))); const k0 = new Map(rvBase(RM.vn)).get(t) || 0;
+function rvChanger(t, k) { /* il y a k monstres de ce type : l'ecart a l'origine va dans le brouillon */
+  const d = MONSTRES[t]; if (!d || d.boss) return; const k0 = new Map(rvBaseDe(RM.vn, RM.vk)).get(t) || 0; k = Math.max(0, Math.min(d.unique ? Math.max(1, k0) : RV_MAX, Math.round(k)));
   if (k === k0) delete RM.vb[t]; else RM.vb[t] = k - k0; rvRendre();
 }
-const rvNb = (t) => new Map(rvAppliquer(rvBase(RM.vn), RM.vb)).get(t) || 0;
+const rvNb = (t) => new Map(rvAppliquer(rvBaseDe(RM.vn, RM.vk), RM.vb)).get(t) || 0;
 async function rvEssayer() {
-  const E = Object.assign({}, RM.essai), V = Object.assign({}, rvDe(RM.essai)), D = rvPropre(RM.vb), n = RM.vn;
-  if (Object.keys(D).length || !rvVide(rvDe(RM.publie)[n])) V[n] = D; else delete V[n]; /* (revenue a l'origine : vide dans l'essai seulement si le publie la retouche) */
+  const E = Object.assign({}, RM.essai), V = Object.assign({}, rvDe(RM.essai)), D = rvPropre(RM.vb), c = rvCleVue();
+  if (Object.keys(D).length || !rvVide(rvDe(RM.publie)[c])) V[c] = D; else delete V[c]; /* (revenue a l'origine : vide dans l'essai seulement si le publie la retouche) */
   if (Object.keys(V).length) E[RV_CLE] = V; else delete E[RV_CLE];
-  const ok = await rmEcrire('monstres_essai', E, 'essai : vague ' + n); if (ok) { RM.vb = null; toast('La vague ' + n + ' est dans ton mode test.', 'or'); } return ok;
+  const ok = await rmEcrire('monstres_essai', E, 'essai : vague ' + c); if (ok) { RM.vb = null; toast((rvCM(RM.vn) ? 'Le combat ' : 'La vague ') + c + ' est dans ton mode test.', 'or'); } return ok;
+}
+async function rvDirect() { /* tout de suite chez tous les joueurs, sans l'essai ; l'essai de cette vague est retire */
+  const c = rvCleVue(), D = rvPropre(RM.vb), Pu = Object.assign({}, RM.publie), V = Object.assign({}, rvDe(RM.publie)), quoi = (rvCM(RM.vn) ? 'le combat ' : 'la vague ') + c;
+  if (!confirm('Enregistrer ' + quoi + ' pour tous les joueurs, sans passer par le mode test ?\n\n' + (Object.keys(D).length ? 'Ils l’auront à leur prochaine vague (5 min au plus).' : 'Elle revient d’origine pour tous.'))) return false;
+  if (Object.keys(D).length) V[c] = D; else delete V[c]; if (Object.keys(V).length) Pu[RV_CLE] = V; else delete Pu[RV_CLE];
+  if (!(await rmEcrire('monstres_publie', Pu, 'enregistré pour tous : vague ' + c))) return false;
+  if (c in rvDe(RM.essai)) { const E = Object.assign({}, RM.essai), VE = Object.assign({}, rvDe(RM.essai)); delete VE[c]; if (Object.keys(VE).length) E[RV_CLE] = VE; else delete E[RV_CLE]; await rmEcrire('monstres_essai', E, 'essai retiré : vague ' + c + ' enregistrée pour tous'); }
+  RM.vb = null; toast('Enregistré pour tous : ' + quoi + '.', 'or'); return true;
 }
 document.addEventListener('click', async (e) => {
   if (modaleOuverte !== 'bestiaire-admin') return;
-  const b = e.target.closest && e.target.closest('[data-ba-vue],[data-bv-vague],[data-bv-plus],[data-bv-moins],[data-bv-reset],[data-bv-origine],[data-bv-essayer],[data-bv-lancer]'); if (!b || b.disabled) return; e.preventDefault();
+  const b = e.target.closest && e.target.closest('[data-ba-vue],[data-bv-vague],[data-bv-combat],[data-bv-plus],[data-bv-moins],[data-bv-reset],[data-bv-origine],[data-bv-essayer],[data-bv-lancer],[data-bv-direct]'); if (!b || b.disabled) return; e.preventDefault();
   if (b.dataset.baVue) { RM.vue = b.dataset.baVue === 'vagues' ? 'vagues' : 'monstres'; rmRendre(); return; }
-  if (b.dataset.bvVague) { RM.vn = +b.dataset.bvVague; rvRendre(); return; }
+  if (b.dataset.bvVague) { RM.vn = +b.dataset.bvVague; RM.vk = 0; rvRendre(); return; }
+  if (b.dataset.bvCombat) { RM.vk = +b.dataset.bvCombat; rvRendre(); return; }
   if (b.dataset.bvPlus) { rvChanger(b.dataset.bvPlus, rvNb(b.dataset.bvPlus) + 1); return; }
   if (b.dataset.bvMoins) { rvChanger(b.dataset.bvMoins, rvNb(b.dataset.bvMoins) - 1); return; }
   if (b.dataset.bvReset) { delete RM.vb[b.dataset.bvReset]; rvRendre(); return; }
   if (b.hasAttribute('data-bv-origine')) { RM.vb = {}; rvRendre(); return; }
   if (b.hasAttribute('data-bv-essayer')) { b.disabled = true; await rvEssayer(); rvRendre(); return; }
-  if (b.hasAttribute('data-bv-lancer')) { const n = RM.vn;
+  if (b.hasAttribute('data-bv-direct')) { b.disabled = true; await rvDirect(); rvRendre(); return; }
+  if (b.hasAttribute('data-bv-lancer')) { const n = RM.vn, k = RM.vk, cm = rvCM(n);
     if (rvSale() && !(await rvEssayer())) { rvRendre(); return; }
     if (typeof combat !== 'undefined' && combat && !MODE_TEST) { toast('Finis d’abord ton combat.', 'alerte'); return; }
-    if (!MODE_TEST) { if (!confirm('Entrer en mode test pour lancer la vague ' + n + ' ?\n\nRien n’est enregistré en mode test ; « Quitter le mode test » recharge la page et te rend ta partie.')) return; entrerModeTest(); }
-    if (!MODE_TEST) return; ETAT_TEST.n = n; ETAT_TEST.dernier = 'vague'; relancerTest('vague'); }
+    if (!MODE_TEST) { if (!confirm('Entrer en mode test pour lancer ' + (cm ? 'le combat ' + rvCle(n, k) : 'la vague ' + n) + ' ?\n\nRien n’est enregistré en mode test ; « Quitter le mode test » recharge la page et te rend ta partie.')) return; entrerModeTest(); }
+    if (!MODE_TEST) return; if (cm) { etatCM().vue = n; etatVagueCM(n).choix = k; } /* (le combat choisi, 29zi) */ ETAT_TEST.n = n; ETAT_TEST.dernier = 'vague'; relancerTest('vague'); }
 });
 document.addEventListener('change', (e) => { const i = e.target.closest && e.target.closest('#modale [data-bv-nb]'); if (!i || modaleOuverte !== 'bestiaire-admin') return; const x = rmLireNombre(i.value); if (x == null) { rvRendre(); return; } rvChanger(i.dataset.bvNb, x); });

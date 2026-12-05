@@ -2094,7 +2094,7 @@ body.ile-attente #ln-fond { opacity: 1; }
 .ba-val input:focus { outline: 2px solid var(--or); } .ba-val em { font-style: normal; font-size: .7rem; color: #a9adb5; }
 .ba-orig { font: 700 .68rem/1.2 var(--f-texte); color: #a9adb5; }
 .ba-reset { margin-left: 3px; padding: 1px 6px; border: 0; border-radius: 6px; background: #3a3d44; color: #fff; cursor: pointer; }
-.ba-actions { position: sticky; bottom: 0; display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; padding: 8px 0 2px; background: var(--papier); }
+.ba-actions { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 10px; padding: 8px 0 2px; background: var(--papier); }
 .ba-note { margin: 4px 0 0; text-align: right; font: 700 .72rem/1.3 var(--f-texte); color: #f2c06a; }
 .ba-journal { max-height: 60vh; overflow: auto; } .ba-jl { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 8px; border-bottom: 1px solid rgba(255, 255, 255, .07); font: 700 .78rem/1.3 var(--f-texte); }
 .ba-jl small { display: block; color: #a9adb5; font-weight: 600; }
@@ -2109,6 +2109,11 @@ body.ile-attente #ln-fond { opacity: 1; }
 .bv-n i.ba-pastille { position: absolute; top: -4px; right: -4px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid #1d1e22; }
 .bv-n i.ba-pastille.essai { background: #f2a23a; } .bv-n i.ba-pastille.publie { background: #5ad06a; }
 .bv-compo, .bv-ajout { margin-top: 10px; }
+.bv-combats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin: 0 0 10px; padding: 4px; border-radius: 14px; background: rgba(0, 0, 0, .28); } /* (les 5 combats d'une vague du palier 11) */
+.bv-cb { position: relative; padding: 7px 4px 6px; border: 0; border-radius: 10px; background: transparent; color: #e8e9ec; font: 800 .86rem/1 var(--f-texte); cursor: pointer; }
+.bv-cb small { display: block; margin-top: 3px; font: 700 .6rem/1.15 var(--f-texte); color: #a9adb5; }
+.bv-cb:hover { background: rgba(255, 255, 255, .06); } .bv-cb.boss { color: #f3b3a6; } .bv-cb.on { background: var(--or); color: #2a1a05; } .bv-cb.on small { color: rgba(42, 26, 5, .75); }
+.bv-cb i.ba-pastille { position: absolute; top: 3px; right: 4px; width: 9px; height: 9px; border-radius: 50%; border: 2px solid #1d1e22; } .bv-cb i.ba-pastille.essai { background: #f2a23a; } .bv-cb i.ba-pastille.publie { background: #5ad06a; }
 .bv-ligne { display: grid; grid-template-columns: 40px minmax(0, 1fr) 132px 96px; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 8px; font: 700 .8rem/1.25 var(--f-texte); }
 .bv-ligne:nth-child(odd) { background: rgba(255, 255, 255, .03); } .bv-ligne.change { background: rgba(242, 162, 58, .17); } .bv-ligne.boss .ba-nom { color: #f3b3a6; }
 .bv-ligne img { width: 40px; height: 40px; object-fit: contain; }
