@@ -122,10 +122,12 @@ function lnTuilesSemaine() {
   { let sous = 'Un boss colossal chaque semaine, pour toute l’alliance';
     try { const ici = semaineIleBoss(d.getTime()); let j = 0; for (let k = 1; k <= 7 && !j; k++) if (semaineIleBoss(d.getTime() + k * 86400000) !== ici) j = k; /* (dans combien de jours la semaine de l'ile change, avec la regle du jeu elle-meme) */
       if (j >= 1 && j <= 7) sous = j === 1 ? 'Dernier jour pour le boss de la semaine' : 'Encore ' + j + ' jours pour le boss de la semaine'; } catch (err) { /* le texte general */ }
-    T.push(['ile-boss', 'Île des boss', sous]); }
+    /* (05/12/2026, « sur le launcher ce serait bien qu'on voie le boss de la semaine aussi », Mathieu : son portrait et son nom, a la place de l'image de l'ile) */
+    let ico = 'ile-boss', titre = 'Île des boss'; try { const t = bossDuJour(semaineIleBoss(d.getTime())), B = MONSTRES[t]; if (B) { ico = B.iconeIle || B.icone || ico; titre = 'Île des boss : ' + B.nom; } } catch (err) { /* l'ile */ }
+    T.push([ico, titre, sous, 'boss']); }
   if (d.getMonth() === 11 && d.getDate() <= 24) T.push(['calendrier-avent', 'Calendrier de l’Avent', 'La case ' + d.getDate() + ' est à ouvrir aujourd’hui']);
   else T.push(['arene', 'L’Arène', 'Une entrée par jour : jusqu’où tiendras-tu ?']);
-  return T.map(([ico, titre, sous]) => '<div class="ln-tuile"><img src="assets/icones/' + ico + '.png' + v + '" alt="" onerror="this.remove()"><span>' + titre + '<small>' + sous + '</small></span></div>').join('');
+  return T.map(([ico, titre, sous, genre]) => '<div class="ln-tuile' + (genre ? ' ' + genre : '') + '"><img src="assets/icones/' + ico + '.png' + v + '" alt="" onerror="this.remove()"><span>' + titre + '<small>' + sous + '</small></span></div>').join('');
 }
 async function lnChargerActus(zone) {
   try {

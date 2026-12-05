@@ -24,6 +24,7 @@ const DC_TITAN = {
   geysers: { periode: 9, n: 5, ecart: 0.5, prepa: 0.9 /* (1,0 avant le 05/12/2026 au soir, « geysers 0,9 s pour esquiver », Mathieu) */, R: 2.1, x: 0.8, flaque: 3, portee: 24 },
 };
 MONSTRES.dragonCochon.titan = DC_TITAN;
+MONSTRES.dragonCochon.iconeIle = 'dragon-cochon-titan'; /* (son portrait de titan sur l'ile et sur l'accueil, 05/12/2026, « change l'image du boss dans l'ile du boss », Mathieu : rendu du modele en jeu, teinte Indigo, halo bleu pour se lire sur les fonds sombres) */
 { const R = { d: { cadence: 1.2, armure: 0.45, boue: 4, boueR: 2.6, boueN: 4, boueEcart: 6.5, charge: 4.5, chargeMax: 28, chargePrepa: 1.0, chargeLarg: 2.28, bondit: 4.5, bondPrepa: 1.2, /* (05/12/2026 au soir, Mathieu : charge 1 s pour esquiver au lieu de 1,4, portee doublee (28 au lieu de 14), bande 20 % plus large (2,28 au lieu de 1,9) ; envol 1,2 s au lieu de 1,6) */ bonditR: 3.0, bonditPortee: 15,
     seisme: 6.5, seismeR: 4.4, seismeDuree: 1.2, bain: Object.assign({}, MONSTRES.dragonCochon.bain, { repos: 7, R: 11, n: 12 }),
     sortsX: { charge: 1.2, seisme: 0.9, boue: 0.7 }, souffle: DC_TITAN.souffle.periode, souffleR: DC_TITAN.souffle.R, souffleOuv: DC_TITAN.souffle.ouv, souffleSol: DC_TITAN.souffle.sol, soufflePrepa: DC_TITAN.souffle.prepa, souffleSolX: DC_TITAN.souffle.solX, souffleFeu: FEU_BLEU },
