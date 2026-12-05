@@ -7,20 +7,21 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="version-jeu" content="8e13b22cd04b"> <!-- (remplace par l'empreinte de la page a la mise en ligne : la mise a jour automatique, js/29j-mise-a-jour.js) -->
 <!-- l'apercu du lien (Discord, WhatsApp...) : la banniere de la ferme (06/11/2026, « quand on envoie le lien je veux que ca mette cette image », Mathieu) -->
-<meta name="description" content="Le jeu de l'alliance Redemption : cultive ta ferme, élève tes bêtes et défends-la contre les vagues de monstres.">
+<meta name="description" content="Cultive ta ferme volante, élève tes bêtes et repousse des vagues de monstres. Iop, Cra ou Osamodas : affronte des boss géants, seul ou entre amis.">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Redemption">
+<meta property="og:site_name" content="Ferme d'Incarnam">
 <meta property="og:locale" content="fr_FR">
-<meta property="og:title" content="Ferme d'Incarnam">
-<meta property="og:description" content="Le jeu de l'alliance Redemption : cultive ta ferme, élève tes bêtes et défends-la contre les vagues de monstres.">
-<meta property="og:url" content="https://redemption-alliance.vercel.app/ferme/">
-<meta property="og:image" content="https://redemption-alliance.vercel.app/ferme/assets/icones/partage-ferme.jpg?v=20261114b">
+<meta property="og:title" content="Ferme d'Incarnam : cultive, élève, défends ton île">
+<meta property="og:description" content="Cultive ta ferme volante, élève tes bêtes et repousse des vagues de monstres. Iop, Cra ou Osamodas : affronte des boss géants, seul ou entre amis.">
+<meta property="og:url" content="https://ferme-incarnam.vercel.app/">
+<meta property="og:image" content="https://ferme-incarnam.vercel.app/assets/icones/partage-ferme.jpg?v=20261205">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="675">
-<meta property="og:image:alt" content="La Ferme d'Incarnam : une île flottante avec son château, ses cultures et ses moutons">
+<meta property="og:image:alt" content="Ferme d'Incarnam : une île flottante de nuit, son château, ses champs et ses lanternes. Cultive, élève, défends ton île.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Ferme d'Incarnam">
-<meta name="twitter:image" content="https://redemption-alliance.vercel.app/ferme/assets/icones/partage-ferme.jpg?v=20261114b">
+<meta name="twitter:title" content="Ferme d'Incarnam : cultive, élève, défends ton île">
+<meta name="twitter:description" content="Cultive ta ferme volante, élève tes bêtes et repousse des vagues de monstres. Iop, Cra ou Osamodas : affronte des boss géants, seul ou entre amis.">
+<meta name="twitter:image" content="https://ferme-incarnam.vercel.app/assets/icones/partage-ferme.jpg?v=20261205">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#8fd3f4">
 <meta name="mobile-web-app-capable" content="yes">
@@ -96,7 +97,7 @@
 </div>
 <div class="accueil" id="accueil"><div class="carte" id="accueil-carte"></div></div>
 <div class="modale" id="modale"><div class="carte" id="carte"></div></div>
-<div class="chargement" id="chargement"><!-- (l'ecran de chargement refait le 15/11/2026, « fais-moi un truc beaucoup plus stylé, il date de fou », Mathieu : la ferme de nuit en fond, qui avance doucement, des lucioles, le titre en or, une barre qui brille ; css/jeu.css) --><div class="ch-fond"></div><div class="ch-voile"></div><div class="ch-lucioles" aria-hidden="true"><i style="--x:8%;--y:78%;--d:9s;--t:-1s"></i><i style="--x:17%;--y:58%;--d:11s;--t:-6s"></i><i style="--x:26%;--y:84%;--d:8s;--t:-3s"></i><i style="--x:34%;--y:66%;--d:12s;--t:-8s"></i><i style="--x:43%;--y:88%;--d:10s;--t:-2s"></i><i style="--x:52%;--y:62%;--d:9s;--t:-5s"></i><i style="--x:61%;--y:80%;--d:11s;--t:-9s"></i><i style="--x:69%;--y:56%;--d:8s;--t:-4s"></i><i style="--x:77%;--y:86%;--d:12s;--t:-7s"></i><i style="--x:86%;--y:68%;--d:10s;--t:-1s"></i><i style="--x:93%;--y:82%;--d:9s;--t:-6s"></i><i style="--x:12%;--y:40%;--d:13s;--t:-10s"></i><i style="--x:88%;--y:44%;--d:12s;--t:-3s"></i><i style="--x:48%;--y:46%;--d:14s;--t:-11s"></i><i style="--x:22%;--y:30%;--d:11s;--t:-5s"></i><i style="--x:74%;--y:34%;--d:13s;--t:-8s"></i></div><div class="ch-titre"><b>Ferme<br>d'Incarnam</b><em>Le jeu de l'alliance Redemption</em></div><div class="ch-bas"><div class="ch-ligne"><span id="chargement-texte">On réveille l'île...</span><span id="chargement-pct"></span></div><div class="barre-ch"><i id="chargement-barre"></i></div><div class="ch-astuce"><img src="assets/icones/epouvantail.png" alt=""><span class="astuce" id="chargement-astuce"></span></div></div></div>
+<div class="chargement" id="chargement"><!-- (l'ecran de chargement refait le 15/11/2026, « fais-moi un truc beaucoup plus stylé, il date de fou », Mathieu : la ferme de nuit en fond, qui avance doucement, des lucioles, le titre en or, une barre qui brille ; css/jeu.css) --><div class="ch-fond"></div><div class="ch-voile"></div><div class="ch-lucioles" aria-hidden="true"><i style="--x:8%;--y:78%;--d:9s;--t:-1s"></i><i style="--x:17%;--y:58%;--d:11s;--t:-6s"></i><i style="--x:26%;--y:84%;--d:8s;--t:-3s"></i><i style="--x:34%;--y:66%;--d:12s;--t:-8s"></i><i style="--x:43%;--y:88%;--d:10s;--t:-2s"></i><i style="--x:52%;--y:62%;--d:9s;--t:-5s"></i><i style="--x:61%;--y:80%;--d:11s;--t:-9s"></i><i style="--x:69%;--y:56%;--d:8s;--t:-4s"></i><i style="--x:77%;--y:86%;--d:12s;--t:-7s"></i><i style="--x:86%;--y:68%;--d:10s;--t:-1s"></i><i style="--x:93%;--y:82%;--d:9s;--t:-6s"></i><i style="--x:12%;--y:40%;--d:13s;--t:-10s"></i><i style="--x:88%;--y:44%;--d:12s;--t:-3s"></i><i style="--x:48%;--y:46%;--d:14s;--t:-11s"></i><i style="--x:22%;--y:30%;--d:11s;--t:-5s"></i><i style="--x:74%;--y:34%;--d:13s;--t:-8s"></i></div><div class="ch-titre"><b>Ferme<br>d'Incarnam</b><em>Cultive, élève, défends ton île</em></div><div class="ch-bas"><div class="ch-ligne"><span id="chargement-texte">On réveille l'île...</span><span id="chargement-pct"></span></div><div class="barre-ch"><i id="chargement-barre"></i></div><div class="ch-astuce"><img src="assets/icones/epouvantail.png" alt=""><span class="astuce" id="chargement-astuce"></span></div></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script> <!-- le meme client que le site : un membre connecte sur le site l'est aussi dans la ferme -->
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
