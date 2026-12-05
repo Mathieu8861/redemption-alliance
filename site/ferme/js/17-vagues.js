@@ -113,13 +113,16 @@ function majVieHaut() {
   majIconesEffets(); const bp = $('b-pots'), np = totalPots(), cle = np + '|' + (pc < 40 && !combat); if (bp && bp._c !== cle) { bp._c = cle; $('pots-nb').textContent = np; bp.classList.toggle('vide', !np); bp.classList.toggle('appel', np > 0 && pc < 40 && !combat); }
 }
 function blocVie(sansPots) { /* (sansPots : la fenetre des vagues, ou les pots ont leur colonne, 09/11/2026) */
-  const max = statsPerso().pvMax, pv = vieActuelle(); S_.pots = S_.pots || {}; if (pv >= max && !S_.menthe) return '';
-  const pc = Math.round(100 * pv / max), dispo = Object.keys(POTS).filter((t) => S_.pots[t] > 0);
-  const boutons = dispo.length ? dispo.map((t) => '<button class="btn mini-pot" data-boire="' + t + '" data-info="' + POTS[t].nom + ' : ' + POTS[t].effet + '"><img src="assets/icones/pot-' + t + '.png?v=' + VERSION_MODELES + '" alt="' + POTS[t].nom + '"><span>' + S_.pots[t] + '</span></button>').join('')
+  const max = statsPerso().pvMax, pv = vieActuelle(); S_.pots = S_.pots || {}; const dispo = Object.keys(POTS).filter((t) => S_.pots[t] > 0); if (pv >= max && !S_.menthe && (sansPots || !dispo.length)) return '';
+  /* (05/12/2026, « interface arene quand on clique sur une potion, les autres disparaissent de l'interface », Mathieu : un pot qui remplissait la vie faisait partir tout le bloc ;
+     il reste la tant qu'il y a des pots, ceux qui ne servent plus a rien sont grises : vie pleine, ou bonus deja bu) */
+  const inutile = (t) => { const P = POTS[t]; if (P.agi && S_.royale) return 'La Royale est déjà bue'; if (pv < max) return ''; return (P.menthe && !S_.menthe) || (P.citron && !S_.citron) || (P.agi && !S_.royale) ? '' : 'Ta vie est déjà pleine'; };
+  const pc = Math.round(100 * pv / max);
+  const boutons = dispo.length ? dispo.map((t) => '<button class="btn mini-pot" data-boire="' + t + '" data-info="' + POTS[t].nom + ' : ' + POTS[t].effet + (inutile(t) ? ' (' + inutile(t) + ')' : '') + '"' + (inutile(t) ? ' disabled' : '') + '><img src="assets/icones/pot-' + t + '.png?v=' + VERSION_MODELES + '" alt="' + POTS[t].nom + '"><span>' + S_.pots[t] + '</span></button>').join('')
     : '<button class="btn kamas" data-hdv-cat="gelees">Acheter des pots</button>';
   /* (06/11/2026, « le message n'est pas tres beau », Mathieu : en colonne, le titre et les PV en tete, la barre sur toute la largeur, puis les pots) */
   return '<div class="vie-alerte empile' + (pc < 40 ? ' bas' : '') + '"><div class="va-tete"><b>' + (pv >= max ? 'Ta vie est pleine' : 'Tu pars avec ' + pc + ' % de vie') + '</b><span>' + fmt(Math.round(pv)) + ' / ' + fmt(max) + ' PV</span></div><div class="pvb"><i style="width:' + pc + '%"></i></div>' +
-    '<small>' + (pv >= max ? '' : 'Elle remonte doucement toute seule, un pot va plus vite.') + (S_.menthe ? ' La Menthe te soignera pendant la vague.' : '') + '</small>' +
+    '<small>' + (pv >= max ? '' : 'Elle remonte doucement toute seule, un pot va plus vite.') + (S_.menthe ? ' La Menthe te soignera pendant la vague.' : '') + (S_.citron ? ' Le Citron est bu.' : '') + (S_.royale ? ' La Royale est bue.' : '') + '</small>' +
     (sansPots ? '' : '<div class="va-pots"><span class="va-lib">' + (dispo.length ? 'Bois un pot :' : 'Tu n\'as plus de pot.') + '</span>' + boutons + '</div>') + '</div>';
 }
 /* LA FENETRE DES POTS : la vie, le temps qu'il faut pour qu'elle remonte seule, et chaque pot (a boire, ou a acheter s'il n'y en a plus) */

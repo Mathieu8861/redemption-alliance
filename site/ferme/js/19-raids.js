@@ -75,6 +75,8 @@ function majBouclier(dt, s) { /* le dome autour de la grange, tant que le boucli
 let simuEnAttente = false;
 function proposerSimu() {
   if (simuEnAttente || raidAnnonce || combat || enAccueil || enPause) return;
+  if (modaleOuverte === 'vague-fin') return; /* (05/12/2026, « quand on finit une vague et qu'une simu arrive, ca nous zappe direct l'historique, faudrait attendre qu'on ferme l'historique », Mathieu :
+     le bilan de la vague reste ouvert ; S_.simuDue garde la simu, la boucle la propose des que le bilan est ferme, 30-boucle.js) */
   const { nb, montes, parachutistes, fumigenes, saboteurs } = tailleSimu(); simuEnAttente = true;
   $('simu-txt').textContent = nb + ' voleurs de VSA' + (montes ? ', dont ' + montes + ' à dos de Dragodinde,' : '') + (parachutistes ? ' et ' + parachutistes + ' parachutistes' : '') + (fumigenes || saboteurs ? ' (parmi eux, ' + [saboteurs ? saboteurs + ' Saboteurs qui bloquent tes tours' : '', fumigenes ? fumigenes + ' Fumigènes qui disparaissent dans leur fumée' : ''].filter(Boolean).join(' et ') + ')' : '') + ' veulent piller ta grange. Le jeu attend ton accord : quand tu acceptes, ils arrivent 30 s plus tard, ou tout de suite avec « Lancer maintenant ». Recharge ton arbalète !';
   if (visee) annulerVisee(); fermerModale(); mettrePause(true, true); $('simu-pop').hidden = false; son.der = {}; son('raid');

@@ -208,6 +208,9 @@ const rechargeSort = () => classeDe() === 'osa' ? RECHARGE_INVOC : classeDe() ==
    minimum pour la lancer. Sans ca, l'experience des vagues suffisait a tout enchainer en moins d'une heure (bot de test). */
 const PREPA_VAGUE = 1, /* (1 minute avant la vague suivante, quel que soit le palier : « tu mets 1 minute d'attente, peu importe le niveau de vague », Mathieu, 18/10/2026 ; avant, de 30 s au palier 1 a 16 min 30 au palier 7 ; le niveau requis reste la vraie limite) */ niveauRequis = (n) => Math.max(1, n - 2);
 const CADENCE_RAID = 30 * MIN, ANNONCE_RAID = 30000, NIV_SIMU = 20; /* une simu VSA toutes les 30 min pile quand on joue, des le niveau 20, annoncee 30 s avant (17/10/2026) */
+/* LES SIMUS EN VRAIES MINUTES (05/12/2026, « espacer un peu plus les attaques VSA », Mathieu) : depuis que le temps normal va 1,5 fois plus vite (01-horloge.js), les 30 min
+   de l'horloge du jeu n'en faisaient plus que 20 vraies, et 10 sous le boost ; l'ecart se compte maintenant en vrai temps : 30 vraies minutes entre deux simus, boost ou non */
+const ecartSimu = () => CADENCE_RAID * horlogeJeu.vitesse();
 /* le joueur est-il la ? pas de raid ni de voleur s'il n'a rien touche depuis 3 vraies minutes : on ne se fait pas piller en son absence */
 let derniereAction = Date.now(); ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach((ev) => addEventListener(ev, () => { derniereAction = Date.now(); }, { passive: true }));
 const joueurPresent = () => Date.now() - derniereAction < 180000 && !document.hidden && lieu === 'ferme'; /* au Casino, a l'Arene, sur l'ile des boss : pas de raid */

@@ -76,9 +76,9 @@ function avancer(maintenant, enDirect) {
   if (S_.vague.prepa > maintenant + PREPA_VAGUE * MIN) S_.vague.prepa = maintenant + PREPA_VAGUE * MIN; /* (jamais plus d'1 min d'attente : une attente plus longue d'avant le 18/10/2026, meme decalee par une absence, retombe a 1 min) */
   let raid = false; /* la simu VSA : un groupe de voleurs, annonce 30 s avant (des le niveau 20) */
   if (enDirect) verifierRecouvreurs(maintenant); /* l'ardoise du Casino (meme en temps accelere) */
-  if (niveau(S_.xp) < NIV_SIMU) S_.prochainRaid = Math.max(S_.prochainRaid || 0, maintenant + CADENCE_RAID); /* (avant le niveau 20, pas de simu ; la premiere, 30 min apres) */
+  if (niveau(S_.xp) < NIV_SIMU) S_.prochainRaid = Math.max(S_.prochainRaid || 0, maintenant + ecartSimu()); /* (avant le niveau 20, pas de simu ; la premiere, 30 min apres) */
   else if (direct && !raidAnnonce && maintenant >= S_.prochainRaid && joueurPresent() && !MODE_TEST) { /* absent : le raid attend son retour */ /* (!MODE_TEST, 23/11/2026, « en mode dev, retire-moi les simus de base, si je veux une simu je la declenche moi-meme », Mathieu : le bouton « Lancer une simu VSA » du mode test) */
-    S_.prochainRaid = maintenant + CADENCE_RAID;
+    S_.prochainRaid = maintenant + ecartSimu();
     if (valeurGrange() >= 150 && !bouclierActif(maintenant)) { raid = true; S_.simuDue = true; } /* (le bouclier anti-VSA : pas de simu, 07/11/2026) */
   }
   return { cases: ch, enclos: encl, hdv, sauvage: sauv, voleur, raid };
