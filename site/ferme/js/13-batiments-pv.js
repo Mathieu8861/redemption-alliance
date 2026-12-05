@@ -141,7 +141,8 @@ function placerBarresBat() { barresBat.forEach((e) => { const p = e._point; if (
    l'ancienne regle sur la partie, sans ses creux en debut de palier. Un coup vaut ces degats par seconde fois l'intervalle entre deux coups du monstre ;
    un sort ou une charge qui touche un batiment vaut une seconde de coups. La revanche les durcit comme le reste (facteurRejoue). */
 const DPS_BATIMENT = 3;
-const dpsBatiments = (n) => DPS_BATIMENT * Math.max(1, n);
+const BAT_BAS_NIVEAUX = { de: 20, a: 50, x: 0.8 }; /* (05/12/2026, « reduire un peu les degats faits aux batiments par les monstres dans les bas niveaux (20 a 50) », Mathieu : -20 % des vagues 20 a 50, revanches et fiches du bestiaire comprises ; 120 au lieu de 150 a la 50, la 51 inchangee) */
+const dpsBatiments = (n) => DPS_BATIMENT * Math.max(1, n) * (n >= BAT_BAS_NIVEAUX.de && n <= BAT_BAS_NIVEAUX.a ? BAT_BAS_NIVEAUX.x : 1);
 const degatsBatiment = (secondes, mo) => Math.max(1, Math.round(dpsBatiments(combat ? combat.n : S_.vague.num) * secondes * (mo ? facteurRejoue('deg', mo.type) : 1) * (mo && /^craq/.test(mo.type) ? 0.7 : 1))); /* (05/11/2026 : les Craqueleurs, -30 % sur les batiments) */
 /* un coup sur un batiment */
 function blesserBat(cle, n) {
