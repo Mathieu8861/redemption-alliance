@@ -66,7 +66,7 @@ function choisirVersion(n) { /* la ferme de ce navigateur ou celle du compte : l
   if (prendre) { localStorage.setItem(CLE, JSON.stringify(n.etat)); S_ = charger() || S_; completerTerrains(); enLigneSv.sale = false; }
   else if (!n.etat && ici && ici.perso && enLigneSv.joueur && !aMoi) { localStorage.removeItem(CLE); S_ = etatInitial(); completerTerrains(); enLigneSv.sale = false; } /* ferme d'un autre compte : pas pour celui-ci */
   else if (!aMoi || n.version !== enLigneSv.version || enLigneSv.ecraser) enLigneSv.sale = true; /* celle d'ici gagne (ou la premiere partie en ligne) : elle part */
-  Object.assign(enLigneSv, { joueur: n.id, version: n.version, etat: 'ok', dernier: n.etat ? Date.now() : 0 }); sauverMeta();
+  Object.assign(enLigneSv, { joueur: n.id, version: n.version, etat: 'ok', dernier: n.etat ? horlogeJeu.reel() : 0 }); sauverMeta();
 }
 const resumeFerme = () => ({ niveau: niveau(S_.xp), vague: Math.max(0, valeurCompteur('vagueMax') || 0), kamas: Math.round(S_.kamas || 0), classe: S_.perso && S_.perso.classe, nom: S_.perso && S_.perso.nom });
 async function nuageEnvoyer(rapide) { /* rapide : la page se ferme, pas le temps de rafraichir la session */
@@ -77,7 +77,7 @@ async function nuageEnvoyer(rapide) { /* rapide : la page se ferme, pas le temps
   try {
     const jeton = jetonInvite(), jwt = jeton ? null : rapide ? enLigneSv.jwt : await jetonSite(); if (jwt) enLigneSv.jwt = jwt;
     const r = await rpc('ferme_sauver', { p_jeton: jeton, p_etat: S_, p_version: ecraser ? null : enLigneSv.version, p_resume: resumeFerme() }, jwt);
-    if (r.ok) { enLigneSv.version = r.version; enLigneSv.ecraser = false; enLigneSv.etat = 'ok'; enLigneSv.dernier = Date.now(); }
+    if (r.ok) { enLigneSv.version = r.version; enLigneSv.ecraser = false; enLigneSv.etat = 'ok'; enLigneSv.dernier = horlogeJeu.reel(); }
     else { enLigneSv.sale = true; if (r.erreur === 'conflit') { enLigneSv.bloque = true; conflitNuage(); } else if (r.erreur === 'deconnecte') { enLigneSv.compte = null; enLigneSv.refus = 'expire'; toast('Ta connexion a expiré : recharge la page pour te reconnecter, ta ferme est gardée ici en attendant.', 'alerte'); } }
   } catch (err) { enLigneSv.sale = true; enLigneSv.etat = 'hors ligne'; } finally { enLigneSv.envoi = false; sauverMeta(); }
 }
@@ -146,7 +146,7 @@ function infoCompte() {
   if (!ENLIGNE) return 'Mode test : la ferme reste dans ce navigateur.';
   if (!enLigneSv.compte) return 'Pas de connexion pour l\'instant : ta ferme est gardée dans ce navigateur et partira en ligne dès que possible.';
   return 'Connecté : ' + echapper(enLigneSv.pseudo) + (enLigneSv.invite ? ' (compte de jeu). ' : ' (compte Discord du site). ') +
-    (enLigneSv.etat === 'hors ligne' ? 'Pas de connexion pour l\'instant : elle partira en ligne dès que possible.' : enLigneSv.dernier ? 'Sauvegardée en ligne il y a ' + dureeLisible(Date.now() - enLigneSv.dernier) + '.' : 'Elle part en ligne dans un instant.') +
+    (enLigneSv.etat === 'hors ligne' ? 'Pas de connexion pour l\'instant : elle partira en ligne dès que possible.' : enLigneSv.dernier ? 'Sauvegardée en ligne il y a ' + dureeLisible(horlogeJeu.reel() - enLigneSv.dernier) + '.' : 'Elle part en ligne dans un instant.') +
     ' Connecte-toi sur n\'importe quel appareil pour la retrouver.';
 }
 const echapper = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -239,9 +239,9 @@ const plafond = () => Math.floor(S_.cases.length * PART_CONSTRUCTIBLE);
 /* L'APERCU POUR LE BOARD DE L'ADMIN (07/11/2026, « une vue comme les cartes de membre, avec un petit screen de ce a quoi ressemble leur ferme et leur
    perso », Mathieu) : au plus toutes les 10 minutes, sur la ferme et hors combat, une vue d'ensemble de la ferme (JPEG 640 x 360, rendue a part le temps
    d'une image, rien ne bouge a l'ecran) et le portrait du perso habille partent en ligne (DAMOCLES/sql/085, ferme_apercu). Seul l'admin les voit. */
-const APERCU_CADENCE = 10 * 60000, apercuSv = { prochain: Date.now() + 45000, envoi: false, coupe: false };
+const APERCU_CADENCE = 10 * 60000, apercuSv = { prochain: horlogeJeu.reel() + 45000, envoi: false, coupe: false };
 function apercuDu() {
-  return !apercuSv.coupe && !apercuSv.envoi && ENLIGNE && !MODE_TEST && !!enLigneSv.compte && Date.now() >= apercuSv.prochain && !enAccueil && !enPause
+  return !apercuSv.coupe && !apercuSv.envoi && ENLIGNE && !MODE_TEST && !!enLigneSv.compte && horlogeJeu.reel() >= apercuSv.prochain && !enAccueil && !enPause
     && typeof lieu !== 'undefined' && lieu === 'ferme' && !combat && !document.hidden && !!S_ && !!S_.perso;
 }
 function imageFerme() { /* la ferme entiere, vue comme en jeu (meme angle), cadree sur ses cases */
@@ -268,7 +268,7 @@ async function imagePerso() { /* le portrait de la fiche du perso (25-interface.
   const w = c.toDataURL('image/webp', 0.86); return /^data:image\/webp/.test(w) ? w : c.toDataURL('image/png');
 }
 async function envoyerApercu() {
-  apercuSv.prochain = Date.now() + APERCU_CADENCE; apercuSv.envoi = true;
+  apercuSv.prochain = horlogeJeu.reel() + APERCU_CADENCE; apercuSv.envoi = true;
   try {
     const ferme = imageFerme(); let perso = null; try { perso = await imagePerso(); } catch (err) { perso = null; }
     if (!ferme && !perso) return;

@@ -175,7 +175,7 @@ const TEST = /[?&]test=1/.test(location.search) && /^(localhost|127\.0\.0\.1|192
    durees du code sont en VRAIES minutes (MIN) et vraies secondes (SEC), a la vitesse x1 du curseur. Il n'y a plus de « minute de jeu » : le Ble pousse en 1 min 30,
    le Seigle en 35 min, la laine vient toutes les 6 min, un pot de gelee en 1 min. Seule exception, voulue : en pause ou hors du jeu, la ferme tourne 20 fois
    moins vite (VITESSE_ABSENCE), pour ne pas retrouver 200 pots et toutes ses recoltes au retour.
-   (05/12/2026 : le jeu tourne pour tous a x1,5 de ces durees, que le jeu affiche « x1 », et un boost x2 le double 48 vraies heures ; sans toi, 6 fois moins vite
+   (05/12/2026 : le jeu tourne pour tous a x1,5 de ces durees, que le jeu affiche « x1 », et un boost x2 le double 48 vraies heures ; sans toi, 5 fois moins vite
    et sans limite de duree : 01-horloge.js, 30-boucle.js, 29zzk-boost-temps.js)
    (Du 13 au 14/10/2026, les durees etaient ecrites en minutes de jeu de 3 s, le x20 du premier curseur : chaque valeur a ete divisee par 20 ce jour-la.) */
 const RAPIDE = TEST && /[?&]rapide=1/.test(location.search), MIN = RAPIDE ? 20000 : 60000, SEC = MIN / 60; /* (rapide=1 : les tests automatiques, trois fois plus vite) */

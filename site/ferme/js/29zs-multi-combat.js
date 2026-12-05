@@ -252,7 +252,7 @@ setInterval(() => { try { if (chefMulti() && MULTI_C.terre[MULTI.moi]) verifierD
 /* ---- le chef qui s'en va : les autres rentrent ---- */
 setInterval(() => { try {
   if (!inviteMulti()) { MULTI_C.chefPerdu = 0; return; } if (MULTI.presents[MULTI.chefId]) { MULTI_C.chefPerdu = 0; return; }
-  if (MULTI.reco && Date.now() - (MULTI.recoDebut || 0) < 30000) { MULTI_C.chefPerdu = 0; return; } /* (pendant une reconnexion au groupe, 30 s au plus : le chef n'est pas parti, c'est nous qui revenons, 30/11/2026) */
+  if (MULTI.reco && horlogeJeu.reel() - (MULTI.recoDebut || 0) < 30000) { MULTI_C.chefPerdu = 0; return; } /* (pendant une reconnexion au groupe, 30 s au plus : le chef n'est pas parti, c'est nous qui revenons, 30/11/2026) */
   MULTI_C.chefPerdu += 500; if (MULTI_C.chefPerdu < MC_PAS.perdu) return; MULTI_C.chefPerdu = -1e9;
   toast('Ton chef a quitté le labo : retour à la ferme.', 'alerte'); MULTI.role = null; setTimeout(() => { try { if (MULTI.essai) { fermerCanalMulti(); location.reload(); } else { finMulti(); rentrerFerme(); } } catch (e) { /* rien */ } }, 1500);
 } catch (e) { /* rien */ } }, 500);
@@ -348,7 +348,7 @@ function recevoirSort(P) { if (!multiCombat() || !P || P.i === MULTI.moi) return
   const y = A ? A.W.position.y : solA(x, z), coul = COUL_MULTI[P.c] || '#ffe7a6', gros = P.k === 'ulti';
   try { onde(x, y + 0.08, z, gros ? 3.2 : 1.8, coul, gros ? 0.6 : 0.4, 0.9); emettre(FX_VIF, gros ? 26 : 14, { x, y: y + 1, z, r: 0.3, dv: gros ? 4 : 3, haut: true, vie: [0.3, 0.6], taille: [0.12, 0.04], c: ['#ffffff', coul], frein: 1.5 }); if (A && gros) pouf(A.W.position.x, A.W.position.y + 0.4, A.W.position.z, 1.6, coul); } catch (e) { /* rien */ } }
 /* un labo lance seul (pas par le depart du groupe) : plus de role multi */
-{ const pd0 = partirDonjon; partirDonjon = function () { if (Date.now() - (MULTI.depart || 0) > 4000) MULTI.role = null; return pd0.apply(this, arguments); }; }
+{ const pd0 = partirDonjon; partirDonjon = function () { if (horlogeJeu.reel() - (MULTI.depart || 0) > 4000) MULTI.role = null; return pd0.apply(this, arguments); }; }
 /* ---- RELANCER POUR TOUT LE GROUPE (28/11/2026, Mathieu : « quand on est chef du groupe et qu'une ou plusieurs personnes du groupe sont mortes, avoir un bouton
    ou on peut relancer, et les gens acceptent ou non, comme ca relance pour tout le monde ») :
    - le chef a un bouton « Relancer » sous la barre du combat des qu'un joueur est a terre, et « Relancer pour le groupe » dans la fin du labo ;
@@ -361,7 +361,7 @@ const membresAuLabo = () => Object.keys(MULTI.presents || {}).filter((id) => id 
 function proposerRelance() {
   if (!MULTI.canal || !MULTI.pret || RELANCE.id || lieu !== 'donjon') return; const L = membresAuLabo();
   if (!L.length) { toast('Plus personne du groupe dans le labo.', 'alerte'); return; }
-  RELANCE.id = Math.random().toString(36).slice(2, 10); RELANCE.rep = {}; RELANCE.attendus = L; RELANCE.fin = Date.now() + RELANCE_S * 1000;
+  RELANCE.id = Math.random().toString(36).slice(2, 10); RELANCE.rep = {}; RELANCE.attendus = L; RELANCE.fin = horlogeJeu.reel() + RELANCE_S * 1000;
   try { MULTI.canal.send({ type: 'broadcast', event: 'relance', payload: { id: RELANCE.id, chef: MULTI.moi, n: pseudoMulti(), c: (S_ && S_.perso && S_.perso.classe) || 'iop', s: RELANCE_S } }); }
   catch (e) { RELANCE.id = null; toast('La proposition n\'a pas pu partir, réessaie.', 'alerte'); return; }
   toast('Relance proposée : chacun a ' + RELANCE_S + ' s pour répondre.', 'or'); majBoutonRelance();
@@ -376,7 +376,7 @@ function conclureRelance() {
   if (!oui.length) { toast('Personne n\'a accepté : pas de relance.', 'alerte'); return; }
   const ids = [MULTI.moi].concat(oui);
   if (typeof demarrerPrepaRelance === 'function' && demarrerPrepaRelance(ids)) return; /* (29/11/2026 : d'abord « Avant la bataille » pour tous, 29zu) */
-  try { MULTI.canal.send({ type: 'broadcast', event: 'depart', payload: { chef: MULTI.moi, membres: ids, t: Date.now(), relance: 1 } }); } catch (e) { toast('La relance n\'a pas pu partir, réessaie.', 'alerte'); return; }
+  try { MULTI.canal.send({ type: 'broadcast', event: 'depart', payload: { chef: MULTI.moi, membres: ids, t: horlogeJeu.reel(), relance: 1 } }); } catch (e) { toast('La relance n\'a pas pu partir, réessaie.', 'alerte'); return; }
   toast('C\'est reparti, à ' + ids.length + ' !', 'or'); relancerIci('chef', MULTI.moi, ids.length);
 }
 /* le labo qui repart du debut ici : la partie en cours s'arrete sans sa fenetre de fin (ni son, ni message aux autres), puis le depart comme la premiere fois */
@@ -416,14 +416,14 @@ document.addEventListener('click', (ev) => {
   ch.on('broadcast', { event: 'relance' }, ({ payload }) => recevoirRelance(payload)); ch.on('broadcast', { event: 'relance-rep' }, ({ payload }) => recevoirReponseRelance(payload)); }; }
 /* le bouton du chef sous la barre du combat (quelqu'un a terre), et dans la fin du labo */
 function majBoutonRelance() {
-  const voir = chefMulti() && Object.keys(MULTI_C.terre).some((k) => MULTI_C.terre[k]), txt = RELANCE.id ? 'Réponses : ' + Math.max(0, Math.ceil((RELANCE.fin - Date.now()) / 1000)) + ' s' : null; let b = document.getElementById('b-relance-groupe');
+  const voir = chefMulti() && Object.keys(MULTI_C.terre).some((k) => MULTI_C.terre[k]), txt = RELANCE.id ? 'Réponses : ' + Math.max(0, Math.ceil((RELANCE.fin - horlogeJeu.reel()) / 1000)) + ' s' : null; let b = document.getElementById('b-relance-groupe');
   if (voir || RELANCE.id) {
     if (!b) { const haut = document.querySelector('#hud .combat-haut') || document.querySelector('.combat-haut'); if (haut) { haut.insertAdjacentHTML('beforeend', '<button class="btn kamas" id="b-relance-groupe" data-relance-proposer data-info="Propose au groupe de relancer le labo du début : chacun dit oui ou non">Relancer</button>'); b = document.getElementById('b-relance-groupe'); } }
     if (b) { b.hidden = !(voir || (RELANCE.id && combat)); b.disabled = !!RELANCE.id; b.textContent = txt || 'Relancer'; }
   } else if (b) b.hidden = true;
   document.querySelectorAll('[data-relance-proposer]:not(#b-relance-groupe)').forEach((f) => { f.disabled = !!RELANCE.id; f.textContent = txt || 'Relancer pour le groupe'; });
 }
-setInterval(() => { try { if (RELANCE.id && Date.now() > RELANCE.fin) conclureRelance(); majBoutonRelance(); } catch (e) { /* rien */ } }, 500);
+setInterval(() => { try { if (RELANCE.id && horlogeJeu.reel() > RELANCE.fin) conclureRelance(); majBoutonRelance(); } catch (e) { /* rien */ } }, 500);
 { const st = document.createElement('style'); st.textContent = '#b-relance-groupe{position:absolute;left:50%;top:calc(100% + 8px);transform:translateX(-50%);grid-row:auto;grid-column:auto;white-space:nowrap}#b-relance-groupe[hidden]{display:none}@media (max-width: 720px){#b-relance-groupe{left:0;transform:none;top:calc(100% + 6px)}}'; document.head.appendChild(st); }
 { const fdR = finDonjon; finDonjon = function () { const chef = chefMulti(), invite = inviteMulti(), r = fdR.apply(this, arguments);
   try { if (!RELANCE.silencieux && modaleOuverte === 'donjon-fin') { const bas = document.querySelector('#modale .act-bas') || document.querySelector('.act-bas');
@@ -466,8 +466,8 @@ function envoyerMesure(final) {
   const R = resumeMesure(); const P = MESURE_L.partie, ft = MESURE_L.ft; P.im += ft.length; P.ms += ft.reduce((a, b) => a + b, 0); P.lents += ft.filter((x) => x > 50).length; P.pire = Math.max(P.pire, ...ft, 0);
   MESURE_L.ft = []; MESURE_L.fn = {}; MESURE_L.net = []; MESURE_L.appels = 0; MESURE_L.tri = 0; MESURE_L.tDebut = performance.now(); MESURE_L.env0 = Object.assign({}, MULTI_C.env); MESURE_L.rec0 = Object.assign({}, MULTI_C.rec);
   if (!R) return; if (final) R.fin = 1;
-  const go = () => { MESURE_L.tEnvoi = Date.now(); appelContacts('ferme_mesure', { p_donnees: R }).catch(() => {}); };
-  const reste = 21000 - (Date.now() - MESURE_L.tEnvoi); if (reste <= 0) go(); else { clearTimeout(MESURE_L.attente); MESURE_L.attente = setTimeout(go, reste); } /* (le serveur n'en prend qu'un toutes les 20 s par joueur) */
+  const go = () => { MESURE_L.tEnvoi = horlogeJeu.reel(); appelContacts('ferme_mesure', { p_donnees: R }).catch(() => {}); };
+  const reste = 21000 - (horlogeJeu.reel() - MESURE_L.tEnvoi); if (reste <= 0) go(); else { clearTimeout(MESURE_L.attente); MESURE_L.attente = setTimeout(go, reste); } /* (le serveur n'en prend qu'un toutes les 20 s par joueur) */
 }
 function boucleMesure(t) { if (!MESURE_L.on) { MESURE_L.boucle = false; return; } if (MESURE_L.prec) MESURE_L.ft.push(t - MESURE_L.prec); MESURE_L.prec = t; requestAnimationFrame(boucleMesure); }
 setInterval(() => { try {

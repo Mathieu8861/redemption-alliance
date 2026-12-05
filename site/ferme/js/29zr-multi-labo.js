@@ -45,7 +45,7 @@ function majCanalGroupe() {
    revoir et on le rouvre (1,5 s, puis 3, 6, 10 s au plus entre deux essais) ; au retour de l'onglet, la verification est immediate */
 function reconnecterCanalMulti() {
   if (MULTI.recoT || !MULTI.groupe) return; const d = Math.min(10000, 1500 * Math.pow(2, Math.min(3, MULTI.recoN || 0))); MULTI.recoN = (MULTI.recoN || 0) + 1;
-  if (!MULTI.reco || Date.now() - (MULTI.recoDit || 0) > 30000) { MULTI.recoDit = Date.now(); toast('Connexion au groupe perdue : reconnexion…', 'alerte'); } if (!MULTI.reco) MULTI.recoDebut = Date.now(); MULTI.reco = true;
+  if (!MULTI.reco || horlogeJeu.reel() - (MULTI.recoDit || 0) > 30000) { MULTI.recoDit = horlogeJeu.reel(); toast('Connexion au groupe perdue : reconnexion…', 'alerte'); } if (!MULTI.reco) MULTI.recoDebut = horlogeJeu.reel(); MULTI.reco = true;
   MULTI.recoT = setTimeout(() => { MULTI.recoT = null; const old = MULTI.canal; if (old) { old._ferme = true; try { MULTI.sb.removeChannel(old); } catch (e) { /* rien */ } }
     MULTI.canal = null; MULTI.groupe = null; MULTI.pret = false; MULTI.horsLigne = 0; if (typeof MULTI_C !== 'undefined') MULTI_C.tEtatRecu = performance.now();
     try { const R = MULTI.sb && MULTI.sb.realtime; if (R && !R.isConnected()) R.connect(); } catch (e) { /* rien */ }
@@ -76,7 +76,7 @@ function departPossible() { /* [ok, raison] : tous les membres connectes au cana
 function lancerDepartGroupe() {
   const [ok, raison] = departPossible(); if (!ok) { toast(raison || 'Pas encore.', 'alerte'); return; }
   const g = monGroupe(), ids = (g.membres || []).map((m) => m.id);
-  try { MULTI.canal.send({ type: 'broadcast', event: 'depart', payload: { chef: MULTI.moi, membres: ids, t: Date.now() } }); } catch (e) { toast('Le départ n\'a pas pu partir, réessaie.', 'alerte'); return; }
+  try { MULTI.canal.send({ type: 'broadcast', event: 'depart', payload: { chef: MULTI.moi, membres: ids, t: horlogeJeu.reel() } }); } catch (e) { toast('Le départ n\'a pas pu partir, réessaie.', 'alerte'); return; }
   lancerLaboMulti();
 }
 function recevoirDepart(P) {
@@ -86,7 +86,7 @@ function recevoirDepart(P) {
 }
 function lancerLaboMulti() {
   if (!MODE_TEST && !SORTIE_P11 && !laboPourMoi()) { try { sauver(); } catch (e) { /* rien */ } MULTI.essai = true; MODE_TEST = true; } /* (29/11/2026 : plus d'essai a la sortie du palier 11, la partie compte comme en solo) */ /* (l'essai : plus rien n'est enregistre, comme le mode test ; la vraie partie revient au retour) */
-  MULTI.depart = Date.now(); MULTI.dernier = null; suivrePresence(true);
+  MULTI.depart = horlogeJeu.reel(); MULTI.dernier = null; suivrePresence(true);
   try { fermerModale(); } catch (e) { /* rien */ } Promise.resolve(partirDonjon()).catch(() => {}).then(() => suivrePresence(true));
 }
 /* le retour : dans l'essai, la page se recharge et rend la vraie partie */
@@ -197,7 +197,7 @@ async function habillerAvatar(A, id) {
 /* (28/11/2026, « pourquoi je vois pas le stuff de Madazezette ») : si sa tenue n'etait pas encore lue quand son perso est apparu, on la redemande et on l'habille des qu'elle arrive */
 setInterval(() => { try { if (typeof lieu === 'undefined' || lieu !== 'donjon' || !MULTI.avatars.size || typeof TENUES === 'undefined') return; let manque = false;
   MULTI.avatars.forEach((A, id) => { if (A.habille) return; if (TENUES.de[id]) habillerAvatar(A, id); else manque = true; });
-  if (manque && !TENUES.charge && Date.now() - (TENUES.redemande || 0) > 20000) { TENUES.redemande = Date.now(); TENUES.lu = 0; TENUES.ids = ''; majTenues(); } } catch (e) { /* rien */ } }, 2000);
+  if (manque && !TENUES.charge && horlogeJeu.reel() - (TENUES.redemande || 0) > 20000) { TENUES.redemande = horlogeJeu.reel(); TENUES.lu = 0; TENUES.ids = ''; majTenues(); } } catch (e) { /* rien */ } }, 2000);
 /* LE DEPART SANS ATTENTE (28/11/2026, « ca vient de le faire, mais pourquoi ca a mis autant de temps », Mathieu) : au depart, le jeu telechargeait les mutants et
    l'ile du labo (environ 18 Mo) avant le voyage. Dans un groupe, sur sa ferme, ces fichiers sont recuperes en douce a l'avance (un par un, priorite basse) : ils
    attendent dans le cache du navigateur, rien n'est garde en memoire, et le depart les relit tout de suite */

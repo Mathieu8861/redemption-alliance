@@ -72,9 +72,9 @@ function teteDuPortrait(src) { /* le portrait des parties a ses semelles en bas 
 function majTenues() { /* la tenue des amis et des membres du groupe, relue toutes les 3 min au plus, ou quand la liste change */
   if (TENUES.coupe || TENUES.charge) return; const moi = moiContacts(), g = monGroupe();
   const ids = [...new Set((g ? (g.membres || []).map((m) => m.id) : []).concat(((CONTACTS.data && CONTACTS.data.amis) || []).map((j) => j.id)))].filter((id) => id && id !== moi).slice(0, 30), sig = ids.join(',');
-  if (!ids.length || (sig === TENUES.ids && Date.now() - TENUES.lu < 180000)) return;
+  if (!ids.length || (sig === TENUES.ids && horlogeJeu.reel() - TENUES.lu < 180000)) return;
   TENUES.charge = true;
-  appelContacts('ferme_tenues', { p_ids: ids }).then((r) => { if (!r || !r.ok) return; const avant = JSON.stringify(TENUES.de); (r.tenues || []).forEach((t) => { TENUES.de[t.id] = t; }); TENUES.ids = sig; TENUES.lu = Date.now();
+  appelContacts('ferme_tenues', { p_ids: ids }).then((r) => { if (!r || !r.ok) return; const avant = JSON.stringify(TENUES.de); (r.tenues || []).forEach((t) => { TENUES.de[t.id] = t; }); TENUES.ids = sig; TENUES.lu = horlogeJeu.reel();
       if (JSON.stringify(TENUES.de) !== avant) { cadreSig = ''; try { majCadreGroupe(); } catch (e) { /* rien */ } redessinerContacts(); } })
     .catch((e) => { if (/HTTP 404/.test(String(e))) TENUES.coupe = true; }).finally(() => { TENUES.charge = false; }); /* (la base n'a pas encore la fonction : l'icone de la classe reste) */
 }
@@ -173,7 +173,7 @@ document.addEventListener('click', (ev) => {
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && modaleOuverte === 'contacts' && e.target && e.target.id === 'ct-qui') { const b = document.querySelector('#carte [data-contacts-demander]'); if (b) b.click(); } });
 /* le bouton suit le mode test ; les demandes recues sont relues toutes les 60 s quand le bouton est visible (et a l'ouverture de la fenetre) */
 { const entrerModeTestCt = entrerModeTest; entrerModeTest = function () { const r = entrerModeTestCt.apply(this, arguments); try { majPastilleContacts(); if (contactsVisibles()) chargerContacts(); } catch (e) { /* rien */ } return r; }; }
-setInterval(() => { try { majPastilleContacts(); const maint = Date.now(), pas = monGroupe() || CONTACTS.invitesGr > 0 ? 10000 : 20000; if (contactsVisibles() && ENLIGNE && !document.hidden && !combat && maint - (CONTACTS.tPoll || 0) >= pas - 500) { CONTACTS.tPoll = maint; chargerContacts().then(redessinerContacts); } } catch (e) { /* (avant le chargement de la ferme) */ } }, 5000); /* (10 s dans un groupe ou avec une invitation en attente, pour que la carte et le cadre suivent ; 20 s sinon, pour qu'une invitation arrive vite : 60 s avant le 28/11/2026 ; deux appels au serveur a chaque fois) */
+setInterval(() => { try { majPastilleContacts(); const maint = horlogeJeu.reel(), pas = monGroupe() || CONTACTS.invitesGr > 0 ? 10000 : 20000; if (contactsVisibles() && ENLIGNE && !document.hidden && !combat && maint - (CONTACTS.tPoll || 0) >= pas - 500) { CONTACTS.tPoll = maint; chargerContacts().then(redessinerContacts); } } catch (e) { /* (avant le chargement de la ferme) */ } }, 5000); /* (10 s dans un groupe ou avec une invitation en attente, pour que la carte et le cadre suivent ; 20 s sinon, pour qu'une invitation arrive vite : 60 s avant le 28/11/2026 ; deux appels au serveur a chaque fois) */
 [0, 4000, 10000, 20000].forEach((ms) => setTimeout(() => { try { majPastilleContacts(); if (ms && contactsVisibles() && ENLIGNE && !CONTACTS.data) chargerContacts().then(majPastilleContacts); } catch (e) { /* rien */ } }, ms)); /* (le compte est connu quelques secondes apres le chargement) */
 /* L'INVITATION BIEN VISIBLE ET LE CADRE DU GROUPE (28/11/2026, « quand on envoie une invitation de groupe a quelqu'un, il faudrait une petite notif sur l'ecran
    que ce soit visible, et quand la personne accepte, qu'on voie sur l'ecran, sur la gauche, colle au bord, les personnes du groupe », puis « au format mobile et PC
@@ -250,10 +250,10 @@ function signalGroupe(etat) {
     try { fetch(NUAGE_URL + 'ferme_groupe_signal', { method: 'POST', headers: h, body: JSON.stringify({ p_jeton: jeton, p_etat: 'parti' }), keepalive: true }).catch(() => {}); } catch (e) { /* rien */ }
     return;
   }
-  SIGNAL_G.t = Date.now();
+  SIGNAL_G.t = horlogeJeu.reel();
   appelContacts('ferme_groupe_signal', { p_etat: 'present' }).then((r) => { if (r && r.ok && !r.groupe && monGroupe()) chargerContacts(); }) /* (sorti du groupe pendant son absence : la liste suit) */
     .catch((e) => { if (/HTTP 404/.test(String(e))) SIGNAL_G.coupe = true; });
 }
-setInterval(() => { try { if (!SIGNAL_G.t ? !!(typeof enLigneSv !== 'undefined' && enLigneSv.compte) : monGroupe() && Date.now() - SIGNAL_G.t > 60000) signalGroupe('present'); } catch (e) { /* rien */ } }, 5000); /* (le premier tout de suite apres la connexion, meme sans groupe connu : il efface le « parti » d'un rechargement) */
+setInterval(() => { try { if (!SIGNAL_G.t ? !!(typeof enLigneSv !== 'undefined' && enLigneSv.compte) : monGroupe() && horlogeJeu.reel() - SIGNAL_G.t > 60000) signalGroupe('present'); } catch (e) { /* rien */ } }, 5000); /* (le premier tout de suite apres la connexion, meme sans groupe connu : il efface le « parti » d'un rechargement) */
 window.addEventListener('pagehide', () => { try { if (monGroupe()) signalGroupe('parti'); } catch (e) { /* rien */ } });
 window.addEventListener('pageshow', (ev) => { try { if (ev.persisted && monGroupe()) signalGroupe('present'); } catch (e) { /* rien */ } }); /* (une page remise depuis le cache du navigateur, apres un retour en arriere) */

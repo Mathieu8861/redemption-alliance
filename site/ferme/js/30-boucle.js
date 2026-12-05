@@ -16,7 +16,7 @@ const decalerDates = (o, x) => { for (const k in o) { if (k === 'parties') conti
 function reprendreTemps(maintenant) {
   let d = maintenant - S_.vu; if (!d) return;
   if (d > 0 && S_.vuReel) { const permis = Math.max(0, horlogeJeu.reel() / 1000 - S_.vuReel) * 1000 * Math.max(horlogeJeu.vitesse(), vitesseMaxi()); if (d > permis) { const x = Math.round(d - permis); decalerDates(S_, x); if (raidAnnonce) raidAnnonce.fin += x; d = maintenant - S_.vu; if (d <= 0) { S_.vu = maintenant; S_.vuReel = Math.round(horlogeJeu.reel() / 1000); return; } } } /* (l'ecart d'horloge d'un autre appareil : un recalage, pas une absence) */
-  if (d > 0 && !combat && S_.perso) { fermeSansToi(maintenant, d); return; } /* (13/10/2026 : une pause ou une absence, la ferme continue de pousser) */
+  if (!combat && S_.perso && (d > 0 || S_.vuReel)) { fermeSansToi(maintenant, d); return; } /* (13/10/2026 : une pause ou une absence, la ferme continue de pousser) */ /* (05/12/2026 : aussi quand l'horloge d'ici est en retard sur celle de l'appareil d'avant (d negatif) : l'absence se compte en vraies heures, tempsAbsence ; avant, une ferme venue d'un appareil plus en avance ne poussait pas du tout) */
   const decaler = (o) => { for (const k in o) { if (k === 'parties') continue; const v = o[k]; if (typeof v === 'number') { if (v > 1.5e12 && v < 4e12) o[k] = v + d; } else if (v && typeof v === 'object') decaler(v); } }; /* (pas les parties rangees) */
   decaler(S_); S_.vu = maintenant; S_.vuReel = Math.round(horlogeJeu.reel() / 1000); if (raidAnnonce) raidAnnonce.fin += d;
 }
@@ -27,19 +27,19 @@ function reprendreTemps(maintenant) {
 /* Puis (« on va se connecter, on va faire 50000 kamas lol », Mathieu) : sans toi, la ferme pousse au rythme d'avant le x20, 20 fois moins vite qu'en jeu
    (VITESSE_ABSENCE) : une nuit de 8 h compte comme 24 min de jeu, une Fraise plantee le soir est mure le matin, un Millet a pousse d'un tiers. 10 h comptent au plus.
    (Regle changee le 05/12/2026 : voir VITESSE_ABSENCE, juste dessous.) */
-const VITESSE_ABSENCE = 1 / 6; /* (« quand la personne met en pause ou quitte le jeu, le temps sera ralenti de x20 tout simplement », Mathieu, 14/10/2026 ; puis le 05/12/2026,
-   apres un retour de 3 jours ou rien n'avait pousse : « compte au plus 10 h -> plus de limite de temps ; 20 fois moins vite -> 6 fois moins vite », Mathieu) : sans toi,
-   la ferme va 6 fois moins vite que le jeu, sans limite (3 jours d'absence : 12 h de ferme au temps normal ; 30 min avant, comme pour 10 h). Le boost du temps
+const VITESSE_ABSENCE = 1 / 5; /* (« quand la personne met en pause ou quitte le jeu, le temps sera ralenti de x20 tout simplement », Mathieu, 14/10/2026 ; puis le 05/12/2026,
+   apres un retour de 3 jours ou rien n'avait pousse : « compte au plus 10 h -> plus de limite de temps ; 20 fois moins vite -> 6 fois moins vite », Mathieu ; puis « mets l'absence 5 fois moins vite au lieu de 6 », le meme soir) : sans toi,
+   la ferme va 5 fois moins vite que le jeu, sans limite (3 jours d'absence : 14 h 24 de ferme au temps normal ; 30 min avant, comme pour 10 h). Le boost du temps
    compte aussi pendant l'absence (choix de Mathieu) : la part de l'absence passee sous boost va deux fois plus vite. Mesure en vraies heures (S_.vuReel). */
 function tempsAbsence(d) {
   const now = horlogeJeu.reel(), R = S_.vuReel ? Math.max(0, now - S_.vuReel * 1000) : d / horlogeJeu.vitesse(); /* (la vraie duree de l'absence) */
   const vN = CURSEUR_LIBRE ? horlogeJeu.vitesse() : VITESSE_NORMALE, fin = ((S_.boostT && S_.boostT.fin) || 0) * 1000; /* (boostT.fin : en secondes) */
   const sousBoost = fin ? Math.max(0, Math.min(now, fin) - Math.max(now - R, fin - BOOST_TEMPS_DUREE)) : 0;
-  return { R, garde: Math.min(d, Math.round(((R - sousBoost) * vN + sousBoost * VITESSE_BOOST) * VITESSE_ABSENCE)) };
+  return { R, garde: Math.round(((R - sousBoost) * vN + sousBoost * VITESSE_BOOST) * VITESSE_ABSENCE) }; /* (en vraies heures, quel que soit l'ecart des horloges d'appareil a appareil : fermeSansToi recale les dates de d - garde, dans un sens ou dans l'autre) */
 }
 function fermeSansToi(maintenant, d) {
   const avant = photoFerme(), { R, garde } = tempsAbsence(d); /* (le temps qui compte pour la ferme ; le reste est une pause) */
-  if (d > garde) { const x = d - garde; const decaler = (o) => { for (const k in o) { if (k === 'parties') continue; const v = o[k]; if (typeof v === 'number') { if (v > 1.5e12 && v < 4e12) o[k] = v + x; } else if (v && typeof v === 'object') decaler(v); } }; decaler(S_); if (raidAnnonce) raidAnnonce.fin += x; } /* (ce qui ne compte pas : comme une pause, toutes les dates avancent d'autant) */
+  if (d !== garde) { const x = d - garde; const decaler = (o) => { for (const k in o) { if (k === 'parties') continue; const v = o[k]; if (typeof v === 'number') { if (v > 1.5e12 && v < 4e12) o[k] = v + x; } else if (v && typeof v === 'object') decaler(v); } }; decaler(S_); if (raidAnnonce) raidAnnonce.fin += x; } /* (ce qui ne compte pas : comme une pause, toutes les dates avancent d'autant) */
   ['prochainRaid', 'prochainVoleur'].forEach((k) => { if (S_[k]) S_[k] += garde; });
   if (S_.ardoise && S_.ardoise.prochaine) S_.ardoise.prochaine += garde;
   if (S_.sauvage && S_.sauvage.fin) S_.sauvage.fin += garde;
