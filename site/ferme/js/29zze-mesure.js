@@ -77,3 +77,36 @@ try { new PerformanceObserver((l) => { l.getEntries().forEach((e) => { if (e.dur
     (e.scripts || []).forEach((sc) => { if (!(sc.duration >= 30)) return; const k = ((sc.invoker || sc.name || '?') + ' | ' + (sc.sourceFunctionName || '') + ' | ' + String(sc.sourceURL || '').split('/').pop().split('?')[0] + (sc.sourceCharPosition >= 0 ? ':' + sc.sourceCharPosition : '')).slice(0, 120);
       let v = DIAG.S.get(k); if (!v) { if (DIAG.S.size >= 60) return; v = [0, 0, 0]; DIAG.S.set(k, v); } v[0]++; v[1] += sc.duration; if (sc.duration > v[2]) v[2] = sc.duration; }); }); }).observe({ type: 'long-animation-frame' }); } catch (e) { /* (navigateur sans cette mesure) */ }
 { const suivre1 = surveillerFluidite; surveillerFluidite = function (dt) { suivre1(dt); try { diagJoueur(); } catch (e) { /* (le détecteur ne doit jamais gêner le jeu) */ } }; }
+/* LA GARDE DU LABO (06/12/2026, « on vient de se faire aggro par tous les mobs de la map à 3 sur le dj [...] et Dino a crash direct en arrivant », puis « Oui, ajoute-la »,
+   Mathieu). Dino, chef du groupe, jouait sur un PC à carte graphique intégrée (Intel UHD) avec la qualité réglée à la main sur Moyenne : sur sa ferme, 30 images par
+   seconde et une carte en retard de plus de 0,1 s sur 87 % des images ; son jeu est mort à l'arrivée sur l'île. « Auto » ne descend que si le joueur est resté sur
+   Auto. Au laboratoire (seul ou à plusieurs), sur un niveau choisi à la main, le jeu descend donc d'un cran quand l'appareil ne suit pas :
+   - à l'arrivée, si la carte était déjà saturée sur la ferme (plus de la moitié des images en retard de plus de 0,1 s depuis le chargement de la page) ;
+   - puis par tranches de 3 s de jeu : plus de la moitié des images sous 33 par seconde (les à-coups d'un chargement ne comptent donc pas), ou plus de 40 % des
+     images en retard de plus de 0,1 s sur la carte.
+   Rien n'est enregistré : le réglage du joueur revient à la sortie du labo. S'il touche à ses graphismes pendant le labo, la garde se tait jusqu'à la sortie. */
+const GARDE_LABO = { niveau: null, stop: false, dedans: false, n: 0, lents: 0, somme: 0, g: null, baisses: 0 };
+{ const cg0 = calculerGraph; calculerGraph = function () { cg0.apply(this, arguments); const n = GARDE_LABO.niveau; if (n && GRAPH_NIVEAUX[n]) Object.assign(GRAPH, GRAPH_NIVEAUX.eleve, GRAPH_NIVEAUX[n]); return GRAPH; }; }
+function retardCarte(prefixe) { let n = 0, r = 0; Object.keys(DIAG.L).forEach((k) => { if (k === prefixe || k.indexOf(prefixe + ':') === 0) { n += DIAG.L[k].gpuN; r += DIAG.L[k].gpu100; } }); return [n, r]; }
+function cranDessousLabo() { /* le niveau juste en dessous de celui en vigueur ; null s'il n'y a plus rien à retirer */
+  const r = reglagesGraph, c = GARDE_LABO.niveau || r.niveau;
+  if (c === 'perso') return GRAPH.ombres !== 'non' || GRAPH.contours || GRAPH.resolution > 0.75 ? 'bas' : GRAPH.resolution > 0.6 || GRAPH.decor !== false || GRAPH.meteo !== 'non' ? 'mini' : null;
+  const k = GRAPH_ORDRE.indexOf(c); return k < 0 || k >= GRAPH_ORDRE.length - 1 ? null : GRAPH_ORDRE[k + 1]; }
+function baisserGardeLabo(pourquoi) { const n = cranDessousLabo(); if (!n) return false; GARDE_LABO.niveau = n; GARDE_LABO.baisses++; GARDE_LABO.pourquoi = pourquoi; appliquerGraphismes();
+  try { toast('Ta carte graphique ne suit pas : qualité « ' + GRAPH_NOMS[n] + ' » le temps du laboratoire. Ton réglage revient à la sortie (Options, Graphismes).', 'or'); if (typeof rendreReglagesGraph === 'function') rendreReglagesGraph(); } catch (e) { /* rien */ }
+  return true; }
+function gardeLabo(dt) {
+  const G = GARDE_LABO, auLabo = typeof lieu !== 'undefined' && lieu === 'donjon';
+  if (!auLabo) { if (G.dedans) { const avait = G.niveau; G.niveau = null; G.stop = false; G.dedans = false; G.n = 0; G.lents = 0; G.somme = 0; G.g = null; if (avait) { appliquerGraphismes(); try { if (typeof rendreReglagesGraph === 'function') rendreReglagesGraph(); } catch (e) { /* rien */ } } } return; }
+  if (!G.dedans) { G.dedans = true; G.n = 0; G.lents = 0; G.somme = 0; G.g = null; /* l'arrivée : la carte suivait-elle sur la ferme ? */
+    if (reglagesGraph.niveau !== 'auto') { const F = retardCarte('ferme'); if (F[0] >= 200 && F[1] / F[0] > 0.5) baisserGardeLabo('ferme'); } return; }
+  if (G.stop || reglagesGraph.niveau === 'auto' || enAccueil || enPause || document.hidden || !(dt > 0) || dt > 0.25) return; /* (un chargement, une pause, un onglet qui revient : pas une mesure) */
+  if (!G.g) G.g = retardCarte('donjon'); G.n++; G.somme += dt; if (dt > 1 / (GRAPH.ips === 30 ? 24 : 33)) G.lents++; if (G.somme < 3) return; /* (à 30 images par seconde voulues : lent sous 24) */
+  const part = G.lents / G.n, g1 = retardCarte('donjon'), dn = g1[0] - G.g[0], dr = g1[1] - G.g[1]; G.n = 0; G.lents = 0; G.somme = 0; G.g = g1;
+  if (part > 0.5) baisserGardeLabo('images'); else if (dn >= 30 && dr / dn > 0.4) baisserGardeLabo('carte');
+}
+{ const suivre2 = surveillerFluidite; surveillerFluidite = function (dt) { suivre2(dt); try { gardeLabo(dt); } catch (e) { /* (la garde ne doit jamais gêner le jeu) */ } }; }
+/* le joueur reprend la main : son choix s'applique tel quel, et la garde ne touche plus à rien jusqu'à la sortie du labo */
+{ const cn0 = choisirNiveauGraph; choisirNiveauGraph = function () { if (GARDE_LABO.dedans) { GARDE_LABO.niveau = null; GARDE_LABO.stop = true; } return cn0.apply(this, arguments); }; }
+{ const rg0 = reglerGraph; reglerGraph = function () { if (GARDE_LABO.dedans) { GARDE_LABO.niveau = null; GARDE_LABO.stop = true; } return rg0.apply(this, arguments); }; }
+{ const hr0 = htmlReglagesGraph; htmlReglagesGraph = function () { const h = hr0.apply(this, arguments), n = GARDE_LABO.niveau; return n ? h.replace(/Si le jeu rame, descends d.un niveau\./, 'Le temps du laboratoire, le jeu l’a descendue sur ' + GRAPH_NOMS[n] + ' : ta carte graphique ne suivait pas.') : h; }; }

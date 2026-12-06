@@ -461,7 +461,7 @@ function machineMesure() {
 }
 const pct = (L, p) => { if (!L.length) return null; const S = L.slice().sort((a, b) => a - b); return S[Math.min(S.length - 1, Math.floor(S.length * p))]; };
 function resumeMesure() {
-  const ft = MESURE_L.ft, n = ft.length; if (n < 30) return null; const ms = ft.reduce((a, b) => a + b, 0), sec = (performance.now() - MESURE_L.tDebut) / 1000, net = MESURE_L.net;
+  const ft = MESURE_L.ft, n = ft.length; if (n < 5) return null; /* (06/12/2026 : 5 images suffisent, 30 avant : un jeu qui rame à mort n'envoyait rien) */ const ms = ft.reduce((a, b) => a + b, 0), sec = (performance.now() - MESURE_L.tDebut) / 1000, net = MESURE_L.net;
   const R = { v: 1, role: MULTI.role || '?', joueurs: MULTI.nDepart || null, sec: Math.round(sec), ips: Math.round(1000 * n / ms), ms: +(ms / n).toFixed(1), p95: Math.round(pct(ft, 0.95)), p99: Math.round(pct(ft, 0.99)), pire: Math.round(Math.max(...ft)),
     lents50: ft.filter((x) => x > 50).length, lents100: ft.filter((x) => x > 100).length, cache: document.hidden ? 1 : 0, appels: Math.round(MESURE_L.appels / n), triK: Math.round(MESURE_L.tri / n / 1000),
     taches: Object.fromEntries(Object.entries(MESURE_L.fn).sort((a, b) => b[1] - a[1]).map(([k, t]) => [k, +(t / n).toFixed(2)])),
@@ -469,23 +469,26 @@ function resumeMesure() {
     env: Object.fromEntries(Object.keys(MULTI_C.env).map((k) => [k, +(((MULTI_C.env[k] || 0) - (MESURE_L.env0[k] || 0)) / sec).toFixed(1)])), rec: Object.fromEntries(Object.keys(MULTI_C.rec).map((k) => [k, +(((MULTI_C.rec[k] || 0) - (MESURE_L.rec0[k] || 0)) / sec).toFixed(1)])),
     net: net.length ? { moy: Math.round(net.reduce((a, b) => a + b, 0) / net.length), p95: Math.round(pct(net, 0.95)), pire: Math.round(Math.max(...net)), retard: Math.round(MULTI_C.delai || 0) } : null,
     memMo: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null,
-    canal: { etat: MULTI.canal ? MULTI.canal.state : 'aucun', coupures: MULTI.coupures || 0, silences: MULTI.silences || 0, reco: MULTI.reconnexions || 0 }, gl: { perdu: GL_PERTES.perdu, rendu: GL_PERTES.rendu } }; /* (30/11/2026 : la connexion au groupe et l'affichage perdu, pour comprendre un « crash ») */
+    canal: { etat: MULTI.canal ? MULTI.canal.state : 'aucun', coupures: MULTI.coupures || 0, silences: MULTI.silences || 0, reco: MULTI.reconnexions || 0 }, gl: { perdu: GL_PERTES.perdu, rendu: GL_PERTES.rendu },
+    q: qualiteMesure(), gpu: (() => { try { const g = retardCarte('donjon'); return { n: g[0], r100: g[1] }; } catch (e) { return null; } })() }; /* (30/11/2026 : la connexion au groupe et l'affichage perdu, pour comprendre un « crash ») */
   if (!MESURE_L.machineEnvoyee) { R.machine = machineMesure(); MESURE_L.machineEnvoyee = true; }
   return R;
 }
+/* (06/12/2026) la qualité en vigueur (le choix du joueur, le cran d'Auto, et le cran où la garde du labo l'a descendue : 29zze-mesure.js) et le retard de la carte */
+function qualiteMesure() { try { const r = reglagesGraph, g = typeof GARDE_LABO !== 'undefined' && GARDE_LABO.niveau; return r.niveau + (r.niveau === 'auto' ? ':' + r.auto : '') + (g ? '>' + g + '(' + (GARDE_LABO.pourquoi || '') + ')' : ''); } catch (e) { return null; } }
 function envoyerMesure(final) {
   const R = resumeMesure(); const P = MESURE_L.partie, ft = MESURE_L.ft; P.im += ft.length; P.ms += ft.reduce((a, b) => a + b, 0); P.lents += ft.filter((x) => x > 50).length; P.pire = Math.max(P.pire, ...ft, 0);
   MESURE_L.ft = []; MESURE_L.fn = {}; MESURE_L.net = []; MESURE_L.appels = 0; MESURE_L.tri = 0; MESURE_L.tDebut = performance.now(); MESURE_L.env0 = Object.assign({}, MULTI_C.env); MESURE_L.rec0 = Object.assign({}, MULTI_C.rec);
-  if (!R) return; if (final) R.fin = 1;
+  MESURE_L.premiere = true; if (!R) return; if (final) R.fin = 1;
   const go = () => { MESURE_L.tEnvoi = horlogeJeu.reel(); appelContacts('ferme_mesure', { p_donnees: R }).catch(() => {}); };
   const reste = 21000 - (horlogeJeu.reel() - MESURE_L.tEnvoi); if (reste <= 0) go(); else { clearTimeout(MESURE_L.attente); MESURE_L.attente = setTimeout(go, reste); } /* (le serveur n'en prend qu'un toutes les 20 s par joueur) */
 }
 function boucleMesure(t) { if (!MESURE_L.on) { MESURE_L.boucle = false; return; } if (MESURE_L.prec) MESURE_L.ft.push(t - MESURE_L.prec); MESURE_L.prec = t; requestAnimationFrame(boucleMesure); }
 setInterval(() => { try {
   const actif = !!MULTI.role && typeof lieu !== 'undefined' && lieu === 'donjon' && !!combat && !document.hidden;
-  if (actif && !MESURE_L.on) { MESURE_L.on = true; MESURE_L.prec = 0; MESURE_L.tDebut = performance.now(); MESURE_L.env0 = Object.assign({}, MULTI_C.env); MESURE_L.rec0 = Object.assign({}, MULTI_C.rec); if (!MESURE_L.boucle) { MESURE_L.boucle = true; requestAnimationFrame(boucleMesure); } }
+  if (actif && !MESURE_L.on) { MESURE_L.on = true; MESURE_L.premiere = false; MESURE_L.prec = 0; MESURE_L.tDebut = performance.now(); MESURE_L.env0 = Object.assign({}, MULTI_C.env); MESURE_L.rec0 = Object.assign({}, MULTI_C.rec); if (!MESURE_L.boucle) { MESURE_L.boucle = true; requestAnimationFrame(boucleMesure); } }
   else if (!actif && MESURE_L.on) { MESURE_L.on = false; envoyerMesure(true); }
-  else if (actif && performance.now() - MESURE_L.tDebut > 60000) envoyerMesure(false);
+  else if (actif && performance.now() - MESURE_L.tDebut > (MESURE_L.premiere ? 60000 : 10000)) envoyerMesure(false); /* (06/12/2026 : la première dès 10 s, puis chaque minute. Le jeu de Dino, chef, est mort dans la première minute : aucune trace) */
 } catch (e) { /* rien */ } }, 1000);
 /* la fluidite de la partie dans la fin du labo (seulement apres un labo a plusieurs) */
 function texteFluidite() { const P = MESURE_L.partie, ft = MESURE_L.ft, im = P.im + ft.length, ms = P.ms + ft.reduce((a, b) => a + b, 0), lents = P.lents + ft.filter((x) => x > 50).length; if (im < 60) return '';
