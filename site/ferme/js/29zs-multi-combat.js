@@ -373,15 +373,25 @@ function recevoirSort(P) { if (!multiCombat() || !P || P.i === MULTI.moi) return
    - chaque joueur encore au labo voit une carte : Oui / Non, 20 s pour repondre (sans reponse : non) ; le chef voit les reponses arriver ;
    - quand tout le monde a repondu, ou au bout des 20 s : le labo repart du debut pour le chef et ceux qui ont dit oui (vie selon leur nombre) ; ceux qui ont dit
      non rentrent a leur ferme ; si personne n'a dit oui, rien ne change. */
-const RELANCE = { id: null, fin: 0, rep: {}, attendus: [], silencieux: false, carte: null, carteId: null, carteFin: 0 };
+const RELANCE = { id: null, fin: 0, rep: {}, attendus: [], silencieux: false, carte: null, carteId: null, carteFin: 0, dernier: '' };
+/* L'ETAT DE LA RELANCE ECRIT DANS LA FENETRE DE FIN (06/12/2026, Mathieu : au clic sur « Relancer pour le groupe », « rien du tout ») : tout ce que disait le bouton
+   passait par les messages du bas de l'ecran, derriere la fenetre du bilan et son voile, donc invisibles. Une ligne au-dessus des boutons dit maintenant, en direct :
+   qui est encore au labo, la proposition en cours et les reponses, ou pourquoi on ne peut pas relancer (tout le groupe est rentre a la ferme : le bouton se grise) */
+function etatRelanceChef() {
+  const nom = (j) => echapper((MULTI.presents[j] || {}).pseudo || 'Un joueur');
+  if (RELANCE.id) { const s = Math.max(0, Math.ceil((RELANCE.fin - horlogeJeu.reel()) / 1000)); return '<b>Relance proposée</b> (' + s + ' s) : ' + RELANCE.attendus.map((j) => nom(j) + ' ' + (j in RELANCE.rep ? (RELANCE.rep[j] ? '✓' : '✗') : '…')).join(', '); }
+  if (!MULTI.canal || !MULTI.pret) return 'Connexion au groupe en cours…';
+  const L = membresAuLabo(); if (!L.length) return '<b>Tout ton groupe est rentré à la ferme</b> : sors du labo et relance depuis le groupe.';
+  return (RELANCE.dernier ? RELANCE.dernier + ' ' : '') + 'Encore au labo : <b>' + L.map(nom).join(', ') + '</b>.';
+}
 const RELANCE_S = 20;
 const membresAuLabo = () => Object.keys(MULTI.presents || {}).filter((id) => id !== MULTI.moi && MULTI.presents[id] && MULTI.presents[id].etat === 'donjon');
 function proposerRelance() {
   if (RELANCE.id || lieu !== 'donjon') return;
   if (!MULTI.canal || !MULTI.pret) { toast('Connexion au groupe en cours : réessaie dans quelques secondes.', 'alerte'); return; } /* (06/12/2026, « ça fonctionne pas ce bouton », Mathieu : le bouton ne reste plus jamais muet) */
   const L = membresAuLabo();
-  if (!L.length) { toast('Plus personne du groupe dans le labo.', 'alerte'); return; }
-  RELANCE.id = Math.random().toString(36).slice(2, 10); RELANCE.rep = {}; RELANCE.attendus = L; RELANCE.fin = horlogeJeu.reel() + RELANCE_S * 1000;
+  if (!L.length) { toast('Plus personne du groupe dans le labo.', 'alerte'); majBoutonRelance(); return; }
+  RELANCE.dernier = ''; RELANCE.id = Math.random().toString(36).slice(2, 10); RELANCE.rep = {}; RELANCE.attendus = L; RELANCE.fin = horlogeJeu.reel() + RELANCE_S * 1000;
   try { MULTI.canal.send({ type: 'broadcast', event: 'relance', payload: { id: RELANCE.id, chef: MULTI.moi, n: pseudoMulti(), c: (S_ && S_.perso && S_.perso.classe) || 'iop', s: RELANCE_S } }); }
   catch (e) { RELANCE.id = null; toast('La proposition n\'a pas pu partir, réessaie.', 'alerte'); return; }
   toast('Relance proposée : chacun a ' + RELANCE_S + ' s pour répondre.', 'or'); majBoutonRelance();
@@ -393,7 +403,7 @@ function recevoirReponseRelance(P) {
 }
 function conclureRelance() {
   if (!RELANCE.id) return; const oui = RELANCE.attendus.filter((j) => RELANCE.rep[j] && MULTI.presents[j] && MULTI.presents[j].etat === 'donjon'); RELANCE.id = null; majBoutonRelance(); /* (06/12/2026 : un joueur qui a dit oui puis est sorti du labo ne compte plus) */
-  if (!oui.length) { toast('Personne n\'a accepté : pas de relance.', 'alerte'); return; }
+  if (!oui.length) { RELANCE.dernier = 'Personne n\u2019a accepté.'; toast('Personne n\'a accepté : pas de relance.', 'alerte'); majBoutonRelance(); return; }
   const ids = [MULTI.moi].concat(oui);
   if (typeof demarrerPrepaRelance === 'function' && demarrerPrepaRelance(ids)) return; /* (29/11/2026 : d'abord « Avant la bataille » pour tous, 29zu) */
   try { MULTI.canal.send({ type: 'broadcast', event: 'depart', payload: { chef: MULTI.moi, membres: ids, t: horlogeJeu.reel(), relance: 1 } }); } catch (e) { toast('La relance n\'a pas pu partir, réessaie.', 'alerte'); return; }
@@ -441,14 +451,16 @@ function majBoutonRelance() {
     if (!b) { const haut = document.querySelector('#hud .combat-haut') || document.querySelector('.combat-haut'); if (haut) { haut.insertAdjacentHTML('beforeend', '<button class="btn kamas" id="b-relance-groupe" data-relance-proposer data-info="Propose au groupe de relancer le labo du début : chacun dit oui ou non">Relancer</button>'); b = document.getElementById('b-relance-groupe'); } }
     if (b) { b.hidden = !(voir || (RELANCE.id && combat)); b.disabled = !!RELANCE.id; b.textContent = txt || 'Relancer'; }
   } else if (b) b.hidden = true;
-  document.querySelectorAll('[data-relance-proposer]:not(#b-relance-groupe)').forEach((f) => { f.disabled = !!RELANCE.id; f.textContent = txt || 'Relancer pour le groupe'; });
+  const seul = !RELANCE.id && MULTI.canal && MULTI.pret && !membresAuLabo().length; /* (plus personne au labo : le bouton se grise, la ligne dit pourquoi) */
+  document.querySelectorAll('[data-relance-proposer]:not(#b-relance-groupe)').forEach((f) => { f.disabled = !!RELANCE.id || !!seul; const t = txt || 'Relancer pour le groupe'; if (f.textContent !== t) f.textContent = t; });
+  const et = document.getElementById('relance-etat'); if (et) { const h = etatRelanceChef(); if (et.dataset.h !== h) { et.dataset.h = h; et.innerHTML = h; } }
 }
 setInterval(() => { try { if (RELANCE.id && horlogeJeu.reel() > RELANCE.fin) conclureRelance(); majBoutonRelance(); } catch (e) { /* rien */ } }, 500);
 { const st = document.createElement('style'); st.textContent = '#b-relance-groupe{position:absolute;left:50%;top:calc(100% + 8px);transform:translateX(-50%);grid-row:auto;grid-column:auto;white-space:nowrap}#b-relance-groupe[hidden]{display:none}@media (max-width: 720px){#b-relance-groupe{left:0;transform:none;top:calc(100% + 6px)}}'; document.head.appendChild(st); }
 { const fdR = finDonjon; finDonjon = function () { const chef = chefMulti(), invite = inviteMulti(), r = fdR.apply(this, arguments);
   try { if (!RELANCE.silencieux && modaleOuverte === 'donjon-fin') { const bas = document.querySelector('#modale .act-bas') || document.querySelector('.act-bas');
-    if (bas && chef && membresAuLabo().length) bas.insertAdjacentHTML('afterbegin', '<button class="btn kamas" data-relance-proposer>Relancer pour le groupe</button>');
-    else if (bas && invite) bas.insertAdjacentHTML('beforebegin', '<p class="hdv-aide">Ton chef peut relancer le labo pour tout le groupe : une carte te demandera si tu es partant.</p>');
+    if (bas && chef && membresAuLabo().length) { RELANCE.dernier = ''; bas.insertAdjacentHTML('afterbegin', '<button class="btn kamas" data-relance-proposer>Relancer pour le groupe</button>'); bas.insertAdjacentHTML('beforebegin', '<p class="hdv-aide" id="relance-etat"></p>'); majBoutonRelance(); }
+    else if (bas && invite) bas.insertAdjacentHTML('beforebegin', '<p class="hdv-aide"><b>Reste ici si tu veux rejouer</b> : ton chef peut relancer le labo pour tout le groupe, une carte te demandera si tu es partant. Si tu sors, il devra relancer depuis la ferme.</p>');
     if (bas && (chef || invite) && (invite || !estAdmin())) { const rc = bas.querySelector('[data-donjon="partir"]'); if (rc) rc.remove(); } } } catch (e) { /* rien */ } /* (« Recommencer » ne marche que pour un compte admin : a plusieurs, c'est « Relancer pour le groupe ») */
   return r; }; }
 /* ---- LA MESURE DE FLUIDITE DU LABO A PLUSIEURS (28/11/2026, Mathieu : « j'ai peur qu'a plusieurs ca lag a mort et que personne ne prenne de plaisir »,
