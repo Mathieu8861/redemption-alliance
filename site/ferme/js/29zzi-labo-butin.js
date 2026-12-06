@@ -211,11 +211,16 @@ COFFRES_SAC.finLabo = { titre: () => 'Le coffre du labo', rar: (d) => (d.premier
 blocCoffresSac = function () {
   const L = listeCoffresSac(); if (!L.length) return '';
   const img = (C) => { if (COFFRES_SAC[C.type].image) return 'assets/icones/' + COFFRES_SAC[C.type].image(C.d) + '.png?v=' + VERSION_MODELES; const rar = COFFRES_SAC[C.type].rar(C.d), look = typeof lookCoffre === 'function' && rar !== 'normal' ? lookCoffre(rar) : rar === 'normal' ? 'ferme' : rar; return 'assets/icones/coffre-' + look + '.png?v=' + VERSION_MODELES; };
-  const G = []; L.forEach((C) => { const titre = COFFRES_SAC[C.type].titre(C.d), src = img(C), g = G.find((x) => x.titre === titre && x.src === src); if (g) g.n++; else G.push({ titre, src, id: C.id, n: 1 }); });
-  return '<div class="fp-coffres"><h3>Coffres <small>' + L.length + ' à ouvrir</small></h3><div class="fpc-liste">' + G.map((g) => '<div class="fpc"><img src="' + g.src + '" alt=""><span>' + g.titre + (g.n > 1 ? ' <b class="fpc-n">×' + g.n + '</b>' : '') + '</span><button class="btn kamas mini" data-coffre-sac="' + g.id + '">Ouvrir</button></div>').join('') + '</div>' +
-    (L.length > 1 ? '<button class="btn kamas" data-coffres-tout="1">Tout ouvrir (' + L.length + ')</button>' : '') + '</div>';
+  /* les bons a part (06/12/2026, « sépare le bon des coffres pour que ça porte pas à confusion », Mathieu) : bloc « Coffres » avec « Tout ouvrir »,
+     puis bloc « Bons », chacun avec « Activer » ; « Tout ouvrir » ne les touche jamais (toutOuvrirCoffres, 29zg) */
+  const grouper = (L2) => { const G = []; L2.forEach((C) => { const titre = COFFRES_SAC[C.type].titre(C.d), src = img(C), g = G.find((x) => x.titre === titre && x.src === src); if (g) g.n++; else G.push({ titre, src, id: C.id, n: 1 }); }); return G; };
+  const ligne = (g, bouton) => '<div class="fpc"><img src="' + g.src + '" alt=""><span>' + g.titre + (g.n > 1 ? ' <b class="fpc-n">×' + g.n + '</b>' : '') + '</span><button class="btn kamas mini" data-coffre-sac="' + g.id + '">' + bouton + '</button></div>';
+  const Lc = L.filter((C) => C.type !== 'bon'), Lb = L.filter((C) => C.type === 'bon');
+  return (Lc.length ? '<div class="fp-coffres"><h3>Coffres <small>' + Lc.length + ' à ouvrir</small></h3><div class="fpc-liste">' + grouper(Lc).map((g) => ligne(g, 'Ouvrir')).join('') + '</div>' +
+      (Lc.length > 1 ? '<button class="btn kamas" data-coffres-tout="1">Tout ouvrir (' + Lc.length + ')</button>' : '') + '</div>' : '') +
+    (Lb.length ? '<div class="fp-coffres fp-bons"><h3>Bons <small>à activer quand tu veux</small></h3><div class="fpc-liste">' + grouper(Lb).map((g) => ligne(g, 'Activer')).join('') + '</div></div>' : '');
 };
-{ const st = document.createElement('style'); st.textContent = '.fpc .fpc-n{color:var(--or);font-weight:900;margin-left:2px}'; document.head.appendChild(st); }
+{ const st = document.createElement('style'); st.textContent = '.fpc .fpc-n{color:var(--or);font-weight:900;margin-left:2px}.fp-coffres.fp-bons{background:linear-gradient(180deg,rgba(110,175,255,.18),rgba(110,175,255,.05));border-color:rgba(120,180,255,.55)}.fp-bons .fpc-liste{margin-bottom:0}.fp-bons h3 small{opacity:.8}'; /* (le bloc des bons en bleu, a part des coffres dores, 06/12/2026) */ document.head.appendChild(st); }
 { const pcS = prechargerCoffres; prechargerCoffres = function (L) { try { if (L.some((c) => c.type === 'specLabo')) preparerCoffreLabo('specimen').catch(() => {}); } catch (e) { /* rien */ } return pcS.apply(this, arguments); }; }
 
 /* ---------- 5. LES CHEFS DE CAMP DE L'ILE : VIE -20 %, RECHARGES DE LEURS SORTS -15 % ---------- */

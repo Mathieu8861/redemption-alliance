@@ -32,8 +32,9 @@ function ouvrirCoffreSac(id, fin) {
   sauver(); majPastilleCoffres(); fermerModale(); if (!T0) { if (fin) fin(); return; }
   try { T0.ouvrir(C.d || {}, fin); } catch (e) { console.warn('coffre du sac', e); if (fin) fin(); }
 }
-function toutOuvrirCoffres() { /* l'un apres l'autre ; celui de l'ile en dernier (il a ses ressources a choisir) */
-  const L = listeCoffresSac().sort((a, b) => (a.type === 'ile') - (b.type === 'ile')); let k = 0;
+function toutOuvrirCoffres() { /* l'un apres l'autre ; celui de l'ile en dernier (il a ses ressources a choisir) ; jamais les bons (06/12/2026, « pour moi c'est deux choses
+     differentes, les coffres et les bonus », Mathieu : un bon se garde pour le bon moment, il s'ouvre seul avec son bouton) */
+  const L = listeCoffresSac().filter((c) => c.type !== 'bon').sort((a, b) => (a.type === 'ile') - (b.type === 'ile')); let k = 0;
   const suivant = () => { if (k >= L.length) return; const C = L[k++]; ouvrirCoffreSac(C.id, C.type === 'ile' ? null : () => setTimeout(suivant, 300)); };
   suivant();
 }
@@ -156,7 +157,7 @@ function blocCoffresSac() {
   const L = listeCoffresSac(); if (!L.length) return '';
   const img = (C) => { if (COFFRES_SAC[C.type].image) return 'assets/icones/' + COFFRES_SAC[C.type].image(C.d) + '.png?v=' + VERSION_MODELES; const rar = COFFRES_SAC[C.type].rar(C.d), look = typeof lookCoffre === 'function' && rar !== 'normal' ? lookCoffre(rar) : rar === 'normal' ? 'ferme' : rar; return 'assets/icones/coffre-' + look + '.png?v=' + VERSION_MODELES; };
   return '<div class="fp-coffres"><h3>Coffres <small>' + L.length + ' à ouvrir</small></h3><div class="fpc-liste">' + L.map((C) => '<div class="fpc"><img src="' + img(C) + '" alt=""><span>' + COFFRES_SAC[C.type].titre(C.d) + '</span><button class="btn kamas mini" data-coffre-sac="' + C.id + '">Ouvrir</button></div>').join('') + '</div>' +
-    (L.length > 1 ? '<button class="btn kamas" data-coffres-tout="1">Tout ouvrir (' + L.length + ')</button>' : '') + '</div>';
+    (L.filter((c) => c.type !== 'bon').length > 1 ? '<button class="btn kamas" data-coffres-tout="1">Tout ouvrir (' + L.filter((c) => c.type !== 'bon').length + ')</button>' : '') /* (les coffres seulement, pas les bons, 06/12/2026) */ + '</div>';
 }
 { const ouvrirPersoSac = ouvrirPerso; ouvrirPerso = function () { const r = ouvrirPersoSac.apply(this, arguments);
     try { const h = blocCoffresSac(); if (h) { const blocs = document.querySelectorAll('#carte .fp-corps > .fp-bloc'), d = blocs[blocs.length - 1]; if (d) { const t = d.querySelector('h3'); if (t) t.insertAdjacentHTML('beforebegin', h); } } } catch (e) { /* rien */ }
