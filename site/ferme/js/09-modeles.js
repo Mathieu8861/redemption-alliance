@@ -317,8 +317,9 @@ function articuler(racine) {
   let hanche = 0; pieces.filter((o) => o.isMesh && base(o) === 'jambe').forEach((j) => { box.setFromObject(j); hanche = Math.max(hanche, box.max.y); });
   if (!hanche) return;
   const haut = racine.getObjectByName('haut'), corps = pieces.find((o) => o.isMesh && base(o) === 'jambe').parent; /* le groupe du personnage */
+  const rHa = racine.getObjectByName('repere_hanche'), HX = rHa ? Math.abs(rHa.getWorldPosition(new T.Vector3()).x) : 0.19; /* (la hanche posee dans le modele, le Cra elfe du 06/12/2026 ; sinon celle d'avant) */
   [-1, 1].forEach((sg) => {
-    const piv = new T.Group(); piv.name = 'pivot_jambe' + (sg < 0 ? 'G' : 'D'); corps.add(piv); piv.position.copy(corps.worldToLocal(new T.Vector3(sg * 0.19, hanche, 0))); piv.updateMatrixWorld(true);
+    const piv = new T.Group(); piv.name = 'pivot_jambe' + (sg < 0 ? 'G' : 'D'); corps.add(piv); piv.position.copy(corps.worldToLocal(new T.Vector3(sg * HX, hanche, 0))); piv.updateMatrixWorld(true);
     pieces.filter((o) => o.isMesh && o.parent === corps && ['jambe', 'tibia', 'botte', 'bande', 'short_jambe', 'ourlet_jambe'].includes(base(o))).forEach((o) => { box.setFromObject(o); box.getCenter(c); if (Math.sign(c.x) === sg && box.max.y <= hanche + 0.05) piv.attach(o); });
     /* un genou, si le modele a un tibia (l'Osa refait, 23/10/2026) : le tibia, la botte et sa bande plient ensemble sous la cuisse */
     const tib = piv.children.find((o) => base(o) === 'tibia');
@@ -328,10 +329,11 @@ function articuler(racine) {
   });
   if (!haut) return;
   const arc = racine.getObjectByName('arc'); let coteArc = 0; if (arc) { box.setFromObject(arc); box.getCenter(c); coteArc = Math.sign(c.x); }
+  const rE = haut.getObjectByName('repere_epaule'), rP = haut.getObjectByName('repere_poignet'), E = rE ? [Math.abs(rE.position.x), rE.position.y, rE.position.z] : [0.46, 1.2, 0.02], W = rP ? [Math.abs(rP.position.x), rP.position.y, rP.position.z] : [0.6, 0.62, 0.1]; /* (l'epaule et le poignet poses dans le modele, le Cra fin du 06/12/2026 ; sinon ceux d'avant) */
   [-1, 1].forEach((sg) => {
     if (sg === coteArc) return;
-    const piv = new T.Group(); piv.name = 'pivot_bras' + (sg < 0 ? 'G' : 'D'); piv.position.set(sg * 0.46, 1.2, 0.02); haut.add(piv); piv.updateMatrixWorld(true);
-    const epaule = haut.localToWorld(new T.Vector3(sg * 0.46, 1.2, 0.02)), poignet = haut.localToWorld(new T.Vector3(sg * 0.6, 0.62, 0.1));
+    const piv = new T.Group(); piv.name = 'pivot_bras' + (sg < 0 ? 'G' : 'D'); piv.position.set(sg * E[0], E[1], E[2]); haut.add(piv); piv.updateMatrixWorld(true);
+    const epaule = haut.localToWorld(new T.Vector3(sg * E[0], E[1], E[2])), poignet = haut.localToWorld(new T.Vector3(sg * W[0], W[1], W[2]));
     haut.children.slice().forEach((o) => {
       if (o === piv || /^pivot|epauliere|pointe|col|arc|carquois|fouet|sac|dague|epee|fourreau/.test(base(o))) return;
       box.setFromObject(o); box.getCenter(c); const t = new T.Vector3(); box.getSize(t);
