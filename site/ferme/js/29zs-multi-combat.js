@@ -98,6 +98,7 @@ function poserSurMoi() { const V = MULTI_C.vrai; if (!V) return null; const p = 
   p.set(V.x, V.y, V.z); u.y = V.uy; MULTI_C.cible = null; MULTI_C.vrai = null; return () => { paysanMesh.position.set(sv.x, sv.y, sv.z); paysanMesh.userData.y = sv.uy; MULTI_C.cible = sv.c; MULTI_C.vrai = V; }; }
 { const mm0 = majMonstre; majMonstre = function (mo, dt, s) {
     if (inviteMulti() && mo.refletM && mo.etat === 'actif') { majReflet(mo, dt); return; }
+    if (mo.refletM && mo.etat === 'actif' && !chefMulti()) return; /* (06/12/2026 : un reflet du chef n'est jamais anime comme un monstre d'ici. Le chef perdu, le role de l'invite s'efface : ses 59 reflets, tous « aggro », devenaient de vrais monstres et lui fonçaient dessus, tous les camps de l'ile d'un coup) */
     if (!chefMulti() || mo.etat !== 'actif') return mm0.apply(this, arguments);
     const id = cibleDe(mo), rend = poserSurJoueur(id); try { return mm0.apply(this, arguments); } finally { if (rend) rend(); } }; }
 /* les coups en retard gardent leur cible : effets et minuteries crees pendant la mise a jour d'un monstre qui vise un autre joueur */
@@ -254,8 +255,18 @@ setInterval(() => { try {
   if (!inviteMulti()) { MULTI_C.chefPerdu = 0; return; } if (MULTI.presents[MULTI.chefId]) { MULTI_C.chefPerdu = 0; return; }
   if (MULTI.reco && horlogeJeu.reel() - (MULTI.recoDebut || 0) < 30000) { MULTI_C.chefPerdu = 0; return; } /* (pendant une reconnexion au groupe, 30 s au plus : le chef n'est pas parti, c'est nous qui revenons, 30/11/2026) */
   MULTI_C.chefPerdu += 500; if (MULTI_C.chefPerdu < MC_PAS.perdu) return; MULTI_C.chefPerdu = -1e9;
-  toast('Ton chef a quitté le labo : retour à la ferme.', 'alerte'); MULTI.role = null; setTimeout(() => { try { if (MULTI.essai) { fermerCanalMulti(); location.reload(); } else { finMulti(); rentrerFerme(); } } catch (e) { /* rien */ } }, 1500);
+  if (MULTI.essai) { toast('Ton chef a quitté le labo : retour à la ferme.', 'alerte'); MULTI.role = null; setTimeout(() => { try { fermerCanalMulti(); location.reload(); } catch (e) { /* rien */ } }, 1500); return; }
+  chefPerduLabo();
 } catch (e) { /* rien */ } }, 500);
+/* (06/12/2026, « on vient de se faire aggro par tous les mobs de la map à 3 sur le dj, ils ont tous couru sur nous d'un coup, et Dino a crash direct en arrivant », Mathieu.
+   Dino etait le chef du groupe : son jeu plante, les deux autres restent dans le labo. Avant : le role de l'invite s'effaçait, puis « rentrerFerme », qui ne fait
+   rien pendant un combat (et le labo en est un) : on restait sur l'ile, sans chef, et ses reflets devenaient de vrais monstres « aggro » d'ici, les 59 de l'ile
+   en meme temps. Maintenant la partie s'arrete comme quand le chef fuit : le bilan, ce qu'on a ramasse reste a soi, « Rentrer a la ferme ») */
+function chefPerduLabo() {
+  try { recevoirEvt({ k: 'fin', f: 1, g: 0 }); } catch (e) { /* rien */ } /* (le meme chemin que « le chef a quitte le laboratoire » : finDonjon, le bilan, finMulti) */
+  try { const c = combat; if (c && c.genre === 'donjon' && !c.fin) { toast('Ton chef a quitté le labo : retour à la ferme.', 'alerte'); nettoyerCombat(c, true); donjonEtat = null; finMulti(); rentrerFerme(); } /* (filet : la fin n'a pas pu s'afficher, on rentre quand meme) */
+    else if (MULTI.role) finMulti(); } catch (e) { MULTI.role = null; }
+}
 
 /* ---- CE QUE FONT LES AUTRES, AVEC LES VRAIES ANIMATIONS (28/11/2026, « pourquoi je vois pas le stuff et les sorts de Madazezette ? », puis au formulaire
    « Tout, legendaires compris », Mathieu) : ses attaques (l'epee, l'arc et ses fleches, le fouet), son sort de classe, ses trois ultis et les sorts de ses armes
