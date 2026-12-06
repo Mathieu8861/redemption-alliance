@@ -132,8 +132,23 @@ function envoyerPrepa(event, payload) { try { if (MULTI.canal) MULTI.canal.send(
 function direPret() { const P = PREPA_GROUPE; if (!P.id || P.moiPret) return; P.moiPret = true; P.prets[MULTI.moi] = true; envoyerPrepa('prepa-pret', { id: P.id, j: MULTI.moi });
   if (modaleOuverte === 'labo-prepa-groupe') ouvrirPrepaGroupe(); verifierPrepa(); }
 function verifierPrepa() { const P = PREPA_GROUPE; if (!P.id || P.chefId !== MULTI.moi || P.depart) return;
+  if (P.relance && sortisDeLaRelance()) return;
   if (P.attendus.every((j) => P.prets[j])) { P.depart = true; const relance = P.relance, ids = P.attendus.slice(); finPrepa(); if (relance) partirRelance(ids); else lancerPrepaGroupe0(); return; }
   if (horlogeJeu.reel() >= P.fin) { const relance = P.relance; finPrepa(); envoyerPrepa('prepa-annule', { id: null }); toast('Départ annulé : tout le monde n\u2019était pas prêt au bout de 5 minutes.', 'alerte'); if (relance) { SORTIE_LABO.relance = false; toast('Relance annulée.', 'alerte'); } } }
+/* LA RELANCE N'ATTEND PLUS CEUX QUI SONT SORTIS DU LABO (06/12/2026, « ça fonctionne pas ce bouton », Mathieu, la fin d'un labo à trois) : un joueur qui sort du labo
+   (« Sortir du labo », la croix du bilan) pendant le vote ou la préparation ne recevait plus rien, et le chef l'attendait 5 minutes : « on attend 1 joueur », rien ne
+   repartait. Maintenant, un joueur absent du labo depuis 3 s est retiré de la relance (le chef est prévenu) et le groupe repart sans lui ; s'il ne reste que le chef,
+   la relance s'annule et il rentre à la ferme retrouver son groupe. -> true : la relance vient d'être annulée */
+const SORTIS_RELANCE = {};
+function sortisDeLaRelance() { const P = PREPA_GROUPE, now = performance.now(), partis = [];
+  P.attendus.forEach((j) => { if (j === MULTI.moi) return; const p = MULTI.presents && MULTI.presents[j]; if (p && p.etat === 'donjon') { delete SORTIS_RELANCE[j]; return; }
+    if (!SORTIS_RELANCE[j]) SORTIS_RELANCE[j] = now; else if (now - SORTIS_RELANCE[j] > 3000) partis.push(j); });
+  if (!partis.length) return false;
+  partis.forEach((j) => { delete SORTIS_RELANCE[j]; delete P.prets[j]; toast(echapper(((MULTI.presents && MULTI.presents[j]) || {}).pseudo || 'Un joueur') + ' est sorti du labo : la relance se fait sans lui.', 'alerte'); });
+  P.attendus = P.attendus.filter((j) => !partis.includes(j)); majPrepaGroupe();
+  if (P.attendus.length > 1) return false;
+  finPrepa(); envoyerPrepa('prepa-annule', { id: null }); SORTIE_LABO.relance = false; toast('Plus personne du groupe dans le labo : relance annulée, retour à la ferme.', 'alerte');
+  try { if (lieu === 'donjon' && !combat) rentrerFerme(); } catch (e) { /* rien */ } return true; }
 function finPrepa() { const P = PREPA_GROUPE; P.id = null; P.moiPret = false; P.prets = {}; P.attendus = []; P.relance = false; if (modaleOuverte === 'labo-prepa-groupe') { try { fermerModale(); } catch (e) { /* rien */ } } }
 let lancerPrepaGroupe0 = null;
 { const ldgP = lancerDepartGroupe; lancerPrepaGroupe0 = () => { try { ldgP(); } finally { PREPA_GROUPE.depart = false; } };

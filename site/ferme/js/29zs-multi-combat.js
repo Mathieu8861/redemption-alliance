@@ -319,10 +319,17 @@ function pasRejeuAvatar(A, dt) {
   const reel = combat && !combat.fin && combat !== ctx.fc && typeof lieu !== 'undefined' && lieu === 'donjon' ? combat : null;
   if (ctx.reel !== reel) { if (ctx.reel !== undefined) { finRejeuAvatar(A); ctx = ctxAvatar(A); if (!ctx) return; } ctx.reel = reel; ctx.fc.fin = !reel; } /* (un nouveau combat, une relance, la fin du labo : un combat fantome neuf) */
   if (reel) majProxies(ctx);
+  tempsSortsFantome(ctx.fc, dt);
   dansRejeu(ctx, () => { animerAttaque(dt); if (A.g.userData.arcMain) majArcMain(A.g);
     if (!ctx.fc.fin) { majInvoc(dt); majBouture(dt); majCawotteGeante(dt); majDragonnet(dt); } });
 }
-function finRejeuAvatar(A) { const ctx = A.ctx; if (!ctx) return; ctx.fini = true; const fc = ctx.fc; fc.fin = true;
+/* (06/12/2026, « l'arme légendaire du tortue corail est full bug aussi, elle reste en permanence affichée sur la map et se cumule », Mathieu, capture : une bulle de
+   Carapace de corail restée sur le ponton du labo) Chez celui qui regarde, la Carapace d'un Iop allié est rejouée dans son combat fantôme : sa bulle dure tant
+   que « carapace » court. Or ce temps n'est décompté que par le vrai combat (majLegendaire, 23-fin-combat.js) : dans le fantôme il ne finissait jamais, la bulle
+   restait pour toujours et chaque lancer en ajoutait une. Même défaut pour la résistance de pierre de la Couronne du Craqueleur (pierreT, décomptée par majCombat).
+   Les temps des sorts posés sur le combat fantôme s'écoulent donc ici, à chaque image, et tombent à zéro quand le rejeu de l'avatar s'arrête. */
+function tempsSortsFantome(fc, dt) { if (!fc) return; if (fc.carapace > 0) fc.carapace -= dt; if (fc.pierreT > 0) { fc.pierreT -= dt; if (fc.pierreT <= 0) { fc.pierreT = 0; fc.pierreR = 0; } } }
+function finRejeuAvatar(A) { const ctx = A.ctx; if (!ctx) return; ctx.fini = true; const fc = ctx.fc; fc.fin = true; fc.carapace = 0; fc.pierreT = 0;
   dansRejeu(ctx, () => { try { if (fc.invoc) { if (fc.invoc.aura) jeter(fc.invoc.aura); jeter(fc.invoc.m); if (fc.invoc.barre) fc.invoc.barre.remove(); fc.invoc = null; } } catch (e) { /* rien */ }
     try { finDragonnet(fc); } catch (e) { /* rien */ } try { finBouture(fc); } catch (e) { /* rien */ } try { finCawotteGeante(fc); } catch (e) { /* rien */ } }); A.ctx = null; }
 /* ---- l'annonce (chez celui qui lance) ---- */
@@ -370,7 +377,9 @@ const RELANCE = { id: null, fin: 0, rep: {}, attendus: [], silencieux: false, ca
 const RELANCE_S = 20;
 const membresAuLabo = () => Object.keys(MULTI.presents || {}).filter((id) => id !== MULTI.moi && MULTI.presents[id] && MULTI.presents[id].etat === 'donjon');
 function proposerRelance() {
-  if (!MULTI.canal || !MULTI.pret || RELANCE.id || lieu !== 'donjon') return; const L = membresAuLabo();
+  if (RELANCE.id || lieu !== 'donjon') return;
+  if (!MULTI.canal || !MULTI.pret) { toast('Connexion au groupe en cours : réessaie dans quelques secondes.', 'alerte'); return; } /* (06/12/2026, « ça fonctionne pas ce bouton », Mathieu : le bouton ne reste plus jamais muet) */
+  const L = membresAuLabo();
   if (!L.length) { toast('Plus personne du groupe dans le labo.', 'alerte'); return; }
   RELANCE.id = Math.random().toString(36).slice(2, 10); RELANCE.rep = {}; RELANCE.attendus = L; RELANCE.fin = horlogeJeu.reel() + RELANCE_S * 1000;
   try { MULTI.canal.send({ type: 'broadcast', event: 'relance', payload: { id: RELANCE.id, chef: MULTI.moi, n: pseudoMulti(), c: (S_ && S_.perso && S_.perso.classe) || 'iop', s: RELANCE_S } }); }
@@ -383,7 +392,7 @@ function recevoirReponseRelance(P) {
   if (RELANCE.attendus.every((j) => j in RELANCE.rep)) conclureRelance();
 }
 function conclureRelance() {
-  if (!RELANCE.id) return; const oui = RELANCE.attendus.filter((j) => RELANCE.rep[j] && MULTI.presents[j]); RELANCE.id = null; majBoutonRelance();
+  if (!RELANCE.id) return; const oui = RELANCE.attendus.filter((j) => RELANCE.rep[j] && MULTI.presents[j] && MULTI.presents[j].etat === 'donjon'); RELANCE.id = null; majBoutonRelance(); /* (06/12/2026 : un joueur qui a dit oui puis est sorti du labo ne compte plus) */
   if (!oui.length) { toast('Personne n\'a accepté : pas de relance.', 'alerte'); return; }
   const ids = [MULTI.moi].concat(oui);
   if (typeof demarrerPrepaRelance === 'function' && demarrerPrepaRelance(ids)) return; /* (29/11/2026 : d'abord « Avant la bataille » pour tous, 29zu) */
