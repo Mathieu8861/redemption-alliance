@@ -2224,3 +2224,20 @@ body.ile-attente #ln-fond { opacity: 1; }
   .kc-bas [data-commencer] { font-size: 1.45rem; flex-basis: 100%; } .kc-bas .looks { display: grid; gap: 6px; } .kc-bas .looks > p { max-width: none; text-align: center; } .kc-bas .looks-grille { grid-template-columns: repeat(4, minmax(0, 78px)); }
 }
 /* <<< CREATION DU PERSO */
+/* >>> ARENE EN TUILES (07/12/2026) */
+.arn-etats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 4px 0 2px; }
+.arn-etat { display: grid; gap: 3px; align-content: center; text-align: center; padding: 7px 4px 8px; border-radius: 12px; background: #26282d; border: 2px solid #3a3d45; }
+.arn-etat small { font: 800 .6rem/1.1 var(--f-texte); letter-spacing: .04em; text-transform: uppercase; color: #a9adb5; }
+.arn-etat b { display: inline-flex; align-items: center; justify-content: center; gap: 4px; font: 800 .9rem/1.1 var(--f-texte); white-space: nowrap; } .arn-etat b .kama { width: 15px; height: 15px; }
+.arn-etat.bon { background: #25331c; border-color: #4c7a2e; } .arn-etat.bon b { color: #a6e88f; } .arn-etat.mauvais { background: #33201c; border-color: #7a352e; } .arn-etat.mauvais b { color: #f08a80; }
+.carte .arn-etats + .hdv-section, .carte .arn-tuiles + .hdv-section { margin: 12px 0 6px; }
+.arn-tuiles { display: grid; gap: 6px; } .arn-tuiles.deux { grid-template-columns: 1fr 1fr; }
+.arn-tuile { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 10px; align-items: center; padding: 7px 10px; border-radius: 12px; background: #26282d; border: 2px solid #3a3d45; }
+.arn-ico { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 10px; background: #1b1c20; border: 2px solid #43464e; } .arn-ico img { width: 30px; height: 30px; object-fit: contain; } .arn-ico .pc { width: 22px; height: 22px; }
+.arn-tuile b { display: block; font: 800 .86rem/1.15 var(--f-texte); color: var(--encre); } .arn-tuile p { margin: 2px 0 0; font: 600 .76rem/1.3 var(--f-texte); color: #b4b8c0; }
+.arn-note { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; padding: 7px 10px; border-radius: 12px; background: #25331c; border: 2px solid #4c7a2e; font: 600 .76rem/1.3 var(--f-texte); color: #cfe9c2; } .arn-note .pc { flex: none; width: 20px; height: 20px; } .arn-note b { font-weight: 800; color: #a6e88f; }
+.arn-detail { margin: 8px 0 10px; border-radius: 12px; border: 2px solid #3a3d45; background: #222428; } .arn-detail summary { cursor: pointer; padding: 7px 12px; font: 800 .8rem var(--f-texte); color: var(--or); list-style: none; }
+.arn-detail summary::-webkit-details-marker { display: none; } .arn-detail summary::before { content: '\25B8  '; } .arn-detail[open] summary::before { content: '\25BE  '; }
+.arn-detail .arene-regles { margin: 0 12px 10px 0; font-size: .78rem; color: #c9ccd3; }
+@media (max-width: 520px) { .arn-etats { grid-template-columns: 1fr 1fr; } .arn-tuiles.deux { grid-template-columns: 1fr; } }
+/* <<< ARENE EN TUILES */

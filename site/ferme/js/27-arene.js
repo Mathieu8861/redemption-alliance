@@ -756,12 +756,31 @@ async function afficherClassementArene() {
   if (!L) { e.innerHTML = ligne('', 'Ton record cette semaine', moi, true) + '<p class="hdv-aide">Le classement de l\'alliance s\'affiche quand tu joues connecté à ton compte.</p>'; return; }
   e.innerHTML = L.length ? L.slice(0, 10).map((j, i) => ligne(i < 3 ? '<span class="rang r' + (i + 1) + '">' + (i + 1) + '</span>' : (i + 1) + '.', j.nom, j.vagues, j.moi)).join('') + (L.some((j) => j.moi) ? '' : ligne('', 'Toi', moi, true)) : '<p class="hdv-aide">Personne n\'est encore entré cette semaine : à toi l\'honneur !</p>';
 }
+/* LA FENETRE DE L'ARENE EN TUILES (07/12/2026, « y'a d'autres choses comme ça qui date à améliorer ? », Mathieu) : les neuf puces de regles lues d'affilee
+   deviennent quatre cases d'etat, trois tuiles « comment ca se passe », quatre tuiles « ce que tu gagnes » et une ligne « sans risque » ; toutes les regles
+   d'avant, mot pour mot, restent dans le volet « Tous les chiffres » (il reste ouvert quand la fenetre se redessine apres un repas). */
+function tuilesArene(l, reste, a, regles) {
+  const img = (n) => '<img src="assets/icones/' + n + '.png?v=' + VERSION_MODELES + '" alt="">', ouvert = !!(document.querySelector('.arn-detail') || {}).open;
+  const etat = (cls, t, v) => '<div class="arn-etat' + (cls ? ' ' + cls : '') + '"><small>' + t + '</small><b>' + v + '</b></div>';
+  const tuile = (i, t, x) => '<div class="arn-tuile"><span class="arn-ico">' + i + '</span><div><b>' + t + '</b><p>' + x + '</p></div></div>';
+  const rec = a.record || 0;
+  return '<div class="arn-etats">' + etat(l >= NIV_ARENE ? 'bon' : 'mauvais', 'Niveau requis', NIV_ARENE + (l >= NIV_ARENE ? ' ✓' : '')) + etat(reste ? 'bon' : 'mauvais', 'Entrées du jour', reste + ' sur ' + ENTREES_ARENE) +
+    etat('', 'Ticket', fmt(ticketArene()) + ' ' + KAMA) + etat('', 'Ton record', rec + ' vague' + (rec > 1 ? 's' : '')) + '</div>' +
+    '<div class="hdv-section">Comment ça se passe</div><div class="arn-tuiles">' +
+    tuile(picto('degats'), 'Des vagues sans fin', 'Trois familles de monstres par vague, à la force du boss de ta vague ' + nArene() + ', puis de plus en plus forts.') +
+    tuile(picto('couronne'), 'Un boss toutes les 5 vagues', 'Puis un souffle pour boire tes pots et manger.') +
+    tuile(picto('etoile'), 'Un bonus au choix toutes les ' + CARTES_ARENE_TOUTES + ' vagues', 'Une carte parmi trois, gardée jusqu\'à la fin de la partie.') + '</div>' +
+    '<div class="hdv-section">Ce que tu gagnes</div><div class="arn-tuiles deux">' +
+    tuile(img('bon-xp'), 'Expérience et kamas', 'À chaque vague tenue.') + tuile(img('rune-forge'), 'Runes de forgemagie', 'Sur les monstres, dès la vague 3.') +
+    tuile(img('obj-bouftou-amulette'), 'Pièces de panoplie', 'Sur les monstres, dès la vague 5.') + tuile(img('coffre'), 'Coffre des boss', 'Kamas, pièce de ta panoplie, runes.') + '</div>' +
+    '<p class="arn-note">' + picto('protege') + '<span><b>Sans risque</b> : tomber ne coûte rien de plus, tu gardes tout ce que tu as gagné. Le bouton Fuir arrête la partie quand tu veux.</span></p>' +
+    '<details class="arn-detail"' + (ouvert ? ' open' : '') + '><summary>Tous les chiffres</summary>' + regles + '</details>';
+}
 function ouvrirArene() {
   const l = niveau(S_.xp), reste = entreesRestantes(), a = etatArene(), sem = semaineJeu();
   const raison = l < NIV_ARENE ? 'Il faut le niveau ' + NIV_ARENE + '.' : !reste ? entreesPrises() : S_.kamas < ticketArene() ? 'Il te manque ' + fmt(ticketArene() - S_.kamas) + ' kamas pour le ticket.' : '';
   ouvrirModale('arene', entete('L\'Arène') + '<div class="arene-tete"><img src="assets/icones/ile-arene.png?v=' + VERSION_MODELES + '" alt=""><div><b>Tiens le plus longtemps possible</b><p>Des vagues sans fin, de plus en plus dures, devant toute l\'alliance.</p></div></div>' +
-    '<div class="puces arene-puces"><span class="puce ' + (l >= NIV_ARENE ? 'bonne' : 'mauvaise') + '">niveau ' + NIV_ARENE + '</span><span class="puce ' + (reste ? 'bonne' : 'mauvaise') + '">' + reste + ' entrée' + (reste > 1 ? 's' : '') + ' sur ' + ENTREES_ARENE + ' aujourd\'hui</span><span class="puce">ticket ' + fmt(ticketArene()) + ' kamas</span><span class="puce">record : ' + (a.record || 0) + ' vague' + ((a.record || 0) > 1 ? 's' : '') + '</span></div>' +
-    '<ul class="arene-regles"><li><b>Vagues sans fin</b> : les monstres de tous tes paliers déjà battus, trois familles au hasard par vague, tous à la force du dernier boss que tu as battu (celui de la vague ' + nArene() + '), puis de plus en plus forts. Ils sortent des herses et foncent tous sur toi.</li>' +
+    tuilesArene(l, reste, a, '<ul class="arene-regles"><li><b>Vagues sans fin</b> : les monstres de tous tes paliers déjà battus, trois familles au hasard par vague, tous à la force du dernier boss que tu as battu (celui de la vague ' + nArene() + '), puis de plus en plus forts. Ils sortent des herses et foncent tous sur toi.</li>' +
     '<li><b>Un boss toutes les 5 vagues</b>, lui aussi à la force de ce boss, puis un souffle pour boire tes pots et manger (un repas vaut pour toute la partie, il ne se cumule pas avec lui-même).</li>' +
     '<li><b>Toutes les ' + CARTES_ARENE_TOUTES + ' vagues, un bonus au choix</b> parmi trois (Puissance, Agilité, esquive, vol de vie...), gardé jusqu\'à la fin de la partie.</li>' +
     '<li><b>À chaque vague tenue</b> : de l\'expérience (10 vagues valent environ un sixième de ton niveau) et un peu de kamas. L\'Arène ne se fait pas pour l\'argent : ses kamas ne remboursent qu\'une part du ticket. On y vient pour le record, les pièces aux bons jets et les runes.</li>' +
@@ -769,7 +788,7 @@ function ouvrirArene() {
     '<li><b>Les monstres lâchent des pièces</b> : dès la 5e vague, 0,25 % de chance par monstre d\'une pièce de <b>sa</b> panoplie (un Bouftou, une pièce du Bouftou), avec un jet de 50 % au moins. De quoi revendre à l\'HDV.</li>' +
     '<li><b>Le coffre de chaque boss</b> (toutes les 5 vagues) : des kamas ; dès le boss de la 5e, 30 % de chance d\'une pièce de ta panoplie, <b>avec un jet jamais sous la moyenne</b> ; 2 % de chance de runes de forgemagie ; dès le boss de la 10e aussi, 2 % de chance de <b>rune parfaite</b> (jet maximum). La Prospection ne change rien aux coffres.</li>' +
     '<li><b>Ton record de la semaine</b> compte au classement de l\'alliance, pour l\'honneur.</li>' +
-    '<li>Tomber ne coûte rien de plus : tu gardes tout ce que tu as gagné et tu rentres avec la vie que tu avais en entrant. Le bouton Fuir arrête la partie quand tu veux.</li></ul>' + blocVie() + sectionRepas('arene') +
+    '<li>Tomber ne coûte rien de plus : tu gardes tout ce que tu as gagné et tu rentres avec la vie que tu avais en entrant. Le bouton Fuir arrête la partie quand tu veux.</li></ul>') + blocVie() + sectionRepas('arene') +
     '<div class="hdv-section">Classement de la semaine (' + sem.replace('-S', ', semaine ') + ')</div><div id="arene-classement"><p class="hdv-aide">Chargement…</p></div>' +
     '<div class="act-bas">' + (raison ? '<small>' + raison + '</small>' : '') + '<button class="btn discret" data-montgolfiere="carte">La carte des vents</button><button class="btn kamas" data-montgolfiere="entrerArene"' + (raison ? ' disabled' : '') + '>Entrer : ' + fmt(ticketArene()) + ' ' + KAMA + '</button></div>');
   afficherClassementArene();
