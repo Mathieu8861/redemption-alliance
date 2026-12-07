@@ -40,6 +40,25 @@ const enBref = (id) => ({ /* (une fonction : VITESSE_CRA n'est defini que plus l
   osa: { passif: 'tant que son Bouftou est en vie, toutes ses stats montent de ' + Math.round(MEUTE * 100) + ' % : vie, dégâts, vitesse d\'attaque, portée, vitesse de déplacement, et il encaisse mieux ; son Bouftou frappe ' + Math.round(MEUTE * 100) + ' % plus fort (Meute)', sort: 'Invocation : un Bouftou tombe sur les monstres, 2 fois ses dégâts', passifSort: 'le Bouftou se bat ensuite ' + DUREE_INVOC + ' s à ses côtés : 6 + 2 dégâts par niveau, plus ' + Math.round(PART_BOUFTOU * 100) + ' % de ta Puissance et de ton Agilité, plus la Meute ; un coup toutes les 0,8 s, moins avec ton Agilité' } })[id];
 const listePassif = (p) => '<ul class="passifs">' + p.map((x) => '<li>' + x + '</li>').join('') + '</ul>'; /* (un passif en plusieurs points : une liste) */
 const lignesEnBref = (id) => { const E = enBref(id); return '<span class="eb"><em>Passif de classe :</em> ' + (Array.isArray(E.passif) ? listePassif(E.passif) : E.passif || 'aucun pour l\'instant') + '</span><span class="eb"><em>Sort :</em> ' + E.sort + '</span><span class="eb"><em>Passif du sort :</em> ' + (E.passifSort || 'aucun') + '</span>'; };
+/* LA CARTE D'UNE CLASSE A LA CREATION DU PERSO (07/12/2026, « ameliore ca », Mathieu, capture de l'ecran : texte gris sur la carte doree, passifs du Iop colles
+   par des virgules et coupes en bas de carte). Les passifs en une ligne chacun (le detail reste dans « Comparer en detail », lignesEnBref) ; la carte : le
+   medaillon, le nom, le role et la difficulte, deux chiffres, le sort et les passifs avec leurs icones (celles des boutons de combat) */
+const passifsCourts = (id) => ({
+  iop: [['Peau de Iop', Math.round(PEAU_IOP * 100) + ' % de dégâts en moins sur les coups reçus de loin'], REGEN_IOP > 0 ? ['Régénération', String(Math.round(REGEN_IOP * 1000) / 10).replace('.', ',') + ' % de sa vie toutes les ' + PAS_REGEN_IOP + ' s'] : null,
+    ['Berserker', 'sous ' + Math.round(SEUIL_BERSERKER_IOP * 100) + ' % de vie, ses coups d\'épée font ' + Math.round((BERSERKER_IOP - 1) * 100) + ' % de dégâts en plus'], ['Sang chaud', 'chaque coup d\'épée qui touche le fait courir plus vite et le soigne un peu']].filter(Boolean),
+  cra: [['', 'Il court ' + Math.round((VITESSE_CRA - 1) * 100) + ' % plus vite'], ['', 'Une flèche sur ' + TIR_FEU + ' fait double dégâts et brûle la cible'], ['Rafale', '+' + RAFALE_CRA.pas + ' Agilité par flèche tirée, jusqu’à +' + RAFALE_CRA.max]],
+  osa: [['Meute', 'tant que son Bouftou est en vie, toutes ses stats montent de ' + Math.round(MEUTE * 100) + ' %'], ['', 'Son Bouftou frappe ' + Math.round(MEUTE * 100) + ' % plus fort']] })[id];
+function carteClasse(c, choisie, sexe, look) {
+  const P = progressionClasse(c.id), m = modeleDe(c.id, look, sexe), grande = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+  const pic = (n) => '<span class="kc-pic">' + (ICONES_3D.has(n) ? '<img src="assets/icones/' + n + '.png?v=' + VERSION_MODELES + V_ICONES_3D + '" alt="">' : picto('etoile')) + '</span>';
+  return '<button class="kc" data-classe="' + c.id + '" aria-pressed="' + !!choisie + '" style="--kc:' + c.tunique + '">' +
+    '<span class="kc-tete"><span class="kc-ico"><img src="assets/icones/' + (sexe === 'f' ? 'feminin-' : '') + c.id + '.png?v=' + VERSION_MODELES + '" alt=""></span><b>' + c.nom + '</b><span class="kc-etiq"><i>' + c.role + '</i><i class="' + c.niveau[1] + '">' + c.niveau[0] + '</i></span></span>' +
+    '<span class="kc-accroche">' + c.lignes.map((x, k) => '<span' + (k ? ' class="l2"' : '') + '>' + x + '</span>').join(' ') + '</span>' +
+    '<span class="kc-chiffres"><span>' + picto('vita') + '<b>' + P.pv1 + ' PV</b><small>+' + P.pvN + ' par niveau</small></span><span>' + picto('degats') + '<b>' + P.deg1 + ' dégâts</b><small>+' + virgule(P.degN) + ' par niveau</small></span></span>' +
+    '<span class="kc-bloc">' + pic('sort3d-' + m + '-sort') + '<span class="kc-txt"><small>Son sort</small><em>' + c.sort + '</em><span>' + grande(c.sortTxt) + '</span></span></span>' +
+    '<span class="kc-bloc">' + pic('passif-' + m) + '<span class="kc-txt"><small>Toujours actifs</small><em>Ses passifs</em>' + passifsCourts(c.id).map(([n, x]) => '<span class="kc-puce">' + (n ? '<u>' + n + '</u> : ' : '') + x + '</span>').join('') + '</span></span>' +
+    '<span class="kc-coche" aria-hidden="true">✓</span></button>';
+}
 function progressionClasse(id) { const st = STATS_CLASSE[id]; return { pv1: st.pv(1), pvN: st.pv(2) - st.pv(1), deg1: st.deg(1), degN: +((st.deg(NIV_MAX) - st.deg(1)) / (NIV_MAX - 1)).toFixed(1), pvMax: st.pv(NIV_MAX), degMax: st.deg(NIV_MAX), portee: Math.round(st.portee / S), cadence: st.cadence }; }
 function gainsNiveau(avant, n) { /* ce que le niveau vient de donner (les totaux comptent l'equipement) */
   const id = classeDe(), st = STATS_CLASSE[id], s = statsPerso(), dp = st.pv(n) - st.pv(avant), dd = st.deg(n) - st.deg(avant);
