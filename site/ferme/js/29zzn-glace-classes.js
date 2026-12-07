@@ -2,30 +2,35 @@
 /* LES SORTS DE GLACE DE CHAQUE CLASSE (07/12/2026, « revoir les sorts de glace, communs actuellement, pour qu'ils soient differents pour chaque classe », puis au
    formulaire : « Mur de givre », « Bouftou des neiges », « Mode test d'abord », Mathieu). L'ulti de gel avait la meme forme chez le Cra et l'Osamodas : un cercle de
    pics de 1,5 case sur la cible, 5 s de ralentissement. Le Iop a deja le sien depuis le 02/12/2026 (l'Epee de givre, tout autour de lui, givreIop, 22-sorts.js).
-   - Cra, MUR DE GIVRE : la fleche se plante la ou il vise (8 cases au plus) et un mur de pics se dresse en travers, 5 cases de large, pendant 4 s. Chaque monstre
-     qui le touche ou le traverse prend une fois les degats du sort (son attaque) et reste ralenti 5 s apres l'avoir quitte.
-   - Osamodas, BOUFTOU DES NEIGES : un Bouftou de glace se pose la ou il vise (6 cases au plus) et reste 6 s ; chaque seconde, il souffle une onde de froid a
-     2,5 cases (un huitieme de son attaque, ralentit 5 s), puis il eclate en pics (un quart de son attaque). Un monstre reste dans la zone tout du long : les degats
-     du sort d'avant, en tout. Il ne se bat pas et on ne peut pas le viser.
+   - Cra, MUR DE GIVRE (refait le 07/12/2026 apres l'essai de Mathieu : « un mur c'est un mur ») : un mur de pics se dresse en travers, 5 cases de large,
+     DEVANT le monstre vise (entre lui et le Cra), 3 s. Les monstres ne le traversent pas : ils le contournent par le bout le plus proche (murBloque). Ceux qui le
+     touchent sont ralentis de 30 % tant qu'ils y sont colles, puis 1,5 s apres ; tant qu'ils sont ralentis, ils prennent 0,4 fois l'attaque du Cra par seconde.
+   - Osamodas, BOUFTOU DES NEIGES (revu le 07/12/2026 au soir apres l'essai de Mathieu) : un Bouftou de glace se pose la ou il vise (6 cases au plus) et fonce sur
+     les monstres pendant 6 s, comme le Bouftou invoque ; autour de lui, a 1,8 case, -20 % de vitesse tant qu'on y est ; chaque seconde un quart de l'attaque, puis
+     la moitie en eclatant (2 fois l'attaque en tout, moins que les 3 fois de l'ulti de zone). Il ne frappe pas et on ne peut pas le viser.
    A L'ESSAI : tout ne vaut que dans le mode test (glaceRefonte). A LA SORTIE POUR TOUS : GLACE_REFONTE.tous = true. En groupe, celui qui lance dit a ses
    coequipiers s'il joue la refonte (P.g, comme P.r pour l'Osamodas, 29zs-multi-combat.js). GLACE_REFONTE.essai : pour le banc. */
 const GLACE_REFONTE = { tous: false, essai: false };
 const glaceRefonte = () => { if (typeof REJEU !== 'undefined' && REJEU.actif) return !!REJEU.actif.glaceRef; return GLACE_REFONTE.tous || GLACE_REFONTE.essai || (typeof MODE_TEST !== 'undefined' && !!MODE_TEST); };
-const MUR_GIVRE = { portee: 16, long: 10, epais: 0.45, duree: 4, lent: 5, vitesse: 14 }; /* (S = 2 : 8 cases de portee, 5 cases de large) */
-const BOUFTOU_NEIGES = { portee: 12, rayon: 5, duree: 6, pas: 1, partOnde: 0.125, partFin: 0.25, lent: 5, echelle: 0.55 }; /* (6 cases de portee, onde a 2,5 cases) */
+const MUR_GIVRE = { portee: 16, long: 10, epais: 0.45, duree: 3, vitesse: 14, ralenti: 0.3, apres: 1.5, dot: 0.4, devant: 0.7, contact: 0.3 }; /* (S = 2 : 8 cases de portee, 5 cases de large ; ralenti : -30 %, le meme champ que la Tempete de feuilles, ventT ; devant : l'ecart entre le corps du monstre vise et le mur) */
+const BOUFTOU_NEIGES = { portee: 12, rayon: 3.6, duree: 6, pas: 1, partOnde: 0.25, partFin: 0.5, ralenti: 0.2, vitesse: 3.5, echelle: 0.55 }; /* (07/12/2026 au soir, apres l'essai de Mathieu : il se deplace comme le Bouftou invoque, zone de 1,8 case, -20 % de vitesse tant qu'on y est ; un quart de l'attaque par seconde et la moitie en eclatant : 2 fois l'attaque en tout pour un monstre qui y reste, moins que les 3 fois de l'ulti de zone) */
 
 /* les textes de l'ulti suivent le verrou : hors mode test, la Fleche glacee et le Fouet de givre d'avant */
 { const G = ULTIS.gel, nom0 = Object.assign({}, G.nom), desc0 = G.desc, ch0 = G.chiffres, cas = (n) => String(n / S).replace('.', ',');
   const NOMS = { cra: 'Mur de givre', osa: 'Bouftou des neiges' };
+  /* les vrais degats (« il faut que tu affiches les degats reels », Mathieu) : l'attaque du perso, avec le Sang-mele (+ % sur tous ses coups directs) ; l'Oeil de
+     crapaud est dit a part, il ne compte qu'au-dela de 4 cases */
+  const mele = () => 1 + ((typeof caracs === 'function' && caracs().sangMele) || 0) / 100, oeil = () => (typeof caracs === 'function' && caracs().oeilCrapaud) || 0, f = (n) => (typeof fmt === 'function' ? fmt(n) : String(n));
+  const degBN = (d) => ({ onde: Math.max(1, Math.round(d * BOUFTOU_NEIGES.partOnde * mele())), fin: Math.max(1, Math.round(d * BOUFTOU_NEIGES.partFin * mele())) }), degMur = (d) => Math.max(1, Math.round(d * MUR_GIVRE.dot));
   const DESC = {
-    cra: () => 'Ta flèche se plante là où tu vises (' + cas(MUR_GIVRE.portee) + ' cases au plus) et un mur de pics de glace se dresse en travers, ' + cas(MUR_GIVRE.long) + ' cases de large, pendant ' + MUR_GIVRE.duree + ' s. Chaque monstre qui le touche ou le traverse prend des dégâts une fois et reste ralenti ' + MUR_GIVRE.lent + ' s : il marche bien plus lentement et frappe deux fois moins vite.',
-    osa: () => 'Un Bouftou de glace se pose là où tu vises (' + cas(BOUFTOU_NEIGES.portee) + ' cases au plus) et reste ' + BOUFTOU_NEIGES.duree + ' s. Chaque seconde, il souffle une onde de froid à ' + cas(BOUFTOU_NEIGES.rayon) + ' cases : les monstres touchés prennent de petits dégâts et sont ralentis ' + BOUFTOU_NEIGES.lent + ' s (ils marchent bien plus lentement et frappent deux fois moins vite). À la fin, il éclate en pics de glace.'
+    cra: () => { const d = statsPerso().deg; return 'Un mur de glace se dresse devant le monstre visé (' + cas(MUR_GIVRE.portee) + ' cases au plus), ' + cas(MUR_GIVRE.long) + ' cases de large, pendant ' + MUR_GIVRE.duree + ' s. Les monstres ne passent pas : ils doivent en faire le tour. Ceux qui le touchent marchent ' + Math.round(MUR_GIVRE.ralenti * 100) + ' % moins vite, et encore ' + String(MUR_GIVRE.apres).replace('.', ',') + ' s après s\'en être éloignés ; tant qu\'ils sont ralentis, ils prennent ' + f(degMur(d)) + ' dégâts par seconde.'; },
+    osa: () => { const d = statsPerso().deg, D = degBN(d), o = oeil(); return 'Un Bouftou de glace se pose là où tu vises (' + cas(BOUFTOU_NEIGES.portee) + ' cases au plus) et fonce sur les monstres pendant ' + BOUFTOU_NEIGES.duree + ' s. Autour de lui, à ' + cas(BOUFTOU_NEIGES.rayon) + ' case, ils marchent ' + Math.round(BOUFTOU_NEIGES.ralenti * 100) + ' % moins vite tant qu\'ils y sont, et son souffle glacé leur fait ' + f(D.onde) + ' dégâts chaque seconde ; à la fin, il éclate en pics pour ' + f(D.fin) + '. Jusqu\'à ' + f(D.onde * BOUFTOU_NEIGES.duree + D.fin) + ' dégâts en tout sur un monstre qui reste près de lui' + (o ? ' (+' + o + ' % au-delà de 4 cases de toi, Œil de crapaud).' : '.'); }
   };
   ['cra', 'osa'].forEach((cl) => Object.defineProperty(G.nom, cl, { get: () => (glaceRefonte() ? NOMS[cl] : nom0[cl]), enumerable: true, configurable: true }));
   Object.defineProperty(G, 'desc', { get: () => { const cl = classeDe(); return glaceRefonte() && DESC[cl] ? DESC[cl]() : desc0; }, enumerable: true, configurable: true });
   G.chiffres = (d) => { const cl = classeDe(); if (!glaceRefonte() || !DESC[cl]) return ch0(d);
-    return cl === 'cra' ? [d + ' dégâts par monstre', 'mur de ' + cas(MUR_GIVRE.long) + ' cases, ' + MUR_GIVRE.duree + ' s', 'ralentit ' + MUR_GIVRE.lent + ' s']
-      : [Math.round(d * BOUFTOU_NEIGES.partOnde) + ' par onde', Math.round(d * BOUFTOU_NEIGES.partFin) + ' en éclatant', 'ralentit ' + BOUFTOU_NEIGES.lent + ' s']; }; }
+    if (cl === 'cra') return [f(degMur(d)) + ' par seconde', 'mur de ' + cas(MUR_GIVRE.long) + ' cases, ' + MUR_GIVRE.duree + ' s', '-' + Math.round(MUR_GIVRE.ralenti * 100) + ' % de vitesse'];
+    const D = degBN(d); return [f(D.onde) + ' par seconde', f(D.fin) + ' en éclatant', '-' + Math.round(BOUFTOU_NEIGES.ralenti * 100) + ' % de vitesse']; }; }
 
 const solGlace = (x, z) => { const c = caseIci(x, z); return c ? posCase(c).y : solA(x, z); };
 /* appele par executerUlti (22-sorts.js) : vrai si le sort de glace de la classe est parti */
@@ -42,16 +47,29 @@ function gesteGlace(classe, x, y, z, auPoint) {
 }
 
 /* ---------- le Mur de givre du Cra ---------- */
-function murDeGivre(pt) {
-  const pp = paysanMesh.position, q = pointLibre(pt, MUR_GIVRE.portee), x = q.x, z = q.z, y = solGlace(x, z), st = statsPerso();
-  let dx = x - pp.x, dz = z - pp.z, L0 = Math.hypot(dx, dz); if (L0 < 0.05) { dx = Math.sin(paysanMesh.rotation.y); dz = Math.cos(paysanMesh.rotation.y); L0 = 1; } dx /= L0; dz /= L0;
-  gesteGlace('cra', x, y, z, (c0) => murSeDresse(c0, st, x, y, z, dx, dz));
+/* ou se dresse le mur : devant le monstre vise (le plus proche du point vise, a 2,2 de lui au plus), entre lui et le Cra ; sans monstre, au point vise. La visee
+   et le sort passent par ici : le mur tombe la ou on l'a vu */
+function murPlace(pt) {
+  const M = MUR_GIVRE, pp = paysanMesh.position, q = pointLibre(pt, M.portee), cib = monstreVise(q, 2.2);
+  let dx = (cib ? cib.x : q.x) - pp.x, dz = (cib ? cib.z : q.z) - pp.z, L = Math.hypot(dx, dz);
+  if (L < 0.05) { dx = Math.sin(paysanMesh.rotation.y); dz = Math.cos(paysanMesh.rotation.y); L = 1; } dx /= L; dz /= L;
+  const D = Math.max(1.2, Math.min(M.portee, cib ? L - (0.3 * ((cib.d && cib.d.ombre) || 1) + M.epais + M.devant) : L));
+  return { x: pp.x + dx * D, z: pp.z + dz * D, dx, dz };
 }
+function murDeGivre(pt) {
+  const P = murPlace(pt), y = solGlace(P.x, P.z), st = statsPerso();
+  gesteGlace('cra', P.x, y, P.z, (c0) => murSeDresse(c0, st, P.x, y, P.z, P.dx, P.dz));
+}
+/* les murs debout : murBloque les lit apres chaque pas de monstre (c0 : le combat ou il a ete leve ; un mur rejoue chez un coequipier ne bloque rien) */
+const MURS = [];
+const volantMur = (mo) => !!(mo.d && ((mo.d.vol || 0) > 0.2 || mo.d.battements || mo.d.vole)); /* (ce qui vole passe au-dessus ; il est quand meme ralenti s'il le touche) */
+const corpsMur = (mo) => 0.3 * ((mo.d && mo.d.ombre) || 1);
 function murSeDresse(c0, st, x, y, z, dx, dz) {
-  const M = MUR_GIVRE, wx = -dz, wz = dx, demi = M.long / 2, touches = new Set(), aD = Math.atan2(dz, dx);
+  const M = MUR_GIVRE, wx = -dz, wz = dx, demi = M.long / 2, aD = Math.atan2(dz, dx);
+  const W = { c0, x, z, dx, dz, wx, wz, h: demi, e: M.epais, ext: 0, deg: st.deg, ignore: new Set() }; MURS.push(W);
   /* les pics : deux rangees decalees, plus hauts au milieu, penches un peu vers l'avant ou l'arriere ; ils jaillissent du centre vers les bouts et fondent ensemble */
-  const L = []; let j = 0;
-  for (let s = -demi; s <= demi + 0.01; s += 0.3, j++) for (const r of [-1, 1]) {
+  const L = [];
+  for (let s = -demi; s <= demi + 0.01; s += 0.3) for (const r of [-1, 1]) {
     const f = Math.abs(s) / demi, sx = s + (r > 0 ? 0.15 : 0), px = x + wx * sx + dx * r * 0.17, pz = z + wz * sx + dz * r * 0.17, t0 = Math.abs(sx) / M.vitesse, a = aD + (r > 0 ? 0 : Math.PI);
     const quat = new T.Quaternion().setFromAxisAngle(new T.Vector3(Math.sin(a), 0, -Math.cos(a)), fxEntre(0.08, 0.28)).multiply(new T.Quaternion().setFromAxisAngle(AXE_Y, fxAlea() * 6.28));
     L.push({ x: px, y: solGlace(px, pz) - 0.05, z: pz, h: fxEntre(0.85, 1.15) * (r > 0 ? 1.9 - 0.6 * f : 1.4 - 0.4 * f), s: r > 0 ? 1.7 : 1.4, q: quat, t0, tenue: Math.max(0.3, M.duree - t0) }); }
@@ -59,21 +77,70 @@ function murSeDresse(c0, st, x, y, z, dx, dz) {
   /* le sol gele sous le mur, et le temps fort : un eclair froid, la glace qui craque */
   const g = new T.Group(), plaque = new T.Mesh(GEO_TRAIT_SOL, fxMat('#e8f6ff', 0)), bord = new T.Mesh(GEO_TRAIT_SOL, fxMat('#9fd8ff', 0)); plaque.renderOrder = 2; bord.renderOrder = 3; g.add(bord, plaque);
   g.position.set(x, y + 0.05, z); g.rotation.y = Math.atan2(-wz, wx);
-  const vie = M.duree + 0.5; fxVie(g, vie, (k) => { const t = k * vie, e = Math.min(1, t * M.vitesse / demi), a = t < vie - 0.5 ? 1 : (vie - t) / 0.5;
+  const vie = M.duree + 0.4; fxVie(g, vie, (k) => { const t = k * vie, e = Math.min(1, t * M.vitesse / demi), a = t < vie - 0.5 ? 1 : (vie - t) / 0.5;
     plaque.scale.set(Math.max(0.01, M.long * e), 1, 1.1); plaque.material.opacity = 0.5 * a; bord.scale.set(Math.max(0.01, M.long * e + 0.3), 1, 1.6); bord.material.opacity = 0.35 * a; });
   flashLumiere(x, y + 1, z, '#9fd8ff', 3, 8, 0.45); son('glace'); if (typeof arretImage === 'function') arretImage(0.05);
   emettre(FX_FUM, 14, { x, y: y + 0.15, z, r: 0.3, plat: true, dv: 2.5, vie: [1.0, 1.5], taille: [0.6, 1.6], c: ['#f2fbff', '#cfeaff'], a: 0.5, frein: 2.5, vrot: 0.6, entree: 0.15 });
   for (let i = 0; i < 5; i++) { const s = (i / 4 - 0.5) * M.long; emettre(FX_VIF, 6, { x: x + wx * s, y: y + 0.4, z: z + wz * s, r: 0.2, dv: 2.6, haut: true, vie: [0.35, 0.6], taille: [0.09, 0.03], c: ['#ffffff', '#cfeeff', '#8fc8ee'], grav: 8, frein: 1.2, etire: 0.02 }); }
-  /* le mur garde la place : chaque monstre qui le touche (la partie deja sortie) prend les degats une fois et reste ralenti tant qu'il y est, puis 5 s */
+  /* ceux qui sont deja la ou il se dresse : repousses de l'autre cote (loin du Cra) ; un boss, un demi-boss ou un monstre enracine reste dedans, le mur l'ignore
+     jusqu'a ce qu'il en sorte */
+  if (c0 === combat) c0.monstres.forEach((o) => { if (o.etat !== 'actif' || o.refletM || volantMur(o)) return; const r = corpsMur(o), rx = o.x - x, rz = o.z - z, s = rx * wx + rz * wz, p = rx * dx + rz * dz;
+    if (Math.abs(s) >= demi + r || Math.abs(p) >= M.epais + r) return;
+    if (o.d.boss || o.d.demi || o.ancre) { W.ignore.add(o); return; }
+    const sens = p < -0.05 ? -1 : 1, nx = x + wx * s + dx * sens * (M.epais + r + 0.02), nz = z + wz * s + dz * sens * (M.epais + r + 0.02);
+    if (solSort(nx, nz)) poserMonstreMur(o, nx, nz); else W.ignore.add(o); });
   let t = 0, neige = 0;
-  const toucher = () => { const ext = Math.min(demi, t * M.vitesse); c0.monstres.slice().forEach((o) => { if (o.etat !== 'actif') return; const rx = o.x - x, rz = o.z - z, s = rx * wx + rz * wz, p = rx * dx + rz * dz;
-    const dehors = Math.max(0, Math.abs(s) - ext), d = Math.hypot(p, dehors); if (d > M.epais + 0.3 * ((o.d && o.d.ombre) || 1)) return;
-    o.lent = Math.max(o.lent || 0, M.lent); if (touches.has(o)) return; touches.add(o);
-    if (typeof monstreGivre === 'function') monstreGivre(o); givre(new T.Vector3(o.x, o.m.position.y + (o.haut || 1.4) * 0.45, o.z)); blesser(o, st.deg); }); };
-  toucher(); effets.push((dt) => { t += dt; if (combat !== c0 || c0.fin) return true;
-    if (t < M.duree) { toucher(); neige += dt; if (neige > 0.12) { neige = 0; const s = fxEntre(-demi, demi); emettre(FX_VIF, 1, { x: x + wx * s, y: y + fxEntre(1.2, 2.2), z: z + wz * s, v: [0, -0.7, 0], dv: 0.2, vie: [0.8, 1.2], taille: [0.07, 0.05], c: ['#ffffff', '#e2f4ff'], a: 0.95, frein: 0.4 }); } return false; }
-    return true; });
+  effets.push((dt) => { t += dt; W.ext = Math.min(demi, t * M.vitesse);
+    if (combat !== c0 || c0.fin || t >= M.duree) { const i = MURS.indexOf(W); if (i >= 0) MURS.splice(i, 1); return true; }
+    neige += dt; if (neige > 0.12) { neige = 0; const s = fxEntre(-demi, demi); emettre(FX_VIF, 1, { x: x + wx * s, y: y + fxEntre(1.2, 2.2), z: z + wz * s, v: [0, -0.7, 0], dv: 0.2, vie: [0.8, 1.2], taille: [0.07, 0.05], c: ['#ffffff', '#e2f4ff'], a: 0.95, frein: 0.4 }); }
+    return false; });
 }
+function poserMonstreMur(o, nx, nz) { const ddx = nx - o.x, ddz = nz - o.z; o.x = nx; o.z = nz; if (o.m) { o.m.position.x += ddx; o.m.position.z += ddz; } o.murPrev = { c: combat, x: nx, z: nz }; } /* (murPrev : la place d'ou il repart, meme repousse en pleine charge) */
+/* LE MUR BLOQUE : apres le pas d'un monstre (tous les lieux : chacun a son propre chemin, ferme, Arene, ile, labo), s'il est entre dans le mur ou l'a traverse
+   d'un coup, il est remis contre le mur, du cote d'ou il venait, et glisse le long vers le bout le plus proche de la longueur de son pas : il en fait le tour.
+   Une place hors du sol du lieu (solSort) n'est jamais prise : il reste ou il etait. */
+function murBloque(mo, W, x0, z0) {
+  if (W.c0 !== combat || mo.refletM || volantMur(mo)) return;
+  const r = corpsMur(mo), sx = (a, b) => (a - W.x) * W.wx + (b - W.z) * W.wz, px = (a, b) => (a - W.x) * W.dx + (b - W.z) * W.dz, ext = W.ext;
+  const s1 = sx(mo.x, mo.z), p1 = px(mo.x, mo.z), s0 = sx(x0, z0), p0 = px(x0, z0), dedans = Math.abs(s1) < ext + r && Math.abs(p1) < W.e + r;
+  if (W.ignore.has(mo)) { if (Math.abs(s1) >= W.h + r || Math.abs(p1) >= W.e + r) W.ignore.delete(mo); return; }
+  let traverse = false; if (!dedans && p0 * p1 < 0) { const k = p0 / (p0 - p1), sk = s0 + (s1 - s0) * k; traverse = Math.abs(sk) < ext + r; }
+  if (!dedans && !traverse) return;
+  const sens = Math.abs(p0) > 1e-3 ? Math.sign(p0) : 1, pas = Math.hypot(mo.x - x0, mo.z - z0), bout = Math.abs(s1) > 1e-3 ? Math.sign(s1) : (mo.id % 2 ? 1 : -1);
+  const pose = (s, p) => [W.x + W.wx * s + W.dx * p, W.z + W.wz * s + W.dz * p], pc = sens * (W.e + r + 0.01), horsSol = !solSort(mo.x, mo.z), ok = (a, b) => horsSol || solSort(a, b); /* (un monstre que le jeu laisse marcher hors du sol du lieu, au bord d'une arene, en pleine charge : on ne lui demande pas d'y revenir) */
+  for (const s of [s1 + bout * pas, s1]) { const [nx, nz] = pose(s, pc); if (ok(nx, nz)) { poserMonstreMur(mo, nx, nz); mo.murColle = true; return; } }
+  if (Math.abs(p0) >= W.e + r - 0.01) poserMonstreMur(mo, x0, z0); /* (rien de libre contre le mur : il reste ou il etait) */
+}
+/* le ralenti et le froid : colle au mur (son corps a moins de 0,3 du mur), -30 % de vitesse, et encore 1,5 s apres ; tant qu'il est ralenti, 0,4 fois l'attaque
+   du Cra par seconde, en deux coups par seconde. ventT est le champ de la Tempete de feuilles : en groupe, il passe deja au chef de la partie */
+function murContact(mo, W) {
+  if (W.c0 !== combat) return; const r = corpsMur(mo), s = (mo.x - W.x) * W.wx + (mo.z - W.z) * W.wz, p = (mo.x - W.x) * W.dx + (mo.z - W.z) * W.dz;
+  const d = Math.hypot(Math.max(0, Math.abs(s) - W.ext), Math.max(0, Math.abs(p) - W.e)) - r; if (d > MUR_GIVRE.contact) return;
+  const neuf = !(mo.murT > 0); mo.murT = MUR_GIVRE.apres; mo.murDeg = W.deg; mo.ventM = mo.ventT > 0 ? Math.max(mo.ventM || 0, 1) : 1; mo.ventT = Math.max(mo.ventT || 0, MUR_GIVRE.apres); /* (ventM 1 : -30 % ; plus faible, le Bouftou des neiges, ne l'emporte jamais sur lui) */
+  if (neuf) { mo.murTic = 0; givre(new T.Vector3(mo.x, mo.m.position.y + (mo.haut || 1.4) * 0.45, mo.z)); teinteMur(mo); }
+}
+function murFroid(mo, dt) {
+  if (!(mo.murT > 0)) return; mo.murT -= dt; mo.murTic = (mo.murTic || 0) + dt;
+  if (mo.murTic >= 0.5) { mo.murTic -= 0.5; if (mo.etat === 'actif' && combat && !combat.fin) blesser(mo, Math.max(1, Math.round((mo.murDeg || 0) * MUR_GIVRE.dot * 0.5)), false, 'givre'); }
+}
+/* un monstre ralenti par le mur : bleu de givre, des flocons qui tombent de lui, tant que dure le ralenti */
+function teinteMur(mo) {
+  if (!mo || !mo.m) return; const an = mo.m.userData.anim, h = mo.haut || 1.5, R = Math.max(0.3, Math.min(1.2, h * 0.32)); let t = 0, teinte = false;
+  effets.push((dt) => { t += dt; if (!mo.m || mo.etat !== 'actif' || !(mo.murT > 0)) { if (teinte && an) an.eclat = Math.max(an.eclat || 0, 1e-4); return true; } const f = Math.min(1, mo.murT / 0.5);
+    if (an && an.peau && t > 0.1 && !(an.eclat > 0) && !(mo.flashB > 0)) { teinte = true; an.peau.forEach((m) => { if (!m.emissive) return; const b0 = m.emissiveMap ? 1 : 0; m.emissive.setRGB(b0 + 0.1 * f, b0 + 0.3 * f, b0 + 0.55 * f); }); }
+    if (fxAlea() < dt * 7) emettre(FX_VIF, 1, { x: mo.x + (fxAlea() - 0.5) * R * 2, y: mo.m.position.y + h * fxEntre(0.3, 0.9), z: mo.z + (fxAlea() - 0.5) * R * 2, v: [0, -0.5, 0], dv: 0.2, vie: [0.6, 1.0], taille: [0.06, 0.04], c: ['#ffffff', '#d6f0ff'], a: 0.95, grav: 0.6, frein: 1 });
+    return false; });
+}
+/* (x0, z0 : sa place a la fin de l'image d'avant, pas au debut de celle-ci : une charge, une roulade, un bond avancent par leurs propres effets, entre deux
+   mises a jour du monstre ; ils traversaient le mur sans qu'on le voie, sangliers, Wabbits fonceurs, Tortue Corail, essai du 07/12/2026) */
+{ const mmMur = majMonstre; majMonstre = function (mo, dt) { const P = mo && mo.murPrev, x0 = P && P.c === combat ? P.x : mo && mo.x, z0 = P && P.c === combat ? P.z : mo && mo.z; const r = mmMur.apply(this, arguments);
+    try { if (mo && combat && !combat.fin && mo.etat === 'actif') { if (MURS.length) { mo.murColle = false; for (const W of MURS) { murBloque(mo, W, x0, z0); murContact(mo, W); } mo.murPrev = { c: combat, x: mo.x, z: mo.z }; } else mo.murPrev = null; murFroid(mo, dt || 0); } } catch (e) { /* rien */ }
+    return r; }; }
+/* et apres les effets de l'image (une charge, une roulade, un bond avancent par leurs effets, apres la mise a jour des monstres) : jamais une image dans le mur */
+if (typeof majEffets === 'function') { const meMur = majEffets; majEffets = function () { const r = meMur.apply(this, arguments);
+    try { if (MURS.length && combat && !combat.fin) combat.monstres.forEach((mo) => { if (mo.etat !== 'actif' || !mo.murPrev || mo.murPrev.c !== combat) return; const x0 = mo.murPrev.x, z0 = mo.murPrev.z; if (mo.x === x0 && mo.z === z0) return;
+      for (const W of MURS) murBloque(mo, W, x0, z0); mo.murPrev = { c: combat, x: mo.x, z: mo.z }; }); } catch (e) { /* rien */ }
+    return r; }; }
 /* la visee du mur : une bande en travers, la ou il se dressera, et la portee autour du Cra */
 const MUR_VUE = (() => { const g = new T.Group(), m = new T.Mesh(GEO_TRAIT_SOL, new T.MeshBasicMaterial({ color: '#9fd8ff', transparent: true, opacity: 0.45, depthWrite: false, depthTest: false, side: T.DoubleSide }));
   m.renderOrder = 3; g.add(m); g.userData.m = m; g.visible = false; scene.add(g); return g; })();
@@ -82,7 +149,7 @@ const MUR_VUE = (() => { const g = new T.Group(), m = new T.Mesh(GEO_TRAIT_SOL, 
     if (cl === 'osa') return Object.assign(v, { rayon: BOUFTOU_NEIGES.rayon, portee: BOUFTOU_NEIGES.portee, teinte: '#9fd8ff' });
     return v; }; }
 { const mv0 = majVisee; majVisee = function (s) { if (!visee || !visee.mur || !combat) { MUR_VUE.visible = false; return mv0.apply(this, arguments); }
-    const pp = paysanMesh.position, q = pointLibre(visee.point, visee.portee); let dx = q.x - pp.x, dz = q.z - pp.z; const L0 = Math.hypot(dx, dz) || 1; dx /= L0; dz /= L0;
+    const pp = paysanMesh.position, q = murPlace(visee.point), dx = q.dx, dz = q.dz; /* (devant le monstre vise, comme le sort) */
     VISEUR.visible = false; VISEE_LIGNE.visible = false; VISEE_CONE.visible = false; if (typeof marqueMono !== 'undefined' && marqueMono) marqueMono.style.display = 'none';
     PORTEE_VUE.visible = true; PORTEE_VUE.position.set(pp.x, pp.y + 0.08, pp.z); PORTEE_VUE.scale.setScalar(visee.portee);
     MUR_VUE.visible = true; MUR_VUE.position.set(q.x, solGlace(q.x, q.z) + 0.09, q.z); MUR_VUE.rotation.y = Math.atan2(-dx, -dz); /* (le long de -dz, dx : en travers de la visee) */
@@ -168,32 +235,50 @@ function bouftouNeiges(pt) {
   const q = pointSort(pt, BOUFTOU_NEIGES.portee), x = q.x, z = q.z, y = solGlace(x, z), st = statsPerso();
   gesteGlace('osa', x, y, z, (c0) => poserBouftouNeiges(c0, st, x, y, z));
 }
-function poserBouftouNeiges(c0, st, x, y, z) {
-  const B = BOUFTOU_NEIGES, R = B.rayon, pp = paysanMesh.position, ry = Math.atan2(x - pp.x, z - pp.z), m = modeleBouftouNeiges(); m.traverse((o) => { o.raycast = () => {}; });
-  m.scale.setScalar(0.001); poser(m, x, y, z, ry);
-  /* la zone au sol : la plaque de givre (texGivreSol) et le bord bleu, qui bat a chaque onde */
+function poserBouftouNeiges(c0, st, x0, y0, z0) {
+  const B = BOUFTOU_NEIGES, R = B.rayon, pp = paysanMesh.position, m = modeleBouftouNeiges(); m.traverse((o) => { o.raycast = () => {}; });
+  const Bf = { x: x0, z: z0, y: y0, ry: Math.atan2(x0 - pp.x, z0 - pp.z) }; window.__dernierBN = Bf; /* (pour les essais du banc) */ m.scale.setScalar(0.001); poser(m, x0, y0, z0, Bf.ry);
+  /* la zone au sol : la plaque de givre (texGivreSol) et le bord bleu, qui bat a chaque souffle ; elle suit le Bouftou */
   const zone = new T.Group(), voile = new T.Mesh(GEO_GIVRE_SOL, new T.MeshBasicMaterial({ map: texGivreSol(), transparent: true, opacity: 0, depthWrite: false })), bord = new T.Mesh(new T.RingGeometry(0.95, 1, 48), fxMat('#9fd8ff', 0)); bord.rotation.x = -Math.PI / 2; voile.renderOrder = 2; bord.renderOrder = 3; voile.rotation.y = fxAlea() * 6.283;
-  zone.add(voile, bord); zone.position.set(x, y + 0.06, z); zone.scale.setScalar(R); zone.traverse((o) => { o.raycast = () => {}; }); scene.add(zone);
-  pouf(x, y, z, 2.6, '#e8f6ff'); flashLumiere(x, y + 1, z, '#9fd8ff', 2.5, 6, 0.35); son('glace');
-  emettre(FX_VIF, 24, { x, y: y + 0.4, z, r: 0.3, dv: 3, haut: true, vie: [0.35, 0.6], taille: [0.1, 0.03], c: ['#ffffff', '#cfeeff', '#8fc8ee'], grav: 8, frein: 1.2, etire: 0.02 });
-  const frapper = (part, fin) => { c0.monstres.slice().forEach((o) => { if (o.etat !== 'actif' || Math.hypot(o.x - x, o.z - z) > R + 0.3 * ((o.d && o.d.ombre) || 1)) return;
-    const neuf = !(o.lent > 0); o.lent = Math.max(o.lent || 0, B.lent); if (neuf && typeof monstreGivre === 'function') monstreGivre(o); if (!fin) givre(new T.Vector3(o.x, o.m.position.y + (o.haut || 1.4) * 0.45, o.z));
-    blesser(o, Math.max(1, Math.round(st.deg * part))); }); };
-  const onde_ = () => { onde(x, y, z, R, '#bfe6ff', 0.7, 0.75, true); onde(x, y, z, R * 0.7, '#ffffff', 0.5, 0.4);
-    emettre(FX_FUM, 8, { x, y: y + 0.2, z, r: 0.4, plat: true, dv: R * 1.4, vie: [0.6, 0.9], taille: [0.4, 1.1], c: ['#f2fbff', '#cfeaff'], a: 0.45, frein: 2.2, vrot: 0.6, entree: 0.08 });
-    emettre(FX_VIF, 14, { x, y: y + 0.6, z, r: 0.3, plat: true, dv: R * 1.6, vie: [0.35, 0.55], taille: [0.07, 0.03], c: ['#ffffff', '#cfeeff'], a: 1, frein: 2, etire: 0.02 }); };
-  let t = 0, n = 0, souffle = 0, fini = false;
+  zone.add(voile, bord); zone.position.set(x0, y0 + 0.06, z0); zone.scale.setScalar(R); zone.traverse((o) => { o.raycast = () => {}; }); scene.add(zone);
+  pouf(x0, y0, z0, 2.6, '#e8f6ff'); flashLumiere(x0, y0 + 1, z0, '#9fd8ff', 2.5, 6, 0.35); son('glace');
+  emettre(FX_VIF, 24, { x: x0, y: y0 + 0.4, z: z0, r: 0.3, dv: 3, haut: true, vie: [0.35, 0.6], taille: [0.1, 0.03], c: ['#ffffff', '#cfeeff', '#8fc8ee'], grav: 8, frein: 1.2, etire: 0.02 });
+  const dans = (o) => o.etat === 'actif' && Math.hypot(o.x - Bf.x, o.z - Bf.z) <= R + 0.3 * ((o.d && o.d.ombre) || 1);
+  /* le ralenti, seulement dans la zone : -20 % (ventT, le champ de la Tempete de feuilles, qui passe au chef en groupe ; ventM 0,67 donne -20 %), il s'efface
+     un quart de seconde apres en etre sorti. Un ralenti plus fort deja la (le Mur de givre, -30 %) reste le plus fort */
+  const refroidir = () => { if (c0 !== combat) return; c0.monstres.forEach((o) => { if (!dans(o)) return; const k = B.ralenti / 0.3; o.ventM = o.ventT > 0 ? Math.max(o.ventM || 0, k) : k; o.ventT = Math.max(o.ventT || 0, 0.25); }); };
+  const frapper = (part, fin) => { c0.monstres.slice().forEach((o) => { if (!dans(o)) return; if (!fin) givre(new T.Vector3(o.x, o.m.position.y + (o.haut || 1.4) * 0.45, o.z)); blesser(o, Math.max(1, Math.round(st.deg * part))); }); };
+  const souffle_ = () => { onde(Bf.x, Bf.y, Bf.z, R, '#bfe6ff', 0.7, 0.75, true); onde(Bf.x, Bf.y, Bf.z, R * 0.7, '#ffffff', 0.5, 0.4);
+    emettre(FX_FUM, 8, { x: Bf.x, y: Bf.y + 0.2, z: Bf.z, r: 0.4, plat: true, dv: R * 1.4, vie: [0.6, 0.9], taille: [0.4, 1.1], c: ['#f2fbff', '#cfeaff'], a: 0.45, frein: 2.2, vrot: 0.6, entree: 0.08 });
+    emettre(FX_VIF, 14, { x: Bf.x, y: Bf.y + 0.6, z: Bf.z, r: 0.3, plat: true, dv: R * 1.6, vie: [0.35, 0.55], taille: [0.07, 0.03], c: ['#ffffff', '#cfeeff'], a: 1, frein: 2, etire: 0.02 }); };
+  /* il se deplace comme le Bouftou invoque, a la vitesse de l'Osamodas, mais vers le plus gros groupe (« il ralentit les gens qui sont dans sa zone ») : toutes
+     les 0,4 s, le monstre qui a le plus de voisins dans un rayon de sa zone (un peu plus s'il approche de l'Osamodas), et il va au milieu de ce groupe. Au
+     plus pres d'un monstre seul, il s'arrete au contact. Il reste sur le sol du lieu (pointValide). (Le plus proche, comme le Bouftou invoque : il restait
+     colle a un lanceur de javelots pendant que la troupe filait, essai du 07/12/2026) */
+  const vit = typeof vitInvocOsa === 'function' ? vitInvocOsa(B.vitesse) : B.vitesse; let but = null, choix = 0;
+  const choisir = () => { const L = c0.monstres.filter((o) => o.etat === 'actif' && Math.hypot(o.x - Bf.x, o.z - Bf.z) < 14); if (!L.length) return null; const P0 = paysanMesh.position; let best = null, bs = -1e9;
+    for (const o of L) { const V = L.filter((q) => Math.hypot(q.x - o.x, q.z - o.z) <= R), sc = V.length - 0.06 * Math.hypot(o.x - Bf.x, o.z - Bf.z) - 0.03 * Math.hypot(o.x - P0.x, o.z - P0.z);
+      if (sc > bs) { bs = sc; best = { x: V.reduce((a, q) => a + q.x, 0) / V.length, z: V.reduce((a, q) => a + q.z, 0) / V.length, seul: V.length === 1 ? o : null }; } } return best; };
+  const marcher = (dt) => { choix -= dt; if (choix <= 0) { choix = 0.4; but = choisir(); } if (!but) return 0;
+    const dx = but.x - Bf.x, dz = but.z - Bf.z, L = Math.hypot(dx, dz), arret = but.seul ? 0.9 + 0.3 * ((but.seul.d && but.seul.d.ombre) || 1) : 0.4; if (L > 0.05) Bf.ry = Math.atan2(dx, dz); if (L <= arret) return 0;
+    const pas = Math.min(L - arret, vit * dt), q = solSort(Bf.x, Bf.z) ? pointValide(Bf.x, Bf.z, Bf.x + dx / L * pas, Bf.z + dz / L * pas) : { x: Bf.x + dx / L * pas, z: Bf.z + dz / L * pas }, fait = Math.hypot(q.x - Bf.x, q.z - Bf.z); /* (sur un point que le sol refuse, il ne se fige pas : au labo, pres des rochers des camps, un point accepte peut etre refuse l'image suivante, essai du 07/12/2026) */ Bf.x = q.x; Bf.z = q.z; Bf.y = solGlace(Bf.x, Bf.z); return fait; };
+  let t = 0, n = 0, souffle = 0, fini = false, pas = 0;
   const ranger = () => { jeter(m); jeter(zone); };
   effets.push((dt) => { t += dt; if (combat !== c0 || c0.fin) { ranger(); return true; }
-    /* il apparait (un petit rebond), respire, et se tasse a chaque onde */
+    const fait = t > 0.25 && t < B.duree ? marcher(dt) : 0; pas += fait * 9; /* (il ne part qu'apres son apparition) */
+    m.position.set(Bf.x, Bf.y + Math.abs(Math.sin(pas)) * 0.12 * Math.min(1, fait * 40), Bf.z); { let da = Bf.ry - m.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); m.rotation.y += da * Math.min(1, dt * 10); }
+    if (m.userData.pattes && typeof animerPattes === 'function') animerPattes(m, pas, fait > 0 ? 1 : 0);
+    zone.position.set(Bf.x, Bf.y + 0.06, Bf.z);
+    /* il apparait (un petit rebond), respire, et se tasse a chaque souffle */
     const k0 = Math.min(1, t / 0.18), pop = k0 < 1 ? k0 * 1.15 : 1.15 - 0.15 * Math.min(1, (t - 0.18) / 0.1), ecr = Math.max(0, 1 - souffle / 0.25);
     m.scale.set(B.echelle * pop * (1 + 0.12 * ecr), B.echelle * pop * (1 - 0.16 * ecr + 0.02 * Math.sin(t * 4)), B.echelle * pop * (1 + 0.12 * ecr)); souffle += dt;
     const a = t > B.duree - 0.3 ? Math.max(0, (B.duree - t) / 0.3) : Math.min(1, t / 0.3); voile.material.opacity = (0.85 + 0.15 * ecr) * a; voile.scale.setScalar(Math.max(0.05, 1 - Math.pow(1 - Math.min(1, t / 0.45), 3))); bord.material.opacity = (0.55 + 0.35 * ecr) * a; /* (le givre s'etend depuis lui en 0,45 s) */
-    if (fxAlea() < dt * 8) emettre(FX_VIF, 1, { x: x + fxEntre(-0.4, 0.4), y: y + fxEntre(0.4, 0.9), z: z + fxEntre(-0.4, 0.4), v: [0, -0.4, 0], dv: 0.2, vie: [0.6, 1.0], taille: [0.06, 0.04], c: ['#ffffff', '#d6f0ff'], a: 0.95, grav: 0.6, frein: 1 }); /* (des flocons tombent de lui) */
-    while (n * B.pas <= t && n * B.pas < B.duree - 1e-6) { n++; souffle = 0; onde_(); frapper(B.partOnde, false); } /* (une onde a 0, 1, 2... 5 s) */
+    if (fxAlea() < dt * 8) emettre(FX_VIF, 1, { x: Bf.x + fxEntre(-0.4, 0.4), y: Bf.y + fxEntre(0.4, 0.9), z: Bf.z + fxEntre(-0.4, 0.4), v: [0, -0.4, 0], dv: 0.2, vie: [0.6, 1.0], taille: [0.06, 0.04], c: ['#ffffff', '#d6f0ff'], a: 0.95, grav: 0.6, frein: 1 }); /* (des flocons tombent de lui) */
+    if (t < B.duree) refroidir();
+    while (n * B.pas <= t && n * B.pas < B.duree - 1e-6) { n++; souffle = 0; souffle_(); frapper(B.partOnde, false); } /* (un souffle a 0, 1, 2... 5 s) */
     if (t >= B.duree && !fini) { fini = true; /* il eclate en pics, et ses eclats rebondissent */
-      if (typeof explosionGel === 'function') explosionGel(x, y, z, R); frapper(B.partFin, true);
-      emettre(FX_VIF, 30, { x, y: y + 0.5, z, r: 0.4, dv: 4, haut: true, vie: [0.4, 0.8], taille: [0.12, 0.04], c: ['#ffffff', '#cfeeff', '#8fc8ee'], grav: 9, frein: 1, etire: 0.02, sol: y + 0.04, rebond: 0.3 });
+      if (typeof explosionGel === 'function') explosionGel(Bf.x, Bf.y, Bf.z, R); frapper(B.partFin, true);
+      emettre(FX_VIF, 30, { x: Bf.x, y: Bf.y + 0.5, z: Bf.z, r: 0.4, dv: 4, haut: true, vie: [0.4, 0.8], taille: [0.12, 0.04], c: ['#ffffff', '#cfeeff', '#8fc8ee'], grav: 9, frein: 1, etire: 0.02, sol: Bf.y + 0.04, rebond: 0.3 });
       ranger(); return true; }
     return false; });
 }
