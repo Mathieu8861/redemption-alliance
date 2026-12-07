@@ -101,15 +101,16 @@ if (SORTIE_P11) activerEnclos6(); /* (comme le puits niveau 6 : avant le chargem
 
 /* ---- la fenetre de l'enclos : le choix de la ration, et la laine de chaque Bouftou ---- */
 function decorerEnclos6() {
-  const M = $('modale'); if (!M) return; const R0 = rationChoisie(), choisi = R0 ? R0.id : 'ble';
-  const boutons = RATIONS.map((R) => { const st = S_.grange[R.culture] || 0, L = PAR_ID[R.laine], ok = st >= R.n;
-    return '<button class="btn mini ' + (R.id === choisi ? 'kamas' : 'discret') + '" data-ration="' + R.id + '" title="' + fmt(st) + ' en grange">' + nomRation(R) + ' → ' + L.nom + ' (' + prix(L.id) + ' ' + KAMA + ')' + ' · ' + (ok ? fmt(st) + ' en grange' : st > 0 ? 'plus assez en grange (' + fmt(st) + ')' : 'plus en grange') + '</button>'; }).join(''); /* (02/12/2026, « j'ai 79 quinoa, il faudrait que ça m'indique combien il m'en reste ici », Mathieu) */
-  const bloc = document.createElement('div'); bloc.className = 'art'; bloc.dataset.rations = '1';
-  bloc.innerHTML = ico('laine_doree') + '<div><b>Les rations du silo</b><div class="desc">Ce que mangent tes Bouftous adultes, à la main comme à la mangeoire. Tant que le repas dure, leur laine prend sa qualité ; un Bouftou noir nourri donne de la Laine d\'ébène, quelle que soit la ration. Plus de ration en grange : retour au Blé. Les bébés mangent toujours du Blé.</div><div class="puces" style="flex-wrap:wrap;gap:6px">' + boutons + '</div></div>';
-  const premier = M.querySelector('.art.eb'); if (premier) premier.parentNode.insertBefore(bloc, premier); else { const h = M.querySelector('h2'); if (h) h.insertAdjacentElement('afterend', bloc); }
+  const M = $('modale'); if (!M) return; const R0 = rationChoisie(), choisi = R0 ? R0.id : 'ble', img = (n) => '<img src="assets/icones/' + n + '.png?v=' + VERSION_MODELES + '" alt="">';
+  const tuiles = RATIONS.map((R) => { const st = S_.grange[R.culture] || 0, L = PAR_ID[R.laine], ok = st >= R.n;
+    return '<button class="enc-ration' + (R.id === choisi ? ' choisie' : '') + (ok ? '' : ' manque') + '" data-ration="' + R.id + '">' + (R.id === choisi ? '<em>Choisie</em>' : '') + img(R.culture) + '<b>' + nomRation(R) + '</b><i>' + (ok ? fmt(st) + ' en stock' : st > 0 ? 'plus assez (' + fmt(st) + ')' : 'plus en stock') + '</i>' +
+      '<span class="enc-donne">' + img(L.id) + '<span>' + L.nom + '</span></span><span class="enc-prix">' + prix(L.id) + ' ' + KAMA + '</span></button>'; }).join(''); /* (02/12/2026, « j'ai 79 quinoa, il faudrait que ça m'indique combien il m'en reste ici », Mathieu ; 08/12/2026 : une tuile par ration, la culture en haut, la laine en bas) */
+  const bloc = M.querySelector('[data-enc-rations]'); if (!bloc) return;
+  bloc.innerHTML = '<div class="hdv-section">La ration du silo</div><p class="enc-aide">Choisis ce que mangent tes Bouftous adultes : leur laine prend la qualité du repas.</p><div class="enc-rations">' + tuiles + '</div>' +
+    voletEnclos('rations', 'Comment ça marche', 'Ce que mangent tes Bouftous adultes, à la main comme à la mangeoire. Tant que le repas dure, leur laine prend sa qualité ; un Bouftou noir nourri donne de la Laine d\'ébène, quelle que soit la ration. Plus de ration en grange : retour au Blé. Les bébés mangent toujours du Blé.');
   M.querySelectorAll('[data-nourrir]').forEach((x) => { const b = S_.bouftous[+x.dataset.nourrir]; if (R0 && peutRation(b) && (S_.grange[R0.culture] || 0) >= R0.n) x.textContent = 'Nourrir · ' + nomRation(R0);
-    const L = b && b.lq && LAINES_RATION.filter((q) => b.lq[q.id]).map((q) => b.lq[q.id] + ' ' + q.nom.replace('Laine ', '') + (b.lq[q.id] > 1 ? 's' : '')); const info = x.closest('.art') && x.closest('.art').children[1];
-    const cours = b && laineDuMoment(b, Date.now()); if (info && (L && L.length || (cours && cours !== 'laine'))) info.insertAdjacentHTML('beforeend', '<div class="eb-ligne">' + picto('laine', GRIS_PICTO) + '<span>' + (L && L.length ? 'Dont ' + L.join(', ') : 'Repas en cours') + '</span>' + (cours && cours !== 'laine' ? '<b class="eb-suite">' + PAR_ID[cours].nom + ' en ce moment</b>' : '') + '</div>'); });
+    const L = b && b.lq && LAINES_RATION.filter((q) => b.lq[q.id]).map((q) => b.lq[q.id] + ' ' + q.nom.replace('Laine ', '') + (b.lq[q.id] > 1 ? 's' : '')); const act = x.closest('.enc-act');
+    const cours = b && laineDuMoment(b, Date.now()); if (act && (L && L.length || (cours && cours !== 'laine'))) act.insertAdjacentHTML('beforebegin', '<div class="enc-suite">' + (L && L.length ? 'Dont ' + L.join(', ') : 'Repas en cours') + (cours && cours !== 'laine' ? ' · <b>' + PAR_ID[cours].nom + ' en ce moment</b>' : '') + '</div>'); });
 }
 { const ouvrirEnclosE6 = ouvrirEnclos; ouvrirEnclos = function () { const r = ouvrirEnclosE6.apply(this, arguments); try { if (enclos6()) decorerEnclos6(); } catch (e) { /* rien */ } return r; }; }
 document.addEventListener('click', (e) => { const x = e.target.closest && e.target.closest('[data-ration]'); if (!x || !S_) return;

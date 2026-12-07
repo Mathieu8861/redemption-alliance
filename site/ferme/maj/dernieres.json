@@ -1,5 +1,12 @@
 [
  {
+  "cle": "2026-12-08",
+  "date": "8 DÉC.",
+  "titre": "L'enclos à Bouftous refait, et « Tout tondre »",
+  "resume": "✨ [Nouveauté] Tout tondre : en haut de l'enclos, la case « Laine à tondre » est un bouton. Un clic tond tous tes…",
+  "image": "maj/img/2026-12-08-enclos-carte.webp"
+ },
+ {
   "cle": "2026-12-07",
   "date": "7 DÉC.",
   "titre": "Les sorts de glace : un par classe",
@@ -12,12 +19,5 @@
   "titre": "Plus d'attente entre deux vagues",
   "resume": "Laboratoire à plusieurs : quand le chef du groupe décroche · Laboratoire : la qualité s'adapte si ta carte graphique ne…",
   "image": "maj/img/lanceur-hud-sablier.webp"
- },
- {
-  "cle": "2026-12-05",
-  "date": "5 DÉC.",
-  "titre": "Île des boss : le Dragon Cochon se réveille en titan",
-  "resume": "Page d'accueil : quelques retouches · Le temps change pour tout le monde",
-  "image": "maj/img/lanceur-dragon-cochon-titan.webp"
  }
 ]
