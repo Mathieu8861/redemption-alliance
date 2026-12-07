@@ -10,7 +10,7 @@
      la moitie en eclatant (2 fois l'attaque en tout, moins que les 3 fois de l'ulti de zone). Il ne frappe pas et on ne peut pas le viser.
    A L'ESSAI : tout ne vaut que dans le mode test (glaceRefonte). A LA SORTIE POUR TOUS : GLACE_REFONTE.tous = true. En groupe, celui qui lance dit a ses
    coequipiers s'il joue la refonte (P.g, comme P.r pour l'Osamodas, 29zs-multi-combat.js). GLACE_REFONTE.essai : pour le banc. */
-const GLACE_REFONTE = { tous: false, essai: false };
+const GLACE_REFONTE = { tous: true /* (SORTIE POUR TOUS le 07/12/2026 au soir : « ok push les sorts de glace pour tous », Mathieu) */, essai: false };
 const glaceRefonte = () => { if (typeof REJEU !== 'undefined' && REJEU.actif) return !!REJEU.actif.glaceRef; return GLACE_REFONTE.tous || GLACE_REFONTE.essai || (typeof MODE_TEST !== 'undefined' && !!MODE_TEST); };
 const MUR_GIVRE = { portee: 16, long: 10, epais: 0.45, duree: 4 /* (4 s depuis le 07/12/2026 au soir : « celui du cra c'est bon, juste passe de 3 secondes a 4 secondes le temps que reste le mur », Mathieu ; 3 avant) */, vitesse: 14, ralenti: 0.3, apres: 1.5, dot: 0.4, devant: 0.7, contact: 0.3 }; /* (S = 2 : 8 cases de portee, 5 cases de large ; ralenti : -30 %, le meme champ que la Tempete de feuilles, ventT ; devant : l'ecart entre le corps du monstre vise et le mur) */
 /* L'EPEE DE GIVRE DU IOP EN AURA (07/12/2026 au soir, Mathieu : « pour le iop, augmente la zone de gel de 0,4. et faudrait que le sort fasse un peu comme celui
