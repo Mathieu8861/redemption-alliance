@@ -90,11 +90,80 @@ const MUR_VUE = (() => { const g = new T.Group(), m = new T.Mesh(GEO_TRAIT_SOL, 
 { const av0 = annulerVisee; annulerVisee = function () { MUR_VUE.visible = false; return av0.apply(this, arguments); }; }
 
 /* ---------- le Bouftou des neiges de l'Osamodas ---------- */
-/* (un Bouftou sculpte dans la glace, de la meme matiere que les pics du givre : facettes, reflets, un peu translucide, et un contour bleu nuit au lieu du noir ;
-   blanc creme, il se confondait avec les Bouftous des vagues) */
-const modeleBouftouNeiges = () => copieGabarit('bouftouNeiges', () => { const g = fusionnerBouftou(creerBouftou(T, maille, {})); ombrePieds(g, 2.4);
-  const glace = new T.MeshPhongMaterial({ color: '#d4ecff', emissive: '#2f74b0', emissiveIntensity: 0.42, specular: '#ffffff', shininess: 90, flatShading: true, transparent: true, opacity: 0.94 }), bord = new T.MeshBasicMaterial({ color: '#1f5a8a', side: T.BackSide });
-  g.traverse((o) => { if (!o.isMesh || o.material === OMBRE_PIEDS) return; o.material = o.material.side === T.BackSide ? bord : glace; o.castShadow = false; }); return g; });
+/* LE BOUFTOU DE GLACE, FAIT DE ZERO (07/12/2026, « refais en partant de 0 un Bouftou de glace, en mode vraiment glace et pas de la laine juste en version bleu
+   transparent », Mathieu) : la silhouette du Bouftou du jeu (bouftou.js, l'adulte retouche : memes mesures, tete, cornes, oreilles, pattes), mais tout en glace.
+   Le corps est un bloc a facettes, translucide, eclaire de l'interieur ; la laine devient une crete de cristaux plantes dans le bloc (sur le dos, le front et la
+   queue) ; cornes, oreilles et museau en eclats de glace ; deux petits yeux en gemme bleu nuit ; pattes en prismes, sabots de glace plus sombre. Pas de contour. */
+const MAT_BG = {};
+function matsBouftouGlace() {
+  if (MAT_BG.corps) return MAT_BG; const ph = (c, e, ei, o) => new T.MeshPhongMaterial({ color: c, emissive: e, emissiveIntensity: ei, specular: '#ffffff', shininess: 120, flatShading: true, transparent: o < 1, opacity: o });
+  MAT_BG.corps = ph('#a9dcff', '#1d5f9e', 0.38, 0.8); MAT_BG.cristal = ph('#e6f6ff', '#4f9ee0', 0.45, 0.88); MAT_BG.fonce = ph('#4f8fd0', '#123f70', 0.35, 0.92);
+  MAT_BG.oeil = ph('#0e2a52', '#0b2a5a', 0.6, 1); MAT_BG.coeur = new T.MeshBasicMaterial({ color: '#8fdcff', transparent: true, opacity: 0.45, blending: T.AdditiveBlending, depthWrite: false });
+  Object.values(MAT_BG).forEach((m) => partager(m)); return MAT_BG;
+}
+function creerBouftouGlace() {
+  const M = matsBouftouGlace(), g = new T.Group(), R = 1.2, CY = 1.55;
+  const piece = (geo, mat, x, y, z, sx, sy, sz, parent) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy == null ? sx : sy, sz == null ? sx : sz); m.castShadow = false; m.receiveShadow = false; (parent || g).add(m); return m; };
+  const ico = (r, d) => new T.IcosahedronGeometry(r, d == null ? 1 : d);
+  /* un cristal : un prisme a six pans et sa pointe, plante le long de la direction (nx, ny, nz) depuis le point (x, y, z), la base enfoncee */
+  const cristal = (x, y, z, nx, ny, nz, h, r, parent) => { const c = new T.Group(), pr = new T.CylinderGeometry(r, r * 1.08, h, 6), po = new T.ConeGeometry(r, r * 1.7, 6);
+    pr.translate(0, h / 2, 0); po.translate(0, h + r * 0.85, 0); piece(pr, M.cristal, 0, 0, 0, 1, 1, 1, c); piece(po, M.cristal, 0, 0, 0, 1, 1, 1, c);
+    const n = new T.Vector3(nx, ny, nz).normalize(); c.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), n); c.rotateY(x * 7.3 + z * 3.1 + y);
+    c.position.set(x - n.x * h * 0.3, y - n.y * h * 0.3, z - n.z * h * 0.3); (parent || g).add(c); return c; };
+  /* le corps : un bloc de glace a facettes, plus large que haut, une lueur au coeur */
+  const ex = 1.08 * R, ey = 0.92 * R, ez = 1.08 * R, cz = -0.1;
+  piece(ico(R, 1), M.corps, 0, CY, cz, 1.08, 0.92, 1.08);
+  piece(new T.SphereGeometry(R * 0.72, 14, 10), M.coeur, 0, CY, cz, 1.05, 0.9, 1.05).renderOrder = -1;
+  [[0.95, 0.05, 0.62, 0.5], [-0.95, 0.05, 0.62, 0.5], [0.6, -0.35, -0.55, 0.45], [-0.6, -0.35, -0.55, 0.45]].forEach(([x, y, z, r]) => piece(ico(r, 0), M.corps, x * ex * 0.8, CY + y * ey, cz + z * ez * 0.8, 1, 0.85, 1)); /* (des blocs qui cassent la boule) */
+  /* la crete de cristaux, a la place de la laine : posee sur la surface du bloc, plus grands sur le dos */
+  const surf = (th, ph) => { const d = new T.Vector3(Math.cos(ph) * Math.sin(th) / ex, Math.sin(ph) / ey, Math.cos(ph) * Math.cos(th) / ez), k = 1 / d.length(); return [Math.cos(ph) * Math.sin(th) * k, CY + Math.sin(ph) * k, cz + Math.cos(ph) * Math.cos(th) * k]; };
+  [[0, 1.45, 0.95, 0.2], [0.6, 1.05, 0.8, 0.17], [-0.6, 1.05, 0.8, 0.17], [2.4, 1.1, 0.75, 0.16], [-2.4, 1.1, 0.75, 0.16], [Math.PI, 1.0, 0.85, 0.18], [1.5, 0.75, 0.6, 0.15], [-1.5, 0.75, 0.6, 0.15], [1.9, 0.35, 0.5, 0.13], [-1.9, 0.35, 0.5, 0.13], [2.8, 0.45, 0.55, 0.14], [-2.8, 0.45, 0.55, 0.14], [1.0, 0.45, 0.45, 0.12], [-1.0, 0.45, 0.45, 0.12]].forEach(([th, ph, h, r]) => {
+    const [x, y, z] = surf(th, ph), nx = x / ex, ny = (y - CY) / ey, nz = (z - cz) / ez; cristal(x, y, z, nx, ny * 1.25, nz, h * 0.72, r); }); /* (moins hauts : la boule du Bouftou doit rester lisible, 07/12/2026) */
+  [[0.25, 0.3], [-0.25, 0.3], [0, 0.55]].forEach(([dx, dy]) => cristal(dx * 0.6, CY + 0.12 + dy * 0.3, cz - ez - 0.02, dx, 0.35 + dy, -1, 0.32, 0.1)); /* (la queue : trois petits cristaux vers l'arriere) */
+  /* la tete : un bloc a facettes, museau en eclat, yeux en gemme, oreilles et cornes de glace */
+  const tete = new T.Group();
+  piece(ico(0.58, 1), M.cristal, 0, 0, 0, 1.0, 0.95, 0.9, tete); /* (la tete plus claire que le corps : le visage ressort) */ piece(new T.SphereGeometry(0.34, 10, 8), M.coeur, 0, 0, 0, 1, 1, 1, tete).renderOrder = -1;
+  piece(ico(0.34, 1), M.cristal, 0, -0.2, 0.42, 0.9, 0.65, 0.75, tete);
+  [-1, 1].forEach((s) => piece(new T.OctahedronGeometry(0.035, 0), M.oeil, s * 0.09, -0.16, 0.66, 1, 0.7, 1, tete)); /* (les narines) */
+  [-1, 1].forEach((s) => { const oe = piece(new T.OctahedronGeometry(0.12, 0), M.oeil, s * 0.36, 0.1, 0.42, 0.8, 1.15, 0.5, tete); oe.rotation.y = s * 0.55; }); /* (les yeux : petits, sombres, sans reflet de dessin anime) */
+  [-1, 1].forEach((s) => { const or = new T.Group(); piece(new T.OctahedronGeometry(0.17, 0), M.cristal, 0.17, 0, 0, 1.45, 0.48, 0.85, or); or.position.set(s * 0.5, 0.12, -0.12); or.rotation.z = -0.7; or.rotation.y = -0.3; if (s < 0) { or.scale.x = -1; or.rotation.y = 0.3; } tete.add(or); });
+  [-1, 1].forEach((s) => { const k = new T.Group(); piece(ico(0.24, 0), M.fonce, 0, 0, 0, 1.1, 1.0, 0.8, k);
+    const cg = new T.ConeGeometry(0.2, 0.62, 6); cg.translate(0, 0.31, 0); const c = piece(cg, M.fonce, 0, 0, 0, 1, 1, 1, k); c.rotation.z = -0.95; /* (des cornes sombres, comme le Bouftou du jeu) */
+    k.position.set(s * 0.6, 0.55, 0); k.rotation.y = s * 0.3; if (s < 0) k.scale.x = -1; tete.add(k); });
+  tete.position.set(0, 1.12, 0.98); tete.rotation.x = 0.15; g.add(tete);
+  [[-0.32, 2.0, 0.78, -0.4, 1, 0.3], [0.32, 2.0, 0.78, 0.4, 1, 0.3], [0, 2.08, 0.92, 0, 1, 0.5]].forEach(([x, y, z, nx, ny, nz]) => cristal(x, y, z, nx, ny, nz, 0.26, 0.11)); /* (le front : trois cristaux a la place de la capuche de laine) */
+  /* les pattes : memes articulations que le Bouftou du jeu, en prismes ; sabots de glace sombre */
+  g.userData.pattes = [];
+  [[1, 1], [-1, 1], [1, -1], [-1, -1]].forEach(([a, b]) => {
+    const hanche = new T.Group(); hanche.name = 'hanche'; hanche.userData.articule = true; hanche.position.set(a * 0.55, 0.62, b * 0.48); g.add(hanche);
+    piece(new T.CylinderGeometry(0.18, 0.15, 0.42, 6), M.corps, 0, -0.08, 0, 1, 1, 1, hanche);
+    const genou = new T.Group(); genou.name = 'genou'; genou.userData.articule = true; genou.position.set(0, -0.27, 0); hanche.add(genou);
+    piece(ico(0.16, 0), M.cristal, 0, 0, 0.01, 1, 0.95, 1.05, genou); piece(new T.CylinderGeometry(0.14, 0.155, 0.13, 6), M.corps, 0, -0.075, 0, 1, 1, 1, genou);
+    piece(new T.CylinderGeometry(0.18, 0.22, 0.2, 6), M.fonce, 0, -0.25, 0.015, 1, 1, 1.05, genou); piece(ico(0.18, 0), M.fonce, 0, -0.16, 0.015, 1, 0.45, 1.05, genou);
+    g.userData.pattes.push({ hanche, genou }); });
+  g.userData.tete = tete; return g;
+}
+const modeleBouftouNeiges = () => copieGabarit('bouftouGlace', () => { const g = creerBouftouGlace(); ombrePieds(g, 2.4); return g; });
+/* LE GIVRE AU SOL (07/12/2026, « dans le cercle bleu autour de lui, place un effet de givre au sol », Mathieu) : une plaque de givre dessinee une fois (des
+   fougeres de glace qui partent du centre, des fentes, du grain), posee dans le cercle ; elle s'etend depuis le Bouftou a son arrivee et fond a la fin */
+let TEX_GIVRE_SOL = null;
+function texGivreSol() {
+  if (TEX_GIVRE_SOL) return TEX_GIVRE_SOL; const N = 512, h = N / 2, cv = document.createElement('canvas'); cv.width = cv.height = N; const x = cv.getContext('2d');
+  let gr = 7; const al = () => (gr = (gr * 16807) % 2147483647) / 2147483647; /* (son propre hasard : le dessin est toujours le meme) */
+  const fond = x.createRadialGradient(h, h, 0, h, h, h); fond.addColorStop(0, 'rgba(225,244,255,0.62)'); fond.addColorStop(0.7, 'rgba(190,228,255,0.42)'); fond.addColorStop(0.93, 'rgba(170,215,250,0.3)'); fond.addColorStop(1, 'rgba(170,215,250,0)');
+  x.fillStyle = fond; x.fillRect(0, 0, N, N); x.lineCap = 'round';
+  const branche = (px, py, a, L, w, prof) => { let X = px, Y = py; const pas = 6, n = Math.max(1, Math.round(L / pas)); x.lineWidth = w; x.beginPath(); x.moveTo(X, Y);
+    for (let i = 0; i < n; i++) { a += (al() - 0.5) * 0.18; X += Math.cos(a) * pas; Y += Math.sin(a) * pas; x.lineTo(X, Y);
+      if (prof > 0 && i % 3 === 2 && al() < 0.85) { const rest = L * (1 - i / n), s = al() < 0.5 ? 1 : -1; x.stroke(); branche(X, Y, a + s * (0.9 + al() * 0.3), rest * 0.45, w * 0.6, prof - 1); x.lineWidth = w; x.beginPath(); x.moveTo(X, Y); } }
+    x.stroke(); };
+  x.strokeStyle = 'rgba(255,255,255,0.9)';
+  for (let k = 0; k < 26; k++) { const a = k / 26 * 6.283 + al() * 0.2, r0 = h * (0.05 + al() * 0.25); branche(h + Math.cos(a) * r0, h + Math.sin(a) * r0, a, h * (0.45 + al() * 0.45), 3.2, 2); }
+  x.strokeStyle = 'rgba(70,140,210,0.45)'; for (let k = 0; k < 9; k++) { const a = al() * 6.283; branche(h + Math.cos(a) * h * 0.15, h + Math.sin(a) * h * 0.15, a, h * (0.5 + al() * 0.35), 1.6, 0); } /* (des fentes plus sombres) */
+  for (let k = 0; k < 900; k++) { const a = al() * 6.283, r = Math.sqrt(al()) * h * 0.95, s = 0.6 + al() * 1.8; x.fillStyle = al() < 0.75 ? 'rgba(255,255,255,0.85)' : 'rgba(120,190,245,0.6)'; x.fillRect(h + Math.cos(a) * r, h + Math.sin(a) * r, s, s); }
+  x.strokeStyle = 'rgba(255,255,255,0.75)'; x.lineWidth = 5; x.beginPath(); x.arc(h, h, h * 0.94, 0, 6.283); x.stroke(); /* (le bord, gele plus fort) */
+  TEX_GIVRE_SOL = new T.CanvasTexture(cv); partager(TEX_GIVRE_SOL); return TEX_GIVRE_SOL;
+}
+const GEO_GIVRE_SOL = (() => { const g = new T.CircleGeometry(1, 48); g.rotateX(-Math.PI / 2); partager(g); return g; })();
 function bouftouNeiges(pt) {
   const q = pointSort(pt, BOUFTOU_NEIGES.portee), x = q.x, z = q.z, y = solGlace(x, z), st = statsPerso();
   gesteGlace('osa', x, y, z, (c0) => poserBouftouNeiges(c0, st, x, y, z));
@@ -102,8 +171,8 @@ function bouftouNeiges(pt) {
 function poserBouftouNeiges(c0, st, x, y, z) {
   const B = BOUFTOU_NEIGES, R = B.rayon, pp = paysanMesh.position, ry = Math.atan2(x - pp.x, z - pp.z), m = modeleBouftouNeiges(); m.traverse((o) => { o.raycast = () => {}; });
   m.scale.setScalar(0.001); poser(m, x, y, z, ry);
-  /* la zone au sol : un voile de givre et son bord, qui battent a chaque onde */
-  const zone = new T.Group(), voile = new T.Mesh(GEO_DISQUE, fxMat('#e8f6ff', 0)), bord = new T.Mesh(new T.RingGeometry(0.95, 1, 48), fxMat('#9fd8ff', 0)); voile.rotation.x = bord.rotation.x = -Math.PI / 2; voile.renderOrder = 2; bord.renderOrder = 3;
+  /* la zone au sol : la plaque de givre (texGivreSol) et le bord bleu, qui bat a chaque onde */
+  const zone = new T.Group(), voile = new T.Mesh(GEO_GIVRE_SOL, new T.MeshBasicMaterial({ map: texGivreSol(), transparent: true, opacity: 0, depthWrite: false })), bord = new T.Mesh(new T.RingGeometry(0.95, 1, 48), fxMat('#9fd8ff', 0)); bord.rotation.x = -Math.PI / 2; voile.renderOrder = 2; bord.renderOrder = 3; voile.rotation.y = fxAlea() * 6.283;
   zone.add(voile, bord); zone.position.set(x, y + 0.06, z); zone.scale.setScalar(R); zone.traverse((o) => { o.raycast = () => {}; }); scene.add(zone);
   pouf(x, y, z, 2.6, '#e8f6ff'); flashLumiere(x, y + 1, z, '#9fd8ff', 2.5, 6, 0.35); son('glace');
   emettre(FX_VIF, 24, { x, y: y + 0.4, z, r: 0.3, dv: 3, haut: true, vie: [0.35, 0.6], taille: [0.1, 0.03], c: ['#ffffff', '#cfeeff', '#8fc8ee'], grav: 8, frein: 1.2, etire: 0.02 });
@@ -119,7 +188,7 @@ function poserBouftouNeiges(c0, st, x, y, z) {
     /* il apparait (un petit rebond), respire, et se tasse a chaque onde */
     const k0 = Math.min(1, t / 0.18), pop = k0 < 1 ? k0 * 1.15 : 1.15 - 0.15 * Math.min(1, (t - 0.18) / 0.1), ecr = Math.max(0, 1 - souffle / 0.25);
     m.scale.set(B.echelle * pop * (1 + 0.12 * ecr), B.echelle * pop * (1 - 0.16 * ecr + 0.02 * Math.sin(t * 4)), B.echelle * pop * (1 + 0.12 * ecr)); souffle += dt;
-    const a = t > B.duree - 0.3 ? Math.max(0, (B.duree - t) / 0.3) : Math.min(1, t / 0.3); voile.material.opacity = (0.16 + 0.1 * ecr) * a; bord.material.opacity = (0.55 + 0.35 * ecr) * a;
+    const a = t > B.duree - 0.3 ? Math.max(0, (B.duree - t) / 0.3) : Math.min(1, t / 0.3); voile.material.opacity = (0.85 + 0.15 * ecr) * a; voile.scale.setScalar(Math.max(0.05, 1 - Math.pow(1 - Math.min(1, t / 0.45), 3))); bord.material.opacity = (0.55 + 0.35 * ecr) * a; /* (le givre s'etend depuis lui en 0,45 s) */
     if (fxAlea() < dt * 8) emettre(FX_VIF, 1, { x: x + fxEntre(-0.4, 0.4), y: y + fxEntre(0.4, 0.9), z: z + fxEntre(-0.4, 0.4), v: [0, -0.4, 0], dv: 0.2, vie: [0.6, 1.0], taille: [0.06, 0.04], c: ['#ffffff', '#d6f0ff'], a: 0.95, grav: 0.6, frein: 1 }); /* (des flocons tombent de lui) */
     while (n * B.pas <= t && n * B.pas < B.duree - 1e-6) { n++; souffle = 0; onde_(); frapper(B.partOnde, false); } /* (une onde a 0, 1, 2... 5 s) */
     if (t >= B.duree && !fini) { fini = true; /* il eclate en pics, et ses eclats rebondissent */
