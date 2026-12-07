@@ -195,6 +195,7 @@ function executerUlti(id, c, pt) {
   if (classeDe() === 'iop' && combat) { combat.invincible = INVINCIBLE_IOP; bulleInvincible(INVINCIBLE_IOP); } /* l'ulti du Iop le rend invincible (18-geliere.js) */
   if (id === 'zone' && classeDe() === 'iop' && !c && pt) { tempeteDeLames(pt); return; } /* le Iop tournoie au lieu de lancer l'effet de zone commun */
   if (id === 'gel' && classeDe() === 'iop' && !c) { givreIop(); return; } /* (02/12/2026 : l'Epee de givre part autour de lui, sans viser) */
+  if (id === 'gel' && classeDe() !== 'iop' && typeof glaceDeClasse === 'function' && glaceDeClasse(c, pt)) return; /* (07/12/2026 : le Mur de givre du Cra, le Bouftou des neiges de l'Osamodas, a l'essai, 29zzn-glace-classes.js) */
   const st = statsPerso(), classe = classeDe(), u = paysanMesh.userData, pp = paysanMesh.position, cx0 = c ? c.x : pt.x, cz0 = c ? c.z : pt.z;
   combat.cdUlti = rechargeUlti(); chemin = []; arrivee = null; combat.ordre = false; u.angle = Math.atan2(cx0 - pp.x, cz0 - pp.z); paysanMesh.rotation.y = u.angle;
   toast(nomUlti(id) + ' !', 'or');
