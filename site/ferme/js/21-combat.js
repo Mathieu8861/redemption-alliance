@@ -841,7 +841,7 @@ function ouvrirEntracte() {
   const repas = leger ? '' : CULTURES.filter((cu) => cu.mange && ((S_.grange[cu.id] || 0) > 0 || actifs[cu.id])).map((cu) => { const pris = !!actifs[cu.id];
     return '<div class="art">' + ico(cu.id) + '<div><b>' + cu.nom + (pris ? ' : déjà active' : '') + '</b><div class="puces"><span class="puce ' + (pris ? 'bonne' : '') + '">' + cu.mange.txt + jusqua + '</span><span class="puce">' + (S_.grange[cu.id] || 0) + ' en grange</span></div></div><div class="act">' +
       (pris ? '<span class="cadenas">✓ Active</span>' : '<button class="btn mini" data-entracte-manger="' + cu.id + '">Manger</button>') + '</div></div>'; }).join('');
-  const choix = !leger && c.arene && c.arene.choix, pris = !leger && c.arene && c.arene.bonus ? Object.entries(c.arene.bonus) : []; /* (les bonus de l'Arene, toutes les 10 vagues) */
+  const choix = !leger && c.arene && c.arene.choix, pris = !leger && c.arene && c.arene.bonus ? Object.entries(c.arene.bonus) : []; /* (les bonus de l'Arene, toutes les 5 vagues depuis le 07/12/2026) */
   const bonus = choix ? '<div class="hdv-section">Choisis une carte (une seule, tirée au hasard)</div><div class="bca-rang">' + choix.map((id, i) => carteArene(id, i, c.arene.choixVu)).join('') + '</div>' /* (les cartes, 20/10/2026) */
     : pris.length ? '<p class="hdv-aide">Tes bonus : ' + pris.map(([id, n]) => BONUS_ARENE[id].nom + (n > 1 ? ' ×' + n : '')).join(', ') + '.</p>' : '';
   if (choix) c.arene.choixVu = true; /* (re-dessinee apres un pot : les cartes restent retournees) */

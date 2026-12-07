@@ -763,7 +763,7 @@ function ouvrirArene() {
     '<div class="puces arene-puces"><span class="puce ' + (l >= NIV_ARENE ? 'bonne' : 'mauvaise') + '">niveau ' + NIV_ARENE + '</span><span class="puce ' + (reste ? 'bonne' : 'mauvaise') + '">' + reste + ' entrée' + (reste > 1 ? 's' : '') + ' sur ' + ENTREES_ARENE + ' aujourd\'hui</span><span class="puce">ticket ' + fmt(ticketArene()) + ' kamas</span><span class="puce">record : ' + (a.record || 0) + ' vague' + ((a.record || 0) > 1 ? 's' : '') + '</span></div>' +
     '<ul class="arene-regles"><li><b>Vagues sans fin</b> : les monstres de tous tes paliers déjà battus, trois familles au hasard par vague, tous à la force du dernier boss que tu as battu (celui de la vague ' + nArene() + '), puis de plus en plus forts. Ils sortent des herses et foncent tous sur toi.</li>' +
     '<li><b>Un boss toutes les 5 vagues</b>, lui aussi à la force de ce boss, puis un souffle pour boire tes pots et manger (un repas vaut pour toute la partie, il ne se cumule pas avec lui-même).</li>' +
-    '<li><b>Toutes les 10 vagues, un bonus au choix</b> parmi trois (Puissance, Agilité, esquive, vol de vie...), gardé jusqu\'à la fin de la partie.</li>' +
+    '<li><b>Toutes les ' + CARTES_ARENE_TOUTES + ' vagues, un bonus au choix</b> parmi trois (Puissance, Agilité, esquive, vol de vie...), gardé jusqu\'à la fin de la partie.</li>' +
     '<li><b>À chaque vague tenue</b> : de l\'expérience (10 vagues valent environ un sixième de ton niveau) et un peu de kamas. L\'Arène ne se fait pas pour l\'argent : ses kamas ne remboursent qu\'une part du ticket. On y vient pour le record, les pièces aux bons jets et les runes.</li>' +
     '<li><b>Les runes se méritent</b> : plus tu vas loin, plus les monstres en lâchent. Une <b>rune de forgemagie</b> (+20 % de jet sur la caractéristique de ton choix) tombe sur 0,1 % des monstres de la vague 3 à la 9, 0,25 % de la 10e à la 14e, 0,5 % dès la 15e.</li>' +
     '<li><b>Les monstres lâchent des pièces</b> : dès la 5e vague, 0,25 % de chance par monstre d\'une pièce de <b>sa</b> panoplie (un Bouftou, une pièce du Bouftou), avec un jet de 50 % au moins. De quoi revendre à l\'HDV.</li>' +
@@ -798,6 +798,7 @@ function lancerArene() {
   ouvrirHudCombat();
   appliquerVagueArene(combat, vagueArene(1));
 }
+const CARTES_ARENE_TOUTES = 5; /* une carte au choix toutes les 5 vagues (07/12/2026 ; toutes les 10 avant) */
 function vagueAreneTenue(c) { /* une vague nettoyee : ses gains, le coffre du boss, le record ; puis la suivante (apres un souffle, si c'etait un boss) */
   const k = c.arene.k, g = gainsArene(k, c.arene.niv0), a = etatArene(), sem = semaineJeu(), soin = soinArene + FOULE_CARTE * nbBonus('foule'); c.arene.tenues = k; { const a0 = c.pv; c.pv = Math.min(c.pvMax, c.pv + c.pvMax * soin); if (c.st) c.st.soins += c.pv - a0; }
   S_.kamas += g.kamas; c.arene.kamas += g.kamas; gagnerXp(g.xp, false, true); c.arene.xp += gagnerXp.dernier; const xpV = gagnerXp.dernier; /* (le vrai gain, affiche) */
@@ -817,7 +818,7 @@ function vagueAreneTenue(c) { /* une vague nettoyee : ses gains, le coffre du bo
   }
   toast('Vague ' + k + ' tenue, la foule t\'acclame (+' + Math.round(100 * soin) + ' % de vie) : +' + fmt(g.kamas) + ' kamas, +' + xpV + ' XP.' + coffre, 'or'); rendreHaut(); sauver();
   const p = vagueArene(k + 1);
-  if (k % 5 === 0) { c.phases = [p]; c.entracte = true; c.entracteLeger = false; c.repasEntracte = {}; if (k % 10 === 0) { c.arene.choix = tirerBonusArene(); c.arene.choixVu = false; } ouvrirEntracte(); } else if (potsEntreVagues(c)) { c.phases = [p]; c.entracte = true; c.entracteLeger = true; ouvrirEntracte(); } /* (les pots entre chaque vague, 01/12/2026, 21-combat.js) */ else appliquerVagueArene(c, p);
+  if (k % 5 === 0) { c.phases = [p]; c.entracte = true; c.entracteLeger = false; c.repasEntracte = {}; if (k % CARTES_ARENE_TOUTES === 0) { c.arene.choix = tirerBonusArene(); c.arene.choixVu = false; } /* (une carte toutes les 5 vagues depuis le 07/12/2026, « tous les 5 vagues qu'on peut prendre une carte et plus toutes les 10 », Mathieu) */ ouvrirEntracte(); } else if (potsEntreVagues(c)) { c.phases = [p]; c.entracte = true; c.entracteLeger = true; ouvrirEntracte(); } /* (les pots entre chaque vague, 01/12/2026, 21-combat.js) */ else appliquerVagueArene(c, p);
 }
 function finArene(abandon) {
   if (combat && combat.genre === 'ile') { finIleBoss(abandon); return; } /* (l'ile des boss a son bilan) */

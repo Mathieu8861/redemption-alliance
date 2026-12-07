@@ -1,5 +1,12 @@
 [
  {
+  "cle": "2026-12-07",
+  "date": "7 DÉC.",
+  "titre": "Arène : une carte toutes les 5 vagues",
+  "resume": "Tu choisis maintenant une carte de l'Arène toutes les 5 vagues, à chaque boss, au lieu de toutes les 10. Deux fois plus…",
+  "image": "maj/img/2026-12-04-accueil.webp"
+ },
+ {
   "cle": "2026-12-06",
   "date": "6 DÉC.",
   "titre": "Plus d'attente entre deux vagues",
@@ -12,12 +19,5 @@
   "titre": "Île des boss : le Dragon Cochon se réveille en titan",
   "resume": "Page d'accueil : quelques retouches · Le temps change pour tout le monde",
   "image": "maj/img/2026-12-05-iles-au-loin.webp"
- },
- {
-  "cle": "2026-12-04",
-  "date": "4 DÉC.",
-  "titre": "Une nouvelle page d’accueil",
-  "resume": "La pastille des coffres, plus propre · Château en ruine : les balistes tombent avec lui",
-  "image": "maj/img/2026-12-04-accueil.webp"
  }
 ]
