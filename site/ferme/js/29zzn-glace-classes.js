@@ -75,7 +75,8 @@ const volantMur = (mo) => !!(mo.d && ((mo.d.vol || 0) > 0.2 || mo.d.battements |
 const corpsMur = (mo) => 0.3 * ((mo.d && mo.d.ombre) || 1);
 function murSeDresse(c0, st, x, y, z, dx, dz) {
   const M = MUR_GIVRE, wx = -dz, wz = dx, demi = M.long / 2, aD = Math.atan2(dz, dx);
-  const W = { c0, x, z, dx, dz, wx, wz, h: demi, e: M.epais, ext: 0, deg: st.deg, ignore: new Set() }; MURS.push(W);
+  const reel = typeof REJEU !== 'undefined' && REJEU.actif && REJEU.actif.combatReel ? REJEU.actif.combatReel : null; /* (en groupe, chez le chef : le mur d'un invite, rejoue, bloque aussi ses vrais monstres) */
+  const W = { c0, bloque: reel || c0, x, z, dx, dz, wx, wz, h: demi, e: M.epais, ext: 0, deg: st.deg, ignore: new Set() }; MURS.push(W);
   /* les pics : deux rangees decalees, plus hauts au milieu, penches un peu vers l'avant ou l'arriere ; ils jaillissent du centre vers les bouts et fondent ensemble */
   const L = [];
   for (let s = -demi; s <= demi + 0.01; s += 0.3) for (const r of [-1, 1]) {
@@ -93,11 +94,14 @@ function murSeDresse(c0, st, x, y, z, dx, dz) {
   for (let i = 0; i < 5; i++) { const s = (i / 4 - 0.5) * M.long; emettre(FX_VIF, 6, { x: x + wx * s, y: y + 0.4, z: z + wz * s, r: 0.2, dv: 2.6, haut: true, vie: [0.35, 0.6], taille: [0.09, 0.03], c: ['#ffffff', '#cfeeff', '#8fc8ee'], grav: 8, frein: 1.2, etire: 0.02 }); }
   /* ceux qui sont deja la ou il se dresse : repousses de l'autre cote (loin du Cra) ; un boss, un demi-boss ou un monstre enracine reste dedans, le mur l'ignore
      jusqu'a ce qu'il en sorte */
-  if (c0 === combat) c0.monstres.forEach((o) => { if (o.etat !== 'actif' || o.refletM || volantMur(o)) return; const r = corpsMur(o), rx = o.x - x, rz = o.z - z, s = rx * wx + rz * wz, p = rx * dx + rz * dz;
+  const pousser = (C) => C.monstres.forEach((o) => { if (o.etat !== 'actif' || o.refletM || volantMur(o)) return; const r = corpsMur(o), rx = o.x - x, rz = o.z - z, s = rx * wx + rz * wz, p = rx * dx + rz * dz;
     if (Math.abs(s) >= demi + r || Math.abs(p) >= M.epais + r) return;
     if (o.d.boss || o.d.demi || o.ancre) { W.ignore.add(o); return; }
-    const sens = p < -0.05 ? -1 : 1, nx = x + wx * s + dx * sens * (M.epais + r + 0.02), nz = z + wz * s + dz * sens * (M.epais + r + 0.02);
-    if (solSort(nx, nz)) poserMonstreMur(o, nx, nz); else W.ignore.add(o); });
+    const sens = p < -0.05 ? -1 : 1, horsSol = !solSort(o.x, o.z), place = (k) => [x + wx * s + dx * k * (M.epais + r + 0.02), z + wz * s + dz * k * (M.epais + r + 0.02)];
+    for (const k of [sens, -sens]) { const [nx, nz] = place(k); if (horsSol || solSort(nx, nz)) { poserMonstreMur(o, nx, nz); return; } }
+    W.ignore.add(o); }); /* (07/12/2026, essai a deux au labo : dans une salle, deux Wabbits enrages en pleine charge ou se dressait le mur n'etaient pas repousses (leur cote donnait
+       dans un meuble) et le traversaient ; meme regle que murBloque : un monstre deja hors du sol du lieu est repousse quand meme, et sinon on essaie l'autre cote) */
+  if (c0 === combat) pousser(reel || c0); /* (chez le chef, pour le mur d'un invite : ses vrais monstres, pas les copies du rejeu) */
   let t = 0, neige = 0;
   effets.push((dt) => { t += dt; W.ext = Math.min(demi, t * M.vitesse);
     if (combat !== c0 || c0.fin || t >= M.duree) { const i = MURS.indexOf(W); if (i >= 0) MURS.splice(i, 1); return true; }
@@ -109,16 +113,30 @@ function poserMonstreMur(o, nx, nz) { const ddx = nx - o.x, ddz = nz - o.z; o.x 
    d'un coup, il est remis contre le mur, du cote d'ou il venait, et glisse le long vers le bout le plus proche de la longueur de son pas : il en fait le tour.
    Une place hors du sol du lieu (solSort) n'est jamais prise : il reste ou il etait. */
 function murBloque(mo, W, x0, z0) {
-  if (W.c0 !== combat || mo.refletM || volantMur(mo)) return;
+  if (W.bloque !== combat || mo.refletM || volantMur(mo)) return; /* (W.bloque : le combat ou il bloque ; le ralenti et le froid restent a celui qui l'a lance, murContact) */
   const r = corpsMur(mo), sx = (a, b) => (a - W.x) * W.wx + (b - W.z) * W.wz, px = (a, b) => (a - W.x) * W.dx + (b - W.z) * W.dz, ext = W.ext;
   const s1 = sx(mo.x, mo.z), p1 = px(mo.x, mo.z), s0 = sx(x0, z0), p0 = px(x0, z0), dedans = Math.abs(s1) < ext + r && Math.abs(p1) < W.e + r;
   if (W.ignore.has(mo)) { if (Math.abs(s1) >= W.h + r || Math.abs(p1) >= W.e + r) W.ignore.delete(mo); return; }
   let traverse = false; if (!dedans && p0 * p1 < 0) { const k = p0 / (p0 - p1), sk = s0 + (s1 - s0) * k; traverse = Math.abs(sk) < ext + r; }
   if (!dedans && !traverse) return;
-  const sens = Math.abs(p0) > 1e-3 ? Math.sign(p0) : 1, pas = Math.hypot(mo.x - x0, mo.z - z0), bout = Math.abs(s1) > 1e-3 ? Math.sign(s1) : (mo.id % 2 ? 1 : -1);
+  const sens = Math.abs(p0) > 1e-3 ? Math.sign(p0) : 1, saut = Math.hypot(mo.x - x0, mo.z - z0), pas = Math.min(saut, 0.25), bout = Math.abs(s1) > 1e-3 ? Math.sign(s1) : (mo.id % 2 ? 1 : -1);
+  if (saut > 0.6) mo.bloqueT = Math.max(mo.bloqueT || 0, 0.9); /* (une ruee, un bond, une roulade le jettent dans le mur : il s'y ecrase, comme sur un batiment ; ces effets reposent sa place a chaque image depuis leur depart,
+     ils l'emportaient de l'autre cote (Wabbits enrages en charge au labo, essai a deux du 07/12/2026). Un monstre normal arrete sa ruee quand il est entrave ; un boss la garde mais ne glisse le long du mur qu'au pas d'un marcheur) */
   const pose = (s, p) => [W.x + W.wx * s + W.dx * p, W.z + W.wz * s + W.dz * p], pc = sens * (W.e + r + 0.01), horsSol = !solSort(mo.x, mo.z), ok = (a, b) => horsSol || solSort(a, b); /* (un monstre que le jeu laisse marcher hors du sol du lieu, au bord d'une arene, en pleine charge : on ne lui demande pas d'y revenir) */
   for (const s of [s1 + bout * pas, s1]) { const [nx, nz] = pose(s, pc); if (ok(nx, nz)) { poserMonstreMur(mo, nx, nz); mo.murColle = true; return; } }
-  if (Math.abs(p0) >= W.e + r - 0.01) poserMonstreMur(mo, x0, z0); /* (rien de libre contre le mur : il reste ou il etait) */
+  if (Math.abs(p0) >= W.e + r - 0.01 || Math.sign(p1) !== sens || Math.abs(p1) < Math.abs(p0)) poserMonstreMur(mo, x0, z0); /* (rien de libre contre le mur : il reste ou il etait ;
+     deja dans l'epaisseur du mur, il ne peut que revenir de son cote : dans une salle du labo, un Wabbit enrage en pleine charge dont le cote donnait dans un meuble
+     ou le bord de la salle passait au travers, essai a deux du 07/12/2026) */
+}
+/* LA RUEE COUPEE PAR LE MUR (07/12/2026) : une charge qui part vers un mur s'arrete devant (sa bande rouge aussi), comme devant un batiment (21-combat.js) ;
+   f : le point d'arrivee, change sur place. Ce qui vole passe au-dessus */
+function murCoupe(mo, f) {
+  if (!MURS.length || !combat || !mo || !f || volantMur(mo)) return; const r = corpsMur(mo);
+  for (const W of MURS) { if (W.bloque !== combat || W.ignore.has(mo)) continue; const px = (a, b) => (a - W.x) * W.dx + (b - W.z) * W.dz, sx = (a, b) => (a - W.x) * W.wx + (b - W.z) * W.wz;
+    const p0 = px(mo.x, mo.z), p1 = px(f.x, f.z), L = Math.hypot(f.x - mo.x, f.z - mo.z); if (L < 0.05 || Math.abs(p0) < W.e + r || p0 * p1 > 0 && Math.abs(p1) >= W.e + r) continue;
+    const k = Math.max(0, (Math.abs(p0) - (W.e + r + 0.05)) / Math.max(1e-3, Math.abs(p0 - p1))), sk = sx(mo.x + (f.x - mo.x) * k, mo.z + (f.z - mo.z) * k); if (Math.abs(sk) > W.h + r) continue;
+    let kk = k; while (kk > 0 && !solSort(mo.x + (f.x - mo.x) * kk, mo.z + (f.z - mo.z) * kk)) kk = Math.max(0, kk - 0.2 / L); /* (toujours sur le sol du lieu : on recule le long de la ruee) */
+    f.x = mo.x + (f.x - mo.x) * kk; f.z = mo.z + (f.z - mo.z) * kk; }
 }
 /* le ralenti et le froid : colle au mur (son corps a moins de 0,3 du mur), -30 % de vitesse, et encore 1,5 s apres ; tant qu'il est ralenti, 0,4 fois l'attaque
    du Cra par seconde, en deux coups par seconde. ventT est le champ de la Tempete de feuilles : en groupe, il passe deja au chef de la partie */
@@ -299,7 +317,7 @@ function auraGivreIop() {
   c0.cdUlti = rechargeUlti(); toast(nomUlti('gel') + ' !', 'or');
   if (!u.charge) u.attaque = { t: 0, classe: 'iop', base: u.angle, tour: true, surFrappe: () => {} }; /* (le geste seul, un tour sur lui-meme) */
   const P = { x: corps.position.x, z: corps.position.z, y: solGlace(corps.position.x, corps.position.z) }; window.__derniereAuraGI = P; /* (pour les essais du banc) */
-  const suivre = () => { const p = corps.position; P.x = p.x; P.z = p.z; P.y = solGlace(p.x, p.z); };
+  const suivre = () => { const p = (paysanMesh || corps).position; P.x = p.x; P.z = p.z; P.y = solGlace(p.x, p.z); }; /* (le perso du moment : en groupe, chez les autres, l'avatar peut etre rhabille pendant le sort, et paysanMesh est alors le nouveau modele) */
   /* la plaque de givre et le bord bleu du Bouftou des neiges, autour de lui */
   const zone = new T.Group(), voile = new T.Mesh(GEO_GIVRE_SOL, new T.MeshBasicMaterial({ map: texGivreSol(), transparent: true, opacity: 0, depthWrite: false })), bord = new T.Mesh(new T.RingGeometry(0.95, 1, 48), fxMat('#9fd8ff', 0)); bord.rotation.x = -Math.PI / 2; voile.renderOrder = 2; bord.renderOrder = 3; voile.rotation.y = fxAlea() * 6.283;
   zone.add(voile, bord); zone.position.set(P.x, P.y + 0.06, P.z); zone.scale.setScalar(R); zone.traverse((o) => { o.raycast = () => {}; }); scene.add(zone);
@@ -327,4 +345,4 @@ function auraGivreIop() {
 
 /* en groupe : celui qui lance dit s'il joue la refonte ; chez celui qui regarde, son sort est rejoue de meme (29zs-multi-combat.js) */
 if (typeof annoncerMulti === 'function') { const am0 = annoncerMulti; annoncerMulti = function (P) { try { if (P && !REJEU.actif && glaceRefonte()) P.g = 1; } catch (e) { /* rien */ } return am0.apply(this, arguments); }; }
-if (typeof rejouer === 'function') { const rj0 = rejouer; rejouer = function (A, P) { try { const ctx = ctxAvatar(A); if (ctx) ctx.glaceRef = !!(P && P.g); } catch (e) { /* rien */ } return rj0.apply(this, arguments); }; }
+if (typeof rejouer === 'function') { const rj0 = rejouer; rejouer = function (A, P) { try { const ctx = ctxAvatar(A); if (ctx) { ctx.glaceRef = !!(P && P.g); ctx.combatReel = typeof chefMulti === 'function' && chefMulti() && combat && !combat.fin ? combat : null; } } catch (e) { /* rien */ } return rj0.apply(this, arguments); }; } /* (combatReel : le vrai combat du chef, ou le mur d'un invite bloque ses monstres, murSeDresse) */

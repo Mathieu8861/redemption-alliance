@@ -1354,6 +1354,7 @@ function capCharge(mo, ctx) {
       let cleB = null; { const L0 = Math.hypot(f.x - mo.x, f.z - mo.z), bats = clesBats().filter((k) => !enRuine(k)).map((k) => [k, zoneBat(k)]).filter(([, z]) => z);
         for (let d = 1.2; d <= L0 && !cleB; d += 0.2) { const x = mo.x + Math.sin(a) * d, z = mo.z + Math.cos(a) * d, b = bats.find(([, zb]) => Math.abs(x - zb.x) < zb.hw + 0.2 && Math.abs(z - zb.z) < zb.hd + 0.2);
           if (b) { cleB = b[0]; const d2 = Math.max(0.5, d - 0.4); f.x = mo.x + Math.sin(a) * d2; f.z = mo.z + Math.cos(a) * d2; } } }
+      if (!piq && typeof murCoupe === 'function') murCoupe(mo, f); /* (07/12/2026 : le Mur de givre du Cra arrete la ruee, 29zzn-glace-classes.js) */
       mo.ry = a; mo.bloqueT = prepa + 0.6; mo.frappe = 0.3; gesteSort(mo, gesteDe(mo, 'charge', 'bond'), prepa + (mo.d.poings ? 0.45 : 0.25)); /* (le Gorille retombe poings au sol au bout de sa ruee) */
       if (piq) { let t0 = 0; effets.push((dt2) => { t0 += dt2; if (!combat || combat.fin || mo.etat !== 'actif') { mo.hop = 0; return true; } mo.hop = 1.7 * Math.min(1, t0 / prepa); return t0 >= prepa; }); } /* le Dragoeuf prend de la hauteur */
       const tete = !piq && mo.d.boss && !m.userData.anim; if (tete) prepaCharge(mo, a, prepa); /* (le Royal, 31/10/2026 : il recule, baisse la tete, gratte le sol, souffle) */
