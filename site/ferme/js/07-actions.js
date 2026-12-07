@@ -261,7 +261,7 @@ const ACTIONS = {
     if (S_.bouftous.length + enGestation() >= capacite()) { toast('Plus de place pour un petit : il faut 2 cases d\'enclos par Bouftou (les petits à naître comptent). Aménage ou agrandis l\'enclos.', 'alerte'); return; }
     const prets = S_.bouftous.filter(peutReproduire).sort((a, b) => (b.noir ? 1 : 0) - (a.noir ? 1 : 0)); /* les noirs d'abord : plus de chances */
     if (prets.length < 2) { toast('Il faut deux Bouftous adultes, repus et reposés.', 'alerte'); return; }
-    if ((S_.grange.houblon || 0) < COUT_REPRO) { toast('Il faut ' + COUT_REPRO + ' Houblon dans la grange (tu en as ' + (S_.grange.houblon || 0) + ').' + (debloquee(PAR_ID.houblon) ? '' : ' Le Houblon se cultive au niveau ' + PAR_ID.houblon.niv + '.'), 'alerte'); return; }
+    if ((S_.grange.houblon || 0) < COUT_REPRO) { toast('Il faut ' + COUT_REPRO + ' Houblon dans la grange (' + (S_.grange.houblon || 0) + ' en stock).' + (debloquee(PAR_ID.houblon) ? '' : ' Le Houblon se cultive au niveau ' + PAR_ID.houblon.niv + '.'), 'alerte'); return; }
     const [pa, ma] = prets, t = Date.now(); S_.grange.houblon -= COUT_REPRO; pa.repro = ma.repro = t + REPOS_REPRO;
     /* LE BOUFTOU NOIR (13/10/2026, « 1 chance sur 20 quand t'as 0 noir au depart, le 2e a 1 sur 40, et deux noirs qui font un petit, 1 chance sur 2 », Mathieu) :
        deux parents noirs : 1 sur 2 ; sinon 1 sur 20 sans aucun noir dans l'enclos, 1 sur 40 des qu'il y en a un (10 %, 25 %, 50 % selon les parents avant) */

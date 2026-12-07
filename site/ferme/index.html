@@ -34,7 +34,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
 <link rel="preload" as="image" href="assets/icones/chargement-fond.jpg?v=20261115b"><!-- (le fond de l'ecran de chargement, demande tout de suite) -->
-<link rel="stylesheet" href="css/jeu.css?v=25d5b8f036">
+<link rel="stylesheet" href="css/jeu.css?v=3b5788013f">
 </head>
 <body>
 <canvas id="ciel" aria-hidden="true"></canvas>
@@ -107,12 +107,12 @@
 <script src="bouftou.js?v=20261109a"></script>
 <script src="js/01-horloge.js?v=48ec6ac89c"></script>
 <script src="js/02-donnees.js?v=00460c9ee8"></script>
-<script src="js/03-equipements.js?v=92e6379f55"></script>
+<script src="js/03-equipements.js?v=e73905508f"></script>
 <script src="js/04-etat.js?v=3b89ea0b27"></script>
 <script src="js/05-nuage.js?v=a735a7bdf9"></script>
 <script src="js/05b-lanceur.js?v=4ef051dae0"></script>
 <script src="js/06-temps.js?v=4d763ab8c8"></script>
-<script src="js/07-actions.js?v=3983931ffb"></script>
+<script src="js/07-actions.js?v=73f946be13"></script>
 <script src="js/08-scene.js?v=6bc0cf70d6"></script>
 <script src="js/09-modeles.js?v=bbc43b0109"></script>
 <script src="js/10-ciel.js?v=18c9bc00c8"></script>
@@ -137,7 +137,7 @@
 <script src="js/19-raids.js?v=10d67f566f"></script>
 <script src="js/20-monstres.js?v=62e27014a5"></script>
 <script src="js/21-combat.js?v=00702be8c9"></script>
-<script src="js/22-sorts.js?v=c3ed78f3af"></script>
+<script src="js/22-sorts.js?v=7971a68ac5"></script>
 <script src="js/22b-effets.js?v=2b70617352"></script>
 <script src="js/22c-squelettes.js?v=ff62685bdf"></script>
 <script src="js/23-fin-combat.js?v=e14f1a1e84"></script>
@@ -179,7 +179,7 @@
 <script src="js/29b-casino-patron.js?v=cef52c1634"></script>
 <script src="js/29c-ile-wabbits.js?v=08cef6f022"></script> <!-- (l'ile des Wabbits, premiere ile-donjon, prototype en version dev, 19/11/2026) -->
 <script src="js/29d-tour-filet-essai.js?v=02b991d4d1"></script> <!-- (la tour a filets a l'essai dans le mode test, 19/11/2026) -->
-<script src="js/29e-combustible.js?v=ceb21849f5"></script> <!-- (le combustible de la tour : charbon de bois, tourbe des marais, fumee, 19/11/2026) -->
+<script src="js/29e-combustible.js?v=62b87a1e70"></script> <!-- (le combustible de la tour : charbon de bois, tourbe des marais, fumee, 19/11/2026) -->
 <script src="js/29f-armure-gardien.js?v=c483be3df5"></script> <!-- (l'armure du gardien, niveau 1 rustique, mode test, 19/11/2026) -->
 <script src="js/29g-cultures-p11.js?v=121e4805a7"></script> <!-- (le Lotus des marais et la Courge de pluie, palier 11, mode test, 19/11/2026) -->
 <script src="js/29h-puits6.js?v=ec9240ed93"></script> <!-- (le puits niveau 6, le recuperateur d'eau de pluie, mode test, 19/11/2026) -->
@@ -219,7 +219,7 @@
 <script src="js/29zr-multi-labo.js?v=d6bfe2ae7b"></script> <!-- (le labo a plusieurs, premier temps de l'etape 3 du multijoueur : depart en groupe, on se voit sur l'ile ; version dev, 28/11/2026) -->
 <script src="js/29zs-multi-combat.js?v=03473c9163"></script> <!-- (le labo a plusieurs, deuxieme temps : le combat partage, le jeu du chef fait foi ; version dev, 28/11/2026) -->
 <script src="js/29zt-multi-coffres.js?v=20c7ab089b"></script> <!-- (le labo a plusieurs : un coffre ouvert par un joueur s'ouvre chez tous, chacun son butin ; version dev, 28/11/2026) -->
-<script src="js/29zu-labo-potions-relever.js?v=07750b9232"></script> <!-- (le labo : relever un allie en 3 s, potions de soin a ramasser, bouton des potions en bas ; 28/11/2026) -->
+<script src="js/29zu-labo-potions-relever.js?v=f7161802b3"></script> <!-- (le labo : relever un allie en 3 s, potions de soin a ramasser, bouton des potions en bas ; 28/11/2026) -->
 <script src="js/29zv-potion-ecailles.js?v=74560e9291"></script> <!-- (la Potion d'ecailles : 2 poissons rares a l'atelier du pecheur, 10 % de degats recus en moins pendant un combat ; version dev avec la peche, 28/11/2026) -->
 <script src="js/29zw-pluie-averses.js?v=69d3c2e8e0"></script> <!-- (la pluie des joueurs : vagues 101 a 110, maree, 3 ou 4 averses par jour des le niveau 100 ; 29/11/2026) -->
 <script src="js/29zx-test-combats-p11.js?v=a5c561c0fe"></script> <!-- (les 50 combats du palier 11 a lancer un par un dans le mode test ; 29/11/2026) -->
@@ -237,7 +237,7 @@
 <script src="js/29zzk-boost-temps.js?v=c37e846dff"></script> <!-- (05/12/2026 : le temps normal pour tous et le boost x2 de 48 h au sablier, offert une fois par compte) -->
 <script src="js/29zzl-bestiaire-admin.js?v=a59f441dc8"></script> <!-- (05/12/2026 : le bestiaire admin, les reglages des monstres modifiables et publies par la base, DAMOCLES/sql/097) -->
 <script src="js/29zzm-vagues-admin.js?v=3bf2d0cc6d"></script> <!-- (05/12/2026 : l'onglet Vagues du bestiaire admin, ajouter ou retirer des monstres a une vague) -->
-<script src="js/29zzn-glace-classes.js?v=153862b74b"></script> <!-- (07/12/2026 : les sorts de glace de chaque classe, Mur de givre, Epee de givre en aura, Bouftou des neiges, sortis pour tous le 07/12/2026 au soir) -->
+<script src="js/29zzn-glace-classes.js?v=153862b74b"></script> <!-- (07/12/2026 : le Mur de givre du Cra et le Bouftou des neiges de l'Osamodas, a l'essai dans le mode test) -->
 <script src="js/31-pepito.js?v=53f4c47cf5"></script>
 <script src="js/32-tuto.js?v=063f35332d"></script>
 <script src="js/33-demarrage.js?v=31828cc507"></script>

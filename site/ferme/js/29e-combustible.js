@@ -73,7 +73,7 @@ RECETTES_DEV_ATELIER.push({ id: 'poudre_os', nom: 'Poudre d\'os', donne: 2, stoc
   apres: '. Répands-la sur un champ qui pousse : touche-le.',
   desc: 'De l\'os de Chafer moulu : sur un champ planté, la culture pousse 50 % plus vite jusqu\'à sa récolte. Un Os de Chafer en donne deux.' });
 const blocPoudre = (p) => { const n = S_.poudreOs || 0; if (p.poudre) return '<p class="poudre-os">✓ Poudre d\'os répandue : cette culture pousse 50 % plus vite jusqu\'à sa récolte.</p>';
-  if (!n) return ''; return '<div class="act"><button class="btn kamas" data-poudre-os="' + p.id + '">Répandre de la poudre d\'os (tu en as ' + fmt(n) + ')</button></div><p class="hdv-aide">La culture poussera 50 % plus vite jusqu\'à sa récolte.</p>'; };
+  if (!n) return ''; return '<div class="act"><button class="btn kamas" data-poudre-os="' + p.id + '">Répandre de la poudre d\'os (' + fmt(n) + ' en stock)</button></div><p class="hdv-aide">La culture poussera 50 % plus vite jusqu\'à sa récolte.</p>'; };
 { const mettreANuP = ACTIONS.mettreANu; ACTIONS.mettreANu = function (id, confirme) { const r = mettreANuP.apply(this, arguments); if (confirme) return r;
   const p = S_.cases.find((c) => c.id === id), m = document.querySelector('#modale .confirme'); if (p && m && modaleOuverte === 'nu') { const h = blocPoudre(p); if (h) m.insertAdjacentHTML('afterbegin', '<div class="poudre-bloc">' + h + '</div>'); } return r; }; }
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-poudre-os]'); if (!b) return; const p = S_.cases.find((c) => c.id === b.dataset.poudreOs);

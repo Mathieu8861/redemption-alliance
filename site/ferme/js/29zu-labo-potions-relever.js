@@ -18,7 +18,7 @@ const POTIONS_BUTIN = { mutant: 0, chef: 1, specimen: 1, coffre: 0, max: 0 }; /*
 function gagnerPotionsLabo(n, ou, partage) {
   const E = donjonEtat; if (!E || !n) return 0; const avant = potionsLabo(), apres = POTIONS_BUTIN.max > 0 ? Math.min(POTIONS_BUTIN.max, avant + n) : avant + n, g = apres - avant; if (g <= 0) return 0;
   E.potions = apres; try { if (ou && typeof chiffre === 'function') chiffre('+' + g + ' 🧪', new T.Vector3(ou.x, ou.y, ou.z), 'soin'); } catch (e) { /* rien */ }
-  toast('🧪 ' + (g > 1 ? g + ' potions de soin' : 'Une potion de soin') + (partage ? ' pour le groupe' : '') + ' ! Tu en as ' + apres + '.', 'or'); majBoutonPotionLabo(); return g;
+  toast('🧪 ' + (g > 1 ? g + ' potions de soin' : 'Une potion de soin') + (partage ? ' pour le groupe' : '') + ' ! ' + apres + ' en stock.', 'or'); majBoutonPotionLabo(); return g;
 }
 function partagerPotions(n) { try { if (MULTI.role && MULTI.canal) MULTI.canal.send({ type: 'broadcast', event: 'potion', payload: { n, j: MULTI.moi } }).catch(() => {}); } catch (e) { /* rien */ } }
 { const butinPot = butin; butin = function (mo) {
