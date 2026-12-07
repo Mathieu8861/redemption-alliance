@@ -3,7 +3,7 @@
    formulaire : « Mur de givre », « Bouftou des neiges », « Mode test d'abord », Mathieu). L'ulti de gel avait la meme forme chez le Cra et l'Osamodas : un cercle de
    pics de 1,5 case sur la cible, 5 s de ralentissement. Le Iop a deja le sien depuis le 02/12/2026 (l'Epee de givre, tout autour de lui, givreIop, 22-sorts.js).
    - Cra, MUR DE GIVRE (refait le 07/12/2026 apres l'essai de Mathieu : « un mur c'est un mur ») : un mur de pics se dresse en travers, 5 cases de large,
-     DEVANT le monstre vise (entre lui et le Cra), 3 s. Les monstres ne le traversent pas : ils le contournent par le bout le plus proche (murBloque). Ceux qui le
+     DEVANT le monstre vise (entre lui et le Cra), 4 s (3 avant le 07/12/2026 au soir). Les monstres ne le traversent pas : ils le contournent par le bout le plus proche (murBloque). Ceux qui le
      touchent sont ralentis de 30 % tant qu'ils y sont colles, puis 1,5 s apres ; tant qu'ils sont ralentis, ils prennent 0,4 fois l'attaque du Cra par seconde.
    - Osamodas, BOUFTOU DES NEIGES (revu le 07/12/2026 au soir apres l'essai de Mathieu) : un Bouftou de glace se pose la ou il vise (6 cases au plus) et fonce sur
      les monstres pendant 6 s, comme le Bouftou invoque ; autour de lui, a 1,8 case, -20 % de vitesse tant qu'on y est ; chaque seconde un quart de l'attaque, puis
@@ -12,7 +12,7 @@
    coequipiers s'il joue la refonte (P.g, comme P.r pour l'Osamodas, 29zs-multi-combat.js). GLACE_REFONTE.essai : pour le banc. */
 const GLACE_REFONTE = { tous: false, essai: false };
 const glaceRefonte = () => { if (typeof REJEU !== 'undefined' && REJEU.actif) return !!REJEU.actif.glaceRef; return GLACE_REFONTE.tous || GLACE_REFONTE.essai || (typeof MODE_TEST !== 'undefined' && !!MODE_TEST); };
-const MUR_GIVRE = { portee: 16, long: 10, epais: 0.45, duree: 3, vitesse: 14, ralenti: 0.3, apres: 1.5, dot: 0.4, devant: 0.7, contact: 0.3 }; /* (S = 2 : 8 cases de portee, 5 cases de large ; ralenti : -30 %, le meme champ que la Tempete de feuilles, ventT ; devant : l'ecart entre le corps du monstre vise et le mur) */
+const MUR_GIVRE = { portee: 16, long: 10, epais: 0.45, duree: 4 /* (4 s depuis le 07/12/2026 au soir : « celui du cra c'est bon, juste passe de 3 secondes a 4 secondes le temps que reste le mur », Mathieu ; 3 avant) */, vitesse: 14, ralenti: 0.3, apres: 1.5, dot: 0.4, devant: 0.7, contact: 0.3 }; /* (S = 2 : 8 cases de portee, 5 cases de large ; ralenti : -30 %, le meme champ que la Tempete de feuilles, ventT ; devant : l'ecart entre le corps du monstre vise et le mur) */
 const BOUFTOU_NEIGES = { portee: 12, rayon: 3.6, duree: 6, pas: 1, partOnde: 0.25, partFin: 0.5, ralenti: 0.2, vitesse: 3.5, echelle: 0.55 }; /* (07/12/2026 au soir, apres l'essai de Mathieu : il se deplace comme le Bouftou invoque, zone de 1,8 case, -20 % de vitesse tant qu'on y est ; un quart de l'attaque par seconde et la moitie en eclatant : 2 fois l'attaque en tout pour un monstre qui y reste, moins que les 3 fois de l'ulti de zone) */
 
 /* les textes de l'ulti suivent le verrou : hors mode test, la Fleche glacee et le Fouet de givre d'avant */
