@@ -2291,3 +2291,6 @@ body.ile-attente #ln-fond { opacity: 1; }
   .enc-bete { grid-template-columns: 40px minmax(0, 1fr); gap: 8px; padding: 8px; } .enc-ico { width: 40px; height: 40px; } .enc-ico img { width: 34px; height: 34px; } .enc-act .btn.mini { padding: 5px 8px; font-size: .72rem; } }
 button.arn-etat.enc-tout { font: inherit; color: inherit; cursor: pointer; border-color: var(--kamas); box-shadow: 0 2px 0 var(--bord); } button.arn-etat.enc-tout:hover { background: #2e4022; } .enc-tout em { justify-self: center; padding: 2px 8px; border-radius: 99px; background: var(--kamas); color: #fff; font: 800 .62rem/1.2 var(--f-texte); font-style: normal; white-space: nowrap; } /* (la case « Laine a tondre » devient un bouton : tout tondre d'un coup) */
 /* <<< ENCLOS EN FICHES */
+/* >>> GELIERE : CROISER ET FUSIONNER (08/12/2026) : les deux blocs du bas comme une recette de l'atelier */
+.gl-croiser .atl-bas, .gl-fusion .atl-bas { flex-wrap: wrap; align-items: center; } .gl-croiser .atl-bas .btn.kamas, .gl-fusion .atl-bas .btn.kamas { min-width: 0; } .gl-fusion .gel-note { margin-right: auto; } .gl-fusion .fusion-gel { margin: 12px 0 4px; } .carte .gl-croiser + .gl-fusion { margin-top: 10px; }
+/* <<< GELIERE : CROISER ET FUSIONNER */
