@@ -2,7 +2,7 @@
 /* LE JEU AU CLAVIER (02/12/2026, « refonte du système de jeu au clavier / souris. laisser plusieurs possibilité de gameplay (celui actuel) ou celui avec les
    déplacement au clavier ZQSD + touche des sorts A/E/R/F (ou autre) je sais pas ce qui ce joue le plus en terme de touche. quand on appuie sur un sort il se
    lance comme à la manette / ou à la tablette », Mathieu).
-   - Le jeu au clic reste le reglage par defaut, inchange. Dans Options > Commandes > Souris et clavier, « Facon de jouer » propose « Au clavier » :
+   - Le jeu au clic reste le reglage des persos d'avant le 07/12/2026 ; un nouveau perso demarre au clavier (cmdJeuDefaut, 24c-manette.js). Dans Options > Commandes > Souris et clavier, « Facon de jouer » propose « Au clavier » :
      les quatre touches de gauche (Z Q S D sur un clavier azerty, W A S D sur un qwerty : les memes touches physiques, lues par leur place) font marcher le perso.
    - En combat, c'est le joystick du telephone et de la manette (dgMarcher, 24b-doigt.js) : il va dans la direction des touches, vue de la camera ; lachees, il
      tient sa position et frappe ce qui est a portee. Un clic sur un monstre le vise toujours, un clic au sol y envoie toujours le perso.
@@ -131,7 +131,7 @@ function clvGuide() { /* « Comment jouer », au clavier (25-interface.js) */
       (auto ? 'Un appui, le sort part tout seul ; garde la touche et bouge la souris pour le placer toi-même, il part quand tu lâches (clic droit ou Échap pour annuler).' : 'Le sort part tout de suite, là où pointe ta souris.') };
 }
 window.addEventListener('click', (e) => { const b = e.target && e.target.closest ? e.target.closest('[data-clv-jeu],[data-clv-preset],[data-clv-visee]') : null; if (!b || !clvPermis()) return;
-  if (b.dataset.clvJeu) { const v = b.dataset.clvJeu === 'clavier' ? 'clavier' : 'clic'; if (v !== commandesJeu.jeu) { commandesJeu.jeu = v;
+  if (b.dataset.clvJeu) { const v = b.dataset.clvJeu === 'clavier' ? 'clavier' : 'clic'; commandesJeu.jeuChoisi = true; /* (choisi a la main : le reglage du perso ne passe plus devant, 07/12/2026) */ if (v !== commandesJeu.jeu) { commandesJeu.jeu = v;
     if (v === 'clavier') toast('Jeu au clavier : ' + clvDepTxt() + ' pour marcher, ' + tchLib('agir', 'clavier') + ' pour agir sur la case devant toi ; en combat, ' + CMD_ACTIONS.map(([a]) => libelleTouche(a, 'souris')).join(', ') + ' lancent tes sorts. La souris marche toujours.', 'or'); } }
   else if (b.dataset.clvPreset) clvPreset(b.dataset.clvPreset);
   else if (b.dataset.clvVisee) commandesJeu.visee = b.dataset.clvVisee === 'souris' ? 'souris' : 'auto';

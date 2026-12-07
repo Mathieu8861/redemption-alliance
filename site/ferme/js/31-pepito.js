@@ -6,6 +6,13 @@
    Une ferme deja avancee a l'arrivee des lecons ne recoit pas celles dont le moment est deja passe : elles sont rangees dans le carnet. */
 const toucherQ = (quoi) => (tutoDoigt() ? 'touche ' : 'clic droit sur ') + quoi;
 const cliquerQ = (quoi) => (tutoDoigt() ? 'touche ' : 'clic gauche sur ') + quoi;
+/* les touches dans les lecons (07/12/2026, « mettre les explications qui vont avec du tuto pour les touches », Mathieu) : au clavier comme au clic, la touche
+   du sort telle que reglee ; rien au doigt ni a la manette (leurs boutons sont a l'ecran) */
+const leconTouches = () => !tutoDoigt() && commandesJeu.mode !== 'manette';
+const toucheSortLecon = (a) => `<em>${libelleTouche(a, 'souris')}</em>`;
+const sortToucheLecon = () => !leconTouches() ? '' : tutoClavier()
+  ? (commandesJeu.visee !== 'souris' ? ` Sa touche : ${toucheSortLecon('sort')}. Un appui, il part tout seul sur les monstres ; garde la touche appuyée et bouge la souris pour le placer toi-même, il part quand tu lâches.` : ` Sa touche : ${toucheSortLecon('sort')}. Il part tout de suite, là où pointe ta souris.`)
+  : ` Sa touche : ${toucheSortLecon('sort')} (ou un clic sur son bouton), puis clique là où le lancer.`;
 const SORT_LECON = {
   iop: () => `le <em>Bond du Iop</em> : tu vises où il saute, il frappe trois fois plus fort en retombant et se soigne un peu à chaque monstre touché.`,
   cra: () => `la <em>Flèche perçante</em> : elle traverse toute une ligne de monstres. Elle se recharge en 20 s.`,
@@ -58,8 +65,9 @@ const LECONS = [ /* (les dernieres, « premiere fois », 22/10/2026 : en bas de 
   { id: 'combat', titre: 'Ta première vague', ico: 'bouftou', resume: 'Cibler, se déplacer, ton sort, perdre ou fuir.', fenetre: 'vagues', quand: () => S_.vague.num === 1,
     pages: [() => `Une <em>vague</em>, ce sont des monstres qui grimpent par les bords de l'île. Ils s'en prennent à toi, et certains à tes bâtiments. Gagne-la pour des kamas, de l'XP et parfois de l'équipement. Elle n'arrive que quand tu la lances.`,
       () => `Les monstres apparaissent <em>au hasard</em> : chacun sort d'un endroit du bord tiré au sort, différent à chaque vague. Tu ne sais jamais d'où ils viendront, alors garde un œil sur tout le tour de ta ferme, et place tes tours pour couvrir plusieurs côtés.`,
-      () => `Pendant la vague, ${cliquerQ('un monstre')} pour le <em>cibler</em> : ton perso y va et frappe tout seul. ${cliquerQ('une case').replace(/^./, (x) => x.toUpperCase())} pour te déplacer.`,
-      () => `En bas à droite, ton <em>sort</em> : ${(SORT_LECON[classeDe()] || SORT_LECON.iop)()}`,
+      () => tutoClavier() ? `Pendant la vague, <em>${clvDepTxt()}</em> pour te déplacer : lâche les touches, ton perso tient sa position et frappe tout seul ce qui est à portée. Un clic gauche sur un monstre le <em>cible</em>.`
+        : `Pendant la vague, ${cliquerQ('un monstre')} pour le <em>cibler</em> : ton perso y va et frappe tout seul. ${cliquerQ('une case').replace(/^./, (x) => x.toUpperCase())} pour te déplacer.`,
+      () => `En bas à droite, ton <em>sort</em> : ${(SORT_LECON[classeDe()] || SORT_LECON.iop)()}${sortToucheLecon()}`,
       () => `Si tes PV tombent à zéro, ton perso tombe : pendant 12 s, les monstres saccagent tes bâtiments (tes tours et ton arbalète tirent toujours), puis ils repartent avec ton plus beau champ, et ton perso revient à ${Math.round(VIE_APRES_DEFAITE * 100)} % de vie : tu peux relancer tout de suite. Le bouton <em>Fuir</em> arrête la vague, mais ils saccagent quand même un champ.`] },
   { id: 'victoire', titre: 'Après la victoire', ico: 'kama', resume: 'La préparation, le niveau requis, les réparations.', quand: () => S_.vague.num >= 2,
     pages: [() => `Bravo ! La vague suivante est <em>prête tout de suite</em> : il suffit d'avoir battu celle d'avant.`,
@@ -67,7 +75,7 @@ const LECONS = [ /* (les dernieres, « premiere fois », 22/10/2026 : en bas de 
       () => `Toutes les 10 vagues, un <em>boss</em> t'attend. Je t'expliquerai le moment venu.`] },
   { id: 'ulti', titre: 'Ton ulti', ico: 'ulti-zone', resume: 'Gel, Zone ou Coup fatal, pour de bon.', quand: () => niveau(S_.xp) >= NIV_ULTI && !S_.ulti,
     pages: [() => `Niveau ${NIV_ULTI} : tu peux choisir ton <em>ulti</em>, un coup spécial en plus de ton attaque et de ton sort. Le choix est <em>définitif</em> : on le fait dans la fenêtre Vagues, ou au bouton Ulti pendant un combat.`,
-      () => `<em>Gel</em> : petits dégâts autour de la cible, et les monstres touchés sont ralentis 5 s. <em>Zone</em> : 3 fois tes dégâts à tous les monstres autour. <em>Coup fatal</em> : 5 fois tes dégâts sur un seul, parfait contre les boss. Il se recharge en ${rechargeUlti()} s.`] },
+      () => `<em>Gel</em> : petits dégâts autour de la cible, et les monstres touchés sont ralentis 5 s. <em>Zone</em> : 3 fois tes dégâts à tous les monstres autour. <em>Coup fatal</em> : 5 fois tes dégâts sur un seul, parfait contre les boss. Il se recharge en ${rechargeUlti()} s.${leconTouches() ? ` Sa touche : ${toucheSortLecon('ulti')}.` : ''}`] },
   { id: 'equipement', titre: 'L\'équipement', ico: 'sac', resume: 'La fiche Perso, comparer, les panoplies.', quand: () => Object.keys(S_.sac || {}).length > 0,
     pages: [() => `Un monstre t'a laissé une <em>pièce d'équipement</em> ! Ouvre <em>Perso</em> (en bas) : touche une case, puis une pièce du sac pour la comparer. Une flèche verte, c'est mieux que ce que tu portes.`,
       () => `Chaque pièce donne des <em>caractéristiques</em> : Vitalité, Puissance, Agilité... Touche-en une dans la fiche pour savoir à quoi elle sert. Les pièces d'une même <em>panoplie</em> donnent un bonus à 2, 4 et 6 pièces portées.`,

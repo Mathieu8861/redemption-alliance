@@ -27,13 +27,24 @@ const CMD_ACTIONS = [['sort', 'Le sort de classe'], ['ulti', 'L\'ulti'], ['leg3'
 const NOMS_BOUTONS = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Menu', 'Stick G', 'Stick D', '↑', '↓', '←', '→'];
 const TOUCHES_RESERVEES = ['KeyQ', 'KeyE', 'KeyR', 'KeyW', 'KeyS', 'KeyP', 'Space', 'Escape', 'Enter', 'Tab'], BOUTONS_RESERVES = [4, 5, 6, 7, 8, 9]; /* (la camera, la pause, l'annulation ; RT avance la camera depuis le 21/11/2026) */
 const commandesJeu = (() => { let c = null; try { c = JSON.parse(localStorage.getItem(CMD_CLE) || 'null'); } catch (e) { c = null; }
-  const d = JSON.parse(JSON.stringify(CMD_DEFAUT)); if (!c) return Object.assign(d, { choisi: false });
+  const d = JSON.parse(JSON.stringify(CMD_DEFAUT)); if (!c) return Object.assign(d, { choisi: false, jeuChoisi: false });
   return { mode: c.mode === 'manette' ? 'manette' : 'souris', clavier: Object.assign(d.clavier, c.clavier || {}), manette: Object.assign(d.manette, c.manette || {}), choisi: true,
-    jeu: c.jeu === 'clavier' ? 'clavier' : 'clic', visee: c.visee === 'souris' ? 'souris' : 'auto', preset: c.preset === 'chiffres' ? 'chiffres' : 'aerf', zqsd: Object.assign(d.zqsd, c.zqsd || {}), touches: c.touches && typeof c.touches === 'object' ? c.touches : {} }; })(); /* (touches : la camera, la pause, la marche, 24e-touches.js, 02/12/2026) */
+    jeu: c.jeu === 'clavier' ? 'clavier' : 'clic', jeuChoisi: c.jeuChoisi != null ? !!c.jeuChoisi : c.jeu === 'clavier', /* (jeuChoisi : la facon de jouer choisie a la main dans les Options, 07/12/2026 ; un reglage d'avant : « au clavier » etait forcement un choix) */ visee: c.visee === 'souris' ? 'souris' : 'auto', preset: c.preset === 'chiffres' ? 'chiffres' : 'aerf', zqsd: Object.assign(d.zqsd, c.zqsd || {}), touches: c.touches && typeof c.touches === 'object' ? c.touches : {} }; })(); /* (touches : la camera, la pause, la marche, 24e-touches.js, 02/12/2026) */
 commandesJeu.mode = 'souris'; /* (au chargement : le navigateur ne montre une manette qu'au premier appui sur l'un de ses boutons, et c'est cet appui qui fait basculer) */
 CMD_ACTIONS.forEach(([a]) => { if (BOUTONS_RESERVES.includes(commandesJeu.manette[a])) commandesJeu.manette[a] = CMD_DEFAUT.manette[a]; });
 { const M = commandesJeu.manette, pris = (i) => CMD_ACTIONS.some(([a]) => M[a] === i); if (M.potion == null || BOUTONS_RESERVES.includes(M.potion) || pris(M.potion)) { const libre = [12, 13, 14, 15, 10, 11].find((i) => !pris(i)); M.potion = libre == null ? 12 : libre; } } /* (03/12/2026 : la potion du labo ; si un sort a deja ce bouton, le premier libre de la croix ou des sticks) */
-function cmdSauver() { commandesJeu.choisi = true; try { localStorage.setItem(CMD_CLE, JSON.stringify({ mode: commandesJeu.mode, clavier: commandesJeu.clavier, manette: commandesJeu.manette, jeu: commandesJeu.jeu, visee: commandesJeu.visee, preset: commandesJeu.preset, zqsd: commandesJeu.zqsd, touches: commandesJeu.touches || {} })); } catch (e) { /* rien */ } majToucheSorts(); }
+function cmdSauver() { commandesJeu.choisi = true; try { localStorage.setItem(CMD_CLE, JSON.stringify({ mode: commandesJeu.mode, clavier: commandesJeu.clavier, manette: commandesJeu.manette, jeu: commandesJeu.jeu, jeuChoisi: !!commandesJeu.jeuChoisi, visee: commandesJeu.visee, preset: commandesJeu.preset, zqsd: commandesJeu.zqsd, touches: commandesJeu.touches || {} })); } catch (e) { /* rien */ } majToucheSorts(); }
+/* LE CLAVIER PAR DEFAUT POUR UN NOUVEAU JOUEUR (07/12/2026, « on mettrait pas le clavier en mode par défaut plutôt que la souris d'ailleurs ? », puis au formulaire
+   « Nouveaux joueurs », Mathieu) : un perso qui debute (tuto jamais vu, niveau < 5) joue au clavier, et le tuto lui explique les touches (32-tuto.js) ; un perso
+   deja en route garde le jeu au clic, rien ne bouge chez lui. Le reglage suit le perso (S_.cmdDefaut, range une fois pour toutes dans sa sauvegarde) ; un choix
+   fait a la main dans Options > Commandes passe toujours devant (commandesJeu.jeuChoisi, dans ce navigateur). Au doigt, rien ne change. */
+function cmdJeuDefaut() {
+  if (!S_) return;
+  if (S_.cmdDefaut !== 'clavier' && S_.cmdDefaut !== 'clic') S_.cmdDefaut = !S_.tuto && !S_.tutoEtape && niveau(S_.xp) < 5 ? 'clavier' : 'clic';
+  if (commandesJeu.jeuChoisi) return;
+  const v = S_.cmdDefaut === 'clavier' && !matchMedia('(pointer: coarse)').matches ? 'clavier' : 'clic';
+  if (v !== commandesJeu.jeu) { commandesJeu.jeu = v; majToucheSorts(); }
+}
 const mnPad = () => { let L = []; try { L = navigator.getGamepads ? navigator.getGamepads() : []; } catch (e) { L = []; } for (const p of L || []) if (p && p.connected) return p; return null; };
 const manetteEnJeu = () => commandesJeu.mode === 'manette' && !!mnPad();
 /* les libelles des touches, sur les boutons de sort (data-touche, css : le petit rond) */

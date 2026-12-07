@@ -324,7 +324,7 @@ function verbeDroit(p) {
 }
 function rappelClicDroit(p) {
   if (tuto.actif || (S_.clicsDroits || 0) >= 6 || performance.now() - (rappelClicDroit.t || 0) < 4000) return; /* (pendant le tuto, Pepito explique deja) */ const v = verbeDroit(p); if (!v) return;
-  rappelClicDroit.t = performance.now(); toast((matchMedia('(pointer: coarse)').matches ? 'Touche simplement la case' : 'Clic droit') + ' pour ' + v + '.'); /* (au doigt, apres un appui long qui n'a fait que deplacer) */
+  rappelClicDroit.t = performance.now(); toast((matchMedia('(pointer: coarse)').matches ? 'Touche simplement la case' : typeof tutoClavier === 'function' && tutoClavier() ? 'Clic droit, ou ' + tchLib('agir', 'clavier') + ' devant la case,' : 'Clic droit') + ' pour ' + v + '.'); /* (au doigt, apres un appui long qui n'a fait que deplacer) */
 }
 canvas.addEventListener('pointerup', (e) => {
   if (performance.now() - (lancer.t || 0) < 700) { pDown = null; return; } /* le clic qui a lance la partie ne touche pas l'ile */
