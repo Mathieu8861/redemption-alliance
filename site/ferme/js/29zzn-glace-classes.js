@@ -1,7 +1,7 @@
 'use strict';
 /* LES SORTS DE GLACE DE CHAQUE CLASSE (07/12/2026, « revoir les sorts de glace, communs actuellement, pour qu'ils soient differents pour chaque classe », puis au
    formulaire : « Mur de givre », « Bouftou des neiges », « Mode test d'abord », Mathieu). L'ulti de gel avait la meme forme chez le Cra et l'Osamodas : un cercle de
-   pics de 1,5 case sur la cible, 5 s de ralentissement. Le Iop a deja le sien depuis le 02/12/2026 (l'Epee de givre, tout autour de lui, givreIop, 22-sorts.js).
+   pics de 1,5 case sur la cible, 5 s de ralentissement. Le Iop a deja le sien depuis le 02/12/2026 (l'Epee de givre, tout autour de lui, givreIop, 22-sorts.js) ; en mode test, depuis le 07/12/2026 au soir, elle devient une aura qui le suit 6 s (auraGivreIop).
    - Cra, MUR DE GIVRE (refait le 07/12/2026 apres l'essai de Mathieu : « un mur c'est un mur ») : un mur de pics se dresse en travers, 5 cases de large,
      DEVANT le monstre vise (entre lui et le Cra), 4 s (3 avant le 07/12/2026 au soir). Les monstres ne le traversent pas : ils le contournent par le bout le plus proche (murBloque). Ceux qui le
      touchent sont ralentis de 30 % tant qu'ils y sont colles, puis 1,5 s apres ; tant qu'ils sont ralentis, ils prennent 0,4 fois l'attaque du Cra par seconde.
@@ -13,6 +13,11 @@
 const GLACE_REFONTE = { tous: false, essai: false };
 const glaceRefonte = () => { if (typeof REJEU !== 'undefined' && REJEU.actif) return !!REJEU.actif.glaceRef; return GLACE_REFONTE.tous || GLACE_REFONTE.essai || (typeof MODE_TEST !== 'undefined' && !!MODE_TEST); };
 const MUR_GIVRE = { portee: 16, long: 10, epais: 0.45, duree: 4 /* (4 s depuis le 07/12/2026 au soir : « celui du cra c'est bon, juste passe de 3 secondes a 4 secondes le temps que reste le mur », Mathieu ; 3 avant) */, vitesse: 14, ralenti: 0.3, apres: 1.5, dot: 0.4, devant: 0.7, contact: 0.3 }; /* (S = 2 : 8 cases de portee, 5 cases de large ; ralenti : -30 %, le meme champ que la Tempete de feuilles, ventT ; devant : l'ecart entre le corps du monstre vise et le mur) */
+/* L'EPEE DE GIVRE DU IOP EN AURA (07/12/2026 au soir, Mathieu : « pour le iop, augmente la zone de gel de 0,4. et faudrait que le sort fasse un peu comme celui
+   du bouftou en vrai, sauf que la le bouftou c'est le iop, il se deplace la zone se deplace avec lui et reste enclenchee ») : a l'appui, sans visee comme avant,
+   le sol gele autour de lui sur 1,9 case (1,5 avant), et la plaque de givre le suit pendant 6 s ; dedans, les monstres marchent 20 % moins vite tant qu'ils y
+   sont et prennent un souffle glace chaque seconde (le premier a l'appui) ; a la fin, le givre eclate. Les memes parts que le Bouftou des neiges (auraGivreIop) */
+const GIVRE_IOP = { rayon: 3.8, duree: 6, pas: 1, partOnde: 0.25, partFin: 0.5, ralenti: 0.2 };
 const BOUFTOU_NEIGES = { portee: 12, rayon: 3.6, duree: 6, pas: 1, partOnde: 0.25, partFin: 0.5, ralenti: 0.2, vitesse: 3.5, echelle: 0.55 }; /* (07/12/2026 au soir, apres l'essai de Mathieu : il se deplace comme le Bouftou invoque, zone de 1,8 case, -20 % de vitesse tant qu'on y est ; un quart de l'attaque par seconde et la moitie en eclatant : 2 fois l'attaque en tout pour un monstre qui y reste, moins que les 3 fois de l'ulti de zone) */
 
 /* les textes de l'ulti suivent le verrou : hors mode test, la Fleche glacee et le Fouet de givre d'avant */
@@ -21,14 +26,18 @@ const BOUFTOU_NEIGES = { portee: 12, rayon: 3.6, duree: 6, pas: 1, partOnde: 0.2
   /* les vrais degats (« il faut que tu affiches les degats reels », Mathieu) : l'attaque du perso, avec le Sang-mele (+ % sur tous ses coups directs) ; l'Oeil de
      crapaud est dit a part, il ne compte qu'au-dela de 4 cases */
   const mele = () => 1 + ((typeof caracs === 'function' && caracs().sangMele) || 0) / 100, oeil = () => (typeof caracs === 'function' && caracs().oeilCrapaud) || 0, f = (n) => (typeof fmt === 'function' ? fmt(n) : String(n));
+  const degGI = (d) => ({ onde: Math.max(1, Math.round(d * GIVRE_IOP.partOnde * mele())), fin: Math.max(1, Math.round(d * GIVRE_IOP.partFin * mele())) }); /* (l'Epee de givre du Iop en aura) */
   const degBN = (d) => ({ onde: Math.max(1, Math.round(d * BOUFTOU_NEIGES.partOnde * mele())), fin: Math.max(1, Math.round(d * BOUFTOU_NEIGES.partFin * mele())) }), degMur = (d) => Math.max(1, Math.round(d * MUR_GIVRE.dot));
   const DESC = {
     cra: () => { const d = statsPerso().deg; return 'Un mur de glace se dresse devant le monstre visé (' + cas(MUR_GIVRE.portee) + ' cases au plus), ' + cas(MUR_GIVRE.long) + ' cases de large, pendant ' + MUR_GIVRE.duree + ' s. Les monstres ne passent pas : ils doivent en faire le tour. Ceux qui le touchent marchent ' + Math.round(MUR_GIVRE.ralenti * 100) + ' % moins vite, et encore ' + String(MUR_GIVRE.apres).replace('.', ',') + ' s après s\'en être éloignés ; tant qu\'ils sont ralentis, ils prennent ' + f(degMur(d)) + ' dégâts par seconde.'; },
     osa: () => { const d = statsPerso().deg, D = degBN(d), o = oeil(); return 'Un Bouftou de glace se pose là où tu vises (' + cas(BOUFTOU_NEIGES.portee) + ' cases au plus) et fonce sur les monstres pendant ' + BOUFTOU_NEIGES.duree + ' s. Autour de lui, à ' + cas(BOUFTOU_NEIGES.rayon) + ' case, ils marchent ' + Math.round(BOUFTOU_NEIGES.ralenti * 100) + ' % moins vite tant qu\'ils y sont, et son souffle glacé leur fait ' + f(D.onde) + ' dégâts chaque seconde ; à la fin, il éclate en pics pour ' + f(D.fin) + '. Jusqu\'à ' + f(D.onde * BOUFTOU_NEIGES.duree + D.fin) + ' dégâts en tout sur un monstre qui reste près de lui' + (o ? ' (+' + o + ' % au-delà de 4 cases de toi, Œil de crapaud).' : '.'); }
   };
+  /* l'Epee de givre du Iop : son texte passe par descUlti (22-sorts.js), qui demande celui-ci d'abord */
+  window.descGivreIopRef = () => { if (!glaceRefonte()) return null; const D = degGI(statsPerso().deg); return 'Le sol gèle tout autour de lui dès que tu appuies, sans visée, et le givre le suit pendant ' + GIVRE_IOP.duree + ' s : à ' + cas(GIVRE_IOP.rayon) + ' case de lui, les monstres marchent ' + Math.round(GIVRE_IOP.ralenti * 100) + ' % moins vite tant qu\'ils y sont, et prennent ' + f(D.onde) + ' dégâts chaque seconde ; à la fin, le givre éclate pour ' + f(D.fin) + '. Jusqu\'à ' + f(D.onde * GIVRE_IOP.duree + D.fin) + ' dégâts en tout sur un monstre qui reste près de lui.'; };
   ['cra', 'osa'].forEach((cl) => Object.defineProperty(G.nom, cl, { get: () => (glaceRefonte() ? NOMS[cl] : nom0[cl]), enumerable: true, configurable: true }));
   Object.defineProperty(G, 'desc', { get: () => { const cl = classeDe(); return glaceRefonte() && DESC[cl] ? DESC[cl]() : desc0; }, enumerable: true, configurable: true });
-  G.chiffres = (d) => { const cl = classeDe(); if (!glaceRefonte() || !DESC[cl]) return ch0(d);
+  G.chiffres = (d) => { const cl = classeDe(); if (cl === 'iop' && glaceRefonte()) { const D = degGI(d); return [f(D.onde) + ' par seconde', f(D.fin) + ' en éclatant', '-' + Math.round(GIVRE_IOP.ralenti * 100) + ' % de vitesse']; }
+    if (!glaceRefonte() || !DESC[cl]) return ch0(d);
     if (cl === 'cra') return [f(degMur(d)) + ' par seconde', 'mur de ' + cas(MUR_GIVRE.long) + ' cases, ' + MUR_GIVRE.duree + ' s', '-' + Math.round(MUR_GIVRE.ralenti * 100) + ' % de vitesse'];
     const D = degBN(d); return [f(D.onde) + ' par seconde', f(D.fin) + ' en éclatant', '-' + Math.round(BOUFTOU_NEIGES.ralenti * 100) + ' % de vitesse']; }; }
 
@@ -281,6 +290,39 @@ function poserBouftouNeiges(c0, st, x0, y0, z0) {
       emettre(FX_VIF, 30, { x: Bf.x, y: Bf.y + 0.5, z: Bf.z, r: 0.4, dv: 4, haut: true, vie: [0.4, 0.8], taille: [0.12, 0.04], c: ['#ffffff', '#cfeeff', '#8fc8ee'], grav: 9, frein: 1, etire: 0.02, sol: Bf.y + 0.04, rebond: 0.3 });
       ranger(); return true; }
     return false; });
+}
+
+/* ---------- l'Epee de givre du Iop, en aura qui le suit (GIVRE_IOP) ---------- */
+{ const gi0 = givreIop; givreIop = function () { return glaceRefonte() ? auraGivreIop() : gi0.apply(this, arguments); }; }
+function auraGivreIop() {
+  const G = GIVRE_IOP, R = G.rayon, st = statsPerso(), corps = paysanMesh, u = corps.userData, c0 = combat; /* (corps : le Iop qui l'a lance ; en groupe, chez les autres, son avatar) */
+  c0.cdUlti = rechargeUlti(); toast(nomUlti('gel') + ' !', 'or');
+  if (!u.charge) u.attaque = { t: 0, classe: 'iop', base: u.angle, tour: true, surFrappe: () => {} }; /* (le geste seul, un tour sur lui-meme) */
+  const P = { x: corps.position.x, z: corps.position.z, y: solGlace(corps.position.x, corps.position.z) }; window.__derniereAuraGI = P; /* (pour les essais du banc) */
+  const suivre = () => { const p = corps.position; P.x = p.x; P.z = p.z; P.y = solGlace(p.x, p.z); };
+  /* la plaque de givre et le bord bleu du Bouftou des neiges, autour de lui */
+  const zone = new T.Group(), voile = new T.Mesh(GEO_GIVRE_SOL, new T.MeshBasicMaterial({ map: texGivreSol(), transparent: true, opacity: 0, depthWrite: false })), bord = new T.Mesh(new T.RingGeometry(0.95, 1, 48), fxMat('#9fd8ff', 0)); bord.rotation.x = -Math.PI / 2; voile.renderOrder = 2; bord.renderOrder = 3; voile.rotation.y = fxAlea() * 6.283;
+  zone.add(voile, bord); zone.position.set(P.x, P.y + 0.06, P.z); zone.scale.setScalar(R); zone.traverse((o) => { o.raycast = () => {}; }); scene.add(zone);
+  if (typeof explosionGel === 'function') explosionGel(P.x, P.y, P.z, R, true); flashLumiere(P.x, P.y + 1, P.z, '#9fd8ff', 2.5, 6, 0.35);
+  const dans = (o) => o.etat === 'actif' && Math.hypot(o.x - P.x, o.z - P.z) <= R + 0.3 * ((o.d && o.d.ombre) || 1); /* (le corps des monstres compte, comme avant) */
+  const refroidir = () => { if (c0 !== combat) return; c0.monstres.forEach((o) => { if (!dans(o)) return; const k = G.ralenti / 0.3; o.ventM = o.ventT > 0 ? Math.max(o.ventM || 0, k) : k; o.ventT = Math.max(o.ventT || 0, 0.25); }); }; /* (-20 % dans la zone seulement, comme le Bouftou des neiges) */
+  const frapper = (part, fin) => { c0.monstres.slice().forEach((o) => { if (!dans(o)) return; if (!fin) givre(new T.Vector3(o.x, o.m.position.y + (o.haut || 1.4) * 0.45, o.z)); blesser(o, Math.max(1, Math.round(st.deg * part))); }); };
+  const souffle_ = () => { onde(P.x, P.y, P.z, R, '#bfe6ff', 0.7, 0.75, true); onde(P.x, P.y, P.z, R * 0.7, '#ffffff', 0.5, 0.4);
+    emettre(FX_FUM, 8, { x: P.x, y: P.y + 0.2, z: P.z, r: 0.4, plat: true, dv: R * 1.4, vie: [0.6, 0.9], taille: [0.4, 1.1], c: ['#f2fbff', '#cfeaff'], a: 0.45, frein: 2.2, vrot: 0.6, entree: 0.08 });
+    emettre(FX_VIF, 14, { x: P.x, y: P.y + 0.6, z: P.z, r: 0.3, plat: true, dv: R * 1.6, vie: [0.35, 0.55], taille: [0.07, 0.03], c: ['#ffffff', '#cfeeff'], a: 1, frein: 2, etire: 0.02 }); };
+  let t = 0, n = 1, souffle = 0;
+  refroidir(); frapper(G.partOnde, false); /* (le premier souffle a l'appui : les degats ne tardent pas) */
+  const ranger = () => { jeter(zone); };
+  effets.push((dt) => { t += dt; if (combat !== c0 || c0.fin) { ranger(); return true; }
+    suivre(); zone.position.set(P.x, P.y + 0.06, P.z); souffle += dt;
+    const ecr = Math.max(0, 1 - souffle / 0.25), a = t > G.duree - 0.3 ? Math.max(0, (G.duree - t) / 0.3) : Math.min(1, t / 0.3);
+    voile.material.opacity = (0.85 + 0.15 * ecr) * a; voile.scale.setScalar(Math.max(0.05, 1 - Math.pow(1 - Math.min(1, t / 0.45), 3))); bord.material.opacity = (0.55 + 0.35 * ecr) * a; voile.rotation.y += dt * 0.15;
+    if (fxAlea() < dt * 10) { const an = fxAlea() * 6.283, rr = R * (0.3 + 0.65 * fxAlea()); emettre(FX_VIF, 1, { x: P.x + Math.cos(an) * rr, y: P.y + 0.1, z: P.z + Math.sin(an) * rr, v: [0, 0.9, 0], dv: 0.25, vie: [0.5, 0.9], taille: [0.07, 0.03], c: ['#ffffff', '#d6f0ff'], a: 0.95, frein: 1.2 }); } /* (des cristaux montent du givre) */
+    if (t < G.duree) refroidir();
+    while (n * G.pas <= t && n * G.pas < G.duree - 1e-6) { n++; souffle = 0; souffle_(); frapper(G.partOnde, false); } /* (un souffle a 1, 2... 5 s) */
+    if (t >= G.duree) { if (typeof explosionGel === 'function') explosionGel(P.x, P.y, P.z, R, true); frapper(G.partFin, true); ranger(); return true; } /* (le givre eclate) */
+    return false; });
+  return true;
 }
 
 /* en groupe : celui qui lance dit s'il joue la refonte ; chez celui qui regarde, son sort est rejoue de meme (29zs-multi-combat.js) */
