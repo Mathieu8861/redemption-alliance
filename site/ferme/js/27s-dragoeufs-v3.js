@@ -5,9 +5,10 @@
    (« oui, squelette d'abord » ; « on fait des pattes sans genoux ») : blender/dragoeufs-anime.py, 18 os, pattes raides qui se dandinent, queue qui
    ondule, ailes qui battent ; l'Ardoise et le Dore ont leurs mouvements en vol. Une seule image (corps, coquille et palette des couleurs unies).
    Rendu B doux des monstres peints (comme les Wabbits refaits) et contour. Le combat ne change pas : memes coups, meme cadence.
-   VERSION DEV : « Nouvelle » dans l'Arene dev (onglet Versions des monstres) ; les joueurs gardent l'ancienne tant que Mathieu n'a pas valide.
+   EN JEU POUR TOUS depuis le 08/12/2026 au soir (« sors-les pour tous avec les icones », Mathieu) ; « Ancienne » dans l'Arene dev (onglet Versions des
+   monstres), jusqu'au rechargement de la page.
    Crocabulia (le boss) n'est pas refaite. Suivi : maquettes/dragoeufs/DRAGOEUFS.md. */
-let VERSION_DRAG = 'ancienne';
+let VERSION_DRAG = 'nouvelle'; /* (08/12/2026 au soir : pour tous ; « Ancienne » reste dans l'Arene dev pour comparer, jusqu'au rechargement) */
 /* type du monstre -> [fichier, hauteur en jeu (celle des anciens, 09-modeles.js), vitesse de ses animations] */
 const DRAG_V3 = { dragBlanc: ['drag-blanc', 1.6, 1.0], dragNoir: ['drag-noir', 2.0, 1.0], dragArdoise: ['drag-ardoise', 1.8, 1.0], dragDore: ['drag-dore', 1.9, 1.0] };
 const NOMS_DR3 = new Set(Object.values(DRAG_V3).map(([n]) => n + '-v3'));
