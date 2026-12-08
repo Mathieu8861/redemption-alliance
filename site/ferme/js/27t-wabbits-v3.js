@@ -5,9 +5,9 @@
    couronne-coussin et sa queue rayee. Mouvements : repos, marche (dandinement, oreilles et queue lentes), course, coup, touche, mort ; bond (le Wabbit
    fonceur, le Noir), sort (massue du Gwand, malefice de la Sorciere, bouclier du Wo, pluie de cawottes du Wa), tir (la Sorciere), rugir (l'appel du Wa).
    Rendu B doux et contour comme les Dragoeufs (27s-dragoeufs-v3.js, dont il reprend habillerDr3). Le combat ne change pas.
-   VERSION DEV : « Nouvelle » dans l'Arene dev ; les joueurs gardent les Wabbits fixes tant que Mathieu n'a pas valide. Les autres usages des Wabbits
+   EN JEU POUR TOUS depuis le 08/12/2026 au soir (« Oui, pour tous », Mathieu) ; « Ancienne » dans l'Arene dev jusqu'au rechargement. Les autres usages des Wabbits
    (cages du labo, decor) gardent le modele fixe : seul le modele de combat (MONSTRES[type].modele) change. */
-let VERSION_WAB3 = 'ancienne';
+let VERSION_WAB3 = 'nouvelle'; /* (08/12/2026 au soir : pour tous ; « Ancienne » reste dans l'Arene dev pour comparer, jusqu'au rechargement) */
 const VERSION_FW3 = '20261208a'; /* (la version des fichiers animes, comme VERSION_DR3) */
 /* type du monstre -> [fichier, hauteur en jeu (celle des Wabbits fixes, 09-modeles.js)] */
 const WAB_V3 = { wabbit: ['wabbit', 1.35], wabbitFonceur: ['wabbit', 1.35], wabbitNoir: ['wabbit-noir', 1.45], wabbitSquelette: ['wabbit-squelette', 1.45], woWabbit: ['wo-wabbit', 1.8],
