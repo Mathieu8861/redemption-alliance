@@ -14,6 +14,7 @@ const GROUPES_DEV = {
   kannibouls: { nom: 'Les Kannibouls', liste: { kannibJav: 2, kannibSarbak: 2, kannibArk: 1, kannibTam: 1 } },
   ebil: { nom: 'Ebil et sa garde', liste: { kannibEbil: 1, kannibJav: 1, tortueBleue: 1, tortueVerte: 1 } },
   moon: { nom: 'Moon', liste: { moon: 1 } },
+  wabbits: { nom: 'Les Wabbits', liste: { wabbitFonceur: 1, wabbitNoir: 1, wabbitSquelette: 1, woWabbit: 1, wabbitSorciere: 1, gwandWabbit: 1, waWabbit: 1 } }, /* (08/12/2026 : les Wabbits animes, a lancer avec « Nouvelle » choisie plus bas) */
   dragoeufs: { nom: 'Les Dragoeufs', liste: { dragBlanc: 2, dragNoir: 1, dragArdoise: 1, dragDore: 1 } }, /* (08/12/2026 : les Dragoeufs refaits et animes, a lancer avec « Nouvelle » choisie plus bas) */
   craqueleurs: { nom: 'Les Craqueleurs', liste: { craqueleur: 2, craqueboule: 2, craqLanceur: 1, craqCristal: 1, craqLegendaire: 1 } }, /* (17/11/2026, « je peux toujours pas lancer », Mathieu : les Craqueleurs refaits, a lancer en un clic) */
   bworks: { nom: 'La Horde des Bworks', liste: { bwork: 2, bworkArcher: 1, bworkMage: 1, bworkette: 1, bworker: 1 } }, /* (16/11/2026 : les Bworks refaits, a lancer en un clic avec « Nouvelle » choisie plus bas) */
@@ -50,6 +51,7 @@ function ouvrirAreneDev() {
     /* (16/11/2026, « pas très clair le panneau, c'est un foutoir », Mathieu : les trois réglages « deux versions » regroupés dans un seul onglet, une ligne par famille) */
     '<div class="hdv-section">Les nouvelles versions</div><p class="hdv-aide">Une ligne par famille de monstres : choisis la version que tu verras au prochain combat (chez toi seulement).</p>' +
       [['bworker', 'Les Bworks', 'En jeu pour tous depuis le 16/11 : animés, rendu B, armes en main. « Ancienne » pour comparer, jusqu\'au prochain rechargement de la page.', 'data-dev-bworks', VERSION_BWORKS, [['ancienne', 'Ancienne'], ['nouvelle', 'Nouvelle']], 'bworks'],
+        ['wabbit', 'Les Wabbits', 'Version du 08/12, à l’essai (chez toi seulement) : les sept Wabbits refaits, avec un squelette fait main (pieds sans genou, grandes oreilles et queue animées, la Sorcière et le Wa dans leur robe).', 'data-dev-wab', VERSION_WAB3, [['ancienne', 'Ancienne'], ['nouvelle', 'Nouvelle']], 'wabbits'],
         ['drag-blanc', 'Les Dragoeufs', 'En jeu pour tous depuis le 08/12 : refaits de zéro, grosse coquille sur la tête, squelette fait main (pattes sans genou, queue et ailes animées), l’Ardoise et le Doré en vol. « Ancienne » pour comparer, jusqu’au prochain rechargement de la page.', 'data-dev-drag', VERSION_DRAG, [['ancienne', 'Ancienne'], ['nouvelle', 'Nouvelle']], 'dragoeufs'],
         ['craqueleur', 'Les Craqueleurs', 'En jeu pour tous depuis le 17/11 : golems refaits, animés, yeux et runes lumineux, Craqueboule à quatre pattes. « Ancienne » pour comparer, jusqu\'au prochain rechargement de la page.', 'data-dev-craq', VERSION_CRAQ, [['ancienne', 'Ancienne'], ['nouvelle', 'Nouvelle']], 'craqueleurs'],
         ['crapaud', 'Les amphibiens', 'Versions du 15/11 : peau repeinte, Mère Crapaude bleu-vert, animés (la nouvelle : celle des joueurs).', 'data-dev-amphi', VERSION_AMPHI, [['ancienne', 'Ancienne'], ['nouvelle', 'Nouvelle']], 'mare'],
@@ -59,7 +61,7 @@ function ouvrirAreneDev() {
     '<div class="act-bas"><small>' + total + ' monstre' + (total > 1 ? 's' : '') + '</small><button class="btn kamas" data-montgolfiere="lancerDev"' + (total ? '' : ' disabled') + '>Lancer</button></div>', ONGLETS_DEV, ongletDev, 'onglet-dev'));
 }
 document.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-dev-essayer],[data-dev-bworks],[data-dev-craq],[data-dev-drag],[data-dev-amphi],[data-dev-plus],[data-dev-moins],[data-dev-groupe],[data-dev-n],[data-dev-vit],[data-dev-essai],[data-dev-version],[data-dev-vague],[data-dev-boss],[data-dev-pano],[data-dev-leg-arme],[data-dev-leg-coiffe],[data-dev-niv]'); if (!b || !estAdmin()) return;
+  const b = e.target.closest('[data-dev-essayer],[data-dev-bworks],[data-dev-craq],[data-dev-drag],[data-dev-wab],[data-dev-amphi],[data-dev-plus],[data-dev-moins],[data-dev-groupe],[data-dev-n],[data-dev-vit],[data-dev-essai],[data-dev-version],[data-dev-vague],[data-dev-boss],[data-dev-pano],[data-dev-leg-arme],[data-dev-leg-coiffe],[data-dev-niv]'); if (!b || !estAdmin()) return;
   const E = etatDev(), T0 = E.tenue = E.tenue || {};
   if (b.dataset.devEssayer && GROUPES_DEV[b.dataset.devEssayer]) { E.liste = Object.assign({}, GROUPES_DEV[b.dataset.devEssayer].liste); E.vague = null; partirDev(); return; } /* (la famille de la ligne, lancee tout de suite) */
   if (b.dataset.devBoss) { E.liste = { [b.dataset.devBoss]: 1 }; E.n = +b.dataset.devBossN; E.vague = null; partirDev(); return; } /* (un boss seul : le combat part tout de suite) */
@@ -75,6 +77,7 @@ document.addEventListener('click', (e) => {
   else if (b.dataset.devN) E.n = Math.max(1, Math.min(100, E.n + Number(b.dataset.devN)));
   else if (b.dataset.devEssai) E.essai = E.essai === b.dataset.devEssai ? null : b.dataset.devEssai;
   else if (b.dataset.devBworks) { choisirVersionBworks(b.dataset.devBworks).then(() => { if (modaleOuverte === 'arene-dev') ouvrirAreneDev(); }); }
+  else if (b.dataset.devWab) { choisirVersionWab(b.dataset.devWab).then(() => { if (modaleOuverte === 'arene-dev') ouvrirAreneDev(); }); }
   else if (b.dataset.devDrag) { choisirVersionDrag(b.dataset.devDrag).then(() => { if (modaleOuverte === 'arene-dev') ouvrirAreneDev(); }); }
   else if (b.dataset.devCraq) { choisirVersionCraq(b.dataset.devCraq).then(() => { if (modaleOuverte === 'arene-dev') ouvrirAreneDev(); }); }
   else if (b.dataset.devAmphi) { choisirVersionAmphi(b.dataset.devAmphi).then(() => { if (modaleOuverte === 'arene-dev') ouvrirAreneDev(); }); }
