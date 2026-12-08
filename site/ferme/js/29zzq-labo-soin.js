@@ -14,26 +14,37 @@
 const SOIN_SALLE = { soin: 1, contact: 1.6, haut: 1.05, taille: 1.75, teinte: '#7dff8a' }; /* (taille et anneau regles sur une capture du banc : a 1,45 et un anneau a 0,6 d'opacite, elle se voyait peu sur le sol brun) */
 const SOINS_SOL = [];
 
-function fioleSoinLabo() { /* une fiole ronde au liquide vert, bouchon de liege, une croix blanche de chaque cote */
+/* LA CROIX BLANCHE (08/12/2026, « le + blanc là il est pas mal positionné ? » puis « vue du dessus, pourquoi la croix reste pas au même endroit sur la potion ? »,
+   Mathieu) : deux croix en relief collees sur les cotes tournaient avec la fiole et pendaient en bas a gauche ; puis une image toujours tournee vers la camera, qui
+   glissait sur la fiole quand la camera montait (de face sur le ventre, du dessus sur le bouchon). La croix est maintenant PEINTE SUR LE VERRE, sur l’epaule de la
+   fiole (un morceau de sphere, 45 degres au-dessus du milieu : lisible de trois quarts comme du dessus) : elle ne bouge plus sur la potion. La fiole ne tourne plus sur
+   elle-meme : elle garde sa croix du cote de la camera (orienterCroixSoin, a chaque image) et flotte, sans balancement (il faisait pencher la croix). */
+let TEX_CROIX_SOIN = null; const V_SOIN = new T.Vector3();
+function textureCroixSoin() { if (TEX_CROIX_SOIN) return TEX_CROIX_SOIN; const c = document.createElement('canvas'); c.width = c.height = 96; const x = c.getContext('2d');
+  const trace = () => { x.beginPath(); x.moveTo(48, 20); x.lineTo(48, 76); x.moveTo(20, 48); x.lineTo(76, 48); x.stroke(); };
+  x.lineCap = 'round'; x.strokeStyle = '#1c8a3b'; x.lineWidth = 27; trace(); x.strokeStyle = '#ffffff'; x.lineWidth = 17; trace();
+  TEX_CROIX_SOIN = new T.CanvasTexture(c); return TEX_CROIX_SOIN; }
+function orienterCroixSoin(B, t) { if (!B || !B.f) return; camera.getWorldDirection(V_SOIN); B.f.rotation.y = Math.atan2(-V_SOIN.x, -V_SOIN.z) + (B.tour || 0); }
+function fioleSoinLabo() { /* une fiole ronde au liquide vert, bouchon de liege, une croix blanche sur le devant */
   const g = new T.Group(), f = new T.Group(); g.add(f);
   const verre = new T.MeshStandardMaterial({ color: '#e6fff0', transparent: true, opacity: 0.34, roughness: 0.08, metalness: 0, depthWrite: false });
   const jus = new T.MeshStandardMaterial({ color: '#46d968', emissive: '#27b84a', emissiveIntensity: 0.85, roughness: 0.35 });
-  const liege = new T.MeshStandardMaterial({ color: '#9a6a3a', roughness: 0.9 }), blanc = new T.MeshBasicMaterial({ color: '#ffffff' });
+  const liege = new T.MeshStandardMaterial({ color: '#9a6a3a', roughness: 0.9 });
   const liquide = new T.Mesh(new T.SphereGeometry(0.28, 18, 14), jus); liquide.scale.y = 0.82; liquide.position.y = -0.045; f.add(liquide);
   const corps = new T.Mesh(new T.SphereGeometry(0.34, 20, 16), verre); corps.renderOrder = 3; f.add(corps);
   const col = new T.Mesh(new T.CylinderGeometry(0.105, 0.14, 0.3, 14), verre); col.position.y = 0.43; col.renderOrder = 3; f.add(col);
   const bord = new T.Mesh(new T.TorusGeometry(0.115, 0.03, 8, 16), verre); bord.rotation.x = Math.PI / 2; bord.position.y = 0.58; bord.renderOrder = 3; f.add(bord);
   const bouchon = new T.Mesh(new T.CylinderGeometry(0.1, 0.082, 0.15, 12), liege); bouchon.position.y = 0.64; f.add(bouchon);
-  [1, -1].forEach((s) => { const a = new T.Mesh(new T.BoxGeometry(0.27, 0.085, 0.03), blanc), b = new T.Mesh(new T.BoxGeometry(0.085, 0.27, 0.03), blanc); a.position.set(0, -0.02, 0.335 * s); b.position.set(0, -0.02, 0.335 * s); f.add(a); f.add(b); });
+  const ouv = 0.54, croix = new T.Mesh(new T.SphereGeometry(0.348, 14, 14, Math.PI / 2 - ouv, 2 * ouv, Math.PI / 2 - ouv, 2 * ouv), new T.MeshBasicMaterial({ map: textureCroixSoin(), transparent: true, depthWrite: false })); croix.rotation.x = -0.785; croix.renderOrder = 4; const droit = new T.Group(); droit.rotation.z = -0.16; droit.add(croix); f.add(droit); /* (« droit » annule le penche de la fiole : la croix reste bien droite) */
   f.rotation.z = 0.16; g.traverse((q) => { q.raycast = () => {}; if (q.isMesh) { q.castShadow = false; q.receiveShadow = false; } });
-  return { g, f };
+  const B = { g, f, croix }; orienterCroixSoin(B, 0); return B;
 }
 function lacherSoinSalle(i) {
   const E = donjonEtat, S = SALLES_LABO[i]; if (!E || !S || i >= 4) return;
   const Bl = S.blocs || [], libre = (ax, az) => Math.hypot(ax, az) <= S.R - 4.5 && !Bl.some((o) => distObsLabo(o, ax, az) < 1.0); let sx = 0, sz = 0; /* (le milieu de la salle, ou le premier endroit libre autour) */
   if (!libre(0, 0)) { for (let n = 1; n < 80; n++) { const b = n * 2.4, d = n * 0.25, ax = Math.cos(b) * d, az = Math.sin(b) * d; if (libre(ax, az)) { sx = ax; sz = az; break; } } }
   const x = DONJON.x + S.x + sx, z = DONJON.z + S.z + sz, B = fioleSoinLabo();
-  const K = { g: B.g, f: B.f, x, y: Y_SALLE, z, salle: i, t: 0, pris: false, calme: false, E, anneau: null };
+  const K = { g: B.g, f: B.f, croix: B.croix, x, y: Y_SALLE, z, salle: i, t: 0, pris: false, calme: false, E, anneau: null };
   K.g.position.set(x, K.y + SOIN_SALLE.haut, z); K.g.scale.setScalar(0.01);
   K.anneau = new T.Mesh(new T.RingGeometry(0.78, 1.12, 32), new T.MeshBasicMaterial({ color: SOIN_SALLE.teinte, transparent: true, opacity: 0.9, depthWrite: false, side: T.DoubleSide })); K.anneau.rotation.x = -Math.PI / 2; K.anneau.position.set(x, K.y + 0.06, z); K.anneau.renderOrder = 2; K.anneau.raycast = () => {};
   scene.add(K.g); scene.add(K.anneau); SOINS_SOL.push(K);
@@ -51,10 +62,10 @@ function prendreSoinSol(K, calme) {
 function tickSoinsSol(dt) {
   if (!SOINS_SOL.length) return; const E = donjonEtat, p = paysanMesh.position;
   for (let i = SOINS_SOL.length - 1; i >= 0; i--) { const K = SOINS_SOL[i]; if (K.E !== E || !K.g) { retirerSoinSol(K); SOINS_SOL.splice(i, 1); continue; }
-    K.t += dt; K.f.rotation.y += dt * 1.6;
+    K.t += dt; orienterCroixSoin(K, K.t);
     if (K.pris) { /* elle file vers le perso en tournant, puis disparait (sortie sans la prendre : elle s'efface sur place) */
       const u = Math.min(1, K.t / 0.45), a = u * u; if (K.anneau) { K.anneau.material.opacity = 0.9 * (1 - u); K.anneau.scale.setScalar(1 + 1.3 * u); }
-      if (!K.calme) { const by = K.y + SOIN_SALLE.haut, cy = p.y + 1.2; K.g.position.set(K.x + (p.x - K.x) * a, by + (cy - by) * a + Math.sin(u * Math.PI) * 0.6, K.z + (p.z - K.z) * a); K.f.rotation.y += dt * 9; }
+      if (!K.calme) { const by = K.y + SOIN_SALLE.haut, cy = p.y + 1.2; K.g.position.set(K.x + (p.x - K.x) * a, by + (cy - by) * a + Math.sin(u * Math.PI) * 0.6, K.z + (p.z - K.z) * a); K.tour = (K.tour || 0) + dt * 9; }
       K.g.scale.setScalar(SOIN_SALLE.taille * Math.max(0.05, 1 - 0.85 * a)); if (u >= 1) { retirerSoinSol(K); SOINS_SOL.splice(i, 1); } continue; }
     const k = Math.min(1, K.t / 0.45), e = 1 - Math.pow(1 - k, 3), rebond = k < 1 ? Math.sin(k * Math.PI) * 0.6 : 0; /* (elle jaillit, retombe, puis flotte) */
     K.g.scale.setScalar(SOIN_SALLE.taille * Math.max(0.01, e)); K.g.position.y = K.y + SOIN_SALLE.haut + rebond + 0.12 * Math.sin(K.t * 2.4);
