@@ -847,7 +847,7 @@ function tickDonjon(dt) { /* chaque image, tant qu'on est sur l'ile : les camps,
         else { const v = Math.min(d, vitesseMonstre(o.d) * dt); o.x += dx / d * v; o.z += dz / d * v; o.ry = Math.atan2(dx, dz); o.vLabo = v / Math.max(dt, 1e-3); } }
       return; }
     o.bloqueT = Math.max(o.bloqueT || 0, 0.25); retourMaisonLabo(o, dt, E); }); /* (il marche, il ne glisse pas : vLabo, 24/11/2026 ; il contourne ce qui le bloque, 26/11/2026) */
-  /* les portes : on arrive devant, la salle s'ouvre ; une salle nettoyee rend 25 % de vie et ouvre la grille */
+  /* les portes : on arrive devant, la salle s'ouvre ; une salle nettoyee ouvre la grille et fait apparaitre une fiole de soin a ramasser, toute la vie (08/12/2026, 29zzq-labo-soin.js ; avant : 25 % de vie rendus tout seuls) */
   /* (24/11/2026, « les portes, quand on s'approche, ca nous fait rentrer automatiquement ; il fait avancer son personnage contre la porte, et ca lui met un message :
      etes-vous sur de vouloir rentrer ? et il valide », Mathieu) : contre la porte (le tiers de la passerelle cote mur), une question, Oui ou Non (A a la manette,
      le doigt ou la souris) ; le jeu est en pause pendant la question ; Non : elle ne revient qu'une fois le perso eloigne de la porte */
@@ -858,9 +858,9 @@ function tickDonjon(dt) { /* chaque image, tant qu'on est sur l'ile : les camps,
   if (E.porteQ != null && modaleOuverte !== 'porte-labo') { E.porteNon = E.porteQ; E.porteQ = null; mettrePause(false); } /* (fenetre fermee sans repondre : c'est non) */
   E.salles.forEach((s, i) => { if (!s || s.fini || E.t - s.t < 3 || (typeof inviteMulti === 'function' && inviteMulti())) return; /* (chez un invite, le chef dit quand la salle est finie : 29zs, 29/11/2026) */
     if (i < 4 && !s.specimen) { if (c.monstres.filter((o) => o.salle === i && o.etat !== 'mort').length <= Math.ceil((s.n || 1) / 2)) specimenLabo(i); return; } /* (le specimen de la cuve : a mi-chemin, et la salle n'est finie qu'apres lui) */
-    if (c.monstres.some((o) => o.salle === i && o.etat !== 'mort')) return; s.fini = true; c.pv = Math.min(c.pvMax, c.pv + c.pvMax * 0.25); majCombatHud();
+    if (c.monstres.some((o) => o.salle === i && o.etat !== 'mort')) return; s.fini = true; majCombatHud();
     if (i === 4) { E.gagne = E.t; toast('Le Docteur Wabbenstein est tombé !', 'or'); if (typeof liberationLabo === 'function') liberationLabo(); return; } /* (la liberation des Wabbits, puis le coffre : 29s-fin-labo.js) */
-    const S = ileWabbits.userData.salles[i]; if (S) S.sortie.visible = true; toast('Salle nettoyée : la clé est à toi ! Passe à côté des cages pour libérer les Wabbits, puis ressors par l\'entrée (le cercle vert).', 'or'); son('quete'); }); /* (24/11/2026 : les Wabbits ne sortent plus tout seuls du fond de la salle, on ouvre les cages, 29s-fin-labo.js) */
+    const S = ileWabbits.userData.salles[i]; if (S) S.sortie.visible = true; toast('Salle nettoyée : la clé est à toi ! Ramasse la fiole de soin au milieu de la salle, passe à côté des cages pour libérer les Wabbits, puis ressors par l\'entrée (le cercle vert).', 'or'); son('quete'); }); /* (24/11/2026 : les Wabbits ne sortent plus tout seuls du fond de la salle, on ouvre les cages, 29s-fin-labo.js) */
   if (P.mode === 'salle' && P.i != null && P.i < 4 && E.salles[P.i] && E.salles[P.i].fini) { const S = SALLES_LABO[P.i], sx = DONJON.x + S.x + Math.cos(ENTREE_SALLE) * (S.R - 1.1), sz = DONJON.z + S.z + Math.sin(ENTREE_SALLE) * (S.R - 1.1); if (Math.hypot(p.x - sx, p.z - sz) < 1.1) sortirSalleLabo(P.i);
     const So = ileWabbits.userData.salles[P.i]; if (So && So.sortie.visible) { So.sortie.material.opacity = 0.55 + 0.3 * Math.sin(E.t * 5); So.sortie.scale.setScalar(1 + 0.06 * Math.sin(E.t * 5)); } }
   if (E.gagne != null && E.t - E.gagne > (typeof FIN_LABO !== 'undefined' ? FIN_LABO.duree : 1.6)) { finDonjon(true); return true; }

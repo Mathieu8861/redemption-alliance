@@ -209,7 +209,7 @@ function salleFinieInvite(i) { const E = donjonEtat, c = combat; if (!E || !c ||
   const P = E.perso, dedans = !!(P && P.mode === 'salle' && P.i === i);
   if (!dedans) { MULTI_C.applique = true; try { ouvrirGrille(i); } finally { MULTI_C.applique = false; } return; } /* (reste dehors : la cle est aussi pour lui, la grille s'ouvre, 29/11/2026) */
   try { const So = ileWabbits.userData.salles[i]; if (So && So.sortie) So.sortie.visible = true; } catch (e) { /* rien */ }
-  c.pv = Math.min(c.pvMax, c.pv + c.pvMax * 0.25); majCombatHud(); toast('Salle nettoyée : la clé est à toi ! Passe à côté des cages pour libérer les Wabbits, puis ressors par l’entrée (le cercle vert).', 'or'); son('quete'); }
+  majCombatHud(); /* (plus de 25 % rendus ici : la fiole de soin a ramasser, 29zzq-labo-soin.js, 08/12/2026) */ toast('Salle nettoyée : la clé est à toi ! Ramasse la fiole de soin au milieu de la salle, passe à côté des cages pour libérer les Wabbits, puis ressors par l’entrée (le cercle vert).', 'or'); son('quete'); }
 { const tdF = tickDonjon; tickDonjon = function () { const r = tdF.apply(this, arguments); try { if (chefMulti()) { const E = donjonEtat; if (E) E.salles.forEach((s, i) => { if (s && s.fini && !s.finieDite) { s.finieDite = true; evtMulti({ k: 'finie', i }); const P = E.perso; if (i < 4 && !(P && P.mode === 'salle' && P.i === i)) ouvrirGrille(i); } }); } } catch (e) { /* rien */ } return r; }; }
 /* (les noms globaux : reaffectes pour que tickDonjon et les portes passent par la) */
 ouvrirSalleLabo = window.ouvrirSalleLabo; sortirSalleLabo = window.sortirSalleLabo; ouvrirGrille = window.ouvrirGrille; specimenLabo = window.specimenLabo;
