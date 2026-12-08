@@ -11,12 +11,13 @@ let VERSION_DRAG = 'ancienne';
 /* type du monstre -> [fichier, hauteur en jeu (celle des anciens, 09-modeles.js), vitesse de ses animations] */
 const DRAG_V3 = { dragBlanc: ['drag-blanc', 1.6, 1.0], dragNoir: ['drag-noir', 2.0, 1.0], dragArdoise: ['drag-ardoise', 1.8, 1.0], dragDore: ['drag-dore', 1.9, 1.0] };
 const NOMS_DR3 = new Set(Object.values(DRAG_V3).map(([n]) => n + '-v3'));
+const VERSION_DR3 = '20261208b'; /* (la version des fichiers animes : chargerSquelette n'ajoute que VERSION_MODELES, commune a tous ; sans elle, un navigateur garderait les anciens) */
 const H_MODELE_DR3 = 1.86; /* (la hauteur du modele dans son fichier : le haut de la coquille) */
 for (const [n, h, v] of Object.values(DRAG_V3)) {
-  SQUELETTES_A_CHARGER.push([n + '-v3', 'assets/modeles/jeu/' + n + '-anime.glb', h]); VITESSE_FAMILLE[n + '-v3'] = v;
+  SQUELETTES_A_CHARGER.push([n + '-v3', 'assets/modeles/jeu/' + n + '-anime.glb?f=' + VERSION_DR3, h]); VITESSE_FAMILLE[n + '-v3'] = v;
   /* (pas d'os des hanches Mixamo : la vitesse naturelle de leur dandinement, imprimee par dragoeufs-anime.py a la taille du modele, ramenee a la taille du jeu) */
   ALLURES[n + '-v3'] = { marche: 0.487 * h / H_MODELE_DR3, course: 0.975 * h / H_MODELE_DR3 };
-  ALLURE_MAX_PAR[n + '-v3'] = 3.2; /* (des pattes courtes : le Blanc file a 3 de vitesse, ses petites pattes moulinent plutot que de glisser) */
+  ALLURE_MAX_PAR[n + '-v3'] = 2.0; /* (08/12, « les mouvements d'ailes et de queue sont trop rapides », Mathieu : a 3,2 fois, le Blanc lance a 3 de vitesse moulinait et sa queue fouettait) */
 }
 const RENDU_DR3 = { ombre: { value: new T.Vector3(0.8, 0.79, 0.82) }, dir: RENDU_B.dir, cle: 'peint-doux-sq', lisse: [-0.12, 0.32] }; /* (le rendu B doux de peintsRenduB, 09-modeles.js) */
 const CONTOURS_DR3 = {};
@@ -51,7 +52,10 @@ function appliquerDragV3() {
 }
 async function choisirVersionDrag(v) {
   VERSION_DRAG = v === 'nouvelle' ? 'nouvelle' : 'ancienne';
-  if (VERSION_DRAG === 'nouvelle') { toast('Chargement de la nouvelle version des Dragoeufs…'); await preparerDragV3(); } appliquerDragV3();
+  if (VERSION_DRAG === 'nouvelle') { toast('Chargement de la nouvelle version des Dragoeufs…'); await preparerDragV3(); } /* (en vol, l'Ardoise et le Dore battent des ailes au meme rythme quelle que soit leur vitesse : leur allure naturelle est leur vitesse de jeu, le jeu n'accelere
+   plus le mouvement ; avant, il le jouait jusqu'a 3,2 fois plus vite et les ailes battaient a 10 par seconde) */
+[['drag-ardoise', 1.5], ['drag-dore', 1.6]].forEach(([n, v]) => { ALLURES[n + '-v3'] = { marche: v, course: v * 1.4 }; ALLURE_MAX_PAR[n + '-v3'] = 1.3; });
+appliquerDragV3();
   toast(VERSION_DRAG === 'nouvelle' ? 'Dragoeufs : nouvelle version (animée).' : 'Dragoeufs : ancienne version.', 'or');
 }
 appliquerDragV3();
