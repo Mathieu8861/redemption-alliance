@@ -52,7 +52,7 @@ function ouvrirMontgolfiere() {
     '<div class="act"><button class="btn kamas" data-montgolfiere="reparer"' + (l < NIV_MONTGOLFIERE || S_.kamas < PRIX_MONTGOLFIERE ? ' disabled' : '') + '>Réparer ' + fmt(PRIX_MONTGOLFIERE) + ' ' + KAMA + '</button></div></div>'); return; }
   /* LA CARTE DES VENTS (14/10/2026) : la montgolfiere emmene sur les iles autour de la ferme ; on choisit sa destination */
   /* (08/12/2026, la carte refaite : une tuile par ile, son image en grand, une phrase, ses pastilles et son bouton ; le texte long d'avant dans le volet « En savoir plus ») */
-  const ile = (img, nom, desc, puces, bouton, detail) => '<div class="cv-ile' + (img ? '' : ' brume') + '"><span class="cv-img">' + (img ? '<img src="assets/icones/' + img + '.png?v=' + VERSION_MODELES + 'i2" alt="">' : '?') + '</span><div class="cv-txt"><b>' + nom + '</b><p>' + desc + '</p><div class="cv-puces">' + puces + '</div>' +
+  const ile = (img, nom, desc, puces, bouton, detail) => '<div class="cv-ile' + (img ? '' : ' brume') + '"><span class="cv-img">' + (img ? '<img src="assets/icones/' + img + '.png?v=' + VERSION_MODELES + 'i3" alt="">' : '?') + '</span><div class="cv-txt"><b>' + nom + '</b><p>' + desc + '</p><div class="cv-puces">' + puces + '</div>' +
     (detail ? '<details class="cv-plus"><summary>En savoir plus</summary><p>' + detail + '</p></details>' : '') + '</div>' + (bouton ? '<div class="cv-act">' + bouton + '</div>' : '') + '</div>';
   const laboJoueurs = SORTIE_P11 || (laboPourMoi() && !MODE_TEST);
   const reste = entreesRestantes();
