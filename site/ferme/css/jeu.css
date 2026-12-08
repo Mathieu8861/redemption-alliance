@@ -2294,3 +2294,24 @@ button.arn-etat.enc-tout { font: inherit; color: inherit; cursor: pointer; borde
 /* >>> GELIERE : CROISER ET FUSIONNER (08/12/2026) : les deux blocs du bas comme une recette de l'atelier */
 .gl-croiser .atl-bas, .gl-fusion .atl-bas { flex-wrap: wrap; align-items: center; } .gl-croiser .atl-bas .btn.kamas, .gl-fusion .atl-bas .btn.kamas { min-width: 0; } .gl-fusion .gel-note { margin-right: auto; } .gl-fusion .fusion-gel { margin: 12px 0 4px; } .carte .gl-croiser + .gl-fusion { margin-top: 10px; }
 /* <<< GELIERE : CROISER ET FUSIONNER */
+/* >>> GARDIEN EN CASES (08/12/2026) : la fenetre du gardien, ses repas et ce qu'il fait en VSA, comme une recette de l'atelier */
+.arn-etats.gd-cases { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 12px 0 0; } .gd-cases .arn-etat { background: #2b2d32; border-color: #3f424a; } .gd-cases .arn-etat.bon { background: #25331c; border-color: #4c7a2e; } .gd-cases .arn-etat.mauvais { background: #33201c; border-color: #7a352e; }
+.gd-cases .arn-etat em { font: 700 .66rem/1.15 var(--f-texte); font-style: normal; color: #a9adb5; } .gd-cases .arn-etat b { white-space: normal; }
+.gd-proies { display: grid; gap: 6px; } .gd-proie { grid-template-columns: 34px minmax(0, 1fr) auto; } .gd-proie .btn.mini { grid-row: span 2; min-width: 0; padding: 6px 14px; font-size: .78rem; box-shadow: 0 2px 0 var(--bord); } .gd-proie i { color: #a9adb5; } .gd-proie.rare i { color: #f2b630; }
+.gd-alerte { margin: 10px 0 0; padding: 7px 10px; border-radius: 12px; background: #33201c; border: 2px solid #7a352e; font: 700 .78rem/1.35 var(--f-texte); color: #f6b3ab; }
+.gd-ligne { margin: 8px 0 0; font: 600 .82rem/1.4 var(--f-texte); color: #d5d8de; } .gd-ligne b { font-weight: 800; color: var(--encre); } .gd-ligne.gd-armure b { color: var(--or); } .gd-cases + .gd-ligne { margin-top: 12px; }
+.gd-repas .arn-note { margin-top: 10px; } .carte .gd-repas + .gd-vsa { margin-top: 10px; } .gd-vsa .atl-bas { margin-top: 10px; }
+@media (max-width: 520px) { .arn-etats.gd-cases { gap: 4px; } .gd-cases .arn-etat { padding: 6px 2px 7px; } .gd-cases .arn-etat small { font-size: .54rem; } .gd-cases .arn-etat b { font-size: .84rem; } .gd-proie { grid-template-columns: 28px minmax(0, 1fr) auto; } .gd-proie .btn.mini { padding: 5px 10px; } }
+.gd-proie.dore img { filter: sepia(1) saturate(2.4) hue-rotate(-12deg) brightness(1.05) drop-shadow(0 0 4px rgba(242, 182, 48, .85)); } /* (le Tofu dore de la voliere, « mets la bonne icone du tofu dore », Mathieu) */
+/* <<< GARDIEN EN CASES */
+/* >>> CARTE DES VENTS EN TUILES (08/12/2026) : une tuile par ile, son image en grand, une phrase, ses pastilles, son bouton */
+.cv-iles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; align-items: stretch; }
+.cv-ile { display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 14px; background: #222428; border: 2px solid #3a3d45; }
+.cv-img { display: grid; place-items: center; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; background: radial-gradient(circle at 50% 45%, #3a3c42, #26272b); font: 400 2.4rem/1 var(--f-titre); color: #6a6d77; } .cv-img img { width: 100%; height: 100%; object-fit: contain; }
+.cv-txt { flex: 1; min-width: 0; padding: 0 2px; } .cv-txt > b { display: block; font: 400 1.08rem/1.15 var(--f-titre); color: var(--encre); } .cv-txt > p { margin: 3px 0 0; font: 600 .78rem/1.35 var(--f-texte); color: #c9ccd3; }
+.cv-puces { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; } .cv-puces .puce { background: #313338; border-radius: 99px; padding: 2px 8px; font: 700 .68rem/1.3 var(--f-texte); color: #a9adb5; white-space: nowrap; } .cv-puces .puce.bonne { background: #385922; color: #92db80; } .cv-puces .puce.mauvaise { background: #592922; color: #e97a72; }
+.cv-plus { margin-top: 6px; } .cv-plus summary { cursor: pointer; font: 800 .72rem/1.2 var(--f-texte); color: var(--or); list-style: none; } .cv-plus summary::-webkit-details-marker { display: none; } .cv-plus summary::before { content: '\25B8  '; } .cv-plus[open] summary::before { content: '\25BE  '; }
+.cv-plus p { margin: 4px 0 0; font: 600 .74rem/1.4 var(--f-texte); color: #b4b8c0; }
+.cv-act .btn { width: 100%; min-width: 0; } .cv-ile.brume { border-style: dashed; opacity: .75; }
+@media (max-width: 520px) { .cv-iles { grid-template-columns: minmax(0, 1fr); } .cv-ile { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 8px 10px; align-items: start; } .cv-img { aspect-ratio: 4 / 3; } .cv-act { grid-column: 1 / -1; } .cv-txt > b { font-size: 1rem; } }
+/* <<< CARTE DES VENTS EN TUILES */
