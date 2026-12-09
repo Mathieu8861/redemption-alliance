@@ -224,25 +224,39 @@ function preparerCouche(nom, w, h) { /* une couche du ciel peint (le jour ou la 
    rideaux de lumiere : une bande peinte une fois (des raies verticales fines, un bord du bas net et lumineux qui s'efface vers le haut), posee en 44 tranches qui
    ondulent ; chaque tranche melange le vert et le violet selon l'endroit et le moment. Ils vont et viennent chacun a son rythme (quelques minutes visibles, quelques
    minutes eteints), derriere les nuages peints, et tournent avec le ciel. ?aurore=1 dans l'adresse les laisse allumes, pour les regarder. */
-const AURORE = { force: /[?&]aurore=1/.test(location.search), tranches: 44, vert: [92, 255, 170], violet: [176, 120, 255] };
+const AURORE = { force: /[?&]aurore=1/.test(location.search), ech: 0.25, vert: [70, 255, 150], violet: [196, 108, 255] };
+/* (« ca fait pas tres naturel », Mathieu, capture des rideaux en tranches : chaque tranche avait sa hauteur, d'ou un escalier de colonnes. Ils sont maintenant
+   dessines d'un seul tenant, dans une petite toile au quart de l'ecran agrandie ensuite (bords doux) : un ruban qui suit une courbe lisse, plus lumineux en bas,
+   qui s'efface vers le haut, des stries douces qui derivent, et le vert et le violet qui se melangent le long du ruban) */
 function preparerAurores(C) {
-  const a = aleaCiel(83), bw = 512, bh = 160, faire = (rgb) => { const c = document.createElement('canvas'); c.width = bw; c.height = bh; const q = c.getContext('2d'), img = q.createImageData(bw, bh), px = img.data, raie = new Float32Array(bw);
-      for (let x = 0; x < bw; x++) raie[x] = 0.4 + 0.6 * Math.pow(0.5 + 0.3 * Math.sin(x * 0.049 + 1.3) + 0.14 * Math.sin(x * 0.135 + 0.4) + 0.06 * Math.sin(x * 0.37 + 2.1), 1.4); /* (des raies verticales douces et irregulieres, qui se raccordent) */
-      for (let y = 0; y < bh; y++) { const v = y / bh, haut = Math.pow(Math.min(1, v / 0.86), 2.2), bas = 1 - Math.min(1, Math.max(0, (v - 0.86) / 0.14)); for (let x = 0; x < bw; x++) { const i = (y * bw + x) * 4, k = raie[x] * haut * bas * (v > 0.78 ? 1 + 0.6 * (1 - Math.abs(v - 0.86) / 0.08) : 1);
-        px[i] = rgb[0]; px[i + 1] = rgb[1]; px[i + 2] = rgb[2]; px[i + 3] = Math.min(255, 255 * k); } }
-      q.putImageData(img, 0, 0); if ('filter' in q) { const c2 = document.createElement('canvas'); c2.width = bw; c2.height = bh; const q2 = c2.getContext('2d'); q2.filter = 'blur(3px)'; q2.drawImage(c, 0, 0); return c2; } return c; }; /* (un flou : des voiles, pas des traits) */
-  C.aurore = { vert: faire(AURORE.vert), violet: faire(AURORE.violet), rideaux: [0, 1, 2].map((i) => ({ u: (i + 0.15 + a() * 0.5) / 3, l: 0.26 + a() * 0.16, v: 0.5 + a() * 0.12, h: 0.28 + a() * 0.12, p: a() * 6.28, per: 150 + a() * 120 })) };
+  const a = aleaCiel(83), stries = document.createElement('canvas'); stries.width = 512; stries.height = 4; const q = stries.getContext('2d'), img = q.createImageData(512, 4);
+  for (let x = 0; x < 512; x++) { const v = 0.5 + 0.26 * Math.sin(x * 0.245 + 1.3) + 0.16 * Math.sin(x * 0.61 + 0.4) + 0.08 * Math.sin(x * 1.37 + 2.1), k = Math.round(255 * (0.22 + 0.78 * Math.pow(Math.min(1, Math.max(0, v)), 1.3)));
+    for (let y = 0; y < 4; y++) { const i = (y * 512 + x) * 4; img.data[i] = img.data[i + 1] = img.data[i + 2] = 255; img.data[i + 3] = k; } } /* (des stries verticales douces, qui se raccordent) */
+  q.putImageData(img, 0, 0);
+  C.aurore = { stries, rideaux: [0, 1, 2].map((i) => ({ u: (i + 0.15 + a() * 0.5) / 3, l: 0.2 + a() * 0.12, v: 0.52 + a() * 0.1, h: 0.24 + a() * 0.1, p: a() * 6.28, per: 150 + a() * 120 })) };
 }
 function dessinerAurores(C, s, w, h, ox, oy, al) {
-  const A = C.aurore; if (!A) return; const W = C.W, n = AURORE.tranches; cx2.globalCompositeOperation = 'lighter';
+  const A = C.aurore; if (!A) return; const W = C.W, q = AURORE.ech, cw = Math.max(2, Math.ceil(w * q)), ch = Math.max(2, Math.ceil(h * q));
+  if (!A.cv || A.cv.width !== cw || A.cv.height !== ch) { A.cv = document.createElement('canvas'); A.cv.width = cw; A.cv.height = ch; A.c = A.cv.getContext('2d'); A.t = document.createElement('canvas'); A.t.width = cw; A.t.height = ch; A.tc = A.t.getContext('2d'); }
+  const c = A.c, tc = A.tc; let rien = true; c.clearRect(0, 0, cw, ch);
+  const coul = (m, al2) => 'rgba(' + [0, 1, 2].map((j) => Math.round(AURORE.vert[j] + (AURORE.violet[j] - AURORE.vert[j]) * m)).join(',') + ',' + al2.toFixed(3) + ')';
   A.rideaux.forEach((R) => {
     const vie = AURORE.force ? 1 : Math.max(0, Math.min(1, (Math.sin(s * 6.283 / R.per + R.p) - 0.35) / 0.4)) * Math.max(0, Math.min(1, (Math.sin(s * 6.283 / (R.per * 2.3) + R.p * 1.7) + 0.6) / 0.6)); /* (il va et vient : parfois) */
-    if (vie <= 0.01) return; const lw = R.l * W, X0 = ((R.u * W - ox) % W + W) % W - (((R.u * W - ox) % W + W) % W > w + lw * 0.2 ? W : 0), Y = R.v * C.H - oy, H2 = R.h * h, sw = lw / n;
-    if (X0 > w || X0 + lw < 0 || Y - H2 > h || Y < 0) return;
-    for (let i = 0; i < n; i++) { const x = X0 + i * sw; if (x + sw < 0 || x > w) continue; const t = i / n, bord = Math.sin(Math.PI * t), dy = Math.sin(x * 0.005 + s * 0.55 + R.p) * h * 0.035 + Math.sin(x * 0.015 - s * 0.9 + R.p * 2) * h * 0.014;
-      const m = 0.5 + 0.5 * Math.sin(x * 0.0021 + s * 0.12 + R.p * 3), f = Math.min(1, 1.35 * al * vie * bord * (0.75 + 0.25 * Math.sin(s * 1.3 + i * 0.4 + R.p))), sx = ((t * 512 * 0.9 + s * 9) % 512 + 512) % 512, sW = Math.min(512 - sx, 512 / n * 1.2), hh = H2 * (0.8 + 0.35 * Math.sin(i * 0.5 + s * 0.4 + R.p));
-      cx2.globalAlpha = f * (1 - m); cx2.drawImage(A.vert, sx, 0, sW, 160, x, Y - hh + dy, sw + 1, hh); cx2.globalAlpha = f * m * 0.9; cx2.drawImage(A.violet, sx, 0, sW, 160, x, Y - hh + dy, sw + 1, hh); } });
-  cx2.globalCompositeOperation = 'source-over'; cx2.globalAlpha = 1;
+    if (vie <= 0.01) return; const lw = R.l * W, xm = ((R.u * W - ox) % W + W) % W, X0 = xm > w ? xm - W : xm, Y = R.v * C.H - oy, H2 = R.h * h;
+    if (X0 > w || X0 + lw < 0 || Y - H2 * 1.2 > h || Y < -h * 0.05) return; rien = false;
+    const dy = (x) => Math.sin(x * 0.005 + s * 0.45 + R.p) * h * 0.03 + Math.sin(x * 0.013 - s * 0.7 + R.p * 2) * h * 0.012, hh = (x) => H2 * (0.68 + 0.22 * Math.sin(x * 0.008 + s * 0.5 + R.p) + 0.1 * Math.sin(x * 0.045 - s * 1.1 + R.p * 3)); /* (un haut qui ondule, inegal comme des rayons) */
+    tc.globalCompositeOperation = 'source-over'; tc.clearRect(0, 0, cw, ch); tc.beginPath(); const pas = Math.max(4, lw / 60);
+    for (let x = X0; x <= X0 + lw + 0.1; x += pas) { const y = (Y + dy(x)) * q; if (x === X0) tc.moveTo(x * q, y); else tc.lineTo(x * q, y); }
+    for (let x = X0 + lw; x >= X0 - 0.1; x -= pas) tc.lineTo(x * q, (Y + dy(x) - hh(x)) * q); tc.closePath();
+    const hg = tc.createLinearGradient(X0 * q, 0, (X0 + lw) * q, 0); /* (le long du ruban : vert ou violet selon l'endroit et le moment, les bouts qui s'effacent) */
+    for (let k = 0; k <= 12; k++) { const t2 = k / 12, x = X0 + lw * t2, m0 = 0.5 + 0.5 * Math.sin(x * 0.0021 + s * 0.12 + R.p * 3), m = m0 * m0 * (3 - 2 * m0) > 0.5 ? Math.min(1, 0.5 + (m0 - 0.5) * 2.2) : Math.max(0, 0.5 - (0.5 - m0) * 2.2); hg.addColorStop(t2, coul(m, Math.pow(Math.sin(Math.PI * t2), 0.8) * 0.95)); } /* (vert ou violet, des passages courts entre les deux) */
+    tc.fillStyle = hg; tc.fill();
+    tc.globalCompositeOperation = 'destination-in'; const vg = tc.createLinearGradient(0, (Y + h * 0.05) * q, 0, (Y - H2 * 1.1) * q); /* (lumineux en bas, s'efface vers le haut) */
+    vg.addColorStop(0, 'rgba(255,255,255,0)'); vg.addColorStop(0.12, 'rgba(255,255,255,0.95)'); vg.addColorStop(0.3, 'rgba(255,255,255,0.6)'); vg.addColorStop(0.65, 'rgba(255,255,255,0.25)'); vg.addColorStop(1, 'rgba(255,255,255,0)'); tc.fillStyle = vg; tc.fillRect(0, 0, cw, ch);
+    const sx = ((s * 5 + R.p * 80) % 256 + 256) % 256; tc.drawImage(A.stries, sx, 0, 256, 4, X0 * q, 0, lw * q, ch); /* (les stries, qui derivent lentement) */
+    c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(1, al * vie * (0.85 + 0.15 * Math.sin(s * 0.9 + R.p))); if ('filter' in c) c.filter = 'blur(1.5px)'; c.drawImage(A.t, 0, 0); if ('filter' in c) c.filter = 'none'; c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; /* (un flou leger : bords et stries doux) */
+  });
+  if (rien) return; cx2.globalCompositeOperation = 'lighter'; cx2.globalAlpha = 1; cx2.drawImage(A.cv, 0, 0, cw, ch, 0, 0, w, h); cx2.globalCompositeOperation = 'source-over';
 }
 function poserBande(img, k, ox, oy, w, h, W) { /* une bande qui fait le tour, posee de ox a ox + w (elle se raccorde a elle-meme) */
   let x = ((ox % W) + W) % W, dx = 0; while (dx < w - 0.5) { const part = Math.min(W - x, w - dx); cx2.drawImage(img, x * k, oy * k, part * k, h * k, dx, 0, part, h); dx += part; x = 0; } }
