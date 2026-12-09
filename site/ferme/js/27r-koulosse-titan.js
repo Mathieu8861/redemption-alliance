@@ -25,7 +25,7 @@ MONSTRES.koulosse.titan = KOUL_TITAN;
 { const R = { d: { cadence: 1.6, armure: 0.45, fumee: 5, fumeeN: 9, appel: 7, bondit: 8, bondPrepa: 1.2, bonditR: 3.2, bonditPortee: 18, bonditMin: 7, bondVolSq: true, bondFumee: { R: 2.6, duree: 7 }, sortsX: { bond: 1 },
     bonditNom: 'Bond du colosse (île des boss)', bonditTexte: 'De loin, il saute sur toi : un cercle rouge et son ombre qui grandit, sors-en. Il écrase le sol et laisse un nuage de fumée là où il retombe.' }, deg: 1.3, vit: 1.15, rappel: 12 };
   (KOUL_TITAN_POUR_TOUS ? RENFORT_ILE : RENFORT_ILE_ESSAI).koulosse = R;
-  (KOUL_TITAN_POUR_TOUS ? VITESSE_ILE : VITESSE_ILE_ESSAI).koulosse = 4.5 / (vitesseMonstre(MONSTRES.koulosse) * R.vit); } /* (4,5 de vitesse sur l'ile ; sa marche de base est sous le plancher des monstres, vitesseMonstre le compte) */
+  (KOUL_TITAN_POUR_TOUS ? VITESSE_ILE : VITESSE_ILE_ESSAI).koulosse = 4.5 * VITESSE_X_MONSTRES / (vitesseMonstre(MONSTRES.koulosse) * R.vit); } /* (4,5 de vitesse sur l'ile ; sa marche de base est sous le plancher des monstres, vitesseMonstre le compte) */ /* (09/12/2026, « Oui, +10 % », Mathieu : 4,95 avec les 10 % de marche de tous les monstres, VITESSE_X_MONSTRES, 20-monstres.js ; Scorpal (5,28) et Moon (4,95) les prennent deja, leur calcul ne passe pas par vitesseMonstre) */
 /* le titan se voit (fiche, description) la ou il joue : pour tous une fois sorti, sinon dans le mode test */
 const titanKoulVisible = () => KOUL_TITAN_POUR_TOUS || (typeof MODE_TEST !== 'undefined' && MODE_TEST);
 { const D0 = MONSTRES.koulosse.desc, plus = ' ; sur l\'île des boss, en colosse, il fume son calumet dès son arrivée et siffle ses Boufcouls : cinq bandes jaunes traversent l\'île, glisse-toi entre deux avant qu\'ils chargent';
