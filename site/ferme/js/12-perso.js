@@ -446,9 +446,128 @@ function animerCascade(dt) { /* la source ride, l'ecume respire, les embruns sau
   U.gouttes.forEach((o) => { o.t += dt; if (o.t > o.dur) { o.t = 0; o.vx = (Math.random() - 0.5) * 0.6; o.vy = 0.9 + Math.random() * 0.7; o.vz = 0.25 + Math.random() * 0.55; o.x0 = CASCADE.x + (Math.random() - 0.5) * 0.4; }
     if (o.vx == null) { o.m.visible = false; return; } o.m.visible = true; const k = o.t;
     o.m.position.set(o.x0 + o.vx * k * o.e, o.y + 0.05 + (o.vy * k - 2.4 * k * k) * o.e, o.z + 0.1 + o.vz * k * o.e); o.m.material.opacity = 0.85 * Math.min(1, k * 8) * (1 - k / o.dur); });
+  animerChutesBord(dt);
+}
+/* LES CHUTES DU BORD DE L'ILE (09/12/2026, « ameliore visuellement cet endroit », Mathieu, capture de la chute de l'etang). Avant : un ruban plat de Blender a bords
+   droits, la tranche de l'etang a nu sur le bord avant de la case (terre marron et liseré de sable, aucun rocher : la case de la chute en etait privee), et huit
+   boules blanches figees dans le vide. Maintenant, pour l'etang et le bout de la riviere :
+     - le bord referme avec les rochers memes de l'ile (MODELES.rocsChute, copies au chargement, 09-modeles.js) : deux rochers sur le bord avant, un rocher de
+       chaque cote de l'echancrure (le grand rocher moussu au coin), un seuil de pierre sous la levre ;
+     - une nappe dans le style de la cascade de la colline : l'eau converge vers l'echancrure, bascule en arc (la trajectoire d'un jet qui tombe), ses filets
+       d'ecume s'etirent en accelerant, ses bords s'effilochent, puis elle se defait en brume dans le vide ;
+     - de l'ecume qui respire a la levre, des gouttes qui sautent, et une brume qui gonfle et s'efface sous la chute (au lieu des boules). */
+const CHUTES_BORD = [ /* le milieu du bord d'ou l'eau tombe, la direction du vide, la largeur de l'eau, et l'autre cote ouvert de la case (blender/ile_plan.py : cases 15,8 et -11,3) */
+  { x: 24, z: 12, dx: 1, dz: 0, larg: 1.2, ox: 0, oz: 1 }, /* l'etang */
+  { x: -30, z: 2, dx: -1, dz: 0, larg: 1.4, ox: 0, oz: 1 } ]; /* le bout de la riviere */
+const CHB_HAUT = 9.5; /* la hauteur de la nappe avant qu'elle ne se defasse en brume */
+let chutesBordG = null;
+function rocChute(type, k, x, y, z, sx, sy, sz, rot) { /* un rocher du pourtour, pose a plat et mis a la taille voulue (en metres) */
+  const L = MODELES.rocsChute && MODELES.rocsChute[type]; if (!L || !L.length) return null; const src = L[k % L.length], bb = src.geometry.boundingBox || (src.geometry.computeBoundingBox(), src.geometry.boundingBox);
+  const taille = bb.getSize(new T.Vector3()).multiply(src.scale), centre = bb.getCenter(new T.Vector3()).multiply(src.scale), c = src.clone(true);
+  c.quaternion.identity(); c.position.copy(centre).negate(); const p = new T.Group(); p.position.set(x, y, z); p.rotation.y = rot || 0; p.scale.set(sx / taille.x, sy / taille.y, sz / taille.z); p.add(c); return p;
+}
+const CHB_NAPPE_VS = 'attribute float aPente; attribute float aChute; attribute float aPhase; varying vec2 vUv; varying float vPente; varying float vChute; varying float vPhase; void main() { vUv = uv; vPente = aPente; vChute = aChute; vPhase = aPhase; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
+const CHB_NAPPE_FS = ['uniform float uTemps; varying vec2 vUv; varying float vPente; varying float vChute; varying float vPhase;',
+  'float chbH(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }',
+  'float chbB(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(chbH(i), chbH(i + vec2(1.0, 0.0)), f.x), mix(chbH(i + vec2(0.0, 1.0)), chbH(i + vec2(1.0, 1.0)), f.x), f.y); }',
+  'void main() {',
+  '  float u = vUv.x, ph = vPhase - uTemps, pe = vPente, ch = vChute, e = min(u, 1.0 - u), cote = step(0.5, u), entree = smoothstep(0.0, 0.7, vUv.y);',
+  '  float ronge = pe * (0.025 + 0.08 * chbB(vec2(cote * 17.0 + 3.0, ph * 3.2)) + 0.22 * ch * chbB(vec2(cote * 5.0 + 9.0, ph * 1.3)));', /* les bords s'effilochent dans la chute */
+  '  if (e < ronge) discard;',
+  '  float bordEcume = (1.0 - smoothstep(ronge, ronge + 0.06 + 0.06 * pe, e)) * (0.15 + 0.85 * pe);',
+  '  float fil = chbB(vec2(u * 10.0, ph * 1.4)) * 0.65 + chbB(vec2(u * 23.0 + 7.0, ph * 2.3)) * 0.35;',
+  '  float filets = smoothstep(0.58, 0.64, fil) * (0.3 + 0.7 * pe);',
+  '  float bande = smoothstep(0.78, 0.84, chbB(vec2(u * 2.5 + 11.0, ph * 0.9))) * pe;',
+  '  float levre = smoothstep(0.04, 0.3, pe) * (1.0 - smoothstep(0.5, 0.85, pe));',
+  '  float ride = smoothstep(0.68, 0.74, chbB(vec2(u * 7.0, ph * 2.6))) * (1.0 - pe);',
+  '  vec3 clair = vec3(0.50, 0.93, 0.96), profond = vec3(0.40, 0.86, 0.93), blanc = vec3(0.97, 0.99, 1.0);', /* (la couleur de l'eau de l'etang a l'ecran, #7FEDF4 : « la meme couleur que l'eau », Mathieu ; a peine plus soutenue au coeur) */
+  '  vec3 c = mix(clair, profond, clamp(0.1 + 0.85 * pe * sin(u * 3.1416) - 0.3 * ch, 0.0, 1.0));',
+  '  float mousse = clamp(filets * 0.85 + bande * 0.3 + levre * 0.7 + ride * 0.5 + bordEcume * 0.9, 0.0, 1.0);',
+  '  float fonte = smoothstep(0.5, 1.0, ch), trame = chbB(vec2(u * 7.0 + 2.0, ph * 1.1)) * 0.7 + chbB(vec2(u * 19.0, ph * 2.0)) * 0.3;', /* en bas, la nappe se defait en filets puis en brume */
+  '  if (trame < fonte * 1.05 - 0.05) discard;',
+  '  mousse = max(mousse, fonte * 0.75); c = mix(c, blanc, mousse);',
+  '  float a = mix(0.3, 0.97, smoothstep(0.0, 0.45, pe)) * mix(smoothstep(0.0, 0.22, e), 1.0, pe);',
+  '  a = max(a, mousse * mix(0.8, 0.95, pe)) * entree * (1.0 - 0.45 * smoothstep(0.7, 1.0, ch));',
+  '  gl_FragColor = vec4(c, a);',
+  '}'].join('\n');
+const CHB_POINTS_VS = 'attribute float aTaille; attribute float aAlpha; uniform float uEchelle; varying float vA; void main() { vA = aAlpha; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_PointSize = aTaille * projectionMatrix[1][1] * uEchelle; }';
+const CHB_POINTS_FS = 'uniform float uDur; uniform vec3 uHaut; uniform vec3 uBas; varying float vA; void main() { vec2 p = gl_PointCoord - 0.5; float r = length(p) * 2.0; if (r > 1.0 || vA < 0.003) discard; vec3 c = mix(uHaut, uBas, smoothstep(0.22, 0.34, p.y + 0.3 * (1.0 - r * r))); gl_FragColor = vec4(c, vA * (1.0 - smoothstep(uDur, 1.0, r))); }';
+const chbEchelle = { value: 400 };
+function chbPoints(n, dur, haut, bas, ordre) { /* des points ronds toujours face a la camera, a la taille du monde (une seule image par groupe) */
+  const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(new Float32Array(n * 3), 3)); geo.setAttribute('aTaille', new T.Float32BufferAttribute(new Float32Array(n), 1)); geo.setAttribute('aAlpha', new T.Float32BufferAttribute(new Float32Array(n), 1));
+  const m = new T.Points(geo, new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uEchelle: chbEchelle, uDur: { value: dur }, uHaut: { value: new T.Color(haut) }, uBas: { value: new T.Color(bas) } }, vertexShader: CHB_POINTS_VS, fragmentShader: CHB_POINTS_FS }));
+  m.frustumCulled = false; m.renderOrder = ordre; m.raycast = () => {}; return m;
+}
+function chutesBord() {
+  if (chutesBordG) return; const g = new T.Group(), rocs = new T.Group(), etats = []; g.name = 'chutesBord';
+  const profil = [[-1.05, -0.152], [-0.55, -0.152], [-0.2, -0.153], [-0.05, -0.156]]; [0.04, 0.12, 0.25, 0.45, 0.75, 1.2, 2, 3.2, 4.6, 6.2, CHB_HAUT].forEach((d) => profil.push([0.4066 * Math.sqrt(d), -0.156 - d])); /* (un jet qui quitte la levre a 0,9 m/s et tombe) */
+  CHUTES_BORD.forEach((C, ic) => {
+    const D = new T.Vector3(C.dx, 0, C.dz), A = new T.Vector3(-C.dz, 0, C.dx), O = new T.Vector3(C.x, 0, C.z), sg = Math.sign(C.ox * A.x + C.oz * A.z) || 1;
+    const ici = (a, b, y) => new T.Vector3(C.x + D.x * a + A.x * b, y, C.z + D.z * a + A.z * b), angle = Math.atan2(-C.dz, C.dx);
+    const poser = (type, k, a, b, y, sa, sy, sb, rot) => { const p = ici(a, b, y), r = rocChute(type, k + ic * 5, p.x, p.y, p.z, sa, sy, sb, angle + rot); if (r) rocs.add(r); };
+    /* le bord avant de la case (comme le reste du pourtour), les deux joues de l'echancrure, le seuil sous la levre, la mousse du grand rocher */
+    poser('rebord', 0, -1.45, sg * 1.35, -0.35, 1.15, 0.7, 1.15, 0.4); poser('rebord', 1, -0.55, sg * 1.35, -0.35, 1.15, 0.7, 1.15, 1.3);
+    poser('rebord', 2, -0.14, sg * (C.larg / 2 + 0.27), -0.43, 0.78, 0.66, 0.52, -0.12); /* (la joue du cote ouvert reste basse et en retrait, dans l'eau : la camera regarde la levre par la) */
+    poser('rocher', 0, 0.32, -sg * (C.larg / 2 + 0.46), -0.12, 0.88, 1.3, 0.8, 0.15); poser('mousse', 0, 0.32, -sg * (C.larg / 2 + 0.46), 0.49, 0.78, 0.2, 0.7, 0.5);
+    poser('rebord', 3, -0.16, 0, -0.5, 0.5, 0.52, C.larg + 0.2, 0); /* (le seuil reste en retrait sous la levre : l'eau passe devant lui en tombant) */
+    /* la nappe */
+    const courbe = new T.CatmullRomCurve3(profil.map(([a, y]) => O.clone().addScaledVector(D, a).setY(y)), false, 'centripetal'), N = 200, M = 10;
+    const pos = [], uv = [], pente = [], chute = [], phase = [], idx = []; let L = 0, Ph = 0, prec = null;
+    for (let i = 0; i <= N; i++) {
+      const p = courbe.getPointAt(i / N), t = courbe.getTangentAt(i / N), n = A.clone().cross(t).normalize(), a = p.clone().sub(O).dot(D), d = Math.max(0, -0.156 - p.y);
+      const pe = Math.max(0, Math.min(1, -t.y * 1.15)), vit = a < 0 ? 0.45 + 0.45 * Math.min(1, (a + 1.05) / 1.05) : Math.sqrt(0.81 + 6 * d); /* (la vitesse de l'eau : les filets s'etirent en tombant) */
+      if (prec) { const ds = p.distanceTo(prec); L += ds; Ph += ds / vit; } prec = p;
+      const w = C.larg * (a < 0 ? 1 + 0.35 * Math.min(1, -a / 1.05) : 1 + 0.3 * Math.max(0, Math.min(1, (d - 0.6) / (CHB_HAUT - 0.6))) ** 1.5);
+      for (let j = 0; j <= M; j++) { const u = j / M, q = p.clone().addScaledVector(A, (u - 0.5) * w).addScaledVector(n, Math.sin(u * Math.PI) * 0.06 * pe + 0.008); pos.push(q.x, q.y, q.z); uv.push(u, L); pente.push(pe); chute.push(Math.min(1, d / CHB_HAUT)); phase.push(Ph); }
+    }
+    for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const a = i * (M + 1) + j, b = a + M + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+    const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); geo.setAttribute('aPente', new T.Float32BufferAttribute(pente, 1));
+    geo.setAttribute('aChute', new T.Float32BufferAttribute(chute, 1)); geo.setAttribute('aPhase', new T.Float32BufferAttribute(phase, 1)); geo.setIndex(idx);
+    const nappe = new T.Mesh(geo, new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { uTemps: vent.temps }, vertexShader: CHB_NAPPE_VS, fragmentShader: CHB_NAPPE_FS }));
+    nappe.renderOrder = 2; nappe.raycast = () => {}; g.add(nappe);
+    /* l'ecume de la levre, contre les joues de l'echancrure */
+    const ecume = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), new T.MeshToonMaterial({ color: '#f2fbff', gradientMap: grad }), 8); ecume.raycast = () => {}; g.add(ecume);
+    const bulles = []; [-1, 1].forEach((s) => [[-0.16, 0.08], [-0.04, 0.1], [0.06, 0.085], [-0.3, 0.06]].forEach(([a, r], k) => bulles.push({ p: ici(a, s * (C.larg / 2 - 0.03 - 0.03 * (k % 2)), -0.15), r, ph: k * 1.7 + (s + 1) * 2.1 })));
+    /* la brume sous la nappe, et les gouttes (a la levre, puis arrachees aux bords de la nappe) */
+    const brume = chbPoints(24, 0.9, '#ffffff', '#e4eef6', 3), gouttes = chbPoints(18, 0.78, '#ffffff', '#dff4ff', 4); g.add(brume); g.add(gouttes);
+    const E = { C, D, A, ici, ecume, bulles, brume, gouttes, nb: [], ng: [] };
+    for (let k = 0; k < 24; k++) { const o = { p: new T.Vector3(), v: new T.Vector3() }; chbBrume(E, o); o.t = (k / 24) * o.dur; o.p.addScaledVector(o.v, o.t); E.nb.push(o); }
+    for (let k = 0; k < 18; k++) { const o = { p: new T.Vector3(), v: new T.Vector3(), levre: k < 8 }; chbGoutte(E, o); o.t = Math.random() * o.dur; E.ng.push(o); }
+    etats.push(E);
+  });
+  g.traverse((o) => { if (o.isMesh || o.isPoints) { o.castShadow = false; o.receiveShadow = false; } });
+  if (rocs.children.length) { fusionner(rocs); rocs.traverse((o) => { o.raycast = () => {}; }); g.add(rocs); }
+  g.userData = { etats }; scene.add(g); chutesBordG = g; animerChutesBord(0);
+}
+function chbBrume(E, o) { /* une bouffee de brume renait sous la nappe */
+  const C = E.C, d = CHB_HAUT * (0.86 + Math.random() * 0.14), b = (Math.random() - 0.5) * C.larg * 0.8, a = 0.4066 * Math.sqrt(d) + 0.08 + Math.random() * 0.2, y = -0.156 - d;
+  o.p.copy(E.ici(a, b, y)); o.v.copy(E.D).multiplyScalar(0.1 + Math.random() * 0.2).addScaledVector(E.A, b * 0.6 + (Math.random() - 0.5) * 0.15); o.v.y = -0.2 - Math.random() * 0.35; /* (elles s'ecartent du milieu : le nuage gonfle sans trou) */
+  o.t = 0; o.dur = 2.0 + Math.random() * 1.2; o.s0 = 0.45 + Math.random() * 0.3; o.s1 = 1.2 + Math.random() * 0.7;
+}
+function chbGoutte(E, o) { /* une goutte saute de la levre, ou s'arrache au bord de la nappe */
+  const C = E.C, s = Math.random() < 0.5 ? -1 : 1;
+  if (o.levre) { o.p.copy(E.ici(0.04 + Math.random() * 0.12, s * (C.larg / 2 - 0.06 + Math.random() * 0.1), -0.17)); o.v.copy(E.D).multiplyScalar(0.3 + Math.random() * 0.4).addScaledVector(E.A, s * (0.12 + Math.random() * 0.3)); o.v.y = 0.5 + Math.random() * 0.7; o.g = 4.5; o.dur = 0.5 + Math.random() * 0.35; }
+  else { const d = 0.8 + Math.random() * 4.2, w = C.larg * (1 + 0.3 * Math.max(0, (d - 0.6) / (CHB_HAUT - 0.6)) ** 1.5); o.p.copy(E.ici(0.4066 * Math.sqrt(d), s * w / 2, -0.156 - d)); o.v.copy(E.D).multiplyScalar(0.2 + Math.random() * 0.3).addScaledVector(E.A, s * (0.3 + Math.random() * 0.5)); o.v.y = -0.9 - Math.random(); o.g = 3; o.dur = 0.45 + Math.random() * 0.3; }
+  o.t = 0; o.s = 0.05 + Math.random() * 0.045;
+}
+const chbMat = new T.Matrix4(), chbQ = new T.Quaternion(), chbS = new T.Vector3(), chbV = new T.Vector2();
+function animerChutesBord(dt) { /* l'ecume respire, la brume gonfle et s'efface, les gouttes sautent */
+  if (!chutesBordG) return; const t = vent.temps.value, part = typeof GRAPH !== 'undefined' && GRAPH.particules != null ? GRAPH.particules : 1;
+  rendu.getDrawingBufferSize(chbV); chbEchelle.value = chbV.y / 2;
+  chutesBordG.userData.etats.forEach((E) => {
+    E.bulles.forEach((o, k) => { const q = o.r * (0.85 + 0.2 * Math.sin(t * 5.2 + o.ph)); chbS.set(q, o.r * (0.75 + 0.25 * Math.sin(t * 4.1 + o.ph * 1.7)), q); E.ecume.setMatrixAt(k, chbMat.compose(o.p, chbQ, chbS)); }); E.ecume.instanceMatrix.needsUpdate = true;
+    const bp = E.brume.geometry.attributes.position, bt = E.brume.geometry.attributes.aTaille, ba = E.brume.geometry.attributes.aAlpha, nb = Math.ceil(E.nb.length * part);
+    E.nb.forEach((o, k) => { o.t += dt; if (o.t > o.dur) chbBrume(E, o); o.p.addScaledVector(o.v, dt); const x = o.t / o.dur, ease = 1 - (1 - x) * (1 - x);
+      bp.setXYZ(k, o.p.x, o.p.y, o.p.z); bt.setX(k, (o.s0 + (o.s1 - o.s0) * ease) * Math.min(1, (1 - x) / 0.35)); ba.setX(k, k < nb ? 0.97 * Math.min(1, x / 0.08) * Math.min(1, (1 - x) / 0.12) : 0); });
+    bp.needsUpdate = bt.needsUpdate = ba.needsUpdate = true;
+    const gp = E.gouttes.geometry.attributes.position, gt = E.gouttes.geometry.attributes.aTaille, ga = E.gouttes.geometry.attributes.aAlpha, ng = Math.ceil(E.ng.length * part);
+    E.ng.forEach((o, k) => { o.t += dt; if (o.t > o.dur) chbGoutte(E, o); const x = o.t;
+      gp.setXYZ(k, o.p.x + o.v.x * x, o.p.y + o.v.y * x - 0.5 * o.g * x * x, o.p.z + o.v.z * x); gt.setX(k, o.s); ga.setX(k, k < ng ? 0.9 * Math.min(1, x * 10) * (1 - x / o.dur) : 0); });
+    gp.needsUpdate = gt.needsUpdate = ga.needsUpdate = true;
+  });
 }
 function construireStatique() {
-  scene.add(MODELES.ile); cascadeColline(); indexerTouffes(); (MODELES.ileMorceaux || []).forEach((m) => scene.add(m));
+  scene.add(MODELES.ile); cascadeColline(); chutesBord(); indexerTouffes(); (MODELES.ileMorceaux || []).forEach((m) => scene.add(m));
   TERRAINS.forEach((t, k) => { const G = MODELES.ileTerrains[t.id]; if (G.herbe) { scene.add(G.herbe); indexerTouffes(G.herbe); } if (G.friche) { G.friche.traverse((o) => { o.userData.friche = k; }); scene.add(G.friche); } });
   majTerrains(); construireArbres();
   construireBatiments();

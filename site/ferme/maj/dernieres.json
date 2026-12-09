@@ -1,5 +1,12 @@
 [
  {
+  "cle": "2026-12-09",
+  "date": "9 DÉC.",
+  "titre": "Les cascades du bord de l'île refaites",
+  "resume": "La cascade de l'étang et celle de la rivière refaites · L'eau de l'île sans quadrillage",
+  "image": "maj/img/2026-12-09-cascade-carte.webp"
+ },
+ {
   "cle": "2026-12-08",
   "date": "8 DÉC.",
   "titre": "Osamodas : un deuxième passif, la Force du nombre",
@@ -12,12 +19,5 @@
   "titre": "Les sorts de glace : un par classe",
   "resume": "Arène : une carte toutes les 5 vagues · Le clavier par défaut pour les nouveaux fermiers",
   "image": "maj/img/2026-12-07-glace-carte.webp"
- },
- {
-  "cle": "2026-12-06",
-  "date": "6 DÉC.",
-  "titre": "Plus d'attente entre deux vagues",
-  "resume": "Laboratoire à plusieurs : quand le chef du groupe décroche · Laboratoire : la qualité s'adapte si ta carte graphique ne…",
-  "image": "maj/img/lanceur-hud-sablier.webp"
  }
 ]

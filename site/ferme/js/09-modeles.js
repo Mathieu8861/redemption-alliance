@@ -407,6 +407,21 @@ async function chargerModeles() {
      le reste (le depart, le pourtour, l'eau, la roche du dessous) est fusionne en un seul modele. Plus d'arbres ni de pieces a extraire : ceux des
      anciennes sauvegardes sont devenus des decorations (migrerIleRonde) */
   const ileT = versToon(G['ile-ronde-jeu'], { echelle: 0.012, souple: SOUPLE_ILE, sansContour: SC_ILE, eauIle: true, douce: true, centre: true }); ileT.updateMatrixWorld(true);
+  /* LES CHUTES DU BORD (09/12/2026, « ameliore visuellement cet endroit », Mathieu, capture de la chute de l'etang) : les deux rubans de Blender qui tombaient du bord
+     (le bout de la riviere, l'etang) et leurs boules d'ecume pendues dans le vide sont retires ; le jeu dessine de vraies chutes (chutesBord, 12-perso.js). Quelques
+     rochers du pourtour sont gardes comme modeles, pour refermer le bord de ces deux cases avec les memes pierres (MODELES.rocsChute) */
+  { const b = new T.Box3(), jeter = [], rocs = { rebord: [], rocher: [], mousse: [] };
+    ileT.traverse((o) => { if (!o.isMesh || o.material.side === T.BackSide) return; const nom = o.name.replace(/\.?\d+$/, '').replace(/_\d+$/, '');
+      if (nom === 'eau' || nom === 'ecume') { b.setFromObject(o); if (b.min.y < -2) jeter.push(o); } else if (rocs[nom] && rocs[nom].length < 12) rocs[nom].push(o); });
+    jeter.forEach((o) => o.parent.remove(o));
+    /* LE QUADRILLAGE DE L'EAU (09/12/2026, retire a la demande de Mathieu) : chaque case d'eau est une boite de Blender posee sur une dalle de sable ; a travers l'eau
+       (transparente a 85 %), les joints des dalles de sable dessinaient un quadrillage sur l'etang et la riviere. L'eau devient opaque, dans la couleur qu'elle
+       avait a l'ecran (#7FEDF4 : le bleu de l'eau et un peu du sable dessous, d'ou #5EB7D1) ; ses faces verticales sont retirees, elle n'est plus qu'une nappe */
+    const sansCotes = new Set(); ileT.traverse((o) => { if (!o.isMesh || o.name.replace(/\.?\d+$/, '').replace(/_\d+$/, '') !== 'eau') return; o.material.color.set('#5eb7d1'); o.material.opacity = 1; if (sansCotes.has(o.geometry)) return; const g = o.geometry, n = g.attributes.normal; sansCotes.add(g); if (!n) return;
+      const I = g.index ? g.index.array : null, nb = I ? I.length : g.attributes.position.count, garde = [];
+      for (let i = 0; i < nb; i += 3) { const a = I ? I[i] : i, b = I ? I[i + 1] : i + 1, c = I ? I[i + 2] : i + 2; if (Math.abs(n.getY(a) + n.getY(b) + n.getY(c)) / 3 > 0.5) garde.push(a, b, c); }
+      g.setIndex(garde); });
+    MODELES.rocsChute = {}; Object.keys(rocs).forEach((k) => { MODELES.rocsChute[k] = rocs[k].map((o) => { const c = o.clone(true); o.matrixWorld.decompose(c.position, c.quaternion, c.scale); return c; }); }); }
   MODELES.arbres = []; MODELES.piecesIle = []; MODELES.ileTerrains = {};
   const detacher = (nom, touffes) => { const g = ileT.getObjectByName(nom); if (!g) return null; const e = new T.Group(); e.name = nom; g.parent.remove(g); e.add(g); return fusionner(e, touffes ? { caseDe: caseDeTouffe() } : {}); };
   TERRAINS.forEach((t) => { MODELES.ileTerrains[t.id] = { herbe: detacher('herbe_' + t.id, true), friche: detacher('friche_' + t.id, false) }; });
