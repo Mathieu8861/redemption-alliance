@@ -16,7 +16,7 @@ const BANCS = [banc(0.6, 22, 0.025, 0.05), banc(0.83, 18, 0.05, 0.1), banc(0.94,
    Cout mesure au banc : 3 dessins et 60 000 triangles de plus par image (+2,6 %), aucun ecart d'images par seconde, 4,6 Mo de memoire (7 avec les photos).
    Chargees une fois la ferme prete ; ni ombre, ni lot, ni clic. */
 const ILES_LOIN = { arene: { theta: 165, brume: 0.22, w: 0.15 }, ile: { theta: 285, brume: 0.3, w: 0.12 }, casino: { theta: 45, brume: 0.4, w: 0.1 } };
-const LOIN = { charge: null, iles: [], debris: [], A: 0.84, yH: -0.05, Bmax: 0.8, profondeur: 330, flou: 1.0, R: new T.Vector3(), U: new T.Vector3(), F: new T.Vector3(), P: new T.Vector3() };
+const LOIN = { E: new T.Euler(), Q: new T.Quaternion(), S: new T.Vector3(), t: 0, charge: null, iles: [], debris: [], A: 0.84, yH: -0.05, Bmax: 0.8, profondeur: 330, flou: 1.0, R: new T.Vector3(), U: new T.Vector3(), F: new T.Vector3(), P: new T.Vector3() };
 const LIEUX_CIEL = new Set(['ferme', 'arene', 'ile', 'casino']); /* (les lieux ou le ciel peint se voit derriere) */
 /* LE ZOOM DES ILES AU LOIN (09/12/2026, ciel peint seulement : « quand on zoome sur l'ile, ca ne fait pas zoomer les iles qui sont autour », Mathieu) : elles gardaient
    leur taille a l'ecran quel que soit le zoom. Elles suivent maintenant le zoom, mais moins que la ferme (zoom puissance 0,45 : au zoom le plus fort, x 1,4 quand la ferme
@@ -29,6 +29,11 @@ const LIEUX_CIEL = new Set(['ferme', 'arene', 'ile', 'casino']); /* (les lieux o
    en dependent, flouterLoin) */
 const zoomLoin = () => (CIEL_PEINT.actif ? Math.pow(zoom, 0.45) : 1);
 const PERSP_LOIN = { rho: 0.6, K: 1.4, taille: 1.3, devant: -0.5 };
+/* LA FLOTTAISON (09/12/2026, « j'aimerais bien que les iles aient des petits mouvements, meme si c'est leger, de flottaison », Mathieu, puis « Oui, fais-le ») :
+   avec le ciel peint, chaque ile au loin monte et descend doucement (periode d'environ 8 s, chacune a son rythme) et se balance a peine (roulis et lacet de
+   1 a 2 degres) ; leurs petites pierres suivent. Notre ile ne bouge pas (les clics, le perso, les combats) : c'est le ciel peint qui glisse de quelques pixels
+   derriere elle, au meme rythme lent, et elle parait flotter. Rien ne bouge en reglage « sans animations du decor ». */
+const FLOTTE_LOIN = { monte: 0.016, periode: 8, roulis: 0.022, lacet: 0.04, ciel: 0.006, cielPeriode: 9.5 };
 function placerLoin(nom, r, larg, cam, M) { /* une ile au loin (ou ses rochers), placee pour la camera qui dessine ; renvoie sa visibilite (0 : rien) */
   const L = LOIN; let vis = 0;
   if (cam === camera && LIEUX_CIEL.has(lieu) && lieu !== nom && !(lieu === 'casino' && typeof casinoDedans !== 'undefined' && casinoDedans)) {
@@ -40,8 +45,10 @@ function placerLoin(nom, r, larg, cam, M) { /* une ile au loin (ou ses rochers),
       if (vis > 0) { const sx = LOIN.A * dS, sy = LOIN.yH * Math.cos(e) + Math.min(LOIN.Bmax, LOIN.A * (halfW / halfH) * Math.sin(e)) * dF, k = r.w * 2 * halfW / larg;
         L.P.copy(cam.position).addScaledVector(F, LOIN.profondeur).addScaledVector(R, sx * halfW).addScaledVector(U, sy * halfH); M.makeScale(k, k, k); M.setPosition(L.P); } }
     else { const Q = PERSP_LOIN, z = 1 + Q.rho * dF; (L.prof || (L.prof = {}))[nom] = z; vis = Math.min(1, Math.max(0, (dF - Q.devant + 1.15 * haut) / 0.25));
-      if (vis > 0) { const zf = zoomLoin(), zp = Math.max(1, zf), sx = zp * Q.K * Q.rho * dS / z, sy = zp * (LOIN.yH * Math.cos(e) + Math.min(LOIN.Bmax, LOIN.A * (halfW / halfH) * Math.sin(e)) * dF), k = zf * (Q.taille / z) * r.w * 2 * halfW / larg;
-        L.P.copy(cam.position).addScaledVector(F, LOIN.profondeur).addScaledVector(R, sx * halfW).addScaledVector(U, sy * halfH); M.makeScale(k, k, k); M.setPosition(L.P); }
+      if (vis > 0) { const zf = zoomLoin(), zp = Math.max(1, zf), s = L.t || 0, fl = FLOTTE_LOIN, ph = r.theta * 0.0174 * 1.7, sx = zp * Q.K * Q.rho * dS / z,
+          sy = zp * (LOIN.yH * Math.cos(e) + Math.min(LOIN.Bmax, LOIN.A * (halfW / halfH) * Math.sin(e)) * dF) + fl.monte * Math.sin(s * 6.283 / fl.periode + ph) * zf / z, k = zf * (Q.taille / z) * r.w * 2 * halfW / larg;
+        L.P.copy(cam.position).addScaledVector(F, LOIN.profondeur).addScaledVector(R, sx * halfW).addScaledVector(U, sy * halfH);
+        L.E.set(fl.roulis * Math.sin(s * 6.283 / (fl.periode * 1.13) + ph * 0.7), fl.lacet * Math.sin(s * 6.283 / (fl.periode * 1.41) + ph), fl.roulis * Math.cos(s * 6.283 / (fl.periode * 1.27) + ph * 1.3)); L.Q.setFromEuler(L.E); L.S.setScalar(k); M.compose(L.P, L.Q, L.S); } /* (elle flotte : monte, descend, se balance) */
       const u = L.unis && L.unis[nom], P = CIEL_PEINT.pal(); if (u && P) u.uBrume.value = Math.min(0.75, r.brume * P.brumeK * Math.max(0.3, (z - 0.35) / 0.95)); } /* (plus loin, plus dans la brume) */
   }
   if (vis <= 0) M.makeScale(1e-6, 1e-6, 1e-6); return vis;
@@ -212,7 +219,8 @@ function dessinerCielPeint(s, w, h) {
   const C = CIEL_PEINT, P = C.pal();
   if (!C.neb || C.modePrep !== C.mode) preparerCielPeint(w, h); /* (une fenetre qu'on redimensionne : le ciel n'est repeint (0,1 s) qu'une fois sa taille arretee depuis un quart de seconde) */
   else if (C.w !== w || C.h !== h) { const cle = w + 'x' + h, t = performance.now(); if (C.voulu !== cle) { C.voulu = cle; C.vouluT = t; } else if (t - C.vouluT > 250) preparerCielPeint(w, h); }
-  const W = C.W, e = elevActuelle(), monte = Math.min(1, Math.max(0, (e - ELEV_MIN) / (ELEV_MAX - ELEV_MIN))), oy = monte * (C.H - h), ox = angleCam / (Math.PI * 2) * W;
+  LOIN.t = s; /* (l'heure de la flottaison des iles au loin) */
+  const W = C.W, e = elevActuelle(), monte = Math.min(1, Math.max(0, (e - ELEV_MIN) / (ELEV_MAX - ELEV_MIN))), oy = Math.max(0, Math.min(C.H - h, monte * (C.H - h) + Math.sin(s * 6.283 / FLOTTE_LOIN.cielPeriode) * h * FLOTTE_LOIN.ciel)), ox = angleCam / (Math.PI * 2) * W; /* (le ciel glisse a peine : notre ile parait flotter) */
   const g = cx2.createLinearGradient(0, 0, w * 0.55, h * 1.15); P.fond.forEach((x, i) => g.addColorStop(i / (P.fond.length - 1), x)); cx2.fillStyle = g; cx2.fillRect(0, 0, w, h);
   const gl = cx2.createRadialGradient(w * 0.08, -h * 0.1, 0, w * 0.08, -h * 0.1, h * 0.95); gl.addColorStop(0, P.lueur + P.lueurK + ')'); gl.addColorStop(0.4, P.lueur + (P.lueurK * 0.33).toFixed(3) + ')'); gl.addColorStop(1, P.lueur + '0)'); cx2.fillStyle = gl; cx2.fillRect(0, 0, w, h);
   const gb = cx2.createRadialGradient(w * 0.5, h * 1.1, 0, w * 0.5, h * 1.1, h * 0.85); gb.addColorStop(0, P.brumeBas + P.brumeBasK + ')'); gb.addColorStop(1, P.brumeBas + '0)'); cx2.fillStyle = gb; cx2.fillRect(0, 0, w, h); /* (une brume claire sous l'ile, la profondeur) */
