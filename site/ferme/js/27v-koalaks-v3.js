@@ -9,7 +9,7 @@
    le Chevaucheur monte [...] », Mathieu) : blender/koalaks-montures-anime.py, la Dragodinde (vivante ou squelette) sur deux pattes, cou, machoire, queue, et le Koalak
    assis sur la selle avec ses os a lui (renes ou lance couchee). */
 let VERSION_KOA3 = 'ancienne'; /* (09/12/2026 : en essai dans l'Arene dev, pas encore pour les joueurs) */
-const VERSION_FKO3 = '20261209h'; /* (la version des fichiers animes) */
+const VERSION_FKO3 = '20261209i'; /* (la version des fichiers animes) */
 /* type du monstre -> [fichier, hauteur en jeu (celle des anciens Koalaks, 09-modeles.js)] */
 const KOA_V3 = { koalakImmature: ['koalak-immature', 1.25], koalakForestier: ['koalak-forestier', 1.7], koalakFossoyeur: ['koalak-fossoyeur', 1.47], /* (meme echelle que l'ancien, 1,6 pour 2,039 avec la pelle enterree : 1,47 pour 1,878 pelle remontee) */ guerrierKoalak: ['guerrier-koalak', 2.0],
   koalakFarouche: ['koalak-farouche', 1.6], mamaKoalak: ['mama-koalak', 1.75], maitreKoalak: ['maitre-koalak', 1.7], dokAlako: ['dok-alako', 1.75], momieKoalak: ['momie-koalak', 1.65],
@@ -73,6 +73,26 @@ async function choisirVersionKoa(v) {
   toast(VERSION_KOA3 === 'nouvelle' ? 'Koalaks : nouvelle version (animée).' : 'Koalaks : ancienne version.', 'or');
 }
 appliquerKoaV3();
+/* LA FUMEE DE LA PIPE DE LA MONTAGNE (09/12/2026, « que la fumee qui sort de la pipe du Koulosse soit un petit peu plus grande et qu'elle soit animee un peu comme
+   les cheminees, mais en permanence », Mathieu) : les trois boules figees du modele sont retirees (blender/koulosse-propositions-anime.py), un petit os « pipe »
+   est pose sur le fourneau. Tant qu'il vit, des bouffees en sortent sans arret, comme la cheminee de la grange (fumerCheminee, 09-modeles.js) mais plus grosses :
+   elles montent droit en grossissant (meme quand il tourne la tete), derivent et s'effacent ; a sa mort, elles s'eteignent doucement. A son echelle (titan compris). */
+const N_BOUFFEES_PIPE = 7, GEO_BOUFFEE_PIPE = new T.IcosahedronGeometry(1, 1);
+function fumerPipeKoul(mo) {
+  const os = mo.m && mo.m.getObjectByName('pipe'); if (!os) return; const c0 = combat, g = new T.Group(); scene.add(g);
+  for (let k = 0; k < N_BOUFFEES_PIPE; k++) { const b = new T.Mesh(GEO_BOUFFEE_PIPE, new T.MeshToonMaterial({ color: '#eef0e8', gradientMap: grad, transparent: true, depthWrite: false })); b.userData.k = k; b.castShadow = false; b.raycast = () => {}; g.add(b); }
+  const p = new T.Vector3(); let s = Math.random() * 3, fin = 0;
+  effets.push((dt) => { s += dt; if (!combat || combat !== c0 || mo.etat === 'mort' || !mo.m.parent) fin += dt;
+    if (fin > 1.2 || !combat || combat !== c0) { g.children.forEach((b) => b.material.dispose()); scene.remove(g); return true; }
+    os.getWorldPosition(p); const sc = mo.m.scale.x / 1.352; /* (1 : le Koulosse des vagues ; plus grand en titan) */
+    g.children.forEach((b) => { const k = b.userData.k, t = (s * 0.34 + k / N_BOUFFEES_PIPE) % 1, e = 1 - Math.pow(1 - t, 1.6), v = (k * 0.618) % 1;
+      b.position.set(p.x + (e * (0.5 + 0.3 * v) + Math.sin(s * 1.3 + k * 2.1) * 0.1 * t) * sc, p.y + e * (1.7 + 0.4 * v) * sc, p.z + (-e * 0.2 + Math.cos(s * 1.1 + k) * 0.08 * t) * sc);
+      b.scale.setScalar((0.07 + 0.3 * e) * (0.8 + 0.4 * v) * sc); b.rotation.y = k + t * 1.5;
+      b.material.opacity = Math.min(1, t / 0.06) * (1 - Math.max(0, (t - 0.45) / 0.55)) * 0.88 * Math.max(0, 1 - fin / 1.2); });
+    return false; });
+}
+const majSquelette_pipe = majSquelette; majSquelette = function (mo, v, dt) {
+  if (mo.d && mo.d.modele === 'koulosse-montagne-v3' && !mo.pipeFumee && mo.m && mo.etat === 'actif') { mo.pipeFumee = true; fumerPipeKoul(mo); } majSquelette_pipe(mo, v, dt); };
 async function choisirVersionKoul(v) {
   VERSION_KOUL = KOUL_V3[v] ? v : 'ancienne'; const d = MONSTRES.koulosse; if (!d) return; if (!('modeleV1K' in d)) d.modeleV1K = d.modele;
   if (VERSION_KOUL !== 'ancienne') { const n = KOUL_V3[VERSION_KOUL][0] + '-v3'; toast('Chargement du Koulosse à l’essai…'); await chargerSquelettes([n]); prechaufferSquelettes([n]); d.modele = n; }
