@@ -3,13 +3,13 @@
    Chafer valide « Il est top celui la », les quatre autres « le reste c'est bien », le Cuirasse « plus effrayant » avec ses cornes, Mathieu) avec un
    squelette fait main (blender/chafers-anime.py) : de vraies jambes a genoux, bras qui tiennent le cimeterre, l'espadon, le sceptre-torche ou l'arc,
    tenue peinte (casque, cape, jupe, carquois, armure) qui suit la tete, le dos et le bassin. Mouvements : repos, marche, course, coup (l'arme levee puis
-   abattue), touche, mort (les genoux lachent, il tombe en avant) ; tir (l'Archer bande son arc, le Cuirasse lance sa lance d'os du bras droit), sort (le
+   abattue), touche, mort (les genoux lachent, il tombe en avant) ; tir (l'Archer bande son arc, le Cuirasse lance la lance d'os qu'il tient de la main gauche), sort (le
    Cuirasse leve l'espadon et l'abat : reincarnation), rugir (son appel des renforts).
    Rendu B doux et contour comme les Dragoeufs et les Wabbits (habillerDr3, RENDU_DR3 de 27s-dragoeufs-v3.js). Le combat ne change pas.
    VERSION DEV : « Nouvelle » se choisit dans l'Arene dev (onglet Versions des monstres), les joueurs gardent l'ancien modele. Seul le modele de combat
    (MONSTRES[type].modele) change. */
 let VERSION_CHF3 = 'ancienne'; /* (09/12/2026 : en essai dans l'Arene dev, pas encore pour les joueurs) */
-const VERSION_FCH3 = '20261209a'; /* (la version des fichiers animes, comme VERSION_FW3) */
+const VERSION_FCH3 = '20261209b'; /* (la version des fichiers animes, comme VERSION_FW3) */
 /* type du monstre -> [fichier, hauteur en jeu (celle des anciens Chafers, 09-modeles.js)] */
 const CHF_V3 = { chafer: ['chafer', 1.5], fantassin: ['chafer-fantassin', 1.75], gardien: ['chafer-gardien', 2.1], archer: ['chafer-archer', 1.75], cuirasse: ['chafer-cuirasse', 3.0] };
 /* (la vitesse naturelle de leur marche par unite de hauteur, imprimee par chafers-anime.py ; le jeu la multiplie par la hauteur en jeu) */
@@ -33,7 +33,8 @@ const attaqueSquelette_ch3 = attaqueSquelette; attaqueSquelette = function (mo, 
 async function preparerChfV3() { await chargerSquelettes([...NOMS_CH3]); prechaufferSquelettes([...NOMS_CH3]); }
 function appliquerChfV3() {
   const neuf = VERSION_CHF3 === 'nouvelle';
-  Object.entries(CHF_V3).forEach(([t, [n]]) => { const d = MONSTRES[t]; if (!d) return; if (!('modeleV1' in d)) d.modeleV1 = d.modele; d.modele = neuf ? n + '-v3' : d.modeleV1; });
+  Object.entries(CHF_V3).forEach(([t, [n]]) => { const d = MONSTRES[t]; if (!d) return; if (!('modeleV1' in d)) d.modeleV1 = d.modele; d.modele = neuf ? n + '-v3' : d.modeleV1;
+    if (t === 'cuirasse') d.tirGauche = neuf; }); /* (le Cuirasse tient sa lance d'os de la main gauche et la lance de ce bras : l'os mainG) */
 }
 async function choisirVersionChf(v) {
   VERSION_CHF3 = v === 'nouvelle' ? 'nouvelle' : 'ancienne';
