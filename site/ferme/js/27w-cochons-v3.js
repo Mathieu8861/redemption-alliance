@@ -3,11 +3,11 @@
    avec trois squelettes faits main (hommes-cochons, quadrupedes, larve). Le matin, sur les versions refaites : « tu les as rendu effroyablement fade les monstres »
    (Mathieu) : ce sont donc LES MODELES D'ORIGINE (blender/palier8.py) qui sont animes (blender/cochons-anciens-anime.py), le squelette pose sur leurs propres
    articulations, rien de leur aspect ne change. Chacun a la taille de l'ancien, meme rendu toon que l'ancien et contour (habillerAncienSq, 27v). Le combat ne change pas.
-   VERSION DEV, PAS EN LIGNE : « Nouvelle » se choisit dans l'Arene dev. La Gorgouille aussi depuis le 09/12 au soir (« Animer [...] la Gorgouille », Mathieu) : ses
+   EN JEU POUR TOUS depuis le 09/12/2026 au soir (« Ancienne » reste dans l'Arene dev). La Gorgouille aussi depuis le 09/12 au soir (« Animer [...] la Gorgouille », Mathieu) : ses
    gestes a elle (poing assene, pique, coup de brassard en arc, rugissement). Le Dragon Cochon aussi : un geste pour chacun de ses trois gros coups (coupLourd :
    coup_1 le groin, coup_2 le pietinement, coup_3 la queue), son envol (volDragon : vol_1 en boucle), son crachat (sort) et son rugissement ; le code garde l'elan,
    le saut, son vrai envol, la toupie et le penche du corps (coupsSq, pencheSq, bondVolSq, 21-combat.js). */
-let VERSION_CO3 = 'ancienne'; /* (09/12/2026 : en essai dans l'Arene dev, pas encore pour les joueurs) */
+let VERSION_CO3 = 'nouvelle'; /* (09/12/2026, « push les monstres lies au dragon cochon », Mathieu : POUR TOUS ; « Ancienne » reste dans l'Arene dev pour comparer) */
 const VERSION_FCO3 = '20261209e'; /* (la version des fichiers animes) */
 /* type du monstre -> [fichier, hauteur en jeu (celle des anciens, 09-modeles.js)] */
 const CO_V3 = { donDorgan: ['don-dorgan', 2.875], donDussAng: ['don-duss-ang', 2.875], porsalu: ['porsalu', 2.0], sanglier: ['sanglier', 1.7], sanglierFouisseur: ['sanglier-fouisseur', 1.7], cochonFarle: ['cochon-farle', 0.66], gorgouille: ['gorgouille', 2.8], dragonCochon: ['dragon-cochon', 4.0] }; /* (09/12 : Farle -40 %, les Dons +25 %, comme les anciens) */
