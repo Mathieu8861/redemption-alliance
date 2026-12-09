@@ -6,11 +6,11 @@
    Jusque-la, une lanterne allumee, c'etait un halo colle sur son verre et un rond clair peint au sol : rien n'eclairait vraiment. Ici, chaque lanterne allumee
    (et chaque batiment aux fenetres allumees) porte une vraie lumiere chaude, qui eclaire le sol, les murs et le perso qui passe ; le halo se reduit a la lueur
    du verre et le rond peint disparait.
-   - Les lumieres coutent a chaque pixel : douze au plus, toujours les memes (les lanternes d'abord, puis les batiments) ; une source de trop garde son halo et son rond peints. Allumees en
+   - Les lumieres coutent a chaque pixel : douze au plus (vingt-quatre en qualite Elevee depuis le 09/12/2026, douze en Moyenne), toujours les memes (les lanternes d'abord, puis les batiments) ; une source de trop garde son halo et son rond peints. Allumees en
      fondu. Elles sont creees a la premiere nuit (un court arret, le temps que les matieres se refassent) puis gardees.
    - En version dev seulement pour l'instant (MODE_TEST), et jamais en graphismes legers. Pour l'ouvrir a tous : retirer MODE_TEST de vraiesLumieresLa, apres
      avoir mesure la fluidite sur une tablette (la nuit lunaire du Golem allume deja les lanternes des joueurs). */
-const VRAIES_LUMIERES = { n: 12, couleur: '#ffad55', force: 1.0, portee: 7.5, chute: 1.8, haut: 0.35, fondu: 2.5, relu: 0.4, verre: 0.5, bati: 0.55, jour: 0.35 };
+const VRAIES_LUMIERES = { n: 24, nMoyen: 12, couleur: '#ffad55', force: 1.0, portee: 7.5, chute: 1.8, haut: 0.35, fondu: 2.5, relu: 0.4, verre: 0.5, bati: 0.55, jour: 0.35 };
 const LUM_J = { P: null, t: 0, actif: false, teinte: null };
 const PORTEE_LAMPADAIRE = 2.2, HAUT_LAMPADAIRE = 1.77 + VRAIES_LUMIERES.haut; /* (la lanterne sur pied, DECOS.lanterne_pied : sa portee et la hauteur de sa lumiere, la reference des autres) */
 const vraiesLumieresLa = () => /* (pour tous depuis le 12/11/2026, « je valide tout », Mathieu ; la fluidite sur tablette n'a pas ete mesuree : en cas de souci, les graphismes legers les coupent) */ !ETAT_TEST.sansLum && GRAPH.lumieres !== false && typeof lieu !== 'undefined' && lieu === 'ferme' && !enAccueil;
@@ -41,10 +41,14 @@ function sourcesLumiere() { /* ce qui eclaire en ce moment : [cle, x, y, z, forc
 function majVraiesLumieres(dt) { /* a chaque image, apres les lanternes */
   const J = LUM_J, V = VRAIES_LUMIERES, la = vraiesLumieresLa();
   if (!la && !J.actif) return;
-  J.t -= dt; if (J.t <= 0 || !la) { J.t = V.relu; J.S = la ? sourcesLumiere().slice(0, V.n) : []; }
+  /* (09/12/2026, « augmente le nombre de vraies lumieres », Mathieu : 24 en qualite Elevee, 12 en Moyenne ; changer de qualite refait les lumieres, et les matieres se
+     refont une fois, un court arret) */
+  const nV = typeof GRAPH !== 'undefined' && GRAPH.ombres === 'haute' ? V.n : V.nMoyen;
+  if (J.P && J.P.length !== nV) { J.P.forEach((p) => { scene.remove(p.o); if (p.o.dispose) p.o.dispose(); }); J.P = null; J.t = 0; }
+  J.t -= dt; if (J.t <= 0 || !la) { J.t = V.relu; J.S = la ? sourcesLumiere().slice(0, nV) : []; }
   const S0 = J.S || [];
   if (!J.P) { if (!S0.length) return; /* (creees a la premiere lanterne allumee) */
-    J.teinte = new T.Color(V.couleur); J.P = []; for (let i = 0; i < V.n; i++) { const o = new T.PointLight(V.couleur, 0, V.portee, V.chute); o.castShadow = false; scene.add(o); J.P.push({ o, cle: null, cible: 0 }); } }
+    J.teinte = new T.Color(V.couleur); J.P = []; for (let i = 0; i < nV; i++) { const o = new T.PointLight(V.couleur, 0, V.portee, V.chute); o.castShadow = false; scene.add(o); J.P.push({ o, cle: null, cible: 0 }); } }
   /* chaque lumiere garde sa source tant qu'elle est voulue ; une lumiere libre (eteinte) prend une source pas encore servie */
   const sombre = Math.max(typeof NUIT_J !== 'undefined' && NUIT_J ? NUIT_J.k : 0, (typeof NUIT_F !== 'undefined' && NUIT_F && NUIT_F.actif) || (typeof NUIT !== 'undefined' && NUIT && NUIT.actif) ? 1 : 0), F = V.force * (V.jour + (1 - V.jour) * sombre); /* (sous la pluie en plein jour, elles eclairent bien moins : le soleil est encore la) */
   const voulues = new Map(S0.map((s) => [s[0], s]));
