@@ -181,14 +181,14 @@ function lanceurHabiller() {
   A.classList.add('lanceur');
   if (!A.querySelector('.ln-barre')) {
     const v = '?v=' + VERSION_MODELES;
-    A.insertAdjacentHTML('afterbegin', '<header class="ln-barre"><b class="ln-titre">Ferme d’Incarnam</b><span class="ln-beta">BÊTA</span><nav><a class="ici" href="#" data-ln-nav="jouer">Jouer</a><a href="maj/" data-ln-nav="maj">Nouveautés</a><a href="#" data-ln-nav="video">Vidéo</a>' + lnMenuAdmin() + '</nav><div class="ln-compte" hidden></div></header>');
+    A.insertAdjacentHTML('afterbegin', '<header class="ln-barre"><b class="ln-titre">Ferme d’Incarnam</b><span class="ln-beta">BÊTA</span><nav><a class="ici" href="#" data-ln-nav="jouer">Jouer</a><a href="maj/" data-ln-nav="maj">Nouveautés</a><a href="#" data-ln-nav="video">Vidéo</a>' + (typeof lnLienBugs === 'function' ? lnLienBugs() : '') + lnMenuAdmin() + '</nav><div class="ln-compte" hidden></div></header>');
     /* (04/12 au soir : la video, la semaine et les nouveautes sont chacune a leur place dans la grille de l'accueil ; plus de barre en bas, « inutile », Mathieu) */
     A.insertAdjacentHTML('beforeend', '<button class="ln-video" data-ln-nav="video" style="background-image:url(assets/icones/video-affiche.jpg' + v + ')"><span class="duree">1 min 16</span><span class="lire"></span><span class="legende"><b>Découvre le jeu en vidéo</b><span>La ferme, les trois classes, les boss, l’Arène et le laboratoire</span></span></button>' +
       '<section class="ln-semaine"><h2 class="ln-ruban bleu"><span>Cette semaine</span></h2><div class="ln-tuiles">' + lnTuilesSemaine() + '</div></section>' +
       '<section class="ln-actus" hidden><h2 class="ln-ruban vert"><span>Dernières nouveautés</span><a href="maj/" data-ln-nav="maj">Toutes les mises à jour →</a></h2><div class="ln-cartes"></div></section>');
     lnChargerActus(A.querySelector('.ln-actus'));
     A.addEventListener('click', (e) => {
-      const n = e.target.closest('[data-ln-nav]'); if (n) { e.preventDefault(); if (n.dataset.lnNav === 'video') lnOuvrirVideo(); else if (n.dataset.lnNav === 'maj') lnOuvrirMaj(n.getAttribute('href')); return; }
+      const n = e.target.closest('[data-ln-nav]'); if (n) { e.preventDefault(); if (n.dataset.lnNav === 'video') lnOuvrirVideo(); else if (n.dataset.lnNav === 'maj') lnOuvrirMaj(n.getAttribute('href')); else if (n.dataset.lnNav === 'bugs' && typeof ouvrirBugsAccueil === 'function') ouvrirBugsAccueil(); return; }
       const ad = e.target.closest('[data-ln-admin]'), menu = A.querySelector('.ln-admin-menu'); if (ad) { e.preventDefault(); if (ad.dataset.lnAdmin === 'menu') { if (menu) menu.hidden = !menu.hidden; } else { if (menu) menu.hidden = true; lnAdmin(ad.dataset.lnAdmin); } return; }
       if (menu && !menu.hidden && !e.target.closest('.ln-admin-zone')) menu.hidden = true; /* (un clic ailleurs referme le menu admin) */
       if (e.target.closest('.ln-compte [data-deconnexion]')) { deconnecter(); return; }
@@ -197,6 +197,7 @@ function lanceurHabiller() {
     });
   }
   { const z = A.querySelector('.ln-admin-zone'); if (z) { z.hidden = !(typeof estAdmin === 'function' && estAdmin()); if (z.hidden) z.querySelector('.ln-admin-menu').hidden = true; } } /* (le menu admin : le compte de Mathieu seulement) */
+  { const b = A.querySelector('.ln-bugs'); if (b) { b.hidden = !(typeof bugsAdminOk === 'function' && bugsAdminOk()); if (!b.hidden) { bugsPastilles(); bugsAdminCompter(); } } } /* (les bugs signales, l'admin seulement : 29zzr-signaler-bug.js, 09/12/2026) */
   { const c = A.querySelector('.ln-compte'), ok = ENLIGNE && !!enLigneSv.compte; c.hidden = !ok; /* (le compte, dans la barre : il remplace le bandeau de la carte) */
     if (ok) c.innerHTML = '<span class="av">' + echapper((enLigneSv.pseudo || '?').charAt(0).toUpperCase()) + imgAvatar() + '</span><span class="qui">' + echapper(enLigneSv.pseudo) + '<small>' + (enLigneSv.invite ? 'Compte de jeu' : 'Connecté avec Discord') + '</small></span><button data-deconnexion>Changer</button>'; }
   if (carte.querySelector('.heros-grille') && !carte.querySelector('.ln-gros')) carte.insertAdjacentHTML('beforeend', '<button class="ln-gros" data-ln-jouer>Jouer</button><p class="ln-sous"></p>');

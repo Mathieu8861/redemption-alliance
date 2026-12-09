@@ -159,3 +159,122 @@ document.addEventListener('change', (e) => {
 });
 
 bugPoserBouton();
+
+/* LES BUGS SIGNALES, COTE ADMIN (09/12/2026, « mets-le que en admin dans le jeu, mais rajoute-moi un endroit ou je peux voir ca avec un raccourci sur le launcher
+   avec une notification quand y'a un message », Mathieu ; pas de salon Discord).
+   - Ou les lire : le lien « Bugs » de la barre de l'accueil (05b-lanceur.js), et Options > Espace admin > « Bugs signales » en jeu. Meme fenetre : le message,
+     le joueur, le lieu, l'appareil, les erreurs, la capture a la demande, « Regle » et « Classer » (DAMOCLES/sql/098).
+   - La notification : toutes les 2 minutes, le jeu de l'admin compte les signalements en attente (sql/099) : pastille rouge sur le lien de l'accueil et sur
+     la roue des options, et un message en jeu a chaque nouveau signalement. Seulement pour l'admin (estAdmin), en ligne, avec la session du site. */
+const BUGS_ADM = { liste: [], captures: {}, attente: 0, dernier: undefined, details: {}, charge: false, err: '', vu: '' };
+try { BUGS_ADM.vu = localStorage.getItem('ferme-bugs-vu') || ''; } catch (err) { /* rien */ }
+const BUGS_GENRES_ADM = { bug: ['Bug', '#e0533a'], affichage: ['Affichage', '#3f8fd8'], lenteur: ['Lenteur ou plantage', '#9b59d0'], autre: ['Autre', '#7a8088'] };
+const BUGS_CLASSES = { iop: 'Iop', cra: 'Cra', osa: 'Osamodas' };
+const bugsAdminOk = () => typeof ENLIGNE !== 'undefined' && ENLIGNE && typeof estAdmin === 'function' && estAdmin();
+const bugsMaintenant = () => (typeof horlogeJeu !== 'undefined' && horlogeJeu.reel ? horlogeJeu.reel() : performance.timeOrigin + performance.now()); /* (Date.now est l'horloge du jeu, en avance) */
+function bugsIlYa(d) { const m = Math.max(0, (bugsMaintenant() - Date.parse(d)) / 60000); return m < 1 ? 'à l’instant' : m < 60 ? 'il y a ' + Math.round(m) + ' min' : m < 1440 ? 'il y a ' + Math.round(m / 60) + ' h' : 'il y a ' + Math.round(m / 1440) + ' j'; }
+async function bugsRpc(nom, args) { /* (la session du site : les fonctions admin verifient profiles.is_admin ; pas rpc(), qui refuse tout en mode test) */
+  const jwt = await jetonSite(); if (!jwt) throw new Error('session');
+  const r = await fetch(NUAGE_URL + nom, { method: 'POST', headers: { apikey: SB_CLE, 'Content-Type': 'application/json', Authorization: 'Bearer ' + jwt }, body: JSON.stringify(args || {}) });
+  if (!r.ok) throw new Error('HTTP ' + r.status); return r.json();
+}
+/* la pastille et la notification */
+function bugsPastilles() {
+  const n = BUGS_ADM.attente || 0, t = n > 99 ? '99+' : String(n);
+  const acc = document.getElementById('accueil'); /* (au telephone, la barre de l'accueil cache ses liens : un bouton rond en bas a droite, l'admin seulement) */
+  if (acc && bugsAdminOk() && !acc.querySelector('.ln-bugs-tel')) acc.insertAdjacentHTML('beforeend', '<button class="ln-bugs-tel" data-ln-nav="bugs" aria-label="Bugs signalés">' + BUG_ICONE + '<i class="ln-bugs-nb" hidden></i></button>');
+  document.querySelectorAll('.ln-bugs-nb').forEach((e) => { e.textContent = t; e.hidden = !n; });
+  const o = document.getElementById('b-options');
+  if (o) { let p = o.querySelector('.bugs-pastille'); if (!p) { p = document.createElement('i'); p.className = 'bugs-pastille'; o.appendChild(p); } p.textContent = t; p.hidden = !(n && bugsAdminOk()); }
+}
+async function bugsAdminCompter() {
+  if (!bugsAdminOk() || bugsAdminCompter.en) return; bugsAdminCompter.en = true;
+  try {
+    const r = await bugsRpc('ferme_admin_signalements_nb');
+    if (r && r.ok) {
+      const premier = BUGS_ADM.dernier === undefined, nouveau = r.dernier_le && r.dernier_le !== BUGS_ADM.dernier && (!BUGS_ADM.vu || Date.parse(r.dernier_le) > Date.parse(BUGS_ADM.vu));
+      BUGS_ADM.attente = r.attente || 0; BUGS_ADM.dernier = r.dernier_le || null; bugsPastilles();
+      const enJeu = typeof enAccueil === 'undefined' || !enAccueil;
+      if (nouveau && enJeu && typeof toast === 'function') toast(premier && BUGS_ADM.attente > 1 ? '🐞 ' + BUGS_ADM.attente + ' bugs signalés t’attendent (Options, Bugs signalés).' : '🐞 Nouveau bug signalé par ' + (r.dernier_pseudo || 'un joueur sans compte') + ' : « ' + (r.dernier_message || '') + ' » (Options, Bugs signalés).');
+    }
+  } catch (err) { /* (hors ligne : on reessaie au prochain tour) */ } finally { bugsAdminCompter.en = false; }
+}
+setInterval(() => { if (!document.hidden) bugsAdminCompter(); }, 120000);
+setTimeout(bugsAdminCompter, 8000);
+async function bugsAdminCharger() {
+  BUGS_ADM.charge = true; BUGS_ADM.err = ''; bugsAdminRendre();
+  try { const r = await bugsRpc('ferme_admin_signalements'); if (r && r.ok) BUGS_ADM.liste = r.signalements || []; else BUGS_ADM.err = r && r.erreur === 'admin' ? 'Il faut être connecté avec ton compte Discord admin.' : 'La liste n’a pas pu être lue.'; }
+  catch (err) { BUGS_ADM.err = err.message === 'session' ? 'Il faut être connecté avec ton compte Discord admin.' : 'Pas de connexion : la liste n’a pas pu être lue.'; }
+  BUGS_ADM.charge = false;
+  const att = BUGS_ADM.liste.filter((s) => !s.traite_le); BUGS_ADM.attente = att.length; bugsPastilles();
+  const plusRecent = BUGS_ADM.liste.map((s) => s.cree_le).sort().pop(); if (plusRecent) { BUGS_ADM.vu = plusRecent; try { localStorage.setItem('ferme-bugs-vu', plusRecent); } catch (err) { /* rien */ } }
+  bugsAdminRendre();
+}
+function htmlBugsAdmin() {
+  if (BUGS_ADM.err) return '<p class="bgs-vide">' + BUGS_ADM.err + '</p>';
+  if (BUGS_ADM.charge && !BUGS_ADM.liste.length) return '<p class="bgs-vide">Chargement…</p>';
+  const att = BUGS_ADM.liste.filter((s) => !s.traite_le), faits = BUGS_ADM.liste.filter((s) => s.traite_le).slice(0, 8);
+  let h = '<div class="bgs-haut"><b>' + (att.length ? att.length + ' en attente' : 'Rien en attente') + '</b><button class="btn discret" data-bgs-rafraichir>' + (BUGS_ADM.charge ? 'Chargement…' : 'Rafraîchir') + '</button></div>';
+  if (!att.length) h += '<p class="bgs-vide">Aucun bug à lire pour l’instant. Les joueurs les envoient avec le bouton « Signaler un bug » en haut de l’écran.</p>';
+  att.forEach((s) => {
+    const g = BUGS_GENRES_ADM[s.genre] || [s.genre || 'Signalement', '#7a8088'], i = s.infos || {};
+    const qui = s.pseudo ? '<b>' + echapper(s.pseudo) + '</b>' + (s.nom_fermier ? ' <small>' + echapper(s.nom_fermier) + ', ' + echapper(BUGS_CLASSES[s.classe] || s.classe || '?') + ' niveau ' + echapper(s.niveau) + (s.invite ? ', compte de jeu' : ', Discord') + '</small>' : '') : '<b>Joueur sans compte</b>';
+    const ou = [i.lieuTexte || i.lieu, i.appareil, i.ecran, i.qualite ? 'qualité ' + i.qualite : '', i.version ? 'version ' + i.version : ''].filter(Boolean).map(echapper).join(' · ');
+    const err = (i.erreurs || []).length ? '<details data-bgs-details="' + echapper(s.id) + '"' + (BUGS_ADM.details[s.id] ? ' open' : '') + '><summary>' + i.erreurs.length + ' erreur' + (i.erreurs.length > 1 ? 's' : '') + ' du jeu juste avant</summary><pre>' + i.erreurs.map(echapper).join('\n') + '</pre></details>' : '';
+    const cap = BUGS_ADM.captures[s.id] ? '<a href="#" class="bgs-cap" data-bgs-grand="' + echapper(s.id) + '" title="Ouvrir en grand"><img src="' + BUGS_ADM.captures[s.id] + '" alt="Capture de l’écran du joueur"></a>' : '';
+    h += '<div class="bgs-it"><div class="bgs-tete"><span class="bgs-genre" style="background:' + g[1] + '">' + echapper(g[0]) + '</span>' + qui + '<small>· ' + bugsIlYa(s.cree_le) + (i.test ? ' · mode test' : '') + '</small></div>'
+      + '<p class="bgs-msg">' + echapper(s.message) + '</p><small class="bgs-infos">' + ou + '</small>' + err + cap
+      + '<div class="bgs-act">' + (s.a_capture && !BUGS_ADM.captures[s.id] ? '<button class="btn discret" data-bgs-cap="' + echapper(s.id) + '">Voir la capture</button>' : '')
+      + '<button class="btn kamas" data-bgs-fermer="' + echapper(s.id) + '" data-bgs-suite="réglé">Réglé</button><button class="btn discret" data-bgs-fermer="' + echapper(s.id) + '" data-bgs-suite="classé">Classer</button></div></div>';
+  });
+  if (faits.length) h += '<div class="bgs-faits"><b>Derniers traités</b>' + faits.map((s) => '<div>' + echapper(s.pseudo || 'sans compte') + ' : « ' + echapper(String(s.message).slice(0, 70)) + (String(s.message).length > 70 ? '…' : '') + ' » <small>(' + echapper(s.suite || 'traité') + ', ' + bugsIlYa(s.traite_le) + ')</small> <a href="#" data-bgs-rouvrir="' + echapper(s.id) + '">remettre en attente</a></div>').join('') + '</div>';
+  return h;
+}
+function bugsAdminRendre() { document.querySelectorAll('.bgs-corps').forEach((c) => { c.innerHTML = htmlBugsAdmin(); }); }
+/* en jeu : Options > Espace admin */
+function htmlLigneBugsAdmin() {
+  if (!bugsAdminOk()) return '';
+  return '<div class="art"><span class="pic img bgs-pic">' + BUG_ICONE + '</span><div><b>Bugs signalés</b><div class="desc">Ce que les joueurs envoient avec le bouton « Signaler un bug ».' + (BUGS_ADM.attente ? ' <b class="bgs-rouge">' + BUGS_ADM.attente + ' en attente.</b>' : '') + ' Visible seulement par toi.</div></div><div class="act"><button class="btn" data-bugs-admin>Voir</button></div></div>';
+}
+function ouvrirBugsAdmin() { if (!bugsAdminOk()) return; ouvrirModale('bugs-admin', entete('Bugs signalés') + '<div class="bgs bgs-corps"></div>'); bugsAdminCharger(); }
+/* sur l'accueil : le lien de la barre (05b-lanceur.js) et sa fenetre */
+const lnLienBugs = () => '<a href="#" class="ln-bugs" data-ln-nav="bugs" hidden>' + BUG_ICONE + 'Bugs<i class="ln-bugs-nb" hidden></i></a>';
+function ouvrirBugsAccueil() {
+  if (!bugsAdminOk() || document.querySelector('.bgs-plein')) return;
+  const k = document.createElement('div'); k.className = 'bgs-plein';
+  k.innerHTML = '<div class="bgs-boite"><button class="fp-fermer" data-bgs-quitter aria-label="Fermer">✕</button><h2>Bugs signalés</h2><div class="bgs bgs-corps"></div></div>';
+  const fermer = () => { k.remove(); removeEventListener('keydown', touche, true); }, touche = (e) => { if (e.key === 'Escape') { e.stopPropagation(); fermer(); } };
+  k.addEventListener('click', (e) => { if (e.target === k || e.target.closest('[data-bgs-quitter]')) fermer(); }); addEventListener('keydown', touche, true);
+  (document.getElementById('accueil') || document.body).appendChild(k); bugsAdminCharger();
+}
+document.addEventListener('click', async (e) => {
+  const t = e.target; if (!t || !t.closest) return;
+  if (t.closest('[data-bugs-admin]')) { ouvrirBugsAdmin(); return; }
+  if (t.closest('[data-bgs-rafraichir]')) { bugsAdminCharger(); return; }
+  const c = t.closest('[data-bgs-cap]');
+  if (c) { const id = c.dataset.bgsCap; c.disabled = true; c.textContent = 'Chargement…';
+    try { const r = await bugsRpc('ferme_admin_signalement_capture', { p_id: id }); if (r && r.ok) BUGS_ADM.captures[id] = r.capture; } catch (err) { /* rien */ }
+    if (!BUGS_ADM.captures[id]) { c.disabled = false; c.textContent = 'Capture illisible, réessayer'; return; } bugsAdminRendre(); return; }
+  const g = t.closest('[data-bgs-grand]');
+  if (g) { e.preventDefault(); const src = BUGS_ADM.captures[g.dataset.bgsGrand]; const w = src && window.open('', '_blank'); if (w) { w.document.title = 'Capture du joueur'; const im = w.document.createElement('img'); im.src = src; im.style.maxWidth = '100%'; w.document.body.style.cssText = 'margin:0;background:#111'; w.document.body.appendChild(im); } return; }
+  const f = t.closest('[data-bgs-fermer]'), ro = t.closest('[data-bgs-rouvrir]');
+  if (f || ro) { if (ro) e.preventDefault(); const b = f || ro; if (f) f.disabled = true;
+    try { const r = await bugsRpc('ferme_admin_signalement_fermer', { p_id: f ? f.dataset.bgsFermer : ro.dataset.bgsRouvrir, p_suite: f ? f.dataset.bgsSuite : null }); if (!r || !r.ok) throw new Error('refus'); }
+    catch (err) { if (f) f.disabled = false; if (typeof toast === 'function') toast('Ça n’est pas passé, réessaie.', 'alerte'); return; }
+    void b; bugsAdminCharger(); }
+});
+document.addEventListener('toggle', (e) => { const d = e.target; if (d && d.dataset && d.dataset.bgsDetails) BUGS_ADM.details[d.dataset.bgsDetails] = d.open; }, true);
+{ const st = document.createElement('style'); st.id = 'style-bugs-admin';
+  st.textContent = '#b-options{position:relative} .bugs-pastille{position:absolute;top:-4px;right:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:99px;background:#e0332a;color:#fff;font:800 11px/18px var(--f-texte);font-style:normal;text-align:center;box-shadow:0 0 0 2px #1b1a2b;pointer-events:none;text-shadow:none;letter-spacing:0}'
+    + '.ln-bugs{display:inline-flex;align-items:center;gap:5px;position:relative} .ln-bugs svg{width:17px;height:17px;color:#ff8a6e} .ln-bugs-nb{min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:#e0332a;color:#fff;font:800 11px/18px var(--f-texte);font-style:normal;text-align:center}'
+    + '.ln-bugs-tel{display:none} @media (max-width:720px){.ln-bugs-tel{display:grid;place-items:center;position:fixed !important;right:14px;bottom:16px;z-index:35;width:52px;height:52px;border-radius:50%;border:3px solid #2a1a0c;background:#2b2d31;box-shadow:0 6px 16px rgba(0,0,0,.5);cursor:pointer} .ln-bugs-tel svg{width:26px;height:26px;color:#ff8a6e} .ln-bugs-tel .ln-bugs-nb{position:absolute;top:-6px;right:-6px}}'
+    + '.bgs-pic svg{width:30px;height:30px;color:#ff8a6e} .bgs-rouge{color:#ff8a7a}'
+    + '.bgs{display:grid;gap:10px} .bgs-haut{display:flex;align-items:center;justify-content:space-between;gap:10px} .bgs-vide{opacity:.75;margin:4px 0}'
+    + '.bgs-it{padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);display:grid;gap:5px}'
+    + '.bgs-tete{display:flex;flex-wrap:wrap;align-items:center;gap:6px} .bgs-tete small{opacity:.7;font-weight:600} .bgs-genre{padding:2px 9px;border-radius:99px;color:#fff;font:800 .72rem var(--f-texte)}'
+    + '.bgs-msg{margin:0;white-space:pre-wrap;line-height:1.4} .bgs-infos{opacity:.65;font-size:.74rem} .bgs-it details{font-size:.76rem} .bgs-it summary{cursor:pointer;color:#ff8a7a}'
+    + '.bgs-it pre{white-space:pre-wrap;margin:4px 0 0;padding:8px;border-radius:8px;background:rgba(0,0,0,.35);font-size:.72rem} .bgs-cap img{display:block;max-width:100%;width:420px;border-radius:10px;box-shadow:0 0 0 2px rgba(255,255,255,.15)}'
+    + '.bgs-act{display:flex;flex-wrap:wrap;gap:8px} .bgs-act .btn{padding:6px 12px;font-size:.8rem} .bgs-faits{display:grid;gap:4px;font-size:.78rem;opacity:.85;padding-top:6px;border-top:1px solid rgba(255,255,255,.1)} .bgs-faits a{color:inherit}'
+    + '.bgs-plein{position:fixed !important;inset:0;z-index:40;display:grid;place-items:center;padding:18px;background:rgba(12,8,3,.86)} .bgs-boite{position:relative;width:min(820px,100%);max-height:88vh;overflow:auto;padding:18px 20px;border-radius:18px;background:#1f2024;color:#e8eaed;border:4px solid #2a1a0c;box-shadow:0 18px 50px rgba(0,0,0,.6)}'
+    + '.bgs-boite h2{margin:0 0 12px;font:400 1.4rem var(--f-titre);color:#ffd86a} .bgs-boite .fp-fermer{position:absolute;top:10px;right:10px}';
+  document.head.appendChild(st); }
