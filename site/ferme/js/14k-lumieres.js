@@ -29,7 +29,14 @@ function sourcesLumiere() { /* ce qui eclaire en ce moment : [cle, x, y, z, forc
   /* LES MEMES LUMIERES OU QUE REGARDE LA CAMERA (12/11/2026, « pourquoi, quand je deplace la cam, les lumieres s'intensifient ou baissent ? », Mathieu : elles
      allaient aux sources les plus proches du point regarde, et passaient de l'une a l'autre en fondu quand la camera bougeait). L'ordre ne depend plus de la
      camera : les lanternes d'abord, les plus proches du milieu de la ferme, puis les batiments. */
-  L.forEach((s) => { s[6] = s[5] * 1000 + Math.hypot(s[1], s[3]); }); L.sort((a, b) => a[6] - b[6]); return L;
+  /* LES LUMIERES LA OU L'ON REGARDE (09/12/2026, « le lampadaire rouge diffuse la lumiere partout, meme sur la culture de nenuphars ; le lampadaire violet ne le
+     fait pas, pourquoi ? », « la lumiere fonctionne sur le chateau, mais sur la geliere, la cabane non », Mathieu) : les douze lumieres allaient aux douze lanternes
+     les plus proches du milieu de la ferme, toujours les memes ; sur une ferme qui en a plus, celles du bord n'avaient qu'un rond peint au sol, sans rien eclairer
+     autour. Elles vont maintenant aux sources les plus proches de l'endroit que regarde la camera (VISEE), les batiments a peine apres les lanternes ; une source
+     deja servie garde sa lumiere tant qu'elle reste parmi les plus proches (4 de marge), pour ne pas passer de l'une a l'autre au moindre mouvement : les
+     changements se font au bord de l'ecran ou au-dela */
+  const vx = typeof VISEE !== 'undefined' ? VISEE.x : 0, vz = typeof VISEE !== 'undefined' ? VISEE.z : 0, servies = new Set((LUM_J.P || []).filter((p) => p.cle && p.o.intensity > 0.01).map((p) => p.cle));
+  L.forEach((s) => { s[6] = s[5] * 0.7 + Math.hypot(s[1] - vx, s[3] - vz) - (servies.has(s[0]) ? 4 : 0); }); L.sort((a, b) => a[6] - b[6]); return L;
 }
 function majVraiesLumieres(dt) { /* a chaque image, apres les lanternes */
   const J = LUM_J, V = VRAIES_LUMIERES, la = vraiesLumieresLa();

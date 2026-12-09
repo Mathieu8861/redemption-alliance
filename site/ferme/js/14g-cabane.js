@@ -29,6 +29,7 @@ function poserCasesCabane() {
   return change;
 }
 /* la hauteur de la terrasse sous (x, z) : 0,38 sur les planches, une marche de chaque cote */
+const surPonton = (x, z) => pontonActif && Math.abs(x - CABANE_X) < 1.55 && z - CABANE_Z > 0.6 && z - CABANE_Z < 2.72; /* (sur les planches de la terrasse, jusqu'a 20 cm de leur bout : le ponton se marche jusqu'au bout, 24c-manette.js) */
 const hauteurPonton = (x, z) => { if (!pontonActif) return 0; const lx = Math.abs(x - CABANE_X), lz = z - CABANE_Z; return lz > 0.1 && lz < 3.05 && lx < 2.05 ? PONTON_Y * Math.max(0, Math.min(1, (2.0 - lx) / 0.3)) : 0; };
 function assurerCabane() { /* le modele, au premier besoin */
   if (MODELES.cabanePecheur) return Promise.resolve(); if (cabaneCharge) return cabaneCharge;
@@ -53,7 +54,7 @@ function clicCabaneDehors(pt, agir) {
   const lx = pt.x - CABANE_X, lz = pt.z - CABANE_Z;
   if (pt.y < 0.8 && lz > 0.35) {
     const c = caseAt(lx < 0 ? 14 : 15, 6); if (!c) return;
-    const x = CABANE_X + Math.max(-1.4, Math.min(1.4, lx)), z = CABANE_Z + Math.max(0.8, Math.min(2.65, lz)), zc = Math.min(z, CABANE_Z + 1.6);
+    const x = CABANE_X + Math.max(-1.45, Math.min(1.45, lx)), z = CABANE_Z + Math.max(0.8, Math.min(2.7, lz)), zc = Math.min(z, CABANE_Z + 1.6);
     pointVise = { c: c.id, x, z: zc }; allerPuis(c, () => { if (z > zc + 0.05 && lieu === 'ferme' && !combat) { chemin = [{ c, x, z }]; arrivee = null; } }); pointVise = null; return; /* (le bout de la terrasse deborde de sa case : il fait les derniers pas tout droit) */
   }
   allerPorteCabane(agir);

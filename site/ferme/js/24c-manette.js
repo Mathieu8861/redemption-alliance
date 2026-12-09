@@ -132,7 +132,8 @@ function mnLibre(x0, z0, x, z) { /* sur la ferme : jusqu'ou il marche en ligne d
   const L = Math.hypot(x - x0, z - z0); if (L < 0.01) return { x: x0, z: z0 }; const ux = (x - x0) / L, uz = (z - z0) / L; let ok = 0, prec = caseSous(x0, z0), dehors = !!(prec && praticable(prec));
   for (let t = 0.2; t < L + 0.1; t += 0.2) { const tt = Math.min(t, L), qx = x0 + ux * tt, qz = z0 + uz * tt, c = caseSous(qx, qz), d = caseSous(qx + ux * 0.3, qz + uz * 0.3);
     if (!dehors) { if (!c) break; if (praticable(c)) dehors = true; prec = c; ok = tt; continue; } /* (02/12/2026 : au chargement, le perso se tient sur la case du chateau, ou l'on ne marche pas : il en sort tout droit, au stick comme au clavier ; avant, il restait bloque jusqu'au premier clic) */
-    if (!c || !praticable(c) || !d || !praticable(d)) break; if (prec && c !== prec && !voisins(prec).includes(c) && !coinLibre(prec, c)) break; prec = c; ok = tt; }
+    const pq = surPonton(qx, qz), pd = surPonton(qx + ux * 0.3, qz + uz * 0.3); /* (09/12/2026, « fais en sorte qu'on puisse aller au bout du ponton », Mathieu : les planches de la cabane du pecheur debordent sur une case de la mare ; on y marche jusqu'a leur bord) */
+    if (!pq && (!c || !praticable(c))) break; if (!pd && !pq && (!d || !praticable(d))) break; /* (sur les planches, la marge de 0,3 est deja dans leur bord) */ if (!pq && prec && c !== prec && !voisins(prec).includes(c) && !coinLibre(prec, c)) break; prec = c; ok = tt; }
   return { x: x0 + ux * ok, z: z0 + uz * ok };
 }
 function mnMarcher(lx, ly) { /* le stick gauche, comme le joystick du telephone en combat, mais a la vitesse normale et sans glisser loin : pousse vers un champ, il s'arrete et le regarde */
