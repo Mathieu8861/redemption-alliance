@@ -9,7 +9,7 @@
    le Chevaucheur monte [...] », Mathieu) : blender/koalaks-montures-anime.py, la Dragodinde (vivante ou squelette) sur deux pattes, cou, machoire, queue, et le Koalak
    assis sur la selle avec ses os a lui (renes ou lance couchee). */
 let VERSION_KOA3 = 'ancienne'; /* (09/12/2026 : en essai dans l'Arene dev, pas encore pour les joueurs) */
-const VERSION_FKO3 = '20261209f'; /* (la version des fichiers animes) */
+const VERSION_FKO3 = '20261209h'; /* (la version des fichiers animes) */
 /* type du monstre -> [fichier, hauteur en jeu (celle des anciens Koalaks, 09-modeles.js)] */
 const KOA_V3 = { koalakImmature: ['koalak-immature', 1.25], koalakForestier: ['koalak-forestier', 1.7], koalakFossoyeur: ['koalak-fossoyeur', 1.47], /* (meme echelle que l'ancien, 1,6 pour 2,039 avec la pelle enterree : 1,47 pour 1,878 pelle remontee) */ guerrierKoalak: ['guerrier-koalak', 2.0],
   koalakFarouche: ['koalak-farouche', 1.6], mamaKoalak: ['mama-koalak', 1.75], maitreKoalak: ['maitre-koalak', 1.7], dokAlako: ['dok-alako', 1.75], momieKoalak: ['momie-koalak', 1.65],
