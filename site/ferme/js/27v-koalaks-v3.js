@@ -5,10 +5,10 @@
    l'Immature, couronne et flamme du Dok, pagnes, bandelettes, tout est garde ; le squelette et les gestes sont ceux de blender/koalaks-anime.py (repos, marche,
    course, coup, touche, mort, tir, sort). Seul defaut corrige : la pelle du Fossoyeur, portee en travers du dos, s'enfoncait sous le sol (l'ancien flottait d'autant) : remontee telle quelle, il frappe de la patte.
    Meme rendu que les anciens (habillerAncienSq). Le Koulosse reste l'ancien (le refait de la nuit, juge « affreux », est retire). Le combat ne change pas.
-   VERSION DEV, PAS EN LIGNE : « Nouvelle » se choisit dans l'Arene dev. Le Drakoalak et le Chevaucheur monte aussi depuis le 09/12 au soir (« Animer le Drakoalak,
+   EN JEU POUR TOUS depuis la nuit du 09/12 (« Ancienne » reste dans l'Arene dev). Le Drakoalak et le Chevaucheur monte aussi depuis le 09/12 au soir (« Animer le Drakoalak,
    le Chevaucheur monte [...] », Mathieu) : blender/koalaks-montures-anime.py, la Dragodinde (vivante ou squelette) sur deux pattes, cou, machoire, queue, et le Koalak
    assis sur la selle avec ses os a lui (renes ou lance couchee). */
-let VERSION_KOA3 = 'ancienne'; /* (09/12/2026 : en essai dans l'Arene dev, pas encore pour les joueurs) */
+let VERSION_KOA3 = 'nouvelle'; /* (09/12/2026 dans la nuit, « Oui, sors-les », Mathieu : POUR TOUS ; « Ancienne » reste dans l'Arene dev pour comparer) */
 const VERSION_FKO3 = '20261209i'; /* (la version des fichiers animes) */
 /* type du monstre -> [fichier, hauteur en jeu (celle des anciens Koalaks, 09-modeles.js)] */
 const KOA_V3 = { koalakImmature: ['koalak-immature', 1.25], koalakForestier: ['koalak-forestier', 1.7], koalakFossoyeur: ['koalak-fossoyeur', 1.47], /* (meme echelle que l'ancien, 1,6 pour 2,039 avec la pelle enterree : 1,47 pour 1,878 pelle remontee) */ guerrierKoalak: ['guerrier-koalak', 2.0],
