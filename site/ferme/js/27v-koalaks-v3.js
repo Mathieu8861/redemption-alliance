@@ -7,7 +7,7 @@
    Meme rendu que les anciens (habillerAncienSq). Le Koulosse reste l'ancien (le refait de la nuit, juge « affreux », est retire). Le combat ne change pas.
    VERSION DEV, PAS EN LIGNE : « Nouvelle » se choisit dans l'Arene dev. Drakoalak et Chevaucheur monte : anciens. */
 let VERSION_KOA3 = 'ancienne'; /* (09/12/2026 : en essai dans l'Arene dev, pas encore pour les joueurs) */
-const VERSION_FKO3 = '20261209b'; /* (la version des fichiers animes) */
+const VERSION_FKO3 = '20261209c'; /* (la version des fichiers animes) */
 /* type du monstre -> [fichier, hauteur en jeu (celle des anciens Koalaks, 09-modeles.js)] */
 const KOA_V3 = { koalakImmature: ['koalak-immature', 1.25], koalakForestier: ['koalak-forestier', 1.7], koalakFossoyeur: ['koalak-fossoyeur', 1.47], /* (meme echelle que l'ancien, 1,6 pour 2,039 avec la pelle enterree : 1,47 pour 1,878 pelle remontee) */ guerrierKoalak: ['guerrier-koalak', 2.0],
   koalakFarouche: ['koalak-farouche', 1.6], mamaKoalak: ['mama-koalak', 1.75], maitreKoalak: ['maitre-koalak', 1.7], dokAlako: ['dok-alako', 1.75], momieKoalak: ['momie-koalak', 1.65],
@@ -21,7 +21,7 @@ const NOMS_KO3 = new Set(Object.values(KOA_V3).map(([n]) => n + '-v3'));
    La Montagne (colosse voute sur ses poings, petite pipe a la bouche) et Le Chaman (totem, calumet tenu comme un baton), a la meme echelle que l'ancien
    (4,2 pour 3,107 de fichier). Version dev : « Le Koulosse » dans l'onglet Versions de l'Arene dev. [fichier, hauteur en jeu, hauteur du fichier, allures] */
 let VERSION_KOUL = 'ancienne';
-const KOUL_V3 = { montagne: ['koulosse-montagne', 4.435, 3.281, [0.2064, 0.4795]], chaman: ['koulosse-chaman', 5.766, 4.265, [0.2921, 0.6094]] };
+const KOUL_V3 = { montagne: ['koulosse-montagne', 4.281, 3.167, [0.2139, 0.4969]] /* (09/12 : sans les sapins le fichier fait 3,167 ; meme echelle 1,352 qu'avant) */, chaman: ['koulosse-chaman', 5.766, 4.265, [0.2921, 0.6094]] };
 const NOMS_KOUL = new Set(Object.values(KOUL_V3).map(([n]) => n + '-v3'));
 for (const [n, h, hf, A] of Object.values(KOUL_V3)) {
   SQUELETTES_A_CHARGER.push([n + '-v3', 'assets/modeles/jeu/' + n + '-anime.glb?f=' + VERSION_FKO3, h]); VITESSE_FAMILLE[n + '-v3'] = 1.0; H_FICHIER_KO3[n] = hf;
