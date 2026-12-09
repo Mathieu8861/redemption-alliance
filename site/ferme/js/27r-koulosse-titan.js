@@ -28,8 +28,15 @@ MONSTRES.koulosse.titan = KOUL_TITAN;
   (KOUL_TITAN_POUR_TOUS ? VITESSE_ILE : VITESSE_ILE_ESSAI).koulosse = 4.5 * VITESSE_X_MONSTRES / (vitesseMonstre(MONSTRES.koulosse) * R.vit); } /* (4,5 de vitesse sur l'ile ; sa marche de base est sous le plancher des monstres, vitesseMonstre le compte) */ /* (09/12/2026, « Oui, +10 % », Mathieu : 4,95 avec les 10 % de marche de tous les monstres, VITESSE_X_MONSTRES, 20-monstres.js ; Scorpal (5,28) et Moon (4,95) les prennent deja, leur calcul ne passe pas par vitesseMonstre) */
 /* le titan se voit (fiche, description) la ou il joue : pour tous une fois sorti, sinon dans le mode test */
 const titanKoulVisible = () => KOUL_TITAN_POUR_TOUS || (typeof MODE_TEST !== 'undefined' && MODE_TEST);
-{ const D0 = MONSTRES.koulosse.desc, plus = ' ; sur l\'île des boss, en colosse, il fume son calumet dès son arrivée et siffle ses Boufcouls : cinq bandes jaunes traversent l\'île, glisse-toi entre deux avant qu\'ils chargent';
+{ const D0 = MONSTRES.koulosse.desc, plus = ' ; sur l\'île des boss, en colosse, il fume son calumet dès son arrivée, siffle ses Boufcouls (cinq bandes jaunes traversent l\'île, glisse-toi entre deux avant qu\'ils chargent), souffle des anneaux de fumée (place-toi dans la brèche quand l\'anneau passe) et, de loin, bondit sur toi'; /* (anneaux et bond ajoutes le 09/12/2026) */
   Object.defineProperty(MONSTRES.koulosse, 'desc', { get: () => D0 + (titanKoulVisible() ? plus : ''), enumerable: true, configurable: true }); }
+/* SA FICHE AU BESTIAIRE (09/12/2026, « le Koulosse colossal dans le bestiaire il est bien a jour ? », Mathieu) : ses sorts de l'ile y donnaient les degats
+   de la vague 70 (446 pour la Ruee au lieu de 1 262). Ici, ses chiffres a son arrivee sur l'ile, comme regleIleBoss et renforcerIle les posent : coup de la vague
+   remis au niveau de l'ile (niveauIle), fois le deg de son renfort, fois 1,25 du calumet ; un sort = ce coup / BOSS_DEG de son palier x degSort (degSort, 20-monstres.js).
+   Mesure en combat le 09/12 : coup 148, sort 1 402, les memes. Il enrage ensuite toutes les 15 s (ENRAGE_ILE, 27-arene.js) */
+function ileKoulFiche() { const t = 'koulosse', d = MONSTRES[t], R = (typeof renfortIle === 'function' && renfortIle(t)) || RENFORT_ILE[t] || RENFORT_ILE_ESSAI[t] || {}, n = vagueDuBoss(t), a = forceRefIle(niveauIle()), b = forceRefIle(niveauRequis(n));
+  const coup = Math.round(Math.max(1, Math.round(Math.max(1, Math.round(degMonstre(t, n) * a.pv / b.pv)) * (R.deg || 1))) * 1.25);
+  return { d: R.d || {}, rappel: R.rappel, coup, sort: Math.max(1, Math.round(coup / BOSS_DEG[palierDe(n)] * (d.degSort || 0))) }; }
 const titanKoulIci = (mo) => !!(combat && combat.genre === 'ile' && mo && mo.type === 'koulosse' && mo.d.titan && renfortIle('koulosse') && mo.etat === 'actif' && combat.deroute == null);
 
 /* ---------------- la ruee des Boufcouls ---------------- */
