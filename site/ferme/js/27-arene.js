@@ -320,10 +320,18 @@ const RENFORT_ILE_ESSAI = {};
 const VITESSE_ILE_ESSAI = {};
 const essaiIleLa = () => MODE_TEST; /* (le mode test : les renforts a l'essai) */
 const renfortIle = (t) => RENFORT_ILE[t] || (essaiIleLa() ? RENFORT_ILE_ESSAI[t] : null), vitesseIle = (t) => VITESSE_ILE[t] || (essaiIleLa() ? VITESSE_ILE_ESSAI[t] : 0) || 1;
+/* LA MEME VITESSE POUR TOUS LES BOSS DE L'ILE (09/12/2026, « met la vitesse de base de tous les boss à 5,2 », « laisse le dragon cochon à 6 », puis au formulaire
+   « Île des boss seulement », Mathieu, devant le tableau de leurs vitesses, de 2,42 a 6,11) : sur l'ile, tout boss marche a 5,2 avant sa rage, quels que soient sa fiche,
+   VITESSE_ILE et le « vit » de son renfort ; le Dragon Cochon garde la sienne (6,11). Un boss qui ne marche pas (plante) ne marche toujours pas. Une vitesse saisie
+   dans l'onglet Colossal du bestiaire admin passe apres (29zzl-bestiaire-admin.js). Vagues, revanches et Arene : rien ne change */
+const VITESSE_BOSS_ILE = 5.2, VITESSE_BOSS_ILE_LIBRE = { dragonCochon: true };
+const vitesseBossIle = (t, d) => (VITESSE_BOSS_ILE_LIBRE[t] || !(vitesseMonstre(d) > 0) ? 0 : VITESSE_BOSS_ILE); /* (0 : pas de vitesse imposee) */
 function renforcerIle(o) {
-  const R = renfortIle(o.type); if (!R) return; const d0 = o.d, d = Object.assign({}, d0, R.d);
-  ['jet', 'faille', 'tourbillon', 'sortsX'].forEach((k) => { if (R.d[k]) d[k] = Object.assign({}, d0[k] || {}, R.d[k]); }); o.d = d;
-  if (R.deg) o.deg = o.deg0 = Math.max(1, Math.round(o.deg * R.deg)); if (R.vit) o.vitM = (o.vitM || 1) * R.vit; if (R.rappel) o.rappel = R.rappel;
+  const R = renfortIle(o.type);
+  if (R) { const d0 = o.d, d = Object.assign({}, d0, R.d);
+    ['jet', 'faille', 'tourbillon', 'sortsX'].forEach((k) => { if (R.d[k]) d[k] = Object.assign({}, d0[k] || {}, R.d[k]); }); o.d = d;
+    if (R.deg) o.deg = o.deg0 = Math.max(1, Math.round(o.deg * R.deg)); if (R.vit) o.vitM = (o.vitM || 1) * R.vit; if (R.rappel) o.rappel = R.rappel; }
+  const v = vitesseBossIle(o.type, o.d); if (v) o.vitM = v / vitesseMonstre(o.d);
 }
 const VITESSE_ILE = { craqLegendaire: 1.25, bworker: 1.25 /* (12/11/2026, comme le Craqueleur) */ }; /* (05/11/2026, « rends-le un poil plus rapide que la normale, ca risque d'etre simple », Mathieu : le Craqueleur Legendaire de la semaine du 6/11 marche 25 % plus vite sur l'ile) */
 const ROTATION_ILE_BOSS = ['koulosse', 'waWabbit', 'crocabulia', 'craqLegendaire', 'bworker', 'cuirasse', 'royal', 'dragonCochon']; /* (le Dragon Cochon en dernier, 20/10/2026 : la semaine en cours garde son boss, il arrive la semaine du vendredi 4/12/2026) */

@@ -112,7 +112,7 @@ function rmChampsIle(t) { /* les reglages du boss colossal : sa fiche d'origine,
   const d = MONSTRES[t]; if (!d || !rmColossal(t)) return []; const base = rmBase(t), R = renfortIle(t) || {}, Rd = R.d || {}, L = [], vu = new Set();
   const dans = (o, k) => { for (let i = 0; i < k.length && o != null; i++) o = o[k[i]]; return o; }, lire = (p) => { const k = p.split('.'), a = dans(Rd, k); return typeof a === 'number' ? a : dans(base, k); };
   const voir = (p, v0, defaut) => { if (vu.has(p) || typeof v0 !== 'number' || !isFinite(v0)) return; vu.add(p); L.push({ p: 'ile.' + p, v0, defaut: !!defaut }); };
-  voir('degIle', R.deg || 1); voir('vitesseIle', Math.round(vitesseMonstre(base) * vitesseIle(t) * (R.vit || 1) * 100) / 100);
+  voir('degIle', R.deg || 1); voir('vitesseIle', vitesseBossIle(t, base) || Math.round(vitesseMonstre(base) * vitesseIle(t) * (R.vit || 1) * 100) / 100); /* (09/12/2026 : 5,2 pour tous sur l'ile, vitesseBossIle, 27-arene.js) */
   rmChamps(t).forEach((c) => { if (RM_ILE_SANS.test(c.p)) return; const v = lire(c.p); voir(c.p, typeof v === 'number' ? v : c.v0, c.defaut && typeof v !== 'number'); });
   Object.keys(Rd).forEach((k) => { const v = Rd[k]; if (RM_CACHES.has(k) || /Feu$/.test(k)) return; if (typeof v === 'number') voir(k, v); else if (rmSimple(v)) rmFeuilles(v, k, RM_KITS.has(k) ? 3 : 1, (p) => voir(p, lire(p))); }); /* (ce que ses renforts ajoutent : le souffle du Dragon Cochon titan...) */
   if (rmSimple(base.titan)) rmFeuilles(base.titan, 'titan', 3, (p) => { if (!/^titan\.souffle\./.test(p)) voir(p, lire(p)); }); /* (ses sorts de titan ; le souffle du Dragon Cochon se regle avec ses chiffres de souffle, celui du titan n'est que le texte de la fiche) */
