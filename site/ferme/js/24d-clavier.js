@@ -109,14 +109,16 @@ function clvChoixHtml() { /* la facon de jouer, et les reglages du jeu au clavie
   if (!clvPermis()) return ''; const J = commandesJeu, b = (attr, v, t, on) => '<button class="sexe" ' + attr + '="' + v + '" aria-pressed="' + !!on + '">' + t + '</button>', l = (titre, h) => '<div class="dg-opt-l"><b>' + titre + '</b><div class="musiques-opt">' + h + '</div></div>';
   let h = l('Façon de jouer', b('data-clv-jeu', 'clic', 'Au clic', J.jeu !== 'clavier') + b('data-clv-jeu', 'clavier', 'Au clavier (' + clvDepTxt() + ')', J.jeu === 'clavier'));
   if (J.jeu === 'clavier') h += l('Touches des sorts', b('data-clv-preset', 'aerf', CLV_PRESETS.aerf.map(libelleCode).join(' '), clvPresetActif('aerf')) + b('data-clv-preset', 'chiffres', '1 2 3 4', clvPresetActif('chiffres'))) +
-    l('Visée des sorts', b('data-clv-visee', 'auto', 'Automatique', J.visee !== 'souris') + b('data-clv-visee', 'souris', 'Vers la souris', J.visee === 'souris'));
+    l('Visée des sorts', b('data-clv-visee', 'auto', 'Automatique', J.visee !== 'souris') + b('data-clv-visee', 'souris', 'Vers la souris', J.visee === 'souris')) +
+    (clvIop() ? l('Iop : aller au contact', b('data-clv-aide', 'non', 'Non, il tient sa position', !J.aideContact) + b('data-clv-aide', 'oui', 'Oui, tout seul', !!J.aideContact)) : ''); /* (09/12/2026, une option eteinte au depart : touches lachees et rien a portee, le Iop va frapper le monstre le plus proche, comme a la manette et au telephone ; aideContact, 21-combat.js) */
   return '<div class="dg-opt" style="margin:8px 0">' + h + '</div>';
 }
+const clvIop = () => { try { return !!S_ && classeDe() === 'iop'; } catch (e) { return false; } };
 const clvCameraTxt = () => tchTxtCamera('clavier'); /* les touches de la camera, telles que reglees (24e-touches.js) */
 function clvAideHtml() {
   const dep = '<b>' + clvDepTxt() + '</b>', auto = commandesJeu.visee !== 'souris';
   return '<p class="hdv-aide">Sur la ferme : ' + dep + ' pour marcher ; un cadre doré montre la case devant toi, <b>' + tchLib('agir', 'clavier') + '</b> y agit comme le clic droit (labourer, planter, récolter, ouvrir un bâtiment). La souris garde ses rôles : clic gauche pour aller quelque part, clic droit pour agir.</p>' +
-    '<p class="hdv-aide">En combat : ' + dep + ' pour marcher' + (CLAVIER_LENT < 1 ? ' (' + Math.round((1 - CLAVIER_LENT) * 100) + ' % moins vite qu\'au clic, comme au joystick)' : '') + ' ; lâche les touches, ton paysan tient sa position et frappe ce qui est à portée. Clique un monstre pour le viser. ' +
+    '<p class="hdv-aide">En combat : ' + dep + ' pour marcher' + (CLAVIER_LENT < 1 ? ' (' + Math.round((1 - CLAVIER_LENT) * 100) + ' % moins vite qu\'au clic, comme au joystick)' : '') + ' ; lâche les touches, ton paysan tient sa position et frappe ce qui est à portée' + (commandesJeu.aideContact && clvIop() ? ' ; si rien n’est à portée, ton Iop va frapper le monstre le plus proche' : '') + '. Clique un monstre pour le viser. ' +
     (auto ? 'Appuie sur la touche d\'un sort : il part tout seul' + (CLAVIER_MALUS_AUTO ? ' (recharge +' + Math.round((RECHARGE_AUTO_DOIGT - 1) * 100) + ' %)' : '') + '. Garde la touche appuyée et bouge la souris : tu places le sort toi-même, il part quand tu lâches. Clic droit ou Échap annule.' : 'Appuie sur la touche d\'un sort : il part tout de suite, là où pointe ta souris.') +
     '</p><p class="hdv-aide">Caméra : ' + clvCameraTxt() + ' <b>Ctrl + clic droit</b> en glissant la tourne aussi. ' + tchTxtPause('clavier') + '</p>';
 }
@@ -130,10 +132,11 @@ function clvGuide() { /* « Comment jouer », au clavier (25-interface.js) */
     combat: clvDepTxt() + ' pour te déplacer ; lâche les touches, ton paysan frappe ce qui est à portée (clique un monstre pour le viser). ' + S[0] + ' : ton sort, ' + S[1] + ' : ton ulti, ' + S[2] + ' et ' + S[3] + ' : tes légendaires. ' +
       (auto ? 'Un appui, le sort part tout seul ; garde la touche et bouge la souris pour le placer toi-même, il part quand tu lâches (clic droit ou Échap pour annuler).' : 'Le sort part tout de suite, là où pointe ta souris.') };
 }
-window.addEventListener('click', (e) => { const b = e.target && e.target.closest ? e.target.closest('[data-clv-jeu],[data-clv-preset],[data-clv-visee]') : null; if (!b || !clvPermis()) return;
+window.addEventListener('click', (e) => { const b = e.target && e.target.closest ? e.target.closest('[data-clv-jeu],[data-clv-preset],[data-clv-visee],[data-clv-aide]') : null; if (!b || !clvPermis()) return;
   if (b.dataset.clvJeu) { const v = b.dataset.clvJeu === 'clavier' ? 'clavier' : 'clic'; commandesJeu.jeuChoisi = true; /* (choisi a la main : le reglage du perso ne passe plus devant, 07/12/2026) */ if (v !== commandesJeu.jeu) { commandesJeu.jeu = v;
     if (v === 'clavier') toast('Jeu au clavier : ' + clvDepTxt() + ' pour marcher, ' + tchLib('agir', 'clavier') + ' pour agir sur la case devant toi ; en combat, ' + CMD_ACTIONS.map(([a]) => libelleTouche(a, 'souris')).join(', ') + ' lancent tes sorts. La souris marche toujours.', 'or'); } }
   else if (b.dataset.clvPreset) clvPreset(b.dataset.clvPreset);
   else if (b.dataset.clvVisee) commandesJeu.visee = b.dataset.clvVisee === 'souris' ? 'souris' : 'auto';
+  else if (b.dataset.clvAide) commandesJeu.aideContact = b.dataset.clvAide === 'oui';
   mnEtat.capture = null; cmdSauver(); ouvrirCommandes(); });
 majToucheSorts(); requestAnimationFrame(clvBoucle);
