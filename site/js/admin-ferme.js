@@ -284,6 +284,36 @@
         return h + '</div>';
     }
 
+    /* LES SIGNALEMENTS DE BUGS (09/12/2026, sql/098 : « un petit bouton visible sur l'ecran », « les gens ecrivent et ca nous est remonte direct », Mathieu).
+       Le bouton « Signaler un bug » du jeu envoie un message, son genre, une capture de l'ecran (facultative) et ce que le jeu sait (lieu, appareil, version,
+       dernieres erreurs). « Regle » ou « Classer » le range ; les captures se chargent a la demande (lourdes). */
+    var signalements = [], sigCaptures = {}, sigDetails = {};
+    var SIG_GENRES = { bug: ['Bug', '#e0533a'], affichage: ['Affichage', '#3f8fd8'], lenteur: ['Lenteur ou plantage', '#9b59d0'], autre: ['Autre', '#7a8088'] };
+    function vueSignalements() {
+        var att = signalements.filter(function (s) { return !s.traite_le; }), faits = signalements.filter(function (s) { return s.traite_le; }).slice(0, 6);
+        var h = '<div class="fb-sig" style="margin:14px 0;padding:14px 16px;border-radius:14px;border:2px solid ' + (att.length ? '#e0533a' : 'rgba(255,255,255,.14)') + ';background:rgba(224,83,58,' + (att.length ? '.08' : '.03') + ');">'
+            + '<div style="font-weight:800;margin-bottom:4px;">Bugs signalés' + (att.length ? ' : ' + att.length + ' en attente' : ' : rien en attente') + '</div>'
+            + '<div class="text-muted" style="font-size:.82rem;margin-bottom:6px;">Envoyés par le bouton « Signaler un bug » du jeu. « Réglé » quand c\'est corrigé, « Classer » pour ranger sans suite.</div>';
+        att.forEach(function (s) {
+            var g = SIG_GENRES[s.genre] || [s.genre || 'Signalement', '#7a8088'], i = s.infos || {};
+            var qui = s.pseudo ? '<b>' + esc(s.pseudo) + '</b>' + (s.nom_fermier ? ' <span class="text-muted" style="font-size:.82rem;">' + esc(s.nom_fermier) + ', ' + esc(CLASSES[s.classe] || s.classe || '?') + ' niveau ' + esc(s.niveau) + (s.invite ? ', compte de jeu' : ', Discord') + '</span>' : '') : '<b>Joueur sans compte</b>';
+            var ou = [i.lieuTexte || i.lieu, i.appareil, i.ecran, i.qualite ? 'qualité ' + i.qualite : '', i.version ? 'version ' + i.version : ''].filter(Boolean).map(esc).join(' · ');
+            var err = (i.erreurs || []).length ? '<details data-sig-details="' + esc(s.id) + '"' + (sigDetails[s.id] ? ' open' : '') + ' style="margin-top:4px;font-size:.78rem;"><summary style="cursor:pointer;color:#ff8a7a;">' + i.erreurs.length + ' erreur' + (i.erreurs.length > 1 ? 's' : '') + ' du jeu juste avant</summary><pre style="white-space:pre-wrap;margin:4px 0 0;padding:8px;border-radius:8px;background:rgba(0,0,0,.35);font-size:.74rem;">' + i.erreurs.map(esc).join('\n') + '</pre></details>' : '';
+            var cap = sigCaptures[s.id] ? '<a href="#" data-sig-grand="' + esc(s.id) + '" title="Ouvrir en grand"><img src="' + sigCaptures[s.id] + '" alt="Capture de l\'écran du joueur" style="display:block;max-width:420px;width:100%;margin-top:8px;border-radius:10px;box-shadow:0 0 0 2px rgba(255,255,255,.15);"></a>' : '';
+            h += '<div style="padding:10px 0;border-top:1px solid rgba(255,255,255,.1);">'
+                + '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;"><span style="padding:2px 9px;border-radius:99px;font-size:.74rem;font-weight:800;color:#fff;background:' + g[1] + ';">' + esc(g[0]) + '</span>' + qui
+                + ' <span class="text-muted" style="font-size:.8rem;">· ' + ilYaD(s.cree_le) + (i.test ? ' · mode test' : '') + (i.groupe ? ' · en groupe' : '') + '</span></div>'
+                + '<div style="margin-top:6px;font-size:.92rem;white-space:pre-wrap;line-height:1.4;">' + esc(s.message) + '</div>'
+                + '<div class="text-muted" style="margin-top:4px;font-size:.78rem;">' + ou + '</div>' + err + cap
+                + '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">'
+                + (s.a_capture && !sigCaptures[s.id] ? '<button class="btn btn--secondary btn--small" data-sig-capture="' + esc(s.id) + '">Voir la capture</button>' : '')
+                + '<button class="btn btn--primary btn--small" data-sig-fermer="' + esc(s.id) + '" data-sig-suite="réglé">Réglé</button>'
+                + '<button class="btn btn--secondary btn--small" data-sig-fermer="' + esc(s.id) + '" data-sig-suite="classé">Classer</button></div></div>';
+        });
+        if (faits.length) h += '<div class="text-muted" style="font-size:.8rem;margin-top:10px;">Derniers traités : ' + faits.map(function (s) { return esc(s.pseudo || 'sans compte') + ' (' + esc(s.suite || 'traité') + ', ' + ilYaD(s.traite_le) + ', <a href="#" data-sig-rouvrir="' + esc(s.id) + '" style="color:inherit;">remettre en attente</a>)'; }).join(' · ') + '</div>';
+        return h + '</div>';
+    }
+
     function rendre(container, data) {
         if (!document.getElementById('fb-css')) { var st = document.createElement('style'); st.id = 'fb-css'; st.textContent = CSS; document.head.appendChild(st); }
         var joueurs = (data.joueurs || []).slice();
@@ -308,6 +338,7 @@
         var mode = MODES.filter(function (m) { return m[0] === data.acces; })[0];
         html += '<p class="text-muted" id="ferme-acces-aide" style="margin:2px 0 0;font-size:.82rem;">' + (mode ? mode[2] : '') + '</p>';
         html += vueDemandes();
+        html += vueSignalements();
 
         /* les chiffres */
         html += '<div class="fb-kpis">';
@@ -445,6 +476,27 @@
             if (r.error || !r.data || !r.data.ok) { b.disabled = false; alert('Ça n\'est pas passé : ' + (r.error ? r.error.message : (r.data && r.data.erreur) || '?')); return; }
             lire(container);
         }); });
+        container.querySelectorAll('[data-sig-capture]').forEach(function (b) { b.addEventListener('click', async function () {
+            var id = b.getAttribute('data-sig-capture'); b.disabled = true; b.textContent = 'Chargement…';
+            var r = await window.REN.supabase.rpc('ferme_admin_signalement_capture', { p_id: id });
+            if (r.error || !r.data || !r.data.ok) { b.disabled = false; b.textContent = 'Voir la capture'; alert('La capture n\'a pas pu être lue : ' + (r.error ? r.error.message : (r.data && r.data.erreur) || '?')); return; }
+            sigCaptures[id] = r.data.capture; rendre(container, data);
+        }); });
+        container.querySelectorAll('[data-sig-grand]').forEach(function (a) { a.addEventListener('click', function (e) {
+            e.preventDefault(); var src = sigCaptures[a.getAttribute('data-sig-grand')]; if (!src) return;
+            var w = window.open('', '_blank'); if (w) { w.document.title = 'Capture du joueur'; var im = w.document.createElement('img'); im.src = src; im.style.maxWidth = '100%'; w.document.body.style.margin = '0'; w.document.body.style.background = '#111'; w.document.body.appendChild(im); }
+        }); });
+        container.querySelectorAll('[data-sig-details]').forEach(function (d) { d.addEventListener('toggle', function () { sigDetails[d.getAttribute('data-sig-details')] = d.open; }); });
+        container.querySelectorAll('[data-sig-fermer]').forEach(function (b) { b.addEventListener('click', async function () {
+            b.disabled = true; var r = await window.REN.supabase.rpc('ferme_admin_signalement_fermer', { p_id: b.getAttribute('data-sig-fermer'), p_suite: b.getAttribute('data-sig-suite') });
+            if (r.error || !r.data || !r.data.ok) { b.disabled = false; alert('Ça n\'est pas passé : ' + (r.error ? r.error.message : (r.data && r.data.erreur) || '?')); return; }
+            lire(container);
+        }); });
+        container.querySelectorAll('[data-sig-rouvrir]').forEach(function (a) { a.addEventListener('click', async function (e) {
+            e.preventDefault(); var r = await window.REN.supabase.rpc('ferme_admin_signalement_fermer', { p_id: a.getAttribute('data-sig-rouvrir'), p_suite: null });
+            if (r.error || !r.data || !r.data.ok) { alert('Ça n\'est pas passé : ' + (r.error ? r.error.message : (r.data && r.data.erreur) || '?')); return; }
+            lire(container);
+        }); });
         container.querySelectorAll('[data-dm-copier]').forEach(function (b) { b.addEventListener('click', function () {
             try { navigator.clipboard.writeText(b.getAttribute('data-dm-copier')); b.textContent = 'Copié ✓'; setTimeout(function () { b.textContent = 'Copier'; }, 1500); } catch (e) { /* le texte reste selectionnable */ }
         }); });
@@ -468,6 +520,7 @@
         var r = await window.REN.supabase.rpc('ferme_admin_joueurs');
         if (r.error || !r.data || !r.data.ok) return r;
         apercusOk = true;
+        try { var sg = await window.REN.supabase.rpc('ferme_admin_signalements'); signalements = (sg.data && sg.data.ok && sg.data.signalements) || []; } catch (e) { signalements = []; } /* (les bugs signales, sql/098) */
         try { var dm = await window.REN.supabase.rpc('ferme_admin_demandes'); demandes = (dm.data && dm.data.ok && dm.data.demandes) || []; } catch (e) { demandes = []; } /* (les mots de passe oublies, sql/096) */
         if ((r.data.joueurs || []).length && r.data.joueurs[0].id === undefined) apercusOk = false; /* (la base n'a pas encore sql/085) */
         rendre(container, r.data);
