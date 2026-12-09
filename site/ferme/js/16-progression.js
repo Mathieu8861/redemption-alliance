@@ -184,7 +184,7 @@ function rendreObjectif() {
   let h = '';
   if (o && !S_.objCache) { const v = Math.min(o[1], valeurCompteur(o[0])), fini = v >= o[1];
     e.classList.toggle('fini', fini);
-    h = '<div class="tete">Objectif de Pépito<button data-cacher-obj>masquer</button></div><div class="txt">' + (matchMedia('(pointer: coarse)').matches ? texteDoigt(o[2]) : o[2]) + '</div><div class="barre"><i style="width:' + (100 * v / o[1]).toFixed(0) + '%"></i></div><small><span>' + fmt(v) + ' / ' + fmt(o[1]) + '</span><span>+' + fmt(o[3]) + ' kamas' + (o[4] ? ', +' + xpReel(o[4]) + ' XP' : '') + '</span></small>' +
+    h = '<div class="tete">Objectif de Pépito<span class="tete-liens"><button data-carnet title="Le carnet de Pépito : toutes ses leçons">carnet</button><button data-cacher-obj>masquer</button></span></div><div class="txt">' + (matchMedia('(pointer: coarse)').matches ? texteDoigt(o[2]) : o[2]) + '</div><div class="barre"><i style="width:' + (100 * v / o[1]).toFixed(0) + '%"></i></div><small><span>' + fmt(v) + ' / ' + fmt(o[1]) + '</span><span>+' + fmt(o[3]) + ' kamas' + (o[4] ? ', +' + xpReel(o[4]) + ' XP' : '') + '</span></small>' +
       (o[5] && CADEAUX_PEPITO[o[5]] && !(S_.cadeauxPepito || {})[o[5]] ? '<div class="cadeau-obj"><img src="assets/icones/' + CADEAUX_PEPITO[o[5]].icone + '.png?v=' + VERSION_MODELES + '" alt=""><span>Cadeau : ' + CADEAUX_PEPITO[o[5]].txt + '</span></div>' : '') + /* (le cadeau de Pepito de cet objectif, 02/12/2026) */
       (fini ? '<button class="btn kamas" data-reclamer-obj>Réclamer la récompense</button>' : ''); }
   else { e.classList.remove('fini'); h = '<div class="tete">Défis du jour' + (S_.objCache ? '' : '') + '</div>'; }
