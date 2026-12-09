@@ -61,7 +61,7 @@ function brumeLoin(m, uni, cle) { /* la brume du lointain, et le dessous qui s'e
 }
 function chargerIlesLoin() {
   if (LOIN.charge) return; LOIN.charge = chargerGlb('assets/modeles/jeu/iles-loin.glb?v=' + (VERSIONS_FICHIERS['iles-loin.glb'] || VERSION_MODELES)).then((sc) => {
-    const P = CIEL_PEINT.pal(), ciel = new T.Color(P ? P.brume : '#cfe9f3'); LOIN.ciel = ciel; /* (la brume des iles prend la couleur du ciel choisi) */
+    const P = CIEL_PEINT.pal(), ciel = P ? P.brume.clone() : new T.Color('#cfe9f3'); LOIN.ciel = ciel; /* (la brume des iles prend la couleur du ciel choisi) */
     sc.traverse((o) => {
       const r = ILES_LOIN[o.name]; if (!o.isMesh || !r) return;
       const src = o.geometry, ix = src.index.array, pa = src.attributes.position.array, ca = src.attributes.color.array, n = ix.length;
@@ -170,17 +170,21 @@ const CIEL_PAL = {
   jour: { fond: ['#3b93de', '#5eabe5', '#8fc6ea', '#c3e1ef'], lueur: 'rgba(255,249,228,', lueurK: 0.75, ombre: [148, 182, 206], corps: [196, 222, 238], bord: [240, 247, 251], eclat: [255, 252, 242],
     rayon: [255, 250, 232], rayonK: 1.15, etoiles: 0, brumeBas: 'rgba(236,246,251,', brumeBasK: 0.5, brume: '#cfe6f2', brumeK: 1.2, nuage3d: '#ffffff', alpha: 0.8 },
   nuit: { fond: ['#4f93d6', '#2c6f9c', '#1d5470', '#143a4c'], lueur: 'rgba(185,228,255,', lueurK: 0.55, ombre: [20, 56, 72], corps: [36, 96, 110], bord: [84, 156, 166], eclat: [168, 220, 214],
-    rayon: [205, 238, 255], rayonK: 0.4, etoiles: 260, /* (rayons a 40 % la nuit : « mets-les moins prononces, apres on aura les lumieres », Mathieu, 09/12/2026) */ brumeBas: 'rgba(110,190,205,', brumeBasK: 0.3, brume: '#3f7fa3', brumeK: 1.6, nuage3d: '#8fbfce', alpha: 0.88 } };
+    rayon: [205, 238, 255], rayonK: 0.4, etoiles: 260, aurores: true, /* (rayons a 40 % la nuit : « mets-les moins prononces, apres on aura les lumieres », Mathieu, 09/12/2026) */ brumeBas: 'rgba(110,190,205,', brumeBasK: 0.3, brume: '#3f7fa3', brumeK: 1.6, nuage3d: '#8fbfce', alpha: 0.88 } };
 const CIEL_PEINT = { mode: (() => { let q = null; try { q = new URLSearchParams(location.search).get('ciel'); if (q) localStorage.setItem('ferme-ciel', q); else q = localStorage.getItem('ferme-ciel'); } catch (e) { /* rien */ } return q === 'peint' ? 'jour' : q === 'etoile' || q === 'nuit' ? 'nuit' : null; })(),
-  get actif() { return !!this.mode; }, pal() { return this.mode ? CIEL_PAL[this.mode] : null; }, tour: 2.6, haut: 1.38, ech: 0.3, w: 0, h: 0 };
+  get actif() { return !!this.mode; }, tour: 2.6, haut: 1.38, ech: 0.3, w: 0, h: 0, couches: {}, melange: { brume: new T.Color(), nuage3d: new T.Color(), brumeK: 1 },
+  /* (la nuit du jeu : avec ?ciel=peint, le ciel passe tout seul a sa version de nuit quand la nuit tombe sur la ferme, au rythme de son voile (NUIT_J.k, 14i-nuit.js) ;
+     ?ciel=etoile la force, pour la regarder a toute heure) */
+  nuitK() { if (this.mode === 'nuit') return 1; if (this.mode !== 'jour') return 0; return typeof NUIT_J !== 'undefined' && NUIT_J ? Math.min(1, Math.max(0, NUIT_J.k || 0)) : 0; },
+  pal() { if (!this.mode) return null; const k = this.nuitK(), J = CIEL_PAL.jour, N = CIEL_PAL.nuit, M = this.melange; M.brume.set(J.brume).lerp(couleurDessous.c.set(N.brume), k); M.nuage3d.set(J.nuage3d).lerp(couleurDessous.c.set(N.nuage3d), k); M.brumeK = J.brumeK + (N.brumeK - J.brumeK) * k; return M; } };
 function aleaCiel(g) { let x = g; return () => { x = (x * 16807) % 2147483647; return (x - 1) / 2147483646; }; }
-function preparerCielPeint(w, h) {
-  const C = CIEL_PEINT, P = C.pal(), W = Math.round(w * C.tour), H = Math.round(h * C.haut), k = C.ech; C.w = w; C.h = h; C.W = W; C.H = H; C.modePrep = C.mode;
+function preparerCouche(nom, w, h) { /* une couche du ciel peint (le jour ou la nuit), peinte a la taille de l'ecran */
+  const C = { nom, ech: CIEL_PEINT.ech }, P = CIEL_PAL[nom], W = Math.round(w * CIEL_PEINT.tour), H = Math.round(h * CIEL_PEINT.haut), k = C.ech; C.w = w; C.h = h; C.W = W; C.H = H; CIEL_PEINT.couches[nom] = C;
   /* 1. les nuages, sur une bande qui fait le tour (ses bords se raccordent), a 30 % de la taille de l'ecran. Un bruit de nuages (des octaves de bruit
      qui se raccordent en largeur, un peu tordues), decoupe en douceur selon la hauteur (voiles fins et etires en haut, grands nuages au milieu, mer de nuages en
      bas), puis eclaire depuis le haut a gauche : la ou la lumiere arrive sans traverser de nuage, le bord s'eclaire ; au coeur et en bas a droite, il fonce.
      Bords larges, peu de details fins et un flou leger : ils se fondent dans le fond */
-  const neb = C.neb || document.createElement('canvas'); neb.width = Math.round(W * k); neb.height = Math.round(H * k); C.neb = neb;
+  const neb = document.createElement('canvas'); neb.width = Math.round(W * k); neb.height = Math.round(H * k); C.neb = neb;
   const n = neb.getContext('2d'), a = aleaCiel(97), bw = neb.width, bh = neb.height, P0 = 7, val = new Float32Array(256), perm = new Uint8Array(256);
   for (let i = 0; i < 256; i++) { val[i] = a(); perm[i] = i; } for (let i = 255; i > 0; i--) { const j = Math.floor(a() * (i + 1)), t = perm[i]; perm[i] = perm[j]; perm[j] = t; }
   const hs = (ix, iy) => val[perm[(perm[ix & 255] + iy) & 255]];
@@ -212,33 +216,68 @@ function preparerCielPeint(w, h) {
       g.addColorStop(0, 'rgba(' + c3r + ',' + al.toFixed(3) + ')'); g.addColorStop(0.45, 'rgba(' + c3r + ',' + (al * 0.7).toFixed(3) + ')'); g.addColorStop(1, 'rgba(' + c3r + ',0)'); r.fillStyle = g;
       r.beginPath(); r.moveTo(ox, oy); r.lineTo(ox + Math.cos(an - lg) * Lr, oy + Math.sin(an - lg) * Lr); r.lineTo(ox + Math.cos(an + lg) * Lr, oy + Math.sin(an + lg) * Lr); r.closePath(); r.fill(); }
     return c; });
+  if (P.aurores) preparerAurores(C);
+  return C;
+}
+/* LES AURORES BOREALES (09/12/2026, « fais des petites aurores boreales vertes ou violettes qui peuvent apparaitre parfois de nuit, vers le bas de l'ile, a l'image
+   des taches (capture des voiles de nuages), mais qui bougent et qui peuvent etre colorees a certains endroits ou moments », Mathieu). La nuit, sous l'ile, trois
+   rideaux de lumiere : une bande peinte une fois (des raies verticales fines, un bord du bas net et lumineux qui s'efface vers le haut), posee en 44 tranches qui
+   ondulent ; chaque tranche melange le vert et le violet selon l'endroit et le moment. Ils vont et viennent chacun a son rythme (quelques minutes visibles, quelques
+   minutes eteints), derriere les nuages peints, et tournent avec le ciel. ?aurore=1 dans l'adresse les laisse allumes, pour les regarder. */
+const AURORE = { force: /[?&]aurore=1/.test(location.search), tranches: 44, vert: [92, 255, 170], violet: [176, 120, 255] };
+function preparerAurores(C) {
+  const a = aleaCiel(83), bw = 512, bh = 160, faire = (rgb) => { const c = document.createElement('canvas'); c.width = bw; c.height = bh; const q = c.getContext('2d'), img = q.createImageData(bw, bh), px = img.data, raie = new Float32Array(bw);
+      for (let x = 0; x < bw; x++) raie[x] = 0.4 + 0.6 * Math.pow(0.5 + 0.3 * Math.sin(x * 0.049 + 1.3) + 0.14 * Math.sin(x * 0.135 + 0.4) + 0.06 * Math.sin(x * 0.37 + 2.1), 1.4); /* (des raies verticales douces et irregulieres, qui se raccordent) */
+      for (let y = 0; y < bh; y++) { const v = y / bh, haut = Math.pow(Math.min(1, v / 0.86), 2.2), bas = 1 - Math.min(1, Math.max(0, (v - 0.86) / 0.14)); for (let x = 0; x < bw; x++) { const i = (y * bw + x) * 4, k = raie[x] * haut * bas * (v > 0.78 ? 1 + 0.6 * (1 - Math.abs(v - 0.86) / 0.08) : 1);
+        px[i] = rgb[0]; px[i + 1] = rgb[1]; px[i + 2] = rgb[2]; px[i + 3] = Math.min(255, 255 * k); } }
+      q.putImageData(img, 0, 0); if ('filter' in q) { const c2 = document.createElement('canvas'); c2.width = bw; c2.height = bh; const q2 = c2.getContext('2d'); q2.filter = 'blur(3px)'; q2.drawImage(c, 0, 0); return c2; } return c; }; /* (un flou : des voiles, pas des traits) */
+  C.aurore = { vert: faire(AURORE.vert), violet: faire(AURORE.violet), rideaux: [0, 1, 2].map((i) => ({ u: (i + 0.15 + a() * 0.5) / 3, l: 0.26 + a() * 0.16, v: 0.5 + a() * 0.12, h: 0.28 + a() * 0.12, p: a() * 6.28, per: 150 + a() * 120 })) };
+}
+function dessinerAurores(C, s, w, h, ox, oy, al) {
+  const A = C.aurore; if (!A) return; const W = C.W, n = AURORE.tranches; cx2.globalCompositeOperation = 'lighter';
+  A.rideaux.forEach((R) => {
+    const vie = AURORE.force ? 1 : Math.max(0, Math.min(1, (Math.sin(s * 6.283 / R.per + R.p) - 0.35) / 0.4)) * Math.max(0, Math.min(1, (Math.sin(s * 6.283 / (R.per * 2.3) + R.p * 1.7) + 0.6) / 0.6)); /* (il va et vient : parfois) */
+    if (vie <= 0.01) return; const lw = R.l * W, X0 = ((R.u * W - ox) % W + W) % W - (((R.u * W - ox) % W + W) % W > w + lw * 0.2 ? W : 0), Y = R.v * C.H - oy, H2 = R.h * h, sw = lw / n;
+    if (X0 > w || X0 + lw < 0 || Y - H2 > h || Y < 0) return;
+    for (let i = 0; i < n; i++) { const x = X0 + i * sw; if (x + sw < 0 || x > w) continue; const t = i / n, bord = Math.sin(Math.PI * t), dy = Math.sin(x * 0.005 + s * 0.55 + R.p) * h * 0.035 + Math.sin(x * 0.015 - s * 0.9 + R.p * 2) * h * 0.014;
+      const m = 0.5 + 0.5 * Math.sin(x * 0.0021 + s * 0.12 + R.p * 3), f = Math.min(1, 1.35 * al * vie * bord * (0.75 + 0.25 * Math.sin(s * 1.3 + i * 0.4 + R.p))), sx = ((t * 512 * 0.9 + s * 9) % 512 + 512) % 512, sW = Math.min(512 - sx, 512 / n * 1.2), hh = H2 * (0.8 + 0.35 * Math.sin(i * 0.5 + s * 0.4 + R.p));
+      cx2.globalAlpha = f * (1 - m); cx2.drawImage(A.vert, sx, 0, sW, 160, x, Y - hh + dy, sw + 1, hh); cx2.globalAlpha = f * m * 0.9; cx2.drawImage(A.violet, sx, 0, sW, 160, x, Y - hh + dy, sw + 1, hh); } });
+  cx2.globalCompositeOperation = 'source-over'; cx2.globalAlpha = 1;
 }
 function poserBande(img, k, ox, oy, w, h, W) { /* une bande qui fait le tour, posee de ox a ox + w (elle se raccorde a elle-meme) */
   let x = ((ox % W) + W) % W, dx = 0; while (dx < w - 0.5) { const part = Math.min(W - x, w - dx); cx2.drawImage(img, x * k, oy * k, part * k, h * k, dx, 0, part, h); dx += part; x = 0; } }
-function dessinerCielPeint(s, w, h) {
-  const C = CIEL_PEINT, P = C.pal();
-  if (!C.neb || C.modePrep !== C.mode) preparerCielPeint(w, h); /* (une fenetre qu'on redimensionne : le ciel n'est repeint (0,1 s) qu'une fois sa taille arretee depuis un quart de seconde) */
-  else if (C.w !== w || C.h !== h) { const cle = w + 'x' + h, t = performance.now(); if (C.voulu !== cle) { C.voulu = cle; C.vouluT = t; } else if (t - C.vouluT > 250) preparerCielPeint(w, h); }
-  LOIN.t = s; /* (l'heure de la flottaison des iles au loin) */
-  const W = C.W, e = elevActuelle(), monte = Math.min(1, Math.max(0, (e - ELEV_MIN) / (ELEV_MAX - ELEV_MIN))), oy = Math.max(0, Math.min(C.H - h, monte * (C.H - h) + Math.sin(s * 6.283 / FLOTTE_LOIN.cielPeriode) * h * FLOTTE_LOIN.ciel)), ox = angleCam / (Math.PI * 2) * W; /* (le ciel glisse a peine : notre ile parait flotter) */
+function dessinerCouche(C, P, s, w, h, ox0, oy0, al) { /* une couche posee avec l'opacite al (la nuit par-dessus le jour, quand elle tombe) */
+  const W = C.W, ox = ox0 * W, oy = Math.max(0, Math.min(C.H - h, oy0 * (C.H - h) + Math.sin(s * 6.283 / FLOTTE_LOIN.cielPeriode) * h * FLOTTE_LOIN.ciel)); /* (le ciel glisse a peine : notre ile parait flotter) */
+  cx2.globalAlpha = al;
   const g = cx2.createLinearGradient(0, 0, w * 0.55, h * 1.15); P.fond.forEach((x, i) => g.addColorStop(i / (P.fond.length - 1), x)); cx2.fillStyle = g; cx2.fillRect(0, 0, w, h);
   const gl = cx2.createRadialGradient(w * 0.08, -h * 0.1, 0, w * 0.08, -h * 0.1, h * 0.95); gl.addColorStop(0, P.lueur + P.lueurK + ')'); gl.addColorStop(0.4, P.lueur + (P.lueurK * 0.33).toFixed(3) + ')'); gl.addColorStop(1, P.lueur + '0)'); cx2.fillStyle = gl; cx2.fillRect(0, 0, w, h);
   const gb = cx2.createRadialGradient(w * 0.5, h * 1.1, 0, w * 0.5, h * 1.1, h * 0.85); gb.addColorStop(0, P.brumeBas + P.brumeBasK + ')'); gb.addColorStop(1, P.brumeBas + '0)'); cx2.fillStyle = gb; cx2.fillRect(0, 0, w, h); /* (une brume claire sous l'ile, la profondeur) */
   cx2.fillStyle = '#ffffff'; /* les etoiles, sous les nuages */
   C.etoiles.forEach((t) => { const X = ((t.u * W - ox) % W + W) % W, Y = t.v * C.H - oy; if (X > w + 4 || Y < -4 || Y > h + 4) return;
-    const al = t.al * (0.6 + 0.4 * Math.sin(s * t.f + t.p)); cx2.globalAlpha = al; cx2.beginPath(); cx2.arc(X, Y, t.r, 0, Math.PI * 2); cx2.fill();
-    if (t.croix) { const Lc = t.r * 4.5 * (0.8 + 0.2 * Math.sin(s * t.f * 0.7 + t.p)); cx2.globalAlpha = al * 0.7; cx2.fillRect(X - Lc, Y - 0.5, 2 * Lc, 1); cx2.fillRect(X - 0.5, Y - Lc, 1, 2 * Lc); } });
-  cx2.globalAlpha = 1; poserBande(C.neb, C.ech, ox + s * 1.5, oy, w, h, W); /* (les nuages derivent d'un pixel et demi par seconde) */
+    const a2 = t.al * (0.6 + 0.4 * Math.sin(s * t.f + t.p)) * al; cx2.globalAlpha = a2; cx2.beginPath(); cx2.arc(X, Y, t.r, 0, Math.PI * 2); cx2.fill();
+    if (t.croix) { const Lc = t.r * 4.5 * (0.8 + 0.2 * Math.sin(s * t.f * 0.7 + t.p)); cx2.globalAlpha = a2 * 0.7; cx2.fillRect(X - Lc, Y - 0.5, 2 * Lc, 1); cx2.fillRect(X - 0.5, Y - Lc, 1, 2 * Lc); } });
+  dessinerAurores(C, s, w, h, ox, oy, al); /* (la nuit : sous les nuages peints) */
+  cx2.globalAlpha = al; poserBande(C.neb, C.ech, ox + s * 1.5, oy, w, h, W); /* (les nuages derivent d'un pixel et demi par seconde) */
   const rs = 0.5 + 0.5 * Math.sin(s * 0.22); cx2.globalCompositeOperation = 'lighter'; /* les rayons, qui se relaient */
-  cx2.globalAlpha = 0.55 + 0.45 * rs; cx2.drawImage(C.rayons[0], 0, 0, w, h); cx2.globalAlpha = 0.55 + 0.45 * (1 - rs); cx2.drawImage(C.rayons[1], 0, 0, w, h);
+  cx2.globalAlpha = (0.55 + 0.45 * rs) * al; cx2.drawImage(C.rayons[0], 0, 0, w, h); cx2.globalAlpha = (0.55 + 0.45 * (1 - rs)) * al; cx2.drawImage(C.rayons[1], 0, 0, w, h);
   cx2.globalCompositeOperation = 'source-over'; cx2.globalAlpha = 1;
+}
+function dessinerCielPeint(s, w, h) {
+  const C = CIEL_PEINT, k = C.nuitK(), voulu = k < 1 ? (k > 0 ? ['jour', 'nuit'] : ['jour']) : ['nuit'];
+  /* (une fenetre qu'on redimensionne : le ciel n'est repeint (0,1 s par couche) qu'une fois sa taille arretee depuis un quart de seconde ; la couche de nuit n'est peinte qu'au premier crepuscule) */
+  if (C.w !== w || C.h !== h) { const cle = w + 'x' + h, t = performance.now(); if (!Object.keys(C.couches).length || (C.voulu === cle && t - C.vouluT > 250)) { C.couches = {}; C.w = w; C.h = h; } else if (C.voulu !== cle) { C.voulu = cle; C.vouluT = t; } }
+  voulu.forEach((nom) => { if (!C.couches[nom]) preparerCouche(nom, C.w || w, C.h || h); });
+  LOIN.t = s; /* (l'heure de la flottaison des iles au loin) */
+  const e = elevActuelle(), monte = Math.min(1, Math.max(0, (e - ELEV_MIN) / (ELEV_MAX - ELEV_MIN))), ox = angleCam / (Math.PI * 2);
+  if (k < 1) dessinerCouche(C.couches.jour, CIEL_PAL.jour, s, w, h, ox, monte, 1);
+  if (k > 0) dessinerCouche(C.couches.nuit, CIEL_PAL.nuit, s, w, h, ox, monte, k);
   animerDebris(s); flouterLoin();
 }
 function teindreNuagesCiel() { /* les nuages 3D du bord de l'ile et la brume des iles au loin, a la teinte du ciel choisi */
-  const C = CIEL_PEINT, P = C.pal(), cle = C.mode || 'toujours'; if (typeof nuages === 'undefined' || (teindreNuagesCiel.n === nuages && teindreNuagesCiel.cle === cle)) return;
+  const C = CIEL_PEINT, P = C.pal(), cle = (C.mode || 'toujours') + Math.round(C.nuitK() * 40); if (typeof nuages === 'undefined' || (teindreNuagesCiel.n === nuages && teindreNuagesCiel.cle === cle)) return; /* (refait a chaque pas du crepuscule) */
   teindreNuagesCiel.n = nuages; teindreNuagesCiel.cle = cle;
-  nuages.forEach((g) => g.traverse((o) => { if (o.isMesh && o.material && o.material.color) o.material.color.set(P ? P.nuage3d : '#ffffff'); }));
-  if (LOIN.ciel) LOIN.ciel.set(P ? P.brume : '#cfe9f3'); (LOIN.brumes || []).forEach(([u, b]) => { u.value = b * (P ? P.brumeK : 1); });
+  nuages.forEach((g) => g.traverse((o) => { if (o.isMesh && o.material && o.material.color) { if (P) o.material.color.copy(P.nuage3d); else o.material.color.set('#ffffff'); } }));
+  if (LOIN.ciel) { if (P) LOIN.ciel.copy(P.brume); else LOIN.ciel.set('#cfe9f3'); } (LOIN.brumes || []).forEach(([u, b]) => { u.value = b * (P ? P.brumeK : 1); });
   if (LOIN.iles.length) rangerLoin();
 }
 /* LE DESSOUS DE L'ILE, TROIS ESSAIS (09/12/2026, capture du dessous de la ferme, « pour la partie sous l'ile, je veux bien que tu me fasses 3 rendus differents
@@ -424,8 +463,9 @@ function dessinerCiel(s) {
   const w = innerWidth, h = innerHeight, d = TEINTE;
   if (cielCanvas.width !== w || cielCanvas.height !== h) { cielCanvas.width = w; cielCanvas.height = h; }
   if (!LOIN.charge && !(LOIN.essais >= 3) && LIEUX_CIEL.has(lieu)) chargerIlesLoin(); /* (les iles au loin, chargees une fois la ferme prete) */
+  if (typeof majNuitChutes === 'function') majNuitChutes(); /* (les chutes s'assombrissent avec la nuit, meme decor fige, 12-perso.js) */
   if (typeof GRAPH !== 'undefined' && GRAPH.decor === false) { /* (01/12/2026, reglages graphiques : sans les animations du decor, ce grand dessin plein ecran n'est refait que si quelque chose change, la taille, le lieu, les couleurs du ciel) */
-    const sig = [w, h, lieu, typeof casinoDedans !== 'undefined' && casinoDedans, d.haut.join(), d.soleil, d.nuage, d.ombre, CIEL_PEINT.actif ? [CIEL_PEINT.mode, Math.round(angleCam * 40), Math.round(elevActuelle() * 40), Math.round(zoom * 40), LOIN.iles.length].join() : ''].join('|'); if (dessinerCiel.sig === sig) return; dessinerCiel.sig = sig; s = 0; }
+    const sig = [w, h, lieu, typeof casinoDedans !== 'undefined' && casinoDedans, d.haut.join(), d.soleil, d.nuage, d.ombre, CIEL_PEINT.actif ? [CIEL_PEINT.mode, Math.round(CIEL_PEINT.nuitK() * 20), Math.round(angleCam * 40), Math.round(elevActuelle() * 40), Math.round(zoom * 40), LOIN.iles.length].join() : ''].join('|'); if (dessinerCiel.sig === sig) return; dessinerCiel.sig = sig; s = 0; }
   else dessinerCiel.sig = null;
   teindreNuagesCiel(); voirDessous(); if (LOIN.quad) LOIN.quad.visible = false; /* (les iles floutees ne se montrent que si on vient de les dessiner, flouterLoin) */
   if ((lieu === 'casino' && typeof casinoDedans !== 'undefined' && casinoDedans) || lieu === 'cabane') { /* (la cabane du pecheur aussi, 11/11/2026 : « mets pas le ciel en fond, mais fond noir comme au casino », Mathieu) */ /* (08/11/2026, « l'interieur, mets pas le ciel en arriere-plan, c'est pas une piece qui vole, on est dans le batiment », Mathieu) : l'ombre chaude du palais */

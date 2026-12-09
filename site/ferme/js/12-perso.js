@@ -405,9 +405,9 @@ function cascadeColline() { /* la nappe (un ruban qui suit la roche, ses stries 
   }
   for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const a = i * (M + 1) + j, b = a + M + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
   const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); geo.setAttribute('aPente', new T.Float32BufferAttribute(pente, 1)); geo.setIndex(idx);
-  const mat = new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { uTemps: vent.temps },
+  const mat = new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { uTemps: vent.temps, uNuit: chbNuit },
     vertexShader: 'attribute float aPente; varying vec2 vUv; varying float vPente; void main() { vUv = uv; vPente = aPente; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: ['uniform float uTemps; varying vec2 vUv; varying float vPente;',
+    fragmentShader: ['uniform float uTemps; uniform vec3 uNuit; varying vec2 vUv; varying float vPente;',
       'float h(float n) { return fract(sin(n * 12.9898) * 43758.5453); }',
       'void main() {',
       '  float u = vUv.x, v = vUv.y, vit = mix(0.45, 1.9, vPente);',
@@ -420,7 +420,7 @@ function cascadeColline() { /* la nappe (un ruban qui suit la roche, ses stries 
       '  c = mix(c, blanc, clamp(filets * (0.25 + 0.55 * flot) * (0.35 + 0.65 * vPente) + bande * 0.22 + levre * 0.5, 0.0, 0.85));',
       '  float bord = smoothstep(0.0, 0.14, u) * smoothstep(1.0, 0.86, u);',
       '  c = mix(blanc, c, 0.45 + 0.55 * bord);',
-      '  gl_FragColor = vec4(c, mix(0.55, 0.92, bord));',
+      '  gl_FragColor = vec4(c * uNuit, mix(0.55, 0.92, bord));',
       '}'].join('\n') });
   const nappe = new T.Mesh(geo, mat); nappe.renderOrder = 2; nappe.raycast = () => {}; g.add(nappe);
   /* la source : une petite vasque cerclee de pierres, des rides qui s'ecartent, un bouillon au fond */
@@ -467,7 +467,7 @@ function rocChute(type, k, x, y, z, sx, sy, sz, rot) { /* un rocher du pourtour,
   c.quaternion.identity(); c.position.copy(centre).negate(); const p = new T.Group(); p.position.set(x, y, z); p.rotation.y = rot || 0; p.scale.set(sx / taille.x, sy / taille.y, sz / taille.z); p.add(c); return p;
 }
 const CHB_NAPPE_VS = 'attribute float aPente; attribute float aChute; attribute float aPhase; varying vec2 vUv; varying float vPente; varying float vChute; varying float vPhase; void main() { vUv = uv; vPente = aPente; vChute = aChute; vPhase = aPhase; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
-const CHB_NAPPE_FS = ['uniform float uTemps; varying vec2 vUv; varying float vPente; varying float vChute; varying float vPhase;',
+const CHB_NAPPE_FS = ['uniform float uTemps; uniform vec3 uNuit; varying vec2 vUv; varying float vPente; varying float vChute; varying float vPhase;',
   'float chbH(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }',
   'float chbB(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(chbH(i), chbH(i + vec2(1.0, 0.0)), f.x), mix(chbH(i + vec2(0.0, 1.0)), chbH(i + vec2(1.0, 1.0)), f.x), f.y); }',
   'void main() {',
@@ -488,14 +488,22 @@ const CHB_NAPPE_FS = ['uniform float uTemps; varying vec2 vUv; varying float vPe
   '  mousse = max(mousse, fonte * 0.75); c = mix(c, blanc, mousse);',
   '  float a = mix(0.3, 0.97, smoothstep(0.0, 0.45, pe)) * mix(smoothstep(0.0, 0.22, e), 1.0, pe);',
   '  a = max(a, mousse * mix(0.8, 0.95, pe)) * entree * (1.0 - 0.45 * smoothstep(0.7, 1.0, ch));',
-  '  gl_FragColor = vec4(c, a);',
+  '  gl_FragColor = vec4(c * uNuit, a);',
   '}'].join('\n');
 const CHB_POINTS_VS = 'attribute float aTaille; attribute float aAlpha; uniform float uEchelle; varying float vA; void main() { vA = aAlpha; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_PointSize = aTaille * projectionMatrix[1][1] * uEchelle; }';
-const CHB_POINTS_FS = 'uniform float uDur; uniform vec3 uHaut; uniform vec3 uBas; varying float vA; void main() { vec2 p = gl_PointCoord - 0.5; float r = length(p) * 2.0; if (r > 1.0 || vA < 0.003) discard; vec3 c = mix(uHaut, uBas, smoothstep(0.22, 0.34, p.y + 0.3 * (1.0 - r * r))); gl_FragColor = vec4(c, vA * (1.0 - smoothstep(uDur, 1.0, r))); }';
+const CHB_POINTS_FS = 'uniform float uDur; uniform vec3 uHaut; uniform vec3 uBas; uniform vec3 uNuit; varying float vA; void main() { vec2 p = gl_PointCoord - 0.5; float r = length(p) * 2.0; if (r > 1.0 || vA < 0.003) discard; vec3 c = mix(uHaut, uBas, smoothstep(0.22, 0.34, p.y + 0.3 * (1.0 - r * r))); gl_FragColor = vec4(c * uNuit, vA * (1.0 - smoothstep(uDur, 1.0, r))); }';
 const chbEchelle = { value: 400 };
+/* LES CHUTES DANS LA NUIT (09/12/2026, « les nuages des chutes de la cascade, de nuit, faut assombrir avec le reste aussi, pas coherent sinon », Mathieu) : la nappe,
+   la brume et les gouttes des chutes (et le voile, les rides et les gouttes de la cascade de la colline) ne sont pas eclairees par les lumieres de la scene ;
+   la nuit les baissait et les bleuissait partout sauf la, ces blancs restaient en plein jour. Elles suivent maintenant la meme baisse que les lumieres
+   (teinterNuitFerme, 14i-nuit.js : -45 %, bleuies a 45 %), au rythme du voile de la nuit. */
+const chbNuit = { value: new T.Color(1, 1, 1) }, CHB_BLEU = new T.Color('#8fa8ff');
+function majNuitChutes() { const k = typeof NUIT_J !== 'undefined' && NUIT_J ? Math.min(1, Math.max(0, NUIT_J.k || 0)) : 0; if (majNuitChutes.k === k) return; majNuitChutes.k = k;
+  chbNuit.value.setRGB(1, 1, 1).lerp(CHB_BLEU, 0.45 * k).multiplyScalar(1 - 0.45 * k); const c = chbNuit.value, U = cascade && cascade.userData; if (!U) return;
+  (U.rides || []).forEach((o) => o.m.material.color.copy(c)); (U.ecumes || []).forEach((o) => o.voile.material.color.copy(c)); (U.gouttes || []).forEach((o) => o.m.material.color.copy(c)); }
 function chbPoints(n, dur, haut, bas, ordre) { /* des points ronds toujours face a la camera, a la taille du monde (une seule image par groupe) */
   const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(new Float32Array(n * 3), 3)); geo.setAttribute('aTaille', new T.Float32BufferAttribute(new Float32Array(n), 1)); geo.setAttribute('aAlpha', new T.Float32BufferAttribute(new Float32Array(n), 1));
-  const m = new T.Points(geo, new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uEchelle: chbEchelle, uDur: { value: dur }, uHaut: { value: new T.Color(haut) }, uBas: { value: new T.Color(bas) } }, vertexShader: CHB_POINTS_VS, fragmentShader: CHB_POINTS_FS }));
+  const m = new T.Points(geo, new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uEchelle: chbEchelle, uNuit: chbNuit, uDur: { value: dur }, uHaut: { value: new T.Color(haut) }, uBas: { value: new T.Color(bas) } }, vertexShader: CHB_POINTS_VS, fragmentShader: CHB_POINTS_FS }));
   m.frustumCulled = false; m.renderOrder = ordre; m.raycast = () => {}; return m;
 }
 function chutesBord() {
@@ -523,7 +531,7 @@ function chutesBord() {
     for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const a = i * (M + 1) + j, b = a + M + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
     const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); geo.setAttribute('aPente', new T.Float32BufferAttribute(pente, 1));
     geo.setAttribute('aChute', new T.Float32BufferAttribute(chute, 1)); geo.setAttribute('aPhase', new T.Float32BufferAttribute(phase, 1)); geo.setIndex(idx);
-    const nappe = new T.Mesh(geo, new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { uTemps: vent.temps }, vertexShader: CHB_NAPPE_VS, fragmentShader: CHB_NAPPE_FS }));
+    const nappe = new T.Mesh(geo, new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { uTemps: vent.temps, uNuit: chbNuit }, vertexShader: CHB_NAPPE_VS, fragmentShader: CHB_NAPPE_FS }));
     nappe.renderOrder = 2; nappe.raycast = () => {}; g.add(nappe);
     /* l'ecume de la levre, contre les joues de l'echancrure */
     const ecume = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), new T.MeshToonMaterial({ color: '#f2fbff', gradientMap: grad }), 8); ecume.raycast = () => {}; g.add(ecume);
