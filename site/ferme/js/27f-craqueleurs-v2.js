@@ -13,7 +13,9 @@ let VERSION_CRAQ = 'nouvelle'; try { localStorage.removeItem('ferme-version-craq
 /* type du monstre -> [nom du modèle, hauteur en jeu, vitesse de ses animations] (tailles de la planche validée le 17/11) */
 const CRAQ_V2 = { craqueleur: ['craqueleur', 3.1, 1.0], craqueboule: ['craqueboule', 1.55, 1.25], craqLanceur: ['craqLanceur', 3.35, 1.0], craqCristal: ['craqCristal', 3.1, 1.0], craqLegendaire: ['craqLegendaire', 5.0, 0.9] }; /* (17/11/2026, « ils sont tous un peu trop petits, le Légendaire plus large aussi », Mathieu : +20 %, le Légendaire élargi de 25 %) */
 const NOMS_CQ2 = new Set(Object.values(CRAQ_V2).map(([n]) => n + '-v2'));
-for (const [n, h, v] of Object.values(CRAQ_V2)) { SQUELETTES_A_CHARGER.push([n + '-v2', 'assets/modeles/jeu/' + n + '-anime-v2.glb', h]); VITESSE_FAMILLE[n + '-v2'] = v; }
+/* (09/12/2026 : le Craqueleur de Cristal a ses cristaux en pieces a part, blender/craq-cristaux-pieces.py ; sa version de fichier) */
+const VERSION_CRISTAL_CQ = '20261209i';
+for (const [n, h, v] of Object.values(CRAQ_V2)) { SQUELETTES_A_CHARGER.push([n + '-v2', 'assets/modeles/jeu/' + n + '-anime-v2.glb' + (n === 'craqCristal' ? '?f=' + VERSION_CRISTAL_CQ : ''), h]); VITESSE_FAMILLE[n + '-v2'] = v; }
 ALLURES['craqueboule-v2'] = { marche: 0.6, course: 1.6 }; /* (son trot fait main n'a pas d'os des hanches : sa vitesse naturelle est donnée ici) */
 /* la lueur des yeux et des runes : l'image d'émission de chaque golem (la Craqueboule a la sienne dans son glb) */
 const LUEURS_CQ = {};
@@ -24,6 +26,20 @@ function contourCq(e) { const cle = e.toFixed(5); if (CONTOURS_CQ[cle]) return C
   const m = new T.MeshBasicMaterial({ color: '#2c2722', side: T.BackSide, skinning: true });
   m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += normalize(normal) * ' + e.toFixed(5) + ';'); };
   m.customProgramCacheKey = () => 'contour-cq-' + cle; return (CONTOURS_CQ[cle] = m); }
+/* LES CRISTAUX EN PIECES RIGIDES (09/12/2026, Mathieu : « les elements qu'on rajoute, comme les cristaux, ce soit des elements qu'on rajoute apres ; comme ca, ils
+   se deforment pas en fonction des mouvements », blender/craq-cristaux-pieces.py) : les cristaux d'origine, copies tels quels en amas, chaque amas enfant d'un
+   petit os qui suit la pierre d'un bloc ; ici la meme texture, la meme lueur et le meme toon que le golem, et un contour fin (sans peau : ils ne se deforment pas) */
+const CONTOURS_CQF = {};
+function contourCqFixe(e) { const cle = e.toFixed(5); if (CONTOURS_CQF[cle]) return CONTOURS_CQF[cle];
+  const m = new T.MeshBasicMaterial({ color: '#1f3a40', side: T.BackSide });
+  m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += normalize(normal) * ' + e.toFixed(5) + ';'); };
+  m.customProgramCacheKey = () => 'contour-cqf-' + cle; return (CONTOURS_CQF[cle] = m); }
+function habillerCristauxCq(M, lueur) {
+  M.updateMatrixWorld(true); const v = new T.Vector3(), L = []; M.traverse((o) => { if (o.isMesh && !o.isSkinnedMesh && /^cristal/.test(o.name || (o.parent && o.parent.name) || '') && !o.userData.contourCq) L.push(o); });
+  L.forEach((o) => { const map = o.material.map, emi = o.material.emissiveMap || lueur;
+    o.material = matiereB(new T.MeshToonMaterial(Object.assign({ color: '#ffffff', map, gradientMap: grad, side: T.DoubleSide }, emi ? { emissive: '#ffffff', emissiveMap: emi, emissiveIntensity: 1.5 } : {}))); o.castShadow = true;
+    const k = new T.Mesh(o.geometry, contourCqFixe(RENDU_B.ep * 1.4 / o.getWorldScale(v).x)); k.userData.contourCq = true; k.raycast = () => {}; o.add(k); });
+}
 function habillerCq(M, lueur) {
   M.updateMatrixWorld(true); const v = new T.Vector3();
   M.traverse((o) => { if (!o.isSkinnedMesh || o.name === 'contour') return; const map = o.material.map, emi = o.material.emissiveMap || lueur;
@@ -31,9 +47,9 @@ function habillerCq(M, lueur) {
     const k = o.parent && o.parent.children.find((c) => c.name === 'contour' && c.isSkinnedMesh && c.geometry === o.geometry); if (k) k.material = contourCq(RENDU_B.ep / o.getWorldScale(v).x); });
 }
 const chargerSquelette2 = chargerSquelette; chargerSquelette = async function (nom, url, h) { await chargerSquelette2(nom, url, h); const M = MODELES[nom];
-  if (NOMS_CQ2.has(nom) && M && !M.userData.habilleCq) { const n = nom.replace(/-v2$/, ''); const lu = n === 'craqueboule' ? null : await lueurCq(n); habillerCq(M, lu); M.userData.habilleCq = true; } };
+  if (NOMS_CQ2.has(nom) && M && !M.userData.habilleCq) { const n = nom.replace(/-v2$/, ''); const lu = n === 'craqueboule' ? null : await lueurCq(n); habillerCq(M, lu); habillerCristauxCq(M, lu); M.userData.habilleCq = true; } };
 const clonerSquelette2 = clonerSquelette; clonerSquelette = function (nom) { const g = clonerSquelette2(nom); /* (la copie d'une matière perd son onBeforeCompile) */
-  if (NOMS_CQ2.has(nom)) g.traverse((o) => { if (o.isSkinnedMesh && o.name !== 'contour') matiereB(o.material); }); return g; };
+  if (NOMS_CQ2.has(nom)) g.traverse((o) => { if ((o.isSkinnedMesh && o.name !== 'contour') || (o.isMesh && !o.isSkinnedMesh && !o.userData.contourCq && /^cristal/.test(o.name || ''))) matiereB(o.material); }); return g; };
 /* le combat comme avant : pas de rugissement d'arrivée ni de rage (1,35 s sans rien faire), coups portés tout de suite, geste joué depuis l'instant du coup */
 const majSquelette3 = majSquelette; majSquelette = function (mo, v, dt) { if (mo.d && NOMS_CQ2.has(mo.d.modele)) { mo.rugiArrivee = true; mo.rugiRage = true; } majSquelette3(mo, v, dt); };
 const attaqueSquelette2 = attaqueSquelette; attaqueSquelette = function (mo, fam, frapper) {
