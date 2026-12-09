@@ -171,11 +171,14 @@ const CIEL_PAL = {
     rayon: [255, 250, 232], rayonK: 1.15, etoiles: 0, brumeBas: 'rgba(236,246,251,', brumeBasK: 0.5, brume: '#cfe6f2', brumeK: 1.2, nuage3d: '#ffffff', alpha: 0.8 },
   nuit: { fond: ['#4f93d6', '#2c6f9c', '#1d5470', '#143a4c'], lueur: 'rgba(185,228,255,', lueurK: 0.55, ombre: [20, 56, 72], corps: [36, 96, 110], bord: [84, 156, 166], eclat: [168, 220, 214],
     rayon: [205, 238, 255], rayonK: 0.4, etoiles: 260, aurores: true, /* (rayons a 40 % la nuit : « mets-les moins prononces, apres on aura les lumieres », Mathieu, 09/12/2026) */ brumeBas: 'rgba(110,190,205,', brumeBasK: 0.3, brume: '#3f7fa3', brumeK: 1.6, nuage3d: '#8fbfce', alpha: 0.88 } };
-const CIEL_PEINT = { mode: (() => { let q = null; try { q = new URLSearchParams(location.search).get('ciel'); if (q) localStorage.setItem('ferme-ciel', q); else q = localStorage.getItem('ferme-ciel'); } catch (e) { /* rien */ } return q === 'peint' ? 'jour' : q === 'etoile' || q === 'nuit' ? 'nuit' : null; })(),
+/* POUR TOUS (09/12/2026 au soir, « ok sors le ciel pour tous », Mathieu) : le ciel peint est le ciel du jeu ; ?ciel=etoile force la nuit, ?ciel=ancien remet le ciel
+   d'avant (garde ensuite, nouvelle cle pour que les essais d'avant ne comptent plus), ?ciel=peint revient au ciel peint */
+const CIEL_PEINT = { mode: (() => { let q = null; try { q = new URLSearchParams(location.search).get('ciel'); if (q) localStorage.setItem('ferme-ciel2', q); else q = localStorage.getItem('ferme-ciel2'); } catch (e) { /* rien */ } return q === 'ancien' ? null : q === 'etoile' || q === 'nuit' ? 'nuit' : 'jour'; })(),
   get actif() { return !!this.mode; }, tour: 2.6, haut: 1.38, ech: 0.3, w: 0, h: 0, couches: {}, melange: { brume: new T.Color(), nuage3d: new T.Color(), brumeK: 1 },
   /* (la nuit du jeu : avec ?ciel=peint, le ciel passe tout seul a sa version de nuit quand la nuit tombe sur la ferme, au rythme de son voile (NUIT_J.k, 14i-nuit.js) ;
      ?ciel=etoile la force, pour la regarder a toute heure) */
-  nuitK() { if (this.mode === 'nuit') return 1; if (this.mode !== 'jour') return 0; return typeof NUIT_J !== 'undefined' && NUIT_J ? Math.min(1, Math.max(0, NUIT_J.k || 0)) : 0; },
+  nuitK() { if (this.mode === 'nuit') return 1; if (this.mode !== 'jour') return 0; const op = (N) => (N && N.actif && N.v ? parseFloat(N.v.style.opacity) || 0 : 0); /* (la nuit de la ferme, et celles des combats : la foret, la nuit lunaire) */
+    return Math.min(1, Math.max(0, typeof NUIT_J !== 'undefined' && NUIT_J ? NUIT_J.k || 0 : 0, typeof NUIT_F !== 'undefined' ? op(NUIT_F) : 0, typeof NUIT !== 'undefined' ? op(NUIT) : 0)); },
   pal() { if (!this.mode) return null; const k = this.nuitK(), J = CIEL_PAL.jour, N = CIEL_PAL.nuit, M = this.melange; M.brume.set(J.brume).lerp(couleurDessous.c.set(N.brume), k); M.nuage3d.set(J.nuage3d).lerp(couleurDessous.c.set(N.nuage3d), k); M.brumeK = J.brumeK + (N.brumeK - J.brumeK) * k; return M; } };
 function aleaCiel(g) { let x = g; return () => { x = (x * 16807) % 2147483647; return (x - 1) / 2147483646; }; }
 function preparerCouche(nom, w, h) { /* une couche du ciel peint (le jour ou la nuit), peinte a la taille de l'ecran */
@@ -303,7 +306,7 @@ function teindreNuagesCiel() { /* les nuages 3D du bord de l'ile et la brume des
         dans le ciel, quelques lianes pres du bord et quelques cristaux plus bas.
    Le bord, l'herbe et l'eau ne changent pas ; les contours du dessous prennent une teinte sombre de la roche au lieu du noir. Seulement par l'adresse :
    ?dessous=1, 2, 3 ou 4 (garde ensuite), ?dessous=0 pour revenir. */
-const DESSOUS = { variante: (() => { let q = null; try { q = new URLSearchParams(location.search).get('dessous'); if (q) localStorage.setItem('ferme-dessous', q); else q = localStorage.getItem('ferme-dessous'); } catch (e) { /* rien */ } return +q || 0; })(),
+const DESSOUS = { variante: (() => { let q = null; try { q = new URLSearchParams(location.search).get('dessous'); if (q) localStorage.setItem('ferme-dessous2', q); else q = localStorage.getItem('ferme-dessous2'); } catch (e) { /* rien */ } return q == null ? 4 : +q || 0; })(), /* (pour tous : le melange, 4, depuis le 09/12/2026 ; ?dessous=0 a 4 pour comparer) */
   pose: '0|0', decor: null, points: null };
 /* LES MORCEAUX DETACHES DU SOCLE (09/12/2026, ciel peint, a la place des rochers eparpilles : « il y a trop de petits blocs qui volent un peu partout ; j'aimerais
    que les blocs qui volent, ce soit des blocs qui se detachent du socle de l'ile ; on pourrait retirer un morceau de l'ile a un endroit et le decaler un petit peu,
@@ -386,7 +389,7 @@ function detacherSocle() {
       const gf = geo.clone(), Cf = gf.attributes.color; for (let i = 0; i < Cf.count; i++) Cf.setXYZ(i, Cf.getX(i) * 0.62, Cf.getY(i) * 0.6, Cf.getZ(i) * 0.6);
       const fond = new T.Mesh(gf, mat); fond.raycast = () => {}; fond.castShadow = false; fond.receiveShadow = true; fond.position.copy(c).addScaledVector(Z.pointe ? new T.Vector3(0, 1, 0) : d, -1.5); if (Z.pointe) fond.position.y += 3; fond.scale.setScalar(0.97); grp.add(fond); }
     mesh.position.copy(p0); mesh.quaternion.copy(q0); grp.add(mesh); DETACHE.flottants.push({ mesh, p0, q0, amp: T3.seul ? 0.22 + a() * 0.15 : 0.16 + a() * 0.1, f: 0.5 + a() * 0.35, p: a() * 6.28, seul: T3.seul }); });
-  scene.add(grp); DETACHE.groupe = grp;
+  scene.add(grp); DETACHE.groupe = grp; B.forEach((b) => { if (b.sel < 0) b.v = null; }); /* (seuls les sommets des blocs detaches restent en memoire : ce sont toujours les memes) */
 }
 const DET_Q = new T.Quaternion(), DET_E = new T.Euler();
 function animerSocle(s) { /* ils montent et descendent doucement et se balancent */
