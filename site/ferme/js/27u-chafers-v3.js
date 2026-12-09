@@ -15,12 +15,16 @@ const CHF_V3 = { chafer: ['chafer', 1.5], fantassin: ['chafer-fantassin', 1.75],
 /* (la vitesse naturelle de leur marche par unite de hauteur, imprimee par chafers-anime.py ; le jeu la multiplie par la hauteur en jeu) */
 const ALLURE_CH3 = { chafer: [0.2865, 0.6632], 'chafer-fantassin': [0.2667, 0.6174], 'chafer-gardien': [0.2418, 0.5598], 'chafer-archer': [0.2767, 0.6405], 'chafer-cuirasse': [0.2628, 0.6084] };
 const NOMS_CH3 = new Set(Object.values(CHF_V3).map(([n]) => n + '-v3'));
+/* (09/12/2026, « met le a la meme taille que l'autre », Mathieu, sur le Cuirasse) la hauteur de chaque modele dans son fichier (chafers-anime.py, du sol au haut du
+   casque ou des cornes) : le jeu n'agrandit pas un squelette tout seul, ils sortaient a leur taille de fichier (le Cuirasse a 2,15 au lieu de 3, le Chafer a 1,97 au
+   lieu de 1,5) ; chacun est mis a la taille de l'ancien, et ses pas suivent sa vitesse (ALLURE_CH3 est par unite de hauteur) */
+const H_FICHIER_CH3 = { chafer: 1.971, 'chafer-fantassin': 2.117, 'chafer-gardien': 2.335, 'chafer-archer': 2.041, 'chafer-cuirasse': 2.14 };
 for (const [n, h] of Object.values(CHF_V3)) {
   SQUELETTES_A_CHARGER.push([n + '-v3', 'assets/modeles/jeu/' + n + '-anime.glb?f=' + VERSION_FCH3, h]); VITESSE_FAMILLE[n + '-v3'] = 1.0;
   ALLURES[n + '-v3'] = { marche: ALLURE_CH3[n][0] * h, course: ALLURE_CH3[n][1] * h }; ALLURE_MAX_PAR[n + '-v3'] = 2.0;
 }
 const chargerSquelette_ch3 = chargerSquelette; chargerSquelette = async function (nom, url, h) { await chargerSquelette_ch3(nom, url, h); const M = MODELES[nom];
-  if (NOMS_CH3.has(nom) && M && !M.userData.habilleDr3) { habillerDr3(M); M.userData.habilleDr3 = true; } };
+  if (NOMS_CH3.has(nom) && M && !M.userData.habilleDr3) { M.scale.setScalar(h / H_FICHIER_CH3[nom.replace(/-v3$/, '')]); habillerDr3(M); M.userData.habilleDr3 = true; } }; /* (la taille d'abord : le contour se regle sur elle) */
 const clonerSquelette_ch3 = clonerSquelette; clonerSquelette = function (nom) { const g = clonerSquelette_ch3(nom);
   if (NOMS_CH3.has(nom)) g.traverse((o) => { if (o.isSkinnedMesh && o.name !== 'contour') matiereB(o.material, RENDU_DR3); }); return g; };
 const majSquelette_ch3 = majSquelette; majSquelette = function (mo, v, dt) { if (mo.d && NOMS_CH3.has(mo.d.modele) && !mo.d.boss) { mo.rugiArrivee = true; mo.rugiRage = true; } majSquelette_ch3(mo, v, dt); };
