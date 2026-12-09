@@ -248,14 +248,19 @@ const DESSOUS = { variante: (() => { let q = null; try { q = new URLSearchParams
    que les blocs qui volent, ce soit des blocs qui se detachent du socle de l'ile ; on pourrait retirer un morceau de l'ile a un endroit et le decaler un petit peu,
    il reste dans les airs ; faut pas qu'il y ait des blocs pour qu'il y ait des blocs, faut que ca ait une certaine coherence », Mathieu). Les vraies pierres du dessous
    (le modele de l'ile, ses 960 blocs) : a quatre endroits du bord et a la pointe, une poignee de blocs voisins est retiree de l'ile (le creux reste) et flotte un peu
-   plus loin, d'un bloc, avec un ou deux blocs isoles qui s'en sont decroches. Ils montent et descendent doucement et se balancent ; aucun contour. */
+   plus loin, d'un bloc, avec parfois un bloc isole qui s'en est decroche. Ils montent et descendent doucement et se balancent. Apres « moche ca » (capture de Mathieu :
+   des cubes clairs a dalle verte, facon jouet) : plus de mousse plate dessus, ils recoivent l'ombre de l'ile, partent toujours en blocs entiers, sans trait, et sont plus gros. */
 const DETACHE = { blocs: null, charge: null, flottants: [], groupe: null, boites: [] };
-const ZONES_DETACHE = [{ th: 72, y: -8, r: 3.3, ecart: 3.2, chute: 1.3 }, { th: 112, y: -12.5, r: 2.9, ecart: 2.7, chute: 1.0 }, { th: -28, y: -6.5, r: 2.7, ecart: 2.5, chute: 0.9 },
-  { th: 210, y: -10, r: 3.1, ecart: 3.0, chute: 1.2 }, { pointe: true, r: 2.8, chute: 3.4 }];
+const ZONES_DETACHE = [{ th: 72, y: -9, r: 5.6, ecart: 4.2, chute: 1.8, pente: 0.16 }, { th: 205, y: -10.5, r: 5.2, ecart: 4.0, chute: 1.6, pente: 0.14 }, { pointe: true, r: 4.2, chute: 4.5, pente: 0.1 },
+  /* (puis « retire des petits blocs a d'autres endroits, de taille differente », Mathieu : de un a quelques blocs) */
+  { th: 150, y: -7, r: 2.3, ecart: 2.2, chute: 0.9, pente: 0.24, min: 1 }, { th: 250, y: -13, r: 1.4, ecart: 1.8, chute: 0.8, pente: 0.32, min: 1 }, { th: 300, y: -8.5, r: 2.7, ecart: 2.6, chute: 1.1, pente: 0.2, min: 1 },
+  { th: 5, y: -15, r: 1.3, ecart: 1.6, chute: 0.7, pente: 0.35, min: 1 }, { th: 118, y: -17, r: 1.9, ecart: 2.0, chute: 1.0, pente: 0.28, min: 1 }, { th: 330, y: -5.5, r: 1.2, ecart: 1.5, chute: 0.6, pente: 0.3, min: 1 }];
 function chargerBlocsIle() { /* les blocs du dessous, un par un, dans le repere de la ferme (le meme que les morceaux fusionnes de l'ile) */
   if (DETACHE.charge) return; DETACHE.charge = chargerGlb('assets/modeles/jeu/ile-ronde-jeu.glb?v=' + (VERSIONS_FICHIERS['ile-ronde-jeu.glb'] || VERSION_MODELES)).then((sc) => {
     sc.updateMatrixWorld(true); const g = sc.getObjectByName('dessous'); const L = [];
-    if (g) g.children.forEach((o) => { const b = new T.Box3().setFromObject(o); if (b.isEmpty()) return; L.push({ b, c: b.getCenter(new T.Vector3()), h: b.getSize(new T.Vector3()).multiplyScalar(0.5) }); });
+    if (g) g.children.forEach((o) => { if (!o.isMesh) return; const b = new T.Box3().setFromObject(o); if (b.isEmpty()) return; const P = o.geometry.attributes.position, v = new Float32Array(P.count * 3), q = new T.Vector3();
+      for (let i = 0; i < P.count; i++) { q.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); v[i * 3] = q.x; v[i * 3 + 1] = q.y; v[i * 3 + 2] = q.z; } /* (ses sommets dans la ferme : on retrouve ses faces dans l'ile, une a une) */
+      L.push({ b, c: b.getCenter(new T.Vector3()), h: b.getSize(new T.Vector3()).multiplyScalar(0.5), v }); });
     sc.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); DETACHE.blocs = L;
   }).catch(() => { DETACHE.charge = null; });
 }
@@ -273,42 +278,52 @@ function detacherSocle() {
     else { const th = Z.th * Math.PI / 180; dir = new T.Vector3(Math.cos(th), 0, Math.sin(th)); let best = -1e9;
       B.forEach((b) => { if (Math.abs(b.c.y - Z.y) > 1.6 || b.c.y > -3.5) return; const d = (b.c.x - ox) * dir.x + (b.c.z - oz) * dir.z; if (d > best) { best = d; graine = b; } }); }
     if (!graine) return; const dG = Z.pointe ? -graine.c.y : (graine.c.x - ox) * dir.x + (graine.c.z - oz) * dir.z, L = [];
-    B.forEach((b) => { if (b.sel >= 0 || b.c.y > -3.5 || b.c.distanceTo(graine.c) > Z.r) return; const d = Z.pointe ? -b.c.y : (b.c.x - ox) * dir.x + (b.c.z - oz) * dir.z; if (d < dG - Z.r * 0.85) return; b.sel = gI; L.push(b); });
-    if (L.length < 3) { L.forEach((b) => { b.sel = -1; }); return; }
+    B.forEach((b) => { if (b.sel >= 0 || b.c.y > -3.5 || b.c.distanceTo(graine.c) > Z.r) return; const d = Z.pointe ? -b.c.y : (b.c.x - ox) * dir.x + (b.c.z - oz) * dir.z; if (d < dG - Z.r * 1.25) return; b.sel = gI; L.push(b); });
+    if (L.length < (Z.min || 3)) { L.forEach((b) => { b.sel = -1; }); return; }
     const ext = L.slice().sort((p, q) => (Z.pointe ? p.c.y - q.c.y : ((q.c.x - ox) * dir.x + (q.c.z - oz) * dir.z) - ((p.c.x - ox) * dir.x + (p.c.z - oz) * dir.z))); /* (les plus en avant d'abord) */
-    ext.slice(0, L.length > 6 ? 2 : 1).forEach((b) => { b.seul = true; });
+    if (L.length > 7) ext[0].seul = true; /* (un seul bloc isole, et seulement d'un gros morceau) */
     groupes[gI] = { Z, dir, L };
   });
-  /* les faces de l'ile qui appartiennent aux blocs choisis : le bloc dont la boite contient le centre de la face, la face tournee vers l'exterieur de ce bloc */
+  /* les faces de l'ile qui appartiennent aux blocs choisis : retrouvees par leurs trois sommets (chaque sommet d'un bloc choisi est range dans une grille de 4 mm),
+     pour qu'un bloc parte toujours en entier ; les traits (copies un peu plus grosses, dessinees de dos) par la boite du bloc */
   const choisis = B.filter((b) => b.sel >= 0), U = new T.Box3(); choisis.forEach((b) => U.union(b.b)); U.expandByScalar(0.2); DETACHE.boites = choisis.map((b) => b.b.clone().expandByScalar(0.6));
-  const voisins = B.filter((b) => b.b.intersectsBox(U)), pA = new T.Vector3(), pB = new T.Vector3(), pC = new T.Vector3(), ce = new T.Vector3(), n = new T.Vector3(), e1 = new T.Vector3(), e2 = new T.Vector3(), cc = new T.Color();
-  const pris = new Map(); /* cle : bloc choisi (ou bloc + 'seul'), valeur : ses triangles */
+  const grille = new Map(), K = 250, cleG = (x, y, z) => x + ',' + y + ',' + z;
+  choisis.forEach((b) => { for (let i = 0; i < b.v.length; i += 3) grille.set(cleG(Math.round(b.v[i] * K), Math.round(b.v[i + 1] * K), Math.round(b.v[i + 2] * K)), b); });
+  const blocDe = (p) => { const x = Math.round(p.x * K), y = Math.round(p.y * K), z = Math.round(p.z * K); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) { const b = grille.get(cleG(x + i, y + j, z + k)); if (b) return b; } return null; };
+  const pA = new T.Vector3(), pB = new T.Vector3(), pC = new T.Vector3(), ce = new T.Vector3(), n = new T.Vector3(), e1 = new T.Vector3(), e2 = new T.Vector3(), cc = new T.Color(), nn = new T.Vector3(), N3 = new T.Matrix3();
+  const autour = [], pris = new Map(); /* cle : bloc choisi (ou bloc + 'seul'), valeur : ses triangles */
   MODELES.ileMorceaux.forEach((m) => { m.updateMatrixWorld(true); m.traverse((o) => {
     const g = o.geometry; if (!o.isMesh || !g || !g.index) return; const I0 = g.userData.index0 || g.index.array, P = g.attributes.position, C = g.attributes.color, M = o.matrixWorld, contour = o.material.side === T.BackSide;
-    const garde = [], f = C && C.normalized ? (C.array instanceof Uint8Array ? 255 : C.array instanceof Uint16Array ? 65535 : 1) : 1; let retire = 0;
+    const garde = [], f = C && C.normalized ? (C.array instanceof Uint8Array ? 255 : C.array instanceof Uint16Array ? 65535 : 1) : 1, No = g.attributes.normal; let retire = 0; N3.getNormalMatrix(M); /* (les normales des blocs d'origine : le meme ombrage que sur l'ile) */
     for (let i = 0; i < I0.length; i += 3) {
       pA.fromBufferAttribute(P, I0[i]).applyMatrix4(M); pB.fromBufferAttribute(P, I0[i + 1]).applyMatrix4(M); pC.fromBufferAttribute(P, I0[i + 2]).applyMatrix4(M); ce.copy(pA).add(pB).add(pC).multiplyScalar(1 / 3);
       if (!U.containsPoint(ce)) { garde.push(I0[i], I0[i + 1], I0[i + 2]); continue; }
-      e1.subVectors(pB, pA); e2.subVectors(pC, pA); n.crossVectors(e1, e2).normalize(); let meilleur = null, sc0 = 1e9;
-      voisins.forEach((b) => { if (Math.abs(ce.x - b.c.x) > b.h.x + 0.12 || Math.abs(ce.y - b.c.y) > b.h.y + 0.12 || Math.abs(ce.z - b.c.z) > b.h.z + 0.12) return;
-        const dx = ce.x - b.c.x, dy = ce.y - b.c.y, dz = ce.z - b.c.z; if ((dx * n.x + dy * n.y + dz * n.z) * (contour ? -1 : 1) < -0.05) return; /* (un contour est dessine de dos : sa face regarde vers le bloc) */
-        const s2 = Math.hypot(dx / b.h.x, dy / b.h.y, dz / b.h.z); if (s2 < sc0) { sc0 = s2; meilleur = b; } });
+      let meilleur = null;
+      if (contour) { e1.subVectors(pB, pA); e2.subVectors(pC, pA); n.crossVectors(e1, e2).normalize();
+        meilleur = choisis.find((b) => Math.abs(ce.x - b.c.x) <= b.h.x + 0.15 && Math.abs(ce.y - b.c.y) <= b.h.y + 0.15 && Math.abs(ce.z - b.c.z) <= b.h.z + 0.15 && (ce.x - b.c.x) * n.x + (ce.y - b.c.y) * n.y + (ce.z - b.c.z) * n.z > -0.05) || null; }
+      else { const b0 = blocDe(pA); meilleur = b0 && blocDe(pB) === b0 && blocDe(pC) === b0 ? b0 : null; }
+      if (!meilleur && !contour && C) autour.push(ce.x, ce.y, ce.z, C.getX(I0[i]) / f, C.getY(I0[i]) / f, C.getZ(I0[i]) / f); /* (les blocs qui restent autour : leur teinte) */
       if (!meilleur || meilleur.sel < 0) { garde.push(I0[i], I0[i + 1], I0[i + 2]); continue; }
-      retire++; if (contour) continue;
-      const cle = meilleur.seul ? meilleur : meilleur.sel; if (!pris.has(cle)) pris.set(cle, { b: meilleur, gI: meilleur.sel, seul: meilleur.seul, P: [], C: [] }); const T3 = pris.get(cle);
-      [pA, pB, pC].forEach((p, k) => { T3.P.push(p.x, p.y, p.z); if (C) { cc.setRGB(C.getX(I0[i + k]) / f, C.getY(I0[i + k]) / f, C.getZ(I0[i + k]) / f); T3.C.push(cc.r, cc.g, cc.b); } else T3.C.push(0.6, 0.58, 0.55); });
+      retire++; const cle = meilleur.seul ? meilleur : meilleur.sel; if (!pris.has(cle)) pris.set(cle, { b: meilleur, gI: meilleur.sel, seul: meilleur.seul, P: [], C: [], N: [] }); if (!DETACHE.matIle && !contour && o.material.vertexColors) DETACHE.matIle = o.material; const T3 = pris.get(cle);
+      if (contour) continue; /* (le trait du bloc disparait avec lui : les morceaux qui volent n'en ont pas) */
+      [pA, pB, pC].forEach((p, k) => { T3.P.push(p.x, p.y, p.z); if (No) { nn.fromBufferAttribute(No, I0[i + k]).applyMatrix3(N3).normalize(); T3.N.push(nn.x, nn.y, nn.z); } if (C) { cc.setRGB(C.getX(I0[i + k]) / f, C.getY(I0[i + k]) / f, C.getZ(I0[i + k]) / f); T3.C.push(cc.r, cc.g, cc.b); } else T3.C.push(0.6, 0.58, 0.55); });
     }
     if (retire) { if (!g.userData.index0) g.userData.index0 = I0; g.setIndex(new T.BufferAttribute(new I0.constructor(garde), 1)); } }); });
   /* les morceaux qui flottent : leurs faces, recentrees, un peu plus loin et plus bas que leur creux */
-  const mat = DETACHE.mat || (DETACHE.mat = new T.MeshToonMaterial({ color: '#ffffff', vertexColors: true, gradientMap: grad })), grp = new T.Group(); grp.name = 'socleDetache';
+  const mat = DETACHE.matIle || DETACHE.mat || (DETACHE.mat = new T.MeshToonMaterial({ color: '#ffffff', vertexColors: true, gradientMap: grad })), grp = new T.Group(); grp.name = 'socleDetache'; /* (la matiere meme des blocs de l'ile) */
   pris.forEach((T3) => { const G = groupes[T3.gI]; if (!G || T3.P.length < 9) return; const geo = new T.BufferGeometry(), pos = new Float32Array(T3.P); geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setAttribute('color', new T.BufferAttribute(new Float32Array(T3.C), 3));
-    geo.computeBoundingBox(); const c = geo.boundingBox.getCenter(new T.Vector3()); geo.translate(-c.x, -c.y, -c.z); geo.computeVertexNormals();
-    { const N = geo.attributes.normal, Cm = geo.attributes.color, m1 = new T.Color('#6f9b3c'), m2 = new T.Color('#88b04a'), x = new T.Color(); for (let i = 0; i < N.count; i += 3) { if (N.getY(i) < 0.55) continue; /* (de la mousse sur le dessus : il etait cache dans l'ile, il est a l'air maintenant) */
-      x.copy(m1).lerp(m2, (Math.sin(i * 12.9898) * 43758.5453 % 1 + 1) % 1); for (let k = 0; k < 3; k++) Cm.setXYZ(i + k, x.r, x.g, x.b); } }
-    const mesh = new T.Mesh(geo, mat), Z = G.Z, k = T3.seul ? 1.9 + a() * 0.6 : 1, d = G.dir; mesh.raycast = () => {}; mesh.castShadow = mesh.receiveShadow = false;
+    geo.computeBoundingBox(); const c = geo.boundingBox.getCenter(new T.Vector3()); geo.translate(-c.x, -c.y, -c.z);
+    { const R2 = Math.pow((G.Z.r || 2) + 2.5, 2), mN = [0, 0, 0], mC = [0, 0, 0]; let nN = 0; for (let i = 0; i < autour.length; i += 6) { const dx = autour[i] - c.x, dy = autour[i + 1] - c.y, dz = autour[i + 2] - c.z; if (dx * dx + dy * dy + dz * dz > R2) continue; mN[0] += autour[i + 3]; mN[1] += autour[i + 4]; mN[2] += autour[i + 5]; nN++; }
+      const Cg = geo.attributes.color; for (let i = 0; i < Cg.count; i++) { mC[0] += Cg.getX(i); mC[1] += Cg.getY(i); mC[2] += Cg.getZ(i); }
+      const k3 = nN > 20 ? [0, 1, 2].map((j) => Math.min(1.1, Math.max(0.55, (mN[j] / nN) / Math.max(0.01, mC[j] / Cg.count)))) : [1, 1, 1], Pg = geo.attributes.position, hb = geo.boundingBox.max.y - geo.boundingBox.min.y || 1, y0 = geo.boundingBox.min.y - c.y;
+      for (let i = 0; i < Cg.count; i++) { const v = 0.6 + 0.16 * Math.min(1, Math.max(0, (Pg.getY(i) - y0) / hb)); Cg.setXYZ(i, Cg.getX(i) * k3[0] * v, Cg.getY(i) * k3[1] * v, Cg.getZ(i) * k3[2] * v); } } /* (la teinte des blocs restes autour du creux, et l'ombre que le bord de l'ile pose sur eux : sorti de cette ombre, le morceau paraissait clair et collait mal ; plus sombre en bas, comme le socle) */ if (T3.N.length === T3.P.length) geo.setAttribute('normal', new T.BufferAttribute(new Float32Array(T3.N), 3)); else geo.computeVertexNormals();
+    const mesh = new T.Mesh(geo, mat), Z = G.Z, k = T3.seul ? 1.9 + a() * 0.6 : 1, d = G.dir; mesh.raycast = () => {}; mesh.castShadow = false; mesh.receiveShadow = true; mesh.userData.sansLot = true; /* (l'ombre de l'ile tombe dessus comme sur le reste du socle ; il bouge : jamais dans un lot) */
     const p0 = c.clone().addScaledVector(d, (Z.ecart || 0) * k + (Z.pointe ? 0 : 0)).add(new T.Vector3(0, -(Z.chute || 0) * (T3.seul ? 1.6 + a() : 1), 0));
     if (T3.seul && !Z.pointe) p0.add(new T.Vector3(-d.z, 0, d.x).multiplyScalar((a() - 0.5) * 2.4)); if (T3.seul && Z.pointe) p0.add(new T.Vector3((a() - 0.5) * 3, 0, (a() - 0.5) * 3));
-    const q0 = new T.Quaternion().setFromEuler(new T.Euler((a() - 0.5) * (T3.seul ? 0.9 : 0.22), (a() - 0.5) * 0.4, (a() - 0.5) * (T3.seul ? 0.9 : 0.22)));
+    const q0 = T3.seul ? new T.Quaternion().setFromEuler(new T.Euler((a() - 0.5) * 0.9, (a() - 0.5) * 0.4, (a() - 0.5) * 0.9)) : new T.Quaternion().setFromAxisAngle(new T.Vector3(-d.z, 0, d.x).normalize().lengthSq() ? new T.Vector3(-d.z, 0, d.x).normalize() : new T.Vector3(1, 0, 0), (Z.pente || 0.12) * (a() < 0.5 ? -1 : 1)); /* (le morceau penche un peu en s'eloignant) */
+    if (!T3.seul) { /* le fond du creux : le socle est creux dedans, on y remet une couche de roche plus sombre, un bloc plus loin vers l'interieur (on ne voit plus le ciel au travers) */
+      const gf = geo.clone(), Cf = gf.attributes.color; for (let i = 0; i < Cf.count; i++) Cf.setXYZ(i, Cf.getX(i) * 0.62, Cf.getY(i) * 0.6, Cf.getZ(i) * 0.6);
+      const fond = new T.Mesh(gf, mat); fond.raycast = () => {}; fond.castShadow = false; fond.receiveShadow = true; fond.position.copy(c).addScaledVector(Z.pointe ? new T.Vector3(0, 1, 0) : d, -1.5); if (Z.pointe) fond.position.y += 3; fond.scale.setScalar(0.97); grp.add(fond); }
     mesh.position.copy(p0); mesh.quaternion.copy(q0); grp.add(mesh); DETACHE.flottants.push({ mesh, p0, q0, amp: T3.seul ? 0.22 + a() * 0.15 : 0.16 + a() * 0.1, f: 0.5 + a() * 0.35, p: a() * 6.28, seul: T3.seul }); });
   scene.add(grp); DETACHE.groupe = grp;
 }
