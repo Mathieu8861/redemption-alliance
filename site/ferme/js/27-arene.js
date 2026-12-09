@@ -324,7 +324,7 @@ const renfortIle = (t) => RENFORT_ILE[t] || (essaiIleLa() ? RENFORT_ILE_ESSAI[t]
    « Île des boss seulement », Mathieu, devant le tableau de leurs vitesses, de 2,42 a 6,11) : sur l'ile, tout boss marche a 5,2 avant sa rage, quels que soient sa fiche,
    VITESSE_ILE et le « vit » de son renfort ; le Dragon Cochon garde la sienne (6,11). Un boss qui ne marche pas (plante) ne marche toujours pas. Une vitesse saisie
    dans l'onglet Colossal du bestiaire admin passe apres (29zzl-bestiaire-admin.js). Vagues, revanches et Arene : rien ne change */
-const VITESSE_BOSS_ILE = 5.2, VITESSE_BOSS_ILE_LIBRE = { dragonCochon: true };
+const VITESSE_BOSS_ILE = 5.2, VITESSE_BOSS_ILE_LIBRE = {}; /* (le Dragon Cochon aussi, le meme jour : il marchait a 4,95 sur l'ile et non a 6,11 comme l'annoncait un tableau faux, « 5,2 comme les autres », Mathieu ; un boss nomme ici garderait sa propre vitesse) */
 const vitesseBossIle = (t, d) => (VITESSE_BOSS_ILE_LIBRE[t] || !(vitesseMonstre(d) > 0) ? 0 : VITESSE_BOSS_ILE); /* (0 : pas de vitesse imposee) */
 function renforcerIle(o) {
   const R = renfortIle(o.type);
