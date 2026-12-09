@@ -16,21 +16,33 @@ const BANCS = [banc(0.6, 22, 0.025, 0.05), banc(0.83, 18, 0.05, 0.1), banc(0.94,
    Cout mesure au banc : 3 dessins et 60 000 triangles de plus par image (+2,6 %), aucun ecart d'images par seconde, 4,6 Mo de memoire (7 avec les photos).
    Chargees une fois la ferme prete ; ni ombre, ni lot, ni clic. */
 const ILES_LOIN = { arene: { theta: 165, brume: 0.22, w: 0.15 }, ile: { theta: 285, brume: 0.3, w: 0.12 }, casino: { theta: 45, brume: 0.4, w: 0.1 } };
-const LOIN = { charge: null, iles: [], debris: [], A: 0.84, yH: -0.05, Bmax: 0.8, profondeur: 330, flou: 0.55, R: new T.Vector3(), U: new T.Vector3(), F: new T.Vector3(), P: new T.Vector3() };
+const LOIN = { charge: null, iles: [], debris: [], A: 0.84, yH: -0.05, Bmax: 0.8, profondeur: 330, flou: 1.0, R: new T.Vector3(), U: new T.Vector3(), F: new T.Vector3(), P: new T.Vector3() };
 const LIEUX_CIEL = new Set(['ferme', 'arene', 'ile', 'casino']); /* (les lieux ou le ciel peint se voit derriere) */
 /* LE ZOOM DES ILES AU LOIN (09/12/2026, ciel peint seulement : « quand on zoome sur l'ile, ca ne fait pas zoomer les iles qui sont autour », Mathieu) : elles gardaient
    leur taille a l'ecran quel que soit le zoom. Elles suivent maintenant le zoom, mais moins que la ferme (zoom puissance 0,45 : au zoom le plus fort, x 1,4 quand la ferme
-   fait x 2,2), et s'ecartent du centre d'autant : on s'approche de la ferme, les iles lointaines grandissent moins vite, comme au loin */
+   fait x 2,2) ; en zoomant elles s'ecartent du centre d'autant, en dezoomant elles rapetissent sur place (sans venir se cacher derriere la ferme).
+   LA PROFONDEUR QUAND LA CAMERA TOURNE (meme soir, « la logique est inversee : plus je m'en rapproche en tournant, plus elle devient petite et disparait ; plus je
+   m'en eloigne, plus elle devrait devenir petite, floue, et finir par disparaitre ; plus on est proche, plus elle est grosse et bien visible », Mathieu) : avec le
+   ciel peint, chaque ile est vue comme en perspective. Juste derriere la ferme elle est au plus loin (petite, floue, dans la brume, cachee par la ferme) ; quand la
+   camera tourne et qu'elle passe sur le cote, elle se rapproche : elle grossit, se nettoie, sort de la brume ; quand elle passerait devant la ferme, elle sort de
+   l'ecran par le cote, grosse et nette, puis s'efface. (LOIN.prof[nom] : sa profondeur, 1,6 au plus loin, 1 sur le cote, 0,45 au plus pres ; le flou et la brume
+   en dependent, flouterLoin) */
 const zoomLoin = () => (CIEL_PEINT.actif ? Math.pow(zoom, 0.45) : 1);
+const PERSP_LOIN = { rho: 0.6, K: 1.4, taille: 1.3, devant: -0.5 };
 function placerLoin(nom, r, larg, cam, M) { /* une ile au loin (ou ses rochers), placee pour la camera qui dessine ; renvoie sa visibilite (0 : rien) */
   const L = LOIN; let vis = 0;
   if (cam === camera && LIEUX_CIEL.has(lieu) && lieu !== nom && !(lieu === 'casino' && typeof casinoDedans !== 'undefined' && casinoDedans)) {
     const th = r.theta * Math.PI / 180, dx = Math.cos(th), dz = Math.sin(th), R = L.R, U = L.U, F = L.F;
     cam.matrixWorld.extractBasis(R, U, F); F.negate(); /* (F : la ou regarde la camera) */
     const halfW = (cam.right - cam.left) / 2, halfH = (cam.top - cam.bottom) / 2, e = elevActuelle(), fh = Math.hypot(F.x, F.z) || 1, dF = (dx * F.x + dz * F.z) / fh; /* (dF : 1 = juste derriere la ferme, -1 = devant) */
-    const haut = Math.min(1, Math.max(0, (e - 0.95) / 0.55)); vis = Math.min(1, Math.max(0, (dF + 0.12 + 1.15 * haut) / 0.3)); /* (celles de devant : seulement vues du dessus) */
-    if (vis > 0) { const zf = zoomLoin(), zp = Math.max(1, zf), sx = zp * LOIN.A * (dx * R.x + dz * R.z), sy = zp * (LOIN.yH * Math.cos(e) + Math.min(LOIN.Bmax, LOIN.A * (halfW / halfH) * Math.sin(e)) * dF), k = zf * r.w * 2 * halfW / larg; /* (en dezoomant elles rapetissent sur place, sans venir se cacher derriere la ferme) */
-      L.P.copy(cam.position).addScaledVector(F, LOIN.profondeur).addScaledVector(R, sx * halfW).addScaledVector(U, sy * halfH); M.makeScale(k, k, k); M.setPosition(L.P); }
+    const haut = Math.min(1, Math.max(0, (e - 0.95) / 0.55)), dS = dx * R.x + dz * R.z;
+    if (!CIEL_PEINT.actif) { vis = Math.min(1, Math.max(0, (dF + 0.12 + 1.15 * haut) / 0.3)); /* (celles de devant : seulement vues du dessus) */
+      if (vis > 0) { const sx = LOIN.A * dS, sy = LOIN.yH * Math.cos(e) + Math.min(LOIN.Bmax, LOIN.A * (halfW / halfH) * Math.sin(e)) * dF, k = r.w * 2 * halfW / larg;
+        L.P.copy(cam.position).addScaledVector(F, LOIN.profondeur).addScaledVector(R, sx * halfW).addScaledVector(U, sy * halfH); M.makeScale(k, k, k); M.setPosition(L.P); } }
+    else { const Q = PERSP_LOIN, z = 1 + Q.rho * dF; (L.prof || (L.prof = {}))[nom] = z; vis = Math.min(1, Math.max(0, (dF - Q.devant + 1.15 * haut) / 0.25));
+      if (vis > 0) { const zf = zoomLoin(), zp = Math.max(1, zf), sx = zp * Q.K * Q.rho * dS / z, sy = zp * (LOIN.yH * Math.cos(e) + Math.min(LOIN.Bmax, LOIN.A * (halfW / halfH) * Math.sin(e)) * dF), k = zf * (Q.taille / z) * r.w * 2 * halfW / larg;
+        L.P.copy(cam.position).addScaledVector(F, LOIN.profondeur).addScaledVector(R, sx * halfW).addScaledVector(U, sy * halfH); M.makeScale(k, k, k); M.setPosition(L.P); }
+      const u = L.unis && L.unis[nom], P = CIEL_PEINT.pal(); if (u && P) u.uBrume.value = Math.min(0.75, r.brume * P.brumeK * Math.max(0.3, (z - 0.35) / 0.95)); } /* (plus loin, plus dans la brume) */
   }
   if (vis <= 0) M.makeScale(1e-6, 1e-6, 1e-6); return vis;
 }
@@ -49,21 +61,21 @@ function chargerIlesLoin() {
       const pos = new Float32Array(n * 3), col = new Uint8Array(n * 3); /* (sommets separes : une normale par face, le rendu plat des iles du jeu) */
       for (let k = 0; k < n; k++) { const v = ix[k]; pos[k * 3] = pa[v * 3]; pos[k * 3 + 1] = pa[v * 3 + 1]; pos[k * 3 + 2] = pa[v * 3 + 2]; col[k * 3] = ca[v * 4]; col[k * 3 + 1] = ca[v * 4 + 1]; col[k * 3 + 2] = ca[v * 4 + 2]; }
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('color', new T.BufferAttribute(col, 3, true)); g.computeVertexNormals(); g.computeBoundingBox(); src.dispose();
-      const bb = g.boundingBox, uni = { uBrume: { value: r.brume * (P ? P.brumeK : 1) }, uCiel: { value: ciel }, uBas: { value: bb.min.y } }; (LOIN.brumes = LOIN.brumes || []).push([uni.uBrume, r.brume]);
+      const bb = g.boundingBox, uni = { uBrume: { value: r.brume * (P ? P.brumeK : 1) }, uCiel: { value: ciel }, uBas: { value: bb.min.y } }; (LOIN.brumes = LOIN.brumes || []).push([uni.uBrume, r.brume]); (LOIN.unis = LOIN.unis || {})[o.name] = uni;
       const m = new T.MeshToonMaterial({ vertexColors: true, gradientMap: grad, transparent: true }); brumeLoin(m, uni, 'ile-loin');
       const mesh = new T.Mesh(g, m), larg = bb.max.x - bb.min.x;
       mesh.name = 'ile-loin-' + o.name; mesh.matrixAutoUpdate = false; mesh.frustumCulled = false; mesh.raycast = () => {}; mesh.userData.sansLot = true; mesh.castShadow = mesh.receiveShadow = false;
       mesh.onBeforeRender = (ren, scn, cam) => { m.opacity = placerLoin(o.name, r, larg, cam, mesh.matrixWorld); }; /* (placee a chaque image, pour la camera qui dessine : rien dans les autres rendus, portraits, ombres) */
-      scene.add(mesh); LOIN.iles.push(mesh); debrisLoin(o.name, r, larg, bb, pos, col, uni);
+      mesh.userData.loin = { nom: o.name, r, larg }; scene.add(mesh); LOIN.iles.push(mesh); debrisLoin(o.name, r, larg, bb, pos, col, uni);
     });
     rangerLoin();
   }).catch(() => { LOIN.essais = (LOIN.essais || 0) + 1; LOIN.charge = null; }); /* (rate : le ciel reste vide, on reessaie a l'image suivante, trois fois au plus) */
 }
 /* LES ROCHERS QUI FLOTTENT (09/12/2026, ciel peint, « il faudrait qu'ils soient autour des differentes iles, adaptes a l'echelle : autour de notre ile a peu pres la
    taille des blocs, en dessous de l'ile, et pour les iles autour, des petites pierres ; les pierres sont un peu statiques ; evite de leur mettre un contour noir », Mathieu) :
-     - autour de la ferme : des morceaux de l'ile (les pierres du pourtour, de la mousse sur certains, le dessous plus gris), de 1,3 a 3 m, autour du bord et sous l'ile ;
-     - autour des iles au loin : de petites pierres a la couleur de leur roche, dans leur brume ;
-   tous montent et descendent doucement et tournent sur eux-memes ; aucun contour. Peu de dessins : un par forme de morceau (5) et un par ile au loin. */
+     - autour des iles au loin : de petites pierres a la couleur de leur roche, dans leur brume ; elles montent et descendent doucement et tournent sur elles-memes ;
+       aucun contour ; un dessin par ile au loin ;
+     - autour de la ferme : d'abord 22 morceaux eparpilles, puis (meme soir, « trop de petits blocs ») de vrais morceaux detaches du socle (plus bas, detacherSocle). */
 function rocheFacettes(graine) { /* une petite pierre taillee (1 m environ), faces plates */
   const g = new T.IcosahedronGeometry(1, 0), p = g.attributes.position, a = aleaCiel(graine), decal = new Map();
   for (let i = 0; i < p.count; i++) { const k = p.getX(i).toFixed(3) + ',' + p.getY(i).toFixed(3) + ',' + p.getZ(i).toFixed(3); if (!decal.has(k)) decal.set(k, 0.7 + a() * 0.5); const f = decal.get(k); p.setXYZ(i, p.getX(i) * f * 1.1, p.getY(i) * f * 0.78, p.getZ(i) * f); }
@@ -80,33 +92,7 @@ function debrisLoin(nom, r, larg, bb, pos, col, uni) {
       ax: new T.Vector3(a() - 0.5, 1, a() - 0.5).normalize(), w: (a() < 0.5 ? -1 : 1) * (0.12 + a() * 0.2), amp: 0.5 + a() * 0.5, f: 0.5 + a() * 0.5, p: a() * 6.28 }); }
   im.name = 'ile-loin-rocs-' + nom; im.matrixAutoUpdate = false; im.frustumCulled = false; im.raycast = () => {}; im.castShadow = im.receiveShadow = false; im.visible = false;
   im.onBeforeRender = (ren, scn, cam) => { m.opacity = placerLoin(nom, r, larg, cam, im.matrixWorld); };
-  scene.add(im); LOIN.debris.push({ im, base });
-}
-const DEBRIS_ILE = { groupe: null, liste: [] };
-function construireDebrisIle() { /* les morceaux de l'ile qui flottent autour de la ferme */
-  const RC = MODELES.rocsChute; if (!RC || !RC.rebord || !RC.rebord.length || !RC.rocher || !RC.mousse) return null;
-  const v = new T.Vector3(), part = (src, sx, sy, sz, x, y, z, rx, ry, teinte) => { /* une pierre du pourtour, centree, mise a la taille (sx, sy, sz), posee en (x, y, z) */
-    const g = (src.geometry.index ? src.geometry.toNonIndexed() : src.geometry.clone()); g.deleteAttribute('uv'); g.applyMatrix4(new T.Matrix4().makeScale(src.scale.x, src.scale.y, src.scale.z)); g.computeBoundingBox();
-    const t = g.boundingBox.getSize(v); g.applyMatrix4(new T.Matrix4().makeTranslation(...g.boundingBox.getCenter(new T.Vector3()).negate().toArray()));
-    g.applyMatrix4(new T.Matrix4().makeScale(sx / t.x, sy / t.y, sz / t.z)); g.applyMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(rx || 0, ry || 0, 0))); g.applyMatrix4(new T.Matrix4().makeTranslation(x, y, z)); g.computeVertexNormals();
-    const cc = (teinte || src.material.color).clone(), n = g.attributes.position.count, ca = new Float32Array(n * 3); for (let i = 0; i < n; i++) { ca[i * 3] = cc.r; ca[i * 3 + 1] = cc.g; ca[i * 3 + 2] = cc.b; }
-    g.setAttribute('color', new T.BufferAttribute(ca, 3)); return g; };
-  const fondre = (L) => { const n = L.reduce((s, g) => s + g.attributes.position.count, 0), out = new T.BufferGeometry(); ['position', 'normal', 'color'].forEach((k) => { const arr = new Float32Array(n * 3); let o = 0; L.forEach((g) => { arr.set(g.attributes[k].array, o); o += g.attributes[k].array.length; }); out.setAttribute(k, new T.BufferAttribute(arr, 3)); }); L.forEach((g) => g.dispose()); return out; };
-  const gris = new T.Color('#948e80'), grisF = new T.Color('#7d786c'), R = (k, L) => L[k % L.length];
-  const formes = [0, 1, 2, 3, 4].map((k) => { const L = [part(R(k, RC.rebord), 1, 0.62, 0.95, 0, 0, 0, 0, k * 0.7), part(R(k + 3, RC.rocher), 0.78, 0.55, 0.7, 0.06, -0.42, 0.04, Math.PI, k), part(R(k + 5, RC.rocher), 0.42, 0.38, 0.45, -0.1, -0.76, -0.05, Math.PI, k * 2, grisF)];
-    if (k % 2 === 0) L.push(part(R(k, RC.mousse), 0.86, 0.16, 0.8, 0.02, 0.33, 0, 0, k)); /* (de la mousse sur le dessus d'un morceau sur deux) */
-    if (k === 1 || k === 4) L.push(part(R(k + 7, RC.rocher), 0.4, 0.32, 0.38, 0.42, -0.12, 0.3, 0, k, gris)); /* (un eclat colle sur le cote) */
-    L[1].attributes.color.array.forEach((x, i, A) => { A[i] = x * 0.88; }); return fondre(L); });
-  const mat = new T.MeshToonMaterial({ color: '#ffffff', vertexColors: true, gradientMap: grad }), grp = new T.Group(), a = aleaCiel(71); grp.name = 'debrisIle';
-  const W1 = Math.atan2((12 + 2.5) / 24.5, 24 / 31), W2 = Math.atan2((2 + 2.5) / 24.5, -30 / 31), loinChute = (ph) => [W1, W2].every((w) => Math.abs(Math.atan2(Math.sin(ph - w), Math.cos(ph - w))) > 0.24); /* (pas devant les deux chutes) */
-  const places = []; for (let i = 0; i < 17; i++) { let ph = (i + a() * 0.6) / 17 * Math.PI * 2; if (!loinChute(ph)) ph += 0.5; const f = 1.08 + a() * 0.17;
-    places.push([31 * f * Math.cos(ph), -6 - a() * 12, -2.5 + 24.5 * f * Math.sin(ph), 1.3 + a() * 1.7]); } /* (assez bas : vus de derriere l'ile, ils ne semblent jamais poses sur le bord) */
-  for (let i = 0; i < 5; i++) { const ph = a() * Math.PI * 2, f = 0.2 + a() * 0.45; places.push([31 * f * Math.cos(ph), -26 - a() * 10, -2.5 + 24.5 * f * Math.sin(ph), 1.8 + a() * 1.4]); } /* (sous la pointe de l'ile) */
-  const parForme = formes.map(() => []); places.forEach((p, i) => parForme[i % formes.length].push(p));
-  formes.forEach((geo, k) => { const L = parForme[k], im = new T.InstancedMesh(geo, mat, L.length); im.raycast = () => {}; im.castShadow = im.receiveShadow = false; im.frustumCulled = false; grp.add(im);
-    L.forEach(([x, y, z, s]) => DEBRIS_ILE.liste.push({ im, i: DEBRIS_ILE.liste.filter((d) => d.im === im).length, x, y, z, s, q: new T.Quaternion().setFromEuler(new T.Euler((a() - 0.5) * 0.5, a() * 6.28, (a() - 0.5) * 0.5)),
-      ax: new T.Vector3(a() - 0.5, 1.4, a() - 0.5).normalize(), w: (a() < 0.5 ? -1 : 1) * (0.06 + a() * 0.12), amp: 0.25 + a() * 0.35, f: 0.55 + a() * 0.45, p: a() * 6.28 })); });
-  scene.add(grp); DEBRIS_ILE.groupe = grp; return grp;
+  scene.add(im); LOIN.debris.push({ im, base, nom });
 }
 const DEB_M = new T.Matrix4(), DEB_Q = new T.Quaternion(), DEB_Q2 = new T.Quaternion(), DEB_P = new T.Vector3(), DEB_S = new T.Vector3();
 function poserDebris(im, i, d, s, echelle) { /* un rocher qui monte et descend et tourne doucement sur lui-meme */
@@ -114,15 +100,14 @@ function poserDebris(im, i, d, s, echelle) { /* un rocher qui monte et descend e
   DEB_S.setScalar(d.s); DEB_M.compose(DEB_P, DEB_Q, DEB_S); im.setMatrixAt(i, DEB_M);
 }
 function animerDebris(s) {
-  const voir = CIEL_PEINT.actif && lieu === 'ferme';
-  if (voir && !DEBRIS_ILE.groupe) construireDebrisIle();
-  if (DEBRIS_ILE.groupe) { DEBRIS_ILE.groupe.visible = voir; if (voir) { DEBRIS_ILE.liste.forEach((d) => poserDebris(d.im, d.i, d, s, 1)); DEBRIS_ILE.groupe.children.forEach((im) => { im.instanceMatrix.needsUpdate = true; }); } }
+  animerSocle(s); /* (autour de la ferme : les morceaux detaches du socle) */
   if (CIEL_PEINT.actif) LOIN.debris.forEach((D) => { D.base.forEach((d, i) => poserDebris(D.im, i, d, s, d.s * 0.6)); D.im.instanceMatrix.needsUpdate = true; });
 }
-/* LE FLOU DU LOINTAIN (09/12/2026, ciel peint : « plus une ile est loin, ou un caillou, plus il est flou ; et si on zoome, pareil », Mathieu) : les iles au loin et
-   leurs rochers sont dessines a part, a la moitie de la resolution, floutes (un flou gaussien en deux passes), puis poses derriere la ferme comme une image.
-   Le flou grandit avec le zoom (on fait la mise au point sur la ferme). Les rochers autour de la ferme restent nets. Seulement en qualite Elevee et Moyenne ;
-   sinon les iles restent dessinees avec la ferme, nettes (cout : un dessin de 60 000 triangles et deux passes a demi-resolution par image). */
+/* LE FLOU DU LOINTAIN (09/12/2026, ciel peint : « plus une ile est loin, ou un caillou, plus il est flou », Mathieu) : les iles au loin et leurs rochers sont
+   dessines a part, chacune a son tour, a la moitie de la resolution, floutees selon leur profondeur (flou gaussien en deux passes : nette sur le cote, tout pres,
+   tres floue derriere la ferme), puis empilees de la plus lointaine a la plus proche et posees derriere la ferme comme une image. Les rochers autour de la ferme
+   restent nets. Seulement en qualite Elevee et Moyenne ; sinon les iles restent dessinees avec la ferme, nettes (cout : un dessin de 20 000 triangles et trois
+   passes a demi-resolution par ile visible). */
 const FLOU_VS = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 const FLOU_FS = 'uniform sampler2D tex; uniform vec2 dir; varying vec2 vUv; void main() { vec4 c = texture2D(tex, vUv) * 0.2270270270; c += (texture2D(tex, vUv + dir * 1.3846153846) + texture2D(tex, vUv - dir * 1.3846153846)) * 0.3162162162;'
   + ' c += (texture2D(tex, vUv + dir * 3.2307692308) + texture2D(tex, vUv - dir * 3.2307692308)) * 0.0702702703; gl_FragColor = c; }';
@@ -143,16 +128,26 @@ function rangerLoin() { /* les iles au loin dans la scene de la ferme (nettes) o
 function flouterLoin() {
   const L = LOIN; if (!L.dansSc || !L.iles.length || !LIEUX_CIEL.has(lieu)) return;
   const ds = rendu.getDrawingBufferSize(L.taille || (L.taille = new T.Vector2())), w = Math.max(2, Math.round(ds.x / 2)), h = Math.max(2, Math.round(ds.y / 2));
-  if (!L.rt || L.rt.width !== w || L.rt.height !== h) { if (L.rt) { L.rt.dispose(); L.rt2.dispose(); } const o = { minFilter: T.LinearFilter, magFilter: T.LinearFilter, format: T.RGBAFormat };
-    L.rt = new T.WebGLRenderTarget(w, h, o); L.rt2 = new T.WebGLRenderTarget(w, h, Object.assign({ depthBuffer: false }, o)); L.quad.material.uniforms.tex.value = L.rt.texture; }
+  if (!L.rt || L.rt.width !== w || L.rt.height !== h) { if (L.rt) { L.rt.dispose(); L.rt2.dispose(); L.rtA.dispose(); } const o = { minFilter: T.LinearFilter, magFilter: T.LinearFilter, format: T.RGBAFormat };
+    L.rt = new T.WebGLRenderTarget(w, h, o); L.rt2 = new T.WebGLRenderTarget(w, h, Object.assign({ depthBuffer: false }, o)); L.rtA = new T.WebGLRenderTarget(w, h, Object.assign({ depthBuffer: false }, o)); L.quad.material.uniforms.tex.value = L.rtA.texture; }
+  if (!L.scPose) { L.matPose = new T.ShaderMaterial({ uniforms: { tex: { value: null }, uK: { value: 1 } }, vertexShader: FLOU_VS, fragmentShader: 'uniform sampler2D tex; uniform float uK; varying vec2 vUv; void main() { gl_FragColor = texture2D(tex, vUv) * uK; }',
+      depthTest: false, depthWrite: false, transparent: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor });
+    L.scPose = new T.Scene(); const q = new T.Mesh(new T.PlaneGeometry(2, 2), L.matPose); q.frustumCulled = false; L.scPose.add(q); }
   const hemi = L.hemiSrc || (L.hemiSrc = scene.children.find((o) => o.isHemisphereLight)); /* (les lumieres de la ferme, la nuit comprise) */
   if (hemi) { L.hemi.color.copy(hemi.color); L.hemi.groundColor.copy(hemi.groundColor); L.hemi.intensity = hemi.intensity; }
   L.sol.color.copy(soleil.color); L.sol.intensity = soleil.intensity; L.sol.position.copy(soleil.position); L.ctr.color.copy(contre.color); L.ctr.intensity = contre.intensity; L.ctr.position.copy(contre.position);
-  const avant = rendu.getRenderTarget(), zf = zoomLoin(), rayon = L.flou * zf * zf;
-  rendu.setRenderTarget(L.rt); rendu.render(L.sc, camera);
-  L.matFlou.uniforms.tex.value = L.rt.texture; L.matFlou.uniforms.dir.value.set(rayon / w, 0); rendu.setRenderTarget(L.rt2); rendu.render(L.scFlou, L.camFlou);
-  L.matFlou.uniforms.tex.value = L.rt2.texture; L.matFlou.uniforms.dir.value.set(0, rayon / h); rendu.setRenderTarget(L.rt); rendu.render(L.scFlou, L.camFlou);
-  rendu.setRenderTarget(avant); L.quad.visible = true;
+  const avant = rendu.getRenderTarget(), auto = rendu.autoClear, M = L.mTmp || (L.mTmp = new T.Matrix4());
+  const vues = L.iles.map((m) => { const d = m.userData.loin; return { m, d, vis: placerLoin(d.nom, d.r, d.larg, camera, M), z: (L.prof && L.prof[d.nom]) || 1.6 }; }).filter((x) => x.vis > 0).sort((a, b) => b.z - a.z);
+  rendu.setRenderTarget(L.rtA); rendu.clear();
+  vues.forEach((x) => { /* chacune a son tour : elle seule (et ses rochers) dans la scene des iles, floutee selon sa profondeur, posee par-dessus les plus lointaines */
+    L.iles.forEach((m) => { m.visible = m === x.m; }); L.debris.forEach((dd) => { dd.im.visible = CIEL_PEINT.actif && dd.nom === x.d.nom; });
+    const rayon = L.flou * Math.min(1.25, Math.max(0.06, (x.z - 0.8) / 0.75));
+    rendu.autoClear = true; rendu.setRenderTarget(L.rt); rendu.render(L.sc, camera);
+    L.matFlou.uniforms.tex.value = L.rt.texture; L.matFlou.uniforms.dir.value.set(rayon / w, 0); rendu.setRenderTarget(L.rt2); rendu.render(L.scFlou, L.camFlou);
+    L.matFlou.uniforms.tex.value = L.rt2.texture; L.matFlou.uniforms.dir.value.set(0, rayon / h); rendu.setRenderTarget(L.rt); rendu.render(L.scFlou, L.camFlou);
+    L.matPose.uniforms.tex.value = L.rt.texture; rendu.autoClear = false; rendu.setRenderTarget(L.rtA); rendu.render(L.scPose, L.camFlou); });
+  L.iles.forEach((m) => { m.visible = true; }); L.debris.forEach((dd) => { dd.im.visible = CIEL_PEINT.actif; });
+  rendu.autoClear = auto; rendu.setRenderTarget(avant); L.quad.visible = true;
 }
 /* LE CIEL PEINT, A L'ESSAI (09/12/2026, une capture d'un temple dans les nuages, « essaie de faire un test pour rendre notre ciel un peu plus comme ca autour de
    l'ile pour voir », Mathieu ; d'abord de nuit, puis « on a plutot l'impression d'etre de nuit, il faudrait faire cette meme version un peu de jour ; les nuages,
@@ -236,31 +231,109 @@ function teindreNuagesCiel() { /* les nuages 3D du bord de l'ile et la brume des
   teindreNuagesCiel.n = nuages; teindreNuagesCiel.cle = cle;
   nuages.forEach((g) => g.traverse((o) => { if (o.isMesh && o.material && o.material.color) o.material.color.set(P ? P.nuage3d : '#ffffff'); }));
   if (LOIN.ciel) LOIN.ciel.set(P ? P.brume : '#cfe9f3'); (LOIN.brumes || []).forEach(([u, b]) => { u.value = b * (P ? P.brumeK : 1); });
-  if (LOIN.iles.length) rangerLoin(); if (DEBRIS_ILE.groupe && !C.actif) DEBRIS_ILE.groupe.visible = false;
+  if (LOIN.iles.length) rangerLoin();
 }
 /* LE DESSOUS DE L'ILE, TROIS ESSAIS (09/12/2026, capture du dessous de la ferme, « pour la partie sous l'ile, je veux bien que tu me fasses 3 rendus differents
    aussi pour tester », Mathieu). Le dessous (des blocs gris empiles) est repeint sur ses sommets, du bord jusqu'a la pointe, et recoit un decor qui pend :
      1. Terre et racines : la terre brune sous l'herbe, puis la roche chaude ; des racines tordues qui pendent ;
      2. Roche claire et cristaux : une pierre creme qui bleuit et se perd dans le ciel vers la pointe ; des grappes de cristaux bleu-vert qui luisent ;
-     3. Strates et lianes : des couches de gres (beige, terre cuite, ocre, gris) ; des lianes vertes qui pendent du haut.
+     3. Strates et lianes : des couches de gres (beige, terre cuite, ocre, gris) ; des lianes vertes qui pendent du haut ;
+     4. le melange (« un melange ? meme si je prefere terre et racines », Mathieu) : la terre et les racines, des strates de terre discretes, la pointe qui bleuit
+        dans le ciel, quelques lianes pres du bord et quelques cristaux plus bas.
    Le bord, l'herbe et l'eau ne changent pas ; les contours du dessous prennent une teinte sombre de la roche au lieu du noir. Seulement par l'adresse :
-   ?dessous=1, 2 ou 3 (garde ensuite), ?dessous=0 pour revenir. */
+   ?dessous=1, 2, 3 ou 4 (garde ensuite), ?dessous=0 pour revenir. */
 const DESSOUS = { variante: (() => { let q = null; try { q = new URLSearchParams(location.search).get('dessous'); if (q) localStorage.setItem('ferme-dessous', q); else q = localStorage.getItem('ferme-dessous'); } catch (e) { /* rien */ } return +q || 0; })(),
-  pose: 0, decor: null, points: null };
+  pose: '0|0', decor: null, points: null };
+/* LES MORCEAUX DETACHES DU SOCLE (09/12/2026, ciel peint, a la place des rochers eparpilles : « il y a trop de petits blocs qui volent un peu partout ; j'aimerais
+   que les blocs qui volent, ce soit des blocs qui se detachent du socle de l'ile ; on pourrait retirer un morceau de l'ile a un endroit et le decaler un petit peu,
+   il reste dans les airs ; faut pas qu'il y ait des blocs pour qu'il y ait des blocs, faut que ca ait une certaine coherence », Mathieu). Les vraies pierres du dessous
+   (le modele de l'ile, ses 960 blocs) : a quatre endroits du bord et a la pointe, une poignee de blocs voisins est retiree de l'ile (le creux reste) et flotte un peu
+   plus loin, d'un bloc, avec un ou deux blocs isoles qui s'en sont decroches. Ils montent et descendent doucement et se balancent ; aucun contour. */
+const DETACHE = { blocs: null, charge: null, flottants: [], groupe: null, boites: [] };
+const ZONES_DETACHE = [{ th: 72, y: -8, r: 3.3, ecart: 3.2, chute: 1.3 }, { th: 112, y: -12.5, r: 2.9, ecart: 2.7, chute: 1.0 }, { th: -28, y: -6.5, r: 2.7, ecart: 2.5, chute: 0.9 },
+  { th: 210, y: -10, r: 3.1, ecart: 3.0, chute: 1.2 }, { pointe: true, r: 2.8, chute: 3.4 }];
+function chargerBlocsIle() { /* les blocs du dessous, un par un, dans le repere de la ferme (le meme que les morceaux fusionnes de l'ile) */
+  if (DETACHE.charge) return; DETACHE.charge = chargerGlb('assets/modeles/jeu/ile-ronde-jeu.glb?v=' + (VERSIONS_FICHIERS['ile-ronde-jeu.glb'] || VERSION_MODELES)).then((sc) => {
+    sc.updateMatrixWorld(true); const g = sc.getObjectByName('dessous'); const L = [];
+    if (g) g.children.forEach((o) => { const b = new T.Box3().setFromObject(o); if (b.isEmpty()) return; L.push({ b, c: b.getCenter(new T.Vector3()), h: b.getSize(new T.Vector3()).multiplyScalar(0.5) }); });
+    sc.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); DETACHE.blocs = L;
+  }).catch(() => { DETACHE.charge = null; });
+}
+function restaurerSocle() { /* l'ile reprend tous ses blocs */
+  (MODELES.ileMorceaux || []).forEach((m) => m.traverse((o) => { const g = o.geometry; if (o.isMesh && g && g.userData.index0) { g.setIndex(new T.BufferAttribute(g.userData.index0, 1)); delete g.userData.index0; } }));
+  if (DETACHE.groupe) { scene.remove(DETACHE.groupe); DETACHE.groupe.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); DETACHE.groupe = null; } DETACHE.flottants = []; DETACHE.boites = [];
+}
+function detacherSocle() {
+  const B = DETACHE.blocs; if (!B || !B.length) return;
+  let ox = 0, oz = 0; B.forEach((b) => { ox += b.c.x; oz += b.c.z; }); ox /= B.length; oz /= B.length; const yMin = Math.min(...B.map((b) => b.c.y)), a = aleaCiel(29);
+  B.forEach((b) => { b.sel = -1; b.seul = false; });
+  const groupes = []; ZONES_DETACHE.forEach((Z, gI) => {
+    let graine = null, dir = null;
+    if (Z.pointe) { graine = B.reduce((m, b) => (b.c.y < m.c.y ? b : m), B[0]); dir = new T.Vector3(0, -1, 0); }
+    else { const th = Z.th * Math.PI / 180; dir = new T.Vector3(Math.cos(th), 0, Math.sin(th)); let best = -1e9;
+      B.forEach((b) => { if (Math.abs(b.c.y - Z.y) > 1.6 || b.c.y > -3.5) return; const d = (b.c.x - ox) * dir.x + (b.c.z - oz) * dir.z; if (d > best) { best = d; graine = b; } }); }
+    if (!graine) return; const dG = Z.pointe ? -graine.c.y : (graine.c.x - ox) * dir.x + (graine.c.z - oz) * dir.z, L = [];
+    B.forEach((b) => { if (b.sel >= 0 || b.c.y > -3.5 || b.c.distanceTo(graine.c) > Z.r) return; const d = Z.pointe ? -b.c.y : (b.c.x - ox) * dir.x + (b.c.z - oz) * dir.z; if (d < dG - Z.r * 0.85) return; b.sel = gI; L.push(b); });
+    if (L.length < 3) { L.forEach((b) => { b.sel = -1; }); return; }
+    const ext = L.slice().sort((p, q) => (Z.pointe ? p.c.y - q.c.y : ((q.c.x - ox) * dir.x + (q.c.z - oz) * dir.z) - ((p.c.x - ox) * dir.x + (p.c.z - oz) * dir.z))); /* (les plus en avant d'abord) */
+    ext.slice(0, L.length > 6 ? 2 : 1).forEach((b) => { b.seul = true; });
+    groupes[gI] = { Z, dir, L };
+  });
+  /* les faces de l'ile qui appartiennent aux blocs choisis : le bloc dont la boite contient le centre de la face, la face tournee vers l'exterieur de ce bloc */
+  const choisis = B.filter((b) => b.sel >= 0), U = new T.Box3(); choisis.forEach((b) => U.union(b.b)); U.expandByScalar(0.2); DETACHE.boites = choisis.map((b) => b.b.clone().expandByScalar(0.6));
+  const voisins = B.filter((b) => b.b.intersectsBox(U)), pA = new T.Vector3(), pB = new T.Vector3(), pC = new T.Vector3(), ce = new T.Vector3(), n = new T.Vector3(), e1 = new T.Vector3(), e2 = new T.Vector3(), cc = new T.Color();
+  const pris = new Map(); /* cle : bloc choisi (ou bloc + 'seul'), valeur : ses triangles */
+  MODELES.ileMorceaux.forEach((m) => { m.updateMatrixWorld(true); m.traverse((o) => {
+    const g = o.geometry; if (!o.isMesh || !g || !g.index) return; const I0 = g.userData.index0 || g.index.array, P = g.attributes.position, C = g.attributes.color, M = o.matrixWorld, contour = o.material.side === T.BackSide;
+    const garde = [], f = C && C.normalized ? (C.array instanceof Uint8Array ? 255 : C.array instanceof Uint16Array ? 65535 : 1) : 1; let retire = 0;
+    for (let i = 0; i < I0.length; i += 3) {
+      pA.fromBufferAttribute(P, I0[i]).applyMatrix4(M); pB.fromBufferAttribute(P, I0[i + 1]).applyMatrix4(M); pC.fromBufferAttribute(P, I0[i + 2]).applyMatrix4(M); ce.copy(pA).add(pB).add(pC).multiplyScalar(1 / 3);
+      if (!U.containsPoint(ce)) { garde.push(I0[i], I0[i + 1], I0[i + 2]); continue; }
+      e1.subVectors(pB, pA); e2.subVectors(pC, pA); n.crossVectors(e1, e2).normalize(); let meilleur = null, sc0 = 1e9;
+      voisins.forEach((b) => { if (Math.abs(ce.x - b.c.x) > b.h.x + 0.12 || Math.abs(ce.y - b.c.y) > b.h.y + 0.12 || Math.abs(ce.z - b.c.z) > b.h.z + 0.12) return;
+        const dx = ce.x - b.c.x, dy = ce.y - b.c.y, dz = ce.z - b.c.z; if ((dx * n.x + dy * n.y + dz * n.z) * (contour ? -1 : 1) < -0.05) return; /* (un contour est dessine de dos : sa face regarde vers le bloc) */
+        const s2 = Math.hypot(dx / b.h.x, dy / b.h.y, dz / b.h.z); if (s2 < sc0) { sc0 = s2; meilleur = b; } });
+      if (!meilleur || meilleur.sel < 0) { garde.push(I0[i], I0[i + 1], I0[i + 2]); continue; }
+      retire++; if (contour) continue;
+      const cle = meilleur.seul ? meilleur : meilleur.sel; if (!pris.has(cle)) pris.set(cle, { b: meilleur, gI: meilleur.sel, seul: meilleur.seul, P: [], C: [] }); const T3 = pris.get(cle);
+      [pA, pB, pC].forEach((p, k) => { T3.P.push(p.x, p.y, p.z); if (C) { cc.setRGB(C.getX(I0[i + k]) / f, C.getY(I0[i + k]) / f, C.getZ(I0[i + k]) / f); T3.C.push(cc.r, cc.g, cc.b); } else T3.C.push(0.6, 0.58, 0.55); });
+    }
+    if (retire) { if (!g.userData.index0) g.userData.index0 = I0; g.setIndex(new T.BufferAttribute(new I0.constructor(garde), 1)); } }); });
+  /* les morceaux qui flottent : leurs faces, recentrees, un peu plus loin et plus bas que leur creux */
+  const mat = DETACHE.mat || (DETACHE.mat = new T.MeshToonMaterial({ color: '#ffffff', vertexColors: true, gradientMap: grad })), grp = new T.Group(); grp.name = 'socleDetache';
+  pris.forEach((T3) => { const G = groupes[T3.gI]; if (!G || T3.P.length < 9) return; const geo = new T.BufferGeometry(), pos = new Float32Array(T3.P); geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setAttribute('color', new T.BufferAttribute(new Float32Array(T3.C), 3));
+    geo.computeBoundingBox(); const c = geo.boundingBox.getCenter(new T.Vector3()); geo.translate(-c.x, -c.y, -c.z); geo.computeVertexNormals();
+    { const N = geo.attributes.normal, Cm = geo.attributes.color, m1 = new T.Color('#6f9b3c'), m2 = new T.Color('#88b04a'), x = new T.Color(); for (let i = 0; i < N.count; i += 3) { if (N.getY(i) < 0.55) continue; /* (de la mousse sur le dessus : il etait cache dans l'ile, il est a l'air maintenant) */
+      x.copy(m1).lerp(m2, (Math.sin(i * 12.9898) * 43758.5453 % 1 + 1) % 1); for (let k = 0; k < 3; k++) Cm.setXYZ(i + k, x.r, x.g, x.b); } }
+    const mesh = new T.Mesh(geo, mat), Z = G.Z, k = T3.seul ? 1.9 + a() * 0.6 : 1, d = G.dir; mesh.raycast = () => {}; mesh.castShadow = mesh.receiveShadow = false;
+    const p0 = c.clone().addScaledVector(d, (Z.ecart || 0) * k + (Z.pointe ? 0 : 0)).add(new T.Vector3(0, -(Z.chute || 0) * (T3.seul ? 1.6 + a() : 1), 0));
+    if (T3.seul && !Z.pointe) p0.add(new T.Vector3(-d.z, 0, d.x).multiplyScalar((a() - 0.5) * 2.4)); if (T3.seul && Z.pointe) p0.add(new T.Vector3((a() - 0.5) * 3, 0, (a() - 0.5) * 3));
+    const q0 = new T.Quaternion().setFromEuler(new T.Euler((a() - 0.5) * (T3.seul ? 0.9 : 0.22), (a() - 0.5) * 0.4, (a() - 0.5) * (T3.seul ? 0.9 : 0.22)));
+    mesh.position.copy(p0); mesh.quaternion.copy(q0); grp.add(mesh); DETACHE.flottants.push({ mesh, p0, q0, amp: T3.seul ? 0.22 + a() * 0.15 : 0.16 + a() * 0.1, f: 0.5 + a() * 0.35, p: a() * 6.28, seul: T3.seul }); });
+  scene.add(grp); DETACHE.groupe = grp;
+}
+const DET_Q = new T.Quaternion(), DET_E = new T.Euler();
+function animerSocle(s) { /* ils montent et descendent doucement et se balancent */
+  const G = DETACHE.groupe; if (!G) return; G.visible = lieu === 'ferme'; if (!G.visible) return;
+  DETACHE.flottants.forEach((F) => { F.mesh.position.set(F.p0.x, F.p0.y + Math.sin(s * F.f + F.p) * F.amp, F.p0.z); DET_E.set(Math.sin(s * F.f * 0.6 + F.p) * (F.seul ? 0.08 : 0.03), s * (F.seul ? 0.12 : 0) , Math.cos(s * F.f * 0.5 + F.p) * (F.seul ? 0.08 : 0.03)); F.mesh.quaternion.copy(F.q0).multiply(DET_Q.setFromEuler(DET_E)); });
+}
 const DESSOUS_PAL = {
   1: { stops: [[0, '#6a472d'], [0.07, '#7b583a'], [0.2, '#937a62'], [0.55, '#958877'], [1, '#867d70']], contour: '#3f3226' },
   2: { stops: [[0, '#e8dcc2'], [0.25, '#d9d2c0'], [0.55, '#bcc4c6'], [0.82, '#a9c3d6'], [1, '#b9d6ea']], contour: '#6f7f8e' },
-  3: { stops: [[0, '#cdb48a'], [1, '#8d8578']], bandes: ['#d4b98e', '#bb855f', '#d8aa68', '#a89c88', '#c79168', '#b8a582'], brume: '#a9c5d8', contour: '#4e4234' } };
+  3: { stops: [[0, '#cdb48a'], [1, '#8d8578']], bandes: ['#d4b98e', '#bb855f', '#d8aa68', '#a89c88', '#c79168', '#b8a582'], brume: '#a9c5d8', contour: '#4e4234' },
+  4: { stops: [[0, '#6a472d'], [0.07, '#7b583a'], [0.2, '#937a62'], [0.55, '#958877'], [1, '#867d70']], bandes: ['#7d5a3c', '#946c48', '#a8825a', '#8a7462', '#9c7650'], bandesK: 0.4, brume: '#a9c3d6', brumeDe: 0.62, brumeK: 0.5, contour: '#3f3226' } }; /* (4 : le melange, la terre et les racines avec un peu des strates, de la pointe qui bleuit, des lianes et des cristaux) */
 function couleurDessous(V, t, x, y, z, out) { /* la couleur de la roche du dessous a la profondeur t (0 sous le bord, 1 a la pointe) */
   const P = DESSOUS_PAL[V], S = P.stops; let k = 0; while (k < S.length - 2 && t > S[k + 1][0]) k++;
   const u = Math.min(1, Math.max(0, (t - S[k][0]) / (S[k + 1][0] - S[k][0]))); out.set(S[k][1]).lerp(couleurDessous.c.set(S[k + 1][1]), u);
   if (P.bandes) { const ondule = Math.sin(x * 0.21) * 0.9 + Math.sin(z * 0.17 + 1.3) * 0.7, b = Math.floor((-y + ondule) / 2.4), c = couleurDessous.c.set(P.bandes[((b % P.bandes.length) + P.bandes.length) % P.bandes.length]);
-    out.lerp(c, 0.75 * (1 - Math.max(0, t - 0.55) / 0.45)); if (t > 0.6) out.lerp(couleurDessous.c.set(P.brume), (t - 0.6) / 0.4 * 0.55); }
+    out.lerp(c, (P.bandesK || 0.75) * (1 - Math.max(0, t - 0.55) / 0.45)); const de = P.brumeDe || 0.6; if (t > de) out.lerp(couleurDessous.c.set(P.brume), (t - de) / (1 - de) * (P.brumeK || 0.55)); }
   return out;
 }
 couleurDessous.c = new T.Color();
 function majDessous() {
-  const V = DESSOUS.variante; if (DESSOUS.pose === V || !MODELES.ileMorceaux || !MODELES.ileMorceaux.length || !MODELES.ileMorceaux[0].parent) return;
+  const V = DESSOUS.variante, act = CIEL_PEINT.actif, cle = V + '|' + (act ? 1 : 0); if (DESSOUS.pose === cle || !MODELES.ileMorceaux || !MODELES.ileMorceaux.length || !MODELES.ileMorceaux[0].parent) return;
+  if (act && !DETACHE.blocs) { chargerBlocsIle(); return; } /* (avec le ciel peint, des morceaux du socle se detachent : on attend les blocs du dessous) */
+  restaurerSocle();
   const c = new T.Color(), c0 = new T.Color(), sl = (e0, e1, x) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); }, pts = [], v = new T.Vector3(), nm = new T.Vector3(), N3 = new T.Matrix3();
   MODELES.ileMorceaux.forEach((m) => { m.updateMatrixWorld(true); m.traverse((o) => {
     if (!o.isMesh) return;
@@ -272,37 +345,54 @@ function majDessous() {
       couleurDessous(V, t, v.x, v.y, v.z, c).multiplyScalar(0.88 + 0.24 * Math.min(1.5, l)); c0.lerp(c, w); A[i * 3] = Math.min(f, c0.r * f); A[i * 3 + 1] = Math.min(f, c0.g * f); A[i * 3 + 2] = Math.min(f, c0.b * f); /* (couleurs en octets : de 0 a 255) */
       if (no && !DESSOUS.points && i % 3 === 0) { nm.fromBufferAttribute(no, i).applyMatrix3(N3).normalize(); if (nm.y < -0.75 && v.y < -1.6) pts.push([v.x, v.y, v.z]); } } /* (les dessous des blocs : la ou pendre quelque chose) */
     ca.needsUpdate = true; }); });
-  if (!DESSOUS.points) { const a = aleaCiel(41), garde = []; pts.sort(() => a() - 0.5); pts.forEach((q) => { if (garde.length < 160 && garde.every((g) => Math.hypot(g[0] - q[0], g[1] - q[1], g[2] - q[2]) > 1.6)) garde.push(q); }); DESSOUS.points = garde; }
+  if (!DESSOUS.points && V && pts.length) { const a = aleaCiel(41), garde = []; pts.sort(() => a() - 0.5); pts.forEach((q) => { if (garde.length < 160 && garde.every((g) => Math.hypot(g[0] - q[0], g[1] - q[1], g[2] - q[2]) > 1.6)) garde.push(q); }); DESSOUS.points = garde; }
   if (DESSOUS.decor) { DESSOUS.decor.parent && DESSOUS.decor.parent.remove(DESSOUS.decor); DESSOUS.decor.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); DESSOUS.decor = null; }
-  if (V) { DESSOUS.decor = decorDessous(V, DESSOUS.points); scene.add(DESSOUS.decor); }
-  DESSOUS.pose = V; if (typeof viderLots === 'function') viderLots(); /* (les lots gardaient les couleurs d'avant : ils se refont avec les nouvelles, 29zzd-lots.js) */
+  if (act) detacherSocle();
+  if (V) { const q = new T.Vector3(), P2 = (DESSOUS.points || []).filter((x) => !DETACHE.boites.some((b) => b.containsPoint(q.set(x[0], x[1], x[2])))); /* (rien ne pend dans les creux laisses par les morceaux detaches) */
+    DESSOUS.decor = decorDessous(V, P2); scene.add(DESSOUS.decor); }
+  DESSOUS.pose = cle; if (typeof viderLots === 'function') viderLots(); /* (les lots gardaient les couleurs d'avant : ils se refont avec les nouvelles, 29zzd-lots.js) */
 }
 function voirDessous() { if (DESSOUS.decor) DESSOUS.decor.visible = lieu === 'ferme'; majDessous(); } /* (le decor ne se voit que sur la ferme) */
 function decorDessous(V, P) { /* ce qui pend sous l'ile : racines, cristaux ou lianes (un seul dessin chacun) */
   const g = new T.Group(), a = aleaCiel(17 + V), D = new T.Object3D(); g.name = 'decorDessous';
   const instances = (geo, mat, L, poser) => { const im = new T.InstancedMesh(geo, mat, L.length); L.forEach((q, i) => { poser(D, q, i); D.updateMatrix(); im.setMatrixAt(i, D.matrix); }); im.raycast = () => {}; im.castShadow = im.receiveShadow = false; im.frustumCulled = false; g.add(im); return im; };
-  const choisir = (n, ymin, ymax) => P.filter((q) => q[1] <= ymax && q[1] >= ymin).slice(0, n);
-  if (V === 1) { /* des racines tordues, plus fines vers le bout */
-    const courbe = new T.CatmullRomCurve3([new T.Vector3(0, 0.05, 0), new T.Vector3(0.08, -0.3, 0.04), new T.Vector3(-0.06, -0.65, -0.03), new T.Vector3(0.05, -1, 0.02)]), geo = new T.TubeGeometry(courbe, 10, 0.1, 5, false), p = geo.attributes.position;
-    for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = 0.25 + 0.75 * (1 + Math.min(0, y)), cx = courbe.getPoint(Math.min(1, Math.max(0, -y))); p.setX(i, cx.x + (p.getX(i) - cx.x) * k); p.setZ(i, cx.z + (p.getZ(i) - cx.z) * k); }
-    geo.computeVertexNormals();
-    instances(geo, new T.MeshToonMaterial({ color: '#4a3020', gradientMap: grad }), choisir(95, -16, -1.6), (o, q) => { o.position.set(q[0], q[1] + 0.05, q[2]); o.rotation.set((a() - 0.5) * 0.35, a() * 6.28, (a() - 0.5) * 0.35); const l = 1.8 + a() * 4.5, e = 0.8 + a() * 0.9; o.scale.set(e, l, e); });
-  } else if (V === 2) { /* des grappes de cristaux qui pointent vers le bas, un peu vers l'exterieur */
+  const pris = new Set(), choisir = (n, ymin, ymax) => { const L = P.filter((q) => !pris.has(q) && q[1] <= ymax && q[1] >= ymin).slice(0, n); L.forEach((q) => pris.add(q)); return L; }; /* (une accroche ne sert qu'une fois) */
+  const fondre = (L) => { /* des morceaux [geometrie, couleur] en un seul dessin a couleurs sur les sommets */
+    const G = L.map(([x, c]) => { const y = x.index ? x.toNonIndexed() : x; if (y.attributes.uv) y.deleteAttribute('uv'); if (!y.attributes.normal) y.computeVertexNormals(); return [y, c]; }), n = G.reduce((s, [x]) => s + x.attributes.position.count, 0);
+    const geo = new T.BufferGeometry(), pa = new Float32Array(n * 3), na = new Float32Array(n * 3), ca = new Float32Array(n * 3), cl = new T.Color(); let o = 0;
+    G.forEach(([x, c]) => { cl.set(c); pa.set(x.attributes.position.array, o); na.set(x.attributes.normal.array, o); for (let i = 0; i < x.attributes.position.count; i++) cl.toArray(ca, o + i * 3); o += x.attributes.position.count * 3; x.dispose(); });
+    geo.setAttribute('position', new T.BufferAttribute(pa, 3)); geo.setAttribute('normal', new T.BufferAttribute(na, 3)); geo.setAttribute('color', new T.BufferAttribute(ca, 3)); return geo; };
+  const racines = (nb) => { /* des racines tordues (trois longueurs), plus fines vers le bout, deux radicelles, de la mousse la ou elles sortent de la terre (d'apres la planche de blocs de Mathieu) */
+    const tube = (pts, r0, seg) => { const cb = new T.CatmullRomCurve3(pts), geo = new T.TubeGeometry(cb, seg, r0, 5, false), p = geo.attributes.position, n = (seg + 1);
+      for (let i = 0; i < p.count; i++) { const u = Math.floor(i / 6) / seg, k = 1 - 0.75 * u, c = cb.getPoint(Math.min(1, u)); p.setXYZ(i, c.x + (p.getX(i) - c.x) * k, c.y + (p.getY(i) - c.y) * k, c.z + (p.getZ(i) - c.z) * k); }
+      geo.computeVertexNormals(); return [geo, cb]; };
+    const racine = (Lr, gr) => { const b = aleaCiel(gr), V3 = (x, y, z) => new T.Vector3(x, y, z), L = [];
+      const [g0, cb] = tube([V3(0, 0.08, 0), V3(0.12 * (b() - 0.3), -0.3 * Lr, 0.08 * (b() - 0.5)), V3(-0.14 * b(), -0.65 * Lr, 0.1 * (b() - 0.5)), V3(0.1 * (b() - 0.5), -Lr, 0.05)], 0.11 + Lr * 0.012, 12); L.push([g0, '#4a3020']);
+      [0.32, 0.6].forEach((t2, j) => { const P = cb.getPoint(t2), sx = j ? -1 : 1, l2 = Lr * (0.2 + b() * 0.12); L.push([tube([P, V3(P.x + sx * l2 * 0.45, P.y - l2 * 0.45, P.z + (b() - 0.5) * 0.2), V3(P.x + sx * l2 * 0.6, P.y - l2, P.z + (b() - 0.5) * 0.3)], 0.045, 5)[0], '#563826']); });
+      [[0.08, -0.04, 0.06, 0.17], [-0.1, -0.1, -0.05, 0.14], [0.02, -0.16, -0.1, 0.12]].forEach(([x, y, z, r]) => { const m = new T.IcosahedronGeometry(r, 0); m.translate(x, y, z); L.push([m, b() < 0.5 ? '#6c9a3a' : '#5c8a32']); });
+      const P3 = cb.getPoint(0.28), m3 = new T.IcosahedronGeometry(0.1, 0); m3.translate(P3.x + 0.05, P3.y, P3.z); L.push([m3, '#7aa844']);
+      return fondre(L); };
+    const mat = new T.MeshToonMaterial({ color: '#ffffff', vertexColors: true, gradientMap: grad }), L = choisir(nb, -16, -1.6);
+    [2.4, 3.8, 5.4].forEach((lg, j) => instances(racine(lg, 61 + j), mat, L.filter((q, i) => i % 3 === j), (o, q) => { o.position.set(q[0], q[1] + 0.05, q[2]); o.rotation.set((a() - 0.5) * 0.3, a() * 6.28, (a() - 0.5) * 0.3); o.scale.setScalar(0.85 + a() * 0.4); }));
+  };
+  const cristaux = (nb, ech, ymax) => { /* des grappes de cristaux qui pointent vers le bas, un peu vers l'exterieur */
     const morceaux = [], prisme = (r, h, x, z, rx, rz) => { const c = new T.CylinderGeometry(r, r, h, 6, 1, false).toNonIndexed(), b = new T.ConeGeometry(r, r * 1.6, 6).toNonIndexed(); b.rotateX(Math.PI); b.translate(0, -h / 2 - r * 0.8, 0);
       [c, b].forEach((x2) => { x2.deleteAttribute('uv'); x2.translate(0, -h / 2, 0); x2.rotateX(rx); x2.rotateZ(rz); x2.translate(x, 0, z); morceaux.push(x2); }); };
     prisme(0.16, 0.9, 0, 0, 0, 0); prisme(0.11, 0.6, 0.14, 0.05, 0.35, -0.45); prisme(0.1, 0.5, -0.12, -0.08, -0.4, 0.5); prisme(0.07, 0.35, 0.02, 0.15, 0.6, 0.1);
     const n = morceaux.reduce((s, x) => s + x.attributes.position.count, 0), geo = new T.BufferGeometry(), pa = new Float32Array(n * 3); let o2 = 0; morceaux.forEach((x) => { pa.set(x.attributes.position.array, o2); o2 += x.attributes.position.array.length; x.dispose(); });
     geo.setAttribute('position', new T.BufferAttribute(pa, 3)); geo.computeVertexNormals();
-    instances(geo, new T.MeshToonMaterial({ color: '#86e4ee', emissive: '#1d8fa2', emissiveIntensity: 0.55, gradientMap: grad }), choisir(44, -24, -2), (o, q) => { o.position.set(q[0], q[1] + 0.05, q[2]); const out = Math.atan2(q[2], q[0]); o.rotation.set(0, -out, 0); o.rotateZ(-(0.25 + a() * 0.4)); o.rotateY(a() * 6.28); o.scale.setScalar(1.6 + a() * 1.8); });
-  } else { /* des lianes de trois longueurs : une tige et des feuilles en quinconce tous les 13 cm */
+    instances(geo, new T.MeshToonMaterial({ color: '#86e4ee', emissive: '#1d8fa2', emissiveIntensity: 0.55, gradientMap: grad }), choisir(nb, -24, ymax || -2), (o, q) => { o.position.set(q[0], q[1] + 0.05, q[2]); const out = Math.atan2(q[2], q[0]); o.rotation.set(0, -out, 0); o.rotateZ(-(0.25 + a() * 0.4)); o.rotateY(a() * 6.28); o.scale.setScalar((1.6 + a() * 1.8) * ech); });
+  };
+  const lianes = (nb) => { /* des lianes de trois longueurs : une tige et des feuilles en quinconce tous les 13 cm */
     const liane = (L) => { const morceaux = [], tige = new T.CylinderGeometry(0.035, 0.022, L, 4).toNonIndexed(); tige.translate(0, -L / 2, 0); morceaux.push([tige, '#4a7a2c']);
       for (let k = 0; k * 0.13 < L - 0.1; k++) { const f = new T.BoxGeometry(0.28, 0.05, 0.16).toNonIndexed(); f.translate(0.13, 0, 0); f.rotateZ(-0.5); f.rotateY(k * 2.2); f.translate(0, -0.1 - k * 0.13, 0); morceaux.push([f, k % 2 ? '#6fae43' : '#5c9a3a']); }
       const n = morceaux.reduce((s2, [x]) => s2 + x.attributes.position.count, 0), geo = new T.BufferGeometry(), pa = new Float32Array(n * 3), cc = new Float32Array(n * 3), cl = new T.Color(); let o2 = 0;
       morceaux.forEach(([x, col]) => { cl.set(col); pa.set(x.attributes.position.array, o2); for (let i = 0; i < x.attributes.position.count; i++) cl.toArray(cc, o2 + i * 3); o2 += x.attributes.position.array.length; x.dispose(); });
       geo.setAttribute('position', new T.BufferAttribute(pa, 3)); geo.setAttribute('color', new T.BufferAttribute(cc, 3)); geo.computeVertexNormals(); return geo; };
-    const mat = new T.MeshToonMaterial({ color: '#ffffff', vertexColors: true, gradientMap: grad }), L = choisir(90, -10, -1.6);
+    const mat = new T.MeshToonMaterial({ color: '#ffffff', vertexColors: true, gradientMap: grad }), L = choisir(nb, -10, -1.6);
     [2.5, 4, 6].forEach((lg, j) => instances(liane(lg), mat, L.filter((q, i) => i % 3 === j), (o, q) => { o.position.set(q[0], q[1] + 0.03, q[2]); o.rotation.set((a() - 0.5) * 0.15, a() * 6.28, (a() - 0.5) * 0.15); }));
-  }
+  };
+  if (V === 1) racines(95); else if (V === 2) cristaux(44, 1); else if (V === 3) lianes(90); else { racines(80); lianes(24); cristaux(12, 0.75, -9); } /* (4 : le melange, les racines d'abord) */
   return g;
 }
 const OISEAUX = [[0.25, 0.18, 0.0], [0.29, 0.2, 1.3], [0.27, 0.23, 2.1], [0.62, 0.12, 3.4]];
