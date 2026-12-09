@@ -76,7 +76,7 @@ function dgMarcher() {
 /* LE MALUS DE LA VISEE AUTOMATIQUE (21/11/2026, « sur telephone peut-etre avoir des cooldowns de sort plus longs aussi ? vu que ca cible auto c'est plus facile,
    mettre un petit malus », Mathieu ; « +15 % en visee auto », au formulaire) : un sort, l'ulti ou un sort legendaire lance d'un appui court (le jeu vise tout seul)
    recharge 15 % plus longtemps ; glisser pour viser soi-meme reste sans malus, comme a la souris. L'anneau du bouton suit la recharge allongee (cdMaxDoigt) */
-const RECHARGE_AUTO_DOIGT = 1.15;
+const RECHARGE_AUTO_DOIGT = 1; /* (09/12/2026, « on retire le up / nerf qu’il peut y avoir à jouer manette, pc, mobile etc », Mathieu : plus aucun bonus ni malus selon la façon de jouer ; 1,15 avant, un sort visé tout seul recharge comme un sort placé) */
 function dgArmer(cle) { /* les memes refus qu'armerSort, sans le message de visee a la souris */
   const c = combat; if (!c || c.fin || c.deroute != null) return null; const B = BOUTONS_SORT[cle]; if (!B) return null;
   if (B.dispo && !B.dispo()) return null;

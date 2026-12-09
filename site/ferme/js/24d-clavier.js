@@ -17,7 +17,7 @@
    - Les libelles suivent le clavier du joueur : la carte du clavier quand le navigateur la donne, sinon la derniere lettre tapee sur la touche, sinon azerty
      pour un navigateur en francais. */
 const CLAVIER_POUR_TOUS = true; /* (02/12/2026, au formulaire : « Tous les joueurs », « A E R F » par defaut, « Oui, les memes » malus qu'a la manette, Mathieu ; d'abord a l'essai sur son compte le matin meme) */
-const CLAVIER_LENT = JOYSTICK_LENT, CLAVIER_MALUS_AUTO = true; /* (les regles du joystick : en combat 10 % moins vite qu'au clic, +15 % de recharge sur un sort vise tout seul) */
+const CLAVIER_LENT = JOYSTICK_LENT, CLAVIER_MALUS_AUTO = false; /* (09/12/2026, « on retire le up / nerf qu’il peut y avoir à jouer manette, pc, mobile etc », Mathieu : plus aucun bonus ni malus selon la façon de jouer) */ /* (les regles du joystick : en combat 10 % moins vite qu'au clic, +15 % de recharge sur un sort vise tout seul) */
 const CLV_DEP = { KeyW: [0, -1], KeyS: [0, 1], KeyA: [-1, 0], KeyD: [1, 0] }, CLV_AGIR = 'KeyF', CLV_CADRE = 20000; /* (le cadre dore reste 20 s apres le dernier pas au clavier ; un clic de souris le range) */
 const CLV_RESERVEES = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyC', 'KeyP', 'Space', 'Escape', 'Enter', 'Tab', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
 const CLV_PRESETS = { aerf: ['KeyQ', 'KeyE', 'KeyR', 'KeyF'], chiffres: ['Digit1', 'Digit2', 'Digit3', 'Digit4'] };
@@ -117,7 +117,7 @@ function clvAideHtml() {
   const dep = '<b>' + clvDepTxt() + '</b>', auto = commandesJeu.visee !== 'souris';
   return '<p class="hdv-aide">Sur la ferme : ' + dep + ' pour marcher ; un cadre doré montre la case devant toi, <b>' + tchLib('agir', 'clavier') + '</b> y agit comme le clic droit (labourer, planter, récolter, ouvrir un bâtiment). La souris garde ses rôles : clic gauche pour aller quelque part, clic droit pour agir.</p>' +
     '<p class="hdv-aide">En combat : ' + dep + ' pour marcher' + (CLAVIER_LENT < 1 ? ' (' + Math.round((1 - CLAVIER_LENT) * 100) + ' % moins vite qu\'au clic, comme au joystick)' : '') + ' ; lâche les touches, ton paysan tient sa position et frappe ce qui est à portée. Clique un monstre pour le viser. ' +
-    (auto ? 'Appuie sur la touche d\'un sort : il part tout seul' + (CLAVIER_MALUS_AUTO ? ' (recharge +' + Math.round((RECHARGE_AUTO_DOIGT - 1) * 100) + ' %)' : '') + '. Garde la touche appuyée et bouge la souris : tu places le sort toi-même, il part quand tu lâches, sans malus. Clic droit ou Échap annule.' : 'Appuie sur la touche d\'un sort : il part tout de suite, là où pointe ta souris.') +
+    (auto ? 'Appuie sur la touche d\'un sort : il part tout seul' + (CLAVIER_MALUS_AUTO ? ' (recharge +' + Math.round((RECHARGE_AUTO_DOIGT - 1) * 100) + ' %)' : '') + '. Garde la touche appuyée et bouge la souris : tu places le sort toi-même, il part quand tu lâches. Clic droit ou Échap annule.' : 'Appuie sur la touche d\'un sort : il part tout de suite, là où pointe ta souris.') +
     '</p><p class="hdv-aide">Caméra : ' + clvCameraTxt() + ' <b>Ctrl + clic droit</b> en glissant la tourne aussi. ' + tchTxtPause('clavier') + '</p>';
 }
 const CLV_SVG = () => { const c = (a) => { const l = tchLib(a, 'clavier'); return l.length > 2 ? '·' : l; }, t = (x, y, c) => '<rect x="' + x + '" y="' + y + '" width="13" height="13" rx="3" fill="#fffdf6" stroke="#3b2a1a" stroke-width="2"/><text x="' + (x + 6.5) + '" y="' + (y + 10) + '" text-anchor="middle" font-size="8.5" font-weight="800" fill="#3b2a1a">' + c + '</text>';
