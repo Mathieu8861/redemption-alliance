@@ -20,14 +20,14 @@ const LOIN = { charge: null, iles: [], A: 0.84, yH: -0.05, Bmax: 0.8, profondeur
 const LIEUX_CIEL = new Set(['ferme', 'arene', 'ile', 'casino']); /* (les lieux ou le ciel peint se voit derriere) */
 function chargerIlesLoin() {
   if (LOIN.charge) return; LOIN.charge = chargerGlb('assets/modeles/jeu/iles-loin.glb?v=' + (VERSIONS_FICHIERS['iles-loin.glb'] || VERSION_MODELES)).then((sc) => {
-    const ciel = new T.Color('#cfe9f3'), R = new T.Vector3(), U = new T.Vector3(), F = new T.Vector3(), P = new T.Vector3();
+    const ciel = new T.Color(CIEL_ETOILE.actif ? CIEL_ETOILE.brume : '#cfe9f3'), R = new T.Vector3(), U = new T.Vector3(), F = new T.Vector3(), P = new T.Vector3(); LOIN.ciel = ciel; /* (la brume des iles prend la couleur du ciel choisi) */
     sc.traverse((o) => {
       const r = ILES_LOIN[o.name]; if (!o.isMesh || !r) return;
       const src = o.geometry, ix = src.index.array, pa = src.attributes.position.array, ca = src.attributes.color.array, n = ix.length;
       const pos = new Float32Array(n * 3), col = new Uint8Array(n * 3); /* (sommets separes : une normale par face, le rendu plat des iles du jeu) */
       for (let k = 0; k < n; k++) { const v = ix[k]; pos[k * 3] = pa[v * 3]; pos[k * 3 + 1] = pa[v * 3 + 1]; pos[k * 3 + 2] = pa[v * 3 + 2]; col[k * 3] = ca[v * 4]; col[k * 3 + 1] = ca[v * 4 + 1]; col[k * 3 + 2] = ca[v * 4 + 2]; }
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('color', new T.BufferAttribute(col, 3, true)); g.computeVertexNormals(); g.computeBoundingBox(); src.dispose();
-      const bb = g.boundingBox, uni = { uBrume: { value: r.brume }, uCiel: { value: ciel }, uBas: { value: bb.min.y } };
+      const bb = g.boundingBox, uni = { uBrume: { value: r.brume * (CIEL_ETOILE.actif ? CIEL_ETOILE.brumeK : 1) }, uCiel: { value: ciel }, uBas: { value: bb.min.y } }; (LOIN.brumes = LOIN.brumes || []).push([uni.uBrume, r.brume]);
       const m = new T.MeshToonMaterial({ vertexColors: true, gradientMap: grad, transparent: true });
       m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, uni); /* (la brume du lointain, et le dessous qui s'efface dans les nuages) */
         sh.vertexShader = 'varying float vLocY;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLocY = position.y;');
@@ -50,6 +50,100 @@ function chargerIlesLoin() {
     });
   }).catch(() => { LOIN.essais = (LOIN.essais || 0) + 1; LOIN.charge = null; }); /* (rate : le ciel reste vide, on reessaie a l'image suivante, trois fois au plus) */
 }
+/* LE CIEL ETOILE, A L'ESSAI (09/12/2026, une capture d'un temple dans les nuages, « essaie de faire un test pour rendre notre ciel un peu plus comme ca autour de
+   l'ile pour voir », Mathieu). Un ciel bleu nuit peint, toujours sur la toile du fond (aucun objet 3D en plus) :
+     - le fond : un degrade bleu vif en haut a gauche, bleu canard puis bleu profond vers le bas a droite, et la lueur de la source de lumiere ;
+     - des etoiles qui scintillent, plus nombreuses en haut, et quelques etoiles a quatre branches ;
+     - des nuages en volutes (corps bleu canard, ombre en bas a droite, bord eclaire en haut a gauche), une mer de nuages tout en bas ;
+     - des rayons de lumiere en biais depuis le haut a gauche, qui respirent lentement ;
+     - des groupes de rochers qui flottent et se balancent.
+   Le ciel tourne avec la camera, a la vitesse des iles au loin (un tour de camera = 2,6 largeurs d'ecran), et monte quand la camera se penche : vu du dessus,
+   on voit la mer de nuages. Les nuages derivent doucement. Nuages et rayons sont peints une fois (a la taille de l'ecran), le reste est pose a chaque image.
+   Les nuages 3D du bord de l'ile et la brume des iles au loin prennent sa teinte. Pour l'instant seulement par l'adresse : ?ciel=etoile (garde ensuite),
+   ?ciel=jour pour revenir. */
+const CIEL_ETOILE = { actif: (() => { let q = null; try { q = new URLSearchParams(location.search).get('ciel'); if (q) localStorage.setItem('ferme-ciel', q); else q = localStorage.getItem('ferme-ciel'); } catch (e) { /* rien */ } return q === 'etoile'; })(),
+  brume: '#3f7fa3', nuage3d: '#8fbfce', brumeK: 1.6, tour: 2.6, haut: 1.38, ech: 0.3, w: 0, h: 0 };
+const CE_COUL = { fond: ['#4f93d6', '#2c6f9c', '#1d5470', '#143a4c'], lueur: 'rgba(185,228,255,', ombre: [20, 56, 72], corps: [36, 96, 110], bord: [84, 156, 166], eclat: [168, 220, 214],
+  rayon: [205, 238, 255], etoile: '#ffffff', voile: [47, 110, 150], brumeBas: 'rgba(110,190,205,' };
+function aleaCiel(g) { let x = g; return () => { x = (x * 16807) % 2147483647; return (x - 1) / 2147483646; }; }
+function preparerCielEtoile(w, h) {
+  const C = CIEL_ETOILE, W = Math.round(w * C.tour), H = Math.round(h * C.haut), k = C.ech; C.w = w; C.h = h; C.W = W; C.H = H;
+  /* 1. les nuages, sur une bande qui fait le tour (ses bords se raccordent), a 30 % de la taille de l'ecran. Un bruit de nuages (des octaves de bruit
+     qui se raccordent en largeur, un peu tordues), decoupe selon la hauteur (voiles fins et etires en haut, grands nuages au milieu, mer de nuages en bas),
+     puis eclaire depuis le haut a gauche : la ou la lumiere arrive sans traverser de nuage, le bord s'eclaire ; au coeur et en bas a droite, il fonce */
+  const neb = C.neb || document.createElement('canvas'); neb.width = Math.round(W * k); neb.height = Math.round(H * k); C.neb = neb;
+  const n = neb.getContext('2d'), a = aleaCiel(97), bw = neb.width, bh = neb.height, P0 = 7, val = new Float32Array(256), perm = new Uint8Array(256);
+  for (let i = 0; i < 256; i++) { val[i] = a(); perm[i] = i; } for (let i = 255; i > 0; i--) { const j = Math.floor(a() * (i + 1)), t = perm[i]; perm[i] = perm[j]; perm[j] = t; }
+  const hs = (ix, iy) => val[perm[(perm[ix & 255] + iy) & 255]];
+  const bruit = (x, y, per) => { const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), x0 = ((ix % per) + per) % per, x1 = (x0 + 1) % per;
+    const a0 = hs(x0, iy), b0 = hs(x1, iy), a1 = hs(x0, iy + 1), b1 = hs(x1, iy + 1); return a0 + (b0 - a0) * u + (a1 - a0) * v + (a0 - b0 - a1 + b1) * u * v; };
+  const fbm = (x, y, oct) => { let s = 0, am = 0.5, f = 1, t = 0; for (let o = 0; o < oct; o++) { s += am * bruit(x * f, y * f + o * 7.3, P0 * f); t += am; am *= 0.5; f *= 2; } return s / t; };
+  const D = new Float32Array(bw * bh), sl = (e0, e1, x) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
+  for (let j = 0; j < bh; j++) { const v = j / bh, etire = 1 + 1.6 * (1 - sl(0.2, 0.45, v)), seuil = 0.59 - 0.14 * sl(0.22, 0.42, v) + 0.04 * sl(0.6, 0.7, v) - 0.24 * sl(0.72, 0.95, v);
+    for (let i = 0; i < bw; i++) { const x = i / bw * P0, y = j / bw * P0 * etire, qx = fbm(x + 3.1, y + 1.7, 3), qy = fbm(x + 8.4, y + 5.2, 3);
+      D[j * bw + i] = sl(seuil, seuil + 0.11, fbm(x + 1.1 * (qx - 0.5), y + 0.8 * (qy - 0.5), 5)); } }
+  const img = n.createImageData(bw, bh), px = img.data, L = Math.max(2, Math.round(bh * 0.012)), c0 = CE_COUL.ombre, c1 = CE_COUL.corps, c2 = CE_COUL.bord, c3 = CE_COUL.eclat;
+  const lu = (i, j) => (j < 0 ? 0 : D[j * bw + ((i % bw) + bw) % bw]);
+  for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) { const d = D[j * bw + i]; if (d < 0.004) continue;
+    const occ = (lu(i - L, j - L) + lu(i - 2 * L, j - 2 * L) * 0.8 + lu(i - 4 * L, j - 4 * L) * 0.6) / 2.4, li = 1 - occ, so = (lu(i + 2 * L, j + 2 * L) + lu(i + 4 * L, j + 4 * L)) / 2; /* (li : la lumiere qui arrive ; so : du nuage en bas a droite, le dessous) */
+    const t = li * 0.85 + (1 - so) * 0.15, e = sl(0.72, 0.98, li) * sl(0.5, 0.9, d), o = (1 - t) * (1 - t), q = (j * bw + i) * 4;
+    for (let c = 0; c < 3; c++) px[q + c] = (c0[c] * o + c1[c] * (1 - o)) * (1 - t * 0.9) + c2[c] * t * 0.9 + (c3[c] - c2[c]) * e * 0.8;
+    px[q + 3] = 255 * d * (0.88 + 0.1 * t); }
+  n.putImageData(img, 0, 0);
+  if ('filter' in n) { const tmp = document.createElement('canvas'); tmp.width = bw; tmp.height = bh; const tc = tmp.getContext('2d'); tc.drawImage(neb, 0, 0); n.clearRect(0, 0, bw, bh); n.filter = 'blur(1px)'; n.drawImage(tmp, 0, 0); n.filter = 'none'; } /* (un rien de flou : la touche peinte) */
+  /* 2. les etoiles (posees a chaque image, nettes) */
+  const nb = Math.round(W * H / (1920 * 1080) * 260); C.etoiles = [];
+  for (let i = 0; i < nb; i++) { const v = Math.pow(a(), 1.7) * 0.8, gros = a() < 0.05; C.etoiles.push({ u: a(), v, r: gros ? 1.5 + a() * 0.8 : 0.6 + a() * 0.9, al: 0.45 + a() * 0.55, f: 0.6 + a() * 2.2, p: a() * 6.28, croix: gros && a() < 0.6 }); }
+  /* 3. les rayons de lumiere, en deux jeux qui se relaient, a 35 % de la taille de l'ecran */
+  const kr = 0.35; C.rayons = [0, 1].map((j) => { const c = document.createElement('canvas'); c.width = Math.round(w * kr); c.height = Math.round(h * kr); const r = c.getContext('2d'), b = aleaCiel(31 + j * 17), cw = c.width, ch = c.height;
+    if ('filter' in r) r.filter = 'blur(' + Math.max(2, Math.round(ch * 0.012)) + 'px)'; r.globalCompositeOperation = 'lighter';
+    const ox = -cw * 0.08, oy = -ch * 0.35, L = Math.hypot(cw, ch) * 1.25;
+    for (let i = 0; i < 7; i++) { const an = (0.4 + (i + b() * 0.8) / 7 * 0.66), lg = 0.014 + b() * 0.034, al = 0.05 + b() * 0.09;
+      const g = r.createLinearGradient(ox, oy, ox + Math.cos(an) * L, oy + Math.sin(an) * L); const c3 = CE_COUL.rayon.join(',');
+      g.addColorStop(0, 'rgba(' + c3 + ',' + al + ')'); g.addColorStop(0.45, 'rgba(' + c3 + ',' + (al * 0.7).toFixed(3) + ')'); g.addColorStop(1, 'rgba(' + c3 + ',0)'); r.fillStyle = g;
+      r.beginPath(); r.moveTo(ox, oy); r.lineTo(ox + Math.cos(an - lg) * L, oy + Math.sin(an - lg) * L); r.lineTo(ox + Math.cos(an + lg) * L, oy + Math.sin(an + lg) * L); r.closePath(); r.fill(); }
+    return c; });
+  /* 4. les rochers qui flottent : des pierres taillees en facettes, eclairees depuis le haut a gauche (creme au soleil, bleu-gris a l'ombre), un trait sombre
+     comme les contours du jeu ; les petits, plus loin, se perdent dans la brume */
+  const roc = (r, gr) => { const c = document.createElement('canvas'), m = Math.ceil(r * 3); c.width = c.height = m; const q = c.getContext('2d'), b = aleaCiel(gr), o = m / 2, P = [], nbP = 6 + Math.floor(b() * 3);
+    for (let i = 0; i < nbP; i++) { const t = (i + b() * 0.5) / nbP * Math.PI * 2; P.push([o + Math.cos(t) * r * (0.8 + b() * 0.35), o + Math.sin(t) * r * (Math.sin(t) > 0 ? 0.95 : 0.7) * (0.8 + b() * 0.3)]); }
+    const S = [o - r * 0.18, o - r * 0.22], tons = ['#6f8894', '#a8b1a6', '#d8cdb0', '#f0e6c8'], lx = -0.62, ly = -0.78;
+    q.lineJoin = 'round'; q.beginPath(); P.forEach(([x, y], i) => (i ? q.lineTo(x, y) : q.moveTo(x, y))); q.closePath(); q.lineWidth = Math.max(1.5, r * 0.14); q.strokeStyle = 'rgba(34,52,64,0.7)'; q.stroke();
+    P.forEach((p, i) => { const p2 = P[(i + 1) % nbP], mx = (p[0] + p2[0]) / 2 - o, my = (p[1] + p2[1]) / 2 - o, l = Math.hypot(mx, my) || 1, s = (mx * lx + my * ly) / l;
+      q.beginPath(); q.moveTo(S[0], S[1]); q.lineTo(p[0], p[1]); q.lineTo(p2[0], p2[1]); q.closePath(); q.fillStyle = tons[s > 0.45 ? 3 : s > -0.1 ? 2 : s > -0.6 ? 1 : 0]; q.fill(); q.strokeStyle = q.fillStyle; q.lineWidth = 0.8; q.stroke(); });
+    q.globalCompositeOperation = 'source-atop'; q.fillStyle = 'rgba(' + CE_COUL.voile.join(',') + ',' + Math.max(0.03, 0.26 - r / 45).toFixed(2) + ')'; q.fillRect(0, 0, m, m);
+    return c; };
+  const ab = aleaCiel(53); C.rocs = [];
+  for (let gI = 0; gI < 13; gI++) { const u0 = (gI + ab() * 0.6) / 13, v0 = 0.22 + ab() * 0.55, nbR = 3 + Math.floor(ab() * 5), taille = h * (0.012 + ab() * 0.026);
+    for (let i = 0; i < nbR; i++) { const r = taille * (i ? 0.25 + ab() * 0.5 : 1); C.rocs.push({ u: u0 + (ab() - 0.5) * 0.03, v: v0 + (ab() - 0.5) * 0.08, img: roc(r, 200 + gI * 10 + i), p: ab() * 6.28 }); } }
+}
+function poserBande(img, k, ox, oy, w, h, W) { /* une bande qui fait le tour, posee de ox a ox + w (elle se raccorde a elle-meme) */
+  let x = ((ox % W) + W) % W, dx = 0; while (dx < w - 0.5) { const part = Math.min(W - x, w - dx); cx2.drawImage(img, x * k, oy * k, part * k, h * k, dx, 0, part, h); dx += part; x = 0; } }
+function dessinerCielEtoile(s, w, h) {
+  const C = CIEL_ETOILE, c = CE_COUL;
+  if (!C.neb) preparerCielEtoile(w, h); /* (une fenetre qu'on redimensionne : le ciel n'est repeint (0,1 s) qu'une fois sa taille arretee depuis un quart de seconde) */
+  else if (C.w !== w || C.h !== h) { const cle = w + 'x' + h, t = performance.now(); if (C.voulu !== cle) { C.voulu = cle; C.vouluT = t; } else if (t - C.vouluT > 250) preparerCielEtoile(w, h); }
+  const W = C.W, e = elevActuelle(), monte = Math.min(1, Math.max(0, (e - ELEV_MIN) / (ELEV_MAX - ELEV_MIN))), oy = monte * (C.H - h), ox = angleCam / (Math.PI * 2) * W;
+  const g = cx2.createLinearGradient(0, 0, w * 0.55, h * 1.15); c.fond.forEach((x, i) => g.addColorStop(i / (c.fond.length - 1), x)); cx2.fillStyle = g; cx2.fillRect(0, 0, w, h);
+  const gl = cx2.createRadialGradient(w * 0.08, -h * 0.1, 0, w * 0.08, -h * 0.1, h * 0.95); gl.addColorStop(0, c.lueur + '0.55)'); gl.addColorStop(0.4, c.lueur + '0.18)'); gl.addColorStop(1, c.lueur + '0)'); cx2.fillStyle = gl; cx2.fillRect(0, 0, w, h);
+  const gb = cx2.createRadialGradient(w * 0.5, h * 1.1, 0, w * 0.5, h * 1.1, h * 0.85); gb.addColorStop(0, c.brumeBas + '0.3)'); gb.addColorStop(1, c.brumeBas + '0)'); cx2.fillStyle = gb; cx2.fillRect(0, 0, w, h); /* (une brume claire sous l'ile, la profondeur) */
+  cx2.fillStyle = c.etoile; /* les etoiles, sous les nuages */
+  C.etoiles.forEach((t) => { const X = ((t.u * W - ox) % W + W) % W, Y = t.v * C.H - oy; if (X > w + 4 || Y < -4 || Y > h + 4) return;
+    const al = t.al * (0.6 + 0.4 * Math.sin(s * t.f + t.p)); cx2.globalAlpha = al; cx2.beginPath(); cx2.arc(X, Y, t.r, 0, Math.PI * 2); cx2.fill();
+    if (t.croix) { const L = t.r * 4.5 * (0.8 + 0.2 * Math.sin(s * t.f * 0.7 + t.p)); cx2.globalAlpha = al * 0.7; cx2.fillRect(X - L, Y - 0.5, 2 * L, 1); cx2.fillRect(X - 0.5, Y - L, 1, 2 * L); } });
+  cx2.globalAlpha = 1; poserBande(C.neb, C.ech, ox + s * 1.5, oy, w, h, W); /* (les nuages derivent d'un pixel et demi par seconde) */
+  const rs = 0.5 + 0.5 * Math.sin(s * 0.22); cx2.globalCompositeOperation = 'lighter'; /* les rayons, qui se relaient */
+  cx2.globalAlpha = 0.55 + 0.45 * rs; cx2.drawImage(C.rayons[0], 0, 0, w, h); cx2.globalAlpha = 0.55 + 0.45 * (1 - rs); cx2.drawImage(C.rayons[1], 0, 0, w, h);
+  cx2.globalCompositeOperation = 'source-over'; cx2.globalAlpha = 1;
+  const Wr = W * 1.25; /* les rochers, un peu plus pres : ils glissent un peu plus vite */
+  C.rocs.forEach((r) => { const X = ((r.u * Wr - ox * 1.25) % Wr + Wr) % Wr, Y = r.v * C.H * 1.0 - oy * 1.25 + Math.sin(s * 0.45 + r.p) * h * 0.005, m = r.img.width; if (X > w + m || Y < -m || Y > h + m) return; cx2.drawImage(r.img, X - m / 2, Y - m / 2); });
+}
+function teindreNuagesCiel() { /* les nuages 3D du bord de l'ile et la brume des iles au loin, a la teinte du ciel choisi */
+  const C = CIEL_ETOILE, cle = C.actif ? 'etoile' : 'jour'; if (typeof nuages === 'undefined' || (teindreNuagesCiel.n === nuages && teindreNuagesCiel.cle === cle)) return;
+  teindreNuagesCiel.n = nuages; teindreNuagesCiel.cle = cle;
+  nuages.forEach((g) => g.traverse((o) => { if (o.isMesh && o.material && o.material.color) o.material.color.set(C.actif ? C.nuage3d : '#ffffff'); }));
+  if (LOIN.ciel) LOIN.ciel.set(C.actif ? C.brume : '#cfe9f3'); (LOIN.brumes || []).forEach(([u, b]) => { u.value = b * (C.actif ? C.brumeK : 1); });
+}
 const OISEAUX = [[0.25, 0.18, 0.0], [0.29, 0.2, 1.3], [0.27, 0.23, 2.1], [0.62, 0.12, 3.4]];
 const TEINTE = { haut: ['#3f9fe0', '#86c9ef', '#cfe9f3', '#fbe6c4', '#f6cfa6'], soleil: 'rgba(255,248,220,', nuage: '#fffaf2', ombre: '#e9d6c8', ile: 'rgba(120,165,190,', oiseau: 'rgba(40,60,80,0.45)' };
 function dessinerCiel(s) {
@@ -57,10 +151,12 @@ function dessinerCiel(s) {
   if (cielCanvas.width !== w || cielCanvas.height !== h) { cielCanvas.width = w; cielCanvas.height = h; }
   if (!LOIN.charge && !(LOIN.essais >= 3) && LIEUX_CIEL.has(lieu)) chargerIlesLoin(); /* (les iles au loin, chargees une fois la ferme prete) */
   if (typeof GRAPH !== 'undefined' && GRAPH.decor === false) { /* (01/12/2026, reglages graphiques : sans les animations du decor, ce grand dessin plein ecran n'est refait que si quelque chose change, la taille, le lieu, les couleurs du ciel) */
-    const sig = [w, h, lieu, typeof casinoDedans !== 'undefined' && casinoDedans, d.haut.join(), d.soleil, d.nuage, d.ombre].join('|'); if (dessinerCiel.sig === sig) return; dessinerCiel.sig = sig; s = 0; }
+    const sig = [w, h, lieu, typeof casinoDedans !== 'undefined' && casinoDedans, d.haut.join(), d.soleil, d.nuage, d.ombre, CIEL_ETOILE.actif ? Math.round(angleCam * 40) + ',' + Math.round(elevActuelle() * 40) : ''].join('|'); if (dessinerCiel.sig === sig) return; dessinerCiel.sig = sig; s = 0; }
   else dessinerCiel.sig = null;
+  teindreNuagesCiel();
   if ((lieu === 'casino' && typeof casinoDedans !== 'undefined' && casinoDedans) || lieu === 'cabane') { /* (la cabane du pecheur aussi, 11/11/2026 : « mets pas le ciel en fond, mais fond noir comme au casino », Mathieu) */ /* (08/11/2026, « l'interieur, mets pas le ciel en arriere-plan, c'est pas une piece qui vole, on est dans le batiment », Mathieu) : l'ombre chaude du palais */
     const gp = cx2.createRadialGradient(w * 0.5, h * 0.45, 0, w * 0.5, h * 0.45, Math.max(w, h) * 0.75); gp.addColorStop(0, '#3a1a1c'); gp.addColorStop(0.6, '#1e0c0f'); gp.addColorStop(1, '#0c0507'); cx2.fillStyle = gp; cx2.fillRect(0, 0, w, h); return; }
+  if (CIEL_ETOILE.actif) { dessinerCielEtoile(s, w, h); return; }
   const g = cx2.createLinearGradient(0, 0, 0, h); d.haut.forEach((c, k) => g.addColorStop(k / (d.haut.length - 1), c)); cx2.fillStyle = g; cx2.fillRect(0, 0, w, h);
   const sx = 0.2 * w, sy = 0.13 * h, sr = 0.5 * h; const gs = cx2.createRadialGradient(sx, sy, 0, sx, sy, sr);
   gs.addColorStop(0, d.soleil + '0.9)'); gs.addColorStop(0.25, d.soleil + '0.35)'); gs.addColorStop(1, d.soleil + '0)'); cx2.fillStyle = gs; cx2.fillRect(0, 0, w, h);
