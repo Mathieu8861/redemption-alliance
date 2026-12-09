@@ -170,7 +170,7 @@ const CIEL_PAL = {
   jour: { fond: ['#3b93de', '#5eabe5', '#8fc6ea', '#c3e1ef'], lueur: 'rgba(255,249,228,', lueurK: 0.75, ombre: [148, 182, 206], corps: [196, 222, 238], bord: [240, 247, 251], eclat: [255, 252, 242],
     rayon: [255, 250, 232], rayonK: 1.15, etoiles: 0, brumeBas: 'rgba(236,246,251,', brumeBasK: 0.5, brume: '#cfe6f2', brumeK: 1.2, nuage3d: '#ffffff', alpha: 0.8 },
   nuit: { fond: ['#4f93d6', '#2c6f9c', '#1d5470', '#143a4c'], lueur: 'rgba(185,228,255,', lueurK: 0.55, ombre: [20, 56, 72], corps: [36, 96, 110], bord: [84, 156, 166], eclat: [168, 220, 214],
-    rayon: [205, 238, 255], rayonK: 1, etoiles: 260, brumeBas: 'rgba(110,190,205,', brumeBasK: 0.3, brume: '#3f7fa3', brumeK: 1.6, nuage3d: '#8fbfce', alpha: 0.88 } };
+    rayon: [205, 238, 255], rayonK: 0.4, etoiles: 260, /* (rayons a 40 % la nuit : « mets-les moins prononces, apres on aura les lumieres », Mathieu, 09/12/2026) */ brumeBas: 'rgba(110,190,205,', brumeBasK: 0.3, brume: '#3f7fa3', brumeK: 1.6, nuage3d: '#8fbfce', alpha: 0.88 } };
 const CIEL_PEINT = { mode: (() => { let q = null; try { q = new URLSearchParams(location.search).get('ciel'); if (q) localStorage.setItem('ferme-ciel', q); else q = localStorage.getItem('ferme-ciel'); } catch (e) { /* rien */ } return q === 'peint' ? 'jour' : q === 'etoile' || q === 'nuit' ? 'nuit' : null; })(),
   get actif() { return !!this.mode; }, pal() { return this.mode ? CIEL_PAL[this.mode] : null; }, tour: 2.6, haut: 1.38, ech: 0.3, w: 0, h: 0 };
 function aleaCiel(g) { let x = g; return () => { x = (x * 16807) % 2147483647; return (x - 1) / 2147483646; }; }
