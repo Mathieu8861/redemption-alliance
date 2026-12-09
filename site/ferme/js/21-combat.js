@@ -1783,10 +1783,6 @@ function capUltime(mo, ctx) {
     while (n < U.n && t >= 1.2 + n * (U.duree / U.n)) { const p = paysanMesh.position, versToi = n % 2 === 0, a = Math.random() * Math.PI * 2, r = versToi ? Math.random() * 1.2 : 2.5 + Math.random() * 7, q = pointValide(p.x, p.z, p.x + Math.cos(a) * r, p.z + Math.sin(a) * r); meteorite(mo, q.x, q.z, U, c0); n++; } /* (une sur deux vers toi, les autres tout autour) */
     return n >= U.n; });
 }
-/* la lance d'os que le Chafer Cuirasse refait tient en main (09/12/2026, « attention avec les animations du boss apres si jamais ca change ces trucs », Mathieu) :
-   un maillage a part dans son modele (lance_tenue, blender/chafers-anime.py) ; elle part de sa main gauche (tirGauche) et disparait le temps qu'elle vole */
-function lanceTenue(mo) { const L = mo.m && mo.m.userData.squelette && mo.m.getObjectByName('lance_tenue'); return L ? L.parent.children.filter((c) => c === L || (c.name === 'contour' && c.geometry === L.geometry)) : null; }
-function cacherLance(L, d) { L.forEach((c) => { c.visible = false; }); let s = 0; effets.push((dt) => { s += dt; if (s < d) return false; L.forEach((c) => { c.visible = true; }); return true; }); }
 function capLance(mo, ctx) {
   const { m, dt, s, pp, bloque, vSort, sortPret } = ctx; /* (m : le modele du monstre, pp : la position du perso, bloque : il prepare un sort ou s'abrite) */
   if (mo.d.lance && !(mo.carapace > 0)) { /* le Chafer Cuirasse lance sa lance d'os quand le perso se tient loin : une bande rouge jusqu'a lui (1 s pour en sortir), puis la lance file ;
@@ -1798,7 +1794,7 @@ function capLance(mo, ctx) {
       let cleB = null; { const L0 = Math.hypot(f.x - mo.x, f.z - mo.z), bats = clesBats().filter((k) => !enRuine(k)).map((k) => [k, zoneBat(k)]).filter(([, z]) => z);
         for (let d = 1.2; d <= L0 && !cleB; d += 0.2) { const x = mo.x + Math.sin(a) * d, z = mo.z + Math.cos(a) * d, b = bats.find(([, zb]) => Math.abs(x - zb.x) < zb.hw + 0.2 && Math.abs(z - zb.z) < zb.hd + 0.2);
           if (b) { cleB = b[0]; f.x = x; f.z = z; } } }
-      if (principal) { mo.ry = a; mo.bloqueT = PL + 0.35; mo.frappe = 0.3; if (!lanceTenue(mo)) gesteSort(mo, gesteDe(mo, 'lance', 'tir'), PL); }
+      if (principal) { mo.ry = a; mo.bloqueT = PL + 0.35; mo.frappe = 0.3; gesteSort(mo, gesteDe(mo, 'lance', 'tir'), PL); }
       if (!combat.lanceVu) { combat.lanceVu = true; toast(leNom(mo.d) + ' ' + (mo.d.lanceNom || 'lève sa lance d\'os') + ' : sors de la bande rouge, ou cache-toi derrière un bâtiment !', 'alerte'); }
       /* (31/10/2026, « il me semble n'avoir jamais vu une lance partir », Mathieu : un petit cylindre partait du ventre du Chafer a la fin de la bande et
          traversait 14 cases en un quart de seconde, invisible) Maintenant le tir part avant la fin de la bande et y arrive pile, a une vitesse qu'on suit
@@ -1808,17 +1804,15 @@ function capLance(mo, ctx) {
       const dist = Math.hypot(f.x - mo.x, f.z - mo.z), vol = Math.max(0.3, Math.min(0.6, dist / 18)), H = 0.6 + dist * 0.05, dx = Math.sin(a), dz = Math.cos(a), cote = 0.35 * mo.d.ombre;
       const os = mo.d.projectile === 'rocher' ? rocherLune() /* (le rocher de lune du Golem lunaire, 28/10/2026 ; veine de cristaux, 01/11/2026) */ : mo.d.projectile === 'sagaie' ? sagaieVolante() : lanceOs();
       if (mo.d.projectile === 'rocher') { const q = new T.Vector3(mo.x + dx * mo.d.ombre * 0.4, solA(mo.x, mo.z), mo.z + dz * mo.d.ombre * 0.4); craterLune(q.x, q.y + 0.02, q.z, 0.6, 1.8); mottes(q.x, q.y, q.z, 5, 0.7); emettre(FX_FUM, 5, { x: q.x, y: q.y + 0.3, z: q.z, r: 0.3, v: [0, 0.8, 0], vie: [0.6, 0.9], taille: [0.5, 1.0], c: ['#e2e6ee', '#b8bec8'], a: 0.5 }); } /* (il l'arrache du sol : un trou, de la terre, 01/11/2026) */
-      const LT = lanceTenue(mo); if (LT && principal) gesteSort(mo, gesteDe(mo, 'lance', 'tir'), Math.max(0.25, PL - vol)); /* (le Cuirasse refait tient sa lance : son geste lache la lance quand elle part, pas a la fin de la bande) */
-      os.visible = estOs && !LT; scene.add(os); let t = 0, de = null; const avant = new T.Vector3(), bras = estOs && principal && mo.m.getObjectByName('bras_lance');
+      os.visible = estOs; scene.add(os); let t = 0, de = null; const avant = new T.Vector3(), bras = estOs && principal && mo.m.getObjectByName('bras_lance');
       effets.push((dt2) => { t += dt2;
         if (combat !== c0 || c0.fin || (!de && mo.etat !== 'actif')) { jeter(os); return true; }
         if (!de) { /* l'annonce : la lance d'os au-dessus de son epaule, pointee vers toi, qu'il tire en arriere ; s'il a un bras qui lance, elle est dans sa main et le bras l'arme */
           if (t < PL - vol && bras) { const k = Math.min(1, t / (PL - vol)); poseBras(bras, 2.7 * ease(k * 1.4)); bras.updateMatrixWorld(true); const h = bras.localToWorld(mainDuBras(bras).clone()), u = new T.Vector3(vers.x - h.x, 0, vers.z - h.z).normalize();
             os.position.copy(h).addScaledVector(u, 0.35); os.position.y += 0.15; os.lookAt(vers.x, vers.y + 2.5 * (1 - k * 0.6), vers.z); if (Math.random() < dt2 * 12) lueur(os.localToWorld(new T.Vector3(0, 0, 1.5)), (AURAS[mo.d.element] || { int: '#fff1c0' }).int, 1.4, 0.3); return false; }
-          if (t < PL - vol) { if (estOs && !LT) { const k = Math.min(1, t / (PL - vol)), r = 0.2 + 0.55 * k * k; os.position.set(mo.x + dz * cote - dx * r, haut0 + 0.25 * k, mo.z - dx * cote - dz * r); os.lookAt(vers.x, vers.y + 1.5 * (1 - k), vers.z);
+          if (t < PL - vol) { if (estOs) { const k = Math.min(1, t / (PL - vol)), r = 0.2 + 0.55 * k * k; os.position.set(mo.x + dz * cote - dx * r, haut0 + 0.25 * k, mo.z - dx * cote - dz * r); os.lookAt(vers.x, vers.y + 1.5 * (1 - k), vers.z);
               if (Math.random() < dt2 * 12) lueur(os.localToWorld(new T.Vector3(0, 0, 1.3)), (AURAS[mo.d.element] || { int: '#fff1c0' }).int, 1.4, 0.3); } return false; }
-          de = estOs && !LT ? os.position.clone() : (mainSquelette(mo) || new T.Vector3(mo.x + dx * 0.6, haut0, mo.z + dz * 0.6)); os.visible = true; os.position.copy(de); mo.frappe = 0.4; if (estOs) secousse(0.06, 0.15);
-          if (LT && principal) cacherLance(LT, 1.1); /* (la lance quitte sa main : celle qu'il tenait disparait, une autre revient 1,1 s plus tard) */
+          de = estOs ? os.position.clone() : (mainSquelette(mo) || new T.Vector3(mo.x + dx * 0.6, haut0, mo.z + dz * 0.6)); os.visible = true; os.position.copy(de); mo.frappe = 0.4; if (estOs) secousse(0.06, 0.15);
           if (bras) { let s3 = 0; effets.push((d4) => { s3 += d4; if (!bras.parent) return true; poseBras(bras, s3 < 0.16 ? 2.7 - 3.7 * ease(s3 / 0.16) : -1.0 * (1 - ease((s3 - 0.35) / 0.45))); return s3 > 0.8; }); } } /* (le grand mouvement vers l'avant, puis le bras retombe) */
         const k = Math.min(1, (t - (PL - vol)) / vol); avant.copy(os.position); os.position.lerpVectors(de, vers, k); os.position.y += Math.sin(k * Math.PI) * H;
         if (mo.d.projectile === 'rocher') { os.rotation.x += dt2 * 9; os.rotation.y += dt2 * 6; } else if (os.position.distanceToSquared(avant) > 1e-6) os.lookAt(os.position.clone().multiplyScalar(2).sub(avant));
