@@ -19,8 +19,15 @@ const TIR_GAUCHE_KO3 = new Set(['koalakGriotte', 'koalakReinette', 'koalakIndigo
 const NOMS_KO3 = new Set(Object.values(KOA_V3).map(([n]) => n + '-v3'));
 /* LE KOULOSSE : 2 PROPOSITIONS A L'ESSAI (09/12/2026, « anime le 3 et le 4 pour tester », Mathieu ; blender/koulosse-propositions.py et koulosse-propositions-anime.py).
    La Montagne (colosse voute sur ses poings, petite pipe a la bouche) et Le Chaman (totem, calumet tenu comme un baton), a la meme echelle que l'ancien
-   (4,2 pour 3,107 de fichier). Version dev : « Le Koulosse » dans l'onglet Versions de l'Arene dev. [fichier, hauteur en jeu, hauteur du fichier, allures] */
-let VERSION_KOUL = 'ancienne';
+   (4,2 pour 3,107 de fichier). Version dev : « Le Koulosse » dans l'onglet Versions de l'Arene dev. [fichier, hauteur en jeu, hauteur du fichier, allures]
+   (09/12/2026, « ok je garde la montagne, mais on garde quand meme de cote le chaman, je l'aime bien », puis « Oui, prepare-la », Mathieu) : LA MONTAGNE EST LE
+   NOUVEAU KOULOSSE. KOUL_MONTAGNE_POUR_TOUS la met sur le Koulosse de tous les joueurs (vagues, revanche, Arene, ile des boss : seul MONSTRES.koulosse.modele
+   change, le modele anime se charge au debut du combat comme les Wabbits) ; « Ancien » reste dans l'Arene dev jusqu'au rechargement. Ses textes parlent de sa
+   pipe au lieu du calumet (pipeKoul). Le Chaman reste de cote, choisissable dans l'Arene dev. */
+const KOUL_MONTAGNE_POUR_TOUS = true; /* (09/12/2026 au soir, « C » : sortie pour tous avec l icone C) */
+let VERSION_KOUL = KOUL_MONTAGNE_POUR_TOUS ? 'montagne' : 'ancienne';
+/* « sa pipe » ou « son calumet » selon le Koulosse en jeu (textes de la fiche, de la rage et de l'ile) */
+function pipeKoul(d, calumet) { return d && d.modele === 'koulosse-montagne-v3' ? 'sa pipe' : (calumet || 'son calumet'); }
 const KOUL_V3 = { montagne: ['koulosse-montagne', 4.281, 3.167, [0.2139, 0.4969]] /* (09/12 : sans les sapins le fichier fait 3,167 ; meme echelle 1,352 qu'avant) */, chaman: ['koulosse-chaman', 5.766, 4.265, [0.2921, 0.6094]] };
 const NOMS_KOUL = new Set(Object.values(KOUL_V3).map(([n]) => n + '-v3'));
 for (const [n, h, hf, A] of Object.values(KOUL_V3)) {
@@ -67,5 +74,10 @@ async function choisirVersionKoul(v) {
   VERSION_KOUL = KOUL_V3[v] ? v : 'ancienne'; const d = MONSTRES.koulosse; if (!d) return; if (!('modeleV1K' in d)) d.modeleV1K = d.modele;
   if (VERSION_KOUL !== 'ancienne') { const n = KOUL_V3[VERSION_KOUL][0] + '-v3'; toast('Chargement du Koulosse à l’essai…'); await chargerSquelettes([n]); prechaufferSquelettes([n]); d.modele = n; }
   else d.modele = d.modeleV1K;
-  toast(VERSION_KOUL === 'montagne' ? 'Koulosse : La Montagne (à l’essai).' : VERSION_KOUL === 'chaman' ? 'Koulosse : Le Chaman (à l’essai).' : 'Koulosse : l’ancien.', 'or');
+  toast(VERSION_KOUL === 'montagne' ? 'Koulosse : La Montagne' + (KOUL_MONTAGNE_POUR_TOUS ? '.' : ' (à l’essai).') : VERSION_KOUL === 'chaman' ? 'Koulosse : Le Chaman (à l’essai).' : 'Koulosse : l’ancien.', 'or');
 }
+/* la sortie pour tous : le modele de combat du Koulosse passe sur La Montagne des le chargement */
+if (KOUL_MONTAGNE_POUR_TOUS && MONSTRES.koulosse) { const d = MONSTRES.koulosse; d.modeleV1K = d.modele; d.modele = KOUL_V3.montagne[0] + '-v3'; }
+/* sa fiche : « il tire sur sa pipe » avec La Montagne (la description peut deja etre un accesseur, 27r-koulosse-titan.js) */
+if (MONSTRES.koulosse) { const dK = MONSTRES.koulosse, D = Object.getOwnPropertyDescriptor(dK, 'desc'), lire = D.get ? () => D.get.call(dK) : () => D.value;
+  Object.defineProperty(dK, 'desc', { get: () => { const t = lire(); return pipeKoul(dK) === 'sa pipe' ? t.replace(/son calumet/g, 'sa pipe') : t; }, enumerable: true, configurable: true }); }

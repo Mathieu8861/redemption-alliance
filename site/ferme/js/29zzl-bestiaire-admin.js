@@ -184,6 +184,9 @@ function rmPoser(t, R) {
     if (k.length === 1) { if (!(p in O)) O[p] = { v: d[p], had: Object.prototype.hasOwnProperty.call(d, p) }; d[p] = v; return; }
     if (!d[k[0]] || typeof d[k[0]] !== 'object') return; if (!(('@' + k[0]) in O)) { O['@' + k[0]] = { v: d[k[0]], had: true }; d[k[0]] = rmCopie(d[k[0]]); }
     let o = d[k[0]]; for (let i = 1; i < k.length - 1; i++) { o = o[k[i]]; if (!o || typeof o !== 'object') return; } o[k[k.length - 1]] = v; }); /* (« normal.epinesVolee.n » : trois niveaux ; la copie entiere garde l'original intact) */
+  /* (09/12/2026, le Chafer Cuirasse refait, « il tape avec une range un peu plus grande, de 2 cases grace a sa lance », Mathieu, demande plus recente que le
+     reglage publie du 05/12, portee 2,4 pour l'ancien) : avec la version Nouvelle (27u-chafers-v3.js), sa lance porte au moins a 2 cases (4 unites) */
+  if (t === 'cuirasse' && typeof VERSION_CHF3 !== 'undefined' && VERSION_CHF3 === 'nouvelle' && d.portee < 4.0) d.portee = 4.0;
 }
 const rmJeu = () => (typeof MODE_TEST !== 'undefined' && MODE_TEST) ? Object.assign({}, RM.publie, RM.essai) : RM.publie; /* (le mode test : l'essai par-dessus le publie, monstre par monstre) */
 function rmToutPoser() { Object.keys(RM_ORIG).forEach(rmRestaurer); if (RM.ile) return; const J = rmJeu(); Object.keys(J || {}).forEach((t) => { try { rmPoser(t, J[t]); } catch (e) { console.warn('reglage', t, e); } }); }

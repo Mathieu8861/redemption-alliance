@@ -6,9 +6,10 @@
    abattue), touche, mort (les genoux lachent, il tombe en avant) ; tir (l'Archer bande son arc, le Cuirasse jette sa lance d'os de sort du bras droit, la sienne lui sert a frapper, a 2 cases), sort (le
    Cuirasse leve l'espadon et l'abat : reincarnation), rugir (son appel des renforts).
    Rendu B doux et contour comme les Dragoeufs et les Wabbits (habillerDr3, RENDU_DR3 de 27s-dragoeufs-v3.js). Le combat ne change pas.
-   VERSION DEV : « Nouvelle » se choisit dans l'Arene dev (onglet Versions des monstres), les joueurs gardent l'ancien modele. Seul le modele de combat
-   (MONSTRES[type].modele) change. */
-let VERSION_CHF3 = 'ancienne'; /* (09/12/2026 : en essai dans l'Arene dev, pas encore pour les joueurs) */
+   EN JEU POUR TOUS depuis le 09/12/2026 au soir (« tu peux aussi ajouter les chafer, boss compris », Mathieu, avec la sortie du Koulosse La Montagne) ;
+   « Ancienne » dans l'Arene dev (onglet Versions des monstres) jusqu'au rechargement. Seul le modele de combat (MONSTRES[type].modele) change, et la portee
+   du Cuirasse (sa lance, 2 cases). */
+let VERSION_CHF3 = 'nouvelle'; /* (09/12/2026 au soir : pour tous ; « Ancienne » reste dans l'Arene dev pour comparer, jusqu'au rechargement) */
 const VERSION_FCH3 = '20261209d'; /* (la version des fichiers animes, comme VERSION_FW3) */
 /* type du monstre -> [fichier, hauteur en jeu (celle des anciens Chafers, 09-modeles.js)] */
 const CHF_V3 = { chafer: ['chafer', 1.5], fantassin: ['chafer-fantassin', 1.75], gardien: ['chafer-gardien', 2.1], archer: ['chafer-archer', 1.75], cuirasse: ['chafer-cuirasse', 3.0] };

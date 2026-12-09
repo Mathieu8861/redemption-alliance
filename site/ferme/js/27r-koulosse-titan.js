@@ -64,5 +64,5 @@ const regleIleBossKoul = regleIleBoss; regleIleBoss = function (o) { regleIleBos
   if (!(o && o.type === 'koulosse' && o.d && o.d.boss && renfortIle('koulosse') && o.d.calumet)) return; const c0 = combat; o.d.calumet = false; /* (o.d : la copie de l'ile, renforcerIle ; le calumet ne repart pas en rage) */
   effets.push(() => { if (combat !== c0 || c0.fin || o.etat === 'mort') return true; if (o.etat !== 'actif') return false;
     o.deg = Math.round(o.deg * 1.25); if (o.deg0 != null) o.deg0 = Math.round(o.deg0 * 1.25); poserFumee(o.x, o.z, 2.8, 0, o); o.kCalumet = true; /* (sur l'ile, la rage repart de deg0 : le calumet y reste) */
-    toast('Le Koulosse colossal tire sur son calumet : il s\'entoure de fumée et frappe plus fort. Ne reste pas collé à lui !', 'alerte'); return true; });
+    toast('Le Koulosse colossal tire sur ' + pipeKoul(o.d) + ' : il s\'entoure de fumée et frappe plus fort. Ne reste pas collé à lui !', 'alerte'); return true; });
 };
