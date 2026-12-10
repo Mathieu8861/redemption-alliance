@@ -433,7 +433,10 @@ function carteMini(id, n) { const B = BONUS_ARENE[id]; /* (la vraie carte, telle
 function majCartesMini() { const e = document.getElementById('combat-buffs'); if (!e) return; const B = bonusA(), h = cartesPrises().map((id) => carteMini(id, B[id])).join(''); let bloc = e.querySelector('.cmini-bloc');
   const fil = document.getElementById('fil'); if (!h) { if (bloc) bloc.remove(); if (fil && e._filCm) { e._filCm = false; fil.style.bottom = ''; } return; } if (!bloc) { bloc = document.createElement('div'); bloc.className = 'cmini-bloc'; e.appendChild(bloc); }
   if (bloc._h !== h) { bloc._h = h; bloc.innerHTML = '<div class="buffs-titre">Tes cartes</div><div class="cmini-liste">' + h + '</div>'; }
-  const cle = h.length + '|' + (e._h || '').length + '|' + innerWidth + '|' + innerHeight; if (fil && bloc._c !== cle) { bloc._c = cle; requestAnimationFrame(() => { if (!bloc.isConnected) return; e._filCm = true; fil.style.bottom = Math.round(innerHeight - e.getBoundingClientRect().top + 8) + 'px'; }); } } /* (l'encart est plus haut avec la rangee des cartes : le fil des messages et son bouton montent au-dessus de lui, ils le recouvraient) */
+  const tel = typeof dg !== 'undefined' && dg.on; /* (au telephone l'encart est SOUS le profil et le fil est place par 24b-doigt.js : on n'y touche pas. Le 09/12 on le montait quand meme :
+     couche, les alertes partaient en haut de l'ecran ; debout, elles n'avaient plus de hauteur et disparaissaient. Corrige le 10/12/2026) */
+  if (tel) { if (fil && e._filCm) { e._filCm = false; fil.style.bottom = ''; } bloc._c = null; return; }
+  const cle = h.length + '|' + (e._h || '').length + '|' + innerWidth + '|' + innerHeight; if (fil && bloc._c !== cle) { bloc._c = cle; requestAnimationFrame(() => { if (!bloc.isConnected || (typeof dg !== 'undefined' && dg.on)) return; e._filCm = true; fil.style.bottom = Math.round(innerHeight - e.getBoundingClientRect().top + 8) + 'px'; }); } } /* (l'encart est plus haut avec la rangee des cartes : le fil des messages et son bouton montent au-dessus de lui, ils le recouvraient) */
 { const maj0 = majIconesEffets; majIconesEffets = function () { const r = maj0.apply(this, arguments); try { majCartesMini(); } catch (e) { /* rien */ } return r; }; } /* (l'encart est redessine par 17-vagues.js : la rangee des cartes s'y rajoute a chaque fois) */
 function ouvrirCartesPrises(vue) { const B = bonusA(), L = cartesPrises(); if (!L.length) return; if (L.includes(vue)) { L.splice(L.indexOf(vue), 1); L.unshift(vue); } const nb = L.reduce((n, id) => n + B[id], 0);
   ouvrirModale('cartes-arene', entete('Tes cartes de l’Arène') + '<p class="hdv-aide">' + (nb > 1 ? nb + ' cartes prises' : '1 carte prise') + ' dans cette partie, gardées jusqu’à la fin. Le combat continue derrière.</p><div class="bca-rang cmini-vue">' +
@@ -446,6 +449,12 @@ document.addEventListener('click', (e) => { const b = e.target.closest && e.targ
   + '.cmini>b{position:absolute;right:-6px;top:-7px;z-index:2;min-width:17px;height:17px;padding:0 3px;box-sizing:border-box;border-radius:99px;background:var(--papier);color:#ffd27a;border:2px solid var(--bord);font:400 .68rem/13px var(--f-titre);text-align:center;pointer-events:none}'
   + '.cmini-vue .bca{cursor:default}.cmini-vue .bca:first-child .bca-face:first-child{outline:.22em solid #ffd65a;outline-offset:.2em}'
   + '@media (max-width: 720px){.cmini{width:24px;height:35px}.cmini-carte{transform:scale(.224)}.cmini-liste{gap:4px;max-width:150px}}'; document.head.appendChild(st); }
+/* (10/12/2026) AU TELEPHONE TENU DEBOUT, les alertes sont placees sous la barre de la vague (dgAlertes, 24b-doigt.js), la ou l'encart descend quand il porte des cartes :
+   elles passent alors sous lui. */
+if (typeof dgAlertes === 'function') { const dgAlertesCM = dgAlertes; dgAlertes = function () { const r = dgAlertesCM.apply(this, arguments);
+  try { const fil = document.getElementById('fil'), e = document.getElementById('combat-buffs'); if (fil && fil.style.top && e && e.querySelector('.cmini-bloc')) { const bas = Math.round(e.getBoundingClientRect().bottom + 6); if (bas > parseFloat(fil.style.top)) fil.style.top = bas + 'px'; } } catch (err) {}
+  return r; }; }
+
 /* LES NOMBRES COLLES A LEUR UNITE (28/11/2026 : « invisible 3 s toutes les 15 / s » coupe en fin de ligne) : sur toutes les cartes, une espace insecable entre un
    nombre et son unite (%, s, case, cases) et avant le signe x ou ×. Seulement l'affichage, aucun chiffre ne change */
 Object.values(BONUS_ARENE).forEach((B) => ['effet', 'txt', 'effetP11', 'txtP11'].forEach((k) => { if (typeof B[k] === 'string') B[k] = B[k].replace(/(\d) (%|s\b|cases?\b)/g, '$1 $2'); }));
