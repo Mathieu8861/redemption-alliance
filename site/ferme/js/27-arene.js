@@ -145,7 +145,9 @@ function statsArene(t) {
   const N = nArene() - 1; if (!nt) nt = N; /* (la reference : la vague normale juste avant le dernier boss battu) */
   const moy = (n, f) => { let s = 0, c = 0; compoVagueJeu(n).forEach(([x, q]) => { if (MONSTRES[x] && !MONSTRES[x].boss) { s += f(x, n) * q; c += q; } }); return c ? s / c : 1; };
   const pvB = (x, n) => pvMonstre(x, n, true), degB = (x, n) => degMonstre(x, n, true); /* (les forces brutes : la horde des vagues ne touche pas l'Arene, 04/11/2026) */
-  const r = { pv: pvB(t, nt) * moy(N, pvB) / moy(nt, pvB), deg: degB(t, nt) * moy(N, degB) / moy(nt, degB), p: palierDe(nt) };
+  const ref = (typeof RENFORTS_P7_AVANT !== 'undefined' && RENFORTS_P7_AVANT[N]) ? RENFORTS_P7_AVANT[N] / renfort(N) : 1; /* (10/12/2026 : la montee douce des Koalaks change la force
+     moyenne d'un monstre des vagues 61 a 69 sans changer la force de la vague ; l'Arene garde sa reference d'avant, sinon elle montait de 24 % apres le boss de la 70) */
+  const r = { pv: pvB(t, nt) * moy(N, pvB) / moy(nt, pvB) * ref, deg: degB(t, nt) * moy(N, degB) / moy(nt, degB) * ref, p: palierDe(nt) };
   STATS_ARENE.set(cle, r); return r;
 }
 /* un boss dans l'Arene : la force du dernier boss que tu as battu (nArene), quel que soit le boss tire ; avant, le Bouftou Royal y gardait sa fiche de
