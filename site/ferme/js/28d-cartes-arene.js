@@ -448,13 +448,11 @@ document.addEventListener('click', (e) => { const b = e.target.closest && e.targ
   + '.cmini-carte{position:absolute;left:0;top:0;width:107.2px;height:156.8px;transform:scale(.28);transform-origin:0 0;pointer-events:none}.cmini-carte .bca{--k:8px;font-size:8px;display:block}'
   + '.cmini>b{position:absolute;right:-6px;top:-7px;z-index:2;min-width:17px;height:17px;padding:0 3px;box-sizing:border-box;border-radius:99px;background:var(--papier);color:#ffd27a;border:2px solid var(--bord);font:400 .68rem/13px var(--f-titre);text-align:center;pointer-events:none}'
   + '.cmini-vue .bca{cursor:default}.cmini-vue .bca:first-child .bca-face:first-child{outline:.22em solid #ffd65a;outline-offset:.2em}'
-  + '@media (max-width: 720px){.cmini{width:24px;height:35px}.cmini-carte{transform:scale(.224)}.cmini-liste{gap:4px;max-width:150px}}'; document.head.appendChild(st); }
-/* (10/12/2026) AU TELEPHONE TENU DEBOUT, les alertes sont placees sous la barre de la vague (dgAlertes, 24b-doigt.js), la ou l'encart descend quand il porte des cartes :
-   elles passent alors sous lui. */
-if (typeof dgAlertes === 'function') { const dgAlertesCM = dgAlertes; dgAlertes = function () { const r = dgAlertesCM.apply(this, arguments);
-  try { const fil = document.getElementById('fil'), e = document.getElementById('combat-buffs'); if (fil && fil.style.top && e && e.querySelector('.cmini-bloc')) { const bas = Math.round(e.getBoundingClientRect().bottom + 6); if (bas > parseFloat(fil.style.top)) fil.style.top = bas + 'px'; } } catch (err) {}
-  return r; }; }
-
+  + '@media (max-width: 720px){.cmini{width:24px;height:35px}.cmini-carte{transform:scale(.224)}.cmini-liste{gap:4px;max-width:150px}}'
+  /* (10/12/2026) AU TELEPHONE, L'ENCART RESTE PETIT (« en format mobile on ait de la place sur l'ecran quand meme », Mathieu) : les cartes en paquet serre, sur la ligne des boosts,
+     sans pastille de nombre (elle est dans la vue en grand, ouverte en touchant le paquet). */
+  + '.hud.doigt .cmini{width:20px;height:29px;animation:none}.hud.doigt .cmini-carte{transform:scale(.1866)}.hud.doigt .cmini+.cmini{margin-left:-11px}.hud.doigt .cmini>b{display:none}'
+  + '.hud.doigt .cmini-liste{gap:0;flex-wrap:nowrap;max-width:none}.hud.en-combat.doigt .combat-perso .buffs:has(.cmini-bloc){flex-direction:row;align-items:center;gap:7px}'; document.head.appendChild(st); }
 /* LES NOMBRES COLLES A LEUR UNITE (28/11/2026 : « invisible 3 s toutes les 15 / s » coupe en fin de ligne) : sur toutes les cartes, une espace insecable entre un
    nombre et son unite (%, s, case, cases) et avant le signe x ou ×. Seulement l'affichage, aucun chiffre ne change */
 Object.values(BONUS_ARENE).forEach((B) => ['effet', 'txt', 'effetP11', 'txtP11'].forEach((k) => { if (typeof B[k] === 'string') B[k] = B[k].replace(/(\d) (%|s\b|cases?\b)/g, '$1 $2'); }));

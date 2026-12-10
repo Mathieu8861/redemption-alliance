@@ -186,7 +186,7 @@ function dgEntrer() {
   if (dgReglages.suivi !== 'libre') { const pp = paysanMesh.position; VISEE.x = pp.x; VISEE.z = pp.z; placerCamera(); }
 }
 function dgSortir() {
-  dg.on = false; dg.joy = null; dgArreter(); dgFinSort(); dg.oeil = null; dgClasses(); { const t = dgId('fil'); if (t) t.style.top = ''; }
+  dg.on = false; dg.joy = null; dgArreter(); dgFinSort(); dg.oeil = null; dgClasses(); { const t = dgId('fil'); if (t) t.style.top = ''; const e = dgId('combat-buffs'); if (e) e.style.top = ''; }
   if (dg.avant) { if (DG_ZOOM[dgReglages.dist]) { zoom = dg.avant.zoom; cadrer(); } inclinerCameraVers(dg.avant.elev); dg.avant = null; } dg.zoomJeu = null;
 }
 function dgMaj(dt) {
@@ -198,7 +198,13 @@ function dgMaj(dt) {
   if ((dg.k = (dg.k + 1) % 2) === 0) { dgFleches(); dgAlertes(); }
 }
 function dgAlertes() { /* les alertes : couche, en bas entre les pouces (le CSS) ; debout, juste sous la barre de la vague (elle grandit avec celle du boss) */
-  const t = dgId('fil'), h = document.querySelector('#combat .combat-haut'); if (!t) return; t.style.top = innerHeight > innerWidth ? Math.round((h ? h.getBoundingClientRect().bottom : 50) + 6) + 'px' : '';
+  const t = dgId('fil'), h = document.querySelector('#combat .combat-haut'); if (!t) return; const debout = innerHeight > innerWidth, e = dgId('combat-buffs'); let bas = h ? h.getBoundingClientRect().bottom : 50;
+  /* (10/12/2026) DEBOUT, L'ENCART DES BOOSTS PASSE SOUS LA BARRE DE LA VAGUE : il sortait juste sous la pilule du perso, la ou la barre est posee, et ses boosts etaient caches
+     derriere elle. Les alertes viennent ensuite, sous l'encart quand il y en a un. */
+  if (e) { if (e.style.top) e.style.top = ''; if (debout && h && e.offsetHeight) { const q = h.getBoundingClientRect(); let r = e.getBoundingClientRect();
+      if (r.top < q.bottom && r.bottom > q.top && r.left < q.right && r.right > q.left) { const p = e.offsetParent; e.style.top = Math.round(q.bottom + 6 - (p ? p.getBoundingClientRect().top : 0)) + 'px'; r = e.getBoundingClientRect(); }
+      bas = Math.max(bas, r.bottom); } }
+  t.style.top = debout ? Math.round(bas + 6) + 'px' : '';
   Object.keys(DG_BOUTONS).forEach((id) => { const b = dgId(id); if (!b || b.hidden) return; const r = b.querySelector('.rond'), sm = b.querySelector('small'); if (!r || !sm) return; let sp = r.querySelector('.dg-cd'); if (!sp) { sp = document.createElement('i'); sp.className = 'dg-cd'; r.appendChild(sp); }
     const m = /(\d+)\s*s\b/.exec(sm.textContent || ''), txt = m && !b.classList.contains('pret') ? m[1] : ''; if (sp.textContent !== txt) sp.textContent = txt; }); /* (le decompte, en chiffre dans le bouton) */ }
 function dgBoucle(t) { const dt = Math.min(0.05, Math.max(0, (t - dg.t) / 1000)); dg.t = t; try { dgMaj(dt); } catch (e) { console.error(e); } requestAnimationFrame(dgBoucle); }
