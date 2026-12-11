@@ -88,7 +88,7 @@ function rvVoisine(n, k, s) { /* la vague (ou le combat) d'avant (s = -1) ou d'a
    change d'une vague a l'autre dans un palier (renfort, 20-monstres.js) ; il multiplie la vie et les coups de chaque monstre ordinaire de la vague (ni le boss ni les
    demi-boss). Une vague de boss : son escorte a la force de la vague d'avant, fois ESCORTE. En lecture seule */
 function renfortTexte(n) { if (!(n >= 1)) return '-'; const f = (x) => '×' + String(Math.round(x * 100) / 100).replace('.', ',');
-  if (n % VAGUES_PALIER === 0 && typeof ESCORTE !== 'undefined' && n <= 10 * VAGUES_PALIER) return f(renfort(n - 1) * (ESCORTE[palierDe(n)] || 1)) + ' (escorte)'; return f(renfort(n)); }
+  if (n % VAGUES_PALIER === 0 && typeof ESCORTE !== 'undefined' && n <= 10 * VAGUES_PALIER) { const r = renfortAdmin(n); return f(r > 0 ? r : escorteJeu(n)) + ' (escorte)'; } return f(renfort(n)); }
 function rvFiche(n, k, L0, L) { /* a droite : la force de la vague (ou du combat), et ses voisines */
   const C = rvCombat(n, k), RF = RV_RF; RV_RF = { n, v: -1 }; const f0 = rvForce(L0, n, C); RV_RF = RF; const f = rvForce(L, n, C), pc = (a, b) => (b && a !== b ? ' <span class="ba-pct">' + (a > b ? '+' : '') + Math.round((a / b - 1) * 100) + ' %</span>' : '');
   const V0 = rvVoisine(n, k, -1), V1 = rvVoisine(n, k, 1), av = V0 && rvForceDe(V0[0], V0[1]), ap = V1 && rvForceDe(V1[0], V1[1]), nom = (V) => (V ? rvCle(V[0], V[1]) : '-'), ici = rvCle(n, k), mot = C ? 'Combat' : 'Vague';
@@ -98,7 +98,7 @@ function rvFiche(n, k, L0, L) { /* a droite : la force de la vague (ou du combat
   return '<p class="ba-fiche-titre"><b>La force ' + (C ? 'du combat' : 'de la vague') + '</b> · comparée à ses voisins, tels qu’ils sont enregistrés' + (C ? ' (vie et coups de ce combat)' : '') + '</p>' +
     '<table class="bv-force"><thead><tr><th></th><th>' + nom(V0) + '</th><th>' + ici + '<small>d’origine</small></th><th>' + ici + '<small>retouché' + (C ? '' : 'e') + '</small></th><th>' + nom(V1) + '</th></tr></thead><tbody>' +
     ligne('Monstres', 'nb') + ligne('Vie totale', 'vie') + ligne('Coups par seconde<br><small>chaque coup ÷ son temps entre deux coups</small>', 'dps') +
-    '<tr><th>Renfort de la vague<br><small>vie et coups de chaque monstre</small></th><td>' + (V0 ? renfortTexte(V0[0]) : '-') + '</td><td>' + (n % VAGUES_PALIER ? '×' + String(renfortJeu(n)).replace('.', ',') : renfortTexte(n)) + '</td><td><b>' + renfortTexte(n) + '</b></td><td>' + (V1 ? renfortTexte(V1[0]) : '-') + '</td></tr></tbody></table>' +
+    '<tr><th>Renfort de la vague<br><small>vie et coups de chaque monstre</small></th><td>' + (V0 ? renfortTexte(V0[0]) : '-') + '</td><td>' + '×' + String(Math.round((n % VAGUES_PALIER ? renfortJeu(n) : escorteJeu(n)) * 100) / 100).replace('.', ',') + '</td><td><b>' + renfortTexte(n) + '</b></td><td>' + (V1 ? renfortTexte(V1[0]) : '-') + '</td></tr></tbody></table>' +
     (C && typeof leviersCM === 'function' ? '<div class="ba-regles bv-leviers"><b>Les multiplicateurs de ce combat</b><ul>' + leviersCM(C).map(([q, v, x]) => '<li><b>' + q + ' ' + foisCM(v) + '</b> : ' + x + '</li>').join('') + '</ul>Ils sont déjà comptés dans la vie et les dégâts de chaque monstre, à gauche (les dégâts : ce que reçoit le joueur, avant ses résistances).</div>' : '') + /* (« ajoute le multiplicateur partout », Mathieu, 05/12/2026) */
     (temps ? '<p class="ba-legende">' + (C ? 'Ce combat' : 'Cette vague') + ' a aussi ' + temps + ' temps après la horde : ils ne sont pas comptés ici et ne changent pas.</p>' : '') +
     '<div class="ba-regles bv-aide"><b>Comment ça marche</b><ul><li>Les nombres sont ceux de l’écran, horde comprise.</li><li>Un monstre ajouté a la vie et les coups de cette vague, même s’il vient d’un autre palier.</li>' +
@@ -130,12 +130,14 @@ function rvRendreIci(n, k, cle, C, P, H) {
   if (ouv) { const d = document.querySelector('#modale .bv-autres'); if (d) d.open = true; }
 }
 
+const rvRenfortJeu = (n) => (n % VAGUES_PALIER ? renfortJeu(n) : escorteJeu(n)); /* le renfort sans la retouche de cette vague (une vague de boss : son escorte) */
 function rvBlocRenfort(n, C) { /* le renfort de la vague, reglable (pas une vague de boss : son escorte suit la vague d'avant ; pas un combat du palier 11) */
   if (C) return ''; const fr = (x) => String(Math.round(x * 100) / 100).replace('.', ',');
-  if (!(n % VAGUES_PALIER)) return '<div class="ba-bloc bv-renfort"><h4>Renfort de la vague<small>vague de boss : son escorte a la force de la vague ' + (n - 1) + ' (' + renfortTexte(n) + ')</small></h4></div>';
-  const b = renfortJeu(n), v = +RM.vb._renfort > 0 ? +RM.vb._renfort : b, chg = +RM.vb._renfort > 0;
-  return '<div class="ba-bloc bv-renfort"><h4>Renfort de la vague<small>multiplie la vie et les coups de chaque monstre ordinaire (ni le boss ni les demi-boss)</small></h4>' +
-    '<label class="ba-ligne' + (chg ? ' change' : '') + '"><span class="ba-nom">Renfort<small>' + (chg ? 'd’origine ×' + fr(b) : 'celui du jeu') + '</small></span><span class="ba-val"><input inputmode="decimal" data-bv-renfort value="' + fr(v) + '"><em>×</em></span>' +
+  const vb = !(n % VAGUES_PALIER), b = rvRenfortJeu(n), v = +RM.vb._renfort > 0 ? +RM.vb._renfort : b, chg = +RM.vb._renfort > 0; /* (11/12/2026 : aussi sur une vague de boss, pour son escorte seulement) */
+  const sous = vb ? 'multiplie la vie et les coups de chaque monstre de l’escorte ; le boss et les demi-boss ne changent pas (ils se règlent dans leur fiche)' : 'multiplie la vie et les coups de chaque monstre ordinaire (ni le boss ni les demi-boss)';
+  const jeu = vb ? 'celui du jeu : la vague ' + (n - 1) + ' (×' + fr(renfort(n - 1)) + ') fois ' + fr(ESCORTE[palierDe(n)] || 1) : 'celui du jeu';
+  return '<div class="ba-bloc bv-renfort"><h4>Renfort de la vague<small>' + sous + '</small></h4>' +
+    '<label class="ba-ligne' + (chg ? ' change' : '') + '"><span class="ba-nom">Renfort<small>' + (chg ? 'd’origine ×' + fr(b) : jeu) + '</small></span><span class="ba-val"><input inputmode="decimal" data-bv-renfort value="' + fr(v) + '"><em>×</em></span>' +
     (chg ? '<button class="btn mini discret" style="flex:none;width:auto;min-width:0;padding:4px 10px" data-bv-renfort-origine title="Revenir au renfort du jeu">↺</button>' : '') + '</label></div>';
 }
 /* ---------- les clics ---------- */
@@ -181,5 +183,5 @@ document.addEventListener('click', async (e) => {
     if (!MODE_TEST) return; if (cm) { etatCM().vue = n; etatVagueCM(n).choix = k; } /* (le combat choisi, 29zi) */ ETAT_TEST.n = n; ETAT_TEST.dernier = 'vague'; relancerTest('vague'); }
 });
 document.addEventListener('change', (e) => { const i = e.target.closest && e.target.closest('#modale [data-bv-renfort]'); if (!i || modaleOuverte !== 'bestiaire-admin') return; const x = rmLireNombre(i.value);
-  if (x == null || !(x > 0.05 && x < 10)) { rvRendre(); return; } const v = Math.round(x * 100) / 100; if (Math.abs(v - renfortJeu(RM.vn)) < 0.005) delete RM.vb._renfort; else RM.vb._renfort = v; rvRendre(); });
+  if (x == null || !(x > 0.05 && x < 10)) { rvRendre(); return; } const v = Math.round(x * 100) / 100; if (Math.abs(v - Math.round(rvRenfortJeu(RM.vn) * 100) / 100) < 0.005) delete RM.vb._renfort; else RM.vb._renfort = v; rvRendre(); });
 document.addEventListener('change', (e) => { const i = e.target.closest && e.target.closest('#modale [data-bv-nb]'); if (!i || modaleOuverte !== 'bestiaire-admin') return; const x = rmLireNombre(i.value); if (x == null) { rvRendre(); return; } rvChanger(i.dataset.bvNb, x); });
