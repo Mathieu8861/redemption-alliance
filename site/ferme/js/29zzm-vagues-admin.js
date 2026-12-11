@@ -66,7 +66,7 @@ function rvLigne(t, k0, k, n, C) {
   const d = MONSTRES[t], chg = k !== k0, plein = d.boss || (d.unique && k >= Math.max(1, k0)) || k >= RV_MAX;
   let ch = null; try { ch = C && typeof chiffresCM === 'function' ? chiffresCM(C, t) : chiffresMonstre(t, n); } catch (e) { ch = null; } /* (ses vrais chiffres ici : ceux du combat au palier 11, 05/12/2026) */
   const qui = (ch ? fmt(ch.pv) + ' PV · ' + fmt(ch.coup) + ' dégâts · ' : '') + (d.distance ? 'à distance' : 'au contact') + (d.boss ? (d.demi ? ' · demi-boss : il reste' : ' · le boss : il reste') : '') + (d.unique ? ' · pas plus qu’à l’origine' : '');
-  return '<div class="bv-ligne' + (chg ? ' change' : '') + (d.boss ? ' boss' : '') + '"><img src="' + rvIcone(t) + '" alt=""><span class="ba-nom">' + d.nom + '<small>' + qui + '</small></span>' +
+  return '<div class="bv-ligne' + (chg ? ' change' : '') + (d.boss ? ' boss' : '') + '"><img src="' + rvIcone(t) + '" alt="" data-bv-fiche="' + t + '" title="Ouvrir sa fiche"><span class="ba-nom" data-bv-fiche="' + t + '" title="Ouvrir sa fiche">' + d.nom + '<small>' + qui + '</small></span>' +
     (d.boss ? '<span class="bv-pm"><b class="bv-fixe">' + k + '</b></span>' : '<span class="bv-pm"><button type="button" data-bv-moins="' + t + '"' + (k <= 0 ? ' disabled' : '') + ' aria-label="Un de moins">−</button><input inputmode="numeric" data-bv-nb="' + t + '" value="' + k + '"><button type="button" data-bv-plus="' + t + '"' + (plein ? ' disabled' : '') + ' aria-label="Un de plus">+</button></span>') +
     '<span class="ba-orig">' + (chg ? (k0 ? 'd’origine ' + k0 : 'ajouté') + ' <button type="button" class="ba-reset" data-bv-reset="' + t + '" aria-label="Remettre">↺</button>' : '') + '</span></div>';
 }
@@ -95,7 +95,7 @@ function rvFiche(n, k, L0, L) { /* a droite : la force de la vague (ou du combat
   const temps = C ? (C.boss ? (PHASES_BOSS[n] || []).length : (C.P.tempsCM || []).length) : (PHASES_BOSS[n] || []).length;
   return '<p class="ba-fiche-titre"><b>La force ' + (C ? 'du combat' : 'de la vague') + '</b> · comparée à ses voisins, tels qu’ils sont enregistrés' + (C ? ' (vie et coups de ce combat)' : '') + '</p>' +
     '<table class="bv-force"><thead><tr><th></th><th>' + nom(V0) + '</th><th>' + ici + '<small>d’origine</small></th><th>' + ici + '<small>retouché' + (C ? '' : 'e') + '</small></th><th>' + nom(V1) + '</th></tr></thead><tbody>' +
-    ligne('Monstres', 'nb') + ligne('Vie totale', 'vie') + ligne('Coups par seconde', 'dps') +
+    ligne('Monstres', 'nb') + ligne('Vie totale', 'vie') + ligne('Coups par seconde<br><small>chaque coup ÷ son temps entre deux coups</small>', 'dps') +
     '<tr><th>Renfort de la vague<br><small>vie et coups de chaque monstre</small></th><td>' + (V0 ? renfortTexte(V0[0]) : '-') + '</td><td>' + (n % VAGUES_PALIER ? '×' + String(renfortJeu(n)).replace('.', ',') : renfortTexte(n)) + '</td><td><b>' + renfortTexte(n) + '</b></td><td>' + (V1 ? renfortTexte(V1[0]) : '-') + '</td></tr></tbody></table>' +
     (C && typeof leviersCM === 'function' ? '<div class="ba-regles bv-leviers"><b>Les multiplicateurs de ce combat</b><ul>' + leviersCM(C).map(([q, v, x]) => '<li><b>' + q + ' ' + foisCM(v) + '</b> : ' + x + '</li>').join('') + '</ul>Ils sont déjà comptés dans la vie et les dégâts de chaque monstre, à gauche (les dégâts : ce que reçoit le joueur, avant ses résistances).</div>' : '') + /* (« ajoute le multiplicateur partout », Mathieu, 05/12/2026) */
     (temps ? '<p class="ba-legende">' + (C ? 'Ce combat' : 'Cette vague') + ' a aussi ' + temps + ' temps après la horde : ils ne sont pas comptés ici et ne changent pas.</p>' : '') +
@@ -137,6 +137,7 @@ function rvBlocRenfort(n, C) { /* le renfort de la vague, reglable (pas une vagu
     (chg ? '<button class="btn mini discret" style="flex:none;width:auto;min-width:0;padding:4px 10px" data-bv-renfort-origine title="Revenir au renfort du jeu">↺</button>' : '') + '</label></div>';
 }
 /* ---------- les clics ---------- */
+{ const st = document.createElement('style'); st.textContent = '#modale .bv-ligne [data-bv-fiche]{cursor:pointer}#modale .bv-ligne span[data-bv-fiche]:hover{text-decoration:underline}#modale .bv-ligne img[data-bv-fiche]:hover{filter:brightness(1.2)}'; document.head.appendChild(st); }
 function rvChanger(t, k) { /* il y a k monstres de ce type : l'ecart a l'origine va dans le brouillon */
   const d = MONSTRES[t]; if (!d || d.boss) return; const k0 = new Map(rvBaseDe(RM.vn, RM.vk)).get(t) || 0; k = Math.max(0, Math.min(d.unique ? Math.max(1, k0) : RV_MAX, Math.round(k)));
   if (k === k0) delete RM.vb[t]; else RM.vb[t] = k - k0; rvRendre();
@@ -158,8 +159,10 @@ async function rvDirect() { /* tout de suite chez tous les joueurs, sans l'essai
 }
 document.addEventListener('click', async (e) => {
   if (modaleOuverte !== 'bestiaire-admin') return;
-  const b = e.target.closest && e.target.closest('[data-ba-vue],[data-bv-vague],[data-bv-combat],[data-bv-plus],[data-bv-moins],[data-bv-reset],[data-bv-origine],[data-bv-renfort-origine],[data-bv-essayer],[data-bv-lancer],[data-bv-direct]'); if (!b || b.disabled) return; e.preventDefault();
+  const b = e.target.closest && e.target.closest('[data-ba-vue],[data-bv-vague],[data-bv-combat],[data-bv-plus],[data-bv-moins],[data-bv-reset],[data-bv-origine],[data-bv-renfort-origine],[data-bv-fiche],[data-bv-essayer],[data-bv-lancer],[data-bv-direct]'); if (!b || b.disabled) return; e.preventDefault();
   if (b.dataset.baVue) { RM.vue = b.dataset.baVue === 'vagues' ? 'vagues' : 'monstres'; rmRendre(); return; }
+  if (b.dataset.bvFiche) { /* (11/12/2026, « qu'on puisse cliquer sur le monstre pour aller modifier sa fiche directement », Mathieu) : sa fiche dans l'onglet Monstres, a cette vague si elle est dans les siennes */
+    const t = b.dataset.bvFiche; if (!MONSTRES[t]) return; RM.vue = 'monstres'; if (RM.mode === 'colossal') RM.mode = 'normal'; if (t !== RM.sel) { RM.sel = t; RM.brouillon = null; } let V = []; try { V = rmVagues(t); } catch (er) {} if (V.includes(RM.vn)) RM.n = RM.vn; rmRendre(); return; }
   if (b.dataset.bvVague) { RM.vn = +b.dataset.bvVague; RM.vk = 0; rvRendre(); return; }
   if (b.dataset.bvCombat) { RM.vk = +b.dataset.bvCombat; rvRendre(); return; }
   if (b.dataset.bvPlus) { rvChanger(b.dataset.bvPlus, rvNb(b.dataset.bvPlus) + 1); return; }
