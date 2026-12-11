@@ -403,9 +403,12 @@ MONSTRES.mamaKoalak.soigne = 3; MONSTRES.maitreKoalak.galvanise = 3.75; MONSTRES
 Object.assign(MONSTRES.waWabbit, { vitesse: 3.0, pluie: 4.5, cawotteRoyale: 9, rappel: 13, projectile: 'cawotte', tirLoin: { portee: 6, cadence: 1.3 } }); /* (portee 3 cases depuis le 27/11/2026, « 7 cases, il a plus de portee qu'un Cra, mets-lui 3 », Mathieu) */ /* (puis « augmente encore un poil la difficulte », Mathieu, 27/11/2026 : cawottes de loin toutes les 1,3 s (1,6), pluie toutes les 4,5 s (5), Cawotte royale toutes les 9 s (11), appel de Wabbits toutes les 13 s (16, d.rappel)) */
 /* (mise en ligne du 27/11/2026, apres une copie partie sans ce fichier : nouvelle adresse pour les navigateurs) */ MONSTRES.waWabbit.desc = MONSTRES.waWabbit.desc.replace(', enragé sous', ', de loin il te lance des cawottes, enragé sous').replace('Wabbits toutes les 16 s', 'Wabbits toutes les 13 s');
 ['drakoalak', 'chevaucheurKoalak'].forEach((t) => { MONSTRES[t].ombre = Math.round(MONSTRES[t].ombre * 1.2 * 100) / 100; });
-const renfort = (n) => { if (n in RENFORTS) return RENFORTS[n]; const h = (n - 1) % VAGUES_PALIER + 1; let f = 1;
+const renfortJeu = (n) => { if (n in RENFORTS) return RENFORTS[n]; const h = (n - 1) % VAGUES_PALIER + 1; let f = 1;
   if (n > VAGUES_PALIER && n <= VAGUES_MAX && h < VAGUES_PALIER - 1) { const a = forceBrute(n - h - 1), b = forceBrute(n - h + VAGUES_PALIER - 1), cible = a * Math.pow(b / a, h / (VAGUES_PALIER - 1)); f = Math.min(1.8, Math.max(1, Math.sqrt(cible / forceBrute(n)))); } /* (plafonne : au-dela, des coups trop gros) */
   return (RENFORTS[n] = Math.round(f * 100) / 100); };
+/* (11/12/2026, « je vois ou pour modifier le % ? », Mathieu) : le renfort de la vague se regle dans l'onglet Vagues du bestiaire admin (renfortAdmin, 29zzm) ;
+   sans reglage, celui du jeu (renfortJeu) */
+const renfort = (n) => { const a = typeof renfortAdmin === 'function' ? renfortAdmin(n) : 0; return a > 0 ? a : renfortJeu(n); };
 /* LES VAGUES 101 A 109 (22/11/2026, equilibrage au bot, voir CLASSE_MARE) : renforts fixes au lieu du lissage, qui laissait le debut du palier sous la
    fin de la foret (101 a 105 : 0,5 a 0,75 fois les vies de la 99). Cible : 1,15 fois la 99 a la 101, puis +0,2 vie par vague jusqu'a 1,5 fois a la 109
    (« faut que ce soit quand meme dur au debut, quitte a reduire apres », Mathieu) */
