@@ -280,6 +280,18 @@ const rmSuit = (k, n) => { const x = (RM.brouillon || {})[k], p = x != null ? Ma
   return 'à la vague ' + n + ' ; ' + (p ? '<b class="ba-pct">' + (p > 0 ? '+' : '') + p + ' % à toutes ses vagues</b>' : 'tape un chiffre : toutes ses vagues suivent'); };
 const rmAideVie = (t, n, k) => rmSuit(k, n) + (k === 'batX' ? ' ; ses coups, ses charges et ses sorts sur tes bâtiments' : '') + (k === 'pvX' && rmModeVu(t) && PALIERS_TOUS.some((P) => P.boss === t) ? ' ; c’est aussi la vie du difficile des joueurs de son niveau' : '');
 const rmChiffres = (t, n, R) => rmAvec(t, R, () => chiffresMonstre(t, n));
+/* LES DEGATS DE SES SORTS EN CLAIR (11/12/2026, « du coup il tape combien sur ces sorts ? » puis « incompréhensible ça », Mathieu, sur la Force de ses sorts d'Ebil) :
+   sous la Force de ses sorts, ce que fait un sort de base a la vague vue ; sous les dégâts de chaque sort, ce qu'il fait vraiment. Le meme calcul que sa fiche (21-combat.js) */
+const rmSortBase = (t, n, R) => { try { return rmAvec(t, R, () => { const d = MONSTRES[t], pV = PLUS_VAGUE[n] || 1;
+  return d.boss ? Math.round(Math.round(degMonstre(t, n) * pV * (chefDe(t).deg || 1)) / BOSS_DEG[palierDe(n)] * (d.degSort || 0) * multHautes(n)) : Math.round(chiffresMonstre(t, n).coup * (d.degSort || 1.5)); }); } catch (e) { return 0; } };
+const rmNb = (x) => String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+function rmAideSort(t, p, v, vu) { /* le texte sous Force de ses sorts et sous les dégâts d'un sort, en chiffres ; '' si ca ne s'applique pas */
+  const n = RM.n, k = p.split('.'); if (!(n >= 1) || vu === 'difficile' || vu === 'colossal') return '';
+  const sort = p !== 'degSort' && (k[0] === 'sortsX' || (k.length >= 2 && k[k.length - 1] === 'x' && k[0] !== 'autoX')); if (p !== 'degSort' && !sort) return '';
+  const b = rmSortBase(t, n, RM.brouillon || {}); if (!(b > 0)) return '';
+  if (p === 'degSort') return 'ses sorts partent de <b>' + rmNb(b) + '</b> de dégâts à la vague ' + n + ' ; chaque sort le multiplie par son propre réglage « dégâts » (plus bas) ; ses coups simples ne changent pas';
+  return '<b>' + rmNb(b * v) + '</b> de dégâts à la vague ' + n + ' (' + rmNb(b) + ' × ' + String(v).replace('.', ',') + ')';
+}
 const rmBat = (t, n, R) => rmAvec(t, R, () => Math.max(1, Math.round(dpsBatiments(n) * batMonstre(MONSTRES[t], t)))); /* (ses degats par seconde sur un batiment a la vague n) */
 function rmRefDifficile(t, n) { /* la revanche difficile, au niveau de l'admin : la vie et les coups du boss de son niveau (facteurRejoue, autoBoss, 21-combat.js) */
   try { const L = niveau(S_.xp), nr = vagueRefBoss(L, n), ref = PALIERS_TOUS[palierDe(nr)].boss, pV = PLUS_VAGUE[n] || 1, ch = chefDe(t);
@@ -291,6 +303,7 @@ function rmRefDifficile(t, n) { /* la revanche difficile, au niveau de l'admin :
 function rmLigne(t, c, court, vu, sansEtiquette) {
   const B = RM.brouillon || {}, [, f, aide0] = rmEtiquette(t, c.p), v = B[c.p] != null ? B[c.p] : c.v0, change = B[c.p] != null && Math.abs(B[c.p] - c.v0) > 1e-9, m = vu ? rmModeDe(t, c.p) : 'deux';
   let aide = aide0; if (c.p === 'vitesse') { try { aide = 'en jeu : ' + String(Math.round(rmAvec(t, B, () => vitesseMonstre(MONSTRES[t])) * 100) / 100).replace('.', ',') + ' (tous les monstres ont un bonus et un plancher)'; } catch (e) { /* rien */ } } /* (la fiche montre la vitesse en jeu, pas celle de base) */
+  { const as = rmAideSort(t, c.p, v, vu); if (as) aide = as; } /* (les degats de ses sorts en chiffres, 11/12/2026) */
   if (c.p === 'rageSeuil' && vu === 'difficile') aide += (aide ? ' ; ' : '') + 'en difficile, 5 points de plus';
   const seul = sansEtiquette ? '' : m === 'normal' ? '<i class="ba-seul normal">normal seulement</i>' : m === 'difficile' ? '<i class="ba-seul difficile">difficile seulement</i>' : '';
   return '<label class="ba-ligne' + (change ? ' change' : '') + '"><span class="ba-nom">' + court + seul + (aide ? '<small>' + aide + '</small>' : '') + '</span><span class="ba-val"><input inputmode="decimal" data-ba-champ="' + c.p + '" data-ba-f="' + f + '" value="' + rmFmt(v, f) + '"><em>' + RM_FORMATS[f][0] + '</em></span>' +
@@ -385,6 +398,8 @@ function rmMajFiche() { /* une saisie : la fiche et les chiffres se recalculent 
   const t = RM.sel, n = RM.n, F = document.querySelector('#modale .ba-fiche'); if (F) F.innerHTML = rmFicheVue(t, n);
   [['data-ba-vie', 'pvX'], ['data-ba-coup', 'degX'], ['data-ba-bat', 'batX']].forEach(([a, k]) => { const i = document.querySelector('#modale [' + a + ']'), sm = i && i.closest('.ba-ligne').querySelector('.ba-nom small'); if (sm) sm.innerHTML = rmAideVie(t, n, k); }); /* (le pourcentage, en tapant) */
   { const ec = document.querySelector('#modale .ba-encombat'); if (ec) ec.outerHTML = rmEnCombat(t, n); } /* (la vie et le coup en combat suivent la saisie) */
+  document.querySelectorAll('#modale .ba-ligne input[data-ba-champ]').forEach((i) => { const p = i.dataset.baChamp, sm = i.closest('.ba-ligne').querySelector('.ba-nom small'), B = RM.brouillon || {}, c = B[p] != null ? null : rmChampsTous(t).find((x) => x.p === p); /* (les degats des sorts suivent la saisie, 11/12/2026) */
+    if (!sm || !(p === 'degSort' || /^sortsX\.|\.x$/.test(p))) return; const as = rmAideSort(t, p, B[p] != null ? B[p] : c ? c.v0 : 1, rmModeVu(t)); if (as) sm.innerHTML = as; });
   document.querySelectorAll('#modale .ba-ligne').forEach((l) => { const i = l.querySelector('input'); if (!i) return; const p = i.dataset.baChamp; if (p) { const c = rmChampsTous(t).find((x) => x.p === p), B = RM.brouillon || {}; l.classList.toggle('change', !!c && B[p] != null && Math.abs(B[p] - c.v0) > 1e-9); } });
   const sale = JSON.stringify(RM.brouillon || {}) !== JSON.stringify(RM.essai[t] || RM.publie[t] || {}), b = document.querySelector('#modale [data-ba-essayer]'); if (b) b.disabled = !sale;
 }
