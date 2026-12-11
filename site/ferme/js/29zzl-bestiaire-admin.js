@@ -20,7 +20,8 @@ const RM_CHAMPS = {
   cadence: ['Coup au contact : toutes les', 's'], vitesse: ['Vitesse de marche', 'n', '2,8 = lent, 4 = rapide'], portee: ['Portée de son coup', 'cases'], armure: ['Armure', 'pct', 'part de tes dégâts bloquée'],
   autoX: ['Coup de boss : force en plus', 'x'], casse: ['Chance de viser tes bâtiments', 'pct'], degSort: ['Force de ses sorts', 'x', 'un sort fait son Coup × ce nombre (× les dégâts du sort, s’il en a) ; ses coups simples ne changent pas'], aggroR: ['Distance où il te repère', 'cases'],
   charge: ['Charge : toutes les', 's'], pique: ['Vol en piqué : toutes les', 's'], chargeMax: ['Charge : distance', 'cases'], chargePrepa: ['Charge : temps pour esquiver', 's'], chargeVitesse: ['Charge : vitesse de la ruée', 'n'],
-  brassard: ['Coup de brassard : toutes les', 's'], brassardR: ['Coup de brassard : rayon', 'cases'], 'sortsX.brassard': ['Coup de brassard : dégâts', 'x'], repousse: ['Recul infligé', 'cases'],
+  brassard: ['Coup de brassard : toutes les', 's'], brassardR: ['Coup de brassard : rayon', 'cases'], 'sortsX.brassard': ['Coup de brassard : dégâts', 'x', 'son Coup × Force de ses sorts × ce nombre ; 1 = rien en plus'], 'sortsX.charge': ['Charge : dégâts', 'x', 'son Coup × Force de ses sorts × ce nombre ; 1 = rien en plus'], 'sortsX.bond': ['Bond : dégâts', 'x', 'son Coup × Force de ses sorts × ce nombre ; 1 = rien en plus'],
+  'sortsX.seisme': ['Séisme : dégâts', 'x', 'son Coup × Force de ses sorts × ce nombre ; 1 = rien en plus'], 'sortsX.geyser': ['Geyser : dégâts', 'x', 'son Coup × Force de ses sorts × ce nombre ; 1 = rien en plus'], 'sortsX.bourrasque': ['Bourrasque : dégâts', 'x', 'son Coup × Force de ses sorts × ce nombre ; 1 = rien en plus'], repousse: ['Recul infligé', 'cases'],
   protege: ['Bouclier de cristal : toutes les', 's'], soigne: ['Soin : toutes les', 's'], galvanise: ['Galvanise : toutes les', 's'],
   carapace: ['Carapace : toutes les', 's'], epinesRenvoi: ['Carapace : coups renvoyés', 'pct'], lance: ['Lance d’os : toutes les', 's'], lanceVolee: ['Lance d’os : écart de l’éventail', 'n'], lancePrepa: ['Lance d’os : temps pour esquiver', 's'],
   bondit: ['Bond : toutes les', 's'], bondPrepa: ['Bond : temps pour esquiver', 's'],
@@ -30,13 +31,16 @@ const RM_CHAMPS = {
   boue: ['Crachat : toutes les', 's'], boueR: ['Crachat : rayon', 'cases'], boueColle: ['Crachat : collé pendant', 's'], boueEsq: ['Crachat : temps pour esquiver', 's'], boueN: ['Crachat : boules d’un coup', 'n'], boueEcart: ['Crachat : écart entre les boules', 'cases'],
   bourrasque: ['Bourrasque : toutes les', 's'], bourrasqueR: ['Bourrasque : portée', 'cases'], brassardEsquive: ['Coup de brassard : temps pour esquiver', 's'], bucheron: ['Coups sur les tours', 'x'],
   cawotteRoyale: ['Cawotte royale : toutes les', 's'], fumee: ['Nuages de fumée : toutes les', 's'], fumeeN: ['Nuages de fumée : nombre', 'n'], fumeeR: ['Nuages de fumée : rayon', 'cases'], garde: ['Recule si tu es à moins de', 'cases'],
-  geyser: ['Geyser : toutes les', 's'], moulinetR: ['Moulinet : rayon', 'cases'], pierre: ['Peau de pierre : toutes les', 's'], pluie: ['Pluie : toutes les', 's'], rappel: ['Renforts : toutes les', 's'], revitRage: ['Se relève enragé : force', 'x'],
+  geyser: ['Geyser : toutes les', 's'], moulinetR: ['Moulinet : rayon', 'cases'], pluie: ['Pluie : toutes les', 's'], rappel: ['Renforts : toutes les', 's'], revitRage: ['Se relève enragé : force', 'x'],
   rageSeuil: ['Rage : se déclenche sous', 'pct', 'part de sa vie ; 0 = jamais de rage'], rageCoups: ['Rage : coups plus rapides', 'x'], rageSorts: ['Rage : sorts plus souvent', 'x'],
   rappelDif: ['Renforts : toutes les', 's'], renfortsN: ['Renforts : monstres par appel', 'n'], troupeMax: ['Renforts : troupe debout au plus', 'n'], renfortsPremier: ['Renforts : premier appel après', 's'], troupeProtege: ['Renforts : chaque monstre près de lui retire', 'pct', 'de tes dégâts au boss (60 % au plus)'],
   roulade: ['Roulade : toutes les', 's'], soinBoss: ['Soin sur un boss', 'pct', 'part de la vie du boss'], chargeLarg: ['Charge : largeur de la bande', 'n'],
   'scorpKit.carapace': ['Carapace : part de tes coups encaissée', 'pct'], 'scorpKit.ouverture': ['Carapace : dard planté, tes coups', 'x', '×2,5 = deux fois et demie plus forts'],
   degIle: ['Coups : force en plus sur l’île', 'x'], souffleSolX: ['Souffle : brûlure du sol', 'x'], protegeN: ['Bouclier de cristal : monstres protégés', 'n'], protegeT: ['Bouclier de cristal : dure', 's'], chargeRepousse: ['Charge : recul', 'cases'],
   coupDuree: ['Durée d’un coup', 's'], elanCoup: ['Élan avant un coup', 's'], corps: ['Largeur du corps', 'n'], coinceDelai: ['Coincé contre le décor : s’enfouit après', 's'], engage: ['Engage le combat à', 'n'], volVie: ['Vol de vie', 'pct'], vole: ['Vole', 'n'], sentLeSang: ['Sent le sang', 'n'], eauSoin: ['Soin dans l’eau', 'n'], delaiPlus: ['Marteau : temps en plus pour esquiver', 's'], vitesseIle: ['Vitesse de marche sur l’île', 'n', 'sa vitesse en jeu, rage de l’île à part'], rappelIle: ['Renforts : toutes les', 's'],
+  ralentitX: ['Te ralentit : vitesse en moins', 'pct'], soinPct: ['Soin : vie rendue', 'pct', 'part de la vie du monstre soigné'], soinR: ['Soin : rayon', 'cases'],
+  galvaVit: ['Galvanise : vitesse de marche', 'x', '1,3 = 30 % plus vite'], galvaCoups: ['Galvanise : vitesse des coups', 'x', '1,5 = coups 50 % plus rapides'], galvaR: ['Galvanise : rayon', 'cases'], galvaDuree: ['Galvanise : dure', 's'],
+  protegeX: ['Bouclier de cristal : dégâts en moins', 'pct'], pierre: ['Peau de pierre : toutes les', 's'], pierreX: ['Peau de pierre : dégâts en moins', 'pct'], pierreT: ['Peau de pierre : dure', 's'],
   souffle: ['Souffle : toutes les', 's'], souffleR: ['Souffle : longueur', 'cases'], souffleOuv: ['Souffle : ouverture du cône', 'n', 'demi-angle en radians'], souffleSol: ['Souffle : sol en feu pendant', 's'], soufflePrepa: ['Souffle : temps pour esquiver', 's']
 };
 const RM_GROUPES = { jet: 'Jet', tourbillon: 'Tourbillon', faille: 'Faille', malefice: 'Maléfice', epinesVolee: 'Volée d’épines', reincarnation: 'Réincarnation', lanceLoin: 'Lance d’os de loin', seismeCentre: 'Séisme', normal: 'Mode normal', sortsX: 'Dégâts des sorts',
@@ -64,6 +68,12 @@ const RM_KITS = new Set(['scorpKit', 'titan', 'wabKit']); /* (des sorts ranges d
 const RM_CACHES = new Set(['vagueIle', 'ombre', 'vol', 'battements', 'feuTaille', 'haut', 'taille', 'basCorps', 'titan', 'iconeIle']); /* (l'allure, pas le jeu) */
 /* les reglages que le combat lit pour chaque monstre meme quand sa fiche ne les donne pas (leur valeur par defaut entre parentheses dans le code) */
 const RM_FACULTATIFS = (d) => [(d.charge || d.pique) && ['chargePrepa', d.boss ? ESQUIVE.grandeCharge : ESQUIVE.charge], d.bondit && ['bondPrepa', ESQUIVE.bond], d.seisme && ['seismeDuree', 1.3], d.souffle && ['soufflePrepa', 1.0],
+  /* (10/12/2026, « rajoute le fait qu'on puisse aussi modifier les degats des sorts, la pour la charge j'ai pas », Mathieu, sur le Drakoalak : les degats propres
+     d'un sort, sortsX, que le combat lit a 1 quand la fiche n'en donne pas) */
+  (d.charge || d.pique) && ['sortsX.charge', 1], d.bondit && ['sortsX.bond', 1], d.seisme && ['sortsX.seisme', 1], d.geyser && ['sortsX.geyser', 1], d.bourrasque && ['sortsX.bourrasque', 1], d.brassard && ['sortsX.brassard', 1],
+  d.ralentit && ['ralentitX', SOUTIEN_MONSTRE.lenteur], d.soigne && !d.soinZone && ['soinPct', SOUTIEN_MONSTRE.soin], d.soigne && !d.soinZone && ['soinBoss', SOUTIEN_MONSTRE.soinBoss], d.soigne && !d.soinZone && ['soinR', SOUTIEN_MONSTRE.soinR],
+  d.galvanise && ['galvaVit', SOUTIEN_MONSTRE.galvaVit], d.galvanise && ['galvaCoups', SOUTIEN_MONSTRE.galvaCoups], d.galvanise && ['galvaR', SOUTIEN_MONSTRE.galvaR], d.galvanise && ['galvaDuree', SOUTIEN_MONSTRE.galvaT],
+  d.protege && ['protegeX', SOUTIEN_MONSTRE.protege], d.pierre && ['pierreX', SOUTIEN_MONSTRE.pierre], d.pierre && ['pierreT', SOUTIEN_MONSTRE.pierreT], /* (les chiffres des sorts de soutien, 21-combat.js SOUTIEN_MONSTRE, 10/12/2026) */
   d.rage && ['rageSeuil', RAGE_BOSS.seuil], d.rage && ['rageCoups', RAGE_BOSS.coups], d.rage && ['rageSorts', RAGE_BOSS.sorts], /* (la rage et les renforts, 05/12/2026 : 20-monstres.js, RAGE_BOSS, nbRenforts) */
   d.boss && d.renforts && ['rappel', RAPPEL_TROUPE], d.boss && d.renforts && ['rappelDif', DUR.rappel], d.boss && d.renforts && ['renfortsN', 2], d.boss && d.renforts && ['troupeMax', TROUPE_MAX], d.boss && d.renforts && ['renfortsPremier', 12], d.boss && d.renforts && ['troupeProtege', PROTEGE_TROUPE]].filter(Boolean);
 
@@ -142,20 +152,20 @@ function rmAvecIle(t, A, fn) { /* sa fiche avec ses renforts de l'ile, poses le 
   try { return fn(); } finally { Object.keys(sv).forEach((k) => { if (sv[k][0]) d[k] = sv[k][1]; else delete d[k]; }); }
 }
 /* LE RANGEMENT EN BLOCS (05/12/2026, « range chaque sort dans des blocs : la partie caracteristiques d'un cote, un sort par un sort, la c'est un peu le bazar », Mathieu) */
-const RM_CARAC = new Set(['degIle', 'vitesseIle', 'coupDuree', 'elanCoup', 'corps', 'coinceDelai', 'engage', 'volVie', 'vole', 'sentLeSang', 'eauSoin', 'cadence', 'vitesse', 'portee', 'armure', 'autoX', 'casse', 'degSort', 'aggroR', 'vivacite', 'repousse', 'garde', 'bucheron', 'assomme', 'ralentit']);
+const RM_CARAC = new Set(['degIle', 'vitesseIle', 'coupDuree', 'elanCoup', 'corps', 'coinceDelai', 'engage', 'volVie', 'vole', 'sentLeSang', 'eauSoin', 'cadence', 'vitesse', 'portee', 'armure', 'autoX', 'casse', 'degSort', 'aggroR', 'vivacite', 'repousse', 'garde', 'bucheron', 'assomme']); /* (« ralentit » a son bloc, avec son ralentissement, 10/12/2026) */
 const RM_SORT_DE = [[/^(charge|chargeMax|chargePrepa|chargeVitesse|chargeLarg|chargeRepousse|menotte)$/, 'charge'], [/^(brassard|brassardR|brassardEsquive)$/, 'brassard'], [/^(lance|lanceVolee|lancePrepa|lanceLoin)$/, 'lance'],
   [/^(carapace|epinesRenvoi)$/, 'carapace'], [/^(bondit|bondPrepa|bondVif|bonditR|bonditPortee|bonditMax|bonditH|bonditMin|bondFumee)$/, 'bond'], [/^(seisme|seismeR|seismeProche|seismeDuree|seismeCentre)$/, 'seisme'], [/^(appel|appelStun|appelX)$/, 'appel'],
-  [/^boue(R|Colle|Esq|N|Ecart)?$/, 'boue'], [/^bourrasqueR?$/, 'bourrasque'], [/^fumee(N|R)?$/, 'fumee'], [/^souffle(R|Ouv|Sol|SolX|Prepa)?$/, 'souffle'], [/^protege(N|T)?$/, 'protege'], [/^delaiPlus$/, 'marteauMoon'], [/^rage(Seuil|Coups|Sorts)$/, 'rage'],
-  [/^(rappel|rappelDif|rappelIle|renfortsN|troupeMax|renfortsPremier|troupeProtege)$/, 'renforts'], [/^(soigne|soinBoss)$/, 'soin'], [/^moulinetR$/, 'moulinet']];
+  [/^boue(R|Colle|Esq|N|Ecart)?$/, 'boue'], [/^bourrasqueR?$/, 'bourrasque'], [/^fumee(N|R)?$/, 'fumee'], [/^souffle(R|Ouv|Sol|SolX|Prepa)?$/, 'souffle'], [/^protege(N|T|X)?$/, 'protege'], [/^delaiPlus$/, 'marteauMoon'], [/^rage(Seuil|Coups|Sorts)$/, 'rage'],
+  [/^(rappel|rappelDif|rappelIle|renfortsN|troupeMax|renfortsPremier|troupeProtege)$/, 'renforts'], [/^(soigne|soinBoss|soinPct|soinR)$/, 'soin'], [/^ralentitX?$/, 'ralentit'], [/^galva(nise|Vit|Coups|R|Duree)$/, 'galvanise'], [/^pierre(X|T)?$/, 'pierre'], [/^moulinetR$/, 'moulinet']];
 const RM_BLOCS = { carac: ['Caractéristiques', 'vita', 'or'], charge: ['Charge', 'charge'], pique: ['Vol en piqué', 'pique'], brassard: ['Coup de brassard', 'degats', 'rouge'], lance: ['Lance d’os', 'carreaux'],
   carapace: ['Carapace', 'bouclier', 'bleu'], epinesVolee: ['Volée d’épines', 'sort'], reincarnation: ['Réincarnation des morts', 'renfort'], bond: ['Bond', 'saut'], seisme: ['Séisme', 'sort'], appel: ['Attraction', 'sort'],
   boue: ['Crachat', 'poison', 'vert'], bourrasque: ['Bourrasque', 'sort'], fumee: ['Nuages de fumée', 'sort'], souffle: ['Souffle', 'rage', 'rouge'], rage: ['Rage', 'rage', 'rouge'], renforts: ['Renforts', 'renfort'],
-  soin: ['Soin', 'soin', 'vert'], protege: ['Bouclier de cristal', 'protege', 'bleu'], galvanise: ['Galvanise', 'galvanise', 'or'], moulinet: ['Moulinet', 'sort'], geyser: ['Geyser', 'eau', 'bleu'], balaye: ['Balayage', 'sort'], marteau: ['Marteau', 'degats', 'rouge'],
+  soin: ['Soin', 'soin', 'vert'], ralentit: ['Te ralentit', 'lenteur', 'bleu'], pierre: ['Peau de pierre', 'bouclier'], protege: ['Bouclier de cristal', 'protege', 'bleu'], galvanise: ['Galvanise', 'galvanise', 'or'], moulinet: ['Moulinet', 'sort'], geyser: ['Geyser', 'eau', 'bleu'], balaye: ['Balayage', 'sort'], marteau: ['Marteau', 'degats', 'rouge'],
   dard: ['Dard', 'poison', 'vert'], pinces: ['Pinces', 'sort'], balayage: ['Balayage', 'sort'], venin: ['Pluie de venin', 'poison', 'vert'], tambour: ['Tambour de guerre', 'sort'], noix: ['Pluie de noix de coco', 'sort'], geysers: ['Geysers de fange', 'eau', 'bleu'], boufcouls: ['Ruée des Boufcouls', 'charge'], anneaux: ['Anneaux de fumée', 'poison', 'vert'] };
 function rmBlocDe(t, p) { /* le bloc d'un reglage : 'carac', ou le sort auquel il appartient */
   const k = p.replace(/^(normal|ile)\./, '').split('.'), d = MONSTRES[t];
   if (RM_KITS.has(k[0]) && k.length >= 3) return k[1]; if (RM_KITS.has(k[0]) && k.length === 2) return /^(carapace|ouverture)$/.test(k[1]) ? 'carapace' : k[0]; /* (un kit : un bloc par sort du kit) */
-  if (k[0] === 'sortsX' && k[1]) return k[1] === 'marteau' && d.marteauMoon ? 'marteauMoon' : k[1]; /* (les degats d'un sort, avec ce sort) */
+  if (k[0] === 'sortsX' && k[1]) return k[1] === 'marteau' && d.marteauMoon ? 'marteauMoon' : k[1] === 'charge' && d.pique && !d.charge ? 'pique' : k[1] === 'bond' ? 'bond' : k[1]; /* (les degats d'un sort, avec ce sort) */
   if (k.length === 1 && RM_CARAC.has(k[0])) return 'carac';
   if (k[0] === 'chargePrepa' && d.pique && !d.charge) return 'pique';
   for (const [re, b] of RM_SORT_DE) if (re.test(k[0])) return b;
@@ -182,6 +192,7 @@ function rmPoser(t, R) {
     if (p === 'batX') { if (!(p in O)) O[p] = { v: d[p], had: Object.prototype.hasOwnProperty.call(d, p) }; d[p] = v; return; } /* (les coups sur les batiments, un multiplicateur, 13-batiments-pv.js) */
     if (!rmPermis(t, p)) return; const k = p.split('.');
     if (k.length === 1) { if (!(p in O)) O[p] = { v: d[p], had: Object.prototype.hasOwnProperty.call(d, p) }; d[p] = v; return; }
+    if (k[0] === 'sortsX' && !d.sortsX) { if (!('@sortsX' in O)) O['@sortsX'] = { v: undefined, had: false }; d.sortsX = {}; } /* (les degats d'un sort sur une fiche qui n'en donnait pas) */
     if (!d[k[0]] || typeof d[k[0]] !== 'object') return; if (!(('@' + k[0]) in O)) { O['@' + k[0]] = { v: d[k[0]], had: true }; d[k[0]] = rmCopie(d[k[0]]); }
     let o = d[k[0]]; for (let i = 1; i < k.length - 1; i++) { o = o[k[i]]; if (!o || typeof o !== 'object') return; } o[k[k.length - 1]] = v; }); /* (« normal.epinesVolee.n » : trois niveaux ; la copie entiere garde l'original intact) */
   /* (09/12/2026, le Chafer Cuirasse refait, « il tape avec une range un peu plus grande, de 2 cases grace a sa lance », Mathieu, demande plus recente que le
