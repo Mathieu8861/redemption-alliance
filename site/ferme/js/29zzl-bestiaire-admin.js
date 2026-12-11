@@ -210,10 +210,20 @@ function rmPoserQuandLibre() { clearTimeout(RM.t); if (typeof combat !== 'undefi
 function rmAvec(t, R, fn) { /* calculer quelque chose avec d'autres reglages pour un monstre, puis remettre ceux du jeu */
   rmRestaurer(t); try { rmPoser(t, R); return fn(); } finally { rmRestaurer(t); const J = rmJeu(); if (J[t]) rmPoser(t, J[t]); }
 }
+/* LES POINTS DE COULEUR (11/12/2026, « point orange : en cours ; point vert : ca a ete fait, ca reste 30 minutes, et puis apres ca bouge », Mathieu) : orange = a l'essai
+   (ou pas encore enregistre), vert = publie pour tous il y a moins de 30 min, puis plus rien. L'heure d'une publication : ce navigateur garde une photo de ce qui est
+   publie (localStorage) et note l'heure ou une case change ; la premiere fois, la photo est prise sans heure (pas de vert partout) */
+const RM_VU_CLE = 'ferme-admin-publie-vu', RM_VERT = 30 * 60000;
+function rmPhotoPublie() { const P = RM.publie || {}, cur = {}; Object.keys(P).forEach((k) => { if (k[0] !== '_') cur['m:' + k] = JSON.stringify(P[k]); }); const V = P._vagues || {}; Object.keys(V).forEach((n) => { cur['v:' + n] = JSON.stringify(V[n]); }); return cur; }
+function rmNoterPublie() { try { const cur = rmPhotoPublie(), now = horlogeJeu.reel(); let S = null; try { S = JSON.parse(localStorage.getItem(RM_VU_CLE) || 'null'); } catch (e) { S = null; }
+    if (!S || !S.photo) S = { photo: cur, t: {} }; else { new Set(Object.keys(cur).concat(Object.keys(S.photo))).forEach((k) => { if (S.photo[k] !== cur[k]) S.t[k] = now; }); S.photo = cur; }
+    Object.keys(S.t).forEach((k) => { if (now - S.t[k] > RM_VERT) delete S.t[k]; }); localStorage.setItem(RM_VU_CLE, JSON.stringify(S)); RM.recents = S.t; } catch (e) { RM.recents = RM.recents || {}; } }
+const rmRecent = (cle) => { const x = (RM.recents || {})[cle]; return !!x && horlogeJeu.reel() - x < RM_VERT; };
+const rmPoint = (t) => (RM.essai[t] ? 'essai' : rmRecent('m:' + t) ? 'publie' : ''); /* (le point d'un monstre dans la liste) */
 async function rmCharger() {
   try { const r = await fetch(SB_URL + '/rest/v1/rpc/ferme_reglages_monstres', { method: 'POST', headers: { apikey: SB_CLE, 'Content-Type': 'application/json' }, body: '{}' });
     if (!r.ok) return; const j = await r.json(); if (!j || !j.ok) return;
-    const avant = JSON.stringify([RM.publie, RM.essai]); RM.publie = j.publie || {}; RM.essai = j.essai || {}; RM.lu = horlogeJeu.reel();
+    const avant = JSON.stringify([RM.publie, RM.essai]); RM.publie = j.publie || {}; RM.essai = j.essai || {}; RM.lu = horlogeJeu.reel(); rmNoterPublie();
     if (JSON.stringify([RM.publie, RM.essai]) !== avant || !RM.pose) { RM.pose = true; rmPoserQuandLibre(); }
   } catch (e) { /* hors ligne : les reglages d'avant restent */ }
 }
@@ -237,7 +247,7 @@ async function rmEcrire(cle, valeur, note) {
   if (!RM.admin) { toast('Pas enregistré : il faut être connecté avec un compte admin du site (Discord).', 'alerte'); return false; }
   const r = await rmAppelAdmin('ferme_admin_reglages_ecrire', { p_cle: cle, p_valeur: valeur, p_note: note || null });
   if (!r || !r.ok) { toast('Pas enregistré (' + ((r && r.erreur) || 'erreur') + ').', 'alerte'); return false; }
-  if (cle === 'monstres_essai') RM.essai = valeur; else RM.publie = valeur; rmPoserQuandLibre(); rmVerifierAdmin().then(() => { if (modaleOuverte === 'bestiaire-admin') rmRendre(); }); return true;
+  if (cle === 'monstres_essai') RM.essai = valeur; else { RM.publie = valeur; rmNoterPublie(); } rmPoserQuandLibre(); rmVerifierAdmin().then(() => { if (modaleOuverte === 'bestiaire-admin') rmRendre(); }); return true;
 }
 
 /* ---------- la fenetre ---------- */
@@ -354,7 +364,7 @@ function rmRendre() {
   const P = rmTypes(), tous = P.flatMap((x) => x.types); if (!RM.sel || !tous.includes(RM.sel)) RM.sel = tous[0]; const t = RM.sel, d = MONSTRES[t], V = rmVagues(t); if (!V.includes(RM.n)) RM.n = V[0]; const n = RM.n, v = '?v=' + VERSION_MODELES;
   if (!RM.brouillon || RM.brouillonDe !== t) { RM.brouillon = Object.assign({}, RM.essai[t] || RM.publie[t] || {}); RM.brouillonDe = t; }
   const B = RM.brouillon, sale = JSON.stringify(B) !== JSON.stringify(RM.essai[t] || RM.publie[t] || {});
-  const liste = P.map((x) => '<h3 class="bx-titre">' + x.nom.replace(/^./, (c) => c.toUpperCase()) + '<small>' + (x.sous || 'vagues ' + (x.base + 1) + ' à ' + (x.base + VAGUES_PALIER)) + '</small></h3><div class="bx-grille">' + x.types.map((k) => { const e = rmEtat(k), ic = x.ile && MONSTRES[k].iconeIle ? MONSTRES[k].iconeIle : MONSTRES[k].icone;
+  const liste = P.map((x) => '<h3 class="bx-titre">' + x.nom.replace(/^./, (c) => c.toUpperCase()) + '<small>' + (x.sous || 'vagues ' + (x.base + 1) + ' à ' + (x.base + VAGUES_PALIER)) + '</small></h3><div class="bx-grille">' + x.types.map((k) => { const e = rmPoint(k), ic = x.ile && MONSTRES[k].iconeIle ? MONSTRES[k].iconeIle : MONSTRES[k].icone;
     return '<button class="bx-case' + (MONSTRES[k].boss ? ' boss' : '') + (k === t && !!x.ile === (rmModeVu(t) === 'colossal') ? ' choisie' : '') + '" data-ba-monstre="' + k + '"' + (x.ile ? ' data-ba-colossal' : '') + ' data-info="' + MONSTRES[k].nom + (x.ile ? ' colossal' + (MONSTRES[k].fem ? 'e' : '') : '') + '"><img src="assets/icones/' + ic + '.png' + v + '" alt="">' + (e ? '<i class="ba-pastille ' + e + '"></i>' : '') + '</button>'; }).join('') + '</div>').join('');
   const etat = rmEtat(t), statut = etat === 'essai' ? '<span class="ba-tag essai">en essai</span>' : etat === 'publie' ? '<span class="ba-tag publie">modifié, publié</span>' : '<span class="ba-tag">d’origine</span>';
   const vagues = '<div class="ba-vagues"><span class="ba-vagues-t">' + (V.length > 1 ? 'Voir ses chiffres à la vague' : 'Ses chiffres à la vague') + '</span>' + V.slice(0, 12).map((k) => '<button class="btn mini' + (k === n ? ' kamas' : ' discret') + '" data-ba-vague="' + k + '">' + k + '</button>').join('') + (V.length > 12 ? '<small>…</small>' : '') + (typeof renfortTexte === 'function' && !MONSTRES[t].boss ? '<small class="ba-renfort">Renfort de la vague ' + n + ' : <b>' + renfortTexte(n) + '</b>, compris dans sa vie et ses coups</small>' : '') + '</div>'; /* (le renfort de la vague, 11/12/2026, renfortTexte, 29zzm) */

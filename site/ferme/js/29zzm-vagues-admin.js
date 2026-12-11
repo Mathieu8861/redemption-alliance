@@ -37,6 +37,8 @@ const rvCombat = (n, k) => { try { return rvCM(n) ? combatCM(n, k || 0) : null; 
 
 /* ---------- ce que l'onglet montre ---------- */
 const rvEtat = (c) => (c in rvDe(RM.essai)) ? 'essai' : !rvVide(rvDe(RM.publie)[c]) ? 'publie' : '';
+const rvPoint = (c) => ((c in rvDe(RM.essai)) || (c === rvCleVue() && RM.vb && rvSale()) ? 'essai' : rmRecent('v:' + c) ? 'publie' : ''); /* (le point : orange en cours, vert 30 min apres la publication, rmPoint, 29zzl) */
+const rvPointVague = (n) => { if (!rvCM(n)) return rvPoint(String(n)); const E = PLAN_CM[n].map((x, k) => rvPoint(rvCle(n, k))); return E.includes('essai') ? 'essai' : E.includes('publie') ? 'publie' : ''; };
 const rvEtatVague = (n) => { if (!rvCM(n)) return rvEtat(String(n)); const E = PLAN_CM[n].map((x, k) => rvEtat(rvCle(n, k))); return E.includes('essai') ? 'essai' : E.includes('publie') ? 'publie' : ''; };
 const rvEnPlace = (c) => rvDe(RM.essai)[c] || rvDe(RM.publie)[c] || {}; /* (la retouche comme elle est enregistree : l'essai, sinon le publie) */
 const rvPropre = (D) => { const R = {}; Object.keys(D || {}).forEach((t) => { const d = Math.round(+D[t] || 0); if (d && MONSTRES[t] && !MONSTRES[t].boss) R[t] = d; }); const r = D && +D._renfort; if (r > 0 && r < 10) R._renfort = Math.round(r * 100) / 100; return R; }; /* (le boss ne se retire pas : son ecart ne compte pas) */
@@ -54,12 +56,12 @@ const rvForceDe = (n, k) => rvForce(rvAppliquer(rvBaseDe(n, k), rvEnPlace(rvCle(
 const rvIcone = (t) => 'assets/icones/' + MONSTRES[t].icone + '.png?v=' + VERSION_MODELES;
 function rvListe() { /* a gauche : les vagues par palier */
   return PALIERS_TOUS.map((P, k) => { const a = k * VAGUES_PALIER + 1, b = (k + 1) * VAGUES_PALIER, B = [];
-    for (let n = a; n <= b; n++) { const e = rvEtatVague(n); B.push('<button class="bv-n' + (n === b ? ' boss' : '') + (n === RM.vn ? ' choisie' : '') + '" data-bv-vague="' + n + '"' + (n === b && MONSTRES[P.boss] ? ' data-info="' + MONSTRES[P.boss].nom + '"' : '') + '>' + n + (e ? '<i class="ba-pastille ' + e + '"></i>' : '') + '</button>'); }
+    for (let n = a; n <= b; n++) { const e = rvPointVague(n); B.push('<button class="bv-n' + (n === b ? ' boss' : '') + (n === RM.vn ? ' choisie' : '') + '" data-bv-vague="' + n + '"' + (n === b && MONSTRES[P.boss] ? ' data-info="' + MONSTRES[P.boss].nom + '"' : '') + '>' + n + (e ? '<i class="ba-pastille ' + e + '"></i>' : '') + '</button>'); }
     return '<h3 class="bx-titre">' + P.nom.replace(/^./, (c) => c.toUpperCase()) + '<small>vagues ' + a + ' à ' + b + (PLAN_CM && PLAN_CM[a] ? ', en 5 combats' : '') + '</small></h3><div class="bv-grille">' + B.join('') + '</div>'; }).join('');
 }
 function rvCombats(n) { /* les 5 combats d'une vague du palier 11 */
   if (!rvCM(n)) return '';
-  return '<div class="bv-combats">' + PLAN_CM[n].map((x, k) => { const C = rvCombat(n, k), e = rvEtat(rvCle(n, k));
+  return '<div class="bv-combats">' + PLAN_CM[n].map((x, k) => { const C = rvCombat(n, k), e = rvPoint(rvCle(n, k));
     return '<button type="button" class="bv-cb' + (k === RM.vk ? ' on' : '') + (C && C.boss ? ' boss' : '') + '" data-bv-combat="' + k + '">' + n + '.' + (k + 1) + '<small>' + (C ? C.nom : '') + '</small>' + (e ? '<i class="ba-pastille ' + e + '"></i>' : '') + '</button>'; }).join('') + '</div>';
 }
 function rvLigne(t, k0, k, n, C) {
