@@ -1,5 +1,12 @@
 [
  {
+  "cle": "2026-12-12",
+  "date": "12 DÉC.",
+  "titre": "Île des boss : le Koulosse revient en colosse",
+  "resume": "Île des boss : le Koulosse revient en colosse, avec de nouveaux tours",
+  "image": "maj/img/lanceur-koulosse.webp"
+ },
+ {
   "cle": "2026-12-09",
   "date": "9 DÉC.",
   "titre": "Un nouveau ciel autour de l'île",
@@ -12,12 +19,5 @@
   "titre": "Osamodas : un deuxième passif, la Force du nombre",
   "resume": "Wabbits et Dragoeufs refaits · Enclos, Gelière, gardien en plus clair · Laboratoire : reprise et fiole de soin",
   "image": "maj/img/2026-12-08-osa-carte.webp"
- },
- {
-  "cle": "2026-12-07",
-  "date": "7 DÉC.",
-  "titre": "Les sorts de glace : un par classe",
-  "resume": "Arène : une carte toutes les 5 vagues · Le clavier par défaut pour les nouveaux fermiers",
-  "image": "maj/img/2026-12-07-glace-carte.webp"
  }
 ]

@@ -13,7 +13,7 @@
        des son arrivee : un nuage le suit, ses coups +25 % (le meme calumet qu'en vague).
    D'abord a l'essai dans le mode test (RENFORT_ILE_ESSAI, VITESSE_ILE_ESSAI) ; KOUL_TITAN_POUR_TOUS le sortira pour tous. Ses chiffres se reglent aussi dans le
    bestiaire admin, onglet Colossal (29zzl). */
-const KOUL_TITAN_POUR_TOUS = false;
+const KOUL_TITAN_POUR_TOUS = true; /* (12/12/2026, « pour l'ile du boss, importe le kouloss colossal qu'on a refait stp », Mathieu : sorti pour tous, sa semaine du samedi 12/12) */
 const KOUL_TITAN = { boufcouls: { periode: 9, n: 5, prepa: 1.2, larg: 1.8, ecart: 3.5, vitesse: 20, x: 0.9, portee: 26, decale: 0.12 }, /* (decale : chaque bande part 0,12 s apres la precedente) */
   anneaux: { periode: 12, n: 3, prepa: 1.1, ecart: 1.0, vitesse: 7, larg: 1.4, breche: 1.0, x: 0.6, portee: 20, decale0: [0.5, 1.0], decale: [0.7, 1.1] } }; /* (les anneaux de fumee, 09/12/2026 : 3 anneaux, une breche d'un radian (57 degres), la premiere a 30 a 57 degres de toi, les suivantes 40 a 63 degres plus loin) */
 MONSTRES.koulosse.titan = KOUL_TITAN;
