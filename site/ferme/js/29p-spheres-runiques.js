@@ -264,8 +264,24 @@ const SPHERE_DU_BOSS = { mereCrapaude: 'couvee', crocoBoss: 'marees' }, CHANCE_S
 function tomberSphere(mo) {
   const c = mo && SPHERE_DU_BOSS[mo.type]; if (!c || !combat || combat.genre === 'ile' || combat.arene || mo.invoque || reliquesDe().includes(c)) return;
   const pros = 1 + caracs().prospection / 100; if (Math.random() >= CHANCE_SPHERE * prosLeg(pros) * (combat.difficile ? DUR.leg : 1)) return; /* (le plafond des legendaires, 23/11/2026) */
-  S_.reliques = reliquesDe().concat(c); const I = SPHERES_RUNIQUES[c]; compter('legendaires');
+  S_.reliques = reliquesDe().concat(c); const I = SPHERES_RUNIQUES[c]; compter('legendaires'); (combat.reliquesTombees || (combat.reliquesTombees = [])).push(c); /* (le bilan de fin la montre, 12/12/2026) */
   chiffre('✦ ' + I.nom, new T.Vector3(mo.x, mo.m.position.y + mo.haut + 0.6, mo.z), 'butin'); pouf(mo.x, mo.m.position.y, mo.z, 4, I.couleur); son('niveau');
   toast('✦ RELIQUE : ' + I.nom + ' ! Porte-la dans la fiche du perso, case Relique. ' + INFOS_RELIQUES[c].effet(), 'or'); rendreHaut(); sauver();
 }
 const butinSph = butin; butin = function (mo) { butinSph(mo); try { tomberSphere(mo); } catch (e) { /* rien */ } };
+
+/* LA RELIQUE DANS LE BESTIAIRE ET LE BILAN (12/12/2026, « la relique doit apparaitre dans le bestiaire / panoplie », « quand on la drop on a pas de message ni
+   d'affichage de l'item dans l'historique de fin », Mathieu) : une ligne dans le butin de la fiche du boss, une carte dans l'onglet Panoplies (palier 11), et
+   une section « Relique » dans le bilan du combat ou elle est tombee (combat.reliquesTombees). Le toast seul se perdait sous l'ecran de fin */
+const PALIER_SPHERE = { couvee: 10, marees: 10 }; /* (le palier 11, vagues 101 a 110) */
+const pcSph = (x) => { const v = Math.min(1, x) * 100; return (v < 10 ? Math.round(v * 10) / 10 : Math.round(v)).toString().replace('.', ',') + ' %'; };
+function chanceSphereTexte(long) { const p = CHANCE_SPHERE * prosLeg(1 + caracs().prospection / 100); return pcSph(p) + (long ? ' de chance' : '') + ', ' + pcSph(p * DUR.leg) + ' en revanche difficile'; }
+const icoRelique = (c) => '<span class="pic img leg"><img src="assets/icones/relique-' + c + '.png?v=' + VERSION_MODELES + '" alt=""></span>';
+function dropReliqueFiche(t) { const c = SPHERE_DU_BOSS[t]; if (!c || !SPHERES_RUNIQUES[c] || !reliqueVisible()) return '';
+  return '<div class="bx-drop"><img src="assets/icones/relique-' + c + '.png?v=' + VERSION_MODELES + '" alt=""><span>✦ ' + SPHERES_RUNIQUES[c].nom + ' (relique) · ' + (reliquesDe().includes(c) ? 'déjà trouvée' : chanceSphereTexte()) + '</span></div>'; }
+function reliquesPalier(P) { if (!reliqueVisible()) return '';
+  return Object.keys(PALIER_SPHERE).filter((c) => PALIER_SPHERE[c] === P && INFOS_RELIQUES[c]).map((c) => { const eu = reliquesDe().includes(c);
+    return '<div class="art' + (eu ? '' : ' pas-eu') + '">' + icoRelique(c) + '<div><b>✦ ' + SPHERES_RUNIQUES[c].nom + ' (relique)' + (eu ? ' <span class="puce bonne">✓ obtenue</span>' : '') + '</b><div class="desc">' + INFOS_RELIQUES[c].effet() + '</div>' +
+      '<div class="desc">Tombe sur ' + INFOS_RELIQUES[c].boss + ' : ' + chanceSphereTexte(true) + '. Elle se porte dans la case Relique de la fiche du perso, à part de l\'équipement, et ne compte dans aucune panoplie.</div></div><div></div></div>'; }).join(''); }
+function htmlReliquesTombees(c) { const L = ((c && c.reliquesTombees) || []).filter((k) => SPHERES_RUNIQUES[k]); if (!L.length) return '';
+  return '<div class="hdv-section">Relique</div>' + L.map((k) => '<div class="art butin leg">' + icoRelique(k) + '<div><b><span class="badge-butin leg">✦ Relique</span>' + SPHERES_RUNIQUES[k].nom + '</b><div class="desc">' + INFOS_RELIQUES[k].effet() + ' Porte-la dans la fiche du perso, case Relique.</div></div><div class="act"><button class="btn kamas" data-relique>Voir</button></div></div>').join(''); }

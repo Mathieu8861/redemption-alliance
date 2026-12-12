@@ -180,7 +180,7 @@ function capRuee(mo, ctx) {
 /* une ruee : la premiere (capRuee), ou la suivante de la serie, lancee a l'instant ou il retombe (reste : celles qui suivront ; suite : pas la premiere) */
 function partirRuee(mo, pp, reste, suite) {
   const R = mo.d.ruee, PREPA = suite ? (R.suitePrepa || R.prepa) : R.prepa, dP = Math.hypot(pp.x - mo.x, pp.z - mo.z);
-  const c0 = combat, x0 = mo.x, z0 = mo.z, a = Math.atan2(pp.x - x0, pp.z - z0), L = Math.min(R.max + 2, dP + 2.5), f = pointValide(x0, z0, x0 + Math.sin(a) * L, z0 + Math.cos(a) * L);
+  const c0 = combat, x0 = mo.x, z0 = mo.z, a = Math.atan2(pp.x - x0, pp.z - z0), L = Math.min(R.max + 2, dP + Math.max(2.5, (mo.d.corps || 0) + 0.3)), f = pointValide /* (il retombe au-dela de son corps : 2,5 apres toi, il etait aussitot repousse de 1,5, 12/12/2026) */(x0, z0, x0 + Math.sin(a) * L, z0 + Math.cos(a) * L);
   const D = Math.max(0.45, Math.hypot(f.x - x0, f.z - z0) / R.vitesse), an = mo.m.userData.anim, nom = an && an.F.ruee && an.F.ruee[0];
   mo.rueeT = 0; mo.rueeOn = true; mo.ry = a; mo.bloqueT = PREPA + D + 0.45; mo.cd = Math.max(mo.cd || 0, PREPA + D + 0.3);
   const ac = nom ? jouerAnim(an, nom, 0.12) : null; if (ac) { ac.timeScale = R.decolle / PREPA; mo.geste = { t: 0, d: PREPA + D + 0.4 }; }
@@ -241,11 +241,17 @@ Object.assign(MONSTRES.crocoBoss, { portee: 4.6, corps: 4.0 });
 function allongeCroco(mo, nom, a) {
   const R = ATTEINTE_CROCO[nom]; if (!R || !a) return; const p = paysanMesh.position, dist = Math.hypot(p.x - mo.x, p.z - mo.z), L = Math.max(0, Math.min(2.9, dist - 0.45 - R));
   const D = a.getClip().duration, ti = Math.min(D * 0.8, (((mo.m.userData.impacts || {})[nom] || [])[0] || { t: D * 0.45 }).t), an = mo.m.userData.anim, c0 = combat, id = (mo.allongeId = (mo.allongeId || 0) + 1);
-  effets.push(() => { if (combat !== c0 || mo.etat !== 'actif' || mo.allongeId !== id || an.cour !== nom) { if (mo.allongeId === id) mo.elanB = 0; return true; }
+  const e0 = mo.elanB || 0; let tb = 0; /* (12/12/2026, « des fois il se met des TP du futur, il est pas du tout fluide », Yannick : un coup qui s'enchainait sur le precedent
+     remettait son elan a zero d'une image a l'autre, il reculait de 2 cases d'un coup ; le nouveau coup part maintenant de l'elan en cours, en 0,15 s) */
+  effets.push((dt) => { tb += dt || 0; if (combat !== c0 || mo.etat !== 'actif' || mo.allongeId !== id || an.cour !== nom) { if (mo.allongeId === id) relacherElan(mo, c0); return true; }
     const T = a.time, ar = ti * 0.3, tient = ti + D * 0.12; /* (il se ramasse un peu, part, touche, reste une fraction de seconde, revient) */
-    mo.elanB = T < ar ? -0.12 * L * lisse(T / ar) : T < ti ? L * (-0.12 + 1.12 * Math.pow((T - ar) / (ti - ar), 1.6)) : T < tient ? L : L * (1 - lisse(Math.min(1, (T - tient) / Math.max(0.05, D * 0.92 - tient))));
-    return false; });
+    const v = T < ar ? -0.12 * L * lisse(T / ar) : T < ti ? L * (-0.12 + 1.12 * Math.pow((T - ar) / (ti - ar), 1.6)) : T < tient ? L : L * (1 - lisse(Math.min(1, (T - tient) / Math.max(0.05, D * 0.92 - tient))));
+    const w = Math.max(0, 1 - tb / 0.15); mo.elanB = v * (1 - w) + e0 * w; return false; });
 }
+/* son geste coupe (ruee, ronde, autre geste) : l'elan revient en douceur, a 18 cases par seconde, au lieu de disparaitre d'une image a l'autre (12/12/2026) */
+function relacherElan(mo, c0) { const id = (mo.allongeId = (mo.allongeId || 0) + 1);
+  effets.push((dt) => { if (combat !== c0 || mo.allongeId !== id || mo.etat !== 'actif') { if (mo.allongeId === id) mo.elanB = 0; return true; } const e = mo.elanB || 0, pas = 18 * (dt || 0.016);
+    mo.elanB = Math.abs(e) <= pas ? 0 : e - Math.sign(e) * pas; return mo.elanB === 0; }); }
 /* (le coup suivant : la morsure forcee apres sa ronde, voir capRode) */
 const attaqueSquelette4 = attaqueSquelette; attaqueSquelette = function (mo, fam, frapper) {
   const an = mo && mo.d && mo.d.queue360 && mo.m && mo.m.userData.anim; if (!an) return attaqueSquelette4(mo, fam, frapper);
@@ -288,7 +294,7 @@ function capRode(mo, ctx) {
     if (phase === 0) { phase = 1; mo.hop = 0; const y = solA(mo.x, mo.z); poussiere(mo.x, y, mo.z, 6, 0.9, '#9a8a70'); solFendu(mo.x, y, mo.z, 1.4, false); th = Math.atan2(mo.x - p.x, mo.z - p.z); r0 = Math.hypot(mo.x - p.x, mo.z - p.z);
       const mq = an && an.F.marche && (an.F.marche[1] || an.F.marche[0]), a2 = mq ? jouerAnim(an, mq, 0.3) : null; if (a2) a2.timeScale = 1.3;
       if (!c0.rodeVu) { c0.rodeVu = true; toast(leNom(mo.d) + ' te tourne autour... puis se jette sur toi !', 'alerte'); } }
-    if (phase === 1 && t < T1 + T2) { const u = (t - T1) / T2; th += sens * R.vTour * dt; const r = r0 + (R.R - r0) * Math.min(1, u * 2.5), q = pointValide(mo.x, mo.z, p.x + Math.sin(th) * r, p.z + Math.cos(th) * r); mo.x = q.x; mo.z = q.z;
+    if (phase === 1 && t < T1 + T2) { const u = (t - T1) / T2; th += sens * R.vTour * dt; const r = r0 + (R.R - r0) * Math.min(1, u * 2.5); let gx = p.x + Math.sin(th) * r, gz = p.z + Math.cos(th) * r; { const ex = gx - mo.x, ez = gz - mo.z, el = Math.hypot(ex, ez), mx = R.vAssaut * dt; if (el > mx) { gx = mo.x + ex / el * mx; gz = mo.z + ez / el * mx; } } /* (il te suit a sa vitesse d'assaut : un bond du perso le faisait sauter avec lui d'une image a l'autre, 12/12/2026) */ const q = pointValide(mo.x, mo.z, gx, gz); mo.x = q.x; mo.z = q.z;
       mo.ry = Math.atan2(p.x - mo.x, p.z - mo.z); /* (il te tourne autour en te fixant) */ return false; }
     if (phase === 1) { phase = 2; const co = an && an.F.course && (an.F.course[1] || an.F.course[0]), a3 = co ? jouerAnim(an, co, 0.15) : null; if (a3) a3.timeScale = 1.6; }
     const d = Math.hypot(p.x - mo.x, p.z - mo.z), arret = (mo.d.portee || 4.6) - 0.2; mo.ry = Math.atan2(p.x - mo.x, p.z - mo.z); /* (il fonce sur toi) */
