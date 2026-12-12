@@ -316,3 +316,24 @@ function migrerIleRonde(e) {
   if (e.sauvage && !e.cases.some((c) => c.id === e.sauvage.id)) e.sauvage = null;
   if (e.perso) e.migreIleRonde = { terrains: n, replaces: groupes.length - perdus.length, perdus: perdus.length }; /* (pour le message d'accueil, seulement a une vraie ferme d'avant) */
 }
+/* ESSAI DU CRA A SQUELETTE (06/12/2026, « je peux le tester ? », Mathieu) : en local seulement (TEST : localhost et ?test=1), ?cra2=1 (ou =f, la Cra femme) charge
+   traces/perso-v2/essai-squelette.js, qui fait jouer le Cra elfe de la refonte a la place du perso ; sans effet en ligne */
+/* (12/12/2026, « push tout pour voir dans le mode test, je vais regarder », Mathieu) : EN LIGNE, les memes essais ne se chargent que dans le mode test de l'admin
+   (MODE_TEST : rien n'est enregistre) ; un joueur qui ajoute ?iop2=1 a l'adresse n'a pas acces au mode test, rien ne se charge. */
+function chargerEssaisPersos() {
+  const q = location.search, js = (f) => { const s = document.createElement('script'); s.src = 'traces/perso-v2/' + f + '?v=' + Date.now(); document.head.appendChild(s); };
+  if (/[?&]cra2=(1|f)/i.test(q)) js('essai-squelette.js');
+  if (/[?&]iop2=(1|f)/i.test(q)) js('essai-iop.js');
+  if (/[?&]osa2=(1|f)/i.test(q)) js('essai-osa.js');
+  if (/[?&](iop2|osa2|cra2)=(1|f)/i.test(q)) js('essai-commun.js');
+}
+if (/[?&](iop2|osa2|cra2)=(1|f)/i.test(location.search)) {
+  if (TEST) chargerEssaisPersos();
+  else { const attente = setInterval(() => { if (typeof MODE_TEST !== 'undefined' && MODE_TEST && typeof estAdmin === 'function' && estAdmin()) { clearInterval(attente); chargerEssaisPersos(); } }, 1000); }
+}
+/* (12/12/2026, « sur la partie de test, mets-moi toutes les coiffes et capes et mets-moi niveau 100 », Mathieu : ?tout=1 avec ?test=1, en local seulement ;
+   une fois la partie chargee, le perso passe au niveau 100 et chaque coiffe et chaque cape du jeu rentre dans le sac, une seule fois par partie d'essai) */
+if (TEST && /[?&]tout=1/i.test(location.search)) { const t0 = setInterval(() => { if (typeof S_ === 'undefined' || !S_ || !S_.perso || !S_.sac || typeof donnerObjet !== 'function' || (typeof enAccueil !== 'undefined' && enAccueil)) return; clearInterval(t0);   /* (attendre la sortie de l'accueil : « Jouer » recharge la partie) */
+  try { NIV_PLAFOND = Math.max(NIV_PLAFOND || 0, 100); if (niveau(S_.xp) < 100) S_.xp = seuil(100);
+    let n = 0; if (!S_.toutDonne) { Object.keys(OBJETS).forEach((id) => { const o = OBJETS[id]; if (o && (o.emp === 'coiffe' || o.emp === 'cape')) { try { donnerObjet(id); n++; } catch (e) { /* rien */ } } }); S_.toutDonne = 1; }
+    sauver(); try { rendreHaut(); } catch (e) { /* rien */ } toast('Essai : niveau 100 et ' + n + ' coiffes et capes dans le sac.', 'or'); } catch (e) { console.warn('tout=1', e); } }, 500); }

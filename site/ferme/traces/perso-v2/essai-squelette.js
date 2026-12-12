@@ -1,0 +1,78 @@
+window.__suivi = window.__suivi || ((G, P) => { /* (10/12/2026, « il sautille sur place a la course, saccade » : le jeu deplace le perso par a-coups, pas a chaque image ; le modele suit sa position et son orientation avec un lissage court (environ 45 ms de retard), un saut de plus d'une case est suivi tout de suite) */
+  const S = window.__suiviEtat = window.__suiviEtat || { p: null, r: 0, t: performance.now() }, now = performance.now(), dt = Math.min(0.1, (now - S.t) / 1000); S.t = now;
+  if (!S.p || S.p.distanceTo(P.position) > 1.5) { S.p = P.position.clone(); S.r = P.rotation.y; }
+  else { S.p.lerp(P.position, 1 - Math.exp(-dt * 22)); let dr = P.rotation.y - S.r; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); S.r += dr * (1 - Math.exp(-dt * 16)); }
+  G.position.copy(S.p); G.rotation.y = S.r; });
+/* ESSAI DU CRA ELFE A SQUELETTE A LA PLACE DU PERSO (06/12/2026, « ou alors je peux le tester ? », Mathieu)
+   En local seulement : jeu.html?test=1&cra2=1. Le perso du jeu reste la (deplacements, combat, fleches), mais invisible ; le Cra elfe a squelette se place
+   sur lui a chaque image et joue le mouvement qui va avec ce qu'il fait : attente, marche, course, arc sorti au debut d'un combat, visee, tir a chaque
+   fleche, grande visee pendant le Tir percant, marche en visant. Rien n'est sauvegarde, rien ne part en ligne. La corde suit la main et la fleche
+   encochee est visible (corde-arc.js) ; la cape et la coiffe portees sont celles de l equipement (capes-squelette.js, coiffes-squelette.js). */
+(() => {
+  const FEMME = /[?&]cra2=f/i.test(location.search), NOM = FEMME ? 'craElfeF' : 'craElfe'; /* (?cra2=f : la Cra femme, 06/12/2026) */
+  const URL_GLB = 'assets/modeles/essais/persos/' + NOM + '-anime.glb';
+  const R = { ombre: { value: new T.Vector3(0.8, 0.79, 0.82) }, dir: RENDU_B.dir, cle: 'cra-elfe', lisse: [-0.12, 0.32], contour: '#3b2a1c', ep: 0.0045 };
+  const att = (ms) => new Promise((r) => setTimeout(r, ms));
+  let G = null, an = null, etat = null, p0 = null, vit = 0, tAvant = performance.now(), attaqueVue = null, enCombat = false, sortiJusque = 0, JAM = null;
+  function jouer(nom, fondu, vitesse, boucle) {
+    if (etat === nom && !boucle) { const a = an.A[nom]; if (a && vitesse) a.timeScale = vitesse; return; }
+    etat = nom; const a = jouerAnim(an, nom, fondu == null ? 0.2 : fondu); if (!a) return;
+    if (boucle) { a.setLoop(T.LoopRepeat, Infinity); a.clampWhenFinished = false; }
+    if (vitesse) a.timeScale = vitesse;
+  }
+  function image() {
+    requestAnimationFrame(image);
+    const now = performance.now(), dt = Math.min(0.1, (now - tAvant) / 1000); tAvant = now;
+    const P = typeof paysanMesh !== 'undefined' && paysanMesh; if (!G || !P) return; if (window.capesSquelette) try { capesSquelette.maj(G); } catch (e) { console.warn('cape', e); } if (window.coiffesSquelette) try { coiffesSquelette.maj(G); } catch (e) { console.warn('coiffe', e); } /* (la coiffe portee, ajustee une fois dans Blender, 08/12/2026 : coiffes-squelette.js) */ /* (la cape portee, faite une fois dans Blender, 07/12/2026 : capes-squelette.js) */
+    if (P.visible) P.visible = false; /* (le perso du jeu travaille, invisible) */
+    if (G.parent !== scene) scene.add(G);
+    const p = P.position; if (!p0) p0 = p.clone(); const d = Math.hypot(p.x - p0.x, p.z - p0.z); p0.copy(p);
+    if (d > 1e-4) window.__dp = now; const arret = now - (window.__dp || 0) > 130, cibleV = arret ? 0 : (dt > 0 ? d / dt : 0); vit += (cibleV - vit) * Math.min(1, dt * (cibleV < vit ? 16 : 2.5)); if (arret) vit = 0; /* (10/12/2026, « quand il s'arrete il continue les pieds en ralenti environ 1 s » : la vitesse retombait doucement, la foulee ralentissait ; apres 0,13 s sans avancer, vitesse nulle d'un coup, et la vitesse baisse vite si elle baisse) */ /* (sa vitesse, lissee ; plus fort depuis le 06/12/2026 : le jeu ne deplace pas le perso a chaque image) */
+    G.position.copy(p); G.rotation.y = P.rotation.y;
+    if (!rendu.__cra2) { const r0 = rendu.render.bind(rendu); rendu.__cra2 = true; rendu.render = (s_, c_) => { const P2 = typeof paysanMesh !== 'undefined' && paysanMesh; if (G && P2 && G.parent) { window.__suivi(G, P2); G.updateMatrixWorld(true); } return r0(s_, c_); }; }  /* (06/12/2026, comme pour le Iop : recale juste avant chaque rendu, il etait dessine une image en retard sur la camera, d'ou une course saccadee) */
+    const u = P.userData, c = typeof combat !== 'undefined' ? combat : null, combatActif = !!(c && !c.fin);
+    if (!combatActif && S_ && S_.perso && classeDe() !== 'cra' && typeof changerClasseTest === 'function') { try { changerClasseTest('cra'); } catch (e) { /* rien */ } } /* (apres un essai du Iop, la ferme d'essai redevient Cra) */
+    const cible = combatActif && c.cible && c.cible.etat === 'actif';
+    if (window.persoAuSol && persoAuSol(P)) { /* (a terre : il tombe et reste au sol, 12/12/2026) */
+      if (etat !== 'mort_1') { etat = null; jouer('mort_1', 0.15, 1); const am = an.A.mort_1; if (am) { am.setLoop(T.LoopOnce, 1); am.clampWhenFinished = true; } etat = 'mort_1'; }
+      sortiJusque = 0; an.mixer.update(dt); if (JAM) JAM.relais(null, null); if (window.capesSquelette) capesSquelette.ressorts(G, dt); corde(); return; }
+    if (combatActif && !enCombat) { enCombat = true; sortiJusque = now + 900; jouer('sortir_1', 0.15, 1.4); }
+    if (!combatActif && enCombat) { enCombat = false; jouer('ranger_1', 0.15, 1.4); sortiJusque = now + 800; }
+    const a = u.attaque && u.attaque.classe === 'cra' ? u.attaque : null;
+    if (a && a !== attaqueVue) { attaqueVue = a; const D = an.A.tir_1.getClip().duration; etat = null; jouer('tir_1', 0.08, D / Math.max(0.25, (a.d || 0.5) * 1.05)); sortiJusque = now + (a.d || 0.5) * 1000; }
+    if (u.tirPercant) { if (etat !== 'vise_1') jouer('vise_1', 0.12, 1); sortiJusque = now + 150; }
+    const loco = vit > 3.4 ? 'course_1' : 'marche_1', locoV = loco === 'course_1' ? Math.max(0.7, vit / 5.2) : Math.max(0.6, vit / 2.2);   /* (jamais viseMarche_1 pour les jambes : elles y sont figees) */
+    if (now < sortiJusque) { an.mixer.update(dt); if (JAM) JAM.maj(dt, loco, locoV, vit > 0.4 && !u.tirPercant); if (window.capesSquelette) capesSquelette.ressorts(G, dt); corde(); return; }  /* (pendant un tir, les jambes marchent si le perso avance, 12/12/2026) */
+    if (vit > 0.4) {
+      if (cible) jouer('viseMarche_1', 0.2, Math.max(0.6, vit / 2.2), true);
+      else if ((etat === 'course_1') ? vit > 3.0 : vit > 3.9) jouer('course_1', 0.2, Math.max(0.7, vit / 5.2), true);  /* (une marge entre marche et course, 06/12/2026) */
+      else jouer('marche_1', 0.2, Math.max(0.6, vit / 2.2), true);
+    } else if (cible) jouer('vise_1', 0.25, 1);
+    else jouer('repos_1', 0.12, 1, true);
+    const viseEnMarche = etat === 'viseMarche_1';   /* (12/12/2026, « le Cra en combat, les jambes bougent plus, il levite en se deplacant », Mathieu : la marche en visant
+       (viseMarche_1) a les jambes figees, la cuisse ne bouge pas d'un degre ; le haut du corps vise, les jambes marchent ou courent par-dessous) */
+    if (JAM && JAM.poids() > 0 && !viseEnMarche) JAM.relais(etat, an.A[etat]);
+    an.mixer.update(dt); if (JAM && viseEnMarche) JAM.maj(dt, loco, locoV, true); if (window.capesSquelette) capesSquelette.ressorts(G, dt); corde();
+  }
+  const corde = () => { if (window.cordeArc) cordeArc.maj(G, /^(tir|vise)/.test(etat || '')); };
+  (async () => {
+    for (let k = 0; k < 600 && !(typeof paysanMesh !== 'undefined' && paysanMesh && typeof chargerSquelette === 'function' && typeof scene !== 'undefined'); k++) await att(200);
+    const brut = await new Promise((ok, ko) => chargeur.load(URL_GLB + '?v=' + Date.now(), ok, undefined, ko)), COUL = {};
+    brut.scene.traverse((o) => { if (o.isMesh && o.material && !o.material.map && o.material.color) COUL[o.name] = o.material.color.clone().convertLinearToSRGB(); });
+    await chargerSquelette(NOM, URL_GLB, FEMME ? 1.6 : 1.68); G = clonerSquelette(NOM); an = G.userData.anim;
+    const v = new T.Vector3(), statiques = [];
+    G.traverse((o) => { if (!o.isMesh) return;
+      if (o.isSkinnedMesh && o.name !== 'contour') { const map = o.material.map || null, col = map ? new T.Color('#ffffff') : (COUL[o.name] || new T.Color('#888')); if (map) { map.encoding = T.LinearEncoding; map.needsUpdate = true; } o.material = matiereB(new T.MeshToonMaterial({ color: col, map, gradientMap: grad, skinning: true, side: T.DoubleSide }), R); }
+      else if (o.isSkinnedMesh && o.name === 'contour') o.material = contourB(R.ep / 0.5, true, R.contour), o.visible = window.PERSO_SANS_CONTOUR === false; /* (07/12/2026 : plus de contour sur les persos refaits, Mathieu) */
+      else if (o.name !== 'contour-b') statiques.push(o); });
+    statiques.forEach((o) => { const col = o.material.color ? o.material.color.clone().convertLinearToSRGB() : new T.Color('#888'); o.material = matiereB(new T.MeshToonMaterial({ color: col, gradientMap: grad, side: T.DoubleSide }), R); if (window.PERSO_SANS_CONTOUR !== false) return; const k = new T.Mesh(o.geometry, contourB(R.ep / o.getWorldScale(v).x / 0.5, false, R.contour)); k.name = 'contour-b'; o.add(k); });
+    G.traverse((o) => { o.raycast = () => {}; }); /* (on clique a travers lui, comme sur le perso) */
+    await new Promise((ok) => { const s2 = document.createElement('script'); s2.src = 'traces/perso-v2/corde-arc.js?v=' + Date.now(); s2.onload = ok; s2.onerror = ok; document.head.appendChild(s2); });
+    if (window.cordeArc) cordeArc.preparer(G, scene); /* (la corde qui suit la main et la fleche encochee) */
+    await new Promise((ok) => { const s3 = document.createElement('script'); s3.src = 'traces/perso-v2/capes-squelette.js?v=' + Date.now(); s3.onload = ok; s3.onerror = ok; document.head.appendChild(s3); });
+    await new Promise((ok) => { const s4 = document.createElement('script'); s4.src = 'traces/perso-v2/coiffes-squelette.js?v=' + Date.now(); s4.onload = ok; s4.onerror = ok; document.head.appendChild(s4); }); /* (la coiffe des persos a squelette, 08/12/2026) */ /* (la cape des persos a squelette, 06/12/2026) */
+    await new Promise((ok) => { const s5 = document.createElement('script'); s5.src = 'traces/perso-v2/jambes-en-marche.js?v=' + Date.now(); s5.onload = ok; s5.onerror = ok; document.head.appendChild(s5); }); JAM = window.jambesEnMarche ? jambesEnMarche(G, an) : null; G.userData.jam = JAM; /* (les jambes marchent pendant un tir, 12/12/2026) */
+    G.userData.nomSq = NOM; window.CRA2 = G; jouer('repos_1', 0, 1, true); requestAnimationFrame(image);
+    try { toast('Essai : le Cra elfe a squelette joue a ta place (rien n est sauvegarde).'); } catch (e) { /* rien */ }
+  })().catch((e) => console.error('essai squelette', e));
+})();

@@ -12,6 +12,7 @@ const VISEE = new T.Vector3(0.6, 0.6, 0.6);
 camera.position.set(VISEE.x + 30, VISEE.y + 27, VISEE.z + 30); camera.lookAt(VISEE);
 let zoom = 1, angleCam = Math.PI / 4, enAccueil = true, departAngle = performance.now();
 const ZOOM_MIN = 0.36; /* (l'ile ronde : de quoi la voir en entier) */
+var ZOOM_MAX = 2.2; /* (le plus pres ; les pages d'essai des persos refaits vont plus pres, 12/12/2026, traces/perso-v2/essai-commun.js) */
 /* tourner autour de la ferme (29/10/2026, « je peux pas placer ma tour derriere la grange, il y a des cases que je vois pas ; il faudrait pouvoir
    faire un 360 », Mathieu) : clic droit ou molette maintenus en glissant, A et E (Q et E en qwerty) d'un quart de tour, R pour revenir ; l'angle est garde */
 const ANGLE_DEPART = Math.PI / 4;

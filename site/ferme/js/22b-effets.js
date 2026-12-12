@@ -276,6 +276,7 @@ function impactFleche(p, feu) {
 /* la main droite du perso, la ou part le fouet */
 function mainDe(mesh) {
   const u = mesh.userData;
+  if (window.OSA2 && mesh === paysanMesh) { const w = window.OSA2.getObjectByName('mixamorigWhip1') || window.OSA2.getObjectByName('mixamorig:Whip1'); if (w) return w.getWorldPosition(new T.Vector3()); } /* (11/12/2026 : l'Osamodas a squelette, le trait part toujours du manche dans sa main droite ; sans ca, quand « fouet en main » etait perdu, il retombait sur le bras du perso cache, de l'autre cote) */
   if (u.fouetMain && u.boutFouet) return u.boutFouet.getWorldPosition(new T.Vector3()); /* (le fouet tenu en main : la laniere part du bout du manche, 12-perso.js) */
   if (!u.paumes) { const bras = (u.membres || [])[3]; u.paumes = []; if (bras) bras.traverse((m) => { if (m.isMesh && /^(paume|doigts|main)/.test(nomP(m))) u.paumes.push(m); }); }
   if (!u.paumes.length) { const p = mesh.position.clone(); p.y += 0.7; return p; }
@@ -283,7 +284,10 @@ function mainDe(mesh) {
 }
 /* le coup de fouet : la laniere part de la main, ondule et se deroule jusqu'a la cible, claque (un eclat, une onde), puis retombe */
 function coupDeFouet(de, pv, perso, style) {
-  const N = 26, geo = new T.TubeGeometry(new T.LineCurve3(de, pv), N, 0.05, 6, false), fouet = new T.Mesh(geo, new T.MeshBasicMaterial({ color: style === 'gel' ? '#8fc4ea' : style === 'fatal' ? '#7a1a12' : '#5a3a22', transparent: true, opacity: 1 })); scene.add(fouet);
+  const racineL = perso && perso.getObjectByName && perso.getObjectByName('fouet-osa-laniere') ? perso : window.OSA2, lanM = racineL && racineL.getObjectByName ? racineL.getObjectByName('fouet-osa-laniere') : null;
+  const N = 26, geo = new T.TubeGeometry(new T.LineCurve3(de, pv), N, lanM ? 0.017 : 0.05, 6, false), fouet = new T.Mesh(geo, new T.MeshBasicMaterial({ color: style === 'gel' ? '#8fc4ea' : style === 'fatal' ? '#7a1a12' : '#5a3a22', transparent: true, opacity: 1 })); scene.add(fouet);
+  /* (10/12/2026, l'Osamodas refait : « le coup doit etre aligne avec le fouet » ; la laniere souple du modele est cachee pendant le coup, c'est le trait qui la remplace, de la meme couleur de cuir, sinon deux fouets se superposaient) */
+  if (lanM) { lanM.visible = false; if (style !== 'gel' && style !== 'fatal') fouet.material.color.set('#8c5428'); }
   const P = geo.getAttribute('position'), base = Float32Array.from(P.array), dir = pv.clone().sub(de), L = dir.length(), cote = new T.Vector3(-dir.z, 0, dir.x).normalize(), tmp = new T.Vector3(), main = new T.Vector3();
   let t = 0, claque = false;
   effets.push((dt) => {
@@ -295,7 +299,7 @@ function coupDeFouet(de, pv, perso, style) {
     }
     P.needsUpdate = true; geo.computeBoundingSphere();
     if (k >= 1 && !claque) { claque = true; if (style === 'gel') givre(pv); else { etoileImpact(pv, 0.8, style === 'fatal' ? '#ff3b2e' : '#fff3c4'); onde(pv.x, pv.y - 0.45, pv.z, 1.2, '#fff3c4', 0.25, 0.8); flashLumiere(pv.x, pv.y, pv.z, '#fff3c4', 2, 5, 0.18); } }
-    fouet.material.opacity = t < 0.2 ? 1 : Math.max(0, 1 - (t - 0.2) / 0.2); if (t >= 0.4) { jeter(fouet); return true; }
+    fouet.material.opacity = t < 0.2 ? 1 : Math.max(0, 1 - (t - 0.2) / 0.2); if (t >= 0.4) { if (lanM) lanM.visible = true; jeter(fouet); return true; }
   });
 }
 /* l'Invocation : un cercle magique violet qui s'allume au sol, une colonne de lumiere, des lueurs qui montent ; le Bouftou tombe du ciel (majInvoc) et retombe dans un choc */

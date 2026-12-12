@@ -122,7 +122,7 @@ function mnCamera(dt, rx, ry, appui) { /* la camera : le stick droit, LB et RB, 
   if (appui(4)) tournerCameraVers(base - Math.PI / 2); else if (appui(5)) tournerCameraVers(base + Math.PI / 2);
   if (appui(8)) { tournerCameraVers(ANGLE_DEPART + Math.round((angleCam - ANGLE_DEPART) / (2 * Math.PI)) * 2 * Math.PI); inclinerCameraVers(ELEV_DEPART); }
   const [lt, rt] = mnEtat.gach || [0, 0]; /* LT recule, RT avance (comme la molette : environ trois crans par seconde, appui a fond) */
-  if (lt || rt) { zoom = borne(zoom * Math.exp((rt - lt) * dt * 1.1), lieu === 'casino' ? 0.42 : ZOOM_MIN, 2.2); cadrer(); }
+  if (lt || rt) { zoom = borne(zoom * Math.exp((rt - lt) * dt * 1.1), lieu === 'casino' ? 0.42 : ZOOM_MIN, ZOOM_MAX); cadrer(); }
 }
 /* ---------- la manette hors combat : la ferme ---------- */
 function mnStopMarche() { if (!mnEtat.marche) return; mnEtat.marche = false; if (!combat) { chemin = []; arrivee = null; } if (paysanMesh && mnEtat.dir != null) paysanMesh.userData.angle = mnEtat.dir; }

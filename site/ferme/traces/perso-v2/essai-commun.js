@@ -1,0 +1,121 @@
+/* CE QUE LES PAGES D'ESSAI DES PERSOS REFAITS ONT EN PLUS (12/12/2026, Mathieu : « je voulais tester mais tu m'as pas importe tous les items, tu peux
+   me rajouter un zoom supplementaire aussi que je vois bien les persos de pres »). Charge par 30-boucle.js avec ?iop2, ?osa2 ou ?cra2, en local seulement.
+   - Le zoom va deux fois plus pres (ZOOM_MAX, 08-scene.js : 2,2 dans le jeu, 4,5 ici).
+   - Une fois la partie lancee, toutes les coiffes, capes et armes qui manquent (normales, rares et legendaires) arrivent dans le sac, une seule fois
+     par page, pour essayer chaque piece sur chaque classe.
+   - (12/12/2026, « met niveau 100 nos persos, retire les simu et les tuto aussi », Mathieu) : le perso passe niveau 100, pas de simu VSA (ni
+     proposee ni annoncee), pas de tuto ni de lecons de Pepito, et le mode immortel du mode test est coupe. En local seulement : la cle
+     « ferme-tuto-off » ne touche que le jeu sur localhost. */
+(() => {
+  ZOOM_MAX = 4.5;
+  try { localStorage.setItem('ferme-tuto-off', '1'); } catch (e) { /* rien */ }
+  try { proposerSimu = function () {}; annoncerRaid = function () {}; } catch (e) { /* rien */ }
+  const regler = () => {
+    if (typeof enAccueil !== 'undefined' && enAccueil) return false;
+    if (typeof S_ === 'undefined' || !S_ || !S_.perso) return false;
+    if (typeof seuil === 'function' && (S_.xp || 0) < seuil(100)) { S_.xp = seuil(100); try { rendreHaut(); } catch (e) { /* rien */ } }
+    S_.leconsOff = true; try { if (typeof lecon !== 'undefined' && lecon.ouverte) fermerLecon(); } catch (e) { /* rien */ }
+    try { if (typeof tuto !== 'undefined' && tuto.actif) finirTuto('passe'); } catch (e) { /* rien */ }
+    try { if (typeof ETAT_TEST !== 'undefined') ETAT_TEST.immortel = false; } catch (e) { /* rien */ }
+    return true;
+  };
+  setInterval(regler, 2000);
+  const base = (k) => String(k).split('~')[0];
+  const donner = () => {
+    if (typeof enAccueil !== 'undefined' && enAccueil) return false;
+    if (typeof S_ === 'undefined' || !S_ || !S_.perso || !S_.sac || typeof donnerObjet !== 'function' || typeof OBJETS === 'undefined') return false;
+    const a = new Set(Object.keys(S_.sac).filter((k) => S_.sac[k] > 0).map(base).concat(Object.values(S_.equip || {}).filter(Boolean).map(base)));
+    const L = Object.keys(OBJETS).filter((k) => ['coiffe', 'cape', 'arme'].includes(OBJETS[k].emp) && !a.has(k));
+    L.forEach((k) => { try { donnerObjet(k); } catch (e) { /* rien */ } });
+    if (L.length) { try { if (typeof sauver === 'function') sauver(); } catch (e) { /* rien */ } try { toast('Essai : ' + L.length + ' pièces ajoutées au sac (toutes les coiffes, capes et armes).'); } catch (e) { /* rien */ } }
+    return true;
+  };
+  const t = setInterval(() => { if (donner()) clearInterval(t); }, 1500);
+})();
+/* LE PERSO REFAIT DANS LES IMAGES DU PERSO (12/12/2026, « commence a regarder comment importer nos nouveaux persos dans ses fiches, un peu partout ou on
+   renvoie l'image de notre personnage avec nos items », puis « c'est coupe et pas centre » et « je veux bien voir pour les classes ici ce que ca donne »,
+   Mathieu). Toutes les images du perso passent par portraitPerso (fiche Equipement, onglet Ta classe, apercu envoye en ligne) ou portraitDePartie
+   (cartes « Tes parties », tetes des Contacts), qui dessinent l'ancien perso (paysan). Ici, sur les pages d'essai seulement :
+   - la fiche : le perso refait photographie tel qu'il est en jeu (coiffe et cape portees), rendu large puis recadre sur ses pixels, centre, jamais coupe ;
+   - les cartes « Tes parties » : meme echelle que les anciens portraits (le corps fait 56 % de 460 px), recadrees comme eux (pieds en bas, milieu du corps
+     au milieu). Le perso refait n'existe qu'une fois la partie lancee : sa photo est gardee dans ce navigateur (ferme-portraits-refaits) et la carte la
+     montre a la visite suivante. Le cache des portraits du jeu (ferme-portraits) n'est pas touche. */
+(() => {
+  if (typeof portraitPerso !== 'function') return;
+  const CLE_REF = 'ferme-portraits-refaits', NOMS = { iop: ['iop', 'iopF'], osa: ['osa', 'osaF'], cra: ['craElfe', 'craElfeF'] };
+  const mU = location.search.match(/[?&](iop2|osa2|cra2)=(1|f)/i), clU = mU ? mU[1].toLowerCase().slice(0, 3) : null, nomU = mU ? NOMS[clU][mU[2].toLowerCase() === 'f' ? 1 : 0] : null;
+  const nomDe = (e) => { const c = e && e.perso && e.perso.classe; if (!NOMS[c]) return null; return c === clU ? nomU : NOMS[c][e.perso.sexe === 'f' ? 1 : 0]; };
+  const cleDe = (nom, eq) => nom + '|' + ((eq && eq.coiffe) || '') + '|' + ((eq && eq.cape) || '') + '|' + ((window.POSES_PHOTO || {})[nom] || []).join(':'); /* (la pose aussi : une carte par pose essayee) */
+  const lire = () => { try { return JSON.parse(localStorage.getItem(CLE_REF) || '{}') || {}; } catch (e) { return {}; } };
+  const garder = (k, src) => { try { const L = lire(); delete L[k]; L[k] = src; const ks = Object.keys(L); while (ks.length > 12) delete L[ks.shift()]; localStorage.setItem(CLE_REF, JSON.stringify(L)); } catch (e) { /* plus de place : tant pis */ } };
+  const refaitDe = (e) => { const n = nomDe(e); return n ? lire()[cleDe(n, e.equip)] || null : null; };
+  const ancienPP = portraitPerso, faits = {}; let R = null;
+  const persoSq = () => { let G = null; try { scene.traverse((o) => { if (!G && o.userData && o.userData.nomSq && o.userData.anim) G = o; }); } catch (e) { /* rien */ } return G; };
+  const pret = (G) => { const eq = (S_ && S_.equip) || {}; return !((eq.coiffe && !G.userData.coiffeSq) || (eq.cape && !G.userData.capeSq)); }; /* (coiffe ou cape en chargement : pas encore) */
+  /* Photo du perso G, de trois quarts ; cadre(t) : { W, H, fov, dist, h } (h : hauteur du regard au-dessus du centre). Rend un canvas recadre sur ses pixels,
+     autant de vide coupe a gauche qu'a droite (le milieu du corps reste au milieu). */
+  /* La pose de la photo (12/12/2026, « le Cra, on peut pas l'avoir sous une autre pose ? », Mathieu) : POSES_PHOTO[nom] = [animation, moment de 0 a 1] ;
+     le perso prend cette image le temps de la photo, puis ses os reviennent ou ils etaient. Sans entree : la pose du moment. */
+  const POSES_CRA = { 11: ['tir_1', 0.1], 8: ['ranger_1', 0.7] }, pCra = POSES_CRA[(location.search.match(/[?&]posecra=(\d+)/i) || [])[1]] || POSES_CRA[11];
+  const POSES_PHOTO = window.POSES_PHOTO || (window.POSES_PHOTO = { craElfe: pCra, craElfeF: pCra }); /* (12/12 : le Cra au debut de son tir, pose 11 de la planche ; &posecra=8 : debout, arc range ; les deux a l'essai, Mathieu) */
+  const poser = (G, pz) => { const clips = G.userData.clips || [], clip = pz && clips.find((c) => c.name.replace(/.*\//, '') === pz[0]); if (!clip) return null;
+    const sv = []; G.traverse((o) => { if (o.isBone) sv.push([o, o.position.clone(), o.quaternion.clone(), o.scale.clone()]); });
+    const mx = new T.AnimationMixer(G), ac = mx.clipAction(clip); ac.play(); mx.setTime(Math.min(0.999, Math.max(0, pz[1])) * clip.duration);
+    return () => { ac.stop(); mx.uncacheRoot(G); sv.forEach(([o, p, q, k]) => { o.position.copy(p); o.quaternion.copy(q); o.scale.copy(k); }); }; };
+  const photo = (G, cadre, pz) => {
+    const par = G.parent, pos = G.position.clone(), ry = G.rotation.y, sc = new T.Scene();
+    const rendre = poser(G, pz !== undefined ? pz : POSES_PHOTO[G.userData.nomSq]);
+    sc.add(G); G.position.set(0, 0, 0); G.rotation.y = 0; G.updateMatrixWorld(true);
+    let a;
+    try {
+      const os = []; G.traverse((o) => { if (o.isBone) os.push(o.getWorldPosition(new T.Vector3())); });
+      const bb = new T.Box3().setFromPoints(os), c = bb.getCenter(new T.Vector3()), t = bb.getSize(new T.Vector3()), q = cadre(t);
+      if (!R) { R = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true, stencil: true }); R.setPixelRatio(1); R.setClearColor(0x000000, 0); R.outputEncoding = rendu.outputEncoding; }
+      R.setSize(q.W, q.H, false);
+      const cam = new T.PerspectiveCamera(q.fov, q.W / q.H, 0.05, 80); cam.position.copy(c).add(new T.Vector3(Math.sin(0.4), q.h, Math.cos(0.4)).normalize().multiplyScalar(q.dist)); cam.lookAt(c);
+      R.render(sc, cam);
+      a = document.createElement('canvas'); a.width = q.W; a.height = q.H; a.getContext('2d').drawImage(R.domElement, 0, 0);
+    } finally { sc.remove(G); if (par) par.add(G); G.position.copy(pos); G.rotation.y = ry; if (rendre) rendre(); G.updateMatrixWorld(true); }
+    const W = a.width, H = a.height, px = a.getContext('2d').getImageData(0, 0, W, H).data; let x0 = W, y0 = H, x1 = -1, y1 = -1;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (px[(y * W + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 < 0) return null;
+    const mg = Math.min(x0, W - 1 - x1); x0 = mg; x1 = W - 1 - mg;
+    const r = document.createElement('canvas'); r.width = x1 - x0 + 1; r.height = y1 - y0 + 1; r.getContext('2d').drawImage(a, x0, y0, r.width, r.height, 0, 0, r.width, r.height); return r;
+  };
+  const ficheDe = (G, pz) => { const r = photo(G, (t) => ({ W: 600, H: 760, fov: 24, dist: t.y * 4.4, h: 0.22 }), pz); if (!r) return null;
+    const LS = 300, HS = 360, M = 0.06, k = Math.min(LS * (1 - 2 * M) / r.width, HS * (1 - 2 * M) / r.height);
+    const s = document.createElement('canvas'); s.width = LS; s.height = HS; const cs = s.getContext('2d'); cs.imageSmoothingQuality = 'high';
+    cs.drawImage(r, (LS - r.width * k) / 2, (HS - r.height * k) / 2, r.width * k, r.height * k); return s.toDataURL('image/png'); };
+  window.ficheRefaiteEssai = (pz) => { const G = persoSq(); return G ? ficheDe(G, pz) : null; }; /* (pour les planches de poses) */
+  /* La fiche : 300 x 360, le perso entier au milieu avec 6 % de marge */
+  portraitPerso = function () {
+    const G = persoSq(); if (!G || !pret(G)) return ancienPP.apply(this, arguments);
+    const co = G.userData.coiffeSq, ca = G.userData.capeSq, cle = G.userData.nomSq + '|' + (co ? co.cle : '') + '|' + (ca ? ca.pano : '');
+    if (faits[cle]) return faits[cle];
+    try {
+      const src = ficheDe(G); if (!src) return ancienPP.apply(this, arguments);
+      return (faits[cle] = src);
+    } catch (e) { console.warn('portrait refait', e); return ancienPP.apply(this, arguments); }
+  };
+  /* La carte « Tes parties » : a l'echelle des anciens portraits (PORTRAIT_HEROS, 30-boucle.js), dans une image deux fois plus grande pour que les
+     coiffes hautes ne soient jamais coupees */
+  const TAILLE_CARTE = 0.8; /* (12/12/2026, « reduire un peu la taille de nos personnages dedans », Mathieu : le perso refait a 80 % de l'ancienne echelle) */
+  const photoCarte = (G) => { const P = typeof PORTRAIT_HEROS !== 'undefined' ? PORTRAIT_HEROS : { w: 360, h: 460, corps: 0.56 }, tg = Math.tan(12 * Math.PI / 180);
+    const r = photo(G, (t) => ({ W: P.w * 2, H: P.h * 2, fov: 2 * Math.atan(2 * tg) * 180 / Math.PI, dist: Math.max(0.1, t.y) / (P.corps * TAILLE_CARTE) / (2 * tg), h: 0.12 }));
+    return r && r.height > P.h * P.corps * TAILLE_CARTE * 0.85 && r.height < P.h * P.corps * TAILLE_CARTE * 1.8 && r.width < r.height * 1.4 ? r.toDataURL('image/png') : null; }; /* (une photo prise trop tot, perso pas encore a sa taille, sort a la mauvaise echelle : jetee, on reessaie) */
+  let vuDepuis = 0;
+  setInterval(() => {   /* en jeu : la carte du perso refait, gardee pour l'accueil (le perso en place depuis 6 s au moins, hors combat) */
+    if ((typeof enAccueil !== 'undefined' && enAccueil) || typeof S_ === 'undefined' || !S_ || !S_.perso || (typeof combat !== 'undefined' && combat)) { vuDepuis = 0; return; }
+    const G = persoSq(); if (!G || !pret(G) || G.userData.nomSq !== nomU) { vuDepuis = 0; return; }
+    if (!vuDepuis) vuDepuis = performance.now(); if (performance.now() - vuDepuis < 6000) return;
+    const k = cleDe(G.userData.nomSq, S_.equip); if (lire()[k]) return;
+    try { const src = photoCarte(G); if (src) garder(k, src); } catch (e) { console.warn('carte refaite', e); }
+  }, 2500);
+  if (typeof portraitDePartie === 'function') { const ancienPdp = portraitDePartie; portraitDePartie = async function (e) { const s = refaitDe(e); if (s) return s; if (e && e.perso && e.perso.classe === clU && persoSq()) return null; return ancienPdp.apply(this, arguments); }; } /* (la classe de la page deja en jeu : son ancien modele est retouche par l'essai, le redessiner donne un perso coupe ; on garde l'ancien portrait enregistre) */
+  if (typeof lnPortraitGarde === 'function') { const ancienG = lnPortraitGarde; lnPortraitGarde = (e) => { const s = refaitDe(e); return s ? { src: s, exact: true } : ancienG(e); }; } /* (pas encore de photo refaite : l'ancien portrait garde) */
+  if (typeof lnGarderPortrait === 'function') lnGarderPortrait = () => {}; /* (sur les pages d'essai, le cache des portraits du jeu n'est pas touche) */
+  /* L'accueil deja ouvert quand ce fichier arrive : ses cartes prennent tout de suite le perso refait */
+  try { document.querySelectorAll('#accueil-carte img[data-portrait]').forEach((im) => {
+    const sv = charger(), k = +im.dataset.portrait, act = (sv && sv.emplacement) || 1, e = k === act ? sv : sv && sv.parties && sv.parties[k]; const src = e && e.perso && refaitDe(e); if (!src) return;
+    const n = new Image(); n.onload = () => { if (!im.isConnected) return; im.style.width = (n.naturalWidth * ECHELLE_HEROS).toFixed(1) + 'px'; if (typeof LANCEUR !== 'undefined' && LANCEUR && typeof lnTaillePortrait === 'function') lnTaillePortrait(im, n.naturalHeight * ECHELLE_HEROS); im.src = src; im.classList.add('rendu'); }; n.src = src; }); } catch (e) { /* rien */ }
+})();

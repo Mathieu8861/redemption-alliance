@@ -26,6 +26,21 @@ function matiereB(m, R) { R = R || RENDU_B; const L = R.lisse || [0.02, 0.10];
       (R.sat != null || R.lum != null ? 'vec3 cB = diffuseColor.rgb; cB = mix(vec3(dot(cB, vec3(0.299, 0.587, 0.114))), cB, ' + (R.sat != null ? R.sat : 1).toFixed(3) + ') * ' + (R.lum != null ? R.lum : 1).toFixed(3) + '; diffuseColor.rgb = cB;\n' : '') + 'float lB = smoothstep(' + L[0].toFixed(3) + ', ' + L[1].toFixed(3) + ', dot(normal, uDirB));\ngl_FragColor = vec4(mix(diffuseColor.rgb * uOmbreB, diffuseColor.rgb, lB) + totalEmissiveRadiance, diffuseColor.a);'); }; /* (sat et lum, 24/11/2026 : une couleur trop vive calmee sans toucher a la texture, le Wabbit fluo) */
   m.customProgramCacheKey = () => 'rendu-b' + (R.cle || ''); m.needsUpdate = true; return m;
 }
+/* BRILLANCE DU METAL (12/12/2026, « rajouter un peu de brillance pour le cote metal », Mathieu, sur l'epee refaite du Iop).
+   Premier essai (reflet selon la lumiere) : « y'a un cote pas brillant et un cote trop brillant ». Retenu : un metal PEINT, comme sur sa capture
+   (lame claire, une moitie blanche et l'autre gris clair, l'arete au milieu) : la couleur de la matiere (base) remplace celle du glb, l'ombre
+   du rendu B est presque effacee (peint = true : le metal ne s'assombrit que de 8 % a l'ombre), puis un petit reflet net qui glisse quand l'arme
+   bouge et un liseré clair sur les bords. k : la force du reflet, teinte : sa couleur (jaune pale sur l'or). */
+function metalBrillant(m, k, teinte, base, peint) { const prec = m.onBeforeCompile, c = new T.Color(teinte || '#ffffff'); if (base) m.color.set(base);
+  const fin = 'gl_FragColor = vec4(mix(diffuseColor.rgb * uOmbreB, diffuseColor.rgb, lB) + totalEmissiveRadiance, diffuseColor.a);';
+  m.onBeforeCompile = (sh) => { prec(sh); sh.fragmentShader = sh.fragmentShader.replace(fin, fin + '\n{ vec3 vM = normalize(vViewPosition); vec3 hM = normalize(uDirB + vM); float sM = max(dot(normal, hM), 0.0);'
+    + (peint ? ' gl_FragColor.rgb = diffuseColor.rgb * mix(0.92, 1.0, lB) + totalEmissiveRadiance;' : '')
+    + ' float nette = smoothstep(0.9, 0.91, sM); float bord = pow(1.0 - max(dot(normal, vM), 0.0), 3.0) * 0.2;'
+    + ' vec3 cM = vec3(' + c.r.toFixed(3) + ', ' + c.g.toFixed(3) + ', ' + c.b.toFixed(3) + ');'
+    + ' gl_FragColor.rgb = min(gl_FragColor.rgb + cM * (nette * 0.18 + bord) * ' + (k || 1).toFixed(3) + ', vec3(1.0)); }'); };
+  const cle = m.customProgramCacheKey(); m.customProgramCacheKey = () => cle + '-metal' + (k || 1) + (teinte || '') + (peint ? 'p' : ''); m.needsUpdate = true; return m; }
+/* (les matieres d'arme qui brillent, par nom dans le glb : [force du reflet, sa couleur, couleur peinte, metal peint]) */
+const METAUX_B = { acier: [0.8, '#ffffff', '#e1e4e2', true], acierF: [0.8, '#ffffff', '#b7bcba', true], or: [0.6, '#fff2c0', null, false], orF: [0.5, '#fff2c0', null, false] };
 const CONTOURS_B = {}; /* (un contour par epaisseur : 0,006 en unites du jeu, quelle que soit l'echelle du modele) */
 function contourB(e, peau, couleur) { const cle = e.toFixed(5) + (peau ? 's' : '') + (couleur || ''); if (CONTOURS_B[cle]) return CONTOURS_B[cle];
   const m = new T.MeshBasicMaterial({ color: couleur || RENDU_B.contour, side: T.BackSide, skinning: !!peau });

@@ -231,8 +231,12 @@ function clonerSquelette(nom) {
     if (!FAMILLES_BOUCLE.has(f)) { a.setLoop(T.LoopOnce, 1); a.clampWhenFinished = true; } });
   const peau = []; g.traverse((o) => { if (o.isSkinnedMesh && o.name !== 'contour') { o.material = o.material.clone(); peau.push(o.material); } }); /* (sa propre matiere : l'eclat d'un coup ne touche que lui) */
   g.userData.anim = { mixer, A, F, cour: null, fam: null, dernier: {}, repT: 0, caisse: trouverCaisse(g), frappe: frappeur(g, POINGS.has(nom)), peau, eclat: 0 };
-  jouerAnim(g.userData.anim, piocher(g.userData.anim, 'repos'), 0); return g;
+  jouerAnim(g.userData.anim, piocher(g.userData.anim, 'repos'), 0);
+  const kE = EPEE_K[nom]; if (kE) ['epee-iop', 'epee-iop-dos'].forEach((n) => { const o = g.getObjectByName(n); if (o) { o.scale.multiplyScalar(kE); o.userData.kEpee = kE; } });
+  const kD = EPEE_DOS_K[nom]; if (kD) { const o = g.getObjectByName('epee-iop-dos'); if (o) { o.scale.multiplyScalar(kD); o.userData.kDos = kD; } }   /* (12/12/2026, « qu'elle soit pas trop grande » dans le dos, Mathieu : l'epee du dos du Iop 10 % plus petite, celle de la main inchangee) */   /* (12/12/2026, Mathieu : l'epee de l'Iop femme 25 % plus petite ; la cape la replace en gardant ce facteur) */
+  return g;
 }
+const EPEE_K = { iopF: 0.75 }, EPEE_DOS_K = { iop: 0.9 };
 /* (18/11/2026) en frenesie, le Croco sauvage garde ses allures a quatre pattes (la 2e variante de chaque famille) */
 const choixAllure = (mo, an, fam) => (mo && mo.frenesie && an.F[fam] && an.F[fam][1]) || piocher(an, fam);
 /* (18/11/2026, « le mot d'ordre c'est fluidite », Mathieu, sur le Croco sauvage : apres un coup il changeait de repos a chaque fois (debout, puis appuye sur ses poings),

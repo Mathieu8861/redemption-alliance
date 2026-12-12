@@ -73,7 +73,8 @@ function porterCapeSur(eq, cape, o) { /* la cape du modele (nappe autour de l'ax
      ecrasees en traits (l'angle autour du torse est resserre de 20 a 40 %). Une piece « epaule... » est posee d'un bloc, sans deformation, a l'angle exact de son
      modele (un cote par signe de x, ancre a son centre) ; une piece « collier... » suit l'enroulement mais sans resserrer l'angle (elle fait le tour du cou) */
   const rig = pieces.map((m) => /^epaule/.test(nomP(m))), col = pieces.map((m) => /^collier/.test(nomP(m))), anc = {};
-  const placer = (x, y, z, a) => { const t = Math.min(1, Math.max(0, (1.45 - y) / 1.35)), off = (Math.hypot(x, z) - (0.3 + 0.32 * t)) * o.k; return [o.cx + Math.sin(a) * (o.rx + o.fl * t + off), o.haut0 - (1.45 - y) * o.k, o.cz - o.avant * Math.cos(a) * (o.rz + o.fl * 0.6 * t + off)]; };
+  const rxT = (t) => o.rxHaut != null ? o.rxHaut + (o.rx - o.rxHaut) * Math.min(1, t / 0.45) : o.rx; /* (les persos refaits : plus serree au cou, 06/12/2026) */
+  const placer = (x, y, z, a) => { const t = Math.min(1, Math.max(0, (1.45 - y) / 1.35)), off = (Math.hypot(x, z) - (0.3 + 0.32 * t)) * o.k; return [o.cx + Math.sin(a) * (rxT(t) + o.fl * t + off), o.haut0 - (1.45 - y) * o.k, o.cz - o.avant * Math.cos(a) * (o.rz + o.fl * 0.6 * t + off)]; };
   const cote = {}; /* (le cote d'une piece se lit a son centre, pas sommet par sommet : le nenuphar genere passe un peu de l'autre cote du cou et se coupait en deux, 22/11/2026) */
   geos.forEach((g, n) => { if (!rig[n]) return; const P = g.attributes.position; let cx = 0; for (let i = 0; i < P.count; i++) cx += P.getX(i); const sd = cote[n] = cx >= 0 ? 1 : -1, A = anc[sd] || (anc[sd] = { x: 0, y: 0, z: 0, n: 0 }); for (let i = 0; i < P.count; i++) { A.x += P.getX(i); A.y += P.getY(i); A.z += P.getZ(i) * sgn; A.n++; } });
   Object.values(anc).forEach((A) => { A.x /= A.n; A.y /= A.n; A.z /= A.n; A.a = Math.atan2(A.x, A.z); A.W = placer(A.x, A.y, A.z, A.a); });
@@ -85,7 +86,7 @@ function porterCapeSur(eq, cape, o) { /* la cape du modele (nappe autour de l'ax
       m.geometry = g; if (m.material && m.material.isMeshToonMaterial) { m.material = m.material.clone(); m.material.side = T.DoubleSide; }
       m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); m.scale.set(1, 1, 1); eq.add(m); return; }
     for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i) * sgn, t = Math.min(1, Math.max(0, (1.45 - y) / 1.35)), a = Math.atan2(x, z) * (col[n] ? 1 : 0.62 + 0.18 * t), off = (Math.hypot(x, z) - (0.3 + 0.32 * t)) * o.k;
-      P.setXYZ(i, o.cx + Math.sin(a) * (o.rx + o.fl * t + off), o.haut0 - (1.45 - y) * o.k, o.cz - o.avant * Math.cos(a) * (o.rz + o.fl * 0.6 * t + off)); }
+      P.setXYZ(i, o.cx + Math.sin(a) * (rxT(t) + o.fl * t + off), o.haut0 - (1.45 - y) * o.k, o.cz - o.avant * Math.cos(a) * (o.rz + o.fl * 0.6 * t + off)); }
     P.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingBox(); g.computeBoundingSphere();
     const m = pieces[n]; m.children.forEach((k) => { if (k.isMesh && k.material && k.material.side === T.BackSide) k.geometry = g; });
     m.geometry = g; if (m.material && m.material.isMeshToonMaterial) { m.material = m.material.clone(); m.material.side = T.DoubleSide; }
@@ -165,7 +166,17 @@ function prendreEpee(g, bras) {
   u.epeeMain = L.map((m) => { const r = { m, parent: m.parent, p: m.position.clone(), q: m.quaternion.clone(), s: m.scale.clone() };
     new T.Matrix4().multiplyMatrices(inv, new T.Matrix4().multiplyMatrices(M, m.matrixWorld)).decompose(m.position, m.quaternion, m.scale); bras.add(m); return r; });
 }
-function tenirEpee() { if (!paysanMesh) return; if (classeDe() === 'iop') epeeEnMain(paysanMesh, !!combat); else if (classeDe() === 'osa') fouetEnMain(paysanMesh, !!combat); else if (classeDe() === 'cra') { arcEnMain(paysanMesh, !!combat); majArcMain(paysanMesh); } } /* (a chaque image : en combat dans la main, sinon dans le dos ou a la ceinture) */
+/* LES MAINS ARTICULEES DES PERSOS REFAITS (06/12/2026, « la main passe a travers l'arc [...] refais les mains si il faut visuellement et les articuler », Mathieu) :
+   chaque phalange tourne autour de son axe x (+ : elle se replie vers la paume) ; trois poses, au repos, la poignee de l'arc serree, les doigts en crochet sur la corde */
+const POSES_MAIN = { repos: { d: [0, 0, 0], p: [0, 0] }, prise: { d: [0.5, 0.5, 0.45], p: [0.5, 0.35] }, corde: { d: [0.7, 0.9, 0.6], p: [0.6, 0.4] } }; /* (06/12/2026 : la main de l'IA, deja un peu repliee, sur ses os ; window.POSES_ESSAI pour les essais) */
+function poserMain(bras, pose) {
+  if (!bras) return; let L = bras.userData.artMain;
+  if (!L) { L = []; bras.traverse((o) => { const x = /^art_(doigt|pouce)[DG]\d?_(\d)$/.exec(o.name); if (x) L.push({ o, pouce: x[1] === 'pouce', k: +x[2] - 1, q0: o.quaternion.clone() }); }); bras.userData.artMain = L; }
+  if (!L.length || bras.userData.poseMain === pose) return; bras.userData.poseMain = pose;
+  const PM = window.POSES_ESSAI || POSES_MAIN, P = PM[pose] || PM.repos, q = new T.Quaternion(), ax = new T.Vector3(1, 0, 0);
+  L.forEach((a) => { a.o.quaternion.copy(a.q0).multiply(q.setFromAxisAngle(ax, (a.pouce ? P.p[a.k] : P.d[a.k]) || 0)); });
+}
+function tenirEpee() { if (!paysanMesh) return; if (classeDe() === 'iop') epeeEnMain(paysanMesh, !!combat); else if (classeDe() === 'osa') fouetEnMain(paysanMesh, !!combat); else if (classeDe() === 'cra') { arcEnMain(paysanMesh, !!combat); majArcMain(paysanMesh); const u = paysanMesh.userData, m = u.membres || [], A = u.arcMain; if (m[2] && m[3]) { poserMain(m[2], A ? 'prise' : 'repos'); poserMain(m[3], A && A.vise > 0.5 ? 'corde' : 'repos'); } } } /* (a chaque image : en combat dans la main, sinon dans le dos ou a la ceinture) */
 /* LE FOUET EN MAIN PENDANT LES COMBATS (23/10/2026, « l'arme dans la main », Mathieu) : comme l'epee du Iop, le fouet enroule de l'Osamodas (et le manche
    legendaire pose dessus) passe d'un bloc dans sa main droite, le manche dans le poing, le pommeau en haut, les boucles qui pendent devant ; la laniere
    du coup part alors du bout du manche (mainDe, 22b-effets.js). A la fin du combat, il revient a la ceinture. */
@@ -201,7 +212,7 @@ function prendreFouet(g, bras) {
 const P_ARC = /^(arc|corde_arc|bout_arc|poignee_arc)$/, ECHELLE_ARC_MAIN = 1.6;
 function pivotBrasG(g) { /* le Cra refait n'a pas d'epaule gauche articulee (son bras gauche est soude au haut du corps) : on lui en pose une, en miroir de la droite */
   const D = g.getObjectByName('pivot_brasD'), H = D && D.parent; if (!H) return null;
-  const L = H.children.filter((o) => o !== D && /^(bras|brassard|main)$/.test(o.name)); if (!L.length) return null;
+  const L = H.children.filter((o) => o !== D && /^(bras|brassard|main)$/.test(nomP(o))); if (!L.length) return null; /* (nomP : « bras001 », le nom qu'un export donne au second bras, 06/12/2026) */
   const P = new T.Group(); P.name = 'pivot_brasG'; P.position.set(-D.position.x, D.position.y, D.position.z); H.add(P); g.updateMatrixWorld(true);
   const c = new T.Box3(); L.forEach((o) => c.expandByObject(o)); const x = H.worldToLocal(c.getCenter(new T.Vector3())).x; if (Math.sign(x) === Math.sign(D.position.x)) { H.remove(P); return null; } /* (pas du bon cote : on ne touche a rien) */
   L.forEach((o) => P.attach(o)); return P;
@@ -210,7 +221,7 @@ function arcEnMain(g, oui) {
   const u = g.userData; if (!!u.arcMain === !!oui) return;
   const m = u.membres || [];
   if (oui && !m[2] && m[3]) m[2] = pivotBrasG(g); /* (la nouvelle epaule gauche reste : il balance aussi ce bras en marchant) */
-  if (!oui) { const A = u.arcMain; A.L.forEach(({ m: o, parent, p, q, s }) => { parent.add(o); o.position.copy(p); o.quaternion.copy(q); o.scale.copy(s); }); A.cordes.forEach((c) => { c.visible = c.userData.vis0; }); g.remove(A.g); if (m[3]) m[3].position.copy(A.posD); u.arcMain = null; return; }
+  if (!oui) { const A = u.arcMain; A.L.forEach(({ m: o, parent, p, q, s }) => { parent.add(o); o.position.copy(p); o.quaternion.copy(q); o.scale.copy(s); }); A.cordes.forEach((c) => { c.visible = c.userData.vis0; }); g.remove(A.g); if (m[3]) { m[3].position.copy(A.posD); if (A.coude) { m[3].rotation.z = 0; A.coude.rotation.set(0, 0, 0); } } u.arcMain = null; return; }
   if (!m[2] || !m[3]) return;
   const r0 = m.map((b) => b && b.rotation.clone()); m.forEach((b) => b && b.rotation.set(0, 0, 0)); g.updateMatrixWorld(true); /* (le calcul se fait bras au repos) */
   try { prendreArc(g); } finally { m.forEach((b, i) => b && b.rotation.copy(r0[i])); g.updateMatrixWorld(true); }
@@ -241,7 +252,8 @@ function prendreArc(g) {
   const geoF = new T.BoxGeometry(1, 1, 1); geoF.translate(0, 0, 0.5); const fleche = new T.Mesh(geoF, new T.MeshBasicMaterial({ color: '#e6cf98' })); fleche.visible = false; G.add(fleche);
   G.traverse((o) => { o.raycast = () => {}; if (o.isMesh) o.castShadow = false; });
   G.scale.setScalar(ECHELLE_ARC_MAIN); /* (en main, l'arc grandit : dans le dos, il etait cale a la taille du carquois) */
-  u.arcMain = { g: G, L: save, cordes, corde, fleche, hB, bB, long, mainG: mainDans(m[2]), posD: m[3].position.clone(), vise: 0, tension: 0 };
+  const coude = m[3].getObjectByName('pivot_coudeD') || m[3].getObjectByName('pivot_coudeG') || null, repere = (b) => { let r = null; b.traverse((o) => { if (!r && /^repere_prise/.test(o.name)) r = o; }); return r; };
+  u.arcMain = { g: G, L: save, cordes, corde, fleche, hB, bB, long, mainG: mainDans(m[2]), posD: m[3].position.clone(), vise: 0, tension: 0, pret: !!g.getObjectByName('repere_epaule'), coude, mainD: coude ? mainDans(coude) : null, prise: repere(m[2]), priseD: repere(m[3]) };
 }
 /* chaque image en combat : les bras, l'arc a la main gauche, la corde et la fleche encochee. La tension vient du tir en cours (u.attaque : 0,25 s pour bander,
    puis il lache), ou du Tir percant (u.tirPercant, 22-sorts.js) */
@@ -249,12 +261,22 @@ function majArcMain(g) {
   const u = g.userData, A = u.arcMain; if (!A) return; const m = u.membres, now = performance.now(), dt = Math.min(0.05, (now - (A.t || now)) / 1000); A.t = now;
   const a = u.attaque && u.attaque.classe === 'cra' ? u.attaque : null, P = u.tirPercant;
   const tb = a ? 0.5 * (a.d || 0.5) : 0.25, tension = P ? P.tension : a ? (a.t < tb ? Math.max(0, a.t) / tb : Math.max(0, 1 - (a.t - tb) / Math.max(0.03, 0.14 * (a.d || 0.5)))) : 0; /* (le temps de bander suit la duree du geste, 18/11/2026) */
-  const viseC = P || a || (combat && combat.cible && combat.cible.etat === 'actif' && !chemin.length) ? 1 : 0;
+  const viseC = P || a || (combat && combat.cible && combat.cible.etat === 'actif' && !chemin.length) ? 1 : A.pret ? 0.55 : 0; /* (les persos refaits : l'arc a moitie leve devant lui quand il ne vise pas, 06/12/2026, au formulaire « Tenu devant lui, pret », Mathieu) */
   A.vise += (viseC - A.vise) * Math.min(1, dt * 12); A.tension = tension; const e = A.vise * A.vise * (3 - 2 * A.vise), rec = P ? P.recul || 0 : 0;
   m[2].rotation.x = m[2].rotation.x * (1 - e) - (1.45 + 0.12 * rec) * e; /* le bras de l'arc tendu devant lui (et qui remonte un peu au lacher du Tir percant) */
-  m[3].rotation.x = m[3].rotation.x * (1 - e) + (-1.4 + 0.3 * tension - 0.25 * rec) * e; m[3].position.z = A.posD.z - (0.14 * tension + 0.1 * rec) * e * A.long * ECHELLE_ARC_MAIN; /* la main droite tire la corde vers l'arriere */
-  g.updateMatrixWorld(true); A.g.position.copy(g.worldToLocal(m[2].localToWorld(A.mainG.clone()))); A.g.rotation.set(-0.95 * (1 - e) - 0.1 * rec, 0, 0.12 * e);
+  if (A.coude) { /* LES PERSOS REFAITS (06/12/2026, « le positionnement des mains n'est pas tres naturel », Mathieu) : l'epaule reste en place, le bras qui tire monte devant lui
+       et se plie au coude, la main revient vers le visage en bandant ; la corde et la fleche partent de cette main */
+    const K = window.ARC_T || {}, ex = K.ex != null ? K.ex : -1.45, ez = K.ez != null ? K.ez : 0.75, c0 = K.c0 != null ? K.c0 : -2.1, c1 = K.c1 != null ? K.c1 : -0.5;
+    m[3].rotation.x = m[3].rotation.x * (1 - e) + ex * e; m[3].rotation.z = ez * e * Math.sign(m[3].position.x || 1); m[3].position.z = A.posD.z; A.coude.rotation.x = (c0 + c1 * tension + 0.3 * rec) * e;
+  } else { m[3].rotation.x = m[3].rotation.x * (1 - e) + (-1.4 + 0.3 * tension - 0.25 * rec) * e; m[3].position.z = A.posD.z - (0.14 * tension + 0.1 * rec) * e * A.long * ECHELLE_ARC_MAIN; } /* la main droite tire la corde vers l'arriere */
+  g.updateMatrixWorld(true);
+  if (A.prise) { /* (les persos refaits : la poignee passe dans le poing, le long de l'axe des doigts ; le dos de l'arc vers ou pointe la main) */
+    const qw = A.prise.getWorldQuaternion(new T.Quaternion()), X = new T.Vector3(1, 0, 0).applyQuaternion(qw), Y = new T.Vector3(0, 0, -1).applyQuaternion(qw); if (X.y < 0) X.negate(); /* (a l'export, le y de Blender, le long des doigts, devient le -z du repere) */
+    const Z = Y.sub(X.clone().multiplyScalar(Y.dot(X))).normalize(), Mq = new T.Matrix4().makeBasis(new T.Vector3().crossVectors(X, Z), X, Z), qb = new T.Quaternion().setFromRotationMatrix(Mq);
+    A.g.quaternion.copy(g.getWorldQuaternion(new T.Quaternion()).invert().multiply(qb)); A.g.position.copy(g.worldToLocal(A.prise.getWorldPosition(new T.Vector3())));
+  } else { A.g.position.copy(g.worldToLocal(m[2].localToWorld(A.mainG.clone()))); A.g.rotation.set(-0.95 * (1 - e) - 0.1 * rec, 0, 0.12 * e); }
   const tendu = tension > 0.02 && e > 0.4, nk = new T.Vector3(0, 0, -(0.05 + 0.32 * tension) * A.long);
+  if (A.coude && tendu) { g.updateMatrixWorld(true); A.g.updateMatrixWorld(true); const h = A.g.worldToLocal(A.priseD ? A.priseD.getWorldPosition(new T.Vector3()) : A.coude.localToWorld(A.mainD.clone())); nk.set(0, Math.max(-0.3 * A.long, Math.min(0.3 * A.long, h.y)), Math.min(-0.05 * A.long, h.z)); } /* (la corde jusqu'a la main qui tire) */
   A.cordes.forEach((c) => { c.visible = tendu ? false : c.userData.vis0; }); A.corde.visible = tendu; A.fleche.visible = tendu;
   if (tendu) { const pos = A.corde.geometry.attributes.position; pos.setXYZ(1, nk.x, nk.y, nk.z); pos.needsUpdate = true; A.fleche.position.copy(nk); A.fleche.scale.set(0.025 * A.long, 0.025 * A.long, -nk.z + 0.12 * A.long); }
 }
@@ -275,11 +297,25 @@ function habillerTenue(g) {
     /* la largeur qui regle la taille des coiffes (23/10/2026, « les coiffes sur le Iop, je les trouve tres grosses, meme sur le modele de base », Mathieu) :
        les epis du Iop s'ecartent de la tete (17 cm de plus que le crane), la coiffe grossissait d'autant. La largeur est plafonnee a 1,18 fois le crane
        (Iop : 15 % plus petite, Osa et Cra : 7 %) ; les meches qui depassent sous le bord, c'est normal sous un chapeau */
-    lx = crP.length ? Math.min(st.x, unionDe(crP).getSize(new T.Vector3()).x * 1.18) : st.x;
+    lx0 = crP.length ? Math.min(st.x, unionDe(crP).getSize(new T.Vector3()).x * 1.18) : st.x;
+  /* LES PERSOS REFAITS EN PIECES (06/12/2026, le Cra elfe : « les coiffes sont un poil trop larges, la Bouftou on voit clairement », Mathieu) : leur crane porte la base
+     des oreilles, plus large que la tete (0,71 contre 0,62) ; la coiffe se cale sur la tete et ses cheveux a hauteur du front, la ou elle se pose */
+  let lx = lx0; if (crP.length && g.getObjectByName('repere_epaule')) { const bc = unionDe(crP), H = bc.max.y - bc.min.y, b = new T.Box3(), v = new T.Vector3();
+    craneP.forEach((m) => { const P = m.geometry.attributes.position; for (let i = 0; i < P.count; i += 2) { v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); if (v.y > bc.min.y + H * 0.45 && v.y < bc.min.y + H * 0.75) b.expandByPoint(v); } });
+    if (!b.isEmpty()) lx = Math.min(lx0, b.max.x - b.min.x); }
   const corps = unionDe(corpsP), sc = corps.getSize(new T.Vector3());
   const bouche = g.getObjectByName('bouche'), avant = bouche ? Math.sign(boiteDe(bouche).getCenter(new T.Vector3()).z - ct.z) || 1 : 1;
   const torse = corpsP.filter((o) => { if (P_DOS.test(nomP(o))) return false; const c = boiteDe(o).getCenter(new T.Vector3()); return c.y < bt.min.y && c.y > bt.min.y - sc.y * 0.3 && Math.abs(c.x - ct.x) < sc.x * 0.22; });
-  const bTorse = unionDe(torse.length ? torse : corpsP), dos = avant > 0 ? bTorse.min.z : bTorse.max.z;
+  let bTorse = unionDe(torse.length ? torse : corpsP);
+  /* LES PERSOS REFAITS EN PIECES (06/12/2026, le Cra elfe : « les capes sont trop larges en haut », Mathieu) : leur buste se mesure sur la tunique seule, a hauteur
+     de poitrine (les bras, l'arc a la main et le bas evase de la tunique faisaient une cape trop large en haut, et la capuche la repoussait loin du dos) ;
+     seulement les modeles qui portent un repere d'epaule, les persos d'avant gardent leur mesure */
+  if (g.getObjectByName('repere_epaule')) { const tu = corpsP.filter((o) => nomP(o) === 'tunique'), v = new T.Vector3(), B = new T.Box3(), y0 = bt.min.y - sc.y * 0.2, y1 = bt.min.y - sc.y * 0.06;
+    tu.forEach((m) => { const P = m.geometry.attributes.position; for (let i = 0; i < P.count; i += 2) { v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); if (v.y > y0 && v.y < y1) B.expandByPoint(v); } });
+    const Bd = new T.Box3(), z0 = bt.min.y - sc.y * 0.34, z1 = bt.min.y - sc.y * 0.16; /* (la profondeur : au milieu du dos, sous la capuche qui depasse derriere le cou) */
+    tu.forEach((m) => { const P = m.geometry.attributes.position; for (let i = 0; i < P.count; i += 2) { v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); if (v.y > z0 && v.y < z1) Bd.expandByPoint(v); } });
+    if (!B.isEmpty()) { bTorse = B; if (!Bd.isEmpty()) { bTorse.min.z = Bd.min.z; bTorse.max.z = Bd.max.z; } } }
+  const dos = avant > 0 ? bTorse.min.z : bTorse.max.z;
   const eq = new T.Group(); eq.name = 'equipement_porte'; g.add(eq);
   if (coiffe) {
     chapeau.concat(corpsP.filter((o) => /^(corne|anneau_corne)/.test(nomP(o)))).forEach((o) => { o.visible = false; });
@@ -303,12 +339,15 @@ function habillerTenue(g) {
     /* « en format bonnet c'est parfait, fais pareil avec les coiffes legendaires » (Mathieu, 15/10/2026) : couronnes, casques et coussin couvrent tout le crane */
     const oC = obj(idC), estLeg = !!(oC && (oC.base ? OBJETS[oC.base] : oC).leg); if (estLeg) k = Math.max(k, lx * 1.04 / Math.max(r0.x, r0.z));
     const rondC = !!(oC && (oC.base ? OBJETS[oC.base] : oC).rond); /* (une coiffe ronde, enfoncee sur la tete : jamais ecrasee, le bord descend plus bas ; les panoplies du palier 11, « enfonce-la sur la tete, la tu la poses dessus », Mathieu, 21/11/2026) */
+    /* les persos refaits (06/12/2026, Cra elfe en coiffe Bouftou : « trop large et pas assez enfoncee », Mathieu) : les coiffes de panoplie 12 % plus petites et enfoncees
+       jusqu'aux sourcils (7 % de la tete plus bas) ; les legendaires (la couronne du Craqueleur « ca choque pas »), les coiffes rondes et les casques a machoire gardent leur calage */
+    const refaitC = !estLeg && !!g.getObjectByName('repere_epaule'), enfonce = refaitC && !rondC && !pc.some((m) => /^museau/.test(nomP(m))); if (refaitC) k *= 0.88;
     c.scale.multiplyScalar(k); if (!rondC && t0.y / Math.max(t0.x, t0.z) > 0.6) c.scale.y *= 0.7; if (avant < 0) c.rotation.y = Math.PI; c.updateMatrixWorld(true);
     const b1 = unionDe(corpsC.length ? corpsC : [c]), c1 = b1.getCenter(new T.Vector3()), h1 = b1.max.y - b1.min.y, machoire = pc.some((m) => /^museau/.test(nomP(m))),
       /* le bord de la coiffe se pose juste au-dessus des sourcils (ils s'arretent a 55 % de la tete, sur les quatre persos) ; une coiffe trop basse pour couvrir
          le dessus de la chevelure ne remonte plus (elle laissait une bande de cheveux entre elle et le visage : « genre la tu trouves que c'est corrige ? »,
          Mathieu, 15/10/2026), c'est la chevelure qui s'aplatit dessous. Un casque a machoire (Crocabulia) s'arrete un peu plus haut, pour laisser les yeux */
-      bas0 = bt.min.y + st.y * (machoire ? 0.62 : rondC ? 0.45 : 0.56),
+      bas0 = bt.min.y + st.y * ((machoire ? 0.62 : rondC ? 0.45 : 0.56) - (enfonce ? 0.07 : 0)),
       /* le nasal d'un casque (Bworker) ne compte pas : il pend sur le nez, il ne doit pas soulever le casque ; bord0 : le bas du bord visible de la coiffe */
       dents = pc.filter((m) => /^dent$/.test(nomP(m))), basC = dents.length ? Math.min(b1.min.y, unionDe(dents).min.y) : b1.min.y, /* (les dents du crane du Chafer restent sur le front, pas sur les yeux) */
       decal = bas0 - basC, sommet = b1.max.y + decal, bord0 = (rebord ? boiteDe(rebord).min.y : b1.min.y) + decal;
@@ -338,8 +377,16 @@ function habillerTenue(g) {
   if (cape) {
     corpsP.filter((o) => /^(cape|col)$/.test(nomP(o))).forEach((o) => { o.visible = false; }); /* la petite cape du Cra disparait sous celle de la panoplie */
     const haut0 = bt.min.y + st.y * 0.04, haut = (haut0 - corps.min.y) * 0.72, LT = bTorse.getSize(new T.Vector3()).x, cz = (bTorse.min.z + bTorse.max.z) / 2;
-    porterCapeSur(eq, cape, { cx: ct.x, cz, avant, haut0, k: haut / 1.35, rx: LT * 0.54, rz: (cz - dos) * avant + 0.03, fl: LT * 0.12 });
-    const recul = corpsP.filter((o) => { if (!P_ARME_DOS.test(nomP(o))) return false; const z = boiteDe(o).getCenter(new T.Vector3()).z; return avant > 0 ? z < dos + 0.08 : z > dos - 0.08; }), bR = recul.length ? unionDe(recul) : null; /* l'arme collee au dos passe par-dessus la cape */
+    const refait = !!g.getObjectByName('repere_epaule'); /* (les persos refaits en pieces, 06/12/2026 : « trop large en haut », Mathieu) */
+    const nEq = eq.children.length; porterCapeSur(eq, cape, { cx: ct.x, cz, avant, haut0, k: haut / 1.35, rx: LT * 0.54, rz: (cz - dos) * avant + (refait ? 0.01 : 0.03), fl: LT * 0.12, rxHaut: refait ? LT * 0.34 : null });
+    if (refait) { /* le carquois et l'arc PAR-DESSUS la cape (06/12/2026, au formulaire : « Carquois sur la cape », Mathieu ; les fleches traversaient la cape) : chaque groupe
+       recule juste ce qu'il faut pour passer derriere la cape, mesuree a sa hauteur */
+      const capeM = eq.children.slice(nEq), v = new T.Vector3(); eq.updateMatrixWorld(true);
+      [/^(carquois|boucle|fleche|empennage)/, /^(arc|corde_arc|bout_arc|poignee_arc)$/].forEach((re) => { const L = corpsP.filter((o) => re.test(nomP(o))); if (!L.length) return; const bP = unionDe(L), cx = (bP.min.x + bP.max.x) / 2, lx2 = (bP.max.x - bP.min.x) / 2 + 0.02;
+        let zc = null; capeM.forEach((c) => c.traverse((m) => { if (!m.isMesh) return; const P = m.geometry.attributes.position; for (let i = 0; i < P.count; i += 2) { v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); if (v.y < bP.min.y || v.y > bP.max.y || Math.abs(v.x - cx) > lx2) continue; zc = zc == null ? v.z : avant > 0 ? Math.min(zc, v.z) : Math.max(zc, v.z); } }));
+        if (zc == null) return; const d = avant > 0 ? Math.min(0, zc - 0.012 - bP.max.z) : Math.max(0, zc + 0.012 - bP.min.z); if (!d) return;
+        L.forEach((o) => { const a = o.parent.worldToLocal(new T.Vector3(0, 0, 0)), b = o.parent.worldToLocal(new T.Vector3(0, 0, d)); o.position.add(b.sub(a)); }); }); }
+    const recul = refait ? [] : corpsP.filter((o) => { if (!P_ARME_DOS.test(nomP(o))) return false; const z = boiteDe(o).getCenter(new T.Vector3()).z; return avant > 0 ? z < dos + 0.08 : z > dos - 0.08; }), bR = recul.length ? unionDe(recul) : null; /* l'arme collee au dos passe par-dessus la cape */
     if (bR && (avant > 0 ? bR.min.z > dos - EP_CAPE - 0.05 : bR.max.z < dos + EP_CAPE + 0.05)) recul.forEach((o) => { const a = o.parent.worldToLocal(new T.Vector3(0, 0, 0)), b = o.parent.worldToLocal(new T.Vector3(0, 0, -avant * (EP_CAPE + 0.04))); o.position.add(b.sub(a)); });
   }
   fusionner(eq); /* (une coiffe et une cape : quelques centaines de petites pieces, fusionnees par materiau pour la tablette) */
