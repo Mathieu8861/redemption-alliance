@@ -2138,11 +2138,11 @@ body.ile-attente #ln-fond { opacity: 1; }
 .bv-sous { margin: 6px 2px 4px; font: 800 .7rem/1.2 var(--f-texte); color: #a9adb5; text-transform: uppercase; letter-spacing: .04em; }
 .bv-ajout .bx-grille { grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); }
 .bv-autres summary { margin: 8px 2px 2px; font: 800 .76rem/1.2 var(--f-texte); color: #f2c06a; cursor: pointer; }
-.bv-force { width: 100%; border-collapse: collapse; margin: 0 0 10px; font: 700 .8rem/1.25 var(--f-texte); }
-.bv-force th, .bv-force td { padding: 7px 8px; text-align: right; border-bottom: 1px solid rgba(255, 255, 255, .07); }
-.bv-force thead th { font-size: .72rem; color: #a9adb5; vertical-align: bottom; } .bv-force thead th small { display: block; font-weight: 600; }
-.bv-force tbody th { text-align: left; color: #c9ccd2; } .bv-force td b { color: #fff; } .bv-force td:nth-child(4) { background: rgba(242, 200, 90, .07); }
-.bv-aide { border-color: rgba(242, 200, 90, .3); background: rgba(242, 200, 90, .06); color: #e8e2d2; }
+.bv-force { width: 100%; border-collapse: collapse; margin: 0 0 14px; font: 700 1.02rem/1.3 var(--f-texte); } /* (12/12/2026, « agrandi la taille du tableau », Mathieu : il prend la place libre sous lui) */
+.bv-force th, .bv-force td { padding: 13px 10px; text-align: right; border-bottom: 1px solid rgba(255, 255, 255, .07); }
+.bv-force thead th { font-size: .9rem; color: #a9adb5; vertical-align: bottom; } .bv-force thead th small { display: block; font-weight: 600; }
+.bv-force tbody th { text-align: left; color: #c9ccd2; } .bv-force tbody th small { font-size: .78rem; font-weight: 600; color: #a9adb5; } .bv-force td .ba-pct { font-size: .85rem; } .bv-force td { white-space: nowrap; } .bv-force td b { color: #fff; } .bv-force td:nth-child(4) { background: rgba(242, 200, 90, .07); }
+.bv-aide { font-size: .8rem; border-color: rgba(242, 200, 90, .3); background: rgba(242, 200, 90, .06); color: #e8e2d2; }
 @media (max-width: 1150px) { .ba-corps { grid-template-columns: 220px minmax(0, 1fr); height: auto; } .ba-fiche { grid-column: 1 / -1; } .ba-liste { max-height: 60vh; } }
 /* TES COFFRES DE LA SEMAINE AU LABO (05/12/2026, 29zzi-labo-butin.js, partie 11) */
 .cl-semaine { margin: 8px 0 10px; padding: 9px 11px 7px; border-radius: 14px; border: 2px solid rgba(255, 196, 110, .35); background: rgba(20, 16, 40, .35); font: 700 .78rem/1.3 var(--f-texte); }
