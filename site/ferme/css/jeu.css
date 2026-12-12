@@ -2024,6 +2024,18 @@ body.fp-en-glisse, body.fp-en-glisse * { cursor: grabbing !important; user-selec
 .ln-actu .txt { flex: 1; display: block; padding: 12px 14px 14px; }
 .ln-actu .date { position: absolute; left: 10px; top: 10px; font: 800 .7rem var(--f-texte); letter-spacing: .06em; color: #fff; background: #ff8a1f; border: 2px solid #3b2a1a; border-radius: 6px; padding: 2px 8px; box-shadow: 0 2px 0 #3b2a1a; }
 .ln-actu:nth-child(2) .date { background: #3db7e4; } .ln-actu:nth-child(3) .date { background: #e8456b; }
+/* LES CARTES EN COULEUR (12/12/2026, « fais des fonds de couleurs differents, un truc un peu plus cool », Mathieu) : chaque carte a sa couleur (celle de sa
+   pastille de date) ; derriere l'image, un eclat de rayons sur un halo, le texte sur la meme teinte en plus sombre. Les rayons et le halo sont sous l'image
+   (z-index -1, la carte isole son empilement) */
+.ln-actu { --c1: #ffd27a; --c2: #f08a24; --c3: #8a3a0e; isolation: isolate; background: linear-gradient(180deg, var(--c2), var(--c3) 75%); }
+.ln-actu:nth-child(2) { --c1: #a8ecff; --c2: #2f9fd8; --c3: #163f78; } .ln-actu:nth-child(3) { --c1: #ffb3c6; --c2: #e0446c; --c3: #6e1838; }
+.ln-actu .img { position: relative; background-color: transparent; }
+.ln-actu .img::before, .ln-actu .img::after { content: ""; position: absolute; inset: 0; z-index: -1; }
+.ln-actu .img::before { background: radial-gradient(circle at 50% 58%, var(--c1) 0, var(--c2) 48%, var(--c3) 100%); }
+.ln-actu .img::after { background: repeating-conic-gradient(from 4deg at 50% 58%, rgba(255, 255, 255, .16) 0 8deg, rgba(255, 255, 255, 0) 8deg 20deg); -webkit-mask: radial-gradient(circle at 50% 58%, #000 10%, transparent 72%); mask: radial-gradient(circle at 50% 58%, #000 10%, transparent 72%); }
+.ln-actu .txt { background: linear-gradient(180deg, rgba(0, 0, 0, .18), rgba(0, 0, 0, .38)); }
+.ln-actu .date, .ln-actu:nth-child(2) .date, .ln-actu:nth-child(3) .date { background: #fff4d6; color: var(--c3); }
+.ln-actu b { color: #fff3cf; }
 .ln-actu b { display: block; font: 400 1.15rem/1.15 var(--f-titre); margin-bottom: 6px; color: #ffe9b8; text-shadow: 0 2px 0 rgba(0, 0, 0, .45); } .ln-actu .res { display: block; font: 700 .8rem/1.35 var(--f-texte); color: #f3e7cc; }
 /* l'image de l'ile sous l'accueil, le temps que la vraie se charge derriere (04/12/2026, 33-demarrage.js : ILE_FOND) ; elle s'efface en fondu quand l'ile est prete */
 #ln-fond { position: fixed; inset: 0; z-index: 5; pointer-events: none; opacity: 0; transition: opacity 1.1s ease; background: #4f9a3c url(../assets/icones/accueil-fond.jpg?v=20261204) center / cover no-repeat; }
