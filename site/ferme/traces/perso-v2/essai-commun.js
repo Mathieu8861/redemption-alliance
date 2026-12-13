@@ -39,6 +39,10 @@
   const V2 = ['bouftou', 'chafer', 'bwork', 'craqueleur', 'dragoeuf', 'wabbit', 'boufcoul', 'dragoncochon'];
   if (typeof OBJETS === 'undefined' || typeof PANOS === 'undefined') return;
   Object.values(OBJETS).forEach((o) => { if (o.emp !== 'coiffe' || o.leg || o.labo) return; const P = PANOS[o.pano]; if (P && V2.includes(P.id)) o.icone = 'obj-' + P.id + '-coiffe-v2'; });
+  /* (et les 15 capes refaites, 13/12/2026, « refais aussi les icones des capes refaites », Mathieu : traces/perso-v2/plans-icones-capes.js, obj-<panoplie>-cape-v2.png) */
+  const CAPES_V2 = ['arakne', 'boufcoul', 'bouftou', 'bwork', 'chafer', 'crachopaud', 'craqueleur', 'croquevase', 'dragoeuf', 'dragoncochon', 'ecorce', 'kanniboul', 'labo', 'tortue', 'wabbit'];
+  Object.values(OBJETS).forEach((o) => { if (o.emp !== 'cape' || o.leg) return; const P = PANOS[o.pano]; if (P && CAPES_V2.includes(P.id)) o.icone = 'obj-' + P.id + '-cape-v2'; });
+  ['labo-cape', 'labo-cape-rare'].forEach((k) => { if (OBJETS[k]) OBJETS[k].icone = 'obj-labo-cape-v2'; });   /* (la Cape du vampire n'a pas de panoplie) */
 })();
 /* LE PERSO REFAIT DANS LES IMAGES DU PERSO (12/12/2026, « commence a regarder comment importer nos nouveaux persos dans ses fiches, un peu partout ou on
    renvoie l'image de notre personnage avec nos items », puis « c'est coupe et pas centre » et « je veux bien voir pour les classes ici ce que ca donne »,
