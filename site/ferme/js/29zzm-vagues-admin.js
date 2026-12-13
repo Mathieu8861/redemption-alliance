@@ -15,12 +15,15 @@
 const RV_CLE = '_vagues', RV_MAX = 60;
 const rvDe = (o) => (o && o[RV_CLE] && typeof o[RV_CLE] === 'object') ? o[RV_CLE] : {};
 const rvJeu = () => (typeof MODE_TEST !== 'undefined' && MODE_TEST) ? Object.assign({}, rvDe(RM.publie), rvDe(RM.essai)) : rvDe(RM.publie);
-const rvVide = (D) => !D || (!(+D._renfort > 0) && !Object.keys(D).some((t) => Math.round(+D[t] || 0) && MONSTRES[t] && !MONSTRES[t].boss)); /* (_renfort : le renfort de la vague regle, 11/12/2026) */
+const rvVide = (D) => !D || (!(+D._renfort > 0) && !(+D._renforcement > 0) && !Object.keys(D).some((t) => Math.round(+D[t] || 0) && MONSTRES[t] && !MONSTRES[t].boss)); /* (_renfort : le renfort de la vague regle, 11/12/2026) */
 /* LE RENFORT DE LA VAGUE REGLABLE (11/12/2026, « je vois ou pour modifier le % ? », Mathieu) : range avec la retouche de la vague, sous « _renfort » (essai par-dessus
    le publie dans le mode test, comme les monstres) ; renfort (20-monstres.js) le prend avant celui du jeu. RV_RF : le temps de dessiner l'onglet, le renfort du brouillon
    pour la vague vue (v > 0), ou celui du jeu sans reglage (v = -1, la colonne « d'origine ») */
 let RV_RF = null;
-function renfortAdmin(n) { if (RV_RF && RV_RF.n === n) return RV_RF.v > 0 ? RV_RF.v : 0; try { const D = rvJeu()[String(n)], v = D ? +D._renfort : 0; return v > 0 && v < 10 ? v : 0; } catch (e) { return 0; } }
+/* (13/12/2026, la fiche fixee sur la 1re vague du palier, 20-monstres.js) : le renforcement se range sous « _renforcement » ; un ancien « _renfort » (regle
+   quand la fiche montait encore a chaque vague) est converti par rapportBase, la vague reste la meme */
+const rvRfConverti = (D, n) => { const r = D ? +D._renforcement : 0; if (r > 0) return r; const o = D ? +D._renfort : 0; return o > 0 ? o * (typeof rapportBase === 'function' ? rapportBase(n) : 1) : 0; };
+function renfortAdmin(n) { if (RV_RF && RV_RF.n === n) return RV_RF.v > 0 ? RV_RF.v : 0; try { const D = rvJeu()[String(n)], v = rvRfConverti(D, n); return v > 0 && v < 10 ? v : 0; } catch (e) { return 0; } }
 function rvAppliquer(L, D) {
   if (rvVide(D)) return L; const F = L.map((x) => x.slice());
   Object.keys(D).forEach((t) => { const d = Math.round(+D[t] || 0), M = MONSTRES[t]; if (!M || !d || M.boss) return; const g = F.find((y) => y[0] === t);
@@ -41,7 +44,7 @@ const rvPoint = (c) => ((c in rvDe(RM.essai)) || (c === rvCleVue() && RM.vb && r
 const rvPointVague = (n) => { if (!rvCM(n)) return rvPoint(String(n)); const E = PLAN_CM[n].map((x, k) => rvPoint(rvCle(n, k))); return E.includes('essai') ? 'essai' : E.includes('publie') ? 'publie' : ''; };
 const rvEtatVague = (n) => { if (!rvCM(n)) return rvEtat(String(n)); const E = PLAN_CM[n].map((x, k) => rvEtat(rvCle(n, k))); return E.includes('essai') ? 'essai' : E.includes('publie') ? 'publie' : ''; };
 const rvEnPlace = (c) => rvDe(RM.essai)[c] || rvDe(RM.publie)[c] || {}; /* (la retouche comme elle est enregistree : l'essai, sinon le publie) */
-const rvPropre = (D) => { const R = {}; Object.keys(D || {}).forEach((t) => { const d = Math.round(+D[t] || 0); if (d && MONSTRES[t] && !MONSTRES[t].boss) R[t] = d; }); const r = D && +D._renfort; if (r > 0 && r < 10) R._renfort = Math.round(r * 100) / 100; return R; }; /* (le boss ne se retire pas : son ecart ne compte pas) */
+const rvPropre = (D) => { const R = {}; Object.keys(D || {}).forEach((t) => { const d = Math.round(+D[t] || 0); if (d && MONSTRES[t] && !MONSTRES[t].boss) R[t] = d; }); const r = rvRfConverti(D, RM.vn); if (r > 0 && r < 10) R._renforcement = Math.round(r * 100) / 100; return R; }; /* (le boss ne se retire pas : son ecart ne compte pas) */
 const rvCleVue = () => rvCle(RM.vn, RM.vk);
 const rvSale = () => JSON.stringify(rvPropre(RM.vb)) !== JSON.stringify(rvPropre(rvEnPlace(rvCleVue())));
 const rvPasPublie = () => JSON.stringify(rvPropre(RM.vb)) !== JSON.stringify(rvPropre(rvDe(RM.publie)[rvCleVue()])) || rvEtat(rvCleVue()) === 'essai';
@@ -109,7 +112,7 @@ function rvFiche(n, k, L0, L) { /* a droite : la force de la vague (ou du combat
   return '<p class="ba-fiche-titre"><b>La force ' + (C ? 'du combat' : 'de la vague') + '</b> · comparée à ses voisins, tels qu’ils sont enregistrés' + (C ? ' (vie et coups de ce combat)' : '') + '</p>' +
     '<table class="bv-force"><thead><tr><th></th><th>' + nom(V0) + '</th><th>' + ici + '<small>d’origine</small></th><th>' + ici + '<small>retouché' + (C ? '' : 'e') + '</small></th><th>' + nom(V1) + '</th></tr></thead><tbody>' +
     ligne('Monstres', 'nb') + ligne('Vie totale', 'vie') + ligne('Coups par seconde<br><small>chaque coup ÷ son temps entre deux coups</small>', 'dps') + ligne('Sorts par seconde<br><small>chaque sort ÷ sa recharge, comme sur sa fiche</small>', 'sorts') + ligne('Total par seconde<br><small>coups et sorts</small>', 'tot') +
-    '<tr><th>Renfort de la vague<br><small>vie et coups de chaque monstre</small></th><td>' + (V0 ? renfortTexte(V0[0]) : '-') + '</td><td>' + '×' + String(Math.round((n % VAGUES_PALIER ? renfortJeu(n) : escorteJeu(n)) * 100) / 100).replace('.', ',') + '</td><td><b>' + renfortTexte(n) + '</b></td><td>' + (V1 ? renfortTexte(V1[0]) : '-') + '</td></tr></tbody></table>' +
+    '<tr><th>Renforcement de la vague<br><small>vie et coups de chaque monstre</small></th><td>' + (V0 ? renfortTexte(V0[0]) : '-') + '</td><td>' + '×' + String(Math.round((n % VAGUES_PALIER ? renfortJeu(n) : escorteJeu(n)) * 100) / 100).replace('.', ',') + '</td><td><b>' + renfortTexte(n) + '</b></td><td>' + (V1 ? renfortTexte(V1[0]) : '-') + '</td></tr></tbody></table>' +
     (C && typeof leviersCM === 'function' ? '<div class="ba-regles bv-leviers"><b>Les multiplicateurs de ce combat</b><ul>' + leviersCM(C).map(([q, v, x]) => '<li><b>' + q + ' ' + foisCM(v) + '</b> : ' + x + '</li>').join('') + '</ul>Ils sont déjà comptés dans la vie et les dégâts de chaque monstre, à gauche (les dégâts : ce que reçoit le joueur, avant ses résistances).</div>' : '') + /* (« ajoute le multiplicateur partout », Mathieu, 05/12/2026) */
     (temps ? '<p class="ba-legende">' + (C ? 'Ce combat' : 'Cette vague') + ' a aussi ' + temps + ' temps après la horde : ils ne sont pas comptés ici et ne changent pas.</p>' : '') +
     '<div class="ba-regles bv-aide"><b>Comment ça marche</b><ul><li>Les nombres sont ceux de l’écran, horde comprise.</li><li>Un monstre ajouté a la vie et les coups de cette vague, même s’il vient d’un autre palier.</li><li>Les sorts par seconde : chaque sort de sa fiche qui a des dégâts et une recharge, comme s’il le relançait dès qu’il revient ; un sort sans recharge fixe n’y est pas.</li>' +
@@ -120,7 +123,7 @@ function rvRendre() {
   const H = PALIERS_TOUS.length * VAGUES_PALIER; if (!(RM.vn >= 1 && RM.vn <= H)) RM.vn = Math.max(1, Math.min((S_.vague && S_.vague.num) || 1, H)); const n = RM.vn, P = PALIERS_TOUS[palierDe(n)];
   if (!rvCM(n)) RM.vk = 0; else if (!(RM.vk >= 0 && RM.vk < PLAN_CM[n].length)) RM.vk = 0; const k = RM.vk, cle = rvCle(n, k), C = rvCombat(n, k);
   if (!RM.vb || RM.vbDe !== cle) { RM.vb = rvPropre(rvEnPlace(cle)); RM.vbDe = cle; }
-  RV_RF = { n, v: +RM.vb._renfort > 0 ? +RM.vb._renfort : -1 };
+  RV_RF = { n, v: +RM.vb._renforcement > 0 ? +RM.vb._renforcement : -1 };
   try { rvRendreIci(n, k, cle, C, P, H); } finally { RV_RF = null; }
 }
 function rvRendreIci(n, k, cle, C, P, H) {
@@ -144,12 +147,12 @@ function rvRendreIci(n, k, cle, C, P, H) {
 const rvRenfortJeu = (n) => (n % VAGUES_PALIER ? renfortJeu(n) : escorteJeu(n)); /* le renfort sans la retouche de cette vague (une vague de boss : son escorte) */
 function rvBlocRenfort(n, C) { /* le renfort de la vague, reglable (pas une vague de boss : son escorte suit la vague d'avant ; pas un combat du palier 11) */
   if (C) return ''; const fr = (x) => String(Math.round(x * 100) / 100).replace('.', ',');
-  const vb = !(n % VAGUES_PALIER), b = rvRenfortJeu(n), v = +RM.vb._renfort > 0 ? +RM.vb._renfort : b, chg = +RM.vb._renfort > 0; /* (11/12/2026 : aussi sur une vague de boss, pour son escorte seulement) */
+  const vb = !(n % VAGUES_PALIER), b = rvRenfortJeu(n), v = +RM.vb._renforcement > 0 ? +RM.vb._renforcement : b, chg = +RM.vb._renforcement > 0; /* (11/12/2026 : aussi sur une vague de boss, pour son escorte seulement) */
   const sous = vb ? 'multiplie la vie et les coups de chaque monstre de l’escorte ; le boss et les demi-boss ne changent pas (ils se règlent dans leur fiche)' : 'multiplie la vie et les coups de chaque monstre ordinaire (ni le boss ni les demi-boss)';
   const jeu = vb ? 'celui du jeu : la vague ' + (n - 1) + ' (×' + fr(renfort(n - 1)) + ') fois ' + fr(ESCORTE[palierDe(n)] || 1) : 'celui du jeu';
-  return '<div class="ba-bloc bv-renfort"><h4>Renfort de la vague<small>' + sous + '</small></h4>' +
-    '<label class="ba-ligne' + (chg ? ' change' : '') + '"><span class="ba-nom">Renfort<small>' + (chg ? 'd’origine ×' + fr(b) : jeu) + '</small></span><span class="ba-val"><input inputmode="decimal" data-bv-renfort value="' + fr(v) + '"><em>×</em></span>' +
-    (chg ? '<button class="btn mini discret" style="flex:none;width:auto;min-width:0;padding:4px 10px" data-bv-renfort-origine title="Revenir au renfort du jeu">↺</button>' : '') + '</label></div>';
+  return '<div class="ba-bloc bv-renfort"><h4>Renforcement de la vague<small>' + sous + '</small></h4>' +
+    '<label class="ba-ligne' + (chg ? ' change' : '') + '"><span class="ba-nom">Renforcement<small>' + (chg ? 'd’origine ×' + fr(b) : jeu) + '</small></span><span class="ba-val"><input inputmode="decimal" data-bv-renfort value="' + fr(v) + '"><em>×</em></span>' +
+    (chg ? '<button class="btn mini discret" style="flex:none;width:auto;min-width:0;padding:4px 10px" data-bv-renfort-origine title="Revenir au renforcement du jeu">↺</button>' : '') + '</label></div>';
 }
 /* ---------- les clics ---------- */
 { const st = document.createElement('style'); st.textContent = '#modale .bv-ligne [data-bv-fiche]{cursor:pointer}#modale .bv-ligne span[data-bv-fiche]:hover{text-decoration:underline}#modale .bv-ligne img[data-bv-fiche]:hover{filter:brightness(1.2)}'; document.head.appendChild(st); }
@@ -184,7 +187,7 @@ document.addEventListener('click', async (e) => {
   if (b.dataset.bvMoins) { rvChanger(b.dataset.bvMoins, rvNb(b.dataset.bvMoins) - 1); return; }
   if (b.dataset.bvReset) { delete RM.vb[b.dataset.bvReset]; rvRendre(); return; }
   if (b.hasAttribute('data-bv-origine')) { RM.vb = {}; rvRendre(); return; }
-  if (b.hasAttribute('data-bv-renfort-origine')) { delete RM.vb._renfort; rvRendre(); return; }
+  if (b.hasAttribute('data-bv-renfort-origine')) { delete RM.vb._renforcement; delete RM.vb._renfort; rvRendre(); return; }
   if (b.hasAttribute('data-bv-essayer')) { b.disabled = true; await rvEssayer(); rvRendre(); return; }
   if (b.hasAttribute('data-bv-direct')) { b.disabled = true; await rvDirect(); rvRendre(); return; }
   if (b.hasAttribute('data-bv-lancer')) { const n = RM.vn, k = RM.vk, cm = rvCM(n);
@@ -194,5 +197,5 @@ document.addEventListener('click', async (e) => {
     if (!MODE_TEST) return; if (cm) { etatCM().vue = n; etatVagueCM(n).choix = k; } /* (le combat choisi, 29zi) */ ETAT_TEST.n = n; ETAT_TEST.dernier = 'vague'; relancerTest('vague'); }
 });
 document.addEventListener('change', (e) => { const i = e.target.closest && e.target.closest('#modale [data-bv-renfort]'); if (!i || modaleOuverte !== 'bestiaire-admin') return; const x = rmLireNombre(i.value);
-  if (x == null || !(x > 0.05 && x < 10)) { rvRendre(); return; } const v = Math.round(x * 100) / 100; if (Math.abs(v - Math.round(rvRenfortJeu(RM.vn) * 100) / 100) < 0.005) delete RM.vb._renfort; else RM.vb._renfort = v; rvRendre(); });
+  if (x == null || !(x > 0.05 && x < 10)) { rvRendre(); return; } const v = Math.round(x * 100) / 100; if (Math.abs(v - Math.round(rvRenfortJeu(RM.vn) * 100) / 100) < 0.005) delete RM.vb._renforcement; else RM.vb._renforcement = v; delete RM.vb._renfort; rvRendre(); });
 document.addEventListener('change', (e) => { const i = e.target.closest && e.target.closest('#modale [data-bv-nb]'); if (!i || modaleOuverte !== 'bestiaire-admin') return; const x = rmLireNombre(i.value); if (x == null) { rvRendre(); return; } rvChanger(i.dataset.bvNb, x); });

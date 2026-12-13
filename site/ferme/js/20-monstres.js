@@ -403,11 +403,25 @@ MONSTRES.mamaKoalak.soigne = 3; MONSTRES.maitreKoalak.galvanise = 3.75; MONSTRES
 Object.assign(MONSTRES.waWabbit, { vitesse: 3.0, pluie: 4.5, cawotteRoyale: 9, rappel: 13, projectile: 'cawotte', tirLoin: { portee: 6, cadence: 1.3 } }); /* (portee 3 cases depuis le 27/11/2026, « 7 cases, il a plus de portee qu'un Cra, mets-lui 3 », Mathieu) */ /* (puis « augmente encore un poil la difficulte », Mathieu, 27/11/2026 : cawottes de loin toutes les 1,3 s (1,6), pluie toutes les 4,5 s (5), Cawotte royale toutes les 9 s (11), appel de Wabbits toutes les 13 s (16, d.rappel)) */
 /* (mise en ligne du 27/11/2026, apres une copie partie sans ce fichier : nouvelle adresse pour les navigateurs) */ MONSTRES.waWabbit.desc = MONSTRES.waWabbit.desc.replace(', enragé sous', ', de loin il te lance des cawottes, enragé sous').replace('Wabbits toutes les 16 s', 'Wabbits toutes les 13 s');
 ['drakoalak', 'chevaucheurKoalak'].forEach((t) => { MONSTRES[t].ombre = Math.round(MONSTRES[t].ombre * 1.2 * 100) / 100; });
-const renfortJeu = (n) => { if (n in RENFORTS) return RENFORTS[n]; const h = (n - 1) % VAGUES_PALIER + 1; let f = 1;
+const renfortJeu0 = (n) => { if (n in RENFORTS) return RENFORTS[n]; const h = (n - 1) % VAGUES_PALIER + 1; let f = 1;
   if (n > VAGUES_PALIER && n <= VAGUES_MAX && h < VAGUES_PALIER - 1) { const a = forceBrute(n - h - 1), b = forceBrute(n - h + VAGUES_PALIER - 1), cible = a * Math.pow(b / a, h / (VAGUES_PALIER - 1)); f = Math.min(1.8, Math.max(1, Math.sqrt(cible / forceBrute(n)))); } /* (plafonne : au-dela, des coups trop gros) */
   return (RENFORTS[n] = Math.round(f * 100) / 100); };
 /* (11/12/2026, « je vois ou pour modifier le % ? », Mathieu) : le renfort de la vague se regle dans l'onglet Vagues du bestiaire admin (renfortAdmin, 29zzm) ;
    sans reglage, celui du jeu (renfortJeu) */
+/* LA MONTEE DU PALIER DANS LE RENFORCEMENT (13/12/2026, « moi je me sers du curseur de renfort pour renforcer moi-meme les vagues, donc ca fait doublon »,
+   Mathieu ; « garde les vagues comme elles sont, je readapterai moi si il faut ») : la fiche d'un monstre monte a chaque vague, et le renforcement s'y
+   ajoutait. Desormais la montee moyenne de la troupe depuis la 1re vague du palier (rapportBase : sa vie a la vague jouee sur sa vie a la 1re vague du
+   palier, la 81 pour l'ile de Moon) est comptee DANS le renforcement : le renforcement du jeu (renfortJeu) et les renforcements deja regles dans l'admin
+   (l'ancien « _renfort », 29zzm) en sont multiplies, et forceMonstre la retire de la fiche. Rien ne bouge en jeu ; un meme renforcement donne le meme
+   monstre d'une vague a l'autre, a l'ecart pres entre sa propre montee et celle de la troupe (les coups montent un peu plus vite que la vie, 2 a 4 %
+   sur un palier). Le boss et les demi-boss ne sont pas touches ; une vague de boss prend le rapport de la vague d'avant (son escorte en vient) */
+const baseVague = (t, n) => (MONSTRES[t].boss || !Number.isInteger(n) || !(n >= 1 && n <= VAGUES_MAX) ? n : palierDe(n) * VAGUES_PALIER + 1);
+const RAPPORT_BASE = {}, rapportBase = (n) => { if (n in RAPPORT_BASE) return RAPPORT_BASE[n]; let r = 1;
+  if (Number.isInteger(n) && n >= 1 && n <= VAGUES_MAX) { if (vagueBoss(n)) r = n > 1 ? rapportBase(n - 1) : 1; else try { let a = 0, b = 0;
+    compoVague0(n).forEach(([t, k]) => { const M = MONSTRES[t]; if (!M || M.boss || typeof M.pv !== 'function') return; a += k * M.pv(n); b += k * M.pv(baseVague(t, n)); });
+    if (a > 0 && b > 0) r = a / b; } catch (e) { r = 1; } }
+  return (RAPPORT_BASE[n] = r); };
+const renfortJeu = (n) => renfortJeu0(n) * rapportBase(n);
 const renfort = (n) => { const a = typeof renfortAdmin === 'function' ? renfortAdmin(n) : 0; return a > 0 ? a : renfortJeu(n); };
 /* LES VAGUES 101 A 109 (22/11/2026, equilibrage au bot, voir CLASSE_MARE) : renforts fixes au lieu du lissage, qui laissait le debut du palier sous la
    fin de la foret (101 a 105 : 0,5 a 0,75 fois les vies de la 99). Cible : 1,15 fois la 99 a la 101, puis +0,2 vie par vague jusqu'a 1,5 fois a la 109
@@ -466,7 +480,7 @@ const classeMare = (n, c) => { if (!(n > 10 * VAGUES_PALIER && n <= VAGUES_MAX))
    Sans reglage, la vague d'avant fois ESCORTE (escorteJeu) ; avec le renfort de la vague regle dans l'onglet Vagues (renfortAdmin, 29zzm), la vague d'avant sans son renfort,
    fois ce renfort (x1,24 a la 70 : les Koalaks de la 69). Le boss et les demi-boss n'y sont jamais : ils se reglent dans leur fiche */
 const escorteJeu = (n) => renfort(n - 1) * (ESCORTE[palierDe(n)] || 1), escorteX = (n) => { const a = typeof renfortAdmin === 'function' ? renfortAdmin(n) : 0, r = renfort(n - 1); return a > 0 && r > 0 ? a / r : ESCORTE[palierDe(n)]; };
-const forceMonstre = (t, n, c) => (!MONSTRES[t].boss && vagueBoss(n) ? Math.round(forceMonstre(t, n - 1, c) * escorteX(n)) : Math.round(MONSTRES[t][c](n) * durete(t, n)[c] * durci(t, n, c) * (MONSTRES[t].boss ? 1 : renfort(n) * classeMare(n, c) * (c === 'deg' ? degatsMare(n) : 1)) * forceBoss(t, n, c === 'deg' ? 1 : 0))); /* (un boss garde sa force : le lissage des debuts de palier ne touche que les monstres ; avant le mini-boss de la vague 75, ca ne changeait rien) */
+const forceMonstre = (t, n, c) => (!MONSTRES[t].boss && vagueBoss(n) ? Math.round(forceMonstre(t, n - 1, c) * escorteX(n)) : Math.round(MONSTRES[t][c](n) * durete(t, n)[c] * durci(t, n, c) * (MONSTRES[t].boss ? 1 : renfort(n) / rapportBase(n) * classeMare(n, c) * (c === 'deg' ? degatsMare(n) : 1)) * forceBoss(t, n, c === 'deg' ? 1 : 0))); /* (un boss garde sa force : le lissage des debuts de palier ne touche que les monstres ; avant le mini-boss de la vague 75, ca ne changeait rien) */
 const FORCE_HORDE = 1, forceHorde = (t, n) => (!MONSTRES[t].boss && multVague(n) > 1 ? FORCE_HORDE : 1); /* (06/11/2026 : remis a 100 %, « remets tout a 100 %, meme les monstres a Moon », Mathieu ; la horde de la Phase 2, 04/11/2026 : chaque monstre avait 55 % de ses PV et de ses degats ; sans pot en combat, 2,5 fois plus de monstres de meme force tuaient le bot a la vague 81) */
 const parHorde = (v, t, n, brut) => { const h = brut || (typeof combat !== 'undefined' && combat && (combat.genre !== 'vague' || combat.sansHorde)) ? 1 : forceHorde(t, n); /* (sansHorde : les temps suivants d'une vague de boss, pas plus nombreux, gardent leur pleine force, 06/11/2026) */ /* (06/11/2026 : seulement dans les vagues ; l'ile des boss et l'Arene dev gardent la force pleine de la troupe) */ return h === 1 ? v : Math.max(1, Math.round(v * h)); }; /* (brut : la force sans la horde, pour l'Arene) */
 const pvMonstre = (t, n, brut) => parHorde(forceMonstre(t, n, 'pv'), t, n, brut), degMonstre = (t, n, brut) => parHorde(forceMonstre(t, n, 'deg') * (MONSTRES[t].boss && !MONSTRES[t].demi ? DEG_BOSS_X : 1), t, n, brut); /* (DEG_BOSS_X : les boss, 31/10/2026) */
