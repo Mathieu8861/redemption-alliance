@@ -139,9 +139,26 @@ window.coiffesSquelette = (() => {
       d[i] = r + (w - r) * f; d[i + 1] = g + (w - g) * f; d[i + 2] = b + (w * 0.97 - b) * f; }
     x.putImageData(D, 0, 0); map.image = c; map.userData.blanchi = k; map.needsUpdate = true;
   }
+  /* CASQUE DU CRAQUELEUR AU GRIS DE SA CAPE (13/12/2026, « le casque Craqueleur il est pas de la bonne couleur, tu peux changer la couleur fonce pour la mettre
+     dans la meme couleur que le gris de la cape ? pour voir », Mathieu) : le bleu nuit de la texture (pixels sombres, sous TEINTE.seuil) passe dans le gris
+     pierre de la cape Craqueleur (a_craqueleur #9C968E, clair d_craqueleur #BEB8AE), l'ombre et les fissures gardees ; les cristaux turquoise (clairs) ne
+     bougent pas ; la calotte unie (#343F48) prend le gris. Une fois par texture. Par modele (le heaume de l'Osa homme, v2craqheaume, n'est pas touche). */
+  const TEINTE = window.TEINTE_COIFFES || (window.TEINTE_COIFFES = { v2craqueleur: { gris: '#9c968e', clair: '#beb8ae', seuil: 85 } });
+  function teinter(map, t) {
+    const img = map.image; if (!img || !img.width || (map.userData && map.userData.teinte === t)) return;
+    const src = (map.userData && map.userData.imgOrig) || img; map.userData = map.userData || {}; map.userData.imgOrig = src;
+    const c = document.createElement('canvas'); c.width = src.width; c.height = src.height; const x = c.getContext('2d'); x.drawImage(src, 0, 0);
+    const D = x.getImageData(0, 0, c.width, c.height), d = D.data, g = new T.Color(t.gris), cl = new T.Color(t.clair);
+    for (let i = 0; i < d.length; i += 4) { const r = d[i], v = d[i + 1], b = d[i + 2], mx = Math.max(r, v, b);
+      if (v - r > 45 && b - v < 12) continue;   /* (le turquoise des cristaux, ombres comprises) */
+      if (mx >= t.seuil && !(b - v >= 10 && v < 120 && mx < 140)) continue;   /* (au-dessus du seuil, seuls les reflets bleu nuit passent au gris) */
+      const f = 0.55 + 0.9 * Math.min(mx, 110) / t.seuil, h = Math.max(0, f - 1);   /* (f : 0,55 dans les fissures noires, 1 pour le bleu nuit courant, au-dela vers le clair) */
+      const base = Math.min(f, 1); d[i] = 255 * (g.r * base + (cl.r - g.r) * h * 2.2); d[i + 1] = 255 * (g.g * base + (cl.g - g.g) * h * 2.2); d[i + 2] = 255 * (g.b * base + (cl.b - g.b) * h * 2.2); }
+    x.putImageData(D, 0, 0); map.image = c; map.userData.teinte = t; map.needsUpdate = true;
+  }
   async function porter(G, nomPerso, cle, R) {
     retirer(G); if (!cle) return null;
-    const tr = await trouver(nomPerso, cle); if (!tr) return { absente: cle }; const { sc, d, src, C } = tr;
+    const tr = await trouver(nomPerso, cle); if (!tr) return { absente: cle }; const { sc, d, src, C } = tr, teinte = TEINTE[tr.k];
     const corps = corpsDe(G); if (!corps.length) return { absente: 'corps' };
     const o = corps[0], iT = o.skeleton.bones.findIndex((b) => /Head$/.test(b.name)); if (iT < 0) return { absente: 'os de la tete' };
     const vf = versFichier(o, d); R = R || R0;
@@ -150,8 +167,8 @@ window.coiffesSquelette = (() => {
     objet.matrix.copy(o.skeleton.boneInverses[iT]).multiply(o.bindMatrix).multiply(vf.M.clone().invert());
     src.updateMatrixWorld(true); let morceaux = 0;
     src.traverse((m) => { if (!m.isMesh) return; const mats = Array.isArray(m.material) ? m.material : [m.material];
-      const faits = mats.map((m0) => { const map = m0.map || null; if (map) { map.encoding = T.LinearEncoding; map.needsUpdate = true; if (BLANCHIR[cle]) blanchir(map, BLANCHIR[cle]); }
-        const col = map ? new T.Color('#ffffff') : (m0.color ? m0.color.clone().convertLinearToSRGB() : new T.Color('#ccc'));
+      const faits = mats.map((m0) => { const map = m0.map || null; if (map) { map.encoding = T.LinearEncoding; map.needsUpdate = true; if (BLANCHIR[cle]) blanchir(map, BLANCHIR[cle]); if (teinte) teinter(map, teinte); }
+        const col = map ? new T.Color('#ffffff') : teinte ? new T.Color(teinte.gris) : (m0.color ? m0.color.clone().convertLinearToSRGB() : new T.Color('#ccc'));
         const mt = new T.MeshToonMaterial({ color: col, map, gradientMap: grad, side: T.DoubleSide, vertexColors: !!m.geometry.attributes.color && !map });
         if (m0.emissive && (m0.emissive.r + m0.emissive.g + m0.emissive.b) > 0.01) { mt.emissive = m0.emissive.clone(); mt.emissiveIntensity = m0.emissiveIntensity != null ? m0.emissiveIntensity : 1; }
         return matiereB(mt, R); });
