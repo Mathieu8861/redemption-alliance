@@ -42,8 +42,12 @@ window.capesSquelette = (() => {
     /* (13/12/2026, « la garde de l'epee traverse la carapace », Mathieu, Iop et Iopette) : un objet TENU EN MAIN (sous un os de main) ne marque plus le pochoir ;
        il passe devant la cape quand il est devant, et la cape le cache quand il passe derriere. Seuls les objets ranges (dos, flanc, ceinture) restent par-dessus. */
     const enMain = (o) => { for (let p = o.parent; p; p = p.parent) if (/Hand$/.test(p.name || '')) return true; return false; };
+    /* (13/12/2026, « comme pour le Iop on a le fouet qui passe a travers le dos / cape », Mathieu, Osamodas) : un objet range A LA HANCHE ou a la ceinture (le fouet
+       de l'Osa hors combat) est sous la cape, pas dessus : il ne marque plus le pochoir non plus, la cape le cache quand elle passe devant */
+    const premierOs = (o) => { for (let p = o.parent; p; p = p.parent) if (p.isBone || /^mixamorig/.test(p.name || '')) return p; return null; };
+    const aLaHanche = (o) => { for (let p = o; p; p = p.parent) { if (/hanche/i.test(p.name || '')) return true; if (p.isBone) break; } const b = premierOs(o); return !!b && /(Hips|UpLeg)$/.test(b.name); };
     const marquer = (o) => { o.material = Array.isArray(o.material) ? o.material.map(un) : un(o.material); o.renderOrder = 1;
-      const avant = o.onBeforeRender; o.onBeforeRender = function (r, s, c, g, m) { if (m && m.userData && m.userData.pochoirObjet != null) m.stencilWrite = !enMain(this); if (avant) avant.call(this, r, s, c, g, m); }; };
+      const avant = o.onBeforeRender; o.onBeforeRender = function (r, s, c, g, m) { if (m && m.userData && m.userData.pochoirObjet != null) m.stencilWrite = !enMain(this) && !aLaHanche(this); if (avant) avant.call(this, r, s, c, g, m); }; };
     G.traverse((o) => { if (!o.isMesh || o.isSkinnedMesh || o.type === 'Points' || o.userData.pochoirFait === ref) return; marquer(o); o.userData.pochoirFait = ref; });
     /* la tete (cheveux, visage, oreilles) marque aussi le pochoir : la cape et ses ornements de col ne passent jamais par-dessus les cheveux (relecture du 07/12 :
        meches dans la laine, cristaux et crocs plantes dans la chevelure, patte d'Arakne en travers du visage). Une copie invisible des triangles de la tete,
@@ -114,7 +118,7 @@ window.capesSquelette = (() => {
        les bras ne touchent que l'os) ;
      - les objets du dos (carquois, epee) retiennent le tissu : a leur hauteur, il ne passe jamais derriere eux (l'epee reste par-dessus la cape) ;
      - le tissu ne se replie pas vers l'avant au-dela de quelques degres de sa direction de repos. Reglages : RESSORT. */
-  const RESSORT = { raideur: 3.0, gravite: 0.9, trainee: 0.4, rayonBout: 0.012, pas: 1 / 120, maxPas: 8, passes: 3, avantMax: 0.21, coneMax: 0.7, coteMax: 0.35, suitBassin: 0.35, marge: 0.012, off: !!window.__RESSORT_OFF };   /* (raideur 1,4 puis 2,4 et cone de 40° le 07/12 : la relecture voyait des pans partir en planche a l'horizontale en course) */
+  const RESSORT = { amorti: 0.8, ampObjet: 1, raideur: 3.0, gravite: 0.9, trainee: 0.4, rayonBout: 0.012, pas: 1 / 120, maxPas: 8, passes: 3, avantMax: 0.21, coneMax: 0.7, coteMax: 0.35, suitBassin: 0.35, marge: 0.012, off: !!window.__RESSORT_OFF };   /* (raideur 1,4 puis 2,4 et cone de 40° le 07/12 : la relecture voyait des pans partir en planche a l'horizontale en course) */
   /* (12/12/2026, « la cape Wabbit, je voulais juste que tu la places bien », Mathieu) : sur les deux Cra, la posture d'archer tourne le buste de 45° par
      rapport aux hanches ; la cape suivait le buste et partait en aile sur le cote. Reglages du balancement propres a un perso (window.RESSORT_PERSO pour les essais) */
   const RESSORT_PERSO = window.RESSORT_PERSO || (window.RESSORT_PERSO = { craElfe: { torsion: 2.0, coneMax: 1.1, jambes: 0.4 }, craElfeF: { torsion: 2.0, coneMax: 1.1, jambes: 0.4 } });   /* (12/12 : torsion et jambes moins larges pour la posture d'archer : plus d'aile) */
@@ -190,7 +194,7 @@ window.capesSquelette = (() => {
     const grav = new T.Vector3(0, -1, 0).applyQuaternion(gqi);   // (la gravite du monde, vue du perso)
     const k60 = R_.pas * 60, garde = Math.pow(1 - R_.trainee, k60), force = R_.pas * k60, rb = R_.rayonBout / echelle, marge = R_.marge / echelle;
     /* le tissu de l'os : tourner l'os pour sortir le point P (de bras de levier depuis la tete) de la penetration pen, le long de n */
-    const pousser = (suivant, P, n, pen, longL) => { const bras = Math.max(0.3 * longL, P.distanceTo(_h)); suivant.addScaledVector(n, pen * Math.min(3, longL / bras)); _dir.copy(suivant).sub(_h).normalize(); suivant.copy(_h).addScaledVector(_dir, longL); };
+    const pousser = (suivant, P, n, pen, longL, ampMax) => { const bras = Math.max(0.3 * longL, P.distanceTo(_h)); suivant.addScaledVector(n, pen * Math.min(ampMax || 3, longL / bras)); _dir.copy(suivant).sub(_h).normalize(); suivant.copy(_h).addScaledVector(_dir, longL); };
     while (S.acc >= R_.pas) { S.acc -= R_.pas;
       let qChaine = null, lacet = 0;
       if (S.bassin && S.dos2) { const fv = (a) => a.v.clone().applyQuaternion(a.o.getWorldQuaternion(new T.Quaternion()).premultiply(gqi)); const fb = fv(S.bassin), fd = fv(S.dos2);
@@ -219,6 +223,7 @@ window.capesSquelette = (() => {
         const suivant = _c.copy(J.bout).add(_a.copy(J.bout).sub(J.avant).multiplyScalar(garde)).addScaledVector(_rest, R_.raideur * force * longL * 8).addScaledVector(grav, R_.gravite * force * longL * 8);
         _dir.copy(suivant).sub(_h).normalize(); suivant.copy(_h).addScaledVector(_dir, longL);
         /* matrice de l'os pour une direction donnee (en repere du perso) : pour placer ses points temoins */
+        let contreObjet = false;
         const ech = b.getWorldScale(_ms).x / echelle, matrice = () => { _mq.setFromUnitVectors(_rest, _md.copy(suivant).sub(_h).normalize()); _mq.multiply(_qp.clone().multiply(J.repos)); return _mo.compose(_h, _mq, _ms.set(ech, ech, ech)); };
         for (let it = 0; it < R_.passes; it++) {
           /* 1. pas de repli vers l'avant au-dela d'avantMax (rad) */
@@ -242,8 +247,13 @@ window.capesSquelette = (() => {
                    en plateau aux hanches, sous la pointe de l'epee) */
                 const l = pl.dot(o.cote), ml = 0.03 * echelle / o.k; let f = Infinity; for (let q = k - 1; q <= k + 1; q++) if (q >= 0 && q < o.n && l > o.lmin[q] - ml && l < o.lmax[q] + ml) f = Math.min(f, o.face[q]); if (f === Infinity) return;
                 const ex = pl.dot(o.dos) - (f - marge * echelle / o.k); if (ex <= 0) return;
-                const n = _n.copy(o.dos).negate().transformDirection(o.m).clone(); pousser(suivant, P.clone(), n, ex * o.k / echelle, longL); P.copy(t).applyMatrix4(matrice()); }); }); }
+                const n = _n.copy(o.dos).negate().transformDirection(o.m).clone(); pousser(suivant, P.clone(), n, ex * o.k / echelle, longL, R_.ampObjet); contreObjet = true; P.copy(t).applyMatrix4(matrice()); }); }); }
         }
+        /* (13/12/2026, « la cape vampire vibre aussi sur Cra », Mathieu) : le tissu retenu par le carquois et repousse par la jambe sautait d'une image a l'autre
+           entre deux places (Ecorce, Wabbit, Bouftou, vampire). Quand un objet du dos le retient, il ne fait que 20 % du chemin vers sa nouvelle place, et la poussee de l'objet
+           n'est plus amplifiee (bras de levier, ampObjet 1 au lieu de 3) : l'aller-retour s'eteint. Grille d'essais sur les deux Cra : amorti 0 / 0,5 / 0,8 et
+           poussee 3 / 1 ; 0,8 et 1 : vampire de 1,6 a 0,01° par image, Ecorce 0,4 a 0,01, Bouftou 0,8 a 0,07, Wabbit 4,6 a 0,4 (RESSORT.amorti 0 et ampObjet 3 : l'ancien) */
+        if (contreObjet && R_.amorti) { suivant.lerp(J.bout, R_.amorti); _dir.copy(suivant).sub(_h).normalize(); suivant.copy(_h).addScaledVector(_dir, longL); }
         J.avant.copy(J.bout); J.bout.copy(suivant);
         /* la rotation de l'os : celle qui amene sa direction de repos sur la direction simulee */
         _dir.copy(suivant).sub(_h).normalize(); _q.setFromUnitVectors(_rest, _dir); const monde = _q.multiply(_qp.clone().multiply(J.repos)); b.quaternion.copy(_qp.clone().invert().multiply(monde)); b.updateMatrixWorld(true);

@@ -1,3 +1,6 @@
+/* (13/12/2026, « les deplacements pas tres naturels, on dirait qu'on est en x0,7, un peu au ralenti par rapport a la vitesse reelle », Mathieu) : les animations
+   de marche et de course jouaient a vit / 5,2 et vit / 2,2 ; elles vont 1,4 fois plus vite (vit / 3,7 et vit / 1,57). window.ALLURE_PERSOS pour les essais */
+window.ALLURE_PERSOS = window.ALLURE_PERSOS || { course: 3.7, marche: 1.57 };
 window.__suivi = window.__suivi || ((G, P) => { /* (10/12/2026, « il sautille sur place a la course, saccade » : le jeu deplace le perso par a-coups, pas a chaque image ; le modele suit sa position et son orientation avec un lissage court (environ 45 ms de retard), un saut de plus d'une case est suivi tout de suite) */
   const S = window.__suiviEtat = window.__suiviEtat || { p: null, r: 0, t: performance.now() }, now = performance.now(), dt = Math.min(0.1, (now - S.t) / 1000); S.t = now;
   if (!S.p || S.p.distanceTo(P.position) > 1.5) { S.p = P.position.clone(); S.r = P.rotation.y; }
@@ -41,12 +44,12 @@ window.__suivi = window.__suivi || ((G, P) => { /* (10/12/2026, « il sautille s
     const a = u.attaque && u.attaque.classe === 'cra' ? u.attaque : null;
     if (a && a !== attaqueVue) { attaqueVue = a; const D = an.A.tir_1.getClip().duration; etat = null; jouer('tir_1', 0.08, D / Math.max(0.25, (a.d || 0.5) * 1.05)); sortiJusque = now + (a.d || 0.5) * 1000; }
     if (u.tirPercant) { if (etat !== 'vise_1') jouer('vise_1', 0.12, 1); sortiJusque = now + 150; }
-    const loco = vit > 3.4 ? 'course_1' : 'marche_1', locoV = loco === 'course_1' ? Math.max(0.7, vit / 5.2) : Math.max(0.6, vit / 2.2);   /* (jamais viseMarche_1 pour les jambes : elles y sont figees) */
+    const loco = vit > 3.4 ? 'course_1' : 'marche_1', locoV = loco === 'course_1' ? Math.max(0.7, vit / ALLURE_PERSOS.course) : Math.max(0.6, vit / ALLURE_PERSOS.marche);   /* (jamais viseMarche_1 pour les jambes : elles y sont figees) */
     if (now < sortiJusque) { an.mixer.update(dt); if (JAM) JAM.maj(dt, loco, locoV, vit > 0.4 && !u.tirPercant); if (window.capesSquelette) capesSquelette.ressorts(G, dt); corde(); return; }  /* (pendant un tir, les jambes marchent si le perso avance, 12/12/2026) */
     if (vit > 0.4) {
-      if (cible) jouer('viseMarche_1', 0.2, Math.max(0.6, vit / 2.2), true);
-      else if ((etat === 'course_1') ? vit > 3.0 : vit > 3.9) jouer('course_1', 0.2, Math.max(0.7, vit / 5.2), true);  /* (une marge entre marche et course, 06/12/2026) */
-      else jouer('marche_1', 0.2, Math.max(0.6, vit / 2.2), true);
+      if (cible) jouer('viseMarche_1', 0.2, Math.max(0.6, vit / ALLURE_PERSOS.marche), true);
+      else if ((etat === 'course_1') ? vit > 3.0 : vit > 3.9) jouer('course_1', 0.2, Math.max(0.7, vit / ALLURE_PERSOS.course), true);  /* (une marge entre marche et course, 06/12/2026) */
+      else jouer('marche_1', 0.2, Math.max(0.6, vit / ALLURE_PERSOS.marche), true);
     } else if (cible) jouer('vise_1', 0.25, 1);
     else jouer('repos_1', 0.12, 1, true);
     const viseEnMarche = etat === 'viseMarche_1';   /* (12/12/2026, « le Cra en combat, les jambes bougent plus, il levite en se deplacant », Mathieu : la marche en visant

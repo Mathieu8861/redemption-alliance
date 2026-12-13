@@ -1,3 +1,6 @@
+/* (13/12/2026, « les deplacements pas tres naturels, on dirait qu'on est en x0,7, un peu au ralenti par rapport a la vitesse reelle », Mathieu) : les animations
+   de marche et de course jouaient a vit / 5,2 et vit / 2,2 ; elles vont 1,4 fois plus vite (vit / 3,7 et vit / 1,57). window.ALLURE_PERSOS pour les essais */
+window.ALLURE_PERSOS = window.ALLURE_PERSOS || { course: 3.7, marche: 1.57 };
 window.__suivi = window.__suivi || ((G, P) => { /* (10/12/2026, « il sautille sur place a la course, saccade » : le jeu deplace le perso par a-coups, pas a chaque image ; le modele suit sa position et son orientation avec un lissage court (environ 45 ms de retard), un saut de plus d'une case est suivi tout de suite) */
   const S = window.__suiviEtat = window.__suiviEtat || { p: null, r: 0, t: performance.now() }, now = performance.now(), dt = Math.min(0.1, (now - S.t) / 1000); S.t = now;
   if (!S.p || S.p.distanceTo(P.position) > 1.5) { S.p = P.position.clone(); S.r = P.rotation.y; }
@@ -52,13 +55,13 @@ window.__suivi = window.__suivi || ((G, P) => { /* (10/12/2026, « il sautille s
       if (a.tour) geste('tourbillon_1', 1.6);
       else { kCoup = kCoup % 3 + 1; const nom = 'coup_' + kCoup, D = duree(nom); geste(nom, D / Math.max(0.3, (a.d || 0.55) * 1.05)); }
     }
-    const court0 = vit > 3.4, loco = enCombat ? (court0 ? 'course_1' : 'marche_1') : (court0 ? 'courseH_1' : 'marcheH_1'), locoV = court0 ? Math.max(0.7, vit / 5.2) : Math.max(0.6, vit / 2.2);
+    const court0 = vit > 3.4, loco = enCombat ? (court0 ? 'course_1' : 'marche_1') : (court0 ? 'courseH_1' : 'marcheH_1'), locoV = court0 ? Math.max(0.7, vit / ALLURE_PERSOS.course) : Math.max(0.6, vit / ALLURE_PERSOS.marche);
     if (now < occupeJusque) { an.mixer.update(dt); if (JAM) JAM.maj(dt, loco, locoV, vit > 0.5 && !u.enVol && !u.tempete); if (window.capesSquelette) capesSquelette.ressorts(G, dt); return; }  /* (pendant un coup, les jambes marchent si le perso avance, 12/12/2026) */
     if (etat && /^(marche|course)/.test(etat) ? vit > 0.25 : vit > 0.5) {
       const court = (etat === 'course_1' || etat === 'courseH_1') ? vit > 3.0 : vit > 3.9;  /* (une marge : il ne bascule plus sans arret entre marche et course autour du seuil) */
-      if (court) jouer(enCombat ? 'course_1' : 'courseH_1', 0.2, Math.max(0.7, vit / 5.2), true);
-      else jouer(enCombat ? 'marche_1' : 'marcheH_1', 0.2, Math.max(0.6, vit / 2.2), true);
-      if (etat === 'course_1' || etat === 'courseH_1') an.A[etat].timeScale = Math.max(0.7, vit / 5.2); else if (an.A[etat]) an.A[etat].timeScale = Math.max(0.6, vit / 2.2);
+      if (court) jouer(enCombat ? 'course_1' : 'courseH_1', 0.2, Math.max(0.7, vit / ALLURE_PERSOS.course), true);
+      else jouer(enCombat ? 'marche_1' : 'marcheH_1', 0.2, Math.max(0.6, vit / ALLURE_PERSOS.marche), true);
+      if (etat === 'course_1' || etat === 'courseH_1') an.A[etat].timeScale = Math.max(0.7, vit / ALLURE_PERSOS.course); else if (an.A[etat]) an.A[etat].timeScale = Math.max(0.6, vit / ALLURE_PERSOS.marche);
     } else jouer(enCombat ? 'repos_1' : 'reposH_1', 0.12, 1, true);
     if (JAM && JAM.poids() > 0) JAM.relais(etat, an.A[etat]);
     an.mixer.update(dt); if (window.capesSquelette) capesSquelette.ressorts(G, dt);
