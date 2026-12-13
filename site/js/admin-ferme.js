@@ -284,6 +284,44 @@
         return h + '</div>';
     }
 
+    /* LES NOTES DE DIFFICULTE DES VAGUES (13/12/2026, sql/100 : « la personne ne peut pas passer sans avoir note, de 1 a 10 la difficulte, 5 etant une
+       difficulte raisonnable et correcte, avec la possibilite de laisser un commentaire », Mathieu). Le jeu les demande dans le bilan des vagues gagnees ou
+       perdues a partir de la 11 (js/29zzt-note-vague.js). La moyenne par vague (sans le mode test) et les derniers commentaires. */
+    var notesVagues = { vagues: [], commentaires: [] }, nvComsOuvert = false;
+    document.addEventListener('toggle', function (e) { if (e.target && e.target.id === 'fb-nv-coms') nvComsOuvert = e.target.open; }, true);
+    function nvCouleur(m) { if (m == null) return '#7a8088'; return m < 3.5 ? '#3fae5c' : m < 4.5 ? '#8bbf3a' : m <= 6 ? '#d9a62a' : m <= 7.5 ? '#e07b2c' : '#e0533a'; }
+    function vueNotesVagues() {
+        var V = notesVagues.vagues || [], C = notesVagues.commentaires || [], total = V.reduce(function (t, v) { return t + (+v.nb || 0); }, 0);
+        var h = '<div class="fb-nv" style="margin:14px 0;padding:14px 16px;border-radius:14px;border:2px solid rgba(255,196,90,.5);background:rgba(255,196,90,.05);">'
+            + '<div style="font-weight:800;margin-bottom:4px;">Notes de difficulté des vagues : ' + total + ' note' + (total > 1 ? 's' : '') + '</div>'
+            + '<div class="text-muted" style="font-size:.82rem;margin-bottom:8px;">Demandées à la fin de chaque vague gagnée ou perdue, à partir de la 11. 1 : trop facile, 5 : correcte, 10 : impossible. Sans le mode test.</div>';
+        if (!V.length) return h + '<div class="text-muted" style="font-size:.85rem;">Aucune note pour l\'instant.</div></div>';
+        h += '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:.85rem;"><thead><tr style="text-align:left;opacity:.75;">'
+            + '<th style="padding:4px 8px;">Vague</th><th style="padding:4px 8px;">Moyenne</th><th style="padding:4px 8px;">Notes</th><th style="padding:4px 8px;">Joueurs</th><th style="padding:4px 8px;">Gagnées</th><th style="padding:4px 8px;">Perdues</th></tr></thead><tbody>';
+        V.slice().sort(function (a, b) { return b.vague - a.vague; }).forEach(function (v) {
+            var m = v.moyenne == null ? null : +v.moyenne;
+            h += '<tr style="border-top:1px solid rgba(255,255,255,.08);"><td style="padding:4px 8px;font-weight:700;">' + esc(v.vague) + '</td>'
+                + '<td style="padding:4px 8px;"><b style="color:' + nvCouleur(m) + ';">' + (m == null ? '-' : String(m).replace('.', ',')) + '</b> / 10</td>'
+                + '<td style="padding:4px 8px;">' + esc(v.nb) + '</td><td style="padding:4px 8px;">' + esc(v.joueurs) + '</td>'
+                + '<td style="padding:4px 8px;">' + esc(v.gagnees) + (v.moy_gagnees != null ? ' <span class="text-muted">(' + String(v.moy_gagnees).replace('.', ',') + ')</span>' : '') + '</td>'
+                + '<td style="padding:4px 8px;">' + esc(v.perdues) + (v.moy_perdues != null ? ' <span class="text-muted">(' + String(v.moy_perdues).replace('.', ',') + ')</span>' : '') + '</td></tr>';
+        });
+        h += '</tbody></table></div>';
+        if (C.length) {
+            h += '<details id="fb-nv-coms"' + (nvComsOuvert ? ' open' : '') + ' style="margin-top:10px;"><summary style="cursor:pointer;font-weight:700;">Commentaires (' + C.length + ')</summary>';
+            C.forEach(function (c) {
+                var i = c.infos || {}, qui = c.pseudo ? esc(c.pseudo) : 'Joueur sans compte';
+                var d = c.cree_le ? new Date(c.cree_le).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+                h += '<div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.18);">'
+                    + '<div style="font-size:.8rem;"><b>Vague ' + esc(c.vague) + '</b> · ' + (c.issue === 'gagne' ? 'gagnée' : 'perdue') + ' · <b style="color:' + nvCouleur(c.note) + ';">' + esc(c.note) + ' / 10</b> · ' + qui
+                    + ' <span class="text-muted">(' + esc(CLASSES[i.cl] || i.cl || '?') + ' niveau ' + esc(i.niv || '?') + (i.test ? ', mode test' : '') + ', ' + esc(d) + ')</span></div>'
+                    + '<div style="margin-top:3px;font-size:.88rem;">' + esc(c.commentaire) + '</div></div>';
+            });
+            h += '</details>';
+        }
+        return h + '</div>';
+    }
+
     /* LES SIGNALEMENTS DE BUGS (09/12/2026, sql/098 : « un petit bouton visible sur l'ecran », « les gens ecrivent et ca nous est remonte direct », Mathieu).
        Le bouton « Signaler un bug » du jeu envoie un message, son genre, une capture de l'ecran (facultative) et ce que le jeu sait (lieu, appareil, version,
        dernieres erreurs). « Regle » ou « Classer » le range ; les captures se chargent a la demande (lourdes). */
@@ -339,6 +377,7 @@
         html += '<p class="text-muted" id="ferme-acces-aide" style="margin:2px 0 0;font-size:.82rem;">' + (mode ? mode[2] : '') + '</p>';
         html += vueDemandes();
         html += vueSignalements();
+        html += vueNotesVagues();
 
         /* les chiffres */
         html += '<div class="fb-kpis">';
@@ -521,6 +560,7 @@
         if (r.error || !r.data || !r.data.ok) return r;
         apercusOk = true;
         try { var sg = await window.REN.supabase.rpc('ferme_admin_signalements'); signalements = (sg.data && sg.data.ok && sg.data.signalements) || []; } catch (e) { signalements = []; } /* (les bugs signales, sql/098) */
+        try { var nv = await window.REN.supabase.rpc('ferme_admin_notes_vagues'); notesVagues = (nv.data && nv.data.ok && nv.data) || { vagues: [], commentaires: [] }; } catch (e) { notesVagues = { vagues: [], commentaires: [] }; } /* (les notes des vagues, sql/100) */
         try { var dm = await window.REN.supabase.rpc('ferme_admin_demandes'); demandes = (dm.data && dm.data.ok && dm.data.demandes) || []; } catch (e) { demandes = []; } /* (les mots de passe oublies, sql/096) */
         if ((r.data.joueurs || []).length && r.data.joueurs[0].id === undefined) apercusOk = false; /* (la base n'a pas encore sql/085) */
         rendre(container, r.data);

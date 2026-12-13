@@ -1,5 +1,12 @@
 [
  {
+  "cle": "2026-12-13",
+  "date": "13 DÉC.",
+  "titre": "Note la difficulté de tes vagues, de 1 à 10",
+  "resume": "Note la difficulté de tes vagues, de 1 à 10",
+  "image": "maj/img/note-vague.webp"
+ },
+ {
   "cle": "2026-12-12",
   "date": "12 DÉC.",
   "titre": "Île des boss : le Koulosse revient en colosse",
@@ -12,12 +19,5 @@
   "titre": "Vagues 71 à 80 : le Repaire du Dragon Cochon monte en douceur",
   "resume": "Vagues 71 à 80 : le Repaire du Dragon Cochon monte en douceur",
   "image": "maj/img/carte-sanglier.webp"
- },
- {
-  "cle": "2026-12-10",
-  "date": "10 DÉC.",
-  "titre": "Vagues 61 à 70 : les Koalaks montent en douceur",
-  "resume": "Vagues 61 à 70 : les Koalaks montent en douceur · Téléphone : l'écran de combat mieux rangé · La carte des 5 combats…",
-  "image": "maj/img/carte-koalak-farouche.webp"
  }
 ]
