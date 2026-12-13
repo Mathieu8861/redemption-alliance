@@ -7,6 +7,7 @@
      proposee ni annoncee), pas de tuto ni de lecons de Pepito, et le mode immortel du mode test est coupe. En local seulement : la cle
      « ferme-tuto-off » ne touche que le jeu sur localhost. */
 (() => {
+  if (!/[?&](iop2|osa2|cra2|rat2)=/i.test(location.search)) return;   /* (13/12/2026, « mets-moi tout en mode test classique », Mathieu : le Roublard du mode test charge ce fichier pour ses portraits ; le niveau 100, le sac plein et le reste ne valent que sur les pages d'essai) */
   ZOOM_MAX = 4.5;
   try { localStorage.setItem('ferme-tuto-off', '1'); } catch (e) { /* rien */ }
   try { proposerSimu = function () {}; annoncerRaid = function () {}; } catch (e) { /* rien */ }
@@ -54,16 +55,17 @@
      montre a la visite suivante. Le cache des portraits du jeu (ferme-portraits) n'est pas touche. */
 (() => {
   if (typeof portraitPerso !== 'function') return;
-  const CLE_REF = 'ferme-portraits-refaits', NOMS = { iop: ['iop', 'iopF'], osa: ['osa', 'osaF'], cra: ['craElfe', 'craElfeF'] };
-  const mU = location.search.match(/[?&](iop2|osa2|cra2)=(1|f)/i), clU = mU ? mU[1].toLowerCase().slice(0, 3) : null, nomU = mU ? NOMS[clU][mU[2].toLowerCase() === 'f' ? 1 : 0] : null;
-  const nomDe = (e) => { const c = e && e.perso && e.perso.classe; if (!NOMS[c]) return null; return c === clU ? nomU : NOMS[c][e.perso.sexe === 'f' ? 1 : 0]; };
+  const CLE_REF = 'ferme-portraits-refaits', NOMS = { iop: ['iop', 'iopF'], osa: ['osa', 'osaF'], cra: ['craElfe', 'craElfeF'], roub: ['raton', 'ratonF'] };   /* (roub : le Roublard, 13/12/2026) */
+  const mU = location.search.match(/[?&](iop2|osa2|cra2)=(1|f)/i), clU0 = mU ? mU[1].toLowerCase().slice(0, 3) : null, nomU0 = mU ? NOMS[clU0][mU[2].toLowerCase() === 'f' ? 1 : 0] : null;
+  const clActuel = () => (clU0 || (typeof S_ !== 'undefined' && S_ && S_.perso && S_.perso.classe === 'roub' ? 'roub' : null)), nomActuel = () => (nomU0 || (clActuel() === 'roub' ? NOMS.roub[S_.perso.sexe === 'f' ? 1 : 0] : null));   /* (le Roublard du mode test : sa classe et son sexe du moment) */
+  const nomDe = (e) => { const c = e && e.perso && e.perso.classe; if (!NOMS[c]) return null; return c === clU0 ? nomU0 : NOMS[c][e.perso.sexe === 'f' ? 1 : 0]; };
   const cleDe = (nom, eq) => nom + '|' + ((eq && eq.coiffe) || '') + '|' + ((eq && eq.cape) || '') + '|' + ((window.POSES_PHOTO || {})[nom] || []).join(':'); /* (la pose aussi : une carte par pose essayee) */
   const lire = () => { try { return JSON.parse(localStorage.getItem(CLE_REF) || '{}') || {}; } catch (e) { return {}; } };
   const garder = (k, src) => { try { const L = lire(); delete L[k]; L[k] = src; const ks = Object.keys(L); while (ks.length > 12) delete L[ks.shift()]; localStorage.setItem(CLE_REF, JSON.stringify(L)); } catch (e) { /* plus de place : tant pis */ } };
   const refaitDe = (e) => { const n = nomDe(e); return n ? lire()[cleDe(n, e.equip)] || null : null; };
   const ancienPP = portraitPerso, faits = {}; let R = null;
   const persoSq = () => { let G = null; try { scene.traverse((o) => { if (!G && o.userData && o.userData.nomSq && o.userData.anim) G = o; }); } catch (e) { /* rien */ } return G; };
-  const pret = (G) => { const eq = (S_ && S_.equip) || {}; return !((eq.coiffe && !G.userData.coiffeSq) || (eq.cape && !G.userData.capeSq)); }; /* (coiffe ou cape en chargement : pas encore) */
+  const pret = (G) => { const eq = (S_ && S_.equip) || {}, ci = G.userData.coiffeInfo; return !((eq.coiffe && !G.userData.coiffeSq && !(ci && ci.absente)) || (eq.cape && !G.userData.capeSq)); }; /* (ci.absente : une coiffe pas encore faite pour ce perso, 13/12/2026 : la fiche ne retombe plus sur l'ancien perso) */ /* (coiffe ou cape en chargement : pas encore) */
   /* Photo du perso G, de trois quarts ; cadre(t) : { W, H, fov, dist, h } (h : hauteur du regard au-dessus du centre). Rend un canvas recadre sur ses pixels,
      autant de vide coupe a gauche qu'a droite (le milieu du corps reste au milieu). */
   /* La pose de la photo (12/12/2026, « le Cra, on peut pas l'avoir sous une autre pose ? », Mathieu) : POSES_PHOTO[nom] = [animation, moment de 0 a 1] ;
@@ -118,12 +120,12 @@
   let vuDepuis = 0;
   setInterval(() => {   /* en jeu : la carte du perso refait, gardee pour l'accueil (le perso en place depuis 6 s au moins, hors combat) */
     if ((typeof enAccueil !== 'undefined' && enAccueil) || typeof S_ === 'undefined' || !S_ || !S_.perso || (typeof combat !== 'undefined' && combat)) { vuDepuis = 0; return; }
-    const G = persoSq(); if (!G || !pret(G) || G.userData.nomSq !== nomU) { vuDepuis = 0; return; }
+    const G = persoSq(); if (!G || !pret(G) || G.userData.nomSq !== nomActuel()) { vuDepuis = 0; return; }
     if (!vuDepuis) vuDepuis = performance.now(); if (performance.now() - vuDepuis < 6000) return;
     const k = cleDe(G.userData.nomSq, S_.equip); if (lire()[k]) return;
     try { const src = photoCarte(G); if (src) garder(k, src); } catch (e) { console.warn('carte refaite', e); }
   }, 2500);
-  if (typeof portraitDePartie === 'function') { const ancienPdp = portraitDePartie; portraitDePartie = async function (e) { const s = refaitDe(e); if (s) return s; if (e && e.perso && e.perso.classe === clU && persoSq()) return null; return ancienPdp.apply(this, arguments); }; } /* (la classe de la page deja en jeu : son ancien modele est retouche par l'essai, le redessiner donne un perso coupe ; on garde l'ancien portrait enregistre) */
+  if (typeof portraitDePartie === 'function') { const ancienPdp = portraitDePartie; portraitDePartie = async function (e) { const s = refaitDe(e); if (s) return s; if (e && e.perso && e.perso.classe === clActuel() && persoSq()) return null; return ancienPdp.apply(this, arguments); }; } /* (la classe de la page deja en jeu : son ancien modele est retouche par l'essai, le redessiner donne un perso coupe ; on garde l'ancien portrait enregistre) */
   if (typeof lnPortraitGarde === 'function') { const ancienG = lnPortraitGarde; lnPortraitGarde = (e) => { const s = refaitDe(e); return s ? { src: s, exact: true } : ancienG(e); }; } /* (pas encore de photo refaite : l'ancien portrait garde) */
   if (typeof lnGarderPortrait === 'function') lnGarderPortrait = () => {}; /* (sur les pages d'essai, le cache des portraits du jeu n'est pas touche) */
   /* L'accueil deja ouvert quand ce fichier arrive : ses cartes prennent tout de suite le perso refait */

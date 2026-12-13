@@ -400,7 +400,7 @@ const prochainVendredi = () => { const d = new Date(tIle()); d.setDate(d.getDate
    (medailles pour le podium), joueur (icone de sa classe et son niveau), essais joues (sur ceux de la semaine quand ils sont limites), degats de son meilleur essai, avec une jauge
    rapportee au premier. Les 10 premiers ; si tu es plus loin, ta ligne s'ajoute en dessous avec ton vrai rang */
 function tableauIle(L, cle) {
-  const max = Math.max(1, ...L.map((j) => +j.degats || 0)), nEss = ESSAIS_ILE_BOSS + (ESSAIS_BONUS_ILE[cle] || 0), CL = { iop: 'Iop', cra: 'Cra', osa: 'Osa' }; /* (Osa : « Osamodas, niv. 92 » ne tenait pas sur un telephone) */
+  const max = Math.max(1, ...L.map((j) => +j.degats || 0)), nEss = ESSAIS_ILE_BOSS + (ESSAIS_BONUS_ILE[cle] || 0), CL = { iop: 'Iop', cra: 'Cra', osa: 'Osa', roub: 'Roublard' }; /* (Osa : « Osamodas, niv. 92 » ne tenait pas sur un telephone) */
   const ligne = (j, i) => '<div class="ib-cl-l' + (i < 3 ? ' r' + (i + 1) : '') + (j.moi ? ' moi' : '') + '"><i class="jauge" style="width:' + (100 * (+j.degats || 0) / max).toFixed(1) + '%"></i>' +
     '<span class="rg">' + (i + 1) + '</span>' +
     '<span class="qui">' + (CL[j.classe] ? '<img src="assets/icones/' + j.classe + '.png?v=' + VERSION_MODELES + '" alt="">' : '<em></em>') + '<span><span class="nom"><b>' + echapper(j.nom || '?') + '</b>' + (j.moi ? '<small class="toi">toi</small>' : '') + '</span><small>' + (CL[j.classe] || '') + (j.niveau ? (CL[j.classe] ? ', ' : '') + 'niv. ' + j.niveau : '') + '</small></span></span>' +

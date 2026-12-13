@@ -36,6 +36,12 @@ function socleCarteB(classe, c2) {
       o += '<path d="M' + f(bx - lx) + ',' + f(by - ly) + ' Q' + f(bx + Math.cos(a) * 3) + ',' + f(by - h * 0.6) + ' ' + f(bx) + ',' + f(by - h) + ' Q' + f(bx - Math.cos(a) * 2) + ',' + f(by - h * 0.4) + ' ' + f(bx + lx) + ',' + f(by + ly) + ' Z" fill="' + (i % 2 ? '#ffd27a' : c2) + '" opacity=".95" ' + lum + '/>'; }
     for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4, r0 = rx * 0.42, [x, y] = surf(Math.cos(a) * r0, Math.sin(a) * r0), d = Math.cos(a) * 7, e = Math.sin(a) * 7 * k;
       o += '<path d="M' + f(x - d) + ',' + f(y - e) + ' L' + f(x + d) + ',' + f(y + e) + ' M' + f(x - e * 0.6) + ',' + f(y + d * 0.35 * k) + ' L' + f(x + e * 0.6) + ',' + f(y - d * 0.35 * k) + '" stroke="#fff" stroke-width="1.8" stroke-linecap="round" ' + lum + '/>'; }
+  } else if (classe === 'roub') {   /* (le Roublard a l'essai, 13/12/2026 : un viseur et six balles du barillet en couronne, une petite bombe au milieu) */
+    o += ell(rx * 0.84, 2.2, '#fff', lum) + ell(rx * 0.5, 1.8, c2, lum);
+    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, [x1, y1] = surf(Math.cos(a) * rx * 0.36, Math.sin(a) * rx * 0.36), [x2, y2] = surf(Math.cos(a) * rx * 0.64, Math.sin(a) * rx * 0.64);
+      o += '<path d="M' + f(x1) + ',' + f(y1) + ' L' + f(x2) + ',' + f(y2) + '" stroke="#fff" stroke-width="1.8" stroke-linecap="round" ' + lum + '/>'; }
+    for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + Math.PI / 6, [x, y] = surf(Math.cos(a) * rx * 0.7, Math.sin(a) * rx * 0.7); o += '<ellipse cx="' + f(x) + '" cy="' + f(y) + '" rx="3.4" ry="' + f(3.4 * k + 0.9) + '" fill="#fff" ' + lum + '/>'; }
+    const [bx, by] = surf(0, 0); o += '<ellipse cx="' + f(bx) + '" cy="' + f(by) + '" rx="5.5" ry="' + f(5.5 * k + 1.5) + '" fill="#2a1a0c" stroke="#fff" stroke-width="1.3" ' + lum + '/><path d="M' + f(bx + 3) + ',' + f(by - 2) + ' q4,-5 7,-3" stroke="' + c2 + '" stroke-width="1.5" fill="none" ' + lum + '/>';
   } else {
     o += ell(rx * 0.84, 2.2, '#fff', lum);
     const patte = (x, y, rot) => { const c = Math.cos(rot), s = Math.sin(rot), q = (u, v) => surf(x + u * c - v * s, y + u * s + v * c), [x0, y0] = q(0, 0);
@@ -64,7 +70,7 @@ function carteBHabiller() {
   grille.classList.add('carte-b');
   grille.querySelectorAll('.heros:not(.vide)').forEach((he) => {
     if (he.dataset.carteB) return; he.dataset.carteB = '1';
-    const fond = he.querySelector('.scene .fond'), m = fond && /fond-heros-(iop|cra|osa)/.exec(fond.style.backgroundImage || ''), cl = m ? m[1] : 'iop';
+    const fond = he.querySelector('.scene .fond'), m = fond && /fond-heros-(iop|cra|osa|roub)/.exec(fond.style.backgroundImage || ''), cl = m ? m[1] : 'iop';
     he.dataset.cl = cl; const c2 = (COUL_CLASSE[cl] || COUL_CLASSE.iop)[1], sc = he.querySelector('.scene');
     sc.insertAdjacentHTML('beforeend', '<span class="halo-b"></span>' + socleCarteB(cl, c2));
     const niv = he.querySelector('.niv'); if (niv) { const n = (niv.textContent || '').replace(/\D+/g, ''); niv.innerHTML = 'NIVEAU ' + n; }

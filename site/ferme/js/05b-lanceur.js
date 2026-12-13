@@ -240,6 +240,7 @@ const lnSigPortrait = (e) => { const q = e.equip || {}; return [VERSION_MODELES,
 const lnClePartie = (e) => e.perso.classe + '|' + e.perso.nom;
 const lnLirePortraits = () => { try { const L = JSON.parse(localStorage.getItem(LN_PORTRAITS) || 'null'); return L && L.s ? L : { s: {}, p: {}, o: [] }; } catch (err) { return { s: {}, p: {}, o: [] }; } };
 function lnPortraitGarde(e) { /* { src, exact } : le portrait de cette apparence, sinon le dernier de cette partie */
+  if (e && e.perso && e.perso.classe === 'roub' && window.portraitRoub) return { src: window.portraitRoub(e), exact: true }; /* (le Roublard a l'essai en local, 29zzv-roublard.js) */
   const L = lnLirePortraits(), sig = lnSigPortrait(e); if (L.s[sig]) return { src: L.s[sig], exact: true };
   const v = L.p[lnClePartie(e)]; return v && L.s[v] ? { src: L.s[v], exact: false } : null;
 }

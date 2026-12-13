@@ -147,6 +147,7 @@ function sansPartieActive(sauve) { /* effacer la partie en cours : la premiere d
    du corps : son milieu est le milieu du perso, son bas les semelles. Le corps fait toujours PORTRAIT_HEROS.corps de la hauteur rendue */
 let herosR = null; const PORTRAIT_HEROS = { w: 360, h: 460, corps: 0.56 };
 async function portraitDePartie(e) {
+  if (e && e.perso && e.perso.classe === 'roub' && window.portraitRoub) return window.portraitRoub(e); /* (le Roublard a l'essai en local : sa photo de raton, 29zzv-roublard.js) */
   const eq = e.equip || {}, m = modeleDe(e.perso.classe, e.perso.look, e.perso.sexe === 'f' ? 'f' : 'm');
   await assurerLook(m); if (eq.coiffe || eq.cape || eq.arme) { await assurerVisuels(); await assurerTardifsDe(eq); }
   const S0 = S_; S_ = e.equip ? e : Object.assign({}, e, { equip: {} }); let g;
@@ -204,7 +205,7 @@ function ouvrirAccueil() {
       return; }
     carte.innerHTML = '<h1>Ferme d\'Incarnam</h1>' + bandeauCompte() + (creer != null ? '' : '<p class="parties-titre">Crée ton fermier</p><p class="kc-intro">Une île de 40 cases dans le ciel d\'Incarnam. Cultive, élève des Bouftous, vends à l\'HDV, et défends ta ferme contre les Tofus et les vagues qui viendront.</p>') + /* (la presentation : seulement pour une premiere ferme) */
       (creer != null ? '<button class="retour-parties" data-retour-parties>← Mes parties</button><p class="parties-titre">Nouvelle partie, emplacement ' + creer + '</p>' : '') +
-      ('<div class="nom-sexe"><input id="perso-nom" maxlength="16" placeholder="Ton nom de fermier" value="' + echapper(creer != null ? '' : (sauve && sauve.perso && sauve.perso.nom) || (enLigneSv.pseudo || '').slice(0, 16)) + '"><div class="sexes" role="group" aria-label="Version de ton personnage"><button class="sexe" data-sexe="m" aria-pressed="' + (sexe === 'm') + '">Masculin</button><button class="sexe" data-sexe="f" aria-pressed="' + (sexe === 'f') + '">Féminin</button></div></div><div class="kc-choix"><b>Choisis ta classe</b><span>À la ferme, les trois font pareil : la classe change seulement ta façon de te battre quand les monstres attaquent.</span><button class="lien" data-comparer>Comparer en détail</button></div><div class="classes">' + CLASSES.slice().sort((x, y) => x.rang - y.rang).map((c) => carteClasse(c, classe === c.id, sexe, look)).join('') + '</div>' + /* (la carte : carteClasse, 21-combat.js) */
+      ('<div class="nom-sexe"><input id="perso-nom" maxlength="16" placeholder="Ton nom de fermier" value="' + echapper(creer != null ? '' : (sauve && sauve.perso && sauve.perso.nom) || (enLigneSv.pseudo || '').slice(0, 16)) + '"><div class="sexes" role="group" aria-label="Version de ton personnage"><button class="sexe" data-sexe="m" aria-pressed="' + (sexe === 'm') + '">Masculin</button><button class="sexe" data-sexe="f" aria-pressed="' + (sexe === 'f') + '">Féminin</button></div></div><div class="kc-choix"><b>Choisis ta classe</b><span>À la ferme, ' + (CLASSES.length === 3 ? 'les trois' : 'toutes les classes') + ' font pareil : la classe change seulement ta façon de te battre quand les monstres attaquent.</span><button class="lien" data-comparer>Comparer en détail</button></div><div class="classes">' + CLASSES.slice().sort((x, y) => x.rang - y.rang).map((c) => carteClasse(c, classe === c.id, sexe, look)).join('') + '</div>' + /* (la carte : carteClasse, 21-combat.js) */
       '<div class="kc-bas">' + (classe === 'iop' && sexe === 'm' ? '<div class="looks"><p>Apparence de ton Iop</p><div class="looks-grille">' + LOOKS_IOP.map(([id, nom]) => '<button class="look" data-look="' + id + '" aria-pressed="' + (look === id) + '"><img src="assets/icones/iop-look-' + id + '.png?v=' + VERSION_MODELES + '" alt=""><b>' + nom + '</b></button>').join('') + '</div></div>' : '') +
       '<button class="btn grand" data-commencer>Commencer</button></div>');
   };
@@ -217,7 +218,7 @@ function ouvrirAccueil() {
   carte.onclick = (e) => {
     const b = e.target.closest('button'); if (!b) { const h = e.target.closest('.heros[data-carte]'); if (h) choisirCarte(h); return; }
     if (b.hasAttribute('data-deconnexion')) { deconnecter(); return; }
-    if (b.hasAttribute('data-comparer')) { const k = document.createElement('div'); k.className = 'fc-calque'; k.innerHTML = '<div class="fc-calque-tete"><b>Les trois classes, sans équipement</b><button class="fp-fermer" data-fermer-comparer aria-label="Fermer">✕</button></div>' + comparaisonClasses(classe); carte.appendChild(k); return; } /* (par-dessus l'ecran : il ne pousse rien, l'ecran tient toujours sans defiler) */
+    if (b.hasAttribute('data-comparer')) { const k = document.createElement('div'); k.className = 'fc-calque'; k.innerHTML = '<div class="fc-calque-tete"><b>' + (CLASSES.length === 3 ? 'Les trois classes' : 'Les ' + CLASSES.length + ' classes') + ', sans équipement</b><button class="fp-fermer" data-fermer-comparer aria-label="Fermer">✕</button></div>' + comparaisonClasses(classe); carte.appendChild(k); return; } /* (par-dessus l'ecran : il ne pousse rien, l'ecran tient toujours sans defiler) */
     if (b.hasAttribute('data-fermer-comparer')) { const k = carte.querySelector('.fc-calque'); if (k) k.remove(); return; }
     if (b.dataset.classe || b.dataset.look || b.dataset.sexe) { if (b.dataset.classe) classe = b.dataset.classe; if (b.dataset.look) look = b.dataset.look; if (b.dataset.sexe) sexe = b.dataset.sexe; const nom = document.getElementById('perso-nom').value; rendre(); document.getElementById('perso-nom').value = nom; }
     else if (b.hasAttribute('data-reprendre')) lancer(sauve);
@@ -325,9 +326,10 @@ function chargerEssaisPersos() {
   if (/[?&]cra2=(1|f)/i.test(q)) js('essai-squelette.js');
   if (/[?&]iop2=(1|f)/i.test(q)) js('essai-iop.js');
   if (/[?&]osa2=(1|f)/i.test(q)) js('essai-osa.js');
+  if (/[?&]rat2=(1|f)/i.test(q)) js('essai-raton.js');   /* (13/12/2026 : le Roublard raton, ?rat2=1 ou =f) */
   if (/[?&](iop2|osa2|cra2)=(1|f)/i.test(q)) js('essai-commun.js');
 }
-if (/[?&](iop2|osa2|cra2)=(1|f)/i.test(location.search)) {
+if (/[?&](iop2|osa2|cra2|rat2)=(1|f)/i.test(location.search)) {
   if (TEST) chargerEssaisPersos();
   else { const attente = setInterval(() => { if (typeof MODE_TEST !== 'undefined' && MODE_TEST && typeof estAdmin === 'function' && estAdmin()) { clearInterval(attente); chargerEssaisPersos(); } }, 1000); }
 }

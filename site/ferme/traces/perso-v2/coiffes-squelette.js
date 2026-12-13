@@ -103,7 +103,7 @@ window.coiffesSquelette = (() => {
       if (cachees) {   /* (un triangle a moitie ramasse s'etire jusqu'au centre du crane et ressort en paillettes : on le ramasse en entier) */
         const ix = o.geometry.index ? o.geometry.index.array : null, nT = ix ? ix.length : P.count, w = new T.Vector3().set(0, CZ, -CY).applyMatrix4(Mi);
         for (let t3 = 0; t3 < nT; t3 += 3) { const a0 = ix ? ix[t3] : t3, a1 = ix ? ix[t3 + 1] : t3 + 1, a2 = ix ? ix[t3 + 2] : t3 + 2;
-          if (!(cachees[a0] || cachees[a1] || cachees[a2])) continue; [a0, a1, a2].forEach((q) => { if (cachees[q]) return; A[q * 3] = w.x; A[q * 3 + 1] = w.y; A[q * 3 + 2] = w.z; cachees[q] = 2; }); } }
+          if (!(cachees[a0] === 1 || cachees[a1] === 1 || cachees[a2] === 1)) continue;   /* (13/12/2026 : seulement les triangles qui touchent un sommet cache au depart ; avec « cachees[q] = 2 » compte comme cache, sur un maillage indexe le ramassage gagnait de proche en proche et avalait tout le visage de la ratonne) */ [a0, a1, a2].forEach((q) => { if (cachees[q]) return; A[q * 3] = w.x; A[q * 3 + 1] = w.y; A[q * 3 + 2] = w.z; cachees[q] = 2; }); } }
       P.needsUpdate = true; });
     return { cheveux, bouges, cornes, frange, diagBL, nbCornes: d.setCornes ? d.setCornes.size : -1, cacher: !!C.cacher_cornes };
   }

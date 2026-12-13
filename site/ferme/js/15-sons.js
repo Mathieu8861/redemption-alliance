@@ -98,6 +98,18 @@ function pattes(t, n, v, dest) { /* des petites pattes qui detalent : des tapote
 }
 /* ---------- les sons du jeu ---------- */
 const SONS = {
+  flingue(t) { /* (13/12/2026, le Roublard, 29zzv-roublard.js) un claquement sec, un coup sourd dessous, une queue qui roule */
+    const g = G(0, busSons), hp = F('highpass', 1800, 0.8, g); bruit(t, 0.06, hp); env(g, t, 0.001, 0, 0.05, 0.9);
+    const g2 = G(0, busSons), o = osc('sine', 170, t, 0.18, g2); o.frequency.exponentialRampToValueAtTime(48, t + 0.16); env(g2, t, 0.002, 0, 0.16, 0.9);
+    const g3 = G(0, busSons), lp = F('lowpass', 900, 0.7, g3); bruit(t + 0.02, 0.28, lp); env(g3, t + 0.02, 0.01, 0, 0.26, 0.28);
+  },
+  boum(t, v) { /* (le Roublard) l'explosion : un grondement grave qui roule, un souffle filtre qui se referme, des debris ; v = 'gros' : plus long, plus grave */
+    const gros = v === 'gros', d = gros ? 1.2 : 0.7;
+    const g = G(0, busSons), o = osc('sine', gros ? 95 : 120, t, d, g); o.frequency.exponentialRampToValueAtTime(28, t + d * 0.9); env(g, t, 0.004, 0, d * 0.9, 1);
+    const g2 = G(0, busSons), lp = F('lowpass', gros ? 1800 : 2600, 0.6, g2); lp.frequency.setValueAtTime(gros ? 1800 : 2600, t); lp.frequency.exponentialRampToValueAtTime(220, t + d); bruit(t, d, lp); env(g2, t, 0.003, 0.02, d * 0.85, gros ? 0.95 : 0.75);
+    craquements(t + 0.02, d * 0.5, gros ? 14 : 8, 0.4, 900, 4200);
+  },
+  meche(t) { /* (le Roublard) la meche qui crepite : un petit grésillement et un tic */ const g = G(0, busSons), bp = F('bandpass', 5200, 3, g); bruit(t, 0.07, bp); env(g, t, 0.002, 0, 0.06, 0.22); clic(t + 0.01, 1800, 0.08); },
   fauchage(t, v) { /* la faux passe deux fois dans le ble ; B : une clochette pour la recolte */
     swish(t, 0.22, 1500, 5200, 0.9); craquements(t + 0.05, 0.15, 9, 0.55, 2500, 6000);
     swish(t + 0.27, 0.2, 1300, 4500, 0.7); craquements(t + 0.31, 0.13, 7, 0.45, 2500, 6000);
