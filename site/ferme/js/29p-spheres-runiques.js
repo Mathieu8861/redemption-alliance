@@ -230,16 +230,17 @@ const reliqueVisible = () => (typeof SORTIE_P11 !== 'undefined' && SORTIE_P11) |
 const sphereVoulue = () => (typeof MODE_TEST !== 'undefined' && MODE_TEST && ETAT_TEST.sphere) || (typeof S_ !== 'undefined' && S_ && S_.relique && reliquesDe().includes(S_.relique) ? S_.relique : null);
 function htmlCaseRelique() { const c = S_.relique && reliquesDe().includes(S_.relique) ? S_.relique : null;
   return '<div class="fp-relique"><button class="fp-slot relique' + (c ? '' : ' vide') + '" data-relique data-info="' + (c ? SPHERES_RUNIQUES[c].nom : 'Relique : vide') + '">' + (c ? '<img src="assets/icones/relique-' + c + '.png?v=' + VERSION_MODELES + '" alt="">' : '<span>Relique</span>') +
-    (reliquesDe().length && !c ? '<i class="fp-n">!</i>' : '') + '<small>Relique</small></button></div>'; }
+    (relNeuves().length && !c ? '<i class="fp-neuve">Nouveau</i>' : reliquesDe().length && !c ? '<i class="fp-n">!</i>' : '') + '<small>Relique</small></button></div>'; }
 function ouvrirReliques() {
-  const L = reliquesDe(), porte = S_.relique;
-  const carte = (c) => '<div class="art relique-art' + (c === porte ? ' portee' : '') + '"><span class="pic img"><img src="assets/icones/relique-' + c + '.png?v=' + VERSION_MODELES + '" alt=""></span><div><b>' + SPHERES_RUNIQUES[c].nom + (c === porte ? ' <span class="puce bonne">portée</span>' : '') + '</b>' +
+  const L = reliquesDe(), porte = S_.relique, neuves = relNeuves();
+  const carte = (c) => '<div class="art relique-art' + (c === porte ? ' portee' : '') + '"><span class="pic img"><img src="assets/icones/relique-' + c + '.png?v=' + VERSION_MODELES + '" alt=""></span><div><b>' + SPHERES_RUNIQUES[c].nom + (c === porte ? ' <span class="puce bonne">portée</span>' : neuves.includes(c) ? ' <span class="puce neuf">nouvelle</span>' : '') + '</b>' +
     '<div class="desc">' + INFOS_RELIQUES[c].effet() + '</div><div class="desc relique-src">Tombe sur ' + INFOS_RELIQUES[c].boss + ' : ' + Math.round(CHANCE_SPHERE * 100) + ' % de chance, ' + Math.round(CHANCE_SPHERE * DUR.leg * 100) + ' % en revanche difficile.</div></div><div class="act"><button class="btn ' + (c === porte ? 'discret' : 'kamas') + '" data-relique-porter="' + (c === porte ? '' : c) + '">' + (c === porte ? 'Retirer' : 'Porter') + '</button></div></div>';
   ouvrirModale('reliques', entete('La relique') + '<p class="hdv-aide">Une sphère runique se porte à part de ton équipement : pas de caractéristiques, mais un effet permanent en combat. Elle flotte à côté de toi. Une seule à la fois.</p>' +
     (L.length ? '' : '<p class="hdv-aide">Tu n\'as encore aucune sphère runique. Elles tombent sur les boss du palier 11 :</p>') +
     Object.keys(SPHERES_RUNIQUES).filter((c) => INFOS_RELIQUES[c]).map((c) => L.includes(c) ? carte(c) : '<div class="art relique-art manque"><span class="pic img"><img src="assets/icones/relique-' + c + '.png?v=' + VERSION_MODELES + '" alt="" style="filter:grayscale(1) brightness(.8);opacity:.75"></span><div><b>' + SPHERES_RUNIQUES[c].nom + ' <span class="puce">à trouver</span></b>' +
       '<div class="desc">' + INFOS_RELIQUES[c].effet() + '</div><div class="desc relique-src">Tombe sur ' + INFOS_RELIQUES[c].boss + ' : ' + Math.round(CHANCE_SPHERE * 100) + ' % de chance, ' + Math.round(CHANCE_SPHERE * DUR.leg * 100) + ' % en revanche difficile.</div></div></div>').join('') + /* (30/11/2026 : celles qui manquent, grisees, avec ou les trouver) */
     '<div class="act-bas">' + (MODE_TEST ? '<small>Version dev (mode test)</small>' : '') + '<button class="btn discret" data-relique-retour>Retour à la fiche</button></div>');
+  if (neuves.length) { S_.reliquesVues = Array.from(new Set((S_.reliquesVues || []).concat(L))); sauver(); } /* (vue : plus de « Nouveau » sur la case, 13/12/2026) */
 }
 const ouvrirPersoRel = ouvrirPerso; ouvrirPerso = function (sel) { ouvrirPersoRel(sel); /* la case Relique, a droite de l'arme */
   try { if (persoOnglet === 'equip' && reliqueVisible()) { const p = document.querySelector('#carte .fp-poupee'); if (p && !p.querySelector('.fp-relique')) p.insertAdjacentHTML('beforeend', htmlCaseRelique()); } } catch (e) { /* rien */ } };
@@ -285,3 +286,16 @@ function reliquesPalier(P) { if (!reliqueVisible()) return '';
       '<div class="desc">Tombe sur ' + INFOS_RELIQUES[c].boss + ' : ' + chanceSphereTexte(true) + '. Elle se porte dans la case Relique de la fiche du perso, à part de l\'équipement, et ne compte dans aucune panoplie.</div></div><div></div></div>'; }).join(''); }
 function htmlReliquesTombees(c) { const L = ((c && c.reliquesTombees) || []).filter((k) => SPHERES_RUNIQUES[k]); if (!L.length) return '';
   return '<div class="hdv-section">Relique</div>' + L.map((k) => '<div class="art butin leg">' + icoRelique(k) + '<div><b><span class="badge-butin leg">✦ Relique</span>' + SPHERES_RUNIQUES[k].nom + '</b><div class="desc">' + INFOS_RELIQUES[k].effet() + ' Porte-la dans la fiche du perso, case Relique.</div></div><div class="act"><button class="btn kamas" data-relique>Voir</button></div></div>').join(''); }
+
+/* LA RELIQUE QUE PERSONNE NE VOIT (13/12/2026, « je viens de remarquer que j'avais une relique uniquement en ayant clique sur relique et ensuite porter,
+   je ne savais meme pas que je l'avais drop, c'etait affiche nulle part », Mathieu) : tombee avant le bilan du 12/12, elle n'avait laisse qu'un toast cache sous
+   l'ecran de fin, et dans la fiche un point orange de 13 px. Maintenant, chaque relique obtenue et pas encore portee compte UNE fois dans le chiffre du bouton
+   Perso (S_.nouveaux, comme une piece neuve), y compris celles tombees avant ce jour (S_.reliquesSignalees, rattrapage au premier affichage) ; dans la fiche,
+   la case Relique brille et porte « Nouveau » jusqu'a l'ouverture du choix des reliques (S_.reliquesVues) ; la carte de la relique y dit « nouvelle ».
+   Une relique deja portee compte comme vue. */
+const relNeuves = () => (typeof S_ !== 'undefined' && S_ ? reliquesDe().filter((c) => c !== S_.relique && !(S_.reliquesVues || []).includes(c)) : []);
+function signalerReliques() { if (typeof S_ === 'undefined' || !S_) return; const L = reliquesDe(); if (!L.length) return;
+  const V = S_.reliquesSignalees || (S_.reliquesSignalees = []); let n = 0;
+  L.forEach((c) => { if (V.includes(c)) return; V.push(c); if (c === S_.relique) S_.reliquesVues = Array.from(new Set((S_.reliquesVues || []).concat(c))); else n++; });
+  if (n) { S_.nouveaux = (S_.nouveaux || 0) + n; sauver(); } }
+{ const rendreHautRel = rendreHaut; rendreHaut = function () { try { signalerReliques(); } catch (e) { /* rien */ } return rendreHautRel.apply(this, arguments); }; }

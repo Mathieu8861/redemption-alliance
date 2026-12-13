@@ -75,3 +75,6 @@ function ficheARanger(sac) {
 (() => {
   const ouvrir0 = ouvrirPerso; ouvrirPerso = function () { if (modaleOuverte !== 'perso') ficheAPoser.sel = undefined; /* (la fiche qui s'ouvre : elle part du haut) */ const r = ouvrir0.apply(this, arguments); try { ficheAPoser(); } catch (e) { console.warn('fiche A', e); } return r; };
 })();
+/* (13/12/2026, « pourquoi on a elargi ? j'ai pas fait cette demande », Mathieu, sur une capture du bilan d'une revanche en 1 120 px : la classe fiche-a
+   restait sur #carte quand une autre fenetre s'ouvrait apres la fiche) : toute fenetre autre que la fiche la retire */
+{ const ouvrirModaleFA = ouvrirModale; ouvrirModale = function (nom) { if (nom !== 'perso') { const c = document.getElementById('carte'); if (c) c.classList.remove('fiche-a'); } return ouvrirModaleFA.apply(this, arguments); }; }

@@ -2428,3 +2428,7 @@ button.arn-etat.enc-tout { font: inherit; color: inherit; cursor: pointer; borde
 #carte .nv-grise { opacity: .4; filter: grayscale(.7); cursor: not-allowed; }
 .nv-bloc.secoue { animation: nv-secoue .45s; } @keyframes nv-secoue { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
 @media (max-width: 520px) { .nv-notes { grid-template-columns: repeat(5, 1fr); } .nv-n { height: 40px; } .nv-echelle { justify-content: center; gap: 4px 12px; flex-wrap: wrap; } }
+/* LA RELIQUE NEUVE (13/12/2026, « c'etait affiche nulle part », Mathieu) : la case Relique de la fiche brille et dit « Nouveau » tant que le choix des reliques n'a pas ete ouvert */
+.fp-slot.relique .fp-neuve { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); z-index: 2; white-space: nowrap; font: 900 .6rem/1 var(--f-texte); font-style: normal; letter-spacing: .02em; padding: 3px 7px; border-radius: 99px; background: var(--or); color: #1d1e22; border: 2px solid #1b1c20; }
+.fp-slot.relique.vide:has(.fp-neuve) { border-color: var(--or); border-style: solid; animation: rel-neuve 1.6s ease-in-out infinite; }
+@keyframes rel-neuve { 0%, 100% { box-shadow: 0 0 0 1px rgba(255, 204, 90, .5), 0 0 6px rgba(255, 204, 90, .35); } 50% { box-shadow: 0 0 0 3px rgba(255, 204, 90, .85), 0 0 16px rgba(255, 204, 90, .75); } }
