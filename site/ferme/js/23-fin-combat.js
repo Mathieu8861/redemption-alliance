@@ -172,11 +172,12 @@ function finVague(gagne, fuite) {
   }
   corps += recapCombat(c); /* « recap fin de combat » (testeurs, 12/10/2026) */
   const perduB = !gagne && !c.raid ? perdreMoitieButin(c) : null; /* (la moitie du butin, vague perdue ou fuie, 12/11/2026) */
-  if (c.loot && (Object.keys(c.loot.res).length || c.loot.objets.length)) corps += '<div class="hdv-section">Butin</div>' + /* une ligne par objet et par ressource, chacun avec son icone (demande de Mathieu, 11/10/2026) */
+  const relH = typeof htmlReliquesTombees === 'function' ? htmlReliquesTombees(c) : ''; /* (13/12/2026, « il faudrait qu'elle apparaisse comme les autres legendes tout en haut, pas en bas de tous les items », Mathieu : la relique ouvre le butin) */
+  if (relH && !(c.loot && (Object.keys(c.loot.res).length || c.loot.objets.length))) corps += '<div class="hdv-section">Butin</div>' + relH;
+  if (c.loot && (Object.keys(c.loot.res).length || c.loot.objets.length)) corps += '<div class="hdv-section">Butin</div>' + relH + /* une ligne par objet et par ressource, chacun avec son icone (demande de Mathieu, 11/10/2026) */
     lignesButin(c.loot.objets, true, true) + /* (l'etoile seulement sur les pieces rares : avant, toutes en avaient une, « c'est trompeur », Mathieu, 23/10/2026 ; le jet, le tri par rarete et la ligne doree : lignesButin, 03/11/2026) */
     Object.entries(c.loot.res).map(([r, n]) => '<div class="art">' + ico(r) + '<div><b>' + n + ' ' + PAR_ID[r].nom + '</b><div class="desc">À la grange, se vend à l’HDV (' + fmt(Math.round(prix(r))) + ' ' + KAMA + ' pièce).</div></div>' +
       ((S_.grange[r] || 0) > 0 ? '<div class="act"><button class="btn discret" data-vendre-res="' + r + '" data-n="' + Math.min(n, S_.grange[r]) + '">Vendre ' + fmt(Math.round(Math.min(n, S_.grange[r]) * prix(r))) + ' ' + KAMA + '</button></div>' : '<div></div>') + '</div>').join(''); /* (vendre sur place ce qu'on vient de ramasser, 04/11/2026) */
-  if (typeof htmlReliquesTombees === 'function') corps += htmlReliquesTombees(c); /* (la relique tombee pendant ce combat, 12/12/2026) */
   if (perduB && (perduB.res.length || perduB.objets.length)) corps += '<div class="hdv-section">Butin perdu avec la vague</div><p style="font-size:.8rem;font-weight:600;margin:0 0 6px">' + (fuite ? 'Tu as fui' : 'Vague perdue') + ' : tu ne gardes que la moitié de ce qui est tombé (les légendaires et les armes de boss restent à toi).</p>' +
     perduB.objets.map((k) => '<div class="art">' + icoObjet(k) + '<div><b>' + (obj(k).rare ? '<span class="badge-butin rare">★ Rare</span>' : '') + obj(k).nom + '</b><div class="desc">Perdue avec la vague.</div></div><div></div></div>').join('') +
     perduB.res.map(([r, n]) => '<div class="art">' + ico(r) + '<div><b>-' + n + ' ' + PAR_ID[r].nom + '</b><div class="desc">Perdu' + (n > 1 ? 's' : '') + ' avec la vague.</div></div><div></div></div>').join('');
