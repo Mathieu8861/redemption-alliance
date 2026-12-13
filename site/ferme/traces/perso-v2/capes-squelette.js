@@ -39,7 +39,11 @@ window.capesSquelette = (() => {
     if (!G.userData.pochoir) G.userData.pochoir = 1 + (numPochoir++ % 250); const ref = G.userData.pochoir;
     const un = (m0) => { if (m0.userData && m0.userData.pochoirObjet === ref) return m0; const m = m0.clone(); if (m0.onBeforeCompile) m.onBeforeCompile = m0.onBeforeCompile; if (m0.customProgramCacheKey) m.customProgramCacheKey = m0.customProgramCacheKey;
       m.userData = Object.assign({}, m0.userData, { pochoirObjet: ref }); m.stencilWrite = true; m.stencilRef = ref; m.stencilFunc = T.AlwaysStencilFunc; m.stencilZPass = T.ReplaceStencilOp; m.stencilWriteMask = 0xff; return m; };
-    const marquer = (o) => { o.material = Array.isArray(o.material) ? o.material.map(un) : un(o.material); o.renderOrder = 1; };
+    /* (13/12/2026, « la garde de l'epee traverse la carapace », Mathieu, Iop et Iopette) : un objet TENU EN MAIN (sous un os de main) ne marque plus le pochoir ;
+       il passe devant la cape quand il est devant, et la cape le cache quand il passe derriere. Seuls les objets ranges (dos, flanc, ceinture) restent par-dessus. */
+    const enMain = (o) => { for (let p = o.parent; p; p = p.parent) if (/Hand$/.test(p.name || '')) return true; return false; };
+    const marquer = (o) => { o.material = Array.isArray(o.material) ? o.material.map(un) : un(o.material); o.renderOrder = 1;
+      const avant = o.onBeforeRender; o.onBeforeRender = function (r, s, c, g, m) { if (m && m.userData && m.userData.pochoirObjet != null) m.stencilWrite = !enMain(this); if (avant) avant.call(this, r, s, c, g, m); }; };
     G.traverse((o) => { if (!o.isMesh || o.isSkinnedMesh || o.type === 'Points' || o.userData.pochoirFait === ref) return; marquer(o); o.userData.pochoirFait = ref; });
     /* la tete (cheveux, visage, oreilles) marque aussi le pochoir : la cape et ses ornements de col ne passent jamais par-dessus les cheveux (relecture du 07/12 :
        meches dans la laine, cristaux et crocs plantes dans la chevelure, patte d'Arakne en travers du visage). Une copie invisible des triangles de la tete,
