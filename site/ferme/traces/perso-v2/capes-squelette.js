@@ -72,7 +72,9 @@ window.capesSquelette = (() => {
   const DOS_ECART = window.DOS_ECART != null ? window.DOS_ECART : 0.5;
   /* (12/12/2026, « attention a l'epee du Iop homme et la carapace », Mathieu) : une cape epaisse (la carapace de Tortue) a besoin de tout son recul, sinon
      la lame entre dans la coque ; ECART_CAPE[pano] remplace DOS_ECART pour elle (window.ECART_CAPE pour les essais) */
-  const ECART_CAPE = window.ECART_CAPE || (window.ECART_CAPE = { tortue: 1 });
+  /* (13/12/2026, capture de Mathieu : l'epee flottait a cote de la carapace, pointe au sol ; a 1 elle se posait a deux epaisseurs de coque du dos. 0,55 la pose
+     sur la coque, essais 0,4 / 0,55 / 0,7 / 1 dans traces/perso-v2/ecarts-tortue.png) */
+  const ECART_CAPE = window.ECART_CAPE || (window.ECART_CAPE = { tortue: 0.55 });
   /* (12/12/2026, « mets la meme couleur de la coiffe pour la cape », Mathieu) : la laine de la cape Bouftou prend le ton de la laine de la coiffe
      Bouftou eclaircie (BLANCHIR_COIFFES, coiffes-squelette.js : #EAD8C1 en moyenne) ; son ombre (d_bouftou) suit, un cran plus sombre */
   const COUL_CAPES = window.COUL_CAPES || (window.COUL_CAPES = { a_bouftou: '#ead8c1', d_bouftou: '#d3bea3' });
@@ -180,7 +182,11 @@ window.capesSquelette = (() => {
     const loc = (obj, out) => obj.getWorldPosition(out).applyMatrix4(_gi);   // (en repere du perso)
     const caps = S.caps.map((c) => ({ a: loc(c.a, new T.Vector3()), b: loc(c.b, new T.Vector3()), r: c.r / echelle * (/Leg|Foot/.test(c.a.name) && R_.jambes != null ? R_.jambes : 1), tronc: c.tronc, bras: /Arm|Hand/.test(c.a.name), avantBras: /ForeArm/.test(c.a.name) }));   /* (l'avant-bras et la main touchent le tissu : le gant de l'arc passait a travers en course ; le haut du bras non, il soulevait la cape du Iop en aile) */
     /* les objets du dos : repere de leur os (en repere du perso) et son inverse */
-    const objs = S.objets.filter((o) => o.o.visible).map((o) => { const m = new T.Matrix4().multiplyMatrices(_gi, o.par.matrixWorld); return Object.assign({ m, mi: m.clone().invert() }, o); });   /* (l'epee du Iop n'est au dos qu'hors combat) */
+    /* (13/12/2026, « la cape vampire bouge / vibre toute seule dans le dos sans bouger », Mathieu) : l'epee du dos poussait le tissu vers le corps, la jambe le
+       repoussait en arriere, et le bas de la cape sautait de 30 a 40° a chaque image entre les deux (vampire, Ecorce, Bouftou), sans position stable possible.
+       L'epee ne retient plus le tissu (comme celle de l'Iop femme depuis le 12/12) : elle est posee sur la cape par les reperes dos_<cape> et dessinee par-dessus
+       au pochoir. Le carquois du Cra retient toujours le tissu. RESSORT.objets = true pour remettre l'epee (essais) */
+    const objs = S.objets.filter((o) => o.o.visible && (R_.objets || !/^epee/.test(o.o.name))).map((o) => { const m = new T.Matrix4().multiplyMatrices(_gi, o.par.matrixWorld); return Object.assign({ m, mi: m.clone().invert() }, o); });   /* (l'epee du Iop n'est au dos qu'hors combat) */
     const grav = new T.Vector3(0, -1, 0).applyQuaternion(gqi);   // (la gravite du monde, vue du perso)
     const k60 = R_.pas * 60, garde = Math.pow(1 - R_.trainee, k60), force = R_.pas * k60, rb = R_.rayonBout / echelle, marge = R_.marge / echelle;
     /* le tissu de l'os : tourner l'os pour sortir le point P (de bras de levier depuis la tete) de la penetration pen, le long de n */
