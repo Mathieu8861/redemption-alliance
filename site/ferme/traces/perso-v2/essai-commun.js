@@ -32,6 +32,14 @@
   };
   const t = setInterval(() => { if (donner()) clearInterval(t); }, 1500);
 })();
+/* LES ICONES DES COIFFES REFAITES (13/12/2026, « on peut refaire les icones des items qu'on a refait aussi stp ? », « pour le mode test », Mathieu) : les
+   8 coiffes neuves des persos refaits (coiffes-squelette.js, NEUVES) ont leur icone photographiee en jeu (traces/perso-v2/plans-icones-coiffes.js,
+   assets/icones/obj-<panoplie>-coiffe-v2.png) ; ici seulement, la piece normale et la rare (★) la prennent. Le jeu en ligne garde les anciennes. */
+(() => {
+  const V2 = ['bouftou', 'chafer', 'bwork', 'craqueleur', 'dragoeuf', 'wabbit', 'boufcoul', 'dragoncochon'];
+  if (typeof OBJETS === 'undefined' || typeof PANOS === 'undefined') return;
+  Object.values(OBJETS).forEach((o) => { if (o.emp !== 'coiffe' || o.leg || o.labo) return; const P = PANOS[o.pano]; if (P && V2.includes(P.id)) o.icone = 'obj-' + P.id + '-coiffe-v2'; });
+})();
 /* LE PERSO REFAIT DANS LES IMAGES DU PERSO (12/12/2026, « commence a regarder comment importer nos nouveaux persos dans ses fiches, un peu partout ou on
    renvoie l'image de notre personnage avec nos items », puis « c'est coupe et pas centre » et « je veux bien voir pour les classes ici ce que ca donne »,
    Mathieu). Toutes les images du perso passent par portraitPerso (fiche Equipement, onglet Ta classe, apercu envoye en ligne) ou portraitDePartie
