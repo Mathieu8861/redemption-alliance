@@ -133,7 +133,7 @@ function bouftouRoyalOsa() {
 const platRoyal = (o) => !!(o.geometry && /Ring|Circle|Plane/.test(o.geometry.type));
 function mettreRoyal(iv) {
   if (iv.royalM3 || !MODELES.royal) return;
-  const r = cloner('royal'); r.traverse((o) => { o.raycast = () => {}; }); r.updateMatrixWorld(true);
+  const r = modeleRoyal(); r.traverse((o) => { o.raycast = () => {}; }); /* (le Royal refait sur le compte de Mathieu, 14/12/2026) */ r.updateMatrixWorld(true);
   const s = iv.m.scale.y || 1, hB = new T.Box3().setFromObject(iv.m).getSize(new T.Vector3()).y / s, hR = new T.Box3().setFromObject(r).getSize(new T.Vector3()).y || 1;
   iv.royalK = r.scale.x * COURONNE.osa.taille * Math.max(0.3, hB) / hR; r.scale.setScalar(iv.royalK * 0.3); r.position.set(0, 0, 0); r.rotation.set(0, 0, 0);
   iv.royalCaches = iv.m.children.filter((o) => !platRoyal(o)); iv.royalCaches.forEach((o) => { o.visible = false; }); iv.m.add(r); iv.royalM3 = r; iv.royalT = 0;

@@ -1205,8 +1205,12 @@ function construireBoufcoul() {
   return emballerBouftou(fusionnerBouftou(b0));
 }
 function construireBouftou() { return emballerBouftou(fusionnerBouftou(creerBouftou(T, maille, {}))); }
-function emballerBouftou(b) { /* dans un groupe (le combat reecrit l'echelle du monstre a chaque image : celle du Bouftou reste dedans) ; ses pattes sur le groupe */
-  b.scale.setScalar(0.55); const g = new T.Group(), piv = new T.Group(); piv.name = 'allure'; piv.add(b); g.add(piv); g.userData.bouf = 0.55; g.updateMatrixWorld(true); /* (le pivot de son allure, et sa taille dedans : allureBouftou) */
+/* LE BOUFTOU ROYAL REFAIT (14/12/2026, « faudra refaire le bouftou royal apres aussi », Mathieu) : le nouveau Bouftou en Royal (bouftou.js, OPTIONS_ROYAL), a la
+   taille de l'ancien (2,7 de haut), avec ses pattes et l'allure commune des Bouftous ; en avant-premiere sur le compte de Mathieu (bouftouNuageIci), sinon l'ancien */
+function construireRoyalNuage() { const b = fusionnerBouftou(creerBouftou(T, maille, Object.assign({}, window.OPTIONS_ROYAL))); b.updateMatrixWorld(true); const h = new T.Box3().setFromObject(b).getSize(new T.Vector3()).y || 1; return emballerBouftou(b, 2.7 / h); }
+const modeleRoyal = () => (window.bouftouNuageIci && window.bouftouNuageIci() ? copieGabarit('royalNuage', construireRoyalNuage) : cloner('royal'));
+function emballerBouftou(b, k) { k = k || 0.55; /* dans un groupe (le combat reecrit l'echelle du monstre a chaque image : celle du Bouftou reste dedans) ; ses pattes sur le groupe */
+  b.scale.setScalar(k); const g = new T.Group(), piv = new T.Group(); piv.name = 'allure'; piv.add(b); g.add(piv); g.userData.bouf = k; g.updateMatrixWorld(true); /* (le pivot de son allure, et sa taille dedans : allureBouftou) */
   const bo = new T.Box3().setFromObject(b); g.userData.hauteur = bo.max.y - bo.min.y; g.userData.pattes = b.userData.pattes; delete b.userData.pattes; return g;
 }
 /* LA TAILLE DES BOUFTOUS DE L'ENCLOS (09/11/2026, « un Bouftou taille adulte a peu pres de la taille d'un bebe, a la limite un petit peu plus gros que le bebe
@@ -1218,7 +1222,7 @@ function rendreBouftous() {
   S_.bouftous.forEach((b, k) => {
     const [dx, dz, ry] = SLOTS_BOUFTOUS[k % SLOTS_BOUFTOUS.length];
     const e = erre[k] || (erre[k] = Object.assign(pointEnclos(), { ry, cible: null, pause: Math.random() * 3 })); /* on garde sa place quand on le redessine */
-    const bebe = !adulte(b), m = fusionnerBouftou(creerBouftou(T, maille, Object.assign({ bebe }, b.noir ? { laine: '#3a3440', peau: '#4d4436', cornes: '#c9a34a', corneTip: '#f2d27a' } : {}))); ombrePieds(m, 2.4); m.userData.bebe = bebe; /* (le bebe garde le Bouftou d'avant, l'adulte est en bouclettes, 09/11/2026) */ /* fusionne : 108 pieces -> une douzaine */ m.userData.taille = tailleBouftou(b); m.scale.setScalar(m.userData.taille); if (b.gestation) { m.scale.x *= 1.16; m.scale.z *= 1.16; m.userData.ronde = true; } /* la future maman s'arrondit */ poser(m, e.x, 0, e.z, e.ry); m.userData.erre = e;
+    const bebe = !adulte(b), m = fusionnerBouftou(creerBouftou(T, maille, Object.assign({ bebe }, b.noir ? (window.bouftouNuageIci && window.bouftouNuageIci() ? { laine: '#3a3440' } /* (le nouveau Bouftou noir : la laine seule, cornes et sabots du classique, 14/12/2026, Mathieu) */ : { laine: '#3a3440', peau: '#4d4436', cornes: '#c9a34a', corneTip: '#f2d27a' }) : {}))); ombrePieds(m, 2.4); m.userData.bebe = bebe; /* (le bebe garde le Bouftou d'avant, l'adulte est en bouclettes, 09/11/2026) */ /* fusionne : 108 pieces -> une douzaine */ m.userData.taille = tailleBouftou(b); m.scale.setScalar(m.userData.taille); if (b.gestation) { m.scale.x *= 1.16; m.scale.z *= 1.16; m.userData.ronde = true; } /* la future maman s'arrondit */ poser(m, e.x, 0, e.z, e.ry); m.userData.erre = e;
     m.traverse((o) => { o.userData.bouftou = k; }); m.userData.base = enclosDef.z + dz; bouftousMesh.push(m);
   });
   rendreEnclosBulles();

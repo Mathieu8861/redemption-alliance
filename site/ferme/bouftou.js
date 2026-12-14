@@ -213,7 +213,7 @@
     /* les yeux : un grand oeil de chaque cote, en symetrie, poses dans la laine, une meche au-dessus */
     [-1, 1].forEach((s) => {
       const d = OEIL(s), p = d.clone().multiplyScalar(R * 1.3).add(C);
-      const oe = new T.Group(); oe.position.copy(p); oe.lookAt(p.clone().add(d)); oe.scale.setScalar(1.2); g.add(oe); /* (un grand oeil, comme sur le dessin) */
+      const oe = new T.Group(); oe.position.copy(p); oe.lookAt(p.clone().add(d)); oe.scale.setScalar(1.2); g.add(oe); if (o.royal) oe.userData.sourcil = true; /* (un grand oeil, comme sur le dessin) */
       /* (14/12, « le rond autour des yeux on en veut pas, juste l'oeil dans la laine », Mathieu : plus de creux) */
       pose(sph(0.28, COUL.blanc, COUL.oeilTrait, 0.09), 0, 0, 0, 0.82, 1.08, 0.42, oe); /* (le blanc, a gros contour noir) */
       const pu = pose(sph(0.2, COUL.pupille, null), 0, -0.035, 0.06, 0.78, 1.0, 0.42, oe); /* (la pupille) */
@@ -227,9 +227,9 @@
 
     /* les cornes : epaisses, elles sortent des cotes devant les yeux, partent en dehors, montent et se recourbent vers l'arriere, pointe arrondie */
     const corne = (s) => {
-      const k = new T.Group(), pts = [[0, 0, 0], [0.3, 0.02, 0], [0.52, 0.14, 0], [0.62, 0.38, -0.02], [0.58, 0.62, -0.05], [0.44, 0.76, -0.07], [0.3, 0.74, -0.06]].map(([x, y, z]) => new T.Vector3(x, y, z));
+      const k = new T.Group(), pts = (o.royal ? [[0, 0, 0], [0.22, 0.26, -0.04], [0.42, 0.5, -0.28], [0.54, 0.46, -0.64], [0.6, 0.12, -0.82], [0.64, -0.24, -0.66], [0.66, -0.38, -0.3], [0.64, -0.22, 0.02], [0.6, 0.02, -0.06]] : [[0, 0, 0], [0.3, 0.02, 0], [0.52, 0.14, 0], [0.62, 0.38, -0.02], [0.58, 0.62, -0.05], [0.44, 0.76, -0.07], [0.3, 0.74, -0.06]]).map(([x, y, z]) => new T.Vector3(x, y, z));
       const courbe = new T.CatmullRomCurve3(pts), NS = 40, NR = 14, geo = new T.TubeGeometry(courbe, NS, 1, NR, false), P = geo.attributes.position, c0 = new T.Vector3(), v = new T.Vector3();
-      const ray = (t) => 0.27 - 0.16 * Math.pow(t, 1.3); /* (de 0,27 a la base a 0,11 au bout) */
+      const ray = o.royal ? (t) => 0.34 - 0.24 * Math.pow(t, 1.1) : (t) => 0.27 - 0.16 * Math.pow(t, 1.3); /* (de 0,27 a la base a 0,11 au bout) */
       for (let i = 0; i <= NS; i++) { const t = i / NS; courbe.getPointAt(t, c0); for (let j = 0; j <= NR; j++) { const q = i * (NR + 1) + j; v.fromBufferAttribute(P, q).sub(c0).multiplyScalar(ray(t)).add(c0); P.setXYZ(q, v.x, v.y, v.z); } }
       geo.computeVertexNormals();
       k.add(piece(geo, COUL.corne, COUL.corneTrait, 0)); /* (le contour d'un tube effile : une copie un peu plus epaisse, plus bas) */
@@ -239,10 +239,42 @@
       /* le reflet clair le long du dessus de la corne */
       const rp = [0.35, 0.5, 0.62, 0.74].map((t) => courbe.getPointAt(t).add(new T.Vector3(0, 0, 0.14 - 0.1 * t)));
       const ref = new T.TubeGeometry(new T.CatmullRomCurve3(rp), 12, 0.03, 6, false); k.add(new T.Mesh(ref, matDe(COUL.corneReflet)));
-      const d = new T.Vector3(s * 0.92, 0.24, 0.22).normalize(), base = d.clone().multiplyScalar(R * 1.12).add(C); /* (14/12, « c'est des cornes pas des defenses », Mathieu : sur le cote de la tete, derriere l'oeil, elles montent) */
+      if (o.royal) for (let t = 0.12; t < 0.9; t += 0.11) { if ([0.23, 0.45, 0.67].some((u) => Math.abs(t - u) < 0.05)) continue; const q = courbe.getPointAt(t), tg = courbe.getTangentAt(t), an = new T.Mesh(new T.TorusGeometry(ray(t) * 1.02, 0.028, 6, 18), matDe(COUL.corneTrait)); an.position.copy(q); an.lookAt(q.clone().add(tg)); k.add(an); } /* (les stries du Royal) */
+      if (o.royal) [0.23, 0.45, 0.67].forEach((t) => { const q = courbe.getPointAt(t), tg = courbe.getTangentAt(t), r0 = ray(t) * 1.1, b = piece(new T.CylinderGeometry(r0, r0, 0.11, 22), '#c38a1a', '#5e3f0a', 0.05);
+        b.position.copy(q); b.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), tg); k.add(b);
+        [-1, 1].forEach((e) => { const l = new T.Mesh(new T.TorusGeometry(r0 * 1.02, 0.018, 6, 22), matDe('#e9b23a')); l.position.copy(q).addScaledVector(tg, e * 0.05); l.lookAt(l.position.clone().add(tg)); k.add(l); }); }); /* (14/12/2026, « des bagues en metal dore autour des cornes, un peu comme notre osa et comme la bordure de ses sabots », puis « plus fonce, dorees », Mathieu) */
+      const d = o.royal ? new T.Vector3(s * 0.8, 0.5, 0.2).normalize() : new T.Vector3(s * 0.92, 0.24, 0.22).normalize(), base = d.clone().multiplyScalar(R * 1.12).add(C); /* (14/12, « c'est des cornes pas des defenses », Mathieu : sur le cote de la tete, derriere l'oeil, elles montent) */
       k.position.copy(base); k.rotation.y = s > 0 ? -0.25 : Math.PI + 0.25; if (s < 0) k.scale.z = -1; g.add(k);
     };
     corne(1); corne(-1);
+    if (o.royal) {
+      /* LE BOUFTOU ROYAL (14/12/2026, « faudra refaire le bouftou royal apres aussi », Mathieu) : le nouveau Bouftou avec ce qui faisait le Royal, ses grandes
+         cornes de belier enroulees et striees, ses sourcils fronces, sa couronne rouge et or posee sur une guirlande de feuilles */
+      g.children.filter((x) => x.userData.sourcil).forEach((oe) => {
+        const avant = new T.Vector3(0, 0, 1).applyQuaternion(oe.quaternion.clone().invert()); const sc = cyl(0.07, 0.07, 0.5, '#5e4630', '#3a2b1f', 0.06);
+        sc.position.set(0, 0.36, 0.08); sc.rotation.z = Math.PI / 2 + (avant.x > 0 ? -0.45 : 0.45); oe.add(sc); });
+      /* la couronne (14/12/2026, « faut travailler un peu plus la couronne », Mathieu) : un bandeau d'or a deux bourrelets, serti de pierres rouges et bleues
+         (une grosse devant), six fleurons d'or a gemme rouge et perle au bout, des perles entre eux, une calotte de velours rouge et un globe a croix au sommet,
+         le tout sur une guirlande de feuilles a deux verts */
+      const OR = '#f2bd3a', ORC = '#ffe08a', ORT = '#8a5f16', ROUGE = '#c8302a', ROUGET = '#5e1410', BLEU = '#2f6fd0', PERLE = '#fff6e0', cour = new T.Group();
+      cour.position.set(0, CY + R * 1.12 + 0.2, 0.1); cour.scale.setScalar(1.2); cour.rotation.x = -0.12; cour.rotation.z = 0.08; g.add(cour);
+      const RB = 0.45, bande = new T.CylinderGeometry(RB, RB * 0.94, 0.26, 32, 1, true); cour.add(new T.Mesh(bande, new T.MeshToonMaterial({ color: OR, side: T.DoubleSide }))); const tb = new T.Mesh(bande, traitDe(ORT)); tb.scale.set(1.05, 1.08, 1.05); cour.add(tb);
+      [[0.13, RB, 0.045], [-0.13, RB * 0.94, 0.05]].forEach(([y, r, e]) => { const b = piece(new T.TorusGeometry(r, e, 8, 36), ORC, ORT, 0.08); b.rotation.x = Math.PI / 2; b.position.y = y; cour.add(b); }); /* (les bourrelets) */
+      const velours = pose(sph(RB * 0.93, ROUGE, ROUGET, 0.03), 0, 0.02, 0, 1, 0.78, 1, cour); /* (la calotte de velours) */
+      pose(sph(0.09, OR, ORT, 0.1), 0, RB * 0.78 + 0.1, 0, 1, 1, 1, cour); const cx1 = piece(new T.BoxGeometry(0.035, 0.18, 0.035), OR, ORT, 0.2), cx2 = piece(new T.BoxGeometry(0.12, 0.035, 0.035), OR, ORT, 0.2);
+      cx1.position.set(0, RB * 0.78 + 0.25, 0); cx2.position.set(0, RB * 0.78 + 0.27, 0); cour.add(cx1, cx2); /* (le globe et sa croix) */
+      for (let i = 0; i < 6; i++) { const a = (i + 0.5) / 6 * Math.PI * 2, x = Math.sin(a), z = Math.cos(a); /* (les fleurons de part et d'autre de la grosse pierre, devant) */
+        const f = new T.Group(); f.position.set(x * RB * 1.0, 0.13, z * RB * 1.0); f.rotation.y = a; cour.add(f);
+        pose(piece(new T.ConeGeometry(0.13, 0.36, 4), OR, ORT, 0.06), 0, 0.17, 0, 1, 1, 0.35, f).rotation.y = Math.PI / 4; /* (le fleuron, une pointe plate) */
+        pose(sph(0.05, ROUGE, ROUGET, 0.12), 0, 0.11, 0.05, 1, 1.2, 0.55, f); /* (sa gemme) */
+        pose(sph(0.055, PERLE, '#b9a77a', 0.12), 0, 0.38, 0, 1, 1, 1, f); /* (la perle au bout) */
+        const pb = new T.Group(); pb.position.set(Math.sin(a - Math.PI / 6) * RB, 0.17, Math.cos(a - Math.PI / 6) * RB); cour.add(pb); pose(sph(0.04, PERLE, '#b9a77a', 0.14), 0, 0, 0, 1, 1, 1, pb); /* (les perles entre les fleurons) */
+        const gp = new T.Group(); gp.position.set(Math.sin(a - Math.PI / 6) * RB * 0.985, -0.005, Math.cos(a - Math.PI / 6) * RB * 0.985); gp.rotation.y = a - Math.PI / 6; cour.add(gp);
+        const gros = i === 0, rg = gros ? 0.075 : 0.05; pose(piece(new T.TorusGeometry(rg * 1.05, 0.016, 6, 16), ORC, ORT, 0.1), 0, 0, 0.012, 1, 1, 1, gp);
+        pose(sph(rg, i % 2 ? BLEU : ROUGE, i % 2 ? '#123a78' : ROUGET, 0.1), 0, 0, 0.012, 1, 1.15, 0.5, gp); } /* (les pierres serties du bandeau, une grosse rouge devant) */
+      for (let i = 0; i < 12; i++) { const a = (i + 0.5) / 12 * Math.PI * 2, f = pose(sph(0.13, i % 2 ? '#7cc243' : '#5aa233', '#3f6e1e', 0.06), Math.sin(a) * 0.52, -0.15, Math.cos(a) * 0.52, 1.6, 0.4, 0.75, cour); f.rotation.y = a; f.rotation.x = 0.35; } /* (la guirlande) */
+      velours.renderOrder = 0;
+    }
 
     /* les pattes : courtes et larges, grises, une bande bleue en bas (ordre : avant gauche, avant droite, arriere gauche, arriere droite) */
     g.userData.pattes = [];
@@ -261,5 +293,6 @@
      (AP_ICI, 02-donnees.js) ; les autres joueurs gardent l'ancien. A la sortie : window.BOUFTOU_NUAGE_TOUS = true, ou retirer la condition. */
   const nuageIci = () => window.BOUFTOU_NUAGE_TOUS === true || (typeof AP_ICI !== 'undefined' && !!AP_ICI);
   window.bouftouNuageIci = nuageIci;
+  window.OPTIONS_ROYAL = { royal: true, laine: '#f3e4bf', cornes: '#8e9cb8', bande: '#c38a1a' }; /* (la bande des sabots de l'or des bagues, « de la meme couleur aussi », Mathieu) */ /* (le Bouftou Royal, 14/12/2026) */
   window.creerBouftou = function (T, maille, o) { o = o || {}; return !o.ancien && nuageIci() ? nuage(T, maille, o) : o.bebe ? bebe(T, maille, o) : retouche(T, maille, o); };
 })();
