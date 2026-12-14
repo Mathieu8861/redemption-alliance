@@ -9,13 +9,13 @@
    - A la creation : les parties, un carre de degrade et une barre de teinte, le code #couleur (copier, coller sur une autre partie, ou taper), « D'origine »,
      et l'apercu du perso qui tourne. Le choix est garde dans le perso (S_.perso.couleurs = { numero de partie: '#rrggbb' }).
    Sur le compte de Mathieu seulement (AP_ICI) tant que la refonte des persos n'est pas sortie ; pour l'instant le Iop homme (les autres : leurs parties a faire). */
-const COULEURS_PERSO = { fiches: { iop: 'iop' }, cache: {} };   /* (nom du perso refait -> prefixe de ses fichiers de parties) */
+const COULEURS_PERSO = { fiches: { iop: 'iop' }, cache: {}, version: '20261214b' };   /* (version : a changer a chaque nouveau decoupage, sinon le navigateur garde l'ancien) */   /* (image des parties : numero x 28, 9 parties au plus) */   /* (nom du perso refait -> prefixe de ses fichiers de parties) */
 const cpNom = (classe, sexe) => ({ iop: ['iop', 'iopF'], cra: ['craElfe', 'craElfeF'], osa: ['osa', 'osaF'], roub: ['raton', 'ratonF'] }[classe] || [])[sexe === 'f' ? 1 : 0] || null;
 const cpActif = () => typeof AP_ICI !== 'undefined' && !!AP_ICI;
 function cpCharger(nom) {   /* la fiche et l'image des parties d'un perso (une fois) */
   const f = COULEURS_PERSO.fiches[nom]; if (!f) return Promise.resolve(null);
   if (COULEURS_PERSO.cache[nom]) return COULEURS_PERSO.cache[nom];
-  const v = typeof VERSION_MODELES !== 'undefined' ? VERSION_MODELES : Date.now(), base = 'assets/modeles/essais/persos/' + f + '-zones';
+  const v = COULEURS_PERSO.version, base = 'assets/modeles/essais/persos/' + f + '-zones';
   return (COULEURS_PERSO.cache[nom] = Promise.all([fetch(base + '.json?v=' + v).then((r) => r.json()),
     new Promise((ok) => new T.TextureLoader().load(base + '.png?v=' + v, (t) => { t.flipY = false; t.magFilter = T.NearestFilter; t.minFilter = T.NearestFilter; t.generateMipmaps = false; ok(t); }, undefined, () => ok(null)))])
     .then(([fiche, tex]) => (tex ? { fiche, tex } : null)).catch(() => null));
@@ -25,15 +25,15 @@ const cpRvb = (hex) => { const c = new T.Color(hex); return new T.Vector3(c.r, c
 function teindre(mat, Z, couleurs) {
   if (!mat || !Z) return; let U = mat.userData.teinte;
   if (!U) {
-    U = mat.userData.teinte = { uZonesP: { value: Z.tex }, uCoulP: { value: Array.from({ length: 8 }, () => new T.Vector3()) }, uLumP: { value: new Array(8).fill(1) }, uActP: { value: new Array(8).fill(0) } };
+    U = mat.userData.teinte = { uZonesP: { value: Z.tex }, uCoulP: { value: Array.from({ length: 10 }, () => new T.Vector3()) }, uLumP: { value: new Array(10).fill(1) }, uActP: { value: new Array(10).fill(0) } };
     const prec = mat.onBeforeCompile, k0 = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : () => '';
     mat.onBeforeCompile = (sh, r) => { if (prec) prec(sh, r); Object.assign(sh.uniforms, U);
-      sh.fragmentShader = 'uniform sampler2D uZonesP;\nuniform vec3 uCoulP[8];\nuniform float uLumP[8];\nuniform float uActP[8];\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n'
-        + '{ int zP = int(floor(texture2D(uZonesP, vUv).r * 255.0 / 36.0 + 0.5)); float lP = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));\n'
-        + '  for (int k = 1; k < 8; k++) { if (k == zP && uActP[k] > 0.5) diffuseColor.rgb = clamp(uCoulP[k] * (lP / uLumP[k]), 0.0, 1.0); } }'); };
+      sh.fragmentShader = 'uniform sampler2D uZonesP;\nuniform vec3 uCoulP[10];\nuniform float uLumP[10];\nuniform float uActP[10];\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n'
+        + '{ int zP = int(floor(texture2D(uZonesP, vUv).r * 255.0 / 28.0 + 0.5)); float lP = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));\n'
+        + '  for (int k = 1; k < 10; k++) { if (k == zP && uActP[k] > 0.5) diffuseColor.rgb = clamp(uCoulP[k] * (lP / uLumP[k]), 0.0, 1.0); } }'); };
     mat.customProgramCacheKey = () => k0() + '|teinte'; mat.needsUpdate = true;
   }
-  for (let k = 0; k < 8; k++) U.uActP.value[k] = 0;
+  for (let k = 0; k < 10; k++) U.uActP.value[k] = 0;
   Z.fiche.forEach((z) => { const c = couleurs && couleurs[z.id]; if (!c) return; U.uCoulP.value[z.id].copy(cpRvb(c)); U.uLumP.value[z.id] = z.lum; U.uActP.value[z.id] = 1; });
 }
 /* le perso refait en jeu (essai-*.js l'appelle une fois son perso habille) : ses couleurs a lui */

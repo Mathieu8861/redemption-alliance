@@ -2,50 +2,57 @@
  {
   "id": 1,
   "nom": "Pièces rouges",
-  "lum": 0.4663,
-  "defaut": "#dc5037",
-  "px": 1366874
+  "lum": 0.4679,
+  "defaut": "#d95238",
+  "px": 1450101
  },
  {
   "id": 2,
   "nom": "Pièces blanches",
-  "lum": 0.9281,
-  "defaut": "#f3ecdd",
-  "px": 531972
+  "lum": 0.9041,
+  "defaut": "#efe5d5",
+  "px": 704408
  },
  {
   "id": 3,
   "nom": "Peau",
-  "lum": 0.8046,
-  "defaut": "#e5c8aa",
-  "px": 327613
+  "lum": 0.82,
+  "defaut": "#eecba4",
+  "px": 71945
  },
  {
   "id": 4,
   "nom": "Cheveux",
-  "lum": 0.6235,
-  "defaut": "#ed911b",
-  "px": 431958
+  "lum": 0.6239,
+  "defaut": "#ed911c",
+  "px": 493896
  },
  {
   "id": 5,
   "nom": "Pantalon",
-  "lum": 0.4967,
-  "defaut": "#8b7b6f",
-  "px": 224609
+  "lum": 0.4995,
+  "defaut": "#8c7c6e",
+  "px": 232420
  },
  {
   "id": 6,
   "nom": "Cuir",
-  "lum": 0.3989,
-  "defaut": "#8f5a34",
-  "px": 274054
+  "lum": 0.3777,
+  "defaut": "#885530",
+  "px": 115401
  },
  {
   "id": 7,
   "nom": "Yeux",
-  "lum": 0.382,
-  "defaut": "#745f3f",
-  "px": 2954
+  "lum": 0.3873,
+  "defaut": "#766040",
+  "px": 3486
+ },
+ {
+  "id": 8,
+  "nom": "Métal",
+  "lum": 0.4833,
+  "defaut": "#847971",
+  "px": 229127
  }
 ]
