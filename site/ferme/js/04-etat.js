@@ -51,7 +51,10 @@ const prixGraine = (c) => c.arbre ? PRIX_BANANIER : Math.max(1, Math.round(c.gra
 const prixAchatBle = () => Math.max(5, Math.ceil(prix('ble') * 2));
 /* LES ACHATS EN LOT (14/12/2026, « appliquer des reductions quand on achete en lot aussi », Mathieu ; au formulaire : la reduction « legere ») : -5 % des 5 achetes
    d'un coup, -10 % des 50 (graines, Ble, pots, fleches, filets, route et cloture, appats). prixLot : le prix de n a pu l'unite, arrondi au-dessus ; txtRemise : « (-5 %) » */
-const REMISES_LOT = [[50, 0.10], [5, 0.05]], remiseLot = (n) => (REMISES_LOT.find(([q]) => n >= q) || [0, 0])[1];
+/* (15/12/2026, « les deux maj la, tu les sortiras en meme temps que la maj refonte des personnages ; tu me mets tout en admin a moi sur ma partie perso », Mathieu : les remises
+   ne valent que sur son compte, et pour tous avec CARTES_CLASSES.tous, cc2Actif, 29zzy-cartes-classes.js ; la liste de la sortie : SORTIE-REFONTE-PERSOS.md) */
+const lotsMoinsChers = () => typeof cc2Actif === 'function' && cc2Actif();
+const REMISES_LOT = [[50, 0.10], [5, 0.05]], remiseLot = (n) => (lotsMoinsChers() ? (REMISES_LOT.find(([q]) => n >= q) || [0, 0])[1] : 0);
 const prixLot = (pu, n) => Math.ceil(pu * n * (1 - remiseLot(n)) - 1e-9), txtRemise = (n) => (remiseLot(n) ? ' (-' + Math.round(remiseLot(n) * 100) + ' %)' : ''); /* le Ble achete a l'HDV : le double de ce qu'il se revend (05/11/2026) */
 function prix(id) {
   const v = PAR_ID[id];

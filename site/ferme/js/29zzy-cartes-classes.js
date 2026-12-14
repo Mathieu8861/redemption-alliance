@@ -25,6 +25,13 @@ function cc2Icone(im) { const s = im.getAttribute && im.getAttribute('src'), m =
 if (cc2Actif()) { const tout = (n) => { if (n.nodeType !== 1) return; if (n.tagName === 'IMG') cc2Icone(n); else if (n.querySelectorAll) n.querySelectorAll('img').forEach(cc2Icone); };
   const go = () => { tout(document.body); new MutationObserver((L) => L.forEach((r) => { if (r.type === 'attributes') cc2Icone(r.target); else r.addedNodes.forEach(tout); })).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['src'] }); };
   if (document.body) go(); else document.addEventListener('DOMContentLoaded', go); }
+/* LES PIECES PLUS TOT DANS LEUR PALIER (15/12/2026, « les items, qu'on puisse les equiper plus vite ; par exemple la pano du palier 71 a 80, au moins 4 pieces entre
+   le niveau 71 et 74 ; pareil pour les autres », puis au formulaire : « 71 a 76 », « avance les armes classiques, pas les legendaires, les legendaires se droppent sur
+   les boss de fin de palier », Mathieu ; avec la refonte des persos, sur son compte d'abord) : les 6 pieces d'une panoplie du 1er au 6e niveau de leur palier (bottes,
+   coiffe, anneau, cape, ceinture, amulette ; du 2e au 7e avant, DECALAGE), et l'arme de classe au 6e (au 10e avant). Les legendaires ne bougent pas. */
+const DECALAGE_REFONTE = { bottes: 0, coiffe: 1, anneau: 2, cape: 3, ceinture: 4, amulette: 5 }, ARME_REFONTE = 5;
+if (cc2Actif()) Object.values(OBJETS).forEach((o) => { const P = o && !o.leg && !o.labo && o.pano != null ? PANOS[o.pano] : null; if (!P) return;
+  if (o.arme && o.niv === P.niv + 9) o.niv = P.niv + ARME_REFONTE; else if (!o.arme && DECALAGE_REFONTE[o.emp] != null && o.niv === P.niv + DECALAGE[o.emp]) o.niv = P.niv + DECALAGE_REFONTE[o.emp]; });
 function cc2Portrait(id, sexe) {
   if (id === 'roub') return 'assets/icones/' + (sexe === 'f' ? 'heros-feminin-roub' : 'heros-roub') + '.png?v=' + VERSION_MODELES;
   return 'assets/icones/classe2-' + id + '-' + (sexe === 'f' ? 'f' : 'm') + '.webp?v=' + VERSION_MODELES;
