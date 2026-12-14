@@ -453,3 +453,10 @@ if (ROUB.actif) brancherRoublard();
 else if (typeof entrerModeTest === 'function') { const emtRoub = entrerModeTest; entrerModeTest = function () { const r = emtRoub.apply(this, arguments);
   try { if (MODE_TEST && !ROUB.actif && typeof estAdmin === 'function' && estAdmin()) { ROUB.actif = true; brancherRoublard(); if (modaleOuverte === 'mode-test' && typeof ouvrirModeTest === 'function') ouvrirModeTest(); } } catch (e) { console.warn('roublard', e); }
   return r; }; }
+/* LA VISEE DES BOMBES DU ROUBLARD (14/12/2026, « la bombe elle va generalement sur des monstres moins [proches], il faudrait qu'elle aille sur le monstre le plus
+   proche de nous par defaut », Mathieu) : les ultis lances (la bombe, la grenade) partent vises sur le monstre le plus proche du perso, plus sur la cible du moment */
+{ const viserRoubR = viser; viser = function (v) { viserRoubR.apply(this, arguments);
+  if (classeDe() !== 'roub' || !visee || visee !== v || v.quoi !== 'ulti' || v.id === 'mono' || !combat) return;
+  const pp = paysanMesh.position, ok = combat.monstres.filter((o) => o.etat === 'actif' && !o.ancre && !o.faible), L = ok.length ? ok : combat.monstres.filter((o) => o.etat === 'actif');
+  let m = null, d = Infinity; L.forEach((o) => { const e = Math.hypot(o.x - pp.x, o.z - pp.z); if (e < d) { d = e; m = o; } });
+  if (m) visee.point = new T.Vector3(m.x, m.m.position.y, m.z); }; }
