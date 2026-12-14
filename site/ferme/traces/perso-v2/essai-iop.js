@@ -13,7 +13,7 @@ window.__suivi = window.__suivi || ((G, P) => { /* (10/12/2026, « il sautille s
    course epee en main, un coup a chaque attaque (trois gestes a la suite), coup tournoyant, Bond (en l'air), Tempete de lames (il tourne) ; fin de
    combat : il la range. Rien n'est sauvegarde en ligne ; la cape et la coiffe portees sont celles de l equipement (capes-squelette.js, coiffes-squelette.js). */
 (() => {
-  const FEMME = /[?&]iop2=f/i.test(location.search), NOM = FEMME ? 'iopF' : 'iop', URL_GLB = 'assets/modeles/essais/persos/' + NOM + '-anime.glb', HAUT = FEMME ? 1.5 : 1.6;   /* (?iop2=f : l'Iop femme, 12/12/2026) */
+  const FEMME = /[?&]iop2=f/i.test(window.ESSAI_Q || location.search), NOM = FEMME ? 'iopF' : 'iop', URL_GLB = 'assets/modeles/essais/persos/' + NOM + '-anime.glb', HAUT = FEMME ? 1.5 : 1.6;   /* (?iop2=f : l'Iop femme, 12/12/2026) */
   const SANS_CONTOUR = window.PERSO_SANS_CONTOUR !== false; /* (07/12/2026, « je prefere sans les contours noirs partout en vrai », Mathieu : les persos refaits n'ont plus de contour ; window.PERSO_SANS_CONTOUR = false pour les remettre) */
   const R = { ombre: { value: new T.Vector3(1, 1, 1) }, dir: RENDU_B.dir, cle: 'iop-v2', lisse: [-0.12, 0.32], contour: '#3b2a1c', ep: 0.0045 };
   const att = (ms) => new Promise((r) => setTimeout(r, ms));

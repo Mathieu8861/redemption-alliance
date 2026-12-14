@@ -1,0 +1,69 @@
+/* LES AVANT-PREMIERES SUR LE COMPTE DE MATHIEU (14/12/2026, « tu peux tout me push la future maj sur ma partie a moi ? », puis « je veux juste pouvoir tester
+   en jouant mes persos en mode normal avant de tester sur de vraies parties, dans plusieurs contextes », Mathieu ; choix au formulaire : persos refaits, icones
+   toon des sorts, carte B ; le Roublard reste au mode test pour Rorschach, mais on peut creer un perso Roublard).
+   AP_ICI (02-donnees.js) : le compte de Mathieu, retenu dans ce navigateur ; tout ici est sans effet pour les autres joueurs. Sur sa vraie partie, enregistree,
+   hors mode test :
+   - le perso refait de sa classe (Cra elfe, Iop, Osamodas ; homme ou femme) avec ses coiffes et capes refaites, charge au lancement de la partie
+     (traces/perso-v2/essai-*.js, comme les pages d'essai, sans le niveau 100 ni le sac plein : ils ne valent qu'avec ?cra2=... dans l'adresse) ;
+     changer de partie recharge la page (ecrirePartie, 30-boucle.js), donc la classe est toujours la bonne ; si elle change dans le mode test, le perso
+     refait se cache et l'ancien revient ;
+   - les icones toon des sorts, passifs, ultis et fonds de heros : en ligne, le site garde les anciennes sous leur nom pour les joueurs, et les nouvelles sont
+     dans assets/icones/toon/ (outils/copier_vers_site.py lit la liste AP_ICONES ci-dessous) ; ici, chaque image qui en demande une prend la nouvelle ;
+   - la carte B des parties : deja la, 05c-carte-b.js (estAdmin) ; le Roublard a la creation d'un perso : 29zzv-roublard.js (ROUB.actif).
+   Ce qui part chez les autres (l'apercu de la ferme et du perso, 05-nuage.js) montre toujours l'ancien perso. */
+const AP_ICONES = new Set([
+  'btn-sort-cra.png', 'btn-sort-feminin-cra.png', 'btn-sort-feminin-iop.png', 'btn-sort-feminin-osa.png', 'btn-sort-iop-berserker-a.png', 'btn-sort-iop-berserker-b.png',
+  'btn-sort-iop-berserker-c.png', 'btn-sort-iop3.png', 'btn-sort-osa.png', 'fond-heros-cra.jpg', 'fond-heros-iop.jpg', 'fond-heros-osa.jpg',
+  'passif-cra.png', 'passif-feminin-cra.png', 'passif-feminin-iop.png', 'passif-feminin-osa.png', 'passif-iop-berserker-a.png', 'passif-iop-berserker-b.png',
+  'passif-iop-berserker-c.png', 'passif-iop3.png', 'passif-osa.png',
+  'sort-cra-attaque.png', 'sort-cra-sort.png', 'sort-feminin-cra-attaque.png', 'sort-feminin-cra-sort.png', 'sort-feminin-iop-attaque.png', 'sort-feminin-iop-sort.png',
+  'sort-feminin-osa-attaque.png', 'sort-feminin-osa-sort.png', 'sort-iop-berserker-a-attaque.png', 'sort-iop-berserker-a-sort.png', 'sort-iop-berserker-b-attaque.png',
+  'sort-iop-berserker-b-sort.png', 'sort-iop-berserker-c-attaque.png', 'sort-iop-berserker-c-sort.png', 'sort-iop3-attaque.png', 'sort-iop3-sort.png',
+  'sort-osa-attaque.png', 'sort-osa-sort.png',
+  'sort3d-cra-attaque.png', 'sort3d-cra-sort.png', 'sort3d-feminin-cra-attaque.png', 'sort3d-feminin-cra-sort.png', 'sort3d-feminin-iop-attaque.png',
+  'sort3d-feminin-iop-sort.png', 'sort3d-feminin-osa-attaque.png', 'sort3d-feminin-osa-sort.png', 'sort3d-iop-berserker-a-attaque.png', 'sort3d-iop-berserker-a-sort.png',
+  'sort3d-iop-berserker-b-attaque.png', 'sort3d-iop-berserker-b-sort.png', 'sort3d-iop-berserker-c-attaque.png', 'sort3d-iop-berserker-c-sort.png',
+  'sort3d-iop3-attaque.png', 'sort3d-iop3-sort.png', 'sort3d-osa-attaque.png', 'sort3d-osa-sort.png',
+  'ulti-gel-iop.png', 'ulti-gel-osa.png', 'ulti-gel.png', 'ulti-mono-iop.png', 'ulti-mono-osa.png', 'ulti-mono.png', 'ulti-zone-iop.png', 'ulti-zone-osa.png', 'ulti-zone.png',
+  'ulti3d-gel-cra.png', 'ulti3d-gel-iop.png', 'ulti3d-gel-osa.png', 'ulti3d-mono-cra.png', 'ulti3d-mono-iop.png', 'ulti3d-mono-osa.png',
+  'ulti3d-zone-cra.png', 'ulti3d-zone-iop.png', 'ulti3d-zone-osa.png']);
+if (typeof AP_ICI !== 'undefined' && AP_ICI) {
+  /* ---------- les icones toon (en ligne seulement : sur le PC, assets/icones/ a deja les nouvelles) ---------- */
+  if (!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) {
+    const vers = (u) => (!u || u.indexOf('assets/icones/') < 0 ? u : u.replace(/assets\/icones\/([\w-]+\.(?:png|jpg))/g, (m, f) => (AP_ICONES.has(f) ? 'assets/icones/toon/' + f : m)));
+    const d = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');   /* (img.src = ... : la bonne image des le depart) */
+    if (d && d.set) Object.defineProperty(HTMLImageElement.prototype, 'src', { configurable: true, enumerable: d.enumerable, get() { return d.get.call(this); }, set(v) { d.set.call(this, vers(String(v))); } });
+    const un = (e) => { if (e.tagName === 'IMG') { const s = e.getAttribute('src'), n = vers(s); if (n !== s) e.setAttribute('src', n); }
+      const st = e.getAttribute('style'); if (st && st.indexOf('assets/icones/') >= 0) { const n = vers(st); if (n !== st) e.setAttribute('style', n); } };
+    const fixer = (el) => { if (!el || el.nodeType !== 1) return; un(el); el.querySelectorAll('img[src*="assets/icones/"],[style*="assets/icones/"]').forEach(un); };   /* (le HTML ecrit en texte, innerHTML) */
+    new MutationObserver((L) => L.forEach((m) => { if (m.type === 'attributes') { if (m.target.nodeType === 1) un(m.target); } else m.addedNodes.forEach(fixer); }))
+      .observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['src', 'style'] });
+    fixer(document.documentElement);
+  }
+  /* ---------- le perso refait de sa classe ---------- */
+  const FICH = { cra: ['essai-squelette.js', 'cra2', ['craElfe', 'craElfeF']], iop: ['essai-iop.js', 'iop2', ['iop', 'iopF']], osa: ['essai-osa.js', 'osa2', ['osa', 'osaF']] };
+  const js = (f) => new Promise((ok) => { const s = document.createElement('script'); s.src = 'traces/perso-v2/' + f + '?v=' + Date.now(); s.onload = ok; s.onerror = ok; document.head.appendChild(s); });
+  let charge = null, G = null;
+  if (!/[?&](iop2|osa2|cra2|rat2)=/i.test(location.search)) {   /* (avec ces reglages dans l'adresse, 30-boucle.js charge deja les pages d'essai) */
+    const t = setInterval(() => {
+      if (typeof enAccueil === 'undefined' || enAccueil || typeof S_ === 'undefined' || !S_ || !S_.perso || typeof classeDe !== 'function') return;
+      clearInterval(t); const cl = classeDe(); if (!FICH[cl]) return;   /* (le Roublard : son raton vient de 29zzv-roublard.js) */
+      charge = cl; window.ESSAI_Q = '?' + FICH[cl][1] + '=' + (typeof sexeDe === 'function' && sexeDe() === 'f' ? 'f' : '1');
+      js(FICH[cl][0]).then(() => js('essai-commun.js'));
+    }, 400);
+  }
+  const persoRefait = () => { if (G && G.parent) return G; G = null; if (!charge || typeof scene === 'undefined') return null;
+    scene.traverse((o) => { if (!G && o.userData && FICH[charge][2].includes(o.userData.nomSq) && o.userData.anim && !o.userData.raton) G = o; }); return G; };
+  /* la classe changee dans le mode test : le perso refait se cache, l'ancien perso revient (le raton du Roublard se gere seul) */
+  requestAnimationFrame(function garde() { requestAnimationFrame(garde);
+    if (!charge || typeof classeDe !== 'function') return; const g = persoRefait(); if (!g) return;
+    const autre = classeDe() !== charge; if (g.visible === autre) g.visible = !autre;
+    if (autre && classeDe() !== 'roub' && typeof paysanMesh !== 'undefined' && paysanMesh && !paysanMesh.visible) paysanMesh.visible = true; });
+  /* ce qui part chez les autres joueurs (l'apercu de la ferme et du perso) : toujours l'ancien perso, rien des avant-premieres */
+  if (typeof imageFerme === 'function') { const iF0 = imageFerme; imageFerme = function () {
+    const caches = []; try { if (typeof scene !== 'undefined') scene.traverse((o) => { if (o.userData && o.userData.nomSq && o.visible) { o.visible = false; caches.push(o); } }); } catch (e) { /* rien */ }
+    const pv = typeof paysanMesh !== 'undefined' && paysanMesh ? paysanMesh.visible : null; if (caches.length && pv === false) paysanMesh.visible = true;
+    try { return iF0.apply(this, arguments); } finally { caches.forEach((o) => { o.visible = true; }); if (pv !== null) paysanMesh.visible = pv; } }; }
+  if (typeof imagePerso === 'function' && typeof portraitPerso === 'function') { const ip0 = imagePerso, ppAvant = portraitPerso; imagePerso = function () {
+    const pp = portraitPerso; portraitPerso = ppAvant; try { return ip0.apply(this, arguments); } finally { portraitPerso = pp; } }; }   /* (portraitPerso est lu avant la premiere attente) */
+}

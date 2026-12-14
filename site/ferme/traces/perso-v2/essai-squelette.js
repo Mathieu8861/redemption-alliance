@@ -12,7 +12,7 @@ window.__suivi = window.__suivi || ((G, P) => { /* (10/12/2026, « il sautille s
    fleche, grande visee pendant le Tir percant, marche en visant. Rien n'est sauvegarde, rien ne part en ligne. La corde suit la main et la fleche
    encochee est visible (corde-arc.js) ; la cape et la coiffe portees sont celles de l equipement (capes-squelette.js, coiffes-squelette.js). */
 (() => {
-  const FEMME = /[?&]cra2=f/i.test(location.search), NOM = FEMME ? 'craElfeF' : 'craElfe'; /* (?cra2=f : la Cra femme, 06/12/2026) */
+  const FEMME = /[?&]cra2=f/i.test(window.ESSAI_Q || location.search), NOM = FEMME ? 'craElfeF' : 'craElfe'; /* (?cra2=f : la Cra femme, 06/12/2026) */
   const URL_GLB = 'assets/modeles/essais/persos/' + NOM + '-anime.glb';
   const R = { ombre: { value: new T.Vector3(0.8, 0.79, 0.82) }, dir: RENDU_B.dir, cle: 'cra-elfe', lisse: [-0.12, 0.32], contour: '#3b2a1c', ep: 0.0045 };
   const att = (ms) => new Promise((r) => setTimeout(r, ms));

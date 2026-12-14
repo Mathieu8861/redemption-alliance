@@ -20,6 +20,16 @@ const SORTIE_P11 = SORTIE_P11_TOUS || P11_ICI;
 const p11ControlerCompte = (compte) => { if (SORTIE_P11_TOUS || !compte) return false; const veut = P11_COMPTES.includes(compte); if (veut === P11_ICI) return false;
   try { if (veut) localStorage.setItem(P11_CLE, compte); else localStorage.removeItem(P11_CLE); if (P11_COMPTES.includes(localStorage.getItem(P11_CLE)) !== veut) return false; } catch (e) { return false; }
   location.reload(); return true; };
+/* LES AVANT-PREMIERES SUR LE SEUL COMPTE DE MATHIEU (14/12/2026, « je veux juste pouvoir tester en jouant mes persos en mode normal avant de tester sur de vraies
+   parties, dans plusieurs contextes », Mathieu) : sur sa vraie partie (enregistree), hors mode test, les persos refaits avec leurs coiffes et capes, les icones toon
+   des sorts et la creation d'un perso Roublard (js/29zzw-avant-premiere.js, 29zzv-roublard.js). Meme mecanisme que le palier 11 ci-dessus : le compte est retenu
+   dans ce navigateur (AP_CLE) pour que tout se branche au chargement ; a la connexion, s'il ne correspond pas, la page se recharge une fois, sans rien enregistrer. */
+const AP_COMPTES = ['9a67160a-0234-46dc-aeb3-f52e3d03408b']; /* (Rorschach, le compte de Mathieu) */
+const AP_CLE = 'ferme-avant-premiere-compte';
+const AP_ICI = (() => { try { return AP_COMPTES.includes(localStorage.getItem(AP_CLE)); } catch (e) { return false; } })();
+const apControlerCompte = (compte) => { if (!compte) return false; const veut = AP_COMPTES.includes(compte); if (veut === AP_ICI) return false;
+  try { if (veut) localStorage.setItem(AP_CLE, compte); else localStorage.removeItem(AP_CLE); if (AP_COMPTES.includes(localStorage.getItem(AP_CLE)) !== veut) return false; } catch (e) { return false; }
+  location.reload(); return true; };
 const p11Ouvert = () => SORTIE_P11 || (typeof MODE_TEST !== 'undefined' && !!MODE_TEST);
 /* LE LABO OUVERT A DEUX COMPTES AVANT LA SORTIE (29/11/2026, Mathieu : « push ma maj du DJ, mais que pour moi et Mada ; que la maj du DJ, pas le reste ; comme ca on fait un
    vrai test ») : pour ces comptes, le labo compte pour de vrai (pas d'essai : butin, coffres et victoires de la semaine enregistres), sa carte est dans la montgolfiere ;

@@ -10,7 +10,7 @@
    29w-juice-cra.js : flash du monstre, recul) et la recette des « tirs qui claquent » (IDEES-JUICE.md) : le flingue recule, flash a la bouche sur la meme image
    que le coup, la balle s'etire et laisse une trainee, l'impact flashe, ecrase et repousse, rien ne va tout droit. Aucun maillage lourd : la balle et la bombe
    sont des formes simples, partagees, tout le reste est fait de particules. Le modele du raton et son flingue : traces/perso-v2/essai-raton.js. */
-const ROUB = { actif: (typeof TEST !== 'undefined' && !!TEST) || /^(localhost|127\.0\.0\.1)$/.test(location.hostname),   /* (13/12 : aussi sans ?test=1 sur le PC, « mets-moi tout en mode test classique », Mathieu ; jamais en ligne) */
+const ROUB = { actif: (typeof TEST !== 'undefined' && !!TEST) || /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || (typeof AP_ICI !== 'undefined' && AP_ICI),   /* (AP_ICI, 14/12/2026 : sur le compte de Mathieu, hors mode test, on peut creer un perso Roublard, 02-donnees.js) */   /* (13/12 : aussi sans ?test=1 sur le PC, « mets-moi tout en mode test classique », Mathieu ; jamais en ligne) */
   portee: 4 * S, eclat: 1.3, partEclat: 0.4, vol: 0.2, disperse: 0.06,           /* (eclat : le rayon ou les monstres colles a la cible prennent partEclat) */
   son: 'F',   /* (F : les enregistrements CC0, assets/sons/, 13/12/2026 ; A, B, C : les synthetises) */                                                                         /* (le jeu de sons du tir et des explosions : A, B cinema ou C arcade, 15-sons.js) */
   agi: 0.5,                                                                         /* (13/12/2026, Mathieu : « dans son passif un malus sur l'agilite : l'agilite des equipements etc. divisee par deux ; gros degats en zone mais moins souvent ») */
