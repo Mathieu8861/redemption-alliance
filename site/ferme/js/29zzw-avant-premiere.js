@@ -12,6 +12,7 @@
    - la carte B des parties : deja la, 05c-carte-b.js (estAdmin) ; le Roublard a la creation d'un perso : 29zzv-roublard.js (ROUB.actif).
    Ce qui part chez les autres (l'apercu de la ferme et du perso, 05-nuage.js) montre toujours l'ancien perso. */
 const AP_ICONES = new Set([
+  'bouftou.png', 'bouftou-noir.png', 'bouftou-royal.png', 'boufcoul.png', /* (14/12/2026 : les icones des Bouftous refaits, avec le nouveau Bouftou) */
   'btn-sort-cra.png', 'btn-sort-feminin-cra.png', 'btn-sort-feminin-iop.png', 'btn-sort-feminin-osa.png', 'btn-sort-iop-berserker-a.png', 'btn-sort-iop-berserker-b.png',
   'btn-sort-iop-berserker-c.png', 'btn-sort-iop3.png', 'btn-sort-osa.png', 'fond-heros-cra.jpg', 'fond-heros-iop.jpg', 'fond-heros-osa.jpg',
   'passif-cra.png', 'passif-feminin-cra.png', 'passif-feminin-iop.png', 'passif-feminin-osa.png', 'passif-iop-berserker-a.png', 'passif-iop-berserker-b.png',
