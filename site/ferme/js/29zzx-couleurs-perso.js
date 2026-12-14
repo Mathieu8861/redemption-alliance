@@ -9,7 +9,7 @@
    - A la creation : les parties, un carre de degrade et une barre de teinte, le code #couleur (copier, coller sur une autre partie, ou taper), « D'origine »,
      et l'apercu du perso qui tourne. Le choix est garde dans le perso (S_.perso.couleurs = { numero de partie: '#rrggbb' }).
    Sur le compte de Mathieu seulement (AP_ICI) tant que la refonte des persos n'est pas sortie ; pour l'instant le Iop homme (les autres : leurs parties a faire). */
-const COULEURS_PERSO = { fiches: ['iop', 'iopF', 'craElfe', 'craElfeF', 'osa', 'osaF', 'raton', 'ratonF'], cache: {}, version: '20261214h' };   /* (version : a changer a chaque nouveau decoupage, sinon le navigateur garde l'ancien ; image des parties : numero x 28) */
+const COULEURS_PERSO = { fiches: ['iop', 'iopF', 'craElfe', 'craElfeF', 'osa', 'osaF', 'raton', 'ratonF'], cache: {}, version: '20261214i' };   /* (version : a changer a chaque nouveau decoupage, sinon le navigateur garde l'ancien ; image des parties : numero x 28) */
 const cpNom = (classe, sexe) => ({ iop: ['iop', 'iopF'], cra: ['craElfe', 'craElfeF'], osa: ['osa', 'osaF'], roub: ['raton', 'ratonF'] }[classe] || [])[sexe === 'f' ? 1 : 0] || null;
 const cpActif = () => typeof AP_ICI !== 'undefined' && !!AP_ICI;
 function cpCharger(nom) {   /* la fiche d'un perso et l'image des parties de chacune de ses matieres (une fois) : { zones, mats: { nom de matiere: { tex, lum } | { uni } } } */
@@ -28,15 +28,15 @@ function teindre(mat, E, couleurs) {
   if (E.uni) { if (!mat.userData.couleur0) mat.userData.couleur0 = mat.color.clone(); const c = couleurs && couleurs[E.uni]; mat.color.copy(c ? new T.Color(c) : mat.userData.couleur0); return; }
   let U = mat.userData.teinte;
   if (!U) {
-    U = mat.userData.teinte = { uZonesP: { value: E.tex }, uCoulP: { value: Array.from({ length: 10 }, () => new T.Vector3()) }, uLumP: { value: new Array(10).fill(1) }, uActP: { value: new Array(10).fill(0) } };
+    U = mat.userData.teinte = { uZonesP: { value: E.tex }, uCoulP: { value: Array.from({ length: 13 }, () => new T.Vector3()) }, uLumP: { value: new Array(13).fill(1) }, uActP: { value: new Array(13).fill(0) } };
     const prec = mat.onBeforeCompile, k0 = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : () => '';
     mat.onBeforeCompile = (sh, r) => { if (prec) prec(sh, r); Object.assign(sh.uniforms, U);
-      sh.fragmentShader = 'uniform sampler2D uZonesP;\nuniform vec3 uCoulP[10];\nuniform float uLumP[10];\nuniform float uActP[10];\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n'
-        + '{ int zP = int(floor(texture2D(uZonesP, vUv).r * 255.0 / 28.0 + 0.5)); float lP = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));\n'
-        + '  for (int k = 1; k < 10; k++) { if (k == zP && uActP[k] > 0.5) diffuseColor.rgb = clamp(uCoulP[k] * (lP / uLumP[k]), 0.0, 1.0); } }'); };
+      sh.fragmentShader = 'uniform sampler2D uZonesP;\nuniform vec3 uCoulP[13];\nuniform float uLumP[13];\nuniform float uActP[13];\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n'
+        + '{ int zP = int(floor(texture2D(uZonesP, vUv).r * 255.0 / 21.0 + 0.5)); float lP = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));\n'
+        + '  for (int k = 1; k < 13; k++) { if (k == zP && uActP[k] > 0.5) diffuseColor.rgb = clamp(uCoulP[k] * (lP / uLumP[k]), 0.0, 1.0); } }'); };
     mat.customProgramCacheKey = () => k0() + '|teinte'; mat.needsUpdate = true;
   }
-  for (let k = 0; k < 10; k++) U.uActP.value[k] = 0;
+  for (let k = 0; k < 13; k++) U.uActP.value[k] = 0;
   Object.entries(E.lum || {}).forEach(([id, L]) => { const c = couleurs && couleurs[id]; if (!c) return; U.uCoulP.value[+id].copy(cpRvb(c)); U.uLumP.value[+id] = L; U.uActP.value[+id] = 1; });
 }
 const cpTeindreGroupe = (G, Z, couleurs) => G.traverse((o) => { if ((!o.isSkinnedMesh && !o.userData.matPiece) || o.name === 'contour' || !o.material) return; const E = Z.mats[o.userData.matPiece || o.userData.matOrig || o.material.name];   /* (matPiece : les pieces accrochees a part, queue et touffe du Roublard, 14/12/2026) */ if (E) teindre(o.material, E, couleurs || {}); });

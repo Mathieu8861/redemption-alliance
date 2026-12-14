@@ -2,12 +2,12 @@
  "zones": [
   {
    "id": 1,
-   "nom": "Tenue rouge",
+   "nom": "Tenue",
    "defaut": "#cd3314"
   },
   {
    "id": 2,
-   "nom": "Bordures blanches",
+   "nom": "Bordures",
    "defaut": "#eee1d2"
   },
   {
