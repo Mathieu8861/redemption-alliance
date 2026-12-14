@@ -103,6 +103,31 @@ function rvVoisine(n, k, s) { /* la vague (ou le combat) d'avant (s = -1) ou d'a
    demi-boss). Une vague de boss : son escorte a la force de la vague d'avant, fois ESCORTE. En lecture seule */
 function renfortTexte(n) { if (!(n >= 1)) return '-'; const f = (x) => '×' + String(Math.round(x * 100) / 100).replace('.', ',');
   if (n % VAGUES_PALIER === 0 && typeof ESCORTE !== 'undefined' && n <= 10 * VAGUES_PALIER) { const r = renfortAdmin(n); return f(r > 0 ? r : escorteJeu(n)) + ' (escorte)'; } return f(renfort(n)); }
+/* CE QUE LA VAGUE RAPPORTE (14/12/2026, « qu'on voie aussi l'xp et les kamas apportes, et que ca nous indique par rapport a un niveau de personnage identique au
+   niveau de la vague, histoire d'avoir un comparatif, j'ai le sentiment que les vagues xp rien », Mathieu). Les gains de la premiere victoire, comme le bilan les
+   donne : gainsVague (XP_VAGUES, KAMAS_VAGUES, NERF_KAMAS compris) puis la baisse de 10 % de l'XP (NERF_XP), avant la Sagesse (+1 % par point) ; un combat du palier 11 :
+   sa part de la vague (COMBATS_MARE.part.premiere, 29zi). Le comparatif : l'XP qu'il faut a un perso du niveau de la vague (niveau = numero de la vague) pour monter
+   d'un niveau. Ils ne dependent pas des monstres : la retouche ne les change pas */
+function rvGains(n, k) { try { const g = gainsVague(n, false), f = rvCombat(n, k) ? ((typeof COMBATS_MARE !== 'undefined' && COMBATS_MARE.part && COMBATS_MARE.part.premiere) || 0.5) : 1;
+  return { xp: Math.round(g.xp * f * NERF_XP), kamas: Math.round(g.kamas * f) }; } catch (e) { return null; } }
+function rvNiveau(n) { const L = Math.max(1, Math.min(110, n)), S = L > 100 ? SEUILS_P11 : SEUILS; return { L, T: Math.max(1, S[L + 1] - S[L]) }; } /* (le niveau L de la vague, et l'XP pour passer au suivant) */
+const rvPct = (x) => { const p = x * 100; return (p >= 10 ? String(Math.round(p)) : String(Math.round(p * 10) / 10).replace('.', ',')) + ' %'; };
+function rvLignesGains(n, k, V0, V1) {
+  const g = (V) => (V ? rvGains(V[0], V[1]) : null), a = g(V0), x = rvGains(n, k), b = g(V1), c = (G, q) => (G ? fmt(G[q]) : '-');
+  const part = (V, G) => { if (!V || !G) return '-'; const N = rvNiveau(V[0]); return rvPct(G.xp / N.T) + '<small>du niveau ' + N.L + '</small>'; };
+  const ici = part([n, k], x);
+  return '<tr class="bv-gain"><th>XP gagnée<br><small>première victoire, avant la Sagesse</small></th><td>' + c(a, 'xp') + '</td><td>' + c(x, 'xp') + '</td><td><b>' + c(x, 'xp') + '</b></td><td>' + c(b, 'xp') + '</td></tr>' +
+    '<tr class="bv-gain"><th>Part d’un niveau<br><small>pour un perso du niveau de la vague</small></th><td>' + part(V0, a) + '</td><td>' + ici + '</td><td><b>' + ici + '</b></td><td>' + part(V1, b) + '</td></tr>' +
+    '<tr class="bv-gain"><th>Kamas gagnés<br><small>première victoire</small></th><td>' + c(a, 'kamas') + '</td><td>' + c(x, 'kamas') + '</td><td><b>' + c(x, 'kamas') + '</b></td><td>' + c(b, 'kamas') + '</td></tr>';
+}
+function rvPhraseGains(n, k) {
+  const x = rvGains(n, k); if (!x || !(x.xp > 0)) return ''; const N = rvNiveau(n), nb = N.T / x.xp, ici = rvCombat(n, k) ? 'ce combat' : 'cette vague';
+  const sag = (s) => Math.ceil(N.T / Math.max(1, Math.round(x.xp * (1 + s / 100))));
+  return '<div class="ba-regles bv-gains"><b>Ce que ' + ici + ' rapporte</b><ul><li>Un perso niveau ' + N.L + ' a besoin de <b>' + fmt(N.T) + ' XP</b> pour passer niveau ' + (N.L + 1) + '.</li>' +
+    '<li>' + (ici === 'ce combat' ? 'Ce combat' : 'Cette vague') + ' lui en donne <b>' + fmt(x.xp) + '</b>, soit <b>' + rvPct(x.xp / N.T) + '</b> de son niveau : il lui en faudrait <b>' + (nb < 10 ? String(Math.round(nb * 10) / 10).replace('.', ',') : fmt(Math.ceil(nb))) + '</b> comme ' + (ici === 'ce combat' ? 'lui' : 'elle') + ' pour monter d’un niveau.</li>' +
+    '<li>Avec la Sagesse (+1 % d’XP par point) : ' + sag(50) + ' avec 50 de Sagesse, ' + sag(100) + ' avec 100.</li>' +
+    (ici === 'ce combat' ? '<li>Un combat déjà gagné rapporte la moitié.</li>' : '') + '<li>L’XP et les kamas ne dépendent pas des monstres : retoucher la vague ne les change pas.</li></ul></div>';
+}
 function rvFiche(n, k, L0, L) { /* a droite : la force de la vague (ou du combat), et ses voisines */
   RV_SORTS = {}; const C = rvCombat(n, k), RF = RV_RF; RV_RF = { n, v: -1 }; const f0 = rvForce(L0, n, C); RV_RF = RF; const f = rvForce(L, n, C), pc = (a, b) => (b && a !== b ? ' <span class="ba-pct">' + (a > b ? '+' : '') + Math.round((a / b - 1) * 100) + ' %</span>' : '');
   const V0 = rvVoisine(n, k, -1), V1 = rvVoisine(n, k, 1), av = V0 && rvForceDe(V0[0], V0[1]), ap = V1 && rvForceDe(V1[0], V1[1]), nom = (V) => (V ? rvCle(V[0], V[1]) : '-'), ici = rvCle(n, k), mot = C ? 'Combat' : 'Vague';
@@ -112,8 +137,10 @@ function rvFiche(n, k, L0, L) { /* a droite : la force de la vague (ou du combat
   return '<p class="ba-fiche-titre"><b>La force ' + (C ? 'du combat' : 'de la vague') + '</b> · comparée à ses voisins, tels qu’ils sont enregistrés' + (C ? ' (vie et coups de ce combat)' : '') + '</p>' +
     '<table class="bv-force"><thead><tr><th></th><th>' + nom(V0) + '</th><th>' + ici + '<small>d’origine</small></th><th>' + ici + '<small>retouché' + (C ? '' : 'e') + '</small></th><th>' + nom(V1) + '</th></tr></thead><tbody>' +
     ligne('Monstres', 'nb') + ligne('Vie totale', 'vie') + ligne('Coups par seconde<br><small>chaque coup ÷ son temps entre deux coups</small>', 'dps') + ligne('Sorts par seconde<br><small>chaque sort ÷ sa recharge, comme sur sa fiche</small>', 'sorts') + ligne('Total par seconde<br><small>coups et sorts</small>', 'tot') +
+    rvLignesGains(n, k, V0, V1) +
     '<tr><th>Renforcement de la vague<br><small>vie et coups de chaque monstre</small></th><td>' + (V0 ? renfortTexte(V0[0]) : '-') + '</td><td>' + '×' + String(Math.round((n % VAGUES_PALIER ? renfortJeu(n) : escorteJeu(n)) * 100) / 100).replace('.', ',') + '</td><td><b>' + renfortTexte(n) + '</b></td><td>' + (V1 ? renfortTexte(V1[0]) : '-') + '</td></tr></tbody></table>' +
     (C && typeof leviersCM === 'function' ? '<div class="ba-regles bv-leviers"><b>Les multiplicateurs de ce combat</b><ul>' + leviersCM(C).map(([q, v, x]) => '<li><b>' + q + ' ' + foisCM(v) + '</b> : ' + x + '</li>').join('') + '</ul>Ils sont déjà comptés dans la vie et les dégâts de chaque monstre, à gauche (les dégâts : ce que reçoit le joueur, avant ses résistances).</div>' : '') + /* (« ajoute le multiplicateur partout », Mathieu, 05/12/2026) */
+    rvPhraseGains(n, k) +
     (temps ? '<p class="ba-legende">' + (C ? 'Ce combat' : 'Cette vague') + ' a aussi ' + temps + ' temps après la horde : ils ne sont pas comptés ici et ne changent pas.</p>' : '') +
     '<div class="ba-regles bv-aide"><b>Comment ça marche</b><ul><li>Les nombres sont ceux de l’écran, horde comprise.</li><li>Un monstre ajouté a la vie et les coups de cette vague, même s’il vient d’un autre palier.</li><li>Les sorts par seconde : chaque sort de sa fiche qui a des dégâts et une recharge, comme s’il le relançait dès qu’il revient ; un sort sans recharge fixe n’y est pas.</li>' +
     '<li>Le boss et les demi-boss ne se retirent pas ; un monstre « pas plus qu’à l’origine » ne monte pas au-dessus de son nombre d’origine.</li>' +
@@ -155,7 +182,7 @@ function rvBlocRenfort(n, C) { /* le renfort de la vague, reglable (pas une vagu
     (chg ? '<button class="btn mini discret" style="flex:none;width:auto;min-width:0;padding:4px 10px" data-bv-renfort-origine title="Revenir au renforcement du jeu">↺</button>' : '') + '</label></div>';
 }
 /* ---------- les clics ---------- */
-{ const st = document.createElement('style'); st.textContent = '#modale .bv-ligne [data-bv-fiche]{cursor:pointer}#modale .bv-ligne span[data-bv-fiche]:hover{text-decoration:underline}#modale .bv-ligne img[data-bv-fiche]:hover{filter:brightness(1.2)}'; document.head.appendChild(st); }
+{ const st = document.createElement('style'); st.textContent = '#modale .bv-ligne [data-bv-fiche]{cursor:pointer}#modale .bv-ligne span[data-bv-fiche]:hover{text-decoration:underline}#modale .bv-ligne img[data-bv-fiche]:hover{filter:brightness(1.2)}#modale .bv-gain td small{display:block;font-weight:400;opacity:.7}'; document.head.appendChild(st); }
 function rvChanger(t, k) { /* il y a k monstres de ce type : l'ecart a l'origine va dans le brouillon */
   const d = MONSTRES[t]; if (!d || d.boss) return; const k0 = new Map(rvBaseDe(RM.vn, RM.vk)).get(t) || 0; k = Math.max(0, Math.min(d.unique ? Math.max(1, k0) : RV_MAX, Math.round(k)));
   if (k === k0) delete RM.vb[t]; else RM.vb[t] = k - k0; rvRendre();
