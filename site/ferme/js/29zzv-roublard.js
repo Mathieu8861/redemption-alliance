@@ -146,13 +146,13 @@ function tirerBalle(pv, auImpact, o) {
   o = o || {}; const de = bouche(), dir0 = axeCanon(de, pv), d = pv.clone().sub(de), L = Math.max(0.3, d.length());
   const fin = pv.clone(); if (!o.droit) { fin.x += (fxAlea() - 0.5) * L * ROUB.disperse; fin.y += (fxAlea() - 0.5) * L * ROUB.disperse * 0.5; fin.z += (fxAlea() - 0.5) * L * ROUB.disperse; }
   departCoup(de, dir0, o); son('flingue', undefined, o.fort ? 2 : 0, typeof hasardCents === 'function' ? hasardCents(40) : 0);   /* (14/12/2026 : le tir enregistre de Mathieu, arme de western, a peine desaccorde) */
-  const b = balleMesh(o.fort), prec = de.clone(), vol = (o.vol || ROUB.vol) * Math.min(1.4, Math.max(0.6, L / 6)); scene.add(b); b.position.copy(de); b.lookAt(fin); let t = 0;
+  const b = balleMesh(o.fort), T0 = o.taille || 1, prec = de.clone(), vol = (o.vol || ROUB.vol) * Math.min(1.4, Math.max(0.6, L / 6)); scene.add(b); b.position.copy(de); b.scale.setScalar(T0); b.lookAt(fin); let t = 0;   /* (taille : une balle plus grosse, la balle incendiaire, 14/12/2026) */
   effets.push((dt) => {
-    t += dt / vol; const k = Math.min(1, t); prec.copy(b.position); b.position.lerpVectors(de, fin, k); b.position.y += Math.sin(k * Math.PI) * L * 0.025; b.lookAt(fin); b.scale.z = 1 + 0.8 * Math.sin(k * Math.PI);
+    t += dt / vol; const k = Math.min(1, t); prec.copy(b.position); b.position.lerpVectors(de, fin, k); b.position.y += Math.sin(k * Math.PI) * L * 0.025; b.lookAt(fin); b.scale.z = T0 * (1 + 0.8 * Math.sin(k * Math.PI));
     const c = o.gel ? ['#ffffff', '#bfe6ff'] : o.feu ? ['#ffffff', '#ff9a2e'] : ['#fff6d0', '#ffb14a'];
-    for (let j = 1; j <= 3; j++) { const q = prec.clone().lerp(b.position, j / 3); emettre(FX_LUM, 1, { x: q.x, y: q.y, z: q.z, vie: [0.1, 0.16], taille: [o.fort ? 0.5 : 0.34, 0.05], c, a: 0.9 }); }   /* (trois points par image : un trait continu) */
-    { const v = b.position.clone().sub(prec).multiplyScalar(-1 / Math.max(dt, 0.008)); emettre(FX_VIF, 1, { x: b.position.x, y: b.position.y, z: b.position.z, v: [v.x * 0.15, v.y * 0.15, v.z * 0.15], vie: [0.07, 0.09], taille: [o.fort ? 0.16 : 0.11, 0.04], c: [c[0], c[1]], a: 0.95, etire: 0.06 }); }   /* (un trait de lumiere etire derriere la balle) */
-    if (o.feu) emettre(FX_VIF, 1, { x: b.position.x, y: b.position.y, z: b.position.z, dv: 0.5, vie: [0.15, 0.3], taille: [0.12, 0.04], c: ['#fff1a8', '#ff6a1e', '#5a1a06'], a: 0.9, grav: -2, frein: 2 });
+    for (let j = 1; j <= 3; j++) { const q = prec.clone().lerp(b.position, j / 3); emettre(FX_LUM, 1, { x: q.x, y: q.y, z: q.z, vie: [0.1, 0.16], taille: [(o.fort ? 0.5 : 0.34) * T0, 0.05], c, a: 0.9 }); }   /* (trois points par image : un trait continu) */
+    { const v = b.position.clone().sub(prec).multiplyScalar(-1 / Math.max(dt, 0.008)); emettre(FX_VIF, 1, { x: b.position.x, y: b.position.y, z: b.position.z, v: [v.x * 0.15, v.y * 0.15, v.z * 0.15], vie: [0.07, 0.09], taille: [(o.fort ? 0.16 : 0.11) * T0, 0.04], c: [c[0], c[1]], a: 0.95, etire: 0.06 }); }   /* (un trait de lumiere etire derriere la balle) */
+    if (o.feu) emettre(FX_VIF, T0 > 1 ? 3 : 1, { x: b.position.x, y: b.position.y, z: b.position.z, dv: 0.5 * T0, vie: [0.15, 0.3 * T0], taille: [0.12 * T0, 0.04], c: ['#fff1a8', '#ff6a1e', '#5a1a06'], a: 0.9, grav: -2, frein: 2 });
     if (k < 1) return;
     jeter(b); const dir = fin.clone().sub(prec).normalize(); auImpact(fin, dir); return true;
   });
@@ -279,6 +279,12 @@ function blocGlace(o, duree) { if (!o || !o.m) return; const r = 0.55 * ((o.d &&
     if (k >= 1 || o.etat !== 'actif') { fin = true; const p = new T.Vector3(o.x, o.m.position.y + h * 0.5, o.z); eclatGel(p, null, { gros: true });
       emettre(FX_VIF, 16, { x: p.x, y: p.y, z: p.z, r: r * 0.6, dv: 4.5, vie: [0.4, 0.8], taille: [0.16, 0.05], c: ['#ffffff', '#cfeeff', '#8fc8ee'], grav: 12, frein: 1, sol: true }); if (typeof son === 'function') son('glace'); } }); }
 /* la meche collee : la balle plante une meche allumee dans le monstre ; elle gresille pendant la brulure, puis tout part en gerbe de feu, comme un petard */
+/* l'impact de la balle incendiaire (14/12/2026, « plus violente l'explosion », Mathieu) : une grosse boule de feu, deux ondes, des debris et des braises, la camera qui tremble */
+function impactIncendiaire(p) { const y = sol(p.x, p.z); bouleFeu(p.x, p.y, p.z, 1.3); setTimeout(() => bouleFeu(p.x, p.y + 0.4, p.z, 0.9), 70);
+  onde(p.x, y, p.z, 2.8, '#ff5a1e', 0.45, 0.9); onde(p.x, y, p.z, 1.6, '#ffd36a', 0.3, 0.9); secousse(0.32, 0.35); flashLumiere(p.x, p.y + 0.4, p.z, '#ff7a2a', 6, 10, 0.4);
+  emettre(FX_VIF, 34, { x: p.x, y: p.y, z: p.z, r: 0.2, dv: 8, vie: [0.4, 0.9], taille: [0.2, 0.03], c: ['#ffffff', '#ffd36a', '#ff5a1e'], grav: 9, frein: 1, etire: 0.06, sol: true });
+  emettre(FX_FUM, 10, { x: p.x, y: p.y + 0.3, z: p.z, r: 0.4, dv: 1.6, vie: [0.7, 1.2], taille: [0.6, 1.6], c: ['#5a3a2a', '#2a2420'], a: 0.6, grav: -1.5, frein: 2 });
+  if (typeof son === 'function') son('boum', 'gros'); }
 function mecheCollee(o, duree) { if (!o || !o.m) return; const h = Math.max(0.6, o.haut || 1), r = 0.55 * ((o.d && o.d.ombre) || 1);
   /* (un baton de dynamite rouge plante dans le flanc du monstre, du cote de l'ecran, sa meche noire allumee au bout) */
   const g = new T.Group(), baton = new T.Mesh(GEO_MECHE, new T.MeshToonMaterial({ color: '#d8342a' })), bague = new T.Mesh(GEO_MECHE, new T.MeshToonMaterial({ color: '#f2e4c4' })), fil = new T.Mesh(GEO_MECHE, new T.MeshToonMaterial({ color: '#2a2420' }));
@@ -304,8 +310,8 @@ const ULTIS_ROUB = {
       eclatGel(new T.Vector3(q.x, y + 0.4, q.z), null, { gros: true });
       autour(q.x, q.z, U.rayon).forEach((o) => { o.lent = U.lent; blesser(o, Math.max(1, Math.round(st.deg * U.part))); if (o.etat === 'actif') blocGlace(o, U.lent); }); }, bombeGlace); },
   mono(pt, c) { const U = ROUB.ulti.mono, st = statsPerso(), c0 = combat; if (!c) return; const pv = new T.Vector3(c.x, c.m.position.y + c.haut * 0.5, c.z);
-    tirerBalle(pv, (p, dir) => { if (combat !== c0 || !c0 || c0.fin) return; eclatFeu(p, dir); blesserAvecJuice(c, Math.max(1, Math.round(st.deg * U.part)), true);
-      if (c.etat === 'actif') { c.brule = Math.max(c.brule || 0, U.brule); c.bruleDeg = Math.max(c.bruleDeg || 0, Math.max(1, Math.round(st.deg * U.partBrule / 2))); flammesSur(c, U.brule); mecheCollee(c, U.brule); } }, { fort: true, feu: true, droit: true, vol: 0.24 }); }
+    tirerBalle(pv, (p, dir) => { if (combat !== c0 || !c0 || c0.fin) return; eclatFeu(p, dir); impactIncendiaire(p); blesserAvecJuice(c, Math.max(1, Math.round(st.deg * U.part)), true);
+      if (c.etat === 'actif') { c.brule = Math.max(c.brule || 0, U.brule); c.bruleDeg = Math.max(c.bruleDeg || 0, Math.max(1, Math.round(st.deg * U.partBrule / 2))); flammesSur(c, U.brule); mecheCollee(c, U.brule); } }, { fort: true, feu: true, droit: true, vol: 0.24, taille: 2.2 }); }
 };
 function eclatGel(p, dir, o) { if (typeof givre === 'function') givre(p); emettre(FX_LUM, 1, { x: p.x, y: p.y, z: p.z, vie: [0.1, 0.12], taille: [1.4, 2.2], c: ['#ffffff', '#9fd8ff'], a: 0.9, entree: 0.01 });
   emettre(FX_VIF, 14, { x: p.x, y: p.y, z: p.z, r: 0.1, dv: 4, vie: [0.3, 0.6], taille: [0.1, 0.03], c: ['#ffffff', '#cfeeff', '#8fc8ee'], grav: 8, frein: 1.5, etire: 0.03 }); flashLumiere(p.x, p.y, p.z, '#9fd8ff', 2.5, 6, 0.3); }
