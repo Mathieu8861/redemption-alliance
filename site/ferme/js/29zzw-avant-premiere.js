@@ -57,23 +57,61 @@ if (typeof AP_ICI !== 'undefined' && AP_ICI) {
     if (!window.__essaiCommun) { window.__essaiCommun = true; js('essai-commun.js'); }
     const t = setInterval(() => {
       if (typeof enAccueil === 'undefined' || enAccueil || typeof S_ === 'undefined' || !S_ || !S_.perso || typeof classeDe !== 'function') return;
-      clearInterval(t); const cl = classeDe(); if (!FICH[cl]) return;   /* (le Roublard : son raton vient de 29zzv-roublard.js) */
-      charge = cl; window.ESSAI_Q = '?' + FICH[cl][1] + '=' + (typeof sexeDe === 'function' && sexeDe() === 'f' ? 'f' : '1');
-      js(FICH[cl][0]);
+      clearInterval(t); const cl = classeDe(); charge = cl; if (!FICH[cl]) return;   /* (le Roublard : son raton vient de 29zzv-roublard.js ; charge pose quand meme : la garde de la vue tourne) */
+      chargerRefait(cl, typeof sexeDe === 'function' && sexeDe() === 'f');
     }, 400);
   }
-  const persoRefait = () => { if (G && G.parent) return G; G = null; if (!charge || typeof scene === 'undefined') return null;
-    scene.traverse((o) => { if (!G && o.userData && FICH[charge][2].includes(o.userData.nomSq) && o.userData.anim && !o.userData.raton) G = o; }); return G; };
-  /* la classe changee dans le mode test : le perso refait se cache, l'ancien perso revient (le raton du Roublard se gere seul) */
-  requestAnimationFrame(function garde() { requestAnimationFrame(garde);
-    if (!charge || typeof classeDe !== 'function') return; const g = persoRefait(); if (!g) return;
-    const autre = classeDe() !== charge; if (g.visible === autre) g.visible = !autre;
-    if (autre && classeDe() !== 'roub' && typeof paysanMesh !== 'undefined' && paysanMesh && !paysanMesh.visible) paysanMesh.visible = true; });
+  /* ---------- L'ANCIEN PERSO, PLUS JAMAIS (14/12/2026, « les anciens faudra plus les voir nulle part du tout, peu importe la raison », Mathieu) ----------
+     A chaque image dessinee (rendu.render), sur son compte : l'ancien perso (paysanMesh, qui continue de travailler) est cache, seul le perso refait de la
+     classe et du sexe du moment se montre, et le raton seulement en Roublard. Pas encore charge : personne plutot que l'ancien (l'ecran de chargement tient a
+     l'arrivee, plus bas). Dans le mode test, changer de classe ou de sexe charge le perso refait voulu (chaque essai-*.js remettait sa classe : le choix du
+     bouton passe avant, apVoulu). Seul l'apercu envoye aux autres joueurs (imageFerme) garde l'ancien perso, eux ne voient pas la refonte. */
+  const charges = new Set();
+  function chargerRefait(cl, f) { if (!FICH[cl]) return; const nom = FICH[cl][2][f ? 1 : 0]; if (charges.has(nom)) return; charges.add(nom);
+    window.ESSAI_Q = '?' + FICH[cl][1] + '=' + (f ? 'f' : '1'); js(FICH[cl][0]); }
+  const nomVoulu = () => { const cl = classeDe(); return FICH[cl] ? FICH[cl][2][typeof sexeDe === 'function' && sexeDe() === 'f' ? 1 : 0] : null; };
+  const persoRefait = () => { if (G && G.parent && G.userData.nomSq === nomVoulu()) return G; G = null; if (!charge || typeof scene === 'undefined') return null;
+    const n = nomVoulu(); if (!n) return null; scene.children.forEach((o) => { if (!G && o.userData && o.userData.nomSq === n && o.userData.anim && !o.userData.raton) G = o; }); return G; };
+  const garderVue = () => { if (typeof enAccueil !== 'undefined' && enAccueil) return; if (window.__apApercu || !charge || typeof classeDe !== 'function') return;
+    if (typeof paysanMesh !== 'undefined' && paysanMesh && paysanMesh.visible) paysanMesh.visible = false;
+    const n = nomVoulu(); if (n && !charges.has(n)) chargerRefait(classeDe(), typeof sexeDe === 'function' && sexeDe() === 'f');
+    if (typeof scene !== 'undefined') scene.children.forEach((o) => { const u = o.userData; if (!u || !u.nomSq || !u.anim || u.raton || o === window.RATON2) return; const v = u.nomSq === n; if (o.visible !== v) o.visible = v; });
+    if (window.RATON2) { const v = classeDe() === 'roub'; if (window.RATON2.visible !== v) window.RATON2.visible = v; } };
+  requestAnimationFrame(function garde() { requestAnimationFrame(garde); try { garderVue(); } catch (e) { /* rien */ }
+    if (typeof rendu !== 'undefined' && rendu && !rendu.__apVue) { const r0 = rendu.render.bind(rendu); rendu.__apVue = true; rendu.render = function (s_, c_) { try { garderVue(); } catch (e) { /* rien */ } return r0(s_, c_); }; } });
+  let apVoulu = null;   /* (la classe choisie au bouton du mode test : les essai-*.js ne la remettent plus a la leur) */
+  document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-test-classe]'); if (b) apVoulu = b.dataset.testClasse; }, true);
+  { const ct = () => { if (typeof changerClasseTest !== 'function' || changerClasseTest.__ap) return; const c0 = changerClasseTest;
+      changerClasseTest = function (cl) { if (apVoulu && cl !== apVoulu) return; return c0.apply(this, arguments); }; changerClasseTest.__ap = true; };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ct); else ct(); }
   /* ce qui part chez les autres joueurs (l'apercu de la ferme et du perso) : toujours l'ancien perso, rien des avant-premieres */
   if (typeof imageFerme === 'function') { const iF0 = imageFerme; imageFerme = function () {
     const caches = []; try { if (typeof scene !== 'undefined') scene.traverse((o) => { if (o.userData && o.userData.nomSq && o.visible) { o.visible = false; caches.push(o); } }); } catch (e) { /* rien */ }
     const pv = typeof paysanMesh !== 'undefined' && paysanMesh ? paysanMesh.visible : null; if (caches.length && pv === false) paysanMesh.visible = true;
-    try { return iF0.apply(this, arguments); } finally { caches.forEach((o) => { o.visible = true; }); if (pv !== null) paysanMesh.visible = pv; } }; }
+    window.__apApercu = true; try { return iF0.apply(this, arguments); } finally { window.__apApercu = false; caches.forEach((o) => { o.visible = true; }); if (pv !== null) paysanMesh.visible = pv; } }; }
   if (typeof imagePerso === 'function' && typeof portraitPerso === 'function') { const ip0 = imagePerso, ppAvant = portraitPerso; imagePerso = function () {
     const pp = portraitPerso; portraitPerso = ppAvant; try { return ip0.apply(this, arguments); } finally { portraitPerso = pp; } }; }   /* (portraitPerso est lu avant la premiere attente) */
+  /* ---------- L'ECRAN DE CHARGEMENT TIENT JUSQU'AU PERSO REFAIT (14/12/2026, « quand on arrive, des fois ca montre encore les anciens skin, les chargements
+     semblent lents, a la limite on augmente le temps de chargement pour rentrer dans la game pour que ca charge tout bien proprement », Mathieu) : le perso
+     refait (et le raton du Roublard) ne se charge qu'une fois la partie lancee ; l'ancien perso se voyait le temps d'arriver, puis sa coiffe et sa cape.
+     Desormais « Jouer » garde l'ecran de chargement devant jusqu'a ce que le perso refait soit pose, coiffe et cape comprises (ou signalees absentes pour lui),
+     25 s au plus. Sur son compte seulement (AP_ICI). ---------- */
+  const tenueApPrete = (g) => { const eq = (S_ && S_.equip) || {}, u = g.userData || {};
+    return (!eq.coiffe || !!u.coiffeSq || !!u.coiffeInfo) && (!eq.cape || !!u.capeSq || !!u.capeInfo); };
+  const persoApPret = () => { const cl = classeDe(); if (cl === 'roub') return !!window.RATON2 && tenueApPrete(window.RATON2); const g = persoRefait(); return !!g && tenueApPrete(g); };
+  let apTient = false, cacherAP = null;   /* (pendant qu'il tient, le cacherChargement de la fin de l'ile, 33-demarrage.js, attend) */
+  async function tenirChargementAP() {
+    if (apTient) return; apTient = true; const ch = document.getElementById('chargement'), tx = document.getElementById('chargement-texte'), pct = document.getElementById('chargement-pct'); if (!ch) return;
+    ch.hidden = false; ch.classList.remove('fini'); if (tx) tx.textContent = 'On habille ton héros...'; if (pct) pct.textContent = '';
+    const t0 = performance.now(), att = (ms) => new Promise((r) => setTimeout(r, ms));
+    while (performance.now() - t0 < 25000) { try { if (persoApPret()) break; } catch (e) { /* rien */ } await att(200); }
+    await att(400); /* (deux ou trois images de plus : la tenue posee est dessinee avant que l'ecran s'efface) */
+    apTient = false; if (cacherAP) cacherAP(); else { ch.classList.add('fini'); setTimeout(() => { ch.hidden = true; }, 700); }
+  }
+  const brancherLancerAP = () => { if (typeof lancer !== 'function' || lancer.__ap) return; const lancerAP = lancer;   /* (lancer vient de 33-demarrage.js, charge apres ce fichier) */
+    lancer = function () { const r = lancerAP.apply(this, arguments);
+      try { if (typeof enAccueil !== 'undefined' && !enAccueil && S_ && S_.perso && (FICH[classeDe()] || classeDe() === 'roub') && !persoApPret()) tenirChargementAP(); } catch (e) { /* rien */ }
+      return r; }; lancer.__ap = true;
+    if (typeof cacherChargement === 'function') { cacherAP = cacherChargement; cacherChargement = function () { if (apTient) return; return cacherAP.apply(this, arguments); }; } };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', brancherLancerAP); else brancherLancerAP();
 }

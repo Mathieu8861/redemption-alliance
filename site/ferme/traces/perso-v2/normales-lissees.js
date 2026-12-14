@@ -2,7 +2,8 @@
    millimetre ; seule l'orientation de la surface, qui sert a l'eclairage en aplats et au contour (la copie gonflee le long de ces normales), est
    moyennee sur un petit voisinage : les petits creux et plis du modele genere ne font plus de plaques d'ombre ni de traits parasites, le contour
    reste net sur la silhouette. Rayon en fraction de la hauteur du modele. */
-const lisserNormalesBrut = (P, N, bb, r0, r1, coupe) => {
+/* (var, 14/12/2026 : ce fichier se recharge quand plusieurs persos refaits arrivent dans le mode test du compte de Mathieu ; un const relu leve une erreur) */
+var lisserNormalesBrut = (P, N, bb, r0, r1, coupe) => {
   const r = Math.max(r0, r1), y0 = bb.min.y, hy = bb.max.y - bb.min.y, n = P.count, cle = (x, y, z) => x + ',' + y + ',' + z, grille = new Map();
   const cx = new Int32Array(n), cy = new Int32Array(n), cz = new Int32Array(n);
   for (let i = 0; i < n; i++) {
@@ -24,7 +25,7 @@ const lisserNormalesBrut = (P, N, bb, r0, r1, coupe) => {
   }
   return out;
 };
-const hauteurGeo = (g) => { g.computeBoundingBox(); const bb = g.boundingBox; return [bb, Math.max(bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z)]; };
+var hauteurGeo = (g) => { g.computeBoundingBox(); const bb = g.boundingBox; return [bb, Math.max(bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z)]; };
 window.lisserNormales = function (g, rayonRel, rayonTenue, coupe) {  /* (rayonTenue : plus large sous la coupe (hauteur relative du menton) : les plis de la tenue, 06/12/2026) */
   if (!g || g.userData.normalesLissees) return;
   const P = g.attributes.position, N = g.attributes.normal; if (!P || !N) return;

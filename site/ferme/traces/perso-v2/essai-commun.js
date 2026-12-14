@@ -58,14 +58,21 @@
   const CLE_REF = 'ferme-portraits-refaits', NOMS = { iop: ['iop', 'iopF'], osa: ['osa', 'osaF'], cra: ['craElfe', 'craElfeF'], roub: ['raton', 'ratonF'] };   /* (roub : le Roublard, 13/12/2026) */
   /* (14/12/2026 : lus a chaque fois, pas au chargement ; sur le compte de Mathieu, ce fichier arrive des l'accueil et window.ESSAI_Q n'est pose qu'au lancement de la partie, 29zzw) */
   const mU = () => (window.ESSAI_Q || location.search).match(/[?&](iop2|osa2|cra2)=(1|f)/i), clU0 = () => { const m = mU(); return m ? m[1].toLowerCase().slice(0, 3) : null; }, nomU0 = () => { const m = mU(); return m ? NOMS[clU0()][m[2].toLowerCase() === 'f' ? 1 : 0] : null; };
-  const clActuel = () => (clU0() || (typeof S_ !== 'undefined' && S_ && S_.perso && S_.perso.classe === 'roub' ? 'roub' : null)), nomActuel = () => (nomU0() || (clActuel() === 'roub' ? NOMS.roub[S_.perso.sexe === 'f' ? 1 : 0] : null));   /* (le Roublard du mode test : sa classe et son sexe du moment) */
+  const apIci0 = () => typeof AP_ICI !== 'undefined' && !!AP_ICI, clS = () => (typeof S_ !== 'undefined' && S_ && S_.perso && S_.perso.classe) || null;
+  const clActuel = () => { const c = clS(); if (apIci0() && c && NOMS[c]) return c; return clU0() || (c === 'roub' ? 'roub' : null); },
+    nomActuel = () => { const c = clActuel(); if (!c) return null; if (!apIci0() && c === clU0()) return nomU0(); return NOMS[c][S_.perso.sexe === 'f' ? 1 : 0]; };   /* (le Roublard du mode test ; sur le compte de Mathieu (AP_ICI, 14/12/2026), la classe et le sexe du moment : plusieurs persos refaits peuvent etre charges) */
   const nomDe = (e) => { const c = e && e.perso && e.perso.classe; if (!NOMS[c]) return null; return c === clU0() ? nomU0() : NOMS[c][e.perso.sexe === 'f' ? 1 : 0]; };
   const cleDe = (nom, eq) => nom + '|' + ((eq && eq.coiffe) || '') + '|' + ((eq && eq.cape) || '') + '|' + ((window.POSES_PHOTO || {})[nom] || []).join(':'); /* (la pose aussi : une carte par pose essayee) */
   const lire = () => { try { return JSON.parse(localStorage.getItem(CLE_REF) || '{}') || {}; } catch (e) { return {}; } };
   const garder = (k, src) => { try { const L = lire(); delete L[k]; L[k] = src; const ks = Object.keys(L); while (ks.length > 12) delete L[ks.shift()]; localStorage.setItem(CLE_REF, JSON.stringify(L)); } catch (e) { /* plus de place : tant pis */ } };
-  const refaitDe = (e) => { const n = nomDe(e); return n ? lire()[cleDe(n, e.equip)] || null : null; };
+  const refaitDe = (e) => { const n = nomDe(e); if (!n) return null; const L = lire(), s = L[cleDe(n, e.equip)]; if (s || !apIci()) return s || null;
+    const ks = Object.keys(L).filter((k) => k.split('|')[0] === n); return ks.length ? L[ks[ks.length - 1]] : null; };   /* (sur son compte : une autre tenue du meme perso plutot que l'ancien) */
   const ancienPP = portraitPerso, faits = {}; let R = null;
-  const persoSq = () => { let G = null; try { scene.traverse((o) => { if (!G && o.userData && o.userData.nomSq && o.userData.anim) G = o; }); } catch (e) { /* rien */ } return G; };
+  const persoSq = () => { let G = null, V = null; try { scene.traverse((o) => { if (o.userData && o.userData.nomSq && o.userData.anim) { if (!G) G = o; if (!V && o.visible) V = o; } }); } catch (e) { /* rien */ } return V || G; };   /* (14/12/2026 : plusieurs persos refaits charges dans le mode test du compte de Mathieu, 29zzw : celui qui se voit) */
+  /* (14/12/2026, « les anciens faudra plus les voir nulle part du tout, peu importe la raison », Mathieu) : sur son compte (AP_ICI), jamais l'ancien perso en
+     image ; tant que le perso refait n'est pas pret, une image vide ; sur les cartes « Tes parties », la derniere photo refaite du meme perso, sinon vide */
+  const AP_VIDE = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', apIci = () => typeof AP_ICI !== 'undefined' && !!AP_ICI;
+  const ancienOuVide = (f, self, args) => (apIci() ? AP_VIDE : f.apply(self, args));
   const pret = (G) => { const eq = (S_ && S_.equip) || {}, ci = G.userData.coiffeInfo; return !((eq.coiffe && !G.userData.coiffeSq && !(ci && ci.absente)) || (eq.cape && !G.userData.capeSq)); }; /* (ci.absente : une coiffe pas encore faite pour ce perso, 13/12/2026 : la fiche ne retombe plus sur l'ancien perso) */ /* (coiffe ou cape en chargement : pas encore) */
   /* Photo du perso G, de trois quarts ; cadre(t) : { W, H, fov, dist, h } (h : hauteur du regard au-dessus du centre). Rend un canvas recadre sur ses pixels,
      autant de vide coupe a gauche qu'a droite (le milieu du corps reste au milieu). */
@@ -105,13 +112,13 @@
   window.ficheRefaiteEssai = (pz) => { const G = persoSq(); return G ? ficheDe(G, pz) : null; }; /* (pour les planches de poses) */
   /* La fiche : 300 x 360, le perso entier au milieu avec 6 % de marge */
   portraitPerso = function () {
-    const G = persoSq(); if (!G || !pret(G)) return ancienPP.apply(this, arguments);
+    const G = persoSq(); if (!G || !pret(G)) return ancienOuVide(ancienPP, this, arguments);
     const co = G.userData.coiffeSq, ca = G.userData.capeSq, cle = G.userData.nomSq + '|' + (co ? co.cle : '') + '|' + (ca ? ca.pano : '');
     if (faits[cle]) return faits[cle];
     try {
-      const src = ficheDe(G); if (!src) return ancienPP.apply(this, arguments);
+      const src = ficheDe(G); if (!src) return ancienOuVide(ancienPP, this, arguments);
       return (faits[cle] = src);
-    } catch (e) { console.warn('portrait refait', e); return ancienPP.apply(this, arguments); }
+    } catch (e) { console.warn('portrait refait', e); return ancienOuVide(ancienPP, this, arguments); }
   };
   /* La carte « Tes parties » : a l'echelle des anciens portraits (PORTRAIT_HEROS, 30-boucle.js), dans une image deux fois plus grande pour que les
      coiffes hautes ne soient jamais coupees */
@@ -127,8 +134,8 @@
     const k = cleDe(G.userData.nomSq, S_.equip); if (lire()[k]) return;
     try { const src = photoCarte(G); if (src) garder(k, src); } catch (e) { console.warn('carte refaite', e); }
   }, 2500);
-  if (typeof portraitDePartie === 'function') { const ancienPdp = portraitDePartie; portraitDePartie = async function (e) { const s = refaitDe(e); if (s) return s; if (e && e.perso && e.perso.classe === clActuel() && persoSq()) return null; return ancienPdp.apply(this, arguments); }; } /* (la classe de la page deja en jeu : son ancien modele est retouche par l'essai, le redessiner donne un perso coupe ; on garde l'ancien portrait enregistre) */
-  if (typeof lnPortraitGarde === 'function') { const ancienG = lnPortraitGarde; lnPortraitGarde = (e) => { const s = refaitDe(e); return s ? { src: s, exact: true } : ancienG(e); }; } /* (pas encore de photo refaite : l'ancien portrait garde) */
+  if (typeof portraitDePartie === 'function') { const ancienPdp = portraitDePartie; portraitDePartie = async function (e) { const s = refaitDe(e); if (s) return s; if (e && e.perso && e.perso.classe === clActuel() && persoSq()) return null; return apIci() && nomDe(e) ? AP_VIDE : ancienPdp.apply(this, arguments); }; } /* (la classe de la page deja en jeu : son ancien modele est retouche par l'essai, le redessiner donne un perso coupe ; on garde l'ancien portrait enregistre) */
+  if (typeof lnPortraitGarde === 'function') { const ancienG = lnPortraitGarde; lnPortraitGarde = (e) => { const s = refaitDe(e); return s ? { src: s, exact: true } : apIci() && nomDe(e) ? { src: AP_VIDE, exact: true } : ancienG(e); }; } /* (pas encore de photo refaite : l'ancien portrait garde) */
   if (typeof lnGarderPortrait === 'function') lnGarderPortrait = () => {}; /* (sur les pages d'essai, le cache des portraits du jeu n'est pas touche) */
   /* L'accueil deja ouvert quand ce fichier arrive : ses cartes prennent tout de suite le perso refait */
   try { document.querySelectorAll('#accueil-carte img[data-portrait]').forEach((im) => {
