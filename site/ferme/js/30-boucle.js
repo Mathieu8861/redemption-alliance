@@ -241,10 +241,10 @@ function ouvrirAccueil() {
       const nom = (document.getElementById('perso-nom').value || '').trim();
       if (nom.length < 2) { document.getElementById('perso-nom').focus(); document.getElementById('perso-nom').placeholder = 'Il faut un nom (2 lettres au moins)'; return; }
       if (creer != null && sauve && sauve.perso) { /* une nouvelle partie a cote des autres : celle en cours est rangee */
-        const e0 = etatInitial(); e0.perso = { nom, classe, niveau: 1, xp: 0 }; if (classe === 'iop') e0.perso.look = look; if (sexe === 'f') e0.perso.sexe = 'f'; if (window.couleursChoisies) { const cc = window.couleursChoisies(classe, sexe); if (cc) e0.perso.couleurs = cc; }
+        const e0 = etatInitial(); e0.perso = { nom, classe, niveau: 1, xp: 0 }; if (classe === 'iop') e0.perso.look = look; if (sexe === 'f') e0.perso.sexe = 'f'; if (window.couleursChoisies) { const cc = window.couleursChoisies(classe, sexe); if (cc) { e0.perso.couleurs = cc; e0.perso.couleursFaites = 1; } }
         const autres = Object.assign({}, sauve.parties || {}); autres[actif] = sansParties(sauve); delete autres[actif].boostT; delete autres[creer]; e0.parties = autres; e0.emplacement = creer; if (sauve.boostT) e0.boostT = sauve.boostT; /* (le boost du temps reste au compte) */ ecrirePartie(e0, true); return;
       }
-      const e0 = sauve || etatInitial(); e0.perso = { nom, classe, niveau: 1, xp: 0 }; if (classe === 'iop') e0.perso.look = look; if (sexe === 'f') e0.perso.sexe = 'f'; if (window.couleursChoisies) { const cc = window.couleursChoisies(classe, sexe); if (cc) e0.perso.couleurs = cc; } lancer(e0);
+      const e0 = sauve || etatInitial(); e0.perso = { nom, classe, niveau: 1, xp: 0 }; if (classe === 'iop') e0.perso.look = look; if (sexe === 'f') e0.perso.sexe = 'f'; if (window.couleursChoisies) { const cc = window.couleursChoisies(classe, sexe); if (cc) { e0.perso.couleurs = cc; e0.perso.couleursFaites = 1; } } lancer(e0);
     }
   };
 }
