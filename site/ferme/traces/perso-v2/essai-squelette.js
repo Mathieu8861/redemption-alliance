@@ -51,7 +51,7 @@ window.__suivi = window.__suivi || ((G, P) => { /* (10/12/2026, « il sautille s
       else if ((etat === 'course_1') ? vit > 3.0 : vit > 3.9) jouer('course_1', 0.2, Math.max(0.7, vit / ALLURE_PERSOS.course), true);  /* (une marge entre marche et course, 06/12/2026) */
       else jouer('marche_1', 0.2, Math.max(0.6, vit / ALLURE_PERSOS.marche), true);
     } else if (cible) jouer('vise_1', 0.25, 1);
-    else jouer('repos_1', 0.12, 1, true);
+    else jouer(an.A.reposH_1 && !enCombat ? 'reposH_1' : 'repos_1', 0.12, 1, true);   /* (hors combat, debout comme les autres, 14/12/2026 ; en combat, sa garde d'archer) */
     const viseEnMarche = etat === 'viseMarche_1';   /* (12/12/2026, « le Cra en combat, les jambes bougent plus, il levite en se deplacant », Mathieu : la marche en visant
        (viseMarche_1) a les jambes figees, la cuisse ne bouge pas d'un degre ; le haut du corps vise, les jambes marchent ou courent par-dessous) */
     if (JAM && JAM.poids() > 0 && !viseEnMarche) JAM.relais(etat, an.A[etat]);
@@ -76,7 +76,12 @@ window.__suivi = window.__suivi || ((G, P) => { /* (10/12/2026, « il sautille s
     await new Promise((ok) => { const s3 = document.createElement('script'); s3.src = 'traces/perso-v2/capes-squelette.js?v=' + Date.now(); s3.onload = ok; s3.onerror = ok; document.head.appendChild(s3); });
     await new Promise((ok) => { const s4 = document.createElement('script'); s4.src = 'traces/perso-v2/coiffes-squelette.js?v=' + Date.now(); s4.onload = ok; s4.onerror = ok; document.head.appendChild(s4); }); /* (la coiffe des persos a squelette, 08/12/2026) */ /* (la cape des persos a squelette, 06/12/2026) */
     await new Promise((ok) => { const s5 = document.createElement('script'); s5.src = 'traces/perso-v2/jambes-en-marche.js?v=' + Date.now(); s5.onload = ok; s5.onerror = ok; document.head.appendChild(s5); }); JAM = window.jambesEnMarche ? jambesEnMarche(G, an) : null; G.userData.jam = JAM; /* (les jambes marchent pendant un tir, 12/12/2026) */
-    G.userData.nomSq = NOM; window.CRA2 = G; jouer('repos_1', 0, 1, true); requestAnimationFrame(image);
+    /* L'ATTENTE DROITE (14/12/2026, « le Cra faudrait le redresser, il est tout le temps dos courbe ; a l'arret, dans le profil, le launcher, qu'il soit droit
+       comme les autres », Mathieu) : il n'a que sa garde d'archer (repos_1) ; l'attente hors combat du Iop (de la Iopette pour la Cra), reposH_1, rejouee sur son
+       squelette (memes os, rotations seules : outils/extraire-anim-glb.py), sert a l'arret hors combat et aux photos (fiche, cartes « Tes parties ») */
+    try { const rq = await fetch('assets/modeles/essais/persos/' + NOM + '-reposH.json?v=20261214a'); if (rq.ok) { const clip = T.AnimationClip.parse(await rq.json());
+      if (!G.userData.clips.some((c) => c.name === 'reposH_1')) G.userData.clips.push(clip); an.A.reposH_1 = an.mixer.clipAction(G.userData.clips.find((c) => c.name === 'reposH_1')); } } catch (e) { /* rien : sa garde d'archer */ }
+    G.userData.nomSq = NOM; window.CRA2 = G; jouer(an.A.reposH_1 ? 'reposH_1' : 'repos_1', 0, 1, true); requestAnimationFrame(image);
     if (!window.ESSAI_Q) try { toast('Essai : le Cra elfe a squelette joue a ta place (rien n est sauvegarde).'); } catch (e) { /* rien */ }
   })().catch((e) => console.error('essai squelette', e));
 })();
