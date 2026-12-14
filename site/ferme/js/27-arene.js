@@ -588,6 +588,7 @@ document.addEventListener('click', (e) => {
   if (b.hasAttribute('data-comp-tard')) { compensationAuto.plusTard = true; fermerModale(); }
 });
 function compensationAuto() { /* (a la ferme, connecte, sans fenetre ni combat ; une fois par seconde au plus) */
+  try { cadeauJoueurAuto(); } catch (e) { /* rien */ }   /* (les cadeaux de Ror : ici, car 29zg-coffres-sac.js remplace coffreIleAuto et n'appelle plus que compensationAuto, 14/12/2026) */
   if (compensationAuto.plusTard || !S_ || !S_.perso || enAccueil || combat || modaleOuverte || lieu !== 'ferme' || lecon.ouverte || !ENLIGNE || !enLigneSv.compte) return;
   if (compensationAuto.t && Date.now() - compensationAuto.t < 1000) return; compensationAuto.t = Date.now(); if (compensationDue()) { compensationAuto.plusTard = true; ouvrirCompensation(); } /* (une fois par connexion : fermee a la croix ou a Echap, elle ne revient qu'a la connexion suivante, 21/11/2026) */
 }
@@ -619,7 +620,6 @@ function cadeauJoueurAuto() {
 }
 function coffreIleAuto() {
   compensationAuto();
-  cadeauJoueurAuto();
   if (!S_ || !S_.perso || enAccueil || combat || modaleOuverte || lieu !== 'ferme' || lecon.ouverte || reclamerIleBoss.enCours || !ENLIGNE || !enLigneSv.compte) return;
   if (coffreIleAuto.t && Date.now() - coffreIleAuto.t < 5 * 60000) return;
   if ((etatIleBoss().aChoisir || 0) > 0 && !aReclamerIle().length) { coffreIleAuto.t = Date.now(); ouvrirChoixIle(); return; } /* (des ressources au choix pas encore prises : la fenetre revient, 21/11/2026) */
