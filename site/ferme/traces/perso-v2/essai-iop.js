@@ -13,7 +13,7 @@ window.__suivi = window.__suivi || ((G, P) => { /* (10/12/2026, « il sautille s
    course epee en main, un coup a chaque attaque (trois gestes a la suite), coup tournoyant, Bond (en l'air), Tempete de lames (il tourne) ; fin de
    combat : il la range. Rien n'est sauvegarde en ligne ; la cape et la coiffe portees sont celles de l equipement (capes-squelette.js, coiffes-squelette.js). */
 (() => {
-  const FEMME = /[?&]iop2=f/i.test(window.ESSAI_Q || location.search), NOM = FEMME ? 'iopF' : 'iop', VIKING = !FEMME && (/[?&]look=viking/i.test(location.search) || (typeof S_ !== 'undefined' && S_ && S_.perso && S_.perso.look === 'fourrure')), URL_GLB = 'assets/modeles/essais/persos/' + (VIKING ? 'iop-viking' : NOM) + '-anime.glb', HAUT = FEMME ? 1.5 : 1.6;   /* (?iop2=f : l'Iop femme, 12/12/2026) */ /* (VIKING, 14/12/2026 : l'apparence « Viking » du Iop homme, meme corps et meme squelette repeints, cuir brun et yeux bleus ; ses coiffes et capes restent celles du Iop, nom 'iop' ; &look=viking sur les pages d'essai) */
+  const FEMME = /[?&]iop2=f/i.test(window.ESSAI_Q || location.search), NOM = FEMME ? 'iopF' : 'iop', URL_GLB = 'assets/modeles/essais/persos/' + NOM + '-anime.glb', HAUT = FEMME ? 1.5 : 1.6;   /* (?iop2=f : l'Iop femme, 12/12/2026) */
   const SANS_CONTOUR = window.PERSO_SANS_CONTOUR !== false; /* (07/12/2026, « je prefere sans les contours noirs partout en vrai », Mathieu : les persos refaits n'ont plus de contour ; window.PERSO_SANS_CONTOUR = false pour les remettre) */
   const R = { ombre: { value: new T.Vector3(1, 1, 1) }, dir: RENDU_B.dir, cle: 'iop-v2', lisse: [-0.12, 0.32], contour: '#3b2a1c', ep: 0.0045 };
   const att = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -92,14 +92,6 @@ window.__suivi = window.__suivi || ((G, P) => { /* (10/12/2026, « il sautille s
       else if (o.isSkinnedMesh && o.name === 'contour') o.material = window.contourProfond ? contourProfond(R.ep / 0.5, 0.05, R.contour) : contourB(R.ep / 0.5, true, R.contour), o.visible = !SANS_CONTOUR;  /* (contour recule de 5 cm (3 et 8 essayes : 8 efface des traits des meches) : plus de traits noirs ou deux surfaces se chevauchent, 06/12/2026) */
       else if (o.name !== 'contour-b') statiques.push(o); });
     statiques.forEach((o) => { const mB = typeof METAUX_B !== 'undefined' ? METAUX_B[(o.material.name || '').split('.')[0]] : null; const col = o.material.color ? o.material.color.clone().convertLinearToSRGB() : new T.Color('#888'); o.material = matiereB(new T.MeshToonMaterial({ color: col, gradientMap: grad, side: T.DoubleSide }), R); if (mB) metalBrillant(o.material, mB[0], mB[1], mB[2], mB[3]);  /* (l'acier et l'or de l'epee brillent, 12/12/2026) */ if (SANS_CONTOUR) return; const k = new T.Mesh(o.geometry, contourB(R.ep / o.getWorldScale(v).x / 0.5, false, R.contour)); k.name = 'contour-b'; o.add(k); });
-    /* LES PIECES DU VIKING (14/12/2026) : barbe, etole de fourrure et kilt (modeles IA alleges, blender/looks/iop-viking-ia/composer.py), poses dans le repere
-       du fichier du Iop ; chaque piece est accrochee a son os (barbe a la tete, etole au haut du dos, kilt au bassin) */
-    if (VIKING) { const vk = await new Promise((ok) => chargeur.load('assets/modeles/essais/persos/iop-viking-pieces.glb?v=' + Date.now(), ok, undefined, () => ok(null)));
-      /* (le Iop vient d'etre clone : son squelette est encore dans la pose du fichier, celle ou les pieces ont ete posees ; chacune passe sous son os en gardant sa place) */
-      if (vk) { G.updateMatrixWorld(true); const OS = { barbe: 'mixamorigHead', etole: 'mixamorigSpine2', kilt: 'mixamorigHips' };
-        [...vk.scene.children].forEach((p) => { const b = G.getObjectByName(OS[p.name]); if (!b) return; G.add(p); p.updateMatrixWorld(true); b.attach(p);
-          p.traverse((m) => { if (!m.isMesh) return; const map = m.material.map || null; if (map) { map.encoding = T.LinearEncoding; map.needsUpdate = true; }
-            m.material = matiereB(new T.MeshToonMaterial({ color: map ? new T.Color('#ffffff') : m.material.color.clone().convertLinearToSRGB(), map, gradientMap: grad, side: T.DoubleSide })); m.castShadow = true; m.name = 'viking-' + p.name; }); }); } }
     G.traverse((o) => { o.raycast = () => {}; });
     EM = G.getObjectByName('epee-iop'); ED = G.getObjectByName('epee-iop-dos'); epee(false);
     await new Promise((ok) => { const s5 = document.createElement('script'); s5.src = 'traces/perso-v2/jambes-en-marche.js?v=' + Date.now(); s5.onload = ok; s5.onerror = ok; document.head.appendChild(s5); }); JAM = window.jambesEnMarche ? jambesEnMarche(G, an) : null; G.userData.jam = JAM; /* (les jambes marchent pendant un coup, 12/12/2026) */
