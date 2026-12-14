@@ -21,6 +21,9 @@ function cpCharger(nom) {   /* la fiche d'un perso et l'image des parties de cha
     const mats = {}; for (const [m, x] of Object.entries(F.materiaux || {})) { if (x.uni) mats[m] = { uni: x.uni }; else { const t = await tex(x.image); if (t) mats[m] = { tex: t, lum: x.lum }; } }
     return { zones: F.zones, mats }; }).catch(() => null));
 }
+/* (14/12/2026, « le jaune de ma tenue est pas le meme que IG », puis « le mieux », Mathieu : l'ombre et la lumiere du jeu rendent une couleur choisie environ 22 % plus
+   sombre que sa pastille ; elle est relevee d'autant, et ce qui depasse est ramene sans changer la teinte (un jaune vif reste jaune, il ne tourne plus au citron) */
+const CP_GAIN = 1.28;
 const cpRvb = (hex) => { const c = new T.Color(hex); return new T.Vector3(c.r, c.g, c.b); };   /* (la texture est lue telle quelle, sans conversion : la couleur aussi) */
 /* repeindre une matiere du perso (MeshToonMaterial, deja passee par matiereB ou non) selon sa fiche (E : { tex, lum } ou { uni }) et les couleurs choisies */
 function teindre(mat, E, couleurs) {
@@ -33,8 +36,8 @@ function teindre(mat, E, couleurs) {
     mat.onBeforeCompile = (sh, r) => { if (prec) prec(sh, r); Object.assign(sh.uniforms, U);
       sh.fragmentShader = 'uniform sampler2D uZonesP;\nuniform vec3 uCoulP[13];\nuniform float uLumP[13];\nuniform float uActP[13];\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n'
         + '{ int zP = int(floor(texture2D(uZonesP, vUv).r * 255.0 / 21.0 + 0.5)); float lP = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));\n'
-        + '  for (int k = 1; k < 13; k++) { if (k == zP && uActP[k] > 0.5) diffuseColor.rgb = clamp(uCoulP[k] * (lP / uLumP[k]), 0.0, 1.0); } }'); };
-    mat.customProgramCacheKey = () => k0() + '|teinte'; mat.needsUpdate = true;
+        + '  for (int k = 1; k < 13; k++) { if (k == zP && uActP[k] > 0.5) { vec3 cP = uCoulP[k] * (lP / uLumP[k]) * ' + CP_GAIN.toFixed(3) + '; diffuseColor.rgb = cP / max(1.0, max(cP.r, max(cP.g, cP.b))); } } }'); };
+    mat.customProgramCacheKey = () => k0() + '|teinte' + CP_GAIN; mat.needsUpdate = true;
   }
   for (let k = 0; k < 13; k++) U.uActP.value[k] = 0;
   Object.entries(E.lum || {}).forEach(([id, L]) => { const c = couleurs && couleurs[id]; if (!c) return; U.uCoulP.value[+id].copy(cpRvb(c)); U.uLumP.value[+id] = L; U.uActP.value[+id] = 1; });
