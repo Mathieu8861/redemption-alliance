@@ -12,25 +12,29 @@
    sont des formes simples, partagees, tout le reste est fait de particules. Le modele du raton et son flingue : traces/perso-v2/essai-raton.js. */
 const ROUB = { actif: (typeof TEST !== 'undefined' && !!TEST) || /^(localhost|127\.0\.0\.1)$/.test(location.hostname),   /* (13/12 : aussi sans ?test=1 sur le PC, « mets-moi tout en mode test classique », Mathieu ; jamais en ligne) */
   portee: 4 * S, eclat: 1.3, partEclat: 0.4, vol: 0.2, disperse: 0.06,           /* (eclat : le rayon ou les monstres colles a la cible prennent partEclat) */
+  son: 'F',   /* (F : les enregistrements CC0, assets/sons/, 13/12/2026 ; A, B, C : les synthetises) */                                                                         /* (le jeu de sons du tir et des explosions : A, B cinema ou C arcade, 15-sons.js) */
+  agi: 0.5,                                                                         /* (13/12/2026, Mathieu : « dans son passif un malus sur l'agilite : l'agilite des equipements etc. divisee par deux ; gros degats en zone mais moins souvent ») */
   barillet: 6, bombe: { meche: 4, part: 1.25, rayon: 1 * S },                     /* (le passif : apres 6 balles, la bombe au sol) */
   eventail: { balles: 6, ouv: 0.42, portee: 5 * S, ecart: 0.06, part: 1, recharge: 12 },
   ulti: { zone: { meche: 2, rayon: 2.8, part: 3 }, gel: { rayon: 3, part: 1, lent: 5 }, mono: { part: 3, brule: 4, partBrule: 0.5 } } };
 
 function brancherRoublard() {   /* (13/12/2026 : tout le Roublard ; au chargement en local, a l'entree du mode test en ligne sur le compte de Mathieu, plus bas) */
 /* ---------- la classe : ses chiffres, ses textes (STATS_CLASSE.roub n'est pas enumerable : la force de reference de l'ile ne la compte pas, 21-combat.js forceRefIle) ---------- */
-Object.defineProperty(STATS_CLASSE, 'roub', { value: { pv: (l) => 62 + 13 * l, deg: (l) => Math.round(8 + 1.9 * l), cadence: 0.9, portee: ROUB.portee }, enumerable: false, configurable: true });
+Object.defineProperty(STATS_CLASSE, 'roub', { value: { pv: (l) => 80 + 16 * l, deg: (l) => Math.round(10 + 2.5 * l), cadence: 0.9, portee: ROUB.portee } /* (13/12/2026 : degats ramenes a 2,5 par niveau apres le malus d'Agilite, Mathieu ; au formulaire, apres le banc des 4 classes ou il etait le plus faible, Mathieu : « degats 10 + 3 par niveau et PV 80 + 16 par niveau » ; 62 + 13 et 8 + 1,9 avant) */, enumerable: false, configurable: true });
 Object.defineProperty(ARMES, 'roub', { value: ['flingue', 'Flingue'], enumerable: false, configurable: true });
 CLASSES.push({ id: 'roub', nom: 'Roublard', ico: '💣', desc: 'Tire au flingue (4 cases) des balles qui explosent : les monstres collés à sa cible prennent aussi des dégâts. Après six balles, il pose une bombe au sol. Son Tir en éventail vide son barillet devant lui.', sort: 'Tir en éventail', tunique: '#d9762e',
   role: 'À distance, en zone', niveau: ['Moyen', 'moyen'], rang: 2, lignes: ['Tire de près et fait exploser les groupes.', 'Une bombe tous les six coups : place-toi bien.'], sortTxt: 'six balles en éventail, qui vident son barillet.', essai: true });
 if (typeof COUL_CLASSE !== 'undefined') COUL_CLASSE.roub = COUL_CLASSE.cra && Array.isArray(COUL_CLASSE.cra) ? ['#c25a1e', '#ffc27a'] : '#d9762e';   /* (13/12 : la 2e couleur, claire comme celle des autres classes, ecrit la classe sur la carte des parties) */
 SORTS.roub = [['Flingue', 'À distance (' + Math.round(ROUB.portee / S) + ' cases), une balle qui explose sur le monstre ciblé : les monstres collés à lui prennent ' + Math.round(ROUB.partEclat * 100) + ' % des dégâts.'], ['Tir en éventail', 'Tu vises un cône devant lui : il vide son barillet, ' + ROUB.eventail.balles + ' balles qui touchent chacune le premier monstre sur leur ligne (jusqu\'à ' + Math.round(ROUB.eventail.portee / S) + ' cases). Recharge ' + ROUB.eventail.recharge + ' s.']];   /* (le meme format que les autres classes, 25-interface.js : [attaque, sort]) */
-window.enBrefRoub = () => ({ passif: ['Barillet vide : après ' + ROUB.barillet + ' balles, il pose une bombe au sol, qui explose ' + ROUB.bombe.meche + ' s plus tard : ' + String(ROUB.bombe.part).replace('.', ',') + ' fois ses dégâts à 1 case autour', 'Balles explosives : les monstres collés à sa cible prennent ' + Math.round(ROUB.partEclat * 100) + ' % des dégâts'],
+window.enBrefRoub = () => ({ passif: ['Gâchette lourde : toute son Agilité (équipement, pots, bonus) compte pour moitié : de gros dégâts en zone, mais moins souvent', 'Barillet vide : après ' + ROUB.barillet + ' balles, il pose une bombe au sol, qui explose ' + ROUB.bombe.meche + ' s plus tard : ' + String(ROUB.bombe.part).replace('.', ',') + ' fois ses dégâts à 1 case autour', 'Balles explosives : les monstres collés à sa cible prennent ' + Math.round(ROUB.partEclat * 100) + ' % des dégâts'],
   sort: 'Tir en éventail : ' + ROUB.eventail.balles + ' balles dans un cône devant lui, chacune touche le premier monstre sur sa ligne', passifSort: 'les ' + ROUB.eventail.balles + ' balles vident son barillet : la bombe tombe aussitôt' });
-window.bilanRoub = () => { const R = progressionClasse('roub'), C = progressionClasse('cra'); return 'Le Roublard frappe un peu moins fort que le Cra (' + R.degMax + ' contre ' + C.degMax + ') et de moins loin (' + Math.round(ROUB.portee / S) + ' cases), mais en zone : chaque balle touche à ' + Math.round(ROUB.partEclat * 100) + ' % les monstres collés à sa cible, et toutes les ' + ROUB.barillet + ' balles une bombe au sol explose sur une case autour.'; };   /* (le comparatif des classes a la creation, 21-combat.js) */
-window.passifsRoub = () => [['Barillet vide', 'après ' + ROUB.barillet + ' balles, une bombe au sol (' + String(ROUB.bombe.part).replace('.', ',') + ' fois ses dégâts, 1 case)'], ['Balles explosives', 'les monstres collés à sa cible prennent ' + Math.round(ROUB.partEclat * 100) + ' %']];
+window.bilanRoub = () => { const R = progressionClasse('roub'), C = progressionClasse('cra'); return 'Le Roublard frappe plus fort que le Cra (' + R.degMax + ' contre ' + C.degMax + '), de moins loin (' + Math.round(ROUB.portee / S) + ' cases) et en zone : chaque balle touche à ' + Math.round(ROUB.partEclat * 100) + ' % les monstres collés à sa cible, et toutes les ' + ROUB.barillet + ' balles une bombe au sol explose sur une case autour. En échange, son Agilité compte pour moitié : il tire moins souvent que les autres.'; };   /* (le comparatif des classes a la creation, 21-combat.js) */
+window.passifsRoub = () => [['Gâchette lourde', 'son Agilité compte pour moitié : il tire moins vite'], ['Barillet vide', 'après ' + ROUB.barillet + ' balles, une bombe au sol (' + String(ROUB.bombe.part).replace('.', ',') + ' fois ses dégâts, 1 case)'], ['Balles explosives', 'les monstres collés à sa cible prennent ' + Math.round(ROUB.partEclat * 100) + ' %']];
 ULTIS.zone.nom.roub = 'Bombe à retardement'; ULTIS.gel.nom.roub = 'Grenade de givre'; ULTIS.mono.nom.roub = 'Balle incendiaire';
 window.DESC_ULTIS_ROUB = { zone: 'Il lance une grosse bombe là où tu vises : elle gonfle ' + ROUB.ulti.zone.meche + ' s, puis explose sur tous les monstres autour, trois fois son attaque.', gel: 'Une grenade de givre là où tu vises : petits dégâts autour, et tous les monstres touchés sont ralentis pendant ' + ROUB.ulti.gel.lent + ' s : ils marchent bien plus lentement et frappent deux fois moins vite.', mono: 'Une balle incendiaire sur un seul monstre : trois fois son attaque à l\'impact, puis il brûle ' + ROUB.ulti.mono.brule + ' s (deux fois son attaque de plus) : de quoi entamer sérieusement un boss.' };
 if (typeof NOMS_SORT !== 'undefined') NOMS_SORT.roub = 'Tir en éventail';
+/* GACHETTE LOURDE (13/12/2026) : l'Agilite du Roublard (equipement, pots, bonus) compte pour moitie ; elle donne la vitesse d'attaque (statsPerso, 21-combat.js) */
+{ const caracsR = caracs; caracs = function () { const t = caracsR.apply(this, arguments); try { if (t && classeDe() === 'roub') t.agilite = Math.round((t.agilite || 0) * ROUB.agi); } catch (e) { /* rien */ } return t; }; }
 /* LES ARMES DU ROUBLARD (13/12/2026, « on peut pas changer d'item sur raccon », Mathieu) : un flingue par panoplie, aux chiffres de l'arc du Cra de la meme
    panoplie (meme profil a distance), rares comprises ; les legendaires aussi, au pouvoir de l'arc tant que le Roublard n'a pas les siens. Chaque flingue a son
    modele (blender/roublard-flingues.py) et son icone (assets/icones/arme-flingue-<theme>.png) ; le raton tient celui de l'arme portee (essai-raton.js). */
@@ -54,9 +58,13 @@ window.portraitRoub = portraitRoub;   /* (lu par portraitDePartie, 30-boucle.js,
 /* (les sons du Roublard, flingue, boum, meche : dans le moteur des sons, 15-sons.js, ses briques y sont privees) */
 /* ---------- la boite a outils du Roublard ---------- */
 const sol = (x, z) => { const c = caseIci(x, z); return c ? posCase(c).y : solA(x, z); };
-const bouche = () => { const c = window.RATON_PIECES && RATON_PIECES.canon; if (c && c.visible && c.userData.bouche) { if (window.RATON2) { if (window.__suivi && typeof paysanMesh !== 'undefined') window.__suivi(RATON2, paysanMesh); RATON2.updateMatrixWorld(true); } return c.localToWorld(c.userData.bouche.clone()); }   /* (13/12, « les balles partent pas toujours du canon », Mathieu : le raton et ses os remis a jour avant de lire la bouche, sinon une image de retard) */
+/* LE RATON DU PERSO QUI AGIT (14/12/2026, le labo a plusieurs) : le sien, ou, pendant le rejeu d'un coequipier Roublard (29zs), celui de son avatar (paysanMesh est
+   alors l'avatar) ; essai-raton.js le range dans userData.raton du perso qu'il suit */
+const ratonIci = () => { const P = typeof paysanMesh !== 'undefined' && paysanMesh; return (P && P.userData && P.userData.raton) || null; };
+const canonIci = () => { const R = ratonIci(); return R && R.P_ ? R.P_.canon : null; };
+const bouche = () => { const R = ratonIci(), c = canonIci(); if (c && c.visible && c.userData.bouche) { if (R.G) { if (R.local && window.__suivi) window.__suivi(R.G, paysanMesh); R.G.updateMatrixWorld(true); } return c.localToWorld(c.userData.bouche.clone()); }   /* (13/12, « les balles partent pas toujours du canon », Mathieu : le raton et ses os remis a jour avant de lire la bouche, sinon une image de retard) */
   const p = paysanMesh.position, a = paysanMesh.rotation.y; return new T.Vector3(p.x + Math.sin(a) * 0.55 + Math.cos(a) * 0.2, p.y + 0.95, p.z + Math.cos(a) * 0.55 - Math.sin(a) * 0.2); };
-const axeCanon = (de, vers) => { const c = window.RATON_PIECES && RATON_PIECES.canon; if (c && c.visible) return new T.Vector3(0, 0, 1).transformDirection(c.matrixWorld); return vers.clone().sub(de).normalize(); };
+const axeCanon = (de, vers) => { const c = canonIci(); if (c && c.visible) return new T.Vector3(0, 0, 1).transformDirection(c.matrixWorld); return vers.clone().sub(de).normalize(); };
 /* la balle : une cartouche rouge au coeur orange, deux maillages partages (jamais recrees) */
 const GEO_BALLE = new T.SphereGeometry(1, 10, 6), MAT_BALLE = new T.MeshBasicMaterial({ color: '#c8321e' }), MAT_LUEUR = new T.MeshBasicMaterial({ color: '#ffb14a', transparent: true, opacity: 0.55, depthWrite: false, blending: T.AdditiveBlending });
 partager(GEO_BALLE, MAT_BALLE, MAT_LUEUR);
@@ -72,7 +80,7 @@ function departCoup(de, dir, o) {
   flashLumiere(de.x, de.y, de.z, gel ? '#9fd8ff' : '#ffb24a', fort ? 2.5 : 1.4, 4, 0.12);
   reculFlingue(fort ? 1.6 : 1);
 }
-function reculFlingue(f) { const c = window.RATON_PIECES && RATON_PIECES.canon; if (!c || !c.userData.q0) return; const q0 = c.userData.q0.clone(), p0 = c.position.clone(); let t = 0;
+function reculFlingue(f) { const c = canonIci(); if (!c || !c.userData.q0) return; const q0 = c.userData.q0.clone(), p0 = c.position.clone(); let t = 0;
   effets.push((dt) => { t += dt / 0.16; const k = Math.min(1, t), a = (k < 0.2 ? k / 0.2 : 1 - (k - 0.2) / 0.8) * f; c.quaternion.copy(q0); c.rotateX(-0.35 * a); c.position.copy(p0).add(new T.Vector3(0, 0, -0.18 * a)); if (k >= 1) { c.quaternion.copy(q0); c.position.copy(p0); return true; } }); }
 /* l'eclat de la balle a l'impact : flash, etoile, une petite boule de feu, des etincelles en arcs dans le sens du tir, l'onde au sol, une brulure */
 function eclatBalle(p, dir, o) {
@@ -168,15 +176,24 @@ function compterBalle(n) { if (!combat || classeDe() !== 'roub') return; combat.
 /* ---------- le passif : la bombe au sol (une sphere noire, son goulot, la meche qui crepite, un cercle rouge qui se remplit, un tic-tac qui accelere) ---------- */
 const GEO_BOMBE = new T.SphereGeometry(1, 14, 10), GEO_GOULOT = new T.CylinderGeometry(0.35, 0.4, 0.5, 10), MAT_BOMBE = new T.MeshToonMaterial({ color: '#2a2a30' }), MAT_GOULOT = new T.MeshToonMaterial({ color: '#4a4a52' });
 partager(GEO_BOMBE, GEO_GOULOT, MAT_BOMBE, MAT_GOULOT);
+/* LA BOMBE DU DOS (13/12/2026, « la bombe qu'on jette, il faut qu'elle soit identique a celle qu'on a dans le dos », Mathieu) : une copie du modele porte par le
+   raton (pieces-raton/bombe-raton.glb, RATON_PIECES.bombe ; geometries et matieres partagees, rien de recharge), mise a la taille voulue (diametre 2 x r0) et
+   centree ; sans raton charge, l'ancienne sphere et son goulot. Rend { g, corps } : corps est la sphere de secours (elle seule rougeoie). */
+let TAILLE_BOMBE = null;
+function bombeModele(r0) { const R = ratonIci(), src = (R && R.P_ && R.P_.bombe) || (window.RATON_PIECES && RATON_PIECES.bombe);
+  if (!src) { const g = new T.Group(), corps = new T.Mesh(GEO_BOMBE, MAT_BOMBE), goulot = new T.Mesh(GEO_GOULOT, MAT_GOULOT); g.add(corps, goulot); corps.scale.setScalar(r0); goulot.scale.setScalar(r0); goulot.position.y = r0 * 1.05; return { g, corps }; }
+  const m = src.clone(true); m.position.set(0, 0, 0); m.quaternion.identity(); m.scale.setScalar(1); m.updateMatrixWorld(true);
+  if (!TAILLE_BOMBE) { const bb = new T.Box3().setFromObject(m), t = bb.getSize(new T.Vector3()); TAILLE_BOMBE = { d: Math.max(t.x, t.z, 1e-3), c: bb.getCenter(new T.Vector3()), h: t.y }; }
+  const k = 2 * r0 / TAILLE_BOMBE.d; m.scale.setScalar(k); m.position.copy(TAILLE_BOMBE.c).multiplyScalar(-k); m.traverse((o) => { o.raycast = () => {}; o.castShadow = false; });
+  const g = new T.Group(); g.add(m); return { g, corps: null }; }
 const GEO_CERCLE = new T.RingGeometry(0.92, 1, 48), GEO_REMPLI = new T.CircleGeometry(1, 48); GEO_CERCLE.rotateX(-Math.PI / 2); GEO_REMPLI.rotateX(-Math.PI / 2); partager(GEO_CERCLE, GEO_REMPLI);
 function bombeAuSol(x, z, meche, rayon, f, auBoum, gonfle, boum) {   /* (boum : l'explosion a jouer, explosion(f) sinon) */   /* (gonfle : la bombe grossit pendant sa meche jusqu'a gonfle fois sa taille, l'ulti, 13/12/2026, Mathieu) */
-  const y = sol(x, z), g = new T.Group(), corps = new T.Mesh(GEO_BOMBE, MAT_BOMBE), goulot = new T.Mesh(GEO_GOULOT, MAT_GOULOT); g.add(corps, goulot);
-  const r0 = 0.22 * f; corps.scale.setScalar(r0); goulot.scale.setScalar(r0); goulot.position.y = r0 * 1.05; g.position.set(x, y + r0 * 0.95, z); g.rotation.y = fxAlea() * 6.28;
+  const y = sol(x, z), r0 = 0.22 * f, { g, corps } = bombeModele(r0); g.position.set(x, y + r0 * 0.95, z); g.rotation.y = fxAlea() * 6.28;
   const cercle = new T.Mesh(GEO_CERCLE, fxMat('#ff3b2e', 0.75)), rempli = new T.Mesh(GEO_REMPLI, fxMat('#ff3b2e', 0.18)); cercle.renderOrder = rempli.renderOrder = 3; cercle.scale.setScalar(rayon); cercle.position.set(x, y + 0.06, z); rempli.position.set(x, y + 0.055, z);
   const c0 = combat; let tic = 0, fini = false; scene.add(cercle, rempli);
   fxVie(g, meche, (k, m) => {
     if (fini) return; const t = k * meche, battement = 0.5 + 0.5 * Math.sin(t * (6 + 22 * k * k));
-    m.scale.setScalar((1 + ((gonfle || 1) - 1) * k * k * k) * (1 + (gonfle ? 0.12 : 0.07) * battement * (0.5 + k))); MAT_BOMBE.emissive = MAT_BOMBE.emissive || new T.Color(); corps.material = corps.userData.m || (corps.userData.m = MAT_BOMBE.clone()); corps.material.emissive.set('#ff2a1a').multiplyScalar(battement * k * 0.9);
+    m.scale.setScalar((1 + ((gonfle || 1) - 1) * k * k * k) * (1 + (gonfle ? 0.12 : 0.07) * battement * (0.5 + k))); if (corps) { MAT_BOMBE.emissive = MAT_BOMBE.emissive || new T.Color(); corps.material = corps.userData.m || (corps.userData.m = MAT_BOMBE.clone()); corps.material.emissive.set('#ff2a1a').multiplyScalar(battement * k * 0.9); } else if (fxAlea() < 0.5 * k) emettre(FX_LUM, 1, { x, y: g.position.y, z, vie: [0.08, 0.12], taille: [r0 * 3.2 * m.scale.x, r0 * 2.4 * m.scale.x], c: ['#ff5a2a', '#ff2a1a'], a: 0.35 * battement * k });   /* (le modele du dos : une lueur rouge qui bat autour d'elle) */
     rempli.scale.setScalar(Math.max(0.01, rayon * k)); cercle.material.opacity = 0.45 + 0.4 * battement;
     const bout = new T.Vector3(x, g.position.y + r0 * 1.45, z); emettre(FX_VIF, 1, { x: bout.x, y: bout.y, z: bout.z, dv: 1.6, haut: true, vie: [0.15, 0.3], taille: [0.05, 0.01], c: ['#ffffff', '#ffd36a', '#ff6a1e'], grav: 5, frein: 1, etire: 0.03 });
     if (fxAlea() < 0.3) emettre(FX_LUM, 1, { x: bout.x, y: bout.y, z: bout.z, vie: [0.06, 0.1], taille: [0.3, 0.1], c: ['#fff1a8', '#ff8a2e'], a: 0.9 });
@@ -184,13 +201,14 @@ function bombeAuSol(x, z, meche, rayon, f, auBoum, gonfle, boum) {   /* (boum : 
     if (k >= 0.999) return;
   });
   effets.push(function att(dt) { att.t = (att.t || 0) + dt; if (att.t < meche) return; fini = true; jeter(cercle, rempli);
-    if (corps.userData.m) corps.userData.m.dispose(); if (boum) boum(x, y, z); else explosion(x, y, z, f); if (combat === c0 && c0 && !c0.fin) auBoum(c0); return true; });
+    if (corps && corps.userData.m) corps.userData.m.dispose(); if (boum) boum(x, y, z); else explosion(x, y, z, f); if (combat === c0 && c0 && !c0.fin) auBoum(c0); return true; });
 }
 function poserBombe() { const pp = paysanMesh.position, st = statsPerso(), B = ROUB.bombe, n = Math.max(1, Math.round(st.deg * B.part));
   toast('Barillet vide : bombe posée !', 'or');
   bombeAuSol(pp.x, pp.z, B.meche, B.rayon, 1, () => autour(pp.x, pp.z, B.rayon).forEach((o) => blesser(o, n, true))); }
 /* la jauge du barillet : six pastilles sous le bouton de sort (la sixieme rougit), mises a jour a chaque balle */
-function majBarillet() { let el = document.getElementById('roub-barillet'); const pr = document.getElementById('btn-sort') || document.querySelector('[data-sort="sort"]');
+function majBarillet() { if (typeof REJEU !== 'undefined' && REJEU.actif) return;   /* (le rejeu d'un coequipier ne touche pas a ma jauge) */
+  let el = document.getElementById('roub-barillet'); const pr = document.getElementById('btn-sort') || document.querySelector('[data-sort="sort"]');
   if (!combat || classeDe() !== 'roub') { if (el) el.remove(); return; }
   if (!el) { el = document.createElement('div'); el.id = 'roub-barillet'; el.style.cssText = 'position:fixed;left:50%;bottom:118px;transform:translateX(-50%);display:flex;gap:6px;z-index:40;pointer-events:none';
     for (let i = 0; i < ROUB.barillet; i++) { const p = document.createElement('i'); p.style.cssText = 'width:13px;height:13px;border-radius:50%;border:2px solid #3a2416;background:#f4e3c2;box-shadow:0 1px 2px #0006;transition:transform .12s'; el.appendChild(p); }
@@ -205,7 +223,7 @@ function premierSurLigne(de, dx, dz, portee) { let best = null, bd = portee; if 
 function tirEventail(pt) {
   const E = ROUB.eventail, pp = paysanMesh.position, u = paysanMesh.userData, st = statsPerso(), c0 = combat, a0 = Math.atan2(pt.x - pp.x, pt.z - pp.z);
   combat.cdSort = E.recharge; chemin = []; arrivee = null; combat.ordre = false; u.angle = a0; paysanMesh.rotation.y = a0;
-  toast('Tir en éventail !', 'or'); window.__ratonDernierTir = performance.now(); if (window.RATON_RAFALE) RATON_RAFALE(E.balles, E.ecart);
+  toast('Tir en éventail !', 'or'); { const R = ratonIci(); if (R) R.rafale(E.balles, E.ecart); }
   for (let i = 0; i < E.balles; i++) setTimeout(() => {
     if (combat !== c0 || !c0 || c0.fin) return; const a = a0 + (i / (E.balles - 1) - 0.5) * 2 * E.ouv + (fxAlea() - 0.5) * 0.05, dx = Math.sin(a), dz = Math.cos(a), p0 = paysanMesh.position;
     const cib = premierSurLigne(p0, dx, dz, E.portee), dist = cib ? Math.hypot(cib.x - p0.x, cib.z - p0.z) : E.portee, x = p0.x + dx * dist, z = p0.z + dz * dist;
@@ -217,8 +235,7 @@ function tirEventail(pt) {
 
 /* ---------- les ultis ---------- */
 /* un objet lance en cloche du flingue au point (la bombe, la grenade) ; il tourne sur lui-meme et laisse des etincelles */
-function lancerCloche(de, pa, duree, f, couleurMeche, arrive) { const g = new T.Group(), corps = new T.Mesh(GEO_BOMBE, MAT_BOMBE), goulot = new T.Mesh(GEO_GOULOT, MAT_GOULOT); g.add(corps, goulot);
-  const r0 = 0.22 * f; corps.scale.setScalar(r0); goulot.scale.setScalar(r0); goulot.position.y = r0 * 1.05; const H = Math.max(1.2, de.distanceTo(pa) * 0.35);
+function lancerCloche(de, pa, duree, f, couleurMeche, arrive, autre) { const r0 = 0.22 * f, { g } = autre ? autre(r0) : bombeModele(r0); const H = Math.max(1.2, de.distanceTo(pa) * 0.35);
   fxVie(g, duree, (k, m) => { m.position.lerpVectors(de, pa, k); m.position.y += Math.sin(k * Math.PI) * H; m.rotation.x = k * 9; m.rotation.z = k * 4;
     emettre(FX_VIF, 1, { x: m.position.x, y: m.position.y + r0, z: m.position.z, dv: 1.2, vie: [0.15, 0.3], taille: [0.06, 0.01], c: ['#ffffff', couleurMeche, '#ff6a1e'], grav: 4, etire: 0.03 });
     if (k >= 1) arrive(); }); }
@@ -246,20 +263,146 @@ function flammesSur(mo, duree) { let t = 0; effets.push((dt) => { t += dt; if (t
   emettre(FX_VIF, 4, { x: p.x, y: p.y + h * 0.3, z: p.z, r: 0.3 * ((mo.d && mo.d.ombre) || 1), plat: true, v: [0, 2.4, 0], dv: 0.7, vie: [0.3, 0.55], taille: [0.42, 0.08], c: ['#fff1a8', '#ffb02e', '#e8541e', '#5a1a06'], a: 0.95, frein: 1.5, grav: -1 });
   if (fxAlea() < 0.4) emettre(FX_FUM, 1, { x: p.x, y: p.y + h * 0.8, z: p.z, r: 0.2, v: [0, 1.2, 0], vie: [0.6, 1], taille: [0.25, 0.7], c: ['#3a2e28', '#7a706a'], a: 0.35, frein: 1, vrot: 1, entree: 0.2 }); }); }
 
+/* ---------- LES SORTS DES ARMES LEGENDAIRES (13/12/2026, propositions validees par Discord, Mathieu : « 1 ok, recharge 20 s ; 2. les monstres tombent dans un trou
+   piege qui explose, 2 fois les degats, et immobilise les monstres 2 s dans le trou ; 3 ok ; 4. balle maudite, marque la cible d'une tete de mort 4 s, elle prend
+   degats x2, recharge 22 s » ; puis « wabbit met 15s et balle maudite 16s ») : Koulosse, Moon et Dragon Cochon gardent leur sort commun a toutes les classes ---------- */
+const LEG_ROUB = { wa: { nom: 'Cawotte piégée', recharge: 15, portee: 10, zone: 1.5 * S }, corail: { nom: 'Trou piégé', recharge: 12, portee: 10, zone: 1.5 * S },
+  chene: { nom: 'Balle de sève', recharge: 14, portee: 10, zone: 1 * S }, ancestral: { nom: 'Balle maudite', recharge: 16, portee: 12, zone: 0.6 * S } };
+Object.keys(LEG_ROUB).forEach((k) => { const L = SORTS_LEG[k]; if (L && L.parClasse) L.parClasse.roub = Object.assign({ teinte: L.teinte }, LEG_ROUB[k]); });
+const TEXTES_LEG_ROUB = {
+  wa: 'Sort Cawotte piégée (touche 4) : une cawotte-bombe là où tu vises (jusqu\'à 5 cases de toi) : 2 fois tes dégâts sur 1,5 case, puis elle éclate en 4 petites cawottes qui retombent autour, 1 fois tes dégâts chacune. Recharge 15 s. Et tes repas de Cawotte et de Fraise valent pour 2 vagues.',
+  corail: 'Sort Trou piégé (touche 4) : un trou piégé là où tu vises (jusqu\'à 5 cases de toi). Le premier monstre qui marche dessus le fait sauter (ou au bout de 6 s) : 2 fois tes dégâts sur 1,5 case, et les monstres touchés restent coincés dans le trou 2 s (1 s pour un boss). Recharge 12 s.',
+  chene: 'Sort Balle de sève (touche 4) : une balle qui fait germer un gland sur le monstre visé : il est enraciné 1,5 s (0,75 s pour un boss), et ses ronces piquent 0,6 fois tes dégâts à 1 case autour, toutes les 0,5 s pendant 4 s. Recharge 14 s.',
+  ancestral: 'Sort Balle maudite (touche 4) : elle marque le monstre visé d\'une tête de mort pendant 4 s : il prend deux fois plus de dégâts, de toi et de tes alliés. Recharge 16 s.' };
+Object.keys(TEXTES_LEG_ROUB).forEach((k) => { ['', '-rare'].forEach((r) => { const o = OBJETS['leg-' + k + '-flingue' + r]; if (o) o.pouvoir = TEXTES_LEG_ROUB[k]; }); });
+/* la cawotte-bombe : un cone orange, ses fanes vertes (formes partagees) */
+const GEO_CAROTTE = new T.ConeGeometry(0.5, 1.6, 10), GEO_FANE = new T.ConeGeometry(0.18, 0.7, 5), MAT_CAROTTE = new T.MeshToonMaterial({ color: '#f07a1e' }), MAT_FANE = new T.MeshToonMaterial({ color: '#4fa83a' });
+GEO_CAROTTE.rotateX(Math.PI); partager(GEO_CAROTTE, GEO_FANE, MAT_CAROTTE, MAT_FANE);
+function carotteModele(r0) { const g = new T.Group(), c = new T.Mesh(GEO_CAROTTE, MAT_CAROTTE); c.scale.setScalar(r0); g.add(c);
+  for (let k = 0; k < 3; k++) { const f = new T.Mesh(GEO_FANE, MAT_FANE); f.scale.setScalar(r0); f.position.y = r0 * 1.0; f.rotation.z = (k - 1) * 0.5; g.add(f); } return { g, corps: null }; }
+const cibleProche = (pt, r) => { if (!combat) return null; const L = combat.monstres.filter((o) => o.etat === 'actif').sort((a, b) => Math.hypot(a.x - pt.x, a.z - pt.z) - Math.hypot(b.x - pt.x, b.z - pt.z)); return L[0] && Math.hypot(L[0].x - pt.x, L[0].z - pt.z) <= r ? L[0] : (typeof cibleLeg === 'function' ? cibleLeg(12) : null); };
+/* la tete de mort de la Balle maudite : une image dessinee une fois, au-dessus du monstre */
+let TEX_CRANE = null;
+function texCrane() { if (TEX_CRANE) return TEX_CRANE; const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d');
+  x.shadowColor = '#b46cff'; x.shadowBlur = 18; x.fillStyle = '#f4ecff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = 'bold 92px sans-serif'; x.fillText('☠', 64, 70);
+  TEX_CRANE = new T.CanvasTexture(cv); return TEX_CRANE; }
+const LEG_ROUB_FX = {
+  wa(pt, st, c0) { const de = bouche(), x = pt.x, z = pt.z, y = sol(x, z), R = LEG_ROUB.wa.zone, n2 = Math.max(1, Math.round(st.deg * 2 * mxc())), n1 = Math.max(1, Math.round(st.deg * mxc()));
+    departCoup(de, axeCanon(de, new T.Vector3(x, y, z)), { fort: true }); son('flingue', undefined, 2, -200);
+    lancerCloche(de, new T.Vector3(x, y + 0.3, z), 0.55, 1.1, '#f08a24', () => { if (combat !== c0 || c0.fin) return;
+      explosion(x, y + 0.2, z, 1.1); autour(x, z, R).forEach((o) => blesserAvecJuice(o, n2, true));
+      for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + fxAlea() * 0.8, d = R * (0.6 + fxAlea() * 0.35), X = x + Math.sin(a) * d, Z = z + Math.cos(a) * d;
+        lancerCloche(new T.Vector3(x, y + 0.4, z), new T.Vector3(X, sol(X, Z) + 0.15, Z), 0.4 + k * 0.05, 0.5, '#f08a24', () => { if (combat !== c0 || c0.fin) return;
+          explosion(X, sol(X, Z) + 0.1, Z, 0.55); autour(X, Z, 0.7 * S).forEach((o) => blesserAvecJuice(o, n1, false)); }, carotteModele); } }, carotteModele); },
+  corail(pt, st, c0) { const x = pt.x, z = pt.z, y = sol(x, z), R = LEG_ROUB.corail.zone, n = Math.max(1, Math.round(st.deg * 2 * mxc())), rTrou = 0.75 * S;
+    tirerBalle(new T.Vector3(x, y + 0.1, z), () => { if (combat !== c0 || c0.fin) return;
+      const trou = new T.Mesh(new T.CircleGeometry(rTrou, 28), new T.MeshBasicMaterial({ color: '#1a1410', transparent: true, opacity: 0.85, depthWrite: false })), bord = new T.Mesh(new T.RingGeometry(rTrou * 0.92, rTrou * 1.12, 32), fxMat('#3aa6e0', 0.7));
+      trou.rotation.x = bord.rotation.x = -Math.PI / 2; trou.position.set(x, y + 0.05, z); bord.position.set(x, y + 0.06, z); trou.renderOrder = 2; bord.renderOrder = 3; scene.add(trou, bord);
+      poussiere(x, y, z, 6, rTrou, '#9a8a6a'); onde(x, y, z, rTrou * 1.4, '#3aa6e0', 0.35, 0.6);
+      let t = 0, saute = -1; effets.push((dt) => { t += dt; if (combat !== c0 || c0.fin) { jeter(trou, bord); return true; }
+        if (saute < 0) { bord.material.opacity = 0.45 + 0.35 * Math.sin(t * 6);
+          if (t >= 6 || autour(x, z, rTrou * 0.8).length) { saute = t; explosion(x, y + 0.1, z, 1.3); onde(x, y, z, R + 0.6, '#3aa6e0', 0.4, 0.9);
+            autour(x, z, R).forEach((o) => { blesserAvecJuice(o, n, true); if (o.etat === 'actif') o.bloqueT = Math.max(o.bloqueT || 0, (o.d.boss ? 1 : 2) * mxc()); }); }
+          return; }
+        const k = (t - saute) / 2; bord.material.opacity = 0.8 * (1 - k); trou.material.opacity = 0.85 * (1 - k); if (k >= 1) { jeter(trou, bord); trou.geometry.dispose(); bord.geometry.dispose(); return true; } }); }, { fort: true, droit: true }); },
+  chene(pt, st, c0) { const cib = cibleProche(pt, 1.5 * S); if (!cib) return; const pv = new T.Vector3(cib.x, cib.m.position.y + cib.haut * 0.5, cib.z), n = Math.max(1, Math.round(st.deg * 0.6 * mxc()));
+    tirerBalle(pv, (p, dir) => { if (combat !== c0 || c0.fin || cib.etat !== 'actif') return; eclatBalle(p, dir, {}); cib.bloqueT = Math.max(cib.bloqueT || 0, (cib.d.boss ? 0.75 : 1.5) * mxc());
+      onde(cib.x, sol(cib.x, cib.z), cib.z, 1.2 * S, '#86b84a', 0.4, 0.8); let t = 0, pique = 0;
+      effets.push((dt) => { t += dt; pique += dt; if (combat !== c0 || c0.fin || t >= 4) return true; const q = cib.etat === 'actif' ? cib : null, X = q ? q.x : pv.x, Z = q ? q.z : pv.z, Y = sol(X, Z);
+        emettre(FX_VIF, 2, { x: X, y: Y + 0.15, z: Z, r: 0.6 * S, plat: true, v: [0, 1.6, 0], dv: 0.6, vie: [0.3, 0.5], taille: [0.12, 0.03], c: ['#9ad84a', '#4f8a2a', '#2e5a1a'], grav: 2, frein: 1.5 });
+        if (pique >= 0.5) { pique = 0; autour(X, Z, 1 * S).forEach((o) => blesser(o, n, false)); onde(X, Y, Z, 0.9 * S, '#4f8a2a', 0.25, 0.4); } }); }, { droit: true, vol: 0.2 }); },
+  ancestral(pt, st, c0) { const cib = cibleProche(pt, 1.5 * S); if (!cib) return; const pv = new T.Vector3(cib.x, cib.m.position.y + cib.haut * 0.5, cib.z), D = 4 * mxc();
+    tirerBalle(pv, (p, dir) => { if (combat !== c0 || c0.fin || cib.etat !== 'actif') return; eclatBalle(p, dir, {}); onde(cib.x, sol(cib.x, cib.z), cib.z, 0.8 * S, '#a64dff', 0.35, 0.7);
+      marquerRoub(cib, D); }, { fort: true, droit: true }); } };
+/* la marque : la tete de mort au-dessus du monstre, D secondes (le chef la pose aussi sur son vrai monstre quand un invite marque son reflet, 29zs) */
+function marquerRoub(cib, D) { const c0 = combat; cib.marqueRoub = Math.max(cib.marqueRoub || 0, D); if (cib.__crane) return; cib.__crane = true;
+  const sp = new T.Sprite(new T.SpriteMaterial({ map: texCrane(), transparent: true, depthWrite: false, depthTest: false })); sp.renderOrder = 9; scene.add(sp);
+  effets.push((dt) => { if (!cib.refletM) cib.marqueRoub = Math.max(0, (cib.marqueRoub || 0) - dt);   /* (sur un reflet, c'est majReflet qui decompte, 29zs) */
+    if (combat !== c0 || c0.fin || cib.etat !== 'actif' || !(cib.marqueRoub > 0)) { cib.marqueRoub = 0; cib.__crane = false; jeter(sp); return true; }
+    const h = (cib.haut || 1.2) + 0.55, k = 0.75 + 0.08 * Math.sin(performance.now() / 120); sp.position.set(cib.x, cib.m.position.y + h, cib.z); sp.scale.setScalar(k); }); }
+/* les degats doubles sur la cible marquee (tous les degats, de toi comme de tes allies) */
+{ const blesserR = blesser; blesser = function (mo, n, gros, src) { if (mo && mo.marqueRoub > 0 && !mo.refletM) n = Math.round(n * 2); return blesserR.call(this, mo, n, gros, src); }; }   /* (chez un invite, le coup part au chef tel quel : c'est le chef, dont le vrai monstre porte la marque, qui le double) */
+{ const exL = executerLeg; executerLeg = function (emp, pt, compter, tire) { const c = combat, cle = legDe(emp);
+  if (!c || c.fin || classeDe() !== 'roub' || !LEG_ROUB_FX[cle] || !pt) return exL.apply(this, arguments);
+  const S2 = sortLeg(cle), st = statsPerso(), pp = paysanMesh.position, u = paysanMesh.userData;
+  c[cdLeg(emp)] = S2.recharge; if (compter && c.st) c.st.sorts++; if (Math.hypot(pt.x - pp.x, pt.z - pp.z) > 0.05) { u.angle = Math.atan2(pt.x - pp.x, pt.z - pp.z); paysanMesh.rotation.y = u.angle; } chemin = []; arrivee = null; c.ordre = false; /* (un sort sans visee part de la ou il est : il ne se retourne pas) */
+  { const R = ratonIci(); if (R) R.tir(); } toast(S2.nom + ' !', 'or');
+  if (!tire && typeof annoncerMulti === 'function') try { annoncerMulti({ k: 'leg', e: emp, o: (S_.equip && S_.equip[emp]) || null, x: q2M(pt.x), z: q2M(pt.z) }); } catch (e) { /* rien */ }   /* (les autres le voient, 29zs : son sort rejoue sur son avatar) */
+  setTimeout(() => { if (combat === c && !c.fin) LEG_ROUB_FX[cle](pt, st, c); }, 120); }; }
+
+/* ---------- LES SORTS DES COIFFES LEGENDAIRES (13/12/2026, propositions validees par Discord, Mathieu : « Ok faisons ca ») : les trois coiffes qui ont un sort
+   par classe (la Couronne du Bouftou Royal, celle du Craqueleur, le Heaume de Crocabulia) ; la Lance d'os du Chafer et la Hache du Bworker sont communes a
+   toutes les classes. Recharges : celles des autres classes (10 et 12 s) ---------- */
+const COIFFES_ROUB = {
+  royal: { nom: 'Recul explosif', recharge: 10, portee: 6 * S, instant: true, recul: 3 * S, duree: 0.32, meche: 0.9, rayon: 1 * S, part: 1 },
+  craq: { nom: 'Balle de roc', recharge: 12, portee: 10, zone: 1 * S, part: 1.5, fige: 1.5 },
+  croc: { nom: 'Lance-flammes', recharge: 12, portee: 9, ouv: 0.5, duree: 4, parSec: 0.8, tic: 0.25 } };
+Object.keys(COIFFES_ROUB).forEach((k) => { const L = SORTS_LEG[k], pc = L && L.parClasse; if (pc) pc.roub = Object.assign({ teinte: L.teinte }, COIFFES_ROUB[k]); });
+const TEXTES_COIFFES_ROUB = {
+  royal: 'Sort Recul explosif (touche 3) : dès que tu appuies, tu tires au sol et tu recules d\'un bond de 3 cases, à l\'opposé du monstre le plus proche, intouchable pendant le saut ; une petite bombe reste là où tu étais et saute aussitôt : 1 fois tes dégâts sur 1 case. Recharge 10 s.',
+  craq: 'Sort Balle de roc (touche 3) : une balle de pierre sur le monstre visé : il est pétrifié 1,5 s (0,75 s pour un boss), et des rochers jaillissent à 1 case autour : 1,5 fois tes dégâts. Recharge 12 s.',
+  croc: 'Sort Lance-flammes (touche 3) : ton flingue crache des flammes en cône devant toi pendant 4 s (4,5 cases), qui suivent tes déplacements : chaque monstre dans le feu prend 0,8 fois tes dégâts par seconde tant qu\'il y reste, et il brûle 2 s (0,2 fois tes dégâts toutes les demi-secondes). Recharge 12 s.' };
+Object.keys(TEXTES_COIFFES_ROUB).forEach((k) => { const o = OBJETS['leg-' + k]; if (!o) return; const d = Object.getOwnPropertyDescriptor(o, 'pouvoir'), lire = d && d.get ? d.get : () => d && d.value;
+  Object.defineProperty(o, 'pouvoir', { get: () => (typeof S_ !== 'undefined' && S_ && S_.perso && classeDe() === 'roub' ? TEXTES_COIFFES_ROUB[k] : lire.call(o)), enumerable: true, configurable: true }); });
+Object.assign(LEG_ROUB_FX, {
+  royal(pt, st, c0) { const C = COIFFES_ROUB.royal, pp = paysanMesh.position, u = paysanMesh.userData, de = pp.clone(), n = Math.max(1, Math.round(st.deg * C.part * mxc()));
+    const pres = autour(pp.x, pp.z, C.portee).sort((a, b) => Math.hypot(a.x - pp.x, a.z - pp.z) - Math.hypot(b.x - pp.x, b.z - pp.z))[0];
+    const vers = pres ? Math.atan2(pres.x - pp.x, pres.z - pp.z) : paysanMesh.rotation.y, a = vers + Math.PI, dx = Math.sin(a), dz = Math.cos(a); /* (il garde le monstre en face et saute en arriere) */
+    let L = 0; while (L < C.recul && solCouronne(de.x + dx * (L + 0.25), de.z + dz * (L + 0.25))) L += 0.25;
+    const fin = { x: de.x + dx * L, z: de.z + dz * L }, duree = Math.max(0.1, C.duree * L / C.recul);
+    u.angle = vers; paysanMesh.rotation.y = vers; u.enVol = true; son('flingue', undefined, 2, -300);
+    explosion(de.x, sol(de.x, de.z) + 0.15, de.z, 0.6); poussiere(de.x, sol(de.x, de.z), de.z, 8, 0.8, '#c9b48e');
+    bombeAuSol(de.x, de.z, C.meche, C.rayon, 0.8, () => autour(de.x, de.z, C.rayon).forEach((o) => blesserAvecJuice(o, n, true)));
+    let t = 0; effets.push((dt) => { t += dt; if (combat !== c0) { u.enVol = false; return true; }
+      const k = Math.min(1, t / duree), e = 1 - (1 - k) * (1 - k), x = de.x + (fin.x - de.x) * e, z = de.z + (fin.z - de.z) * e, cel = caseIci(x, z);
+      u.y = hauteurSol(x, z, cel); paysanMesh.position.set(x, u.y + Math.sin(k * Math.PI) * 0.6, z); paysanMesh.rotation.y = vers;
+      if (fxAlea() < 0.5) emettre(FX_FUM, 1, { x, y: u.y + 0.3, z, r: 0.2, v: [0, 0.6, 0], vie: [0.4, 0.7], taille: [0.3, 0.9], c: ['#6a5a4a', '#a89a88'], a: 0.4, frein: 1.2 });
+      if (k < 1) return false; paysanMesh.position.y = u.y; if (cel && praticable(cel)) u.cellule = cel; u.enVol = false; poussiere(x, u.y, z, 5, 0.6, '#c9b48e'); return true; }); },
+  craq(pt, st, c0) { const C = COIFFES_ROUB.craq, cib = cibleProche(pt, 1.5 * S); if (!cib) return; const pv = new T.Vector3(cib.x, cib.m.position.y + cib.haut * 0.5, cib.z), n = Math.max(1, Math.round(st.deg * C.part * mxc()));
+    tirerBalle(pv, (p, dir) => { if (combat !== c0 || c0.fin) return; eclatBalle(p, dir, {}); const x = cib.x, z = cib.z, y = sol(x, z);
+      seisme(x, y, z, C.zone * 0.8); autour(x, z, C.zone).forEach((o) => blesserAvecJuice(o, n, true));
+      if (cib.etat !== 'actif') return; const D = (cib.d.boss ? C.fige / 2 : C.fige) * mxc(); cib.bloqueT = Math.max(cib.bloqueT || 0, D);
+      const gangue = new T.Mesh(new T.IcosahedronGeometry(1, 1), new T.MeshToonMaterial({ color: '#9a8f80', transparent: true, opacity: 0.55, flatShading: true })); scene.add(gangue); /* (une gangue de pierre autour du monstre, qui s'effrite a la fin) */
+      let t = 0; effets.push((dt) => { t += dt; const fini = combat !== c0 || c0.fin || cib.etat !== 'actif' || t >= D;
+        if (fini) { poussiere(cib.x, sol(cib.x, cib.z), cib.z, 8, 0.7, '#9a8f80'); jeter(gangue); gangue.geometry.dispose(); gangue.material.dispose(); return true; }
+        const h = cib.haut || 1.2, r = Math.max(0.6, 0.45 * h + 0.3 * ((cib.d && cib.d.ombre) || 1)); gangue.position.set(cib.x, cib.m.position.y + h * 0.5, cib.z); gangue.scale.set(r, h * 0.62, r); }); }, { fort: true, droit: true }); },
+  croc(pt, st, c0) { /* (13/12/2026, « ca crache des flammes en cone devant nous, 0,8 fois les degats par seconde pendant 4 secondes ; il faut continuer de toucher
+       la cible pour continuer les degats ; plus la brulure classique », Mathieu) : un jet continu de 4 s, qui suit le perso (« c'est un lance-flammes, donc ca se dirige en fonction du deplacement de notre personnage », Mathieu) ; toutes les
+       0,25 s, chaque monstre dans le cone prend le quart de 0,8 fois tes degats, et il brule (la brulure de Crocabulia) */
+    const C = COIFFES_ROUB.croc, pp = paysanMesh.position, u = paysanMesh.userData, P = FEU_ORANGE, n = Math.max(1, Math.round(st.deg * C.parSec * C.tic * mxc()));
+    let a = Math.atan2(pt.x - pp.x, pt.z - pp.z), t = 0, tic = 0, son0 = 0;
+    son('sort'); flashLumiere(pp.x + Math.sin(a), pp.y + 1, pp.z + Math.cos(a), P.flash, 3, 6, 0.5);
+    effets.push((dt) => { t += dt; tic += dt; son0 += dt;
+      if (combat !== c0 || c0.fin || t >= C.duree) return true;
+      a = paysanMesh.rotation.y; /* (le jet part toujours devant lui : il tourne quand il marche) */
+      const dx = Math.sin(a), dz = Math.cos(a), b = bouche(); b.x += dx * 0.2; b.z += dz * 0.2; const v = C.portee * 1.85, nb = Math.max(2, Math.round(dt * 90));
+      for (let i = 0; i < nb; i++) { const e = (fxAlea() - 0.5) * C.ouv * 1.7, ve = (fxAlea() - 0.45) * 0.2, ca = Math.cos(e), sa = Math.sin(e), vx = (dx * ca - dz * sa) * v * fxEntre(0.85, 1.1), vz = (dz * ca + dx * sa) * v * fxEntre(0.85, 1.1);
+        emettre(FX_VIF, 1, { x: b.x, y: b.y, z: b.z, v: [vx, ve * v - 0.4, vz], vie: [0.42, 0.58], taille: [0.08, 0.95], c: P.vif, a: 0.9, frein: 0.9, grav: -1.4, vrot: 3, entree: 0.03 });
+        if (i % 3 === 0) emettre(FX_LUM, 1, { x: b.x, y: b.y, z: b.z, v: [vx * 0.92, ve * v - 0.3, vz * 0.92], vie: [0.35, 0.5], taille: [0.12, 1.4], c: P.lum, a: 0.35, frein: 0.9, grav: -1.4 }); }
+      if (fxAlea() < 0.35) emettre(FX_FUM, 1, { x: b.x + dx * C.portee * 0.75, y: b.y, z: b.z + dz * C.portee * 0.75, r: 0.6, v: [dx * 2, 1.6, dz * 2], vie: [0.9, 1.4], taille: [0.7, 2.2], c: ['#3a2e28', '#7a706a'], a: 0.4, frein: 1.2, vrot: 1, entree: 0.25 });
+      if (son0 >= 0.45) { son0 = 0; son('sort'); }
+      if (tic >= C.tic) { tic -= C.tic; c0.monstres.forEach((o) => { if (o.etat !== 'actif') return; const d = Math.hypot(o.x - pp.x, o.z - pp.z); let e = Math.atan2(o.x - pp.x, o.z - pp.z) - a; e = Math.atan2(Math.sin(e), Math.cos(e));
+        if (d < C.portee && Math.abs(e) < C.ouv + Math.atan2(0.3 * (o.d.ombre || 1), Math.max(0.5, d))) { blesser(o, n, false); brulerCroc(o, st); } }); }
+      return false; }); } });
+
 /* ---------- les branchements dans le jeu ---------- */
-{ const sortT = BOUTONS_SORT.sort.tirer; BOUTONS_SORT.sort.tirer = function (v, pt) { if (classeDe() !== 'roub') return sortT.apply(this, arguments); annulerVisee(); if (combat.st) combat.st.sorts++; tirEventail(pt); }; }
+{ const sortT = BOUTONS_SORT.sort.tirer; BOUTONS_SORT.sort.tirer = function (v, pt) { if (classeDe() !== 'roub') return sortT.apply(this, arguments); annulerVisee(); if (combat.st) combat.st.sorts++; tirEventail(pt); if (typeof annoncerMulti === 'function') try { annoncerMulti({ k: 'sort', x: q2M(pt.x), z: q2M(pt.z) }); } catch (e) { /* rien */ } }; }
 { const viseeR = BOUTONS_SORT.sort.visee; BOUTONS_SORT.sort.visee = function () { if (classeDe() !== 'roub') return viseeR.apply(this, arguments); return { quoi: 'sort', cone: true, texte: 'Vise : les six balles partent vers la souris.', ouv: ROUB.eventail.ouv, rayon: ROUB.eventail.portee, portee: ROUB.eventail.portee, teinte: '#ffb24a', libre: true }; }; }
 /* (la recharge du sort et les icones des ultis : branches 'roub' dans rechargeSort, 18-geliere.js, et srcUlti, 22-sorts.js, deux constantes) */
 { const exU = executerUlti; executerUlti = function (id, c, pt) {
   if (classeDe() !== 'roub' || !combat) return exU.apply(this, arguments);
   const pp = paysanMesh.position, u = paysanMesh.userData, q = c ? { x: c.x, z: c.z } : pt; if (!q) return;
   combat.cdUlti = rechargeUlti(); chemin = []; arrivee = null; combat.ordre = false; u.angle = Math.atan2(q.x - pp.x, q.z - pp.z); paysanMesh.rotation.y = u.angle;
-  toast(nomUlti(id) + ' !', 'or'); window.__ratonDernierTir = performance.now(); if (window.RATON_TIR) RATON_TIR(); setTimeout(() => { if (combat) ULTIS_ROUB[id](q, c); }, 180); }; }
+  toast(nomUlti(id) + ' !', 'or'); { const R = ratonIci(); if (R) R.tir(); }
+  if (typeof annoncerMulti === 'function') try { annoncerMulti({ k: 'ulti', id, u: c ? uidDeM(c) : 0, x: q2M(q.x), z: q2M(q.z) }); } catch (e) { /* rien */ }
+  setTimeout(() => { if (combat) ULTIS_ROUB[id](q, c); }, 180); }; }
 /* le son du geste d'attaque : la balle joue le sien au depart du coup (sinon le Roublard ferait le bruit d'une epee) */
-{ const sonR = son; son = function (nom) { if (nom === 'epee' && combat && classeDe() === 'roub') return; return sonR.apply(this, arguments); }; }
+{ const sonR = son; son = function (nom) { if (nom === 'epee' && combat && classeDe() === 'roub') return; if ((nom === 'flingue' || nom === 'boum') && ROUB.son && ROUB.son !== 'A') { const a = [...arguments]; a[0] = nom + ROUB.son; return sonR.apply(this, a); } return sonR.apply(this, arguments); }; }   /* (ROUB.son : A, B ou C, les trois facons du tir et de l'explosion, 15-sons.js, au choix de Mathieu) */
 /* le modele : le raton (traces/perso-v2/essai-raton.js) se charge des que le perso est un Roublard */
+let ESSAI_RATON = null;
+const chargerEssaiRaton = () => ESSAI_RATON || (ESSAI_RATON = new Promise((ok) => { const s = document.createElement('script'); s.src = 'traces/perso-v2/essai-raton.js?v=' + Date.now(); s.onload = ok; s.onerror = ok; document.head.appendChild(s); }));
 setInterval(() => { if (typeof classeDe !== 'function' || classeDe() !== 'roub' || window.RATON2 || window.__ratonCharge) return; window.__ratonCharge = true;
-  const s = document.createElement('script'); s.src = 'traces/perso-v2/essai-raton.js?v=' + Date.now(); document.head.appendChild(s);
+  chargerEssaiRaton();
   if (!/[?&](iop2|osa2|cra2)=/i.test(location.search)) { const s2 = document.createElement('script'); s2.src = 'traces/perso-v2/essai-commun.js?v=' + Date.now(); document.head.appendChild(s2); } }, 200);
 /* (13/12, « quand t'arrives c'est un Iop », Mathieu : tant que le raton charge, l'ancien perso reste cache, on ne voit personne plutot qu'un Iop) */
 { const cacher = () => { requestAnimationFrame(cacher); if (window.RATON2 || typeof paysanMesh === 'undefined' || !paysanMesh || typeof classeDe !== 'function') return; try { if (classeDe() === 'roub') { if (paysanMesh.visible) { paysanMesh.visible = false; cacher.fait = true; } } else if (cacher.fait) { paysanMesh.visible = true; cacher.fait = false; } } catch (e) { /* rien */ } }; requestAnimationFrame(cacher); }   /* (essai-commun.js : le portrait de la fiche pris sur le raton, les objets d'essai, comme les autres persos refaits) */
@@ -267,6 +410,35 @@ setInterval(() => { if (typeof classeDe !== 'function' || classeDe() !== 'roub' 
 if (/[?&]roub=(1|f)/i.test(location.search)) (async () => { const att = (ms) => new Promise((r) => setTimeout(r, ms));
   for (let k = 0; k < 400 && !(typeof paysanMesh !== 'undefined' && paysanMesh && typeof entrerModeTest === 'function' && typeof S_ !== 'undefined' && S_.perso); k++) await att(250);
   await att(1500); try { if (!MODE_TEST) entrerModeTest(); await att(400); if (/[?&]roub=f/i.test(location.search)) S_.perso.sexe = 'f'; changerClasseTest('roub'); try { fermerModale(); } catch (e) {} toast('Roublard en mode test : rien n\'est enregistré.', 'or'); } catch (e) { console.warn('roublard', e); } })();
+/* ---------- LE ROUBLARD AU LABO A PLUSIEURS (14/12/2026, « pour le labo vas-y, mets tout ce qu'il faut faire, et verifie qu'on aura pas de bugs bizarres », Mathieu) ----------
+   - chez les autres, un coequipier Roublard est un raton (essai-raton.js, creerRaton) qui suit son avatar (29zr), avec sa tenue (coiffe, cape, flingue de son arme) ;
+     son avatar de base (le perso du jeu) reste cache, il sert seulement a porter sa place et ses gestes ;
+   - ses attaques, son Tir en eventail, ses ultis et ses sorts legendaires sont annonces (plus haut) et rejoues sur son raton (29zs, rejouer), pour l'oeil seulement ;
+   - ses entraves (trou piege, balle de seve, balle de roc, givre) et sa brulure passaient deja au chef (29zs) ; la tete de mort de la Balle maudite y passe aussi :
+     le chef la pose sur son vrai monstre, qui prend alors deux fois les degats de tout le monde. */
+if (typeof rejouer === 'function') { const rj0 = rejouer; rejouer = function (A, P) {
+  if (!A || A.classe !== 'roub' || !P || P.k !== 'sort') return rj0.apply(this, arguments);
+  const ctx = ctxAvatar(A); if (!ctx || ctx.fini) return false; majProxies(ctx); REJEU.n++;
+  dansRejeu(ctx, () => { ctx.fc.cdSort = 0; tirEventail({ x: P.x, z: P.z }); }); return true; }; }
+if (typeof CHAMPS_ALLIE !== 'undefined' && !CHAMPS_ALLIE.includes('marqueRoub')) CHAMPS_ALLIE.push('marqueRoub');
+if (typeof appliquerAllie === 'function') { const aa0 = appliquerAllie; appliquerAllie = function (P) { const r = aa0.apply(this, arguments);
+  try { (P && P.st || []).forEach(([u, f, v]) => { if (f !== 'marqueRoub' || !(v > 0)) return; const mo = monstreUid(u); if (mo && mo.etat === 'actif') marquerRoub(mo, v); }); } catch (e) { /* rien */ }
+  return r; }; }
+/* le raton d'un coequipier : cree avec son avatar, retire avec lui */
+const tenueDe = (A) => { const t = (typeof TENUES !== 'undefined' && TENUES.de[A.id]) || {}; return { perso: { classe: 'roub', sexe: t.sexe === 'f' ? 'f' : 'm', look: t.look || '' }, equip: { coiffe: t.coiffe || null, cape: t.cape || null, arme: t.arme || null }, jets: {}, eveils: {} }; };
+async function ratonAvatar(A) {
+  if (A.raton || A.ratonEnCours) return; A.ratonEnCours = true;
+  try { await chargerEssaiRaton(); if (!window.creerRaton || !MULTI.avatars.has(A.id) || MULTI.avatars.get(A.id) !== A) return;
+    for (let k = 0; k < 15 && !(typeof TENUES !== 'undefined' && TENUES.de[A.id]); k++) await new Promise((r) => setTimeout(r, 200));   /* (sa tenue dit si c'est un raton ou une ratonne) */
+    const t = (typeof TENUES !== 'undefined' && TENUES.de[A.id]) || null;
+    A.raton = await creerRaton({ local: false, femme: !!(t && t.sexe === 'f'), cible: () => A.g, etat: () => tenueDe(A), roub: () => true,
+      enCombat: () => !!(typeof combat !== 'undefined' && combat && !combat.fin && typeof lieu !== 'undefined' && lieu === 'donjon'),
+      aTerre: () => !!(A.cible && A.cible.tr), cibleCombat: () => null });
+    if (MULTI.avatars.get(A.id) !== A) { A.raton.fin(); A.raton = null; }
+  } catch (e) { console.warn('raton coequipier', e); } finally { A.ratonEnCours = false; } }
+if (typeof creerAvatar === 'function') { const ca0 = creerAvatar; creerAvatar = function (P) { const A = ca0.apply(this, arguments);
+  if (A && A.classe === 'roub') { A.g.visible = false; ratonAvatar(A); } return A; }; }   /* (son perso de base reste cache : on voit le raton des qu'il est charge, jamais un autre perso) */
+if (typeof retirerAvatar === 'function') { const ra0 = retirerAvatar; retirerAvatar = function (id) { const A = MULTI.avatars.get(id); try { if (A && A.raton) { A.raton.fin(); A.raton = null; } } catch (e) { /* rien */ } return ra0.apply(this, arguments); }; }
 window.ROUB = ROUB; window.ROUB_FX = { tirerBalle, eclatBalle, explosion, bombeAuSol, poserBombe, tirEventail, ULTIS_ROUB, departCoup };
 }
 if (ROUB.actif) brancherRoublard();

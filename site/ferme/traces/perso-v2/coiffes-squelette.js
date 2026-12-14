@@ -8,18 +8,25 @@
 window.coiffesSquelette = (() => {
   const GLB = {}, DON = {};
   const base = (nom, suf) => 'assets/modeles/essais/persos/coiffes-' + nom + (suf != null ? suf : (window.__COIFFES_SUFFIXE || ''));
-  const chargerUn = (nom, suf) => GLB[nom + '|' + suf] || (GLB[nom + '|' + suf] = Promise.all([
-    new Promise((ok, ko) => chargeur.load(base(nom, suf) + '.glb?v=' + Date.now(), (g) => { g.scene.updateMatrixWorld(true); ok(g.scene); }, undefined, ko)),
-    fetch(base(nom, suf) + '.json?v=' + Date.now()).then((r) => { if (!r.ok) throw new Error('absent'); return r.json(); }).then((d) => (DON[nom + '|' + suf] = preparer(d)))]).then(([sc, d]) => ({ sc, d })).catch(() => null));
+  /* LE POIDS DES COIFFES (14/12/2026, « faut verifier le poids des nouveaux items, que l'on alourdisse pas trop le jeu », Mathieu) : avant, les quatre fichiers
+     de coiffes (environ 10 Mo) etaient telecharges a chaque perso, et retelecharges a chaque fois (?v=Date.now()). Maintenant : les quatre fiches (JSON,
+     0,2 a 0,3 Mo) d'abord, puis seulement le fichier 3D qui contient la coiffe portee ; en ligne, une version fixe (le cache du navigateur sert), en local
+     toujours le fichier du disque (les essais de refonte). Les formes ne changent pas. */
+  const vEssai = (f) => (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) ? Date.now() : ((typeof VERSIONS_FICHIERS !== 'undefined' && VERSIONS_FICHIERS[f]) || VERSION_MODELES));
+  const fic = (nom, suf) => base(nom, suf).split('/').pop();
+  const chargerGlb = (nom, suf) => GLB[nom + '|' + suf] || (GLB[nom + '|' + suf] = new Promise((ok, ko) => chargeur.load(base(nom, suf) + '.glb?v=' + vEssai(fic(nom, suf) + '.glb'), (g) => { g.scene.updateMatrixWorld(true); ok(g.scene); }, undefined, ko)).catch(() => null));
+  const chargerDon = (nom, suf) => { const k = nom + '|' + suf; return DON['p' + k] || (DON['p' + k] = fetch(base(nom, suf) + '.json?v=' + vEssai(fic(nom, suf) + '.glb')).then((r) => { if (!r.ok) throw new Error('absent'); return r.json(); }).then((d) => (DON[k] = preparer(d))).catch(() => null)); };
+  const chargerUn = (nom, suf) => Promise.all([chargerGlb(nom, suf), chargerDon(nom, suf)]).then(([sc, d]) => (sc && d ? { sc, d } : null));
   /* (12/12/2026, mode test : les coiffes neuves (-v2) d'abord, puis les anciennes recalees sur le perso refait (-v3), puis le fichier de base ; un plan
      de banc qui fixe window.__COIFFES_SUFFIXE ne charge que ce fichier-la) */
   const SOURCES = ['-v2', '-v3', '-v4', ''];   /* (-v4, 12/12/2026 : les deux coiffes du labo, viseur du drone et lunettes du Docteur) */
   const NEUVES = { bouftou: 'v2bouftou', bwork: 'v2bwork', craqueleur: 'v2craqueleur', dragoeuf: 'v2dragoeuf', boufcoul: 'v2boufcoul', dragoncochon: 'v2porsalu', chafer: 'chafervisiere', wabbit: 'wabbitoreilles' };   /* (12/12 : le crane a visiere d'os et les oreilles de Wabbit remplacent les anciennes coiffes) */
   const NEUVES_PERSO = { osa: { craqueleur: 'v2craqheaume' } };
   async function trouver(nom, cle) {
-    const srcs = window.__COIFFES_SUFFIXE != null ? [await chargerUn(nom, window.__COIFFES_SUFFIXE)] : await Promise.all(SOURCES.map((s) => chargerUn(nom, s)));
+    const sufs = window.__COIFFES_SUFFIXE != null ? [window.__COIFFES_SUFFIXE] : SOURCES, dons = await Promise.all(sufs.map((x) => chargerDon(nom, x)));
     const cles = [((NEUVES_PERSO[nom] || {})[cle]) || NEUVES[cle], cle].filter(Boolean);
-    for (const k of cles) for (const s of srcs) { if (!s) continue; const o = s.sc.getObjectByName('coiffe_' + k), C = s.d.coiffes[k]; if (o && C) return { sc: s.sc, d: s.d, src: o, C, k }; }
+    for (const k of cles) for (let i = 0; i < sufs.length; i++) { const d = dons[i], C = d && d.coiffes && d.coiffes[k]; if (!C) continue;   /* (le fichier 3D n'est charge que s'il a cette coiffe) */
+      const sc = await chargerGlb(nom, sufs[i]), o = sc && sc.getObjectByName('coiffe_' + k); if (o) return { sc, d, src: o, C, k }; }
     return null;
   }
   const R0 = { ombre: { value: new T.Vector3(0.8, 0.79, 0.82) }, dir: RENDU_B.dir, cle: 'coiffe-sq', lisse: [-0.12, 0.32], contour: '#3b2a1c', ep: 0.0045 };

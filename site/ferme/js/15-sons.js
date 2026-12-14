@@ -14,7 +14,7 @@ const SON = (() => {
 let ac = null, maitre = null, busSons = null, busMusique = null, BRUIT = null, REVERB = null;
 const BASE_SONS = 0.037, BASE_MUSIQUE = 0.0194; /* (le volume de depart, au milieu des curseurs : le reglage de Mathieu du 13/10/2026, « je l'ai regle comme sur mon screen, mets-le comme ca par defaut » ; mesure sur sa capture, environ 9 % puis 28 % des anciens niveaux de depart) */
 function init(ctx) {
-  if (ac === ctx) return; ac = ctx; maitre = ac.createGain(); maitre.gain.value = 1;
+  if (ac === ctx) return; ac = ctx; TAMPONS = {}; chargerEchantillons(); maitre = ac.createGain(); maitre.gain.value = 1;
   const comp = ac.createDynamicsCompressor(); comp.threshold.value = -12; comp.knee.value = 8; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.2;
   maitre.connect(comp); comp.connect(ac.destination);
   busSons = ac.createGain(); busSons.gain.value = BASE_SONS; busSons.connect(maitre);
@@ -96,19 +96,70 @@ function piaillement(t, f0, v, dest) { /* un cri d'oisillon : une note qui plong
 function pattes(t, n, v, dest) { /* des petites pattes qui detalent : des tapotements secs qui s'eloignent (plus doux et plus sourds) */
   let x = t; for (let k = 0; k < n; k++) { const loin = k / n, g = G(0, dest || busSons), lp = F('lowpass', 3200 - 2200 * loin, 0.8, g), bp = F('bandpass', 1400 + Math.random() * 900, 1.4, lp); bruit(x, 0.03, bp); env(g, x, 0.001, 0, 0.014 + Math.random() * 0.008, v * (1 - loin * 0.8)); x += 0.055 + Math.random() * 0.03 + (k % 2 ? 0.012 : 0); }
 }
+function sature(dest, k) { /* (13/12/2026, les armes du Roublard) une saturation douce : le son mord sans craquer ; k : de 1 (leger) a 5 (fort) */
+  const w = ac.createWaveShaper(), n = 1024, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; c[i] = Math.tanh(k * x) / Math.tanh(k); }
+  w.curve = c; w.oversample = '2x'; w.connect(dest); return w; }
+function salleCourte(dest, dur, v) { /* (13/12/2026) une reverberation courte, a soi (celle du moteur part vers la musique) : du bruit qui decroit, convolue */
+  const n = Math.round(ac.sampleRate * dur), ir = ac.createBuffer(2, n, ac.sampleRate); for (let c = 0; c < 2; c++) { const x = ir.getChannelData(c); for (let i = 0; i < n; i++) x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3); }
+  const cv = ac.createConvolver(); cv.buffer = ir; const g = G(v, dest); cv.connect(g); return cv; }
+/* LES SONS ENREGISTRES (13/12/2026, « ca fait trop faux, trop electronique, faut que ca fasse comme dans un FPS », Mathieu) : les premiers fichiers son du jeu,
+   des enregistrements libres de droits (CC0, assets/sons/SOURCES.txt), charges une fois et decodes dans le contexte audio du jeu ; un son pas encore charge
+   joue sa version synthetisee. ECHANTILLONS : nom -> fichier. */
+const ECHANTILLONS = { 'roublard-tir': 'assets/sons/roublard-tir.mp3', 'roublard-boum': 'assets/sons/roublard-boum.mp3', 'roublard-gros': 'assets/sons/roublard-gros.mp3' };
+let TAMPONS = {};
+function chargerEchantillons() { const a0 = ac; Object.entries(ECHANTILLONS).forEach(([nom, url]) => { if (TAMPONS[nom]) return; TAMPONS[nom] = 'charge';
+  fetch(url).then((r) => r.arrayBuffer()).then((b) => a0.decodeAudioData(b)).then((t) => { if (ac === a0) TAMPONS[nom] = t; }).catch(() => { if (ac === a0) delete TAMPONS[nom]; }); }); }
+function echantillon(t, nom, v, dest) { const b = TAMPONS[nom]; if (!b || b === 'charge') return false; const s = ac.createBufferSource(); s.buffer = b; if (DECALE) s.playbackRate.value = Math.pow(2, DECALE / 1200);
+  s.connect(G(v, dest || busSons)); s.start(t); return true; }
 /* ---------- les sons du jeu ---------- */
 const SONS = {
-  flingue(t) { /* (13/12/2026, le Roublard, 29zzv-roublard.js) un claquement sec, un coup sourd dessous, une queue qui roule */
-    const g = G(0, busSons), hp = F('highpass', 1800, 0.8, g); bruit(t, 0.06, hp); env(g, t, 0.001, 0, 0.05, 0.9);
-    const g2 = G(0, busSons), o = osc('sine', 170, t, 0.18, g2); o.frequency.exponentialRampToValueAtTime(48, t + 0.16); env(g2, t, 0.002, 0, 0.16, 0.9);
-    const g3 = G(0, busSons), lp = F('lowpass', 900, 0.7, g3); bruit(t + 0.02, 0.28, lp); env(g3, t + 0.02, 0.01, 0, 0.26, 0.28);
+  flingue(t) { /* (13/12/2026, le Roublard, 29zzv-roublard.js ; refait le meme soir, « il va falloir refaire les sons des tirs et des explosions, c'est trop chill », Mathieu) :
+       un coup de feu qui claque : l'onde de choc en N (comme le fouet, mais grave et saturee), un gros coup sourd dans le ventre, le crac aigu de la poudre,
+       un tintement court du canon, et la detonation qui roule et s'eteint ; le tout sature pour qu'il morde */
+    const sat = sature(busSons, 3.2), v = 1.35;
+    { const sr = ac.sampleRate, n = Math.round(sr * 0.05), b = ac.createBuffer(1, n, sr), x = b.getChannelData(0), nN = Math.round(sr * 0.0035);
+      for (let i = 0; i < n; i++) { const e = Math.exp(-i / (sr * 0.006)); x[i] = (i < nN ? 1 - 2 * i / nN : 0) + (Math.random() * 2 - 1) * 0.7 * e; }
+      const sb = ac.createBufferSource(); sb.buffer = b; const g = G(1.6 * v, sat), hp = F('highpass', 220, 0.7, g); sb.connect(hp); sb.start(t); }
+    { const g = G(0, sat), o = osc('sine', 210, t, 0.22, g); o.frequency.exponentialRampToValueAtTime(42, t + 0.18); env(g, t, 0.001, 0, 0.2, 1.7 * v); }
+    { const g = G(0, sat), bp = F('bandpass', 2400, 1.2, g); bruit(t, 0.05, bp); env(g, t, 0.0008, 0, 0.045, 1.4 * v); }
+    { const g = G(0, busSons); [[1180, 1], [2970, 0.4]].forEach(([f, a]) => osc('triangle', f, t, 0.09, G(a, g))); env(g, t + 0.004, 0.001, 0, 0.08, 0.12 * v); }
+    { const g = G(0, busSons), lp = F('lowpass', 1400, 0.7, g); lp.frequency.setValueAtTime(1400, t + 0.02); lp.frequency.exponentialRampToValueAtTime(180, t + 0.5); bruit(t + 0.015, 0.5, lp); env(g, t + 0.015, 0.006, 0.02, 0.45, 0.7 * v); }
   },
-  boum(t, v) { /* (le Roublard) l'explosion : un grondement grave qui roule, un souffle filtre qui se referme, des debris ; v = 'gros' : plus long, plus grave */
-    const gros = v === 'gros', d = gros ? 1.2 : 0.7;
-    const g = G(0, busSons), o = osc('sine', gros ? 95 : 120, t, d, g); o.frequency.exponentialRampToValueAtTime(28, t + d * 0.9); env(g, t, 0.004, 0, d * 0.9, 1);
-    const g2 = G(0, busSons), lp = F('lowpass', gros ? 1800 : 2600, 0.6, g2); lp.frequency.setValueAtTime(gros ? 1800 : 2600, t); lp.frequency.exponentialRampToValueAtTime(220, t + d); bruit(t, d, lp); env(g2, t, 0.003, 0.02, d * 0.85, gros ? 0.95 : 0.75);
-    craquements(t + 0.02, d * 0.5, gros ? 14 : 8, 0.4, 900, 4200);
+  boum(t, v) { /* (le Roublard ; refait le 13/12 au soir, « trop chill ») l'explosion qui en impose : un coup de grosse caisse geante (le souffle), une deflagration de
+       bruit sature dont le filtre se referme, un grondement grave qui roule et qui revient, des debris qui retombent ; v = 'gros' (l'ulti) : plus long, plus grave, plus fort */
+    const gros = v === 'gros', d = gros ? 1.8 : 1.0, k = gros ? 1.5 : 1.15, sat = sature(busSons, gros ? 4.5 : 3.5);
+    { const g = G(0, sat), o = osc('sine', gros ? 120 : 150, t, 0.5, g); o.frequency.exponentialRampToValueAtTime(30, t + 0.4); env(g, t, 0.001, 0, 0.45, 2.2 * k); }
+    { const g = G(0, sat), lp = F('lowpass', 6000, 0.5, g); lp.frequency.setValueAtTime(6000, t); lp.frequency.exponentialRampToValueAtTime(gros ? 120 : 180, t + d * 0.8); bruit(t, d, lp); env(g, t, 0.002, 0.04, d * 0.8, 1.6 * k); }
+    { const g = G(0, busSons), o = osc('sine', gros ? 48 : 58, t + 0.05, d, g), o2 = osc('triangle', gros ? 36 : 44, t + 0.05, d, G(0.5, g)); o.frequency.exponentialRampToValueAtTime(24, t + d); o2.frequency.exponentialRampToValueAtTime(20, t + d); env(g, t + 0.05, 0.04, d * 0.2, d * 0.7, 1.1 * k); }
+    { const g = G(0, busSons), lp = F('lowpass', 500, 0.6, g); bruit(t + d * 0.35, d * 0.7, lp); env(g, t + d * 0.35, 0.08, 0, d * 0.6, 0.45 * k); }   /* (le grondement qui revient) */
+    craquements(t + 0.03, d * 0.7, gros ? 26 : 16, 0.75, 700, 5200);
+    craquements(t + d * 0.3, d * 0.6, gros ? 12 : 6, 0.4, 300, 1500);   /* (les debris lourds qui retombent) */
   },
+  /* (13/12/2026 au soir, « les sons sont pas dingues », Mathieu : deux autres facons, a choisir ; ROUB.son dans 29zzv-roublard.js dit laquelle joue)
+     B, CINEMA : un coup de canon grave, une salle qui resonne (reverberation courte a soi), une queue longue ; C, ARCADE : un tir court et brillant qui « pew »
+     vers le grave, une explosion seche et rebondie, comme dans les jeux d'action vus de dessus */
+  flingueB(t) { const sat = sature(busSons, 4), salle = salleCourte(busSons, 0.9, 0.5);
+    { const g = G(0, sat), o = osc('sine', 160, t, 0.35, g); o.frequency.exponentialRampToValueAtTime(34, t + 0.3); env(g, t, 0.001, 0.01, 0.3, 2.4); }
+    { const g = G(0, sat), lp = F('lowpass', 7000, 0.5, g); lp.frequency.setValueAtTime(7000, t); lp.frequency.exponentialRampToValueAtTime(400, t + 0.25); bruit(t, 0.3, lp); env(g, t, 0.0005, 0.005, 0.25, 2); lp.connect(G(0.8, salle)); }
+    { const g = G(0, busSons), bp = F('bandpass', 700, 0.8, g); bruit(t + 0.05, 0.9, bp); env(g, t + 0.05, 0.02, 0.05, 0.8, 0.35); bp.connect(G(0.5, salle)); }
+  },
+  boumB(t, v) { const gros = v === 'gros', d = gros ? 2.6 : 1.6, sat = sature(busSons, 5), salle = salleCourte(busSons, gros ? 2.2 : 1.5, 0.7);
+    { const g = G(0, sat), o = osc('sine', 90, t, 0.9, g); o.frequency.exponentialRampToValueAtTime(24, t + 0.8); env(g, t, 0.002, 0.05, 0.8, gros ? 3 : 2.4); }
+    { const g = G(0, sat), lp = F('lowpass', 4500, 0.5, g); lp.frequency.setValueAtTime(4500, t); lp.frequency.exponentialRampToValueAtTime(90, t + d); bruit(t, d, lp); env(g, t, 0.003, 0.1, d * 0.85, gros ? 2.2 : 1.8); lp.connect(G(0.9, salle)); }
+    craquements(t + 0.05, d * 0.6, gros ? 30 : 18, 0.6, 500, 4500);
+  },
+  flingueC(t) { const sat = sature(busSons, 2.5);
+    { const g = G(0, sat), o = osc('square', 900, t, 0.14, g), lp = null; o.frequency.exponentialRampToValueAtTime(110, t + 0.12); env(g, t, 0.001, 0, 0.12, 0.55); }
+    { const g = G(0, sat), hp = F('highpass', 2500, 0.7, g); bruit(t, 0.04, hp); env(g, t, 0.0005, 0, 0.035, 1.6); }
+    { const g = G(0, sat), o = osc('sine', 120, t, 0.12, g); o.frequency.exponentialRampToValueAtTime(50, t + 0.1); env(g, t, 0.001, 0, 0.1, 1.8); }
+  },
+  boumC(t, v) { const gros = v === 'gros', sat = sature(busSons, 3);
+    for (let k = 0; k < (gros ? 3 : 2); k++) { const tt = t + k * 0.09, g = G(0, sat), o = osc('square', 140 - k * 30, tt, 0.4, g); o.frequency.exponentialRampToValueAtTime(30, tt + 0.35); env(g, tt, 0.001, 0, 0.35, (gros ? 1 : 0.8) / (k + 1)); }
+    { const g = G(0, sat), lp = F('lowpass', 3000, 0.7, g); lp.frequency.setValueAtTime(3000, t); lp.frequency.exponentialRampToValueAtTime(200, t + 0.5); bruit(t, 0.55, lp); env(g, t, 0.001, 0.02, 0.5, gros ? 2 : 1.6); }
+    craquements(t + 0.02, 0.3, gros ? 14 : 9, 0.7, 1200, 6000);
+  },
+  flingueF(t) { if (!echantillon(t, 'roublard-tir', 1.6)) SONS.flingue(t); },   /* (F : les enregistrements, 13/12/2026 ; la version A si le fichier n'est pas la) */
+  boumF(t, v) { if (!echantillon(t, v === 'gros' ? 'roublard-gros' : 'roublard-boum', v === 'gros' ? 1.7 : 1.5)) SONS.boum(t, v); },
   meche(t) { /* (le Roublard) la meche qui crepite : un petit grésillement et un tic */ const g = G(0, busSons), bp = F('bandpass', 5200, 3, g); bruit(t, 0.07, bp); env(g, t, 0.002, 0, 0.06, 0.22); clic(t + 0.01, 1800, 0.08); },
   fauchage(t, v) { /* la faux passe deux fois dans le ble ; B : une clochette pour la recolte */
     swish(t, 0.22, 1500, 5200, 0.9); craquements(t + 0.05, 0.15, 9, 0.55, 2500, 6000);
@@ -268,7 +319,7 @@ const NIVEAU_SON = { fauchage: 3, arrosage: 1, puits: -1.5, planter: 3, arc: 3.5
 function jouer(nom, variante, db, cents) {
   if (!ac || !SONS[nom]) return; const vrai = busSons, trim = G(Math.pow(10, ((NIVEAU_SON[nom] || 0) + (db || 0)) / 20), vrai); busSons = trim; DECALE = cents || 0;
   try { SONS[nom](ac.currentTime + 0.02, variante); } finally { busSons = vrai; DECALE = 0; }
-  setTimeout(() => { try { trim.disconnect(); } catch (e) { /* rien */ } }, 4000);
+  setTimeout(() => { try { trim.disconnect(); } catch (e) { /* rien */ } }, 6000); /* (6 s : la queue des explosions du Roublard, version B, 13/12/2026) */
 }
 let lecture = null;
 function sortiesMusique() { const sec = G(1, busMusique), rev = G(1, busMusique); rev.connect(REVERB); return { sec, rev }; }

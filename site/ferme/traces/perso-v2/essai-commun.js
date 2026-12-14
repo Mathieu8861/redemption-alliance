@@ -71,7 +71,7 @@
   /* La pose de la photo (12/12/2026, « le Cra, on peut pas l'avoir sous une autre pose ? », Mathieu) : POSES_PHOTO[nom] = [animation, moment de 0 a 1] ;
      le perso prend cette image le temps de la photo, puis ses os reviennent ou ils etaient. Sans entree : la pose du moment. */
   const POSES_CRA = { 11: ['tir_1', 0.1], 8: ['ranger_1', 0.7] }, pCra = POSES_CRA[(location.search.match(/[?&]posecra=(\d+)/i) || [])[1]] || POSES_CRA[11];
-  const POSES_PHOTO = window.POSES_PHOTO || (window.POSES_PHOTO = { craElfe: pCra, craElfeF: pCra }); /* (12/12 : le Cra au debut de son tir, pose 11 de la planche ; &posecra=8 : debout, arc range ; les deux a l'essai, Mathieu) */
+  const POSES_PHOTO = window.POSES_PHOTO || (window.POSES_PHOTO = { craElfe: pCra, craElfeF: pCra, raton: ['reposH_1', 0.15], ratonF: ['reposH_1', 0.15] });   /* (13/12/2026, « la pose qu'il a, il est de travers bras tendu dans la fiche perso », Mathieu : le Roublard pose a l'attente, sans son flingue) */ /* (12/12 : le Cra au debut de son tir, pose 11 de la planche ; &posecra=8 : debout, arc range ; les deux a l'essai, Mathieu) */
   const poser = (G, pz) => { const clips = G.userData.clips || [], clip = pz && clips.find((c) => c.name.replace(/.*\//, '') === pz[0]); if (!clip) return null;
     const sv = []; G.traverse((o) => { if (o.isBone) sv.push([o, o.position.clone(), o.quaternion.clone(), o.scale.clone()]); });
     const mx = new T.AnimationMixer(G), ac = mx.clipAction(clip); ac.play(); mx.setTime(Math.min(0.999, Math.max(0, pz[1])) * clip.duration);
@@ -79,6 +79,7 @@
   const photo = (G, cadre, pz) => {
     const par = G.parent, pos = G.position.clone(), ry = G.rotation.y, sc = new T.Scene();
     const rendre = poser(G, pz !== undefined ? pz : POSES_PHOTO[G.userData.nomSq]);
+    const caches = []; G.traverse((o) => { if (o.name === 'piece-canon' && o.visible) { o.visible = false; caches.push(o); } });   /* (le flingue du Roublard ne pose pas) */
     sc.add(G); G.position.set(0, 0, 0); G.rotation.y = 0; G.updateMatrixWorld(true);
     let a;
     try {
@@ -89,7 +90,7 @@
       const cam = new T.PerspectiveCamera(q.fov, q.W / q.H, 0.05, 80); cam.position.copy(c).add(new T.Vector3(Math.sin(0.4), q.h, Math.cos(0.4)).normalize().multiplyScalar(q.dist)); cam.lookAt(c);
       R.render(sc, cam);
       a = document.createElement('canvas'); a.width = q.W; a.height = q.H; a.getContext('2d').drawImage(R.domElement, 0, 0);
-    } finally { sc.remove(G); if (par) par.add(G); G.position.copy(pos); G.rotation.y = ry; if (rendre) rendre(); G.updateMatrixWorld(true); }
+    } finally { caches.forEach((o) => { o.visible = true; }); sc.remove(G); if (par) par.add(G); G.position.copy(pos); G.rotation.y = ry; if (rendre) rendre(); G.updateMatrixWorld(true); }
     const W = a.width, H = a.height, px = a.getContext('2d').getImageData(0, 0, W, H).data; let x0 = W, y0 = H, x1 = -1, y1 = -1;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (px[(y * W + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     if (x1 < 0) return null;

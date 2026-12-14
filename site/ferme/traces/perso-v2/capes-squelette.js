@@ -5,7 +5,8 @@
    Recherche et methode : maquettes/persos-style/RECHERCHE-ITEMS-PERSOS.md. Remplace habiller-squelette.js (cape reconstruite au chargement, abandonnee). */
 window.capesSquelette = (() => {
   const SOURCES = {};
-  const charger = (nom) => SOURCES[nom] || (SOURCES[nom] = new Promise((ok, ko) => chargeur.load('assets/modeles/essais/persos/capes-' + nom + (window.__CAPES_SUFFIXE || '') + '.glb?v=' + Date.now(), (g) => { g.scene.updateMatrixWorld(true); ok(g.scene); }, undefined, ko)));
+  const vEssaiCape = (f) => (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) ? Date.now() : ((typeof VERSIONS_FICHIERS !== 'undefined' && VERSIONS_FICHIERS[f]) || VERSION_MODELES));   /* (14/12/2026, le poids : en ligne, une version fixe, le cache du navigateur sert ; en local, toujours le fichier du disque) */
+  const charger = (nom) => SOURCES[nom] || (SOURCES[nom] = new Promise((ok, ko) => chargeur.load('assets/modeles/essais/persos/capes-' + nom + (window.__CAPES_SUFFIXE || '') + '.glb?v=' + vEssaiCape('capes-' + nom + (window.__CAPES_SUFFIXE || '') + '.glb'), (g) => { g.scene.updateMatrixWorld(true); ok(g.scene); }, undefined, ko)));
   const R0 = { ombre: { value: new T.Vector3(0.8, 0.79, 0.82) }, dir: RENDU_B.dir, cle: 'cape-sq', lisse: [-0.12, 0.32], contour: '#3b2a1c', ep: 0.0045 };
   /* les os de cape, une fois par perso : copies a leur place de repos, sous l'os de meme parent */
   function grefferOs(G, src) {
