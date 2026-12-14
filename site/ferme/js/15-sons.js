@@ -160,6 +160,9 @@ const SONS = {
   },
   flingueF(t) { if (!echantillon(t, 'roublard-tir', 1.6)) SONS.flingue(t); },   /* (F : les enregistrements, 13/12/2026 ; la version A si le fichier n'est pas la) */
   flamme(t) { if (!echantillon(t, 'roublard-flamme', 1.4)) SONS.sort(t); },   /* (14/12/2026 : le lance-flammes du Roublard, coiffe de Crocabulia, 4,3 s d'un seul tenant, son de Mathieu ; le son de sort si le fichier n'est pas la) */
+  flammeCourte(t) { /* (14/12/2026, « oui, sur mon compte », Mathieu : le debut du meme souffle pour le sort de la coiffe de Crocabulia des autres classes, un jet d'environ une seconde, coupe en fondu) */
+    const b = TAMPONS['roublard-flamme']; if (!b || b === 'charge') { SONS.sort(t); return; } const s = ac.createBufferSource(); s.buffer = b; const g = G(1.4, busSons);
+    g.gain.setValueAtTime(1.4, t + 0.7); g.gain.linearRampToValueAtTime(0.0001, t + 1.2); s.connect(g); s.start(t); s.stop(t + 1.25); },
   boumF(t, v) { if (!echantillon(t, v === 'gros' ? 'roublard-gros' : 'roublard-boum', v === 'gros' ? 1.7 : 1.5)) SONS.boum(t, v); },
   meche(t) { /* (le Roublard) le minuteur de la bombe : un « tic » net et aigu, de plus en plus rapproche jusqu'a l'explosion (14/12/2026, « avant l'explosion je veux qu'on entende un tic tic tic », Mathieu) */
     const g = G(0, busSons); osc('square', 2050, t, 0.05, G(0.45, g)); osc('sine', 4100, t, 0.035, G(0.25, g)); env(g, t, 0.001, 0.01, 0.04, 0.3); clic(t, 3200, 0.12); },
