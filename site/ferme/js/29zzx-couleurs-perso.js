@@ -78,11 +78,14 @@ function cpBloc(nom, Z) {
   el.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('[role="button"]')) e.target.click(); });
   montrer(); return el;
 }
+/* le rendu du perso en jeu (le R de chaque essai-*.js) : l'ombre douce de matiereB, la meme direction de lumiere ; les lampes de l'apercu ne comptent plus */
+const CP_OMBRES = { iop: [1, 1, 1], iopF: [1, 1, 1], craElfe: [0.8, 0.79, 0.82], craElfeF: [0.8, 0.79, 0.82], osa: [0.78, 0.77, 0.83], osaF: [0.78, 0.77, 0.83], raton: [0.78, 0.77, 0.83], ratonF: [0.78, 0.77, 0.83] };
+const cpRendu = (nom) => { const o = CP_OMBRES[nom] || [0.8, 0.8, 0.82]; return { ombre: { value: new T.Vector3(o[0], o[1], o[2]) }, dir: RENDU_B.dir, cle: 'cp-' + nom, lisse: [-0.12, 0.32] }; };
 /* l'apercu : le perso refait qui tourne doucement, dans son propre petit rendu */
 async function cpApercu(nom, hote) {
   const A = CP.apercu = CP.apercu || { canvas: document.createElement('canvas'), nom: null, g: null };
   if (!A.r) { A.canvas.width = 380; A.canvas.height = 480; A.canvas.className = 'cp-canvas'; A.r = new T.WebGLRenderer({ canvas: A.canvas, alpha: true, antialias: true }); A.r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); A.r.setSize(380, 480, false);
-    if (typeof rendu !== 'undefined') A.r.outputEncoding = rendu.outputEncoding; A.sc = new T.Scene(); A.sc.add(new T.HemisphereLight('#fff8ec', '#9db7cf', 0.8)); const d = new T.DirectionalLight('#fff3dc', 0.9); d.position.set(3, 6, 8); A.sc.add(d);
+    if (typeof rendu !== 'undefined') { A.r.outputEncoding = rendu.outputEncoding; A.r.toneMapping = rendu.toneMapping; A.r.toneMappingExposure = rendu.toneMappingExposure; } A.sc = new T.Scene(); A.sc.add(new T.HemisphereLight('#fff8ec', '#9db7cf', 0.8)); const d = new T.DirectionalLight('#fff3dc', 0.9); d.position.set(3, 6, 8); A.sc.add(d);
     A.cam = new T.PerspectiveCamera(26, 380 / 480, 0.05, 50); A.cam.position.set(0, 0.95, 4.3); A.cam.lookAt(0, 0.78, 0); A.clock = new T.Clock();
     const boucle = () => { if (!A.canvas.isConnected) { A.vit = false; return; } requestAnimationFrame(boucle); const dt = A.clock.getDelta(); if (A.mix) A.mix.update(dt); A.t = (A.t || 0) + dt; if (A.p) A.p.rotation.y = Math.sin(A.t * 0.7) * 0.75;   /* (il se balance de face, de trois quarts a trois quarts) */ A.r.render(A.sc, A.cam); };
     A.demarrer = () => { if (A.vit) return; A.vit = true; A.clock.getDelta(); requestAnimationFrame(boucle); }; }
@@ -91,7 +94,7 @@ async function cpApercu(nom, hote) {
   const [gl, Z] = await Promise.all([new Promise((ok) => chargeur.load('assets/modeles/essais/persos/' + nom + '-anime.glb?v=' + (typeof VERSION_MODELES !== 'undefined' ? VERSION_MODELES : 1), ok, undefined, () => ok(null))), cpCharger(nom)]);
   if (!gl || A.nom !== nom) return; A.Z = Z; const g = gl.scene;
   g.traverse((o) => { if (!o.isMesh) return; if (/epee|lame|arc|boucle|manche|fouet|canon|flingue/i.test(o.name)) { o.visible = false; return; } o.userData.matOrig = o.material.name; const map = o.material.map || null; if (map) { map.encoding = T.LinearEncoding; map.needsUpdate = true; }
-    o.material = new T.MeshToonMaterial({ color: map ? '#ffffff' : o.material.color, map, gradientMap: grad, skinning: !!o.isSkinnedMesh }); o.frustumCulled = false; });
+    o.material = matiereB(new T.MeshToonMaterial({ color: map ? '#ffffff' : o.material.color.clone().convertLinearToSRGB(), map, gradientMap: grad, skinning: !!o.isSkinnedMesh, side: T.FrontSide }), cpRendu(nom)); o.frustumCulled = false; });   /* (14/12/2026, « l'eclairage est hyper fort sur la previsualisation », Mathieu : le meme rendu que le perso en jeu, essai-*.js) */
   const clip = gl.animations.find((c) => /reposH_1$/.test(c.name)) || gl.animations.find((c) => /repos/.test(c.name)); if (clip) { A.mix = new T.AnimationMixer(g); A.mix.clipAction(clip).play(); }
   const pivot = new T.Group(); pivot.add(g); A.g = g; A.p = pivot; A.sc.add(pivot);   /* (le perso refait est deja debout, centre et a sa taille dans son fichier : environ 1,6 de haut) */
   cpMajApercu(nom);
