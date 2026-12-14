@@ -2435,3 +2435,26 @@ button.arn-etat.enc-tout { font: inherit; color: inherit; cursor: pointer; borde
 .fp-slot.relique .fp-neuve { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); z-index: 2; white-space: nowrap; font: 900 .6rem/1 var(--f-texte); font-style: normal; letter-spacing: .02em; padding: 3px 7px; border-radius: 99px; background: var(--or); color: #1d1e22; border: 2px solid #1b1c20; }
 .fp-slot.relique.vide:has(.fp-neuve) { border-color: var(--or); border-style: solid; animation: rel-neuve 1.6s ease-in-out infinite; }
 @keyframes rel-neuve { 0%, 100% { box-shadow: 0 0 0 1px rgba(255, 204, 90, .5), 0 0 6px rgba(255, 204, 90, .35); } 50% { box-shadow: 0 0 0 3px rgba(255, 204, 90, .85), 0 0 16px rgba(255, 204, 90, .75); } }
+/* L'ACCUEIL EN UNE PAGE SUR PC (14/12/2026, « reduire la hauteur de la partie ou y'a les personnages et la video, elargir celle des personnages et reduire celle de
+   la video, pour que « Cette semaine » et « Dernieres nouveautes » remontent et qu'on voie tout en one page ; elargir les encadres des personnages, moins hauts
+   c'est pas grave, mais plus larges », Mathieu) : la video passe de 44 % a 30 % de la largeur, les parties prennent le reste ; la carte B passe de 410 a 320 px de
+   haut (nom, classe et niveau plus serres en haut, le socle et les pastilles plus bas) ; marges, bouton Jouer et rubans un peu plus serres. Au-dessus de 1 180 px
+   seulement : en dessous, l'accueil est deja sur une colonne. Sur le compte de Mathieu seulement (« que pour moi », html.ap-ici, 29zzw-avant-premiere.js). */
+@media (min-width: 1181px) {
+  html.ap-ici .accueil.lanceur { --ln-v: calc((var(--ln-w) - 24px) * .3); }
+  html.ap-ici .accueil.lanceur .carte { margin-top: 24px; }
+  html.ap-ici .ln-video { margin-top: 24px; }
+  html.ap-ici .ln-semaine, html.ap-ici .ln-actus { margin-top: 22px; }
+  html.ap-ici .accueil.lanceur .heros-grille { padding-top: 10px; }
+  html.ap-ici .ln-gros { margin-top: 12px; padding: 10px; font-size: 1.75rem; }
+  html.ap-ici .accueil.lanceur .carte .ln-sous { margin-top: 8px; }
+  html.ap-ici #accueil-carte .carte-b .heros { height: 320px; }
+  html.ap-ici #accueil-carte .carte-b .heros .nom { top: 30px; font-size: 1.5rem; }
+  html.ap-ici #accueil-carte .carte-b .heros .cl { top: 62px; }
+  html.ap-ici #accueil-carte .carte-b .heros .niv { top: 78px; }
+  html.ap-ici #accueil-carte .carte-b .heros .halo-b { bottom: 52px; width: 180px; height: 180px; }
+  html.ap-ici #accueil-carte .carte-b .heros .socle-b { bottom: 44px; }
+  html.ap-ici #accueil-carte .carte-b .heros .perso, html.ap-ici #accueil-carte .carte-b .heros .perso.rendu { bottom: 78px; }
+  html.ap-ici #accueil-carte .carte-b .heros .stats { bottom: 8px; }
+  html.ap-ici #accueil-carte .carte-b .heros .stats .pil { padding: 3px 2px; }
+}

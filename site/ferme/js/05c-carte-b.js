@@ -62,7 +62,9 @@ function socleCarteB(classe, c2) {
 /* le portrait a la hauteur commune (appele a chaque portrait pose, par lnTaillePortrait) */
 function carteBTaille(im, h) {
   const he = im.closest('.heros'), cl = he && he.dataset.cl, sc = im.closest('.scene'); if (!h || !sc) return;
-  const dispo = sc.clientHeight - CARTE_B.pieds - 116, cible = Math.min(CARTE_B.hauteur, dispo > 60 ? dispo : CARTE_B.hauteur);
+  /* (14/12/2026 : la carte plus basse sur PC, css) : la place se lit sur la carte, entre le bas du niveau et la ligne des pieds, au lieu de chiffres fixes */
+  const niv = he && he.querySelector('.niv'), pieds = parseFloat(getComputedStyle(im).bottom) || CARTE_B.pieds, hautLib = niv && niv.offsetHeight ? niv.offsetTop + niv.offsetHeight + 6 : 116;
+  const dispo = sc.clientHeight - pieds - hautLib, cible = Math.min(CARTE_B.hauteur, dispo > 60 ? dispo : CARTE_B.hauteur);
   im.style.scale = (cible / h).toFixed(3); im.style.translate = ((CARTE_B.decalage[cl] || 0)) + 'px 0';
 }
 function carteBHabiller() {
