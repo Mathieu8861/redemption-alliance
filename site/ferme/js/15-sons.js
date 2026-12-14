@@ -105,7 +105,7 @@ function salleCourte(dest, dur, v) { /* (13/12/2026) une reverberation courte, a
 /* LES SONS ENREGISTRES (13/12/2026, « ca fait trop faux, trop electronique, faut que ca fasse comme dans un FPS », Mathieu) : les premiers fichiers son du jeu,
    des enregistrements libres de droits (CC0, assets/sons/SOURCES.txt), charges une fois et decodes dans le contexte audio du jeu ; un son pas encore charge
    joue sa version synthetisee. ECHANTILLONS : nom -> fichier. */
-const ECHANTILLONS = { 'roublard-tir': 'assets/sons/roublard-tir.mp3', 'roublard-boum': 'assets/sons/roublard-boum.mp3', 'roublard-gros': 'assets/sons/roublard-gros.mp3' };
+const ECHANTILLONS = { 'roublard-tir': 'assets/sons/roublard-tir.mp3?v=2', 'roublard-boum': 'assets/sons/roublard-boum.mp3', 'roublard-gros': 'assets/sons/roublard-gros.mp3' };
 let TAMPONS = {};
 function chargerEchantillons() { const a0 = ac; Object.entries(ECHANTILLONS).forEach(([nom, url]) => { if (TAMPONS[nom]) return; TAMPONS[nom] = 'charge';
   fetch(url).then((r) => r.arrayBuffer()).then((b) => a0.decodeAudioData(b)).then((t) => { if (ac === a0) TAMPONS[nom] = t; }).catch(() => { if (ac === a0) delete TAMPONS[nom]; }); }); }

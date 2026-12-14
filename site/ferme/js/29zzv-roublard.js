@@ -144,7 +144,7 @@ function blesserAvecJuice(mo, n, gros) { if (typeof JUICE_CRA === 'undefined') {
 function tirerBalle(pv, auImpact, o) {
   o = o || {}; const de = bouche(), dir0 = axeCanon(de, pv), d = pv.clone().sub(de), L = Math.max(0.3, d.length());
   const fin = pv.clone(); if (!o.droit) { fin.x += (fxAlea() - 0.5) * L * ROUB.disperse; fin.y += (fxAlea() - 0.5) * L * ROUB.disperse * 0.5; fin.z += (fxAlea() - 0.5) * L * ROUB.disperse; }
-  departCoup(de, dir0, o); son('flingue', undefined, o.fort ? 2 : 0, typeof hasardCents === 'function' ? hasardCents(140) : 0);
+  departCoup(de, dir0, o); son('flingue', undefined, o.fort ? 2 : 0, typeof hasardCents === 'function' ? hasardCents(40) : 0);   /* (14/12/2026 : le tir enregistre de Mathieu, arme de western, a peine desaccorde) */
   const b = balleMesh(o.fort), prec = de.clone(), vol = (o.vol || ROUB.vol) * Math.min(1.4, Math.max(0.6, L / 6)); scene.add(b); b.position.copy(de); b.lookAt(fin); let t = 0;
   effets.push((dt) => {
     t += dt / vol; const k = Math.min(1, t); prec.copy(b.position); b.position.lerpVectors(de, fin, k); b.position.y += Math.sin(k * Math.PI) * L * 0.025; b.lookAt(fin); b.scale.z = 1 + 0.8 * Math.sin(k * Math.PI);
