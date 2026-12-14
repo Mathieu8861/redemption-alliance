@@ -169,7 +169,7 @@ function majPeche(dt) {
 }
 /* ----- l'etabli de la cabane : les appats et les cannes ; le tonneau : les prises ----- */
 function acheterAppat(k, n) {
-  const A = APPATS[k], P = etatPeche(), prix = A.prix * n; if (!A || !(n > 0)) return;
+  const A = APPATS[k], P = etatPeche(); if (!A || !(n > 0)) return; const prix = prixLot(A.prix, n); /* (la remise des lots, 04-etat.js) */
   if (S_.kamas < prix) { toast('Il te manque ' + fmt(prix - S_.kamas) + ' kamas.', 'alerte'); return; }
   S_.kamas -= prix; P.appats[k] = (P.appats[k] || 0) + n; if (!(P.appats[P.appat] > 0)) P.appat = k; son('kamas'); rendreHaut(); sauver(); ouvrirEtabliPecheur();
 }
@@ -181,7 +181,7 @@ function ouvrirEtabliPecheur() {
   const appat = ([k, A]) => { const n = P.appats[k] || 0, sur = P.appat === k;
     return '<div class="pe-carte' + (sur ? ' choisi' : '') + '">' + img('appat-' + k) + '<b class="pe-nom">' + A.nom + '</b><span class="puce' + (n ? ' bonne' : '') + '">' + fmt(n) + ' en réserve</span>' +
       '<div class="pe-legende"><span>Mordent à cet appât :</span>' + A.rangs.map((i) => '<span class="r' + i + '">' + RANG[i] + '</span>').join('') + (A.dore ? '<span class="r3">' + String(A.dore * 100).replace('.', ',') + ' % Poisson-Chaton doré</span>' : '') + '</div>' +
-      '<div class="pe-achats"><button class="btn kamas mini" data-peche="acheter:' + k + ':1"' + (S_.kamas >= A.prix ? '' : ' disabled') + '>Acheter ' + fmt(A.prix) + ' ' + KAMA + '</button><button class="btn kamas mini" data-peche="acheter:' + k + ':10"' + (S_.kamas >= A.prix * 10 ? '' : ' disabled') + '>×10 : ' + fmt(A.prix * 10) + ' ' + KAMA + '</button></div>' + /* (comme a l'HDV : « Acheter 40 » et « ×10 : 400 », la piece a cote ; « le 1 - 40 c'est pas tres explicite », Mathieu, 11/11/2026) */
+      '<div class="pe-achats"><button class="btn kamas mini" data-peche="acheter:' + k + ':1"' + (S_.kamas >= A.prix ? '' : ' disabled') + '>Acheter ' + fmt(A.prix) + ' ' + KAMA + '</button><button class="btn kamas mini" data-peche="acheter:' + k + ':10"' + (S_.kamas >= prixLot(A.prix, 10) ? '' : ' disabled') + '>×10 : ' + fmt(prixLot(A.prix, 10)) + ' ' + KAMA + txtRemise(10) + '</button></div>' + /* (comme a l'HDV : « Acheter 40 » et « ×10 : 400 », la piece a cote ; « le 1 - 40 c'est pas tres explicite », Mathieu, 11/11/2026) */
       (sur ? '<span class="pe-ligne">✓ Sur ta ligne</span>' : '<button class="btn discret mini" data-peche="appat:' + k + '">Mettre sur ma ligne</button>') + '</div>'; };
   const G = S_.grange || {}, canne = (k) => { const a = E.includes(k), main = P.main === k, C = CANNES_PECHE[k], R = RECETTES_CANNES[k];
     let bas = '';

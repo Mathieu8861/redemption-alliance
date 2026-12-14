@@ -116,7 +116,7 @@ const ACTIONS = {
     fileActions.push(...ordre.slice(0, Math.min(S_.graines[g] || 0, Math.max(0, 40 - fileActions.length))));
   },
   acheterPots(t, n) {
-    const P = POTS[t]; if (!P || !(n > 0)) return; const cout = prixPot(t) * n;
+    const P = POTS[t]; if (!P || !(n > 0)) return; const cout = prixLot(prixPot(t), n); /* (prixLot : la remise des lots, 04-etat.js) */
     if (S_.kamas < cout) { toast('Il te manque ' + fmt(cout - S_.kamas) + ' kamas.'); return; }
     S_.kamas -= cout; S_.pots = S_.pots || {}; S_.pots[t] = (S_.pots[t] || 0) + n; compter('achatsPots'); son('gelee');
     toast('+' + n + ' ' + (n > 1 ? P.court.toLowerCase() : P.nom.toLowerCase()) + ' : bois-les avec le bouton potion, à côté de ta vie.'); rendreHaut(); rendreGrange(); sauver(); ouvrirHdv('acheter');
@@ -182,7 +182,7 @@ const ACTIONS = {
   acheterGraines(id, n) {
     const c = PAR_ID[id]; if (!c || !debloquee(c)) return;
     if (c.max) { const r = arbresAchetables(c); if (r <= 0) { toast('Tu as déjà tes ' + c.max + ' ' + (c.arbre ? 'bananiers' : c.nom) + ' (plantés ou en réserve) : pas plus de ' + c.max + '.', 'alerte'); return; } n = Math.min(n, r); } /* (2 au plus, plantes et graines comprises, 06/11/2026) */
-    const cout = prixGraine(c) * n;
+    const cout = prixLot(prixGraine(c), n); /* (la remise des lots) */
     if (S_.kamas < cout) { toast('Il te manque ' + fmt(cout - S_.kamas) + ' kamas.'); return; }
     S_.kamas -= cout; S_.graines[id] = (S_.graines[id] || 0) + n; compter('achatsGraines'); S_.graine = id;
     toast('+' + n + ' graine' + (n > 1 ? 's' : '') + ' ' + de(c.nom) + ' dans la grange.'); rendreHaut(); ouvrirHdv('acheter');
@@ -207,7 +207,7 @@ const ACTIONS = {
     rendreCase(p.id); rendreHaut(); rendreGrange(); animerFilet(vu, pris);
   },
   acheterFleches(n) {
-    const cout = PRIX_FLECHE * n; if (S_.kamas < cout) { toast('Il te manque ' + fmt(cout - S_.kamas) + ' kamas.'); return; }
+    const cout = prixLot(PRIX_FLECHE, n); if (S_.kamas < cout) { toast('Il te manque ' + fmt(cout - S_.kamas) + ' kamas.'); return; }
     S_.kamas -= cout; S_.fleches += n; toast('+' + n + ' flèche' + (n > 1 ? 's' : '') + ' d\'arbalète.'); rendreHaut(); rendreGrange(); rendreArbaleteBulle(); ouvrirHdv('acheter');
   },
   recharger() {
@@ -217,7 +217,7 @@ const ACTIONS = {
     toast('Arbalète rechargée : ' + S_.carreaux + '/' + capaciteArbalete() + ' carreau' + (S_.carreaux > 1 ? 'x' : '') + ' prêt' + (S_.carreaux > 1 ? 's' : '') + ', ' + S_.fleches + ' flèche' + (S_.fleches > 1 ? 's' : '') + ' en réserve.'); rendreArbaleteBulle(); rendreGrange(); if (modaleOuverte === 'grange') ouvrirGrange(); sauver();
   },
   acheterFilets(n) {
-    const cout = PRIX_FILET * n; if (S_.kamas < cout) { toast('Il te manque ' + fmt(cout - S_.kamas) + ' kamas.'); return; }
+    const cout = prixLot(PRIX_FILET, n); if (S_.kamas < cout) { toast('Il te manque ' + fmt(cout - S_.kamas) + ' kamas.'); return; }
     S_.kamas -= cout; S_.filets += n; toast('+' + n + ' filet' + (n > 1 ? 's' : '') + ' de capture.'); rendreHaut(); rendreGrange(); ouvrirHdv('acheter');
   },
   tofuSauvage(p) {
@@ -291,7 +291,7 @@ const ACTIONS = {
     toast('Bienvenue à ' + S_.bouftous[S_.bouftous.length - 1].nom + ' ! Il a déjà faim.'); rendreBouftous(); rendreHaut();
   },
   acheterBle(n) { /* (05/11/2026, « parfois nos parcelles sont pleines et il faut pouvoir nourrir les Bouftous ; plus cher que le cout de farm », Mathieu) */
-    n = Math.max(1, n | 0); const cout = prixAchatBle() * n; if (S_.kamas < cout) { toast('Il te manque ' + fmt(cout - S_.kamas) + ' kamas.'); return; }
+    n = Math.max(1, n | 0); const cout = prixLot(prixAchatBle(), n); if (S_.kamas < cout) { toast('Il te manque ' + fmt(cout - S_.kamas) + ' kamas.'); return; }
     S_.kamas -= cout; S_.grange.ble = (S_.grange.ble || 0) + n; son('kamas'); toast('+' + n + ' Blé dans la grange, pour tes Bouftous.'); rendreGrange(); rendreHaut(); if (modaleOuverte === 'hdv') ouvrirHdv('acheter');
   },
   vendre(id, n) {
@@ -474,8 +474,8 @@ const ACTIONS = {
     const D = DECOS[k]; if (!D) return; n = Math.max(1, n || 1); /* (n : par dizaines, la route et la cloture) */
     if (D.atelier) { toast(D.nom + ' : elle se fabrique à l\'atelier.'); return; } /* (la torche, 09/11/2026) */
     if (niveau(S_.xp) < D.niv) { toast(D.nom + ' : niveau ' + D.niv + '.'); return; }
-    if (S_.kamas < D.prix * n) { toast('Il te manque ' + fmt(D.prix * n - S_.kamas) + ' kamas.'); return; }
-    S_.kamas -= D.prix * n; S_.decos = S_.decos || {}; S_.decos[k] = nbDecos(k) + n; son('kamas'); assurerDecos();
+    const cout = prixLot(D.prix, n); if (S_.kamas < cout) { toast('Il te manque ' + fmt(cout - S_.kamas) + ' kamas.'); return; }
+    S_.kamas -= cout; S_.decos = S_.decos || {}; S_.decos[k] = nbDecos(k) + n; son('kamas'); assurerDecos();
     toast((n > 1 ? n + ' × ' : '') + D.nom + ' : dans tes décorations, pose-' + (n > 1 ? 'les' : D.pr) + ' où tu veux.', 'or'); rendreHaut(); ouvrirHdv('acheter'); sauver();
   },
   tournerBatiment() { /* un quart de tour ; un batiment pas carre change d'emprise, il faut la place */

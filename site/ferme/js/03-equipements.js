@@ -435,6 +435,12 @@ document.addEventListener('click', (e) => {
    On paie avec le premier tant qu'on en a, puis avec le second. faisables : combien de fois la grange peut le fournir ; paieIngredient : ce qu'on retire pour n fois */
 const faisables = (G, [id, k, ou]) => (MODE_TEST ? 99 : Math.floor((G[id] || 0) / k) + (ou ? Math.floor((G[ou[0]] || 0) / ou[1]) : 0)); /* (le mode test fabrique sans ressources, 11/11/2026) */
 const paieIngredient = (G, [id, k, ou], n) => { if (MODE_TEST) return []; const a = Math.min(n, Math.floor((G[id] || 0) / k)); return ou ? [[id, k * a], [ou[0], ou[1] * (n - a)]] : [[id, k * n]]; };
+/* FABRIQUER EN LOT (14/12/2026, « pour les crafts, si on fait x nombre d'un coup, pareil ca coute moins de ressources », Mathieu ; au formulaire : ×5 a -10 %, et un ×10
+   a -20 %) : ressources et kamas reduits, arrondis au-dessus. paieFab : ce qu'on retire pour f fois, le remplacant servant quand le premier ne suffit plus ; peutFab : la grange suffit */
+const FAB_LOTS = [[5, 0.1], [10, 0.2]], remiseFab = (f) => ((FAB_LOTS.slice().reverse().find(([q]) => f >= q) || [0, 0])[1]), qteFab = (k, f) => Math.ceil(k * f * (1 - remiseFab(f)) - 1e-9);
+const paieFab = (G, [id, k, ou], f) => { if (MODE_TEST) return []; const r = 1 - remiseFab(f), tout = qteFab(k, f); if (!ou || (G[id] || 0) >= tout) return [[id, tout]];
+  const a = Math.floor((G[id] || 0) / (k * r) + 1e-9); return [[id, Math.ceil(a * k * r - 1e-9)], [ou[0], Math.ceil((f - a) * ou[1] * r - 1e-9)]]; };
+const peutFab = (G, I, f) => MODE_TEST || paieFab(G, I, f).every(([r, q]) => (G[r] || 0) >= q);
 const nomRessources = (id, k) => (k > 1 ? PAR_ID[id].nom.replace(/^(\S+)( (?!de |des |du |d['’]|à )\S+)?/, (m, a, b) => a + (/[sx]$/.test(a) ? '' : 's') + (b ? b + (/^ [A-Z]+$/.test(b) || /[sx]$/.test(b) ? '' : 's') : '')) : PAR_ID[id].nom); /* (Plumes dorees, Soies d'Arakne, Plumes de Tofu ; 30/11/2026 : « Tourbes dess marais » vu par Mathieu dans le coffre du jour, « des » et les mots en s ou x ne prennent plus de s) */
 function ouvrirAtelier() {
   if (amelioCachee('atelier')) { toast('L\'atelier arrive bientôt.'); return; } /* (cache aux joueurs pour le moment, 09/11/2026) */
@@ -451,7 +457,7 @@ function ouvrirAtelier() {
     return '<div class="atl"><div class="atl-tete"><span class="atl-ico">' + img(R.ico) + '</span><div><h3>' + R.nom + (R.donne > 1 ? ' ×' + R.donne : '') + reserve + '</h3><p>' + R.desc + '</p></div></div>' +
       (cases.length ? '<div class="atl-titre">Il te faut</div><div class="atl-ings">' + cases.join('') + '</div>' : '') +
       (choix.length ? '<div class="atl-titre">' + (cases.length ? 'Et, au choix' : 'Au choix') + ' : l\'un ou l\'autre</div>' + choix.map((I) => '<div class="atl-choix">' + ing(I[0], I[1], faisables(G, I) < 1) + '<em>ou</em>' + ing(I[2][0], I[2][1], faisables(G, I) < 1) + '</div>').join('') : '') +
-      '<div class="atl-bas">' + (max >= 5 && !R.unique ? '<button class="btn discret" data-atelier-fab="' + R.id + '|5">×5</button>' : '') + '<button class="btn kamas" data-atelier-fab="' + R.id + '|1"' + (peut ? '' : ' disabled') + '>' + (R.bouton || 'Fabriquer') + '</button></div></div>'; }; /* (23/11/2026 : un « + » entre les ingredients, « il faut les deux ou c'est l'un ou l'autre ? », Mathieu ; R.unique : une piece qu'on ne fabrique qu'une fois, sans ×5 ; R.fini : faite, elle quitte l'atelier) */
+      '<div class="atl-bas">' + (R.unique ? '' : FAB_LOTS.filter(([f]) => R.il.every((I) => peutFab(G, I, f)) && S_.kamas >= qteFab(ck, f)).map(([f, r]) => '<button class="btn discret" data-atelier-fab="' + R.id + '|' + f + '">×' + f + ' (-' + Math.round(r * 100) + ' %)</button>').join('')) /* (les lots, moins chers : FAB_LOTS) */ + '<button class="btn kamas" data-atelier-fab="' + R.id + '|1"' + (peut ? '' : ' disabled') + '>' + (R.bouton || 'Fabriquer') + '</button></div></div>'; }; /* (23/11/2026 : un « + » entre les ingredients, « il faut les deux ou c'est l'un ou l'autre ? », Mathieu ; R.unique : une piece qu'on ne fabrique qu'une fois, sans ×5 ; R.fini : faite, elle quitte l'atelier) */
   const n6 = niv('arbalete') >= 6, nA = S_.acier || 0;
   const baliste = n6 ? blocAcier()
     : '<p class="hdv-aide">Il te faut la baliste d\'acier pour tirer ces carreaux : l\'arbalète de la grange au niveau 6 (HDV, Améliorer, niveau 95).</p>';
@@ -459,9 +465,9 @@ function ouvrirAtelier() {
 }
 function fabriquer(id, fois) {
   const R = RECETTES_ATELIER.find((x) => x.id === id), G = S_.grange || {}; if (!R || (R.dev && !vsaDev()) || !niv('atelier') || amelioCachee('atelier')) return; fois = Math.max(1, fois | 0);
-  if (!R.il.every((I) => faisables(G, I) >= fois)) { toast('Il te manque des ressources dans ta grange.'); return; }
-  if (S_.kamas < (R.kamas || 0) * fois) { toast('Il te manque ' + fmt((R.kamas || 0) * fois - S_.kamas) + ' kamas.'); return; }
-  R.il.forEach((I) => paieIngredient(G, I, fois).forEach(([r, q]) => { if (q) G[r] -= q; })); S_.kamas -= (R.kamas || 0) * fois; if (id === 'acier') S_.acier = (S_.acier || 0) + R.donne * fois; if (R.stock) S_[R.stock] = (S_[R.stock] || 0) + R.donne * fois;
+  if (!R.il.every((I) => peutFab(G, I, fois))) { toast('Il te manque des ressources dans ta grange.'); return; } const ck = qteFab(R.kamas || 0, fois); /* (en lot, moins cher : FAB_LOTS) */
+  if (S_.kamas < ck) { toast('Il te manque ' + fmt(ck - S_.kamas) + ' kamas.'); return; }
+  R.il.forEach((I) => paieFab(G, I, fois).forEach(([r, q]) => { if (q) G[r] -= q; })); S_.kamas -= ck; if (id === 'acier') S_.acier = (S_.acier || 0) + R.donne * fois; if (R.stock) S_[R.stock] = (S_[R.stock] || 0) + R.donne * fois;
   if (R.deco) { S_.decos = S_.decos || {}; S_.decos[R.deco] = nbDecos(R.deco) + R.donne * fois; assurerDecos(); }
   son('niveau'); toast(R.deco ? '+' + R.donne * fois + ' ' + R.nom.toLowerCase() + (fois > 1 ? 's' : '') + ' dans tes décorations : pose-' + (fois > 1 ? 'les' : 'la') + ' où tu veux (Aménager, Mes décorations).' : R.stock ? '+' + R.donne * fois + ' ' + (R.minuscule || R.nom.toLowerCase()) + ' : ' + fmt(S_[R.stock]) + ' en stock' + (R.apres || '. Pose-le avant une vague (fenêtre Vagues, colonne Défense).') : '+' + R.donne * fois + ' ' + R.nom.toLowerCase() + ' : ' + fmt(S_.acier || 0) + ' en stock.' + (niv('arbalete') >= 6 && !S_.acierCharge ? ' Charge-les dans ta baliste juste en dessous.' : ''), 'or'); sauver(); rendreGrange(); rendreHaut();
 }
