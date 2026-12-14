@@ -45,11 +45,14 @@ if (typeof AP_ICI !== 'undefined' && AP_ICI) {
   const js = (f) => new Promise((ok) => { const s = document.createElement('script'); s.src = 'traces/perso-v2/' + f + '?v=' + Date.now(); s.onload = ok; s.onerror = ok; document.head.appendChild(s); });
   let charge = null, G = null;
   if (!/[?&](iop2|osa2|cra2|rat2)=/i.test(location.search)) {   /* (avec ces reglages dans l'adresse, 30-boucle.js charge deja les pages d'essai) */
+    /* (14/12/2026, « j'ai pas l'affichage des nouveaux persos sur les cartes launcher », Mathieu) : essai-commun.js arrive des l'accueil, ses cartes « Tes parties »
+       montrent le perso refait de chaque partie deja jouee avec lui (sa photo est prise apres 6 s sur la ferme, gardee dans ce navigateur, ferme-portraits-refaits) */
+    if (!window.__essaiCommun) { window.__essaiCommun = true; js('essai-commun.js'); }
     const t = setInterval(() => {
       if (typeof enAccueil === 'undefined' || enAccueil || typeof S_ === 'undefined' || !S_ || !S_.perso || typeof classeDe !== 'function') return;
       clearInterval(t); const cl = classeDe(); if (!FICH[cl]) return;   /* (le Roublard : son raton vient de 29zzv-roublard.js) */
       charge = cl; window.ESSAI_Q = '?' + FICH[cl][1] + '=' + (typeof sexeDe === 'function' && sexeDe() === 'f' ? 'f' : '1');
-      js(FICH[cl][0]).then(() => js('essai-commun.js'));
+      js(FICH[cl][0]);
     }, 400);
   }
   const persoRefait = () => { if (G && G.parent) return G; G = null; if (!charge || typeof scene === 'undefined') return null;

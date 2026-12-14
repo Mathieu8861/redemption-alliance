@@ -56,9 +56,10 @@
 (() => {
   if (typeof portraitPerso !== 'function') return;
   const CLE_REF = 'ferme-portraits-refaits', NOMS = { iop: ['iop', 'iopF'], osa: ['osa', 'osaF'], cra: ['craElfe', 'craElfeF'], roub: ['raton', 'ratonF'] };   /* (roub : le Roublard, 13/12/2026) */
-  const mU = (window.ESSAI_Q || location.search).match(/[?&](iop2|osa2|cra2)=(1|f)/i), clU0 = mU ? mU[1].toLowerCase().slice(0, 3) : null, nomU0 = mU ? NOMS[clU0][mU[2].toLowerCase() === 'f' ? 1 : 0] : null;
-  const clActuel = () => (clU0 || (typeof S_ !== 'undefined' && S_ && S_.perso && S_.perso.classe === 'roub' ? 'roub' : null)), nomActuel = () => (nomU0 || (clActuel() === 'roub' ? NOMS.roub[S_.perso.sexe === 'f' ? 1 : 0] : null));   /* (le Roublard du mode test : sa classe et son sexe du moment) */
-  const nomDe = (e) => { const c = e && e.perso && e.perso.classe; if (!NOMS[c]) return null; return c === clU0 ? nomU0 : NOMS[c][e.perso.sexe === 'f' ? 1 : 0]; };
+  /* (14/12/2026 : lus a chaque fois, pas au chargement ; sur le compte de Mathieu, ce fichier arrive des l'accueil et window.ESSAI_Q n'est pose qu'au lancement de la partie, 29zzw) */
+  const mU = () => (window.ESSAI_Q || location.search).match(/[?&](iop2|osa2|cra2)=(1|f)/i), clU0 = () => { const m = mU(); return m ? m[1].toLowerCase().slice(0, 3) : null; }, nomU0 = () => { const m = mU(); return m ? NOMS[clU0()][m[2].toLowerCase() === 'f' ? 1 : 0] : null; };
+  const clActuel = () => (clU0() || (typeof S_ !== 'undefined' && S_ && S_.perso && S_.perso.classe === 'roub' ? 'roub' : null)), nomActuel = () => (nomU0() || (clActuel() === 'roub' ? NOMS.roub[S_.perso.sexe === 'f' ? 1 : 0] : null));   /* (le Roublard du mode test : sa classe et son sexe du moment) */
+  const nomDe = (e) => { const c = e && e.perso && e.perso.classe; if (!NOMS[c]) return null; return c === clU0() ? nomU0() : NOMS[c][e.perso.sexe === 'f' ? 1 : 0]; };
   const cleDe = (nom, eq) => nom + '|' + ((eq && eq.coiffe) || '') + '|' + ((eq && eq.cape) || '') + '|' + ((window.POSES_PHOTO || {})[nom] || []).join(':'); /* (la pose aussi : une carte par pose essayee) */
   const lire = () => { try { return JSON.parse(localStorage.getItem(CLE_REF) || '{}') || {}; } catch (e) { return {}; } };
   const garder = (k, src) => { try { const L = lire(); delete L[k]; L[k] = src; const ks = Object.keys(L); while (ks.length > 12) delete L[ks.shift()]; localStorage.setItem(CLE_REF, JSON.stringify(L)); } catch (e) { /* plus de place : tant pis */ } };

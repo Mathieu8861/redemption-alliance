@@ -128,7 +128,7 @@ function boucle(t) {
    oblige de supprimer celle de l'Osa ; limite a 3 pour le moment », Mathieu) : la partie en cours EST la sauvegarde ; les autres y sont rangees
    (S_.parties = { 2: {...}, 3: {...} }, S_.emplacement = le numero de celle en cours). Une seule sauvegarde, ici et en ligne, rien de change dans la base
    (environ 20 Ko par partie). Changer de partie se fait depuis l'accueil : la sauvegarde est ecrite, la page se recharge et lance la partie choisie. */
-const MAX_PARTIES = 4; /* (14/12/2026, « ouvrir 1 slot en plus de creation de personnage, la on est limite a 3 », Mathieu : 4 ; la sauvegarde la plus lourde fait 67 Ko en base pour 1 Mo permis) */
+const MAX_PARTIES = AP_ICI ? 4 : 3; /* (14/12/2026 au soir, « le 4eme emplacement doit pas etre visible pour les autres joueurs », Mathieu : 4 sur son seul compte, AP_ICI ; 3 pour les joueurs, une 4e partie deja creee reste gardee dans la sauvegarde) */ /* (14/12/2026, « ouvrir 1 slot en plus de creation de personnage, la on est limite a 3 », Mathieu : 4 ; la sauvegarde la plus lourde fait 67 Ko en base pour 1 Mo permis) */
 const sansParties = (e) => { const x = Object.assign({}, e); delete x.parties; delete x.emplacement; return x; };
 function ecrirePartie(etat, lancerApres) { S_ = etat; try { localStorage.setItem(CLE, JSON.stringify(etat)); if (lancerApres) sessionStorage.setItem('ferme-lancer', '1'); } catch (err) { /* rien */ } nuageMarquer(); location.reload(); }
 function prendrePartie(sauve, k) { /* la partie k devient celle en cours, celle en cours est rangee */
@@ -216,7 +216,7 @@ function ouvrirAccueil() {
   carte.ondblclick = (e) => { const h = e.target.closest('.heros[data-carte]'); if (h && !e.target.closest('button')) { const j = h.querySelector('[data-jouer]'); if (j) j.click(); } };
   carte.onkeydown = (e) => { if (e.key !== 'Enter' || e.target.closest('input')) return; const j = carte.querySelector('.heros.choisie [data-jouer]'); if (j) j.click(); };
   carte.onclick = (e) => {
-    const b = e.target.closest('button'); if (!b) { const h = e.target.closest('.heros[data-carte]'); if (h) choisirCarte(h); return; }
+    const b = e.target.closest('button'); if (!b) { const v = e.target.closest('.heros.vide'); if (v) { const bc = v.querySelector('[data-creer]'); if (bc) bc.click(); return; } /* (toute la carte d'un emplacement libre ouvre la creation, 14/12/2026) */ const h = e.target.closest('.heros[data-carte]'); if (h) choisirCarte(h); return; }
     if (b.hasAttribute('data-deconnexion')) { deconnecter(); return; }
     if (b.hasAttribute('data-comparer')) { const k = document.createElement('div'); k.className = 'fc-calque'; k.innerHTML = '<div class="fc-calque-tete"><b>' + (CLASSES.length === 3 ? 'Les trois classes' : 'Les ' + CLASSES.length + ' classes') + ', sans équipement</b><button class="fp-fermer" data-fermer-comparer aria-label="Fermer">✕</button></div>' + comparaisonClasses(classe); carte.appendChild(k); return; } /* (par-dessus l'ecran : il ne pousse rien, l'ecran tient toujours sans defiler) */
     if (b.hasAttribute('data-fermer-comparer')) { const k = carte.querySelector('.fc-calque'); if (k) k.remove(); return; }

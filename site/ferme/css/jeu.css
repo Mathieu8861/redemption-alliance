@@ -593,7 +593,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .accueil .carte.nuit h1 { color: #ffcf4a; -webkit-text-stroke-color: #8b93d0; text-shadow: 0 3px 0 #8b93d0, 0 0 22px rgba(255, 207, 74, .55); }
 .accueil .carte.nuit .parties-titre { color: #ffe08a; }
 .accueil .carte.nuit .connecte { background: rgba(43, 45, 49, .08); border-color: #6a74c9; } .accueil .carte.nuit .connecte span { color: #b8c0ff; } .accueil .carte.nuit .lien { color: #ffe08a; }
-.heros-grille { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; padding-top: 12px; text-align: center; }
+.heros-grille { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; padding-top: 12px; text-align: center; }
 .heros { position: relative; display: flex; flex-direction: column; cursor: pointer; outline: none; transition: transform .25s cubic-bezier(.3, 1.6, .5, 1), border-color .2s; border: 3px solid #11142a; border-radius: 20px; background: linear-gradient(#2a2f5a, #22264a); box-shadow: 0 6px 0 #11142a, inset 0 0 0 2px rgba(255, 207, 74, .28); }
 .heros:hover { transform: translateY(-6px) rotate(-.6deg); } .heros:nth-child(2):hover { transform: translateY(-6px) rotate(.6deg); } /* (au survol, la carte se souleve et penche un peu ; 23/10/2026) */
 .heros.choisie { border-color: #ffcf4a; animation: heros-halo 2.6s ease-in-out infinite; } /* (la carte choisie au clic ; au depart, la partie en cours) */
@@ -1962,6 +1962,7 @@ body.fp-en-glisse, body.fp-en-glisse * { cursor: grabbing !important; user-selec
 .accueil.lanceur:has(.carte .classes) :is(.ln-video, .ln-semaine, .ln-actus) { display: none; }
 .accueil.lanceur .carte:has(.classes) { justify-self: center; margin: 18px 16px; max-height: none; }
 .accueil.lanceur .heros-grille { gap: 14px; padding-top: 14px; }
+@media (min-width: 601px) { .heros-grille:has(> .heros:nth-child(4)) { grid-template-columns: repeat(4, 1fr); } } /* (4 emplacements : le compte de Mathieu seulement, MAX_PARTIES) */
 .accueil.lanceur .heros { border-color: #2a1a0c; background: linear-gradient(#3d2614, #2a1a0c); box-shadow: 0 5px 0 #2a1a0c; }
 .accueil.lanceur .heros.choisie { border-color: #ffb21f; animation: none; box-shadow: 0 0 0 3px #ffb21f, 0 6px 0 #b5560a; }
 .accueil.lanceur .heros .scene { height: 200px; } /* (la hauteur pour laquelle les decors ont ete regles : les pieds a 30 px du bas, sur le sol du decor) */
@@ -1983,6 +1984,7 @@ body.fp-en-glisse, body.fp-en-glisse * { cursor: grabbing !important; user-selec
 /* LA CARTE B (13/12/2026, js/05c-carte-b.js, a l'essai sur le compte de Mathieu) : la scene prend toute la carte ; nom, classe et niveau en haut, le perso sur
    son socle de pierre, la vague et les kamas en bas (maquettes/cartes-parties/refontes.html, carte B) */
 #accueil-carte .carte-b .heros { height: 410px; overflow: hidden; }
+#accueil-carte .carte-b .heros.vide { cursor: pointer; } #accueil-carte .carte-b .heros.vide .btn[data-creer] { position: absolute; left: 14px; right: 14px; bottom: 16px; z-index: 2; margin: 0; } /* (14/12/2026, « je peux pas cliquer sur le 4eme emplacement », Mathieu : la hauteur fixe de la carte B coupait le bouton « Nouvelle partie ») */
 #accueil-carte .carte-b .heros:not(.vide) { background: #160f22; }
 #accueil-carte .carte-b .heros .scene { position: absolute; inset: 0; height: auto; border-radius: 17px; background: #160f22; }
 #accueil-carte .carte-b .heros .fond { inset: -8px; filter: brightness(.55) saturate(1.1); }

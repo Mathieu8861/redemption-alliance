@@ -403,7 +403,7 @@ let ESSAI_RATON = null;
 const chargerEssaiRaton = () => ESSAI_RATON || (ESSAI_RATON = new Promise((ok) => { const s = document.createElement('script'); s.src = 'traces/perso-v2/essai-raton.js?v=' + Date.now(); s.onload = ok; s.onerror = ok; document.head.appendChild(s); }));
 setInterval(() => { if (typeof classeDe !== 'function' || classeDe() !== 'roub' || window.RATON2 || window.__ratonCharge) return; window.__ratonCharge = true;
   chargerEssaiRaton();
-  if (!/[?&](iop2|osa2|cra2)=/i.test(location.search)) { const s2 = document.createElement('script'); s2.src = 'traces/perso-v2/essai-commun.js?v=' + Date.now(); document.head.appendChild(s2); } }, 200);
+  if (!/[?&](iop2|osa2|cra2)=/i.test(location.search) && !window.__essaiCommun) { window.__essaiCommun = true; const s2 = document.createElement('script'); s2.src = 'traces/perso-v2/essai-commun.js?v=' + Date.now(); document.head.appendChild(s2); } }, 200);
 /* (13/12, « quand t'arrives c'est un Iop », Mathieu : tant que le raton charge, l'ancien perso reste cache, on ne voit personne plutot qu'un Iop) */
 { const cacher = () => { requestAnimationFrame(cacher); if (window.RATON2 || typeof paysanMesh === 'undefined' || !paysanMesh || typeof classeDe !== 'function') return; try { if (classeDe() === 'roub') { if (paysanMesh.visible) { paysanMesh.visible = false; cacher.fait = true; } } else if (cacher.fait) { paysanMesh.visible = true; cacher.fait = false; } } catch (e) { /* rien */ } }; requestAnimationFrame(cacher); }   /* (essai-commun.js : le portrait de la fiche pris sur le raton, les objets d'essai, comme les autres persos refaits) */
 /* ?roub=1 (ou =f) : la page d'essai ouvre le mode test et passe la ferme en Roublard (essai-classes.html) */
