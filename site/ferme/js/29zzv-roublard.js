@@ -205,7 +205,8 @@ function bombeAuSol(x, z, meche, rayon, f, auBoum, gonfle, boum) {   /* (boum : 
 }
 function poserBombe() { const pp = paysanMesh.position, st = statsPerso(), B = ROUB.bombe, n = Math.max(1, Math.round(st.deg * B.part));
   toast('Barillet vide : bombe posée !', 'or');
-  bombeAuSol(pp.x, pp.z, B.meche, B.rayon, 1, () => autour(pp.x, pp.z, B.rayon).forEach((o) => blesser(o, n, true))); }
+  const x = pp.x, z = pp.z;   /* (14/12/2026, « la petite bombe qu'on lache au sol elle fait pas de degat », Mathieu : pp suit le perso, les degats tombaient la ou il etait 4 s plus tard ; la position de la bombe est figee a la pose) */
+  bombeAuSol(x, z, B.meche, B.rayon, 1, () => autour(x, z, B.rayon).forEach((o) => blesser(o, n, true))); }
 /* la jauge du barillet : six pastilles sous le bouton de sort (la sixieme rougit), mises a jour a chaque balle */
 function majBarillet() { if (typeof REJEU !== 'undefined' && REJEU.actif) return;   /* (le rejeu d'un coequipier ne touche pas a ma jauge) */
   let el = document.getElementById('roub-barillet'); const pr = document.getElementById('btn-sort') || document.querySelector('[data-sort="sort"]');
