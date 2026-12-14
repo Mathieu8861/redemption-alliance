@@ -3,17 +3,17 @@
   {
    "id": 2,
    "nom": "Fourrure",
-   "defaut": "#8a7e81"
+   "defaut": "#897c7f"
   },
   {
    "id": 3,
    "nom": "Fourrure claire",
-   "defaut": "#ddd3d3"
+   "defaut": "#ddd2d2"
   },
   {
    "id": 1,
    "nom": "Masque",
-   "defaut": "#2a2832"
+   "defaut": "#292832"
   },
   {
    "id": 5,
@@ -28,20 +28,33 @@
   {
    "id": 8,
    "nom": "Orange",
-   "defaut": "#e37938"
+   "defaut": "#e37937"
   }
  ],
  "materiaux": {
   "model": {
    "image": "ratonF-zones-0.png",
    "lum": {
-    "1": 0.1652,
-    "2": 0.5088,
-    "3": 0.84,
-    "5": 0.1725,
-    "6": 0.2581,
-    "8": 0.5704
+    "1": 0.1616,
+    "2": 0.5029,
+    "3": 0.8368,
+    "5": 0.1727,
+    "6": 0.2582,
+    "8": 0.571
    }
+  },
+  "queue": {
+   "image": "ratonF-zones-queue.png",
+   "lum": {
+    "2": 0.1616,
+    "3": 0.6288
+   }
+  },
+  "houppe-touffe": {
+   "uni": 2
+  },
+  "houppe-lien": {
+   "uni": 8
   }
  }
 }

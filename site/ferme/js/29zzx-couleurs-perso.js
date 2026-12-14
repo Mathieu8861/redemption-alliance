@@ -9,7 +9,7 @@
    - A la creation : les parties, un carre de degrade et une barre de teinte, le code #couleur (copier, coller sur une autre partie, ou taper), « D'origine »,
      et l'apercu du perso qui tourne. Le choix est garde dans le perso (S_.perso.couleurs = { numero de partie: '#rrggbb' }).
    Sur le compte de Mathieu seulement (AP_ICI) tant que la refonte des persos n'est pas sortie ; pour l'instant le Iop homme (les autres : leurs parties a faire). */
-const COULEURS_PERSO = { fiches: ['iop', 'iopF', 'craElfe', 'craElfeF', 'osa', 'osaF', 'raton', 'ratonF'], cache: {}, version: '20261214e' };   /* (version : a changer a chaque nouveau decoupage, sinon le navigateur garde l'ancien ; image des parties : numero x 28) */
+const COULEURS_PERSO = { fiches: ['iop', 'iopF', 'craElfe', 'craElfeF', 'osa', 'osaF', 'raton', 'ratonF'], cache: {}, version: '20261214f' };   /* (version : a changer a chaque nouveau decoupage, sinon le navigateur garde l'ancien ; image des parties : numero x 28) */
 const cpNom = (classe, sexe) => ({ iop: ['iop', 'iopF'], cra: ['craElfe', 'craElfeF'], osa: ['osa', 'osaF'], roub: ['raton', 'ratonF'] }[classe] || [])[sexe === 'f' ? 1 : 0] || null;
 const cpActif = () => typeof AP_ICI !== 'undefined' && !!AP_ICI;
 function cpCharger(nom) {   /* la fiche d'un perso et l'image des parties de chacune de ses matieres (une fois) : { zones, mats: { nom de matiere: { tex, lum } | { uni } } } */
@@ -39,7 +39,7 @@ function teindre(mat, E, couleurs) {
   for (let k = 0; k < 10; k++) U.uActP.value[k] = 0;
   Object.entries(E.lum || {}).forEach(([id, L]) => { const c = couleurs && couleurs[id]; if (!c) return; U.uCoulP.value[+id].copy(cpRvb(c)); U.uLumP.value[+id] = L; U.uActP.value[+id] = 1; });
 }
-const cpTeindreGroupe = (G, Z, couleurs) => G.traverse((o) => { if (!o.isSkinnedMesh || o.name === 'contour' || !o.material) return; const E = Z.mats[o.userData.matOrig || o.material.name]; if (E) teindre(o.material, E, couleurs || {}); });
+const cpTeindreGroupe = (G, Z, couleurs) => G.traverse((o) => { if ((!o.isSkinnedMesh && !o.userData.matPiece) || o.name === 'contour' || !o.material) return; const E = Z.mats[o.userData.matPiece || o.userData.matOrig || o.material.name];   /* (matPiece : les pieces accrochees a part, queue et touffe du Roublard, 14/12/2026) */ if (E) teindre(o.material, E, couleurs || {}); });
 /* le perso refait en jeu (essai-*.js l'appelle une fois son perso habille) : ses couleurs a lui */
 window.couleursPerso = { habiller: async (G, nom, couleurs) => { const Z = await cpCharger(nom); if (Z && G) cpTeindreGroupe(G, Z, couleurs); } };
 /* ---------- l'ecran de creation ---------- */

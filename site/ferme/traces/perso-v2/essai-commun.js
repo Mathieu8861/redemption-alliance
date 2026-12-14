@@ -95,7 +95,7 @@
       const bb = new T.Box3().setFromPoints(os), c = bb.getCenter(new T.Vector3()), t = bb.getSize(new T.Vector3()), q = cadre(t);
       if (!R) { R = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true, stencil: true }); R.setPixelRatio(1); R.setClearColor(0x000000, 0); R.outputEncoding = rendu.outputEncoding; }
       R.setSize(q.W, q.H, false);
-      const cam = new T.PerspectiveCamera(q.fov, q.W / q.H, 0.05, 80); cam.position.copy(c).add(new T.Vector3(Math.sin(0.4), q.h, Math.cos(0.4)).normalize().multiplyScalar(q.dist)); cam.lookAt(c);
+      const cam = new T.PerspectiveCamera(q.fov, q.W / q.H, 0.05, 80); cam.position.copy(c).add(new T.Vector3(Math.sin(q.ang != null ? q.ang : window.__photoAngle != null ? window.__photoAngle : 0.4), q.h, Math.cos(q.ang != null ? q.ang : window.__photoAngle != null ? window.__photoAngle : 0.4)).normalize().multiplyScalar(q.dist)); cam.lookAt(c);
       R.render(sc, cam);
       a = document.createElement('canvas'); a.width = q.W; a.height = q.H; a.getContext('2d').drawImage(R.domElement, 0, 0);
     } finally { caches.forEach((o) => { o.visible = true; }); sc.remove(G); if (par) par.add(G); G.position.copy(pos); G.rotation.y = ry; if (rendre) rendre(); G.updateMatrixWorld(true); }

@@ -173,7 +173,7 @@ window.__suivi = window.__suivi || ((G, P) => {
         { let zmax = -1e9; const pts = []; piece.traverse((x) => { if (!x.isMesh || /^lueur_/.test(x.name)) return; x.updateMatrix(); const A = x.geometry.attributes.position, v = new T.Vector3(); for (let i = 0; i < A.count; i++) { v.fromBufferAttribute(A, i).applyMatrix4(x.matrix); pts.push(v.clone()); if (v.z > zmax) zmax = v.z; } });
           const bord = pts.filter((v) => v.z > zmax - 0.03), y = bord.reduce((a2, v) => a2 + v.y, 0) / Math.max(1, bord.length); piece.userData.bouche = new T.Vector3(0, y, zmax); }   /* (la bouche du canon : le bout le plus avance, a la hauteur moyenne de son bord) */
         return piece; }
-      piece.traverse((x) => { if (x.isMesh) { const map = x.material.map || null; if (map) { map.encoding = T.LinearEncoding; map.needsUpdate = true; } x.material = matiereB(new T.MeshToonMaterial({ color: map ? new T.Color('#ffffff') : (x.material.color || new T.Color('#888')), map, gradientMap: grad, side: T.DoubleSide }), R); x.raycast = () => {}; } });
+      piece.traverse((x) => { if (x.isMesh) { const map = x.material.map || null; x.userData.matPiece = nom + (map ? '' : '-' + x.material.name); if (map) { map.encoding = T.LinearEncoding; map.needsUpdate = true; } x.material = matiereB(new T.MeshToonMaterial({ color: map ? new T.Color('#ffffff') : (x.material.color || new T.Color('#888')), map, gradientMap: grad, side: T.DoubleSide }), R); x.raycast = () => {}; } });
       G.updateMatrixWorld(true); const w = new T.Vector3(); os.getWorldPosition(w);
       const ob = (n) => (G.getObjectByName('mixamorig' + n) || G.getObjectByName('mixamorig:' + n)).getWorldPosition(new T.Vector3());
       const H = (ob('Head').y - ob('LeftToeBase').y) / 0.66;   /* (la hauteur du perso par ses os : la boite du modele ne tient pas compte de son echelle a l'affichage) */
@@ -193,6 +193,7 @@ window.__suivi = window.__suivi || ((G, P) => {
     jouer('reposH_1', 0, 1, true); an.mixer.update(0); G.updateMatrixWorld(true);
     await accrocher('queue', 'queue-raton.glb'); await accrocher('bombe', 'bombe-raton.glb'); await accrocher('canon', 'canon-raton.glb'); if (P_.canon) P_.canon.visible = false;
     if (o.femme) await accrocher('houppe', 'houppe-ratonF.glb');
+    if (o.local && window.couleursPerso && typeof S_ !== 'undefined' && S_ && S_.perso && S_.perso.couleurs) couleursPerso.habiller(G, NOM, S_.perso.couleurs);   /* (encore une fois, pieces accrochees : la queue et la touffe prennent les couleurs de la fourrure, 14/12/2026) */
     G.userData.nomSq = NOM; G.userData.raton = I;
     I.pose = (nom, f) => { const a = an.A[nom]; if (!a) return 'absent ' + nom; an.mixer.stopAllAction(); a.reset(); a.play(); a.time = a.getClip().duration * f; an.mixer.update(0); G.updateMatrixWorld(true); return nom; };
     I.diag = () => { const A = an.A.tir_1; return { etat, t: A && +A.time.toFixed(2), d: A && +A.getClip().duration.toFixed(2), ts: A && A.timeScale, w: A && +A.getEffectiveWeight().toFixed(2), run: A && A.isRunning(), vise: Math.round(viseJusque - performance.now()) }; };

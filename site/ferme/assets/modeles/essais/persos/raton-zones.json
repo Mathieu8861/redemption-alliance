@@ -3,38 +3,45 @@
   {
    "id": 2,
    "nom": "Fourrure",
-   "defaut": "#846b63"
+   "defaut": "#816961"
   },
   {
    "id": 3,
    "nom": "Fourrure claire",
-   "defaut": "#bfa194"
+   "defaut": "#bfa094"
   },
   {
    "id": 1,
    "nom": "Masque",
-   "defaut": "#30221f"
+   "defaut": "#29201e"
   },
   {
    "id": 5,
    "nom": "Tenue sombre",
-   "defaut": "#3a2927"
+   "defaut": "#3a2926"
   },
   {
    "id": 6,
    "nom": "Cuir",
-   "defaut": "#68422f"
+   "defaut": "#6a4330"
   }
  ],
  "materiaux": {
   "model": {
    "image": "raton-zones-0.png",
    "lum": {
-    "1": 0.1493,
-    "2": 0.4451,
-    "3": 0.6599,
-    "5": 0.1789,
-    "6": 0.2943
+    "1": 0.1348,
+    "2": 0.4359,
+    "3": 0.6585,
+    "5": 0.1775,
+    "6": 0.2998
+   }
+  },
+  "queue": {
+   "image": "raton-zones-queue.png",
+   "lum": {
+    "2": 0.1616,
+    "3": 0.6288
    }
   }
  }
