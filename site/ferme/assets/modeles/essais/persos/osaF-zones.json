@@ -3,44 +3,50 @@
   {
    "id": 2,
    "nom": "Cheveux et fourrure",
-   "defaut": "#ebdbc6"
+   "defaut": "#ecdcc7"
   },
   {
    "id": 3,
    "nom": "Peau",
-   "defaut": "#e29e6d"
+   "defaut": "#d7996c"
   },
   {
    "id": 5,
    "nom": "Tissu turquoise",
-   "defaut": "#5d7d7d"
+   "defaut": "#557a7a"
   },
   {
    "id": 6,
    "nom": "Cuir",
-   "defaut": "#7b5943"
+   "defaut": "#786351"
   },
   {
    "id": 4,
    "nom": "Cornes",
-   "defaut": "#6e4d36"
+   "defaut": "#6d4d36"
   },
   {
    "id": 8,
-   "nom": "Or",
-   "defaut": "#d0882a"
+   "nom": "Bijoux",
+   "defaut": "#d1882a"
+  },
+  {
+   "id": 9,
+   "nom": "Tatouages",
+   "defaut": "#896149"
   }
  ],
  "materiaux": {
   "model": {
    "image": "osaF-zones-0.png",
    "lum": {
-    "2": 0.8703,
-    "3": 0.6772,
-    "4": 0.3305,
-    "5": 0.4521,
-    "6": 0.3781,
-    "8": 0.5765
+    "2": 0.8745,
+    "3": 0.6536,
+    "4": 0.3284,
+    "5": 0.4344,
+    "6": 0.4036,
+    "8": 0.5767,
+    "9": 0.4176
    }
   }
  }

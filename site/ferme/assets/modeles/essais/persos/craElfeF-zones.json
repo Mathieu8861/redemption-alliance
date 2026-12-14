@@ -3,12 +3,12 @@
   {
    "id": 1,
    "nom": "Tissu vert",
-   "defaut": "#879630"
+   "defaut": "#87962f"
   },
   {
    "id": 3,
    "nom": "Peau",
-   "defaut": "#eebd8e"
+   "defaut": "#eebc8b"
   },
   {
    "id": 4,
@@ -18,30 +18,30 @@
   {
    "id": 6,
    "nom": "Cuir",
-   "defaut": "#795528"
+   "defaut": "#795428"
   },
   {
    "id": 7,
    "nom": "Yeux",
-   "defaut": "#4c5a30"
+   "defaut": "#4a592f"
   }
  ],
  "materiaux": {
   "Material_0": {
    "image": "craElfeF-zones-0.png",
    "lum": {
-    "1": 0.5248,
-    "3": 0.7793,
-    "4": 0.6541,
-    "6": 0.3544,
-    "7": 0.318
+    "1": 0.5239,
+    "3": 0.7766,
+    "4": 0.6513,
+    "6": 0.3536,
+    "7": 0.3123
    }
   },
   "Material_0.001": {
    "image": "craElfeF-zones-1.png",
    "lum": {
-    "3": 0.781,
-    "4": 0.6188
+    "3": 0.7688,
+    "4": 0.6182
    }
   },
   "cheveux_base": {
