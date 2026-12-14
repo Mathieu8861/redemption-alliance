@@ -15,6 +15,16 @@ const cc2Actif = () => !CARTES_CLASSES.avant && (CARTES_CLASSES.tous || (typeof 
    (Classique, Viking, Berserker, Sauvage) disparaissent des Options, de la creation du perso et des cartes des parties avec la refonte des persos : meme
    interrupteur que ces cartes (son compte et le PC maintenant, tout le monde avec CARTES_CLASSES.tous) */
 const looksIopVisibles = () => !cc2Actif();
+/* LES ICONES DE CLASSE DU JEU (14/12/2026, « faut refaire les icones perso en fonction des classes aussi, la c'est les anciens », puis « ici aussi » (Options,
+   Mes parties) et « faudra aussi que ca mette a jour ici aussi » (le classement de l'ile des boss), Mathieu) : au meme interrupteur, toute image d'une icone
+   de classe (iop.png, feminin-cra.png, iop-look-*.png...) prend le perso refait de la classe et du sexe (classe2-*-ico.webp), ou qu'elle soit : le bouton
+   Perso, le combat, les fenetres, les classements, les contacts. Le Roublard garde la sienne (deja refait). */
+const CC2_ICO = /assets\/icones\/(feminin-)?(iop|cra|osa|iop-look-[a-z]+)\.png(\?[^"')\s]*)?$/;
+function cc2Icone(im) { const s = im.getAttribute && im.getAttribute('src'), m = s && CC2_ICO.exec(s); if (!m) return;
+  im.setAttribute('src', 'assets/icones/classe2-' + (m[2].indexOf('iop') === 0 ? 'iop' : m[2]) + '-' + (m[1] ? 'f' : 'm') + '-ico.webp?v=' + VERSION_MODELES); }
+if (cc2Actif()) { const tout = (n) => { if (n.nodeType !== 1) return; if (n.tagName === 'IMG') cc2Icone(n); else if (n.querySelectorAll) n.querySelectorAll('img').forEach(cc2Icone); };
+  const go = () => { tout(document.body); new MutationObserver((L) => L.forEach((r) => { if (r.type === 'attributes') cc2Icone(r.target); else r.addedNodes.forEach(tout); })).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['src'] }); };
+  if (document.body) go(); else document.addEventListener('DOMContentLoaded', go); }
 function cc2Portrait(id, sexe) {
   if (id === 'roub') return 'assets/icones/' + (sexe === 'f' ? 'heros-feminin-roub' : 'heros-roub') + '.png?v=' + VERSION_MODELES;
   return 'assets/icones/classe2-' + id + '-' + (sexe === 'f' ? 'f' : 'm') + '.webp?v=' + VERSION_MODELES;
