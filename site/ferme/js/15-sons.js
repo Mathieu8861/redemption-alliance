@@ -105,7 +105,7 @@ function salleCourte(dest, dur, v) { /* (13/12/2026) une reverberation courte, a
 /* LES SONS ENREGISTRES (13/12/2026, « ca fait trop faux, trop electronique, faut que ca fasse comme dans un FPS », Mathieu) : les premiers fichiers son du jeu,
    des enregistrements libres de droits (CC0, assets/sons/SOURCES.txt), charges une fois et decodes dans le contexte audio du jeu ; un son pas encore charge
    joue sa version synthetisee. ECHANTILLONS : nom -> fichier. */
-const ECHANTILLONS = { 'roublard-tir': 'assets/sons/roublard-tir.mp3?v=2', 'roublard-boum': 'assets/sons/roublard-boum.mp3', 'roublard-gros': 'assets/sons/roublard-gros.mp3' };
+const ECHANTILLONS = { 'roublard-tir': 'assets/sons/roublard-tir.mp3?v=3', 'roublard-boum': 'assets/sons/roublard-boum.mp3?v=3', 'roublard-gros': 'assets/sons/roublard-gros.mp3?v=3' };
 let TAMPONS = {};
 function chargerEchantillons() { const a0 = ac; Object.entries(ECHANTILLONS).forEach(([nom, url]) => { if (TAMPONS[nom]) return; TAMPONS[nom] = 'charge';
   fetch(url).then((r) => r.arrayBuffer()).then((b) => a0.decodeAudioData(b)).then((t) => { if (ac === a0) TAMPONS[nom] = t; }).catch(() => { if (ac === a0) delete TAMPONS[nom]; }); }); }
@@ -160,7 +160,8 @@ const SONS = {
   },
   flingueF(t) { if (!echantillon(t, 'roublard-tir', 1.6)) SONS.flingue(t); },   /* (F : les enregistrements, 13/12/2026 ; la version A si le fichier n'est pas la) */
   boumF(t, v) { if (!echantillon(t, v === 'gros' ? 'roublard-gros' : 'roublard-boum', v === 'gros' ? 1.7 : 1.5)) SONS.boum(t, v); },
-  meche(t) { /* (le Roublard) la meche qui crepite : un petit grésillement et un tic */ const g = G(0, busSons), bp = F('bandpass', 5200, 3, g); bruit(t, 0.07, bp); env(g, t, 0.002, 0, 0.06, 0.22); clic(t + 0.01, 1800, 0.08); },
+  meche(t) { /* (le Roublard) le minuteur de la bombe : un « tic » net et aigu, de plus en plus rapproche jusqu'a l'explosion (14/12/2026, « avant l'explosion je veux qu'on entende un tic tic tic », Mathieu) */
+    const g = G(0, busSons); osc('square', 2050, t, 0.05, G(0.45, g)); osc('sine', 4100, t, 0.035, G(0.25, g)); env(g, t, 0.001, 0.01, 0.04, 0.3); clic(t, 3200, 0.12); },
   fauchage(t, v) { /* la faux passe deux fois dans le ble ; B : une clochette pour la recolte */
     swish(t, 0.22, 1500, 5200, 0.9); craquements(t + 0.05, 0.15, 9, 0.55, 2500, 6000);
     swish(t + 0.27, 0.2, 1300, 4500, 0.7); craquements(t + 0.31, 0.13, 7, 0.45, 2500, 6000);
