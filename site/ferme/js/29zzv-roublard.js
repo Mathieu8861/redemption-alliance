@@ -80,7 +80,8 @@ function departCoup(de, dir, o) {
   flashLumiere(de.x, de.y, de.z, gel ? '#9fd8ff' : '#ffb24a', fort ? 2.5 : 1.4, 4, 0.12);
   reculFlingue(fort ? 1.6 : 1);
 }
-function reculFlingue(f) { const c = canonIci(); if (!c || !c.userData.q0) return; const q0 = c.userData.q0.clone(), p0 = c.position.clone(); let t = 0;
+window.reculFlingueEssai = (f) => reculFlingue(f);
+function reculFlingue(f) { const c = canonIci(); if (!c || !c.userData.q0) return; const q0 = c.userData.q0.clone(), p0 = (c.userData.p0 || (c.userData.p0 = c.position.clone())).clone(); let t = 0;   /* (14/12/2026, « plus on utilise notre arme plus elle se decale », Mathieu : la place de depart etait prise au debut de chaque recul, donc deja reculee quand deux tirs se suivaient ; c'est maintenant sa place dans la main, gardee une fois) */
   effets.push((dt) => { t += dt / 0.16; const k = Math.min(1, t), a = (k < 0.2 ? k / 0.2 : 1 - (k - 0.2) / 0.8) * f; c.quaternion.copy(q0); c.rotateX(-0.35 * a); c.position.copy(p0).add(new T.Vector3(0, 0, -0.18 * a)); if (k >= 1) { c.quaternion.copy(q0); c.position.copy(p0); return true; } }); }
 /* l'eclat de la balle a l'impact : flash, etoile, une petite boule de feu, des etincelles en arcs dans le sens du tir, l'onde au sol, une brulure */
 function eclatBalle(p, dir, o) {
