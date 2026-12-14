@@ -76,6 +76,6 @@ window.__suivi = window.__suivi || ((G, P) => { /* (10/12/2026, « il sautille s
     await new Promise((ok) => { const s4 = document.createElement('script'); s4.src = 'traces/perso-v2/coiffes-squelette.js?v=' + Date.now(); s4.onload = ok; s4.onerror = ok; document.head.appendChild(s4); }); /* (la coiffe des persos a squelette, 08/12/2026) */ /* (la cape des persos a squelette, 06/12/2026) */
     await new Promise((ok) => { const s5 = document.createElement('script'); s5.src = 'traces/perso-v2/jambes-en-marche.js?v=' + Date.now(); s5.onload = ok; s5.onerror = ok; document.head.appendChild(s5); }); JAM = window.jambesEnMarche ? jambesEnMarche(G, an) : null; G.userData.jam = JAM; /* (les jambes marchent pendant un tir, 12/12/2026) */
     G.userData.nomSq = NOM; window.CRA2 = G; jouer('repos_1', 0, 1, true); requestAnimationFrame(image);
-    try { toast('Essai : le Cra elfe a squelette joue a ta place (rien n est sauvegarde).'); } catch (e) { /* rien */ }
+    if (!window.ESSAI_Q) try { toast('Essai : le Cra elfe a squelette joue a ta place (rien n est sauvegarde).'); } catch (e) { /* rien */ }
   })().catch((e) => console.error('essai squelette', e));
 })();

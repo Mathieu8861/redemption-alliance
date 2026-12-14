@@ -83,6 +83,6 @@ window.__suivi = window.__suivi || ((G, P) => { /* (10/12/2026, « il sautille s
     await new Promise((ok) => { const s3 = document.createElement('script'); s3.src = 'traces/perso-v2/capes-squelette.js?v=' + Date.now(); s3.onload = ok; s3.onerror = ok; document.head.appendChild(s3); }); /* (la cape des persos a squelette, comme le Iop et le Cra, 11/12/2026) */
     await new Promise((ok) => { const s4 = document.createElement('script'); s4.src = 'traces/perso-v2/coiffes-squelette.js?v=' + Date.now(); s4.onload = ok; s4.onerror = ok; document.head.appendChild(s4); }); /* (la coiffe des persos a squelette, 11/12/2026) */
     G.userData.nomSq = FEMME ? 'osaF' : 'osa'; /* (les capes : capes-osa.glb et capes-osaF.glb, 11/12/2026) */ { const w1 = (G.getObjectByName('mixamorigWhip1') || G.getObjectByName('mixamorig:Whip1')); if (w1) { paysanMesh.userData.fouetMain = true; paysanMesh.userData.boutFouet = w1; } } /* (le coup de fouet part du haut du manche, pas du ventre) */ window.OSA2 = G; jouer('reposH_1', 0, 1, true); requestAnimationFrame(image);
-    try { toast('Essai : Osamodas a squelette joue a ta place (rien n est sauvegarde en ligne).'); } catch (e) { /* rien */ }
+    if (!window.ESSAI_Q) try { toast('Essai : Osamodas a squelette joue a ta place (rien n est sauvegarde en ligne).'); } catch (e) { /* rien */ }
   })().catch((e) => console.error('essai osa', e));
 })();
