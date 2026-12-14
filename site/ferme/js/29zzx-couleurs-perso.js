@@ -64,7 +64,7 @@ function cpBloc(nom, Z) {
     cur.style.left = (hsv[1] * 100) + '%'; cur.style.top = ((1 - hsv[2]) * 100) + '%'; curT.style.left = (hsv[0] / 360 * 100) + '%'; if (document.activeElement !== hex) hex.value = c;
     el.querySelectorAll('[data-cp-zone]').forEach((b) => { const id = +b.dataset.cpZone; b.classList.toggle('choisie', id === CP.zone); b.querySelector('i').style.background = choix[id] || zones.find((z) => z.id === id).defaut; }); };
   const poser = (c) => { choix[CP.zone] = c; montrer(); cpMajApercu(nom); };
-  const glisser = (zoneEl, f) => zoneEl.addEventListener('pointerdown', (e) => { e.preventDefault(); zoneEl.setPointerCapture(e.pointerId); const bouge = (ev) => { const r = zoneEl.getBoundingClientRect(); f(Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (ev.clientY - r.top) / r.height))); };
+  const glisser = (zoneEl, f) => zoneEl.addEventListener('pointerdown', (e) => { e.preventDefault(); try { zoneEl.setPointerCapture(e.pointerId); } catch (er) { /* rien */ } const bouge = (ev) => { const r = zoneEl.getBoundingClientRect(); f(Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (ev.clientY - r.top) / r.height))); };
     bouge(e); const fin = () => { zoneEl.removeEventListener('pointermove', bouge); zoneEl.removeEventListener('pointerup', fin); }; zoneEl.addEventListener('pointermove', bouge); zoneEl.addEventListener('pointerup', fin); });
   glisser(carre, (x, y) => poser(hsv2hex(hsv[0], x, 1 - y)));
   glisser(teinte, (x) => poser(hsv2hex(x * 360, Math.max(hsv[1], 0.05), Math.max(hsv[2], 0.05))));
@@ -87,8 +87,12 @@ async function cpApercu(nom, hote) {
   if (!A.r) { A.canvas.width = 380; A.canvas.height = 480; A.canvas.className = 'cp-canvas'; A.r = new T.WebGLRenderer({ canvas: A.canvas, alpha: true, antialias: true }); A.r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); A.r.setSize(380, 480, false);
     if (typeof rendu !== 'undefined') { A.r.outputEncoding = rendu.outputEncoding; A.r.toneMapping = rendu.toneMapping; A.r.toneMappingExposure = rendu.toneMappingExposure; } A.sc = new T.Scene(); A.sc.add(new T.HemisphereLight('#fff8ec', '#9db7cf', 0.8)); const d = new T.DirectionalLight('#fff3dc', 0.9); d.position.set(3, 6, 8); A.sc.add(d);
     A.cam = new T.PerspectiveCamera(26, 380 / 480, 0.05, 50); A.cam.position.set(0, 0.95, 4.3); A.cam.lookAt(0, 0.78, 0); A.clock = new T.Clock();
-    const boucle = () => { if (!A.canvas.isConnected) { A.vit = false; return; } requestAnimationFrame(boucle); const dt = A.clock.getDelta(); if (A.mix) A.mix.update(dt); A.t = (A.t || 0) + dt; if (A.p) A.p.rotation.y = Math.sin(A.t * 0.7) * 0.75;   /* (il se balance de face, de trois quarts a trois quarts) */ A.r.render(A.sc, A.cam); };
+    const boucle = () => { if (!A.canvas.isConnected) { A.vit = false; return; } requestAnimationFrame(boucle); const dt = A.clock.getDelta(); if (A.mix) A.mix.update(dt); A.t = (A.t || 0) + dt; if (A.p) A.p.rotation.y = A.libre ? A.angle : Math.sin(A.t * 0.7) * 0.75;   /* (il se balance de face, de trois quarts a trois quarts ; tourne a la main une fois glisse) */ A.r.render(A.sc, A.cam); };
     A.demarrer = () => { if (A.vit) return; A.vit = true; A.clock.getDelta(); requestAnimationFrame(boucle); }; }
+  if (!A.glisse) { A.glisse = true; A.canvas.style.cursor = 'grab'; A.canvas.style.touchAction = 'none';   /* (14/12/2026, « que l'on puisse faire tourner le perso », Mathieu : glisser a gauche ou a droite) */
+    A.canvas.addEventListener('pointerdown', (e) => { e.preventDefault(); try { A.canvas.setPointerCapture(e.pointerId); } catch (er) { /* rien */ } let x0 = e.clientX; if (!A.libre) { A.libre = true; A.angle = A.p ? A.p.rotation.y : 0; } A.canvas.style.cursor = 'grabbing';
+      const bouge = (ev) => { A.angle += (ev.clientX - x0) * 0.014; x0 = ev.clientX; }, fin = () => { A.canvas.removeEventListener('pointermove', bouge); A.canvas.removeEventListener('pointerup', fin); A.canvas.style.cursor = 'grab'; };
+      A.canvas.addEventListener('pointermove', bouge); A.canvas.addEventListener('pointerup', fin); }); }
   hote.appendChild(A.canvas); A.demarrer();
   if (A.nom === nom) { cpMajApercu(nom); return; } A.nom = nom; if (A.p) { A.sc.remove(A.p); A.g = null; A.p = null; A.mix = null; }
   const [gl, Z] = await Promise.all([new Promise((ok) => chargeur.load('assets/modeles/essais/persos/' + nom + '-anime.glb?v=' + (typeof VERSION_MODELES !== 'undefined' ? VERSION_MODELES : 1), ok, undefined, () => ok(null))), cpCharger(nom)]);
@@ -109,6 +113,31 @@ async function cpHabillerCreation() {
   const looks = bas.querySelector('.looks'); if (looks) looks.hidden = true;   /* (les anciennes apparences ne vont pas aux persos refaits) */
   const bloc = cpBloc(nom, Z); bas.insertBefore(bloc, bas.querySelector('[data-commencer]')); cpApercu(nom, bloc.querySelector('.cp-apercu'));
 }
+/* ---------- LA VITRINE DE LA PAGE PERSO TOURNE (14/12/2026, « fais en sorte que l'on puisse faire faire des rotations du perso dans la page perso », Mathieu) ----------
+   La photo de la fiche reste ; au premier glisser, un petit rendu prend sa place et montre le perso refait tel qu'il est en jeu (tenue, coiffe, cape, couleurs),
+   tourne selon le glisser. Le perso est sorti de la scene le temps de chaque image, puis remis a sa place (comme la photo de la fiche, essai-commun.js). */
+const CPV = { r: null, cam: null, sc: null };
+function cpPersoEnJeu() { let G = null; if (typeof scene === 'undefined') return null; scene.children.forEach((o) => { if (!G && o.visible && o.userData && o.userData.nomSq && o.userData.anim) G = o; }); return G; }
+function cpVitrineImage(G, can, angle) {
+  if (!CPV.r) { CPV.r = new T.WebGLRenderer({ canvas: can, alpha: true, antialias: true }); CPV.r.setClearColor(0x000000, 0); if (typeof rendu !== 'undefined') { CPV.r.outputEncoding = rendu.outputEncoding; CPV.r.toneMapping = rendu.toneMapping; CPV.r.toneMappingExposure = rendu.toneMappingExposure; } CPV.sc = new T.Scene(); CPV.cam = new T.PerspectiveCamera(24, 1, 0.05, 80); }
+  const W = can.clientWidth || 300, H = can.clientHeight || 360, pr = Math.min(2, window.devicePixelRatio || 1); CPV.r.setPixelRatio(pr); CPV.r.setSize(W, H, false); CPV.cam.aspect = W / H; CPV.cam.updateProjectionMatrix();
+  const par = G.parent, pos = G.position.clone(), ry = G.rotation.y; CPV.sc.add(G); G.position.set(0, 0, 0); G.rotation.y = 0; G.updateMatrixWorld(true);
+  try { if (!CPV.cadre || CPV.cadre.g !== G) { const os = []; G.traverse((o) => { if (o.isBone) os.push(o.getWorldPosition(new T.Vector3())); }); const bb = new T.Box3().setFromPoints(os); CPV.cadre = { g: G, c: bb.getCenter(new T.Vector3()), h: bb.getSize(new T.Vector3()).y }; }
+    G.rotation.y = angle; G.updateMatrixWorld(true); const c = CPV.cadre.c, d = Math.max(0.3, CPV.cadre.h) * 1.35 / (2 * Math.tan(12 * Math.PI / 180));
+    CPV.cam.position.copy(c).add(new T.Vector3(0, 0.18, 1).normalize().multiplyScalar(d)); CPV.cam.lookAt(c); CPV.r.render(CPV.sc, CPV.cam);
+  } finally { CPV.sc.remove(G); if (par) par.add(G); G.position.copy(pos); G.rotation.y = ry; G.updateMatrixWorld(true); }
+}
+function cpVitrineTournante() {
+  if (!cpActif()) return; document.querySelectorAll('.fp-perso').forEach((v) => { if (v.dataset.cpTourne) return; const img = v.querySelector('img'); if (!img) return; v.dataset.cpTourne = '1';
+    v.style.touchAction = 'pan-y'; v.style.cursor = 'grab'; const aide = document.createElement('span'); aide.className = 'cp-aide-tourne'; aide.textContent = '↔ glisse pour tourner'; v.appendChild(aide);
+    let can = null, angle = -0.4;   /* (la vue de la photo de la fiche : de trois quarts) */
+    v.addEventListener('pointerdown', (e) => { if (e.target.closest('.cp-btn-fiche')) return; const G = cpPersoEnJeu(); if (!G) return; e.preventDefault(); try { v.setPointerCapture(e.pointerId); } catch (er) { /* rien */ }
+      if (!can) { can = document.createElement('canvas'); can.className = 'cp-vitrine'; const r = img.getBoundingClientRect(), rv = v.getBoundingClientRect(); can.style.left = (r.left - rv.left) + 'px'; can.style.top = (r.top - rv.top) + 'px'; can.style.width = r.width + 'px'; can.style.height = r.height + 'px'; v.appendChild(can); img.style.visibility = 'hidden'; if (CPV.r) { CPV.r.dispose(); CPV.r.forceContextLoss(); } CPV.r = null; }   /* (un seul petit rendu a la fois : l'ancien est libere) */
+      let x0 = e.clientX, attend = false; v.style.cursor = 'grabbing'; aide.remove();
+      const dessiner = () => { attend = false; const g = cpPersoEnJeu(); if (g && can.isConnected) cpVitrineImage(g, can, angle); };
+      const bouge = (ev) => { angle += (ev.clientX - x0) * 0.014; x0 = ev.clientX; if (!attend) { attend = true; requestAnimationFrame(dessiner); } };
+      const fin = () => { v.removeEventListener('pointermove', bouge); v.removeEventListener('pointerup', fin); v.style.cursor = 'grab'; };
+      v.addEventListener('pointermove', bouge); v.addEventListener('pointerup', fin); dessiner(); }); }); }
 /* ---------- UN CHANGEMENT GRATUIT POUR LES PERSOS DEJA CREES (14/12/2026, « pour ceux qui ont deja un perso comme moi ; on a le droit de changer la couleur
    une fois pour ceux qui ont deja cree, et apres avoir choisi la couleur a la creation on ne peut plus la changer ; plus tard une boutique », Mathieu) ----------
    Un bouton dans la vitrine de la fiche du perso, tant que S_.perso.couleursFaites n'est pas pose (pose a la creation ou a ce changement). Hors mode test. */
@@ -134,7 +163,7 @@ async function cpOuvrirChangement() {
 }
 document.addEventListener('DOMContentLoaded', () => { const a = document.getElementById('accueil'); if (!a || !cpActif()) return;
   new MutationObserver(() => { cpHabillerCreation(); }).observe(a, { childList: true, subtree: true }); cpHabillerCreation(); });
-document.addEventListener('DOMContentLoaded', () => { if (!cpActif()) return; let t = 0; new MutationObserver(() => { if (t) return; t = setTimeout(() => { t = 0; cpBoutonFiche(); }, 120); }).observe(document.body, { childList: true, subtree: true }); });
+document.addEventListener('DOMContentLoaded', () => { if (!cpActif()) return; let t = 0; new MutationObserver(() => { if (t) return; t = setTimeout(() => { t = 0; cpBoutonFiche(); cpVitrineTournante(); }, 120); }).observe(document.body, { childList: true, subtree: true }); });
 document.head.insertAdjacentHTML('beforeend', '<style id="style-couleurs-perso">'
   + '.cp-bloc{flex:1 1 100%;margin:4px 0 12px;padding:12px 14px;border-radius:16px;background:rgba(20,12,6,.45);border:2px solid rgba(217,185,138,.35)} .cp-titre{margin:0 0 8px;font:800 .95rem var(--f-titre);color:#f6d58e}'
   + '.cp-corps{display:flex;gap:14px;align-items:flex-start} .cp-apercu{flex:none;width:190px;height:240px;border-radius:12px;background:radial-gradient(circle at 50% 60%,#3d5a7a,#16243a 75%);overflow:hidden} .cp-canvas{width:190px;height:240px;display:block}'
@@ -145,6 +174,7 @@ document.head.insertAdjacentHTML('beforeend', '<style id="style-couleurs-perso">
   + '.cp-code{display:flex;gap:6px;align-items:center;margin-top:10px} .cp-hex{flex:0 0 104px!important;width:104px!important;min-width:0!important;padding:6px 8px;border-radius:8px;border:2px solid rgba(217,185,138,.5);background:#1d140c;color:#fff;font:700 .9rem monospace}'
   + '.cp-mini{padding:6px 10px;border-radius:8px;background:rgba(255,255,255,.1);cursor:pointer;font:700 .78rem var(--f-texte);color:#f1dcb6} .cp-mini:hover,.cp-zone:hover{background:rgba(255,255,255,.18)}'
   + '.cp-aide{margin:8px 0 0;font:600 .74rem var(--f-texte);color:#d9c39b;opacity:.85}'
+  + '.cp-vitrine{position:absolute;z-index:3;pointer-events:none} .cp-aide-tourne{position:absolute;left:50%;top:6px;transform:translateX(-50%);z-index:4;padding:2px 8px;border-radius:999px;background:rgba(0,0,0,.45);color:#fff;font:700 .66rem var(--f-texte);pointer-events:none;white-space:nowrap}'
   + '.fp-perso{position:relative} .cp-btn-fiche{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:5;white-space:nowrap;padding:5px 12px;border-radius:999px;background:linear-gradient(#ffd56a,#f2a72c);color:#3a2306;font:800 .74rem var(--f-texte);cursor:pointer;box-shadow:0 2px 0 #9a5d12}'
   + '.cp-calque{position:fixed;inset:0;z-index:9000;display:grid;place-items:center;background:rgba(8,6,4,.62)} .cp-boite{width:min(760px,94vw);max-height:92vh;overflow:auto;padding:16px 18px;border-radius:18px;background:#3a2615;border:3px solid #d9b98a;box-shadow:0 12px 40px rgba(0,0,0,.5)}'
   + '.cp-gros{margin:0 0 4px;font:800 1.15rem var(--f-titre);color:#f6d58e} .cp-note{margin:0 0 8px;font:700 .8rem var(--f-texte);color:#f1dcb6} .cp-boutons{display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap} .cp-ok{background:linear-gradient(#ffd56a,#f2a72c);color:#3a2306}'
