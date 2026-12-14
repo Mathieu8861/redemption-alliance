@@ -1,5 +1,12 @@
 [
  {
+  "cle": "2026-12-14",
+  "date": "14 DÉC.",
+  "titre": "Un 4e emplacement de perso",
+  "resume": "Un 4e emplacement de perso",
+  "image": "maj/img/2026-12-14-emplacements.webp"
+ },
+ {
   "cle": "2026-12-13",
   "date": "13 DÉC.",
   "titre": "Note la difficulté de tes vagues, de 1 à 10",
@@ -12,12 +19,5 @@
   "titre": "Île des boss : le Koulosse revient en colosse",
   "resume": "Île des boss : le Koulosse revient en colosse, avec de nouveaux tours",
   "image": "maj/img/carte-koulosse.webp"
- },
- {
-  "cle": "2026-12-11",
-  "date": "11 DÉC.",
-  "titre": "Vagues 71 à 80 : le Repaire du Dragon Cochon monte en douceur",
-  "resume": "Vagues 71 à 80 : le Repaire du Dragon Cochon monte en douceur",
-  "image": "maj/img/carte-sanglier.webp"
  }
 ]
