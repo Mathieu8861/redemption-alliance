@@ -89,16 +89,17 @@
     const rendre = poser(G, pz !== undefined ? pz : POSES_PHOTO[G.userData.nomSq]);
     const caches = []; G.traverse((o) => { if (o.name === 'piece-canon' && o.visible) { o.visible = false; caches.push(o); } });   /* (le flingue du Roublard ne pose pas) */
     sc.add(G); G.position.set(0, 0, 0); G.rotation.y = 0; G.updateMatrixWorld(true);
-    let a;
+    let a, q;
     try {
       const os = []; G.traverse((o) => { if (o.isBone) os.push(o.getWorldPosition(new T.Vector3())); });
-      const bb = new T.Box3().setFromPoints(os), c = bb.getCenter(new T.Vector3()), t = bb.getSize(new T.Vector3()), q = cadre(t);
+      const bb = new T.Box3().setFromPoints(os), t = bb.getSize(new T.Vector3()); q = cadre(t, G); const c = q.c || bb.getCenter(new T.Vector3());   /* (q.c : un autre centre, la tete pour le rond de la fiche) */
       if (!R) { R = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true, stencil: true }); R.setPixelRatio(1); R.setClearColor(0x000000, 0); R.outputEncoding = rendu.outputEncoding; }
       R.setSize(q.W, q.H, false);
       const cam = new T.PerspectiveCamera(q.fov, q.W / q.H, 0.05, 80); cam.position.copy(c).add(new T.Vector3(Math.sin(q.ang != null ? q.ang : window.__photoAngle != null ? window.__photoAngle : 0.4), q.h, Math.cos(q.ang != null ? q.ang : window.__photoAngle != null ? window.__photoAngle : 0.4)).normalize().multiplyScalar(q.dist)); cam.lookAt(c);
       R.render(sc, cam);
       a = document.createElement('canvas'); a.width = q.W; a.height = q.H; a.getContext('2d').drawImage(R.domElement, 0, 0);
     } finally { caches.forEach((o) => { o.visible = true; }); sc.remove(G); if (par) par.add(G); G.position.copy(pos); G.rotation.y = ry; if (rendre) rendre(); G.updateMatrixWorld(true); }
+    if (q.brut) return a;   /* (sans recadrage) */
     const W = a.width, H = a.height, px = a.getContext('2d').getImageData(0, 0, W, H).data; let x0 = W, y0 = H, x1 = -1, y1 = -1;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (px[(y * W + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     if (x1 < 0) return null;
@@ -110,10 +111,18 @@
     const s = document.createElement('canvas'); s.width = LS; s.height = HS; const cs = s.getContext('2d'); cs.imageSmoothingQuality = 'high';
     cs.drawImage(r, (LS - r.width * k) / 2, (HS - r.height * k) / 2, r.width * k, r.height * k); return s.toDataURL('image/png'); };
   window.ficheRefaiteEssai = (pz) => { const G = persoSq(); return G ? ficheDe(G, pz) : null; }; /* (pour les planches de poses) */
+  /* Le rond en haut de la fiche (14/12/2026, « que notre image du perso dans le rond en haut soit mieux cadree, pour tous les persos », Mathieu) :
+     la tete du perso refait vue de face, coiffe comprise, 256 x 256 */
+  const tetes = {};
+  window.teteRefaiteEssai = () => { const G = persoSq(); if (!G || !pret(G)) return null; const co = G.userData.coiffeSq;
+    const cle = G.userData.nomSq + '|' + (co ? co.cle : '') + '|' + JSON.stringify((S_ && S_.perso && S_.perso.couleurs) || {}); if (tetes[cle]) return tetes[cle];
+    try { const a = photo(G, (t, g) => { const tt = g.getObjectByName('mixamorigHead') || g.getObjectByName('mixamorig:Head'), p = tt ? tt.getWorldPosition(new T.Vector3()) : new T.Vector3(0, t.y * 0.8, 0);
+        return { W: 256, H: 256, fov: 22, dist: t.y * 1.55, h: 0.08, ang: 0.25, brut: true, c: p.add(new T.Vector3(0, t.y * (co ? 0.13 : 0.08), 0)) }; });
+      return a ? (tetes[cle] = a.toDataURL('image/png')) : null; } catch (e) { console.warn('tete refaite', e); return null; } };
   /* La fiche : 300 x 360, le perso entier au milieu avec 6 % de marge */
   portraitPerso = function () {
     const G = persoSq(); if (!G || !pret(G)) return ancienOuVide(ancienPP, this, arguments);
-    const co = G.userData.coiffeSq, ca = G.userData.capeSq, cle = G.userData.nomSq + '|' + (co ? co.cle : '') + '|' + (ca ? ca.pano : '');
+    const co = G.userData.coiffeSq, ca = G.userData.capeSq, cle = G.userData.nomSq + '|' + (co ? co.cle : '') + '|' + (ca ? ca.pano : '') + '|' + JSON.stringify((S_ && S_.perso && S_.perso.couleurs) || {});   /* (les couleurs aussi : la fiche se refait apres un changement, 14/12/2026) */
     if (faits[cle]) return faits[cle];
     try {
       const src = ficheDe(G); if (!src) return ancienOuVide(ancienPP, this, arguments);

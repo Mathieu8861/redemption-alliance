@@ -122,9 +122,16 @@ function cpVitrineImage(G, can, angle) {
   if (!CPV.r) { CPV.r = new T.WebGLRenderer({ canvas: can, alpha: true, antialias: true }); CPV.r.setClearColor(0x000000, 0); if (typeof rendu !== 'undefined') { CPV.r.outputEncoding = rendu.outputEncoding; CPV.r.toneMapping = rendu.toneMapping; CPV.r.toneMappingExposure = rendu.toneMappingExposure; } CPV.sc = new T.Scene(); CPV.cam = new T.PerspectiveCamera(24, 1, 0.05, 80); }
   const W = can.clientWidth || 300, H = can.clientHeight || 360, pr = Math.min(2, window.devicePixelRatio || 1); CPV.r.setPixelRatio(pr); CPV.r.setSize(W, H, false); CPV.cam.aspect = W / H; CPV.cam.updateProjectionMatrix();
   const par = G.parent, pos = G.position.clone(), ry = G.rotation.y; CPV.sc.add(G); G.position.set(0, 0, 0); G.rotation.y = 0; G.updateMatrixWorld(true);
-  try { if (!CPV.cadre || CPV.cadre.g !== G) { const os = []; G.traverse((o) => { if (o.isBone) os.push(o.getWorldPosition(new T.Vector3())); }); const bb = new T.Box3().setFromPoints(os); CPV.cadre = { g: G, c: bb.getCenter(new T.Vector3()), h: bb.getSize(new T.Vector3()).y }; }
-    G.rotation.y = angle; G.updateMatrixWorld(true); const c = CPV.cadre.c, d = Math.max(0.3, CPV.cadre.h) * 1.35 / (2 * Math.tan(12 * Math.PI / 180));
-    CPV.cam.position.copy(c).add(new T.Vector3(0, 0.18, 1).normalize().multiplyScalar(d)); CPV.cam.lookAt(c); CPV.r.render(CPV.sc, CPV.cam);
+  try { const co = G.userData.coiffeSq, cleC = (co ? co.cle : '') + '|' + W + 'x' + H;
+    if (!CPV.cadre || CPV.cadre.g !== G || CPV.cadre.k !== cleC) {   /* (14/12/2026, « ma coiffe depasse un cadre invisible qui coupe l'image », Mathieu : le haut et le bas comptent la coiffe et les pieces, pas seulement les os ; le perso tourne sur lui-meme sans sortir du cadre) */
+      let y0 = 1e9, y1 = -1e9, rx = 0; const v = new T.Vector3(); G.traverse((o) => { if (o.isBone) { o.getWorldPosition(v); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); rx = Math.max(rx, Math.hypot(v.x, v.z)); } });
+      const hO = y1 - y0; y1 += hO * 0.07;   /* (le haut du crane et les cheveux depassent le dernier os) */
+      G.traverse((o) => { if (!o.isMesh || o.isSkinnedMesh || !o.visible || o.name === 'contour' || /^lueur_/.test(o.name) || !o.geometry) return; let vis = true; for (let p = o; p; p = p.parent) if (!p.visible) vis = false; if (!vis) return;
+        if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld); y1 = Math.max(y1, b.max.y); y0 = Math.min(y0, b.min.y); });
+      CPV.cadre = { g: G, k: cleC, y0, y1, rx: rx + hO * 0.12 }; }
+    G.rotation.y = angle; G.updateMatrixWorld(true); const K = CPV.cadre, t12 = Math.tan(12 * Math.PI / 180), haut = (K.y1 - K.y0) * 1.12, c = new T.Vector3(0, (K.y0 + K.y1) / 2, 0);
+    const d = Math.max(haut / (2 * t12), (2 * K.rx * 1.04) / (2 * t12 * CPV.cam.aspect)) + K.rx * 0.3;
+    CPV.cam.position.copy(c).add(new T.Vector3(0, 0.06, 1).normalize().multiplyScalar(d)); CPV.cam.lookAt(c); CPV.r.render(CPV.sc, CPV.cam);
   } finally { CPV.sc.remove(G); if (par) par.add(G); G.position.copy(pos); G.rotation.y = ry; G.updateMatrixWorld(true); }
 }
 function cpVitrineTournante() {
@@ -132,12 +139,24 @@ function cpVitrineTournante() {
     v.style.touchAction = 'pan-y'; v.style.cursor = 'grab'; const aide = document.createElement('span'); aide.className = 'cp-aide-tourne'; aide.textContent = '↔ glisse pour tourner'; v.appendChild(aide);
     let can = null, angle = -0.4;   /* (la vue de la photo de la fiche : de trois quarts) */
     v.addEventListener('pointerdown', (e) => { if (e.target.closest('.cp-btn-fiche')) return; const G = cpPersoEnJeu(); if (!G) return; e.preventDefault(); try { v.setPointerCapture(e.pointerId); } catch (er) { /* rien */ }
-      if (!can) { can = document.createElement('canvas'); can.className = 'cp-vitrine'; const r = img.getBoundingClientRect(), rv = v.getBoundingClientRect(); can.style.left = (r.left - rv.left) + 'px'; can.style.top = (r.top - rv.top) + 'px'; can.style.width = r.width + 'px'; can.style.height = r.height + 'px'; v.appendChild(can); img.style.visibility = 'hidden'; if (CPV.r) { CPV.r.dispose(); CPV.r.forceContextLoss(); } CPV.r = null; }   /* (un seul petit rendu a la fois : l'ancien est libere) */
+      if (!can) { can = document.createElement('canvas'); can.className = 'cp-vitrine'; can._angle = angle; const r = img.getBoundingClientRect(), rv = v.getBoundingClientRect(); can.style.left = (r.left - rv.left) + 'px'; can.style.top = (r.top - rv.top) + 'px'; can.style.width = r.width + 'px'; can.style.height = r.height + 'px'; v.appendChild(can); img.style.visibility = 'hidden'; if (CPV.r) { CPV.r.dispose(); CPV.r.forceContextLoss(); } CPV.r = null; }   /* (un seul petit rendu a la fois : l'ancien est libere) */
       let x0 = e.clientX, attend = false; v.style.cursor = 'grabbing'; aide.remove();
       const dessiner = () => { attend = false; const g = cpPersoEnJeu(); if (g && can.isConnected) cpVitrineImage(g, can, angle); };
-      const bouge = (ev) => { angle += (ev.clientX - x0) * 0.014; x0 = ev.clientX; if (!attend) { attend = true; requestAnimationFrame(dessiner); } };
+      const bouge = (ev) => { angle += (ev.clientX - x0) * 0.014; can._angle = angle; x0 = ev.clientX; if (!attend) { attend = true; requestAnimationFrame(dessiner); } };
       const fin = () => { v.removeEventListener('pointermove', bouge); v.removeEventListener('pointerup', fin); v.style.cursor = 'grab'; };
       v.addEventListener('pointermove', bouge); v.addEventListener('pointerup', fin); dessiner(); }); }); }
+/* les images de la fiche apres un changement de couleur : la photo, la vitrine tournante si elle est ouverte, le rond du haut */
+function cpRafraichirFiche() {
+  document.querySelectorAll('.fp-perso img').forEach((im) => { try { const src = portraitPerso(); if (src) im.src = src; } catch (e) { /* rien */ } });
+  const g = cpPersoEnJeu(); document.querySelectorAll('canvas.cp-vitrine').forEach((can) => { if (g && can.isConnected) cpVitrineImage(g, can, can._angle != null ? can._angle : -0.4); });
+  cpTeteFiche(true);
+}
+/* le rond en haut de la fiche : la tete du perso refait, cadree pour le rond (essai-commun.js, teteRefaiteEssai) */
+function cpTeteFiche(force) {
+  if (!cpActif() || typeof window.teteRefaiteEssai !== 'function') return; const im = document.querySelector('.fp-tete .fp-mini img'); if (!im) return;
+  if (im.dataset.cpTete && !force && im.src === im.dataset.cpTete) return; const src = window.teteRefaiteEssai(); if (!src) return;
+  im.src = src; im.dataset.cpTete = src; im.parentElement.classList.add('visage', 'cp-tete');
+}
 /* ---------- UN CHANGEMENT GRATUIT POUR LES PERSOS DEJA CREES (14/12/2026, « pour ceux qui ont deja un perso comme moi ; on a le droit de changer la couleur
    une fois pour ceux qui ont deja cree, et apres avoir choisi la couleur a la creation on ne peut plus la changer ; plus tard une boutique », Mathieu) ----------
    Un bouton dans la vitrine de la fiche du perso, tant que S_.perso.couleursFaites n'est pas pose (pose a la creation ou a ce changement). Hors mode test. */
@@ -159,12 +178,13 @@ async function cpOuvrirChangement() {
     if (v === 'oui' || (v === 'ok' && CP_ILLIMITE())) {   /* (sans limite : pas de question) */
       const c = Object.assign({}, CP.choix[nom] || {}); S_.perso.couleurs = c; S_.perso.couleursFaites = 1; sauver();
       try { const L = JSON.parse(localStorage.getItem('ferme-portraits-refaits') || '{}') || {}; Object.keys(L).forEach((x) => { if (x.split('|')[0] === nom) delete L[x]; }); localStorage.setItem('ferme-portraits-refaits', JSON.stringify(L)); } catch (er) { /* rien */ }   /* (les cartes « Tes parties » reprennent une photo) */
-      if (typeof scene !== 'undefined') scene.children.forEach((o) => { if (o.userData && o.userData.nomSq === nom && o.userData.anim) couleursPerso.habiller(o, nom, c); });
+      const ps = []; if (typeof scene !== 'undefined') scene.children.forEach((o) => { if (o.userData && o.userData.nomSq === nom && o.userData.anim) ps.push(couleursPerso.habiller(o, nom, c)); });
+      Promise.all(ps).then(() => setTimeout(cpRafraichirFiche, 60));   /* (14/12/2026, « quand on change la couleur il faudrait que ca mette a jour l'image du perso dans la fiche », Mathieu) */
       k.remove(); if (!CP_ILLIMITE()) document.querySelectorAll('.cp-btn-fiche').forEach((b) => b.remove()); toast('Couleurs enregistrées.', 'or'); } });
 }
 document.addEventListener('DOMContentLoaded', () => { const a = document.getElementById('accueil'); if (!a || !cpActif()) return;
   new MutationObserver(() => { cpHabillerCreation(); }).observe(a, { childList: true, subtree: true }); cpHabillerCreation(); });
-document.addEventListener('DOMContentLoaded', () => { if (!cpActif()) return; let t = 0; new MutationObserver(() => { if (t) return; t = setTimeout(() => { t = 0; cpBoutonFiche(); cpVitrineTournante(); }, 120); }).observe(document.body, { childList: true, subtree: true }); });
+document.addEventListener('DOMContentLoaded', () => { if (!cpActif()) return; let t = 0; new MutationObserver(() => { if (t) return; t = setTimeout(() => { t = 0; cpBoutonFiche(); cpVitrineTournante(); cpTeteFiche(); }, 120); }).observe(document.body, { childList: true, subtree: true }); });
 if (cpActif()) document.documentElement.classList.add('ap-ici');   /* (les retouches d'ecran reservees au compte de Mathieu) */
 document.head.insertAdjacentHTML('beforeend', '<style id="style-couleurs-perso">'
   + '.cp-bloc{flex:1 1 100%;margin:4px 0 12px;padding:12px 14px;border-radius:16px;background:rgba(20,12,6,.45);border:2px solid rgba(217,185,138,.35)} .cp-titre{margin:0 0 8px;font:800 .95rem var(--f-titre);color:#f6d58e}'
@@ -177,6 +197,7 @@ document.head.insertAdjacentHTML('beforeend', '<style id="style-couleurs-perso">
   + '.cp-mini{padding:6px 10px;border-radius:8px;background:rgba(255,255,255,.1);cursor:pointer;font:700 .78rem var(--f-texte);color:#f1dcb6} .cp-mini:hover,.cp-zone:hover{background:rgba(255,255,255,.18)}'
   + '.cp-aide{margin:8px 0 0;font:600 .74rem var(--f-texte);color:#d9c39b;opacity:.85}'
   + '.cp-vitrine{position:absolute;z-index:3;pointer-events:none} .cp-aide-tourne{position:absolute;left:50%;top:6px;transform:translateX(-50%);z-index:4;padding:2px 8px;border-radius:999px;background:rgba(0,0,0,.45);color:#fff;font:700 .66rem var(--f-texte);pointer-events:none;white-space:nowrap}'
+  + '#carte .fp-mini.cp-tete img, #carte.fiche-a .fp-mini.visage.cp-tete img{width:100%;height:100%;object-fit:cover;object-position:50% 50%;align-self:center}'
   + 'html.ap-ici #modale .carte:has([data-relique-retour]) .act-bas{position:static;margin-top:10px;padding:0;border:0;background:none} html.ap-ici [data-relique-retour]{padding:6px 14px!important;font-size:.8rem!important;min-height:0!important}'   /* (14/12/2026, « reduis la taille du bouton pour que ca ne depasse pas », Mathieu : fenetre de la relique, sur son compte) */
   + '.fp-perso{position:relative} .cp-btn-fiche{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:5;white-space:nowrap;padding:5px 12px;border-radius:999px;background:linear-gradient(#ffd56a,#f2a72c);color:#3a2306;font:800 .74rem var(--f-texte);cursor:pointer;box-shadow:0 2px 0 #9a5d12}'
   + '.cp-calque{position:fixed;inset:0;z-index:9000;display:grid;place-items:center;background:rgba(8,6,4,.62)} .cp-boite{width:min(760px,94vw);max-height:92vh;overflow:auto;padding:16px 18px;border-radius:18px;background:#3a2615;border:3px solid #d9b98a;box-shadow:0 12px 40px rgba(0,0,0,.5)}'
