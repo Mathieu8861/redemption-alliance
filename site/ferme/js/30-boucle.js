@@ -27,9 +27,9 @@ function reprendreTemps(maintenant) {
 /* Puis (« on va se connecter, on va faire 50000 kamas lol », Mathieu) : sans toi, la ferme pousse au rythme d'avant le x20, 20 fois moins vite qu'en jeu
    (VITESSE_ABSENCE) : une nuit de 8 h compte comme 24 min de jeu, une Fraise plantee le soir est mure le matin, un Millet a pousse d'un tiers. 10 h comptent au plus.
    (Regle changee le 05/12/2026 : voir VITESSE_ABSENCE, juste dessous.) */
-const VITESSE_ABSENCE = 1 / 5; /* (« quand la personne met en pause ou quitte le jeu, le temps sera ralenti de x20 tout simplement », Mathieu, 14/10/2026 ; puis le 05/12/2026,
+const VITESSE_ABSENCE = 1 / 7; /* (« quand la personne met en pause ou quitte le jeu, le temps sera ralenti de x20 tout simplement », Mathieu, 14/10/2026 ; puis le 05/12/2026,
    apres un retour de 3 jours ou rien n'avait pousse : « compte au plus 10 h -> plus de limite de temps ; 20 fois moins vite -> 6 fois moins vite », Mathieu ; puis « mets l'absence 5 fois moins vite au lieu de 6 », le meme soir) : sans toi,
-   la ferme va 5 fois moins vite que le jeu, sans limite (3 jours d'absence : 14 h 24 de ferme au temps normal ; 30 min avant, comme pour 10 h). Le boost du temps
+   la ferme va 7 fois moins vite que le jeu, sans limite (3 jours d'absence : 10 h 17 de ferme au temps normal ; 30 min avant, comme pour 10 h). (14/12/2026 : « au lieu de 5 fois moins vite, tu peux mettre 6 fois moins vite ? 5 fois c'est un poil trop rapide », puis « 7 fois moins vite meme », Mathieu : 1 / 7.) Le boost du temps
    compte aussi pendant l'absence (choix de Mathieu) : la part de l'absence passee sous boost va deux fois plus vite. Mesure en vraies heures (S_.vuReel). */
 function tempsAbsence(d) {
   const now = horlogeJeu.reel(), R = S_.vuReel ? Math.max(0, now - S_.vuReel * 1000) : d / horlogeJeu.vitesse(); /* (la vraie duree de l'absence) */
