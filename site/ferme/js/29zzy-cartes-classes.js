@@ -11,6 +11,10 @@
    CARTES_CLASSES.tous a true le jour de la sortie de la refonte. En local, ?classes=avant remet l'ancien ecran. */
 const CARTES_CLASSES = { tous: false, avant: (() => { try { return /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('classes') === 'avant'; } catch (e) { return false; } })() };
 const cc2Actif = () => !CARTES_CLASSES.avant && (CARTES_CLASSES.tous || (typeof AP_ICI !== 'undefined' && !!AP_ICI) || /^(localhost|127\.0\.0\.1)$/.test(location.hostname));
+/* (14/12/2026, « retire les skins pour la future maj et sur ma partie du coup, on n'en aura plus pour le moment des skins », Mathieu) : les apparences du Iop
+   (Classique, Viking, Berserker, Sauvage) disparaissent des Options, de la creation du perso et des cartes des parties avec la refonte des persos : meme
+   interrupteur que ces cartes (son compte et le PC maintenant, tout le monde avec CARTES_CLASSES.tous) */
+const looksIopVisibles = () => !cc2Actif();
 function cc2Portrait(id, sexe) {
   if (id === 'roub') return 'assets/icones/' + (sexe === 'f' ? 'heros-feminin-roub' : 'heros-roub') + '.png?v=' + VERSION_MODELES;
   return 'assets/icones/classe2-' + id + '-' + (sexe === 'f' ? 'f' : 'm') + '.webp?v=' + VERSION_MODELES;
