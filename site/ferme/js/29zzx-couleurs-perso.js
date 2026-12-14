@@ -9,7 +9,7 @@
    - A la creation : les parties, un carre de degrade et une barre de teinte, le code #couleur (copier, coller sur une autre partie, ou taper), « D'origine »,
      et l'apercu du perso qui tourne. Le choix est garde dans le perso (S_.perso.couleurs = { numero de partie: '#rrggbb' }).
    Sur le compte de Mathieu seulement (AP_ICI) tant que la refonte des persos n'est pas sortie ; pour l'instant le Iop homme (les autres : leurs parties a faire). */
-const COULEURS_PERSO = { fiches: ['iop', 'iopF', 'craElfe', 'craElfeF', 'osa', 'osaF', 'raton', 'ratonF'], cache: {}, version: '20261214f' };   /* (version : a changer a chaque nouveau decoupage, sinon le navigateur garde l'ancien ; image des parties : numero x 28) */
+const COULEURS_PERSO = { fiches: ['iop', 'iopF', 'craElfe', 'craElfeF', 'osa', 'osaF', 'raton', 'ratonF'], cache: {}, version: '20261214g' };   /* (version : a changer a chaque nouveau decoupage, sinon le navigateur garde l'ancien ; image des parties : numero x 28) */
 const cpNom = (classe, sexe) => ({ iop: ['iop', 'iopF'], cra: ['craElfe', 'craElfeF'], osa: ['osa', 'osaF'], roub: ['raton', 'ratonF'] }[classe] || [])[sexe === 'f' ? 1 : 0] || null;
 const cpActif = () => typeof AP_ICI !== 'undefined' && !!AP_ICI;
 function cpCharger(nom) {   /* la fiche d'un perso et l'image des parties de chacune de ses matieres (une fois) : { zones, mats: { nom de matiere: { tex, lum } | { uni } } } */
@@ -102,6 +102,25 @@ async function cpApercu(nom, hote) {
   const clip = gl.animations.find((c) => /reposH_1$/.test(c.name)) || gl.animations.find((c) => /repos/.test(c.name)); if (clip) { A.mix = new T.AnimationMixer(g); A.mix.clipAction(clip).play(); }
   const pivot = new T.Group(); pivot.add(g); A.g = g; A.p = pivot; A.sc.add(pivot);   /* (le perso refait est deja debout, centre et a sa taille dans son fichier : environ 1,6 de haut) */
   cpMajApercu(nom);
+  if (/^raton/.test(nom)) { try { await cpPiecesRaton(g, nom); } catch (e) { console.warn('apercu : pieces du raton', e); } if (A.nom === nom) cpMajApercu(nom); }
+}
+/* la queue et la touffe du Roublard dans l'apercu (14/12/2026, « il lui manque pas sa touffe a l'arriere ? », Mathieu) : accrochees comme en jeu
+   (traces/perso-v2/essai-raton.js, regDe et accrocher : memes os, positions et tailles), repeintes avec la fourrure */
+const CP_PIECES_RATON = { queue: { f: 'queue-raton.glb', os: 'Hips', pos: [0, -0.05, -0.065], taille: 0.4 }, houppe: { f: 'houppe-ratonF.glb', os: 'Head', pos: [0, 0.17, -0.1], taille: 0.3, incl: -0.55, femme: true } };
+async function cpPiecesRaton(g, nom) {
+  const A = CP.apercu; if (A.mix) A.mix.update(0); g.updateMatrixWorld(true);
+  const ob = (n) => g.getObjectByName('mixamorig' + n) || g.getObjectByName('mixamorig:' + n); if (!ob('Head') || !ob('LeftToeBase')) return;
+  const H = (ob('Head').getWorldPosition(new T.Vector3()).y - ob('LeftToeBase').getWorldPosition(new T.Vector3()).y) / 0.66, v = typeof VERSION_MODELES !== 'undefined' ? VERSION_MODELES : 1;
+  for (const [cle, r] of Object.entries(CP_PIECES_RATON)) {
+    if (r.femme && nom !== 'ratonF') continue; const os = ob(r.os); if (!os) continue;
+    const gl = await new Promise((ok) => chargeur.load('assets/modeles/essais/persos/pieces-raton/' + r.f + '?v=' + v, ok, undefined, () => ok(null))); if (!gl || A.g !== g) return;
+    const piece = gl.scene;
+    piece.traverse((x) => { if (!x.isMesh) return; const map = x.material.map || null; x.userData.matPiece = cle + (map ? '' : '-' + x.material.name); if (map) { map.encoding = T.LinearEncoding; map.needsUpdate = true; }
+      x.material = matiereB(new T.MeshToonMaterial({ color: map ? new T.Color('#ffffff') : (x.material.color || new T.Color('#888')), map, gradientMap: grad, side: T.DoubleSide }), cpRendu(nom)); x.frustumCulled = false; });
+    g.updateMatrixWorld(true); const w = os.getWorldPosition(new T.Vector3()), qG = g.getWorldQuaternion(new T.Quaternion());
+    piece.position.copy(w).add(new T.Vector3(r.pos[0], r.pos[1], r.pos[2]).multiplyScalar(H).applyQuaternion(qG)); piece.quaternion.copy(qG); if (r.incl) piece.rotateX(r.incl); piece.scale.setScalar(r.taille * H); piece.updateMatrixWorld(true);
+    os.attach(piece);
+  }
 }
 function cpMajApercu(nom) { const A = CP.apercu; if (!A || !A.g || A.nom !== nom || !A.Z) return; cpTeindreGroupe(A.g, A.Z, CP.choix[nom] || {}); }
 /* a chaque rendu de l'ecran de creation (30-boucle.js le refait a chaque clic) : le bloc des couleurs a la place des anciennes apparences */

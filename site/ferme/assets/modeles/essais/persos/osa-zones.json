@@ -3,12 +3,12 @@
   {
    "id": 2,
    "nom": "Cheveux et fourrure",
-   "defaut": "#f2e2bf"
+   "defaut": "#f0e0bc"
   },
   {
    "id": 3,
    "nom": "Peau",
-   "defaut": "#da9049"
+   "defaut": "#dd954f"
   },
   {
    "id": 5,
@@ -16,31 +16,43 @@
    "defaut": "#60978c"
   },
   {
+   "id": 1,
+   "nom": "Écharpe",
+   "defaut": "#ce8132"
+  },
+  {
    "id": 6,
    "nom": "Cuir",
-   "defaut": "#765e40"
+   "defaut": "#755e41"
   },
   {
    "id": 4,
    "nom": "Cornes",
-   "defaut": "#806243"
+   "defaut": "#7f6142"
   },
   {
    "id": 8,
-   "nom": "Or",
-   "defaut": "#e7af4b"
+   "nom": "Bijoux",
+   "defaut": "#dfa841"
+  },
+  {
+   "id": 9,
+   "nom": "Tatouages",
+   "defaut": "#b57947"
   }
  ],
  "materiaux": {
   "tripo_material_91a854c8-db42-45cc-ae37-ef7a1f8d320c": {
    "image": "osa-zones-0.png",
    "lum": {
-    "2": 0.89,
-    "3": 0.619,
-    "4": 0.4056,
+    "1": 0.5612,
+    "2": 0.8801,
+    "3": 0.6372,
+    "4": 0.4034,
     "5": 0.5226,
-    "6": 0.3816,
-    "8": 0.7073
+    "6": 0.3813,
+    "8": 0.6766,
+    "9": 0.5226
    }
   }
  }
