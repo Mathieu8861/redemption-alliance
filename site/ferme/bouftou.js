@@ -174,7 +174,10 @@
     const teinte = (c, k) => '#' + new T.Color(c).lerp(new T.Color(k > 0 ? '#ffffff' : '#000000'), Math.abs(k)).getHexString();
     const L = o.laine || '#efe6d0', clair = new T.Color(L).getHSL({}).l > 0.4, CO = o.cornes || '#7f99d4', BA = o.bande || '#7590cf';
     const COUL = { laine: L, laineOmbre: clair ? teinte(L, -0.1) : teinte(L, 0.2), laineTrait: clair ? teinte(L, -0.17) : teinte(L, -0.45), corne: CO, corneTrait: teinte(CO, -0.4), corneReflet: teinte(CO, 0.45),
-      patte: '#55524f', patteTrait: '#353331', bande: BA, blanc: '#ffffff', pupille: '#1d1d21', reflet: '#efe6cf', oeilTrait: '#1d1d21' };
+      patte: o.patte || '#55524f', patteTrait: o.patte ? teinte(o.patte, -0.4) : '#353331', bande: BA, blanc: '#ffffff', pupille: '#1d1d21', reflet: '#efe6cf', oeilTrait: '#1d1d21' };
+    /* la laine par bandes (le Boufcoul du Koulosse, 14/12/2026 : rouge a l'arriere, jaune au milieu, vert sur la tete) : o.bandes = [arriere, milieu, avant] */
+    const lain = (p) => !o.bandes ? COUL.laine : (p.z > 0.62 || (p.z > 0.3 && p.y > CY + 0.55)) ? o.bandes[2] : p.z > -0.5 ? o.bandes[1] : o.bandes[0];
+    const traitL = (c) => !o.bandes ? COUL.laineTrait : teinte(c, -0.4), ombreL = (c) => !o.bandes ? COUL.laineOmbre : teinte(c, -0.16);
     const grad = new T.DataTexture(new Uint8Array([150, 150, 150, 200, 200, 200, 240, 240, 240]), 3, 1, T.RGBFormat); grad.minFilter = grad.magFilter = T.NearestFilter; grad.needsUpdate = true;
     const mats = {}, matDe = (c) => mats[c] || (mats[c] = new T.MeshToonMaterial({ color: c, gradientMap: grad }));
     const traits = {}, traitDe = (c) => traits[c] || (traits[c] = new T.MeshBasicMaterial({ color: c, side: T.BackSide }));
@@ -187,7 +190,7 @@
     const R = 1.05, CY = 1.38, C = new T.Vector3(0, CY, 0);
 
     /* la laine : un gros noyau et des festons tout autour (le nuage du dessin) ; les yeux gardent leur place */
-    pose(sph(R, COUL.laine, COUL.laineTrait, 0.035), 0, CY, 0, 1.08, 0.94, 1.12, g);
+    pose(sph(R, lain(C), traitL(lain(C)), 0.035), 0, CY, 0, 1.08, 0.94, 1.12, g);
     const OEIL = (s) => new T.Vector3(s * 0.64, 0.1, 0.76).normalize(); /* (14/12, « un peu plus vers l'avant, la ils sont trop sur les cotes », Mathieu) */ /* (la direction de l'oeil depuis le centre) */
     const festons = [];
     [[10, -0.42, 0.44, 0.5], [11, 0.12, 0.5, 0], [9, 0.66, 0.46, 0.5], [4, 1.18, 0.42, 0.25]].forEach(([n, lat, r, dec]) => {
@@ -195,18 +198,18 @@
         const a = (i + dec) / n * Math.PI * 2, d = new T.Vector3(Math.sin(a) * Math.cos(lat), Math.sin(lat), Math.cos(a) * Math.cos(lat));
         if ([-1, 1].some((s) => d.angleTo(OEIL(s)) < 0.42)) continue; /* (la place de l'oeil) */
         const p = new T.Vector3(d.x * R * 1.0, d.y * R * 0.88, d.z * R * 1.04).add(C);
-        festons.push({ p, d, r }); pose(sph(r, COUL.laine, COUL.laineTrait, 0.05), p.x, p.y, p.z, 1, 1, 1, g);
+        festons.push({ p, d, r }); pose(sph(r, lain(p), traitL(lain(p)), 0.05), p.x, p.y, p.z, 1, 1, 1, g);
       }
     });
     /* la grosse touffe de queue, en haut a l'arriere (on la voit par-dessus la tete de face, en grand de dos) */
     const Q = new T.Vector3(0, CY + 0.62, -R * 0.98);
     [[0, 0, 0, 0.56], [0.36, -0.12, -0.08, 0.38], [-0.36, -0.1, -0.06, 0.38], [0.18, 0.36, 0.06, 0.36], [-0.2, 0.34, 0.04, 0.34], [0, 0.1, -0.36, 0.38], [0, 0.5, -0.12, 0.3]].forEach(([x, y, z, r]) => {
-      const p = Q.clone().add(new T.Vector3(x, y, z)); festons.push({ p, d: p.clone().sub(Q.clone().add(new T.Vector3(0, -0.1, 0.25))).normalize(), r }); pose(sph(r, COUL.laine, COUL.laineTrait, 0.05), p.x, p.y, p.z, 1, 1, 1, g);
+      const p = Q.clone().add(new T.Vector3(x, y, z)); festons.push({ p, d: p.clone().sub(Q.clone().add(new T.Vector3(0, -0.1, 0.25))).normalize(), r }); pose(sph(r, lain(p), traitL(lain(p)), 0.05), p.x, p.y, p.z, 1, 1, 1, g);
     });
     /* les boucles dessinees sur la laine (les petits traits en croissant du dessin), posees a plat sur la surface d'un feston sur deux */
     const arc = new T.TorusGeometry(0.15, 0.024, 6, 18, Math.PI * 1.05);
     festons.forEach((f, i) => {
-      if (i % 2 || f.d.y < -0.55) return; const m = new T.Mesh(arc, matDe(COUL.laineOmbre)); const n = f.d.clone().normalize();
+      if (i % 2 || f.d.y < -0.55) return; const m = new T.Mesh(arc, matDe(ombreL(lain(f.p)))); const n = f.d.clone().normalize();
       m.position.copy(f.p).addScaledVector(n, f.r * 0.93); m.lookAt(m.position.clone().add(n)); m.rotateZ(Math.PI * 0.15 + (i % 5) * 0.5); g.add(m);
     });
 
@@ -221,8 +224,8 @@
       /* (la pupille regarde vers l'avant : dans le repere de l'oeil, l'avant de la bete est a +x pour l'oeil gauche, -x pour le droit) */
       const avant = new T.Vector3(0, 0, 1).applyQuaternion(oe.quaternion.clone().invert()); pu.position.x = avant.x * 0.11; pu.position.y = -0.035 + avant.y * 0.11; rf.position.x = pu.position.x + 0.03; rf.position.y = pu.position.y + 0.08;
       /* la meche de laine qui deborde au-dessus de l'oeil, et la joue en dessous */
-      const haut = p.clone().add(new T.Vector3(-s * 0.04, 0.6, 0.04)).addScaledVector(d, -0.22); pose(sph(0.34, COUL.laine, COUL.laineTrait, 0.05), haut.x, haut.y, haut.z, 1.05, 0.8, 1, g);
-      const bas = p.clone().add(new T.Vector3(-s * 0.02, -0.58, 0.16)).addScaledVector(d, -0.22); pose(sph(0.36, COUL.laine, COUL.laineTrait, 0.05), bas.x, bas.y, bas.z, 1.05, 0.85, 1, g);
+      const haut = p.clone().add(new T.Vector3(-s * 0.04, 0.6, 0.04)).addScaledVector(d, -0.22); pose(sph(0.34, lain(haut), traitL(lain(haut)), 0.05), haut.x, haut.y, haut.z, 1.05, 0.8, 1, g);
+      const bas = p.clone().add(new T.Vector3(-s * 0.02, -0.58, 0.16)).addScaledVector(d, -0.22); pose(sph(0.36, lain(bas), traitL(lain(bas)), 0.05), bas.x, bas.y, bas.z, 1.05, 0.85, 1, g);
     });
 
     /* les cornes : epaisses, elles sortent des cotes devant les yeux, partent en dehors, montent et se recourbent vers l'arriere, pointe arrondie */
@@ -293,6 +296,7 @@
      (AP_ICI, 02-donnees.js) ; les autres joueurs gardent l'ancien. A la sortie : window.BOUFTOU_NUAGE_TOUS = true, ou retirer la condition. */
   const nuageIci = () => window.BOUFTOU_NUAGE_TOUS === true || (typeof AP_ICI !== 'undefined' && !!AP_ICI);
   window.bouftouNuageIci = nuageIci;
+  window.OPTIONS_BOUFCOUL = { bandes: ['#e0322c', '#f6c62e', '#8fd34a'], cornes: '#9a6a3a', patte: '#5c4049', bande: '#3e2a36' }; /* (le Boufcoul du Koulosse, 14/12/2026 : ses couleurs d'avant) */
   window.OPTIONS_ROYAL = { royal: true, laine: '#f3e4bf', cornes: '#8e9cb8', bande: '#c38a1a' }; /* (la bande des sabots de l'or des bagues, « de la meme couleur aussi », Mathieu) */ /* (le Bouftou Royal, 14/12/2026) */
   window.creerBouftou = function (T, maille, o) { o = o || {}; return !o.ancien && nuageIci() ? nuage(T, maille, o) : o.bebe ? bebe(T, maille, o) : retouche(T, maille, o); };
 })();
