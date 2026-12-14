@@ -163,5 +163,103 @@
     g.userData.tete = tete;
     return g;
   }
-  window.creerBouftou = function (T, maille, o) { o = o || {}; return o.bebe ? bebe(T, maille, o) : retouche(T, maille, o); };
+  /* LE BOUFTOU DE BASE DEPUIS LE 14/12/2026 (« pour l'osa on peut refaire son bouftou ? qu'il ressemble a ca », puis « beaucoup mieux la, ca va devenir le
+     bouftou de base, meme ceux dans l'enclos ou les monstres ; les bouftous noirs, juste le teinter », Mathieu, d'apres son dessin) : une boule de laine
+     creme en nuage avec ses boucles dessinees, une grosse touffe de queue en haut a l'arriere, deux cornes bleues qui sortent sur le cote de la tete,
+     derriere les yeux, et montent en s'enroulant, un grand oeil de chaque cote pose dans la laine (pas de museau), quatre pattes courtes grises a bande
+     bleue. Contours a la couleur de chaque piece, comme sur le dessin. Memes articulations (hanche et genou) que l'ancien : l'allure commune l'anime.
+     Le bebe est le meme en petit. Options : o.laine (le Bouftou noir : la laine teintee, boucles et contours suivent), o.cornes, o.bande (les sabots).
+     o.ancien : l'ancien modele (le Boufcoul du Koulosse le repeint d'apres ses couleurs). */
+  function nuage(T, maille, o) {
+    const teinte = (c, k) => '#' + new T.Color(c).lerp(new T.Color(k > 0 ? '#ffffff' : '#000000'), Math.abs(k)).getHexString();
+    const L = o.laine || '#efe6d0', clair = new T.Color(L).getHSL({}).l > 0.4, CO = o.cornes || '#7f99d4', BA = o.bande || '#7590cf';
+    const COUL = { laine: L, laineOmbre: clair ? teinte(L, -0.1) : teinte(L, 0.2), laineTrait: clair ? teinte(L, -0.17) : teinte(L, -0.45), corne: CO, corneTrait: teinte(CO, -0.4), corneReflet: teinte(CO, 0.45),
+      patte: '#55524f', patteTrait: '#353331', bande: BA, blanc: '#ffffff', pupille: '#1d1d21', reflet: '#efe6cf', oeilTrait: '#1d1d21' };
+    const grad = new T.DataTexture(new Uint8Array([150, 150, 150, 200, 200, 200, 240, 240, 240]), 3, 1, T.RGBFormat); grad.minFilter = grad.magFilter = T.NearestFilter; grad.needsUpdate = true;
+    const mats = {}, matDe = (c) => mats[c] || (mats[c] = new T.MeshToonMaterial({ color: c, gradientMap: grad }));
+    const traits = {}, traitDe = (c) => traits[c] || (traits[c] = new T.MeshBasicMaterial({ color: c, side: T.BackSide }));
+    /* une piece et son contour (frere de la piece, comme maille() du jeu, pour que la fusion les regroupe) */
+    const piece = (geo, c, trait, ep) => { const g = new T.Group(), m = new T.Mesh(geo, matDe(c)); m.castShadow = true; g.add(m); if (trait) { const k = new T.Mesh(geo, traitDe(trait)); k.scale.setScalar(1 + (ep == null ? 0.045 : ep)); g.add(k); } return g; };
+    const sph = (r, c, trait, ep) => piece(new T.SphereGeometry(r, r >= 0.8 ? 22 : r >= 0.3 ? 16 : 10, r >= 0.8 ? 16 : r >= 0.3 ? 12 : 8), c, trait, ep);
+    const cyl = (rh, rb, h, c, trait, ep) => piece(new T.CylinderGeometry(rh, rb, h, 18), c, trait, ep);
+    const pose = (m, x, y, z, sx, sy, sz, parent) => { m.position.set(x, y, z); if (sx) m.scale.set(sx, sy || sx, sz || sx); parent.add(m); return m; };
+    const g = new T.Group();
+    const R = 1.05, CY = 1.38, C = new T.Vector3(0, CY, 0);
+
+    /* la laine : un gros noyau et des festons tout autour (le nuage du dessin) ; les yeux gardent leur place */
+    pose(sph(R, COUL.laine, COUL.laineTrait, 0.035), 0, CY, 0, 1.08, 0.94, 1.12, g);
+    const OEIL = (s) => new T.Vector3(s * 0.64, 0.1, 0.76).normalize(); /* (14/12, « un peu plus vers l'avant, la ils sont trop sur les cotes », Mathieu) */ /* (la direction de l'oeil depuis le centre) */
+    const festons = [];
+    [[10, -0.42, 0.44, 0.5], [11, 0.12, 0.5, 0], [9, 0.66, 0.46, 0.5], [4, 1.18, 0.42, 0.25]].forEach(([n, lat, r, dec]) => {
+      for (let i = 0; i < n; i++) {
+        const a = (i + dec) / n * Math.PI * 2, d = new T.Vector3(Math.sin(a) * Math.cos(lat), Math.sin(lat), Math.cos(a) * Math.cos(lat));
+        if ([-1, 1].some((s) => d.angleTo(OEIL(s)) < 0.42)) continue; /* (la place de l'oeil) */
+        const p = new T.Vector3(d.x * R * 1.0, d.y * R * 0.88, d.z * R * 1.04).add(C);
+        festons.push({ p, d, r }); pose(sph(r, COUL.laine, COUL.laineTrait, 0.05), p.x, p.y, p.z, 1, 1, 1, g);
+      }
+    });
+    /* la grosse touffe de queue, en haut a l'arriere (on la voit par-dessus la tete de face, en grand de dos) */
+    const Q = new T.Vector3(0, CY + 0.62, -R * 0.98);
+    [[0, 0, 0, 0.56], [0.36, -0.12, -0.08, 0.38], [-0.36, -0.1, -0.06, 0.38], [0.18, 0.36, 0.06, 0.36], [-0.2, 0.34, 0.04, 0.34], [0, 0.1, -0.36, 0.38], [0, 0.5, -0.12, 0.3]].forEach(([x, y, z, r]) => {
+      const p = Q.clone().add(new T.Vector3(x, y, z)); festons.push({ p, d: p.clone().sub(Q.clone().add(new T.Vector3(0, -0.1, 0.25))).normalize(), r }); pose(sph(r, COUL.laine, COUL.laineTrait, 0.05), p.x, p.y, p.z, 1, 1, 1, g);
+    });
+    /* les boucles dessinees sur la laine (les petits traits en croissant du dessin), posees a plat sur la surface d'un feston sur deux */
+    const arc = new T.TorusGeometry(0.15, 0.024, 6, 18, Math.PI * 1.05);
+    festons.forEach((f, i) => {
+      if (i % 2 || f.d.y < -0.55) return; const m = new T.Mesh(arc, matDe(COUL.laineOmbre)); const n = f.d.clone().normalize();
+      m.position.copy(f.p).addScaledVector(n, f.r * 0.93); m.lookAt(m.position.clone().add(n)); m.rotateZ(Math.PI * 0.15 + (i % 5) * 0.5); g.add(m);
+    });
+
+    /* les yeux : un grand oeil de chaque cote, en symetrie, poses dans la laine, une meche au-dessus */
+    [-1, 1].forEach((s) => {
+      const d = OEIL(s), p = d.clone().multiplyScalar(R * 1.3).add(C);
+      const oe = new T.Group(); oe.position.copy(p); oe.lookAt(p.clone().add(d)); oe.scale.setScalar(1.2); g.add(oe); /* (un grand oeil, comme sur le dessin) */
+      /* (14/12, « le rond autour des yeux on en veut pas, juste l'oeil dans la laine », Mathieu : plus de creux) */
+      pose(sph(0.28, COUL.blanc, COUL.oeilTrait, 0.09), 0, 0, 0, 0.82, 1.08, 0.42, oe); /* (le blanc, a gros contour noir) */
+      const pu = pose(sph(0.2, COUL.pupille, null), 0, -0.035, 0.06, 0.78, 1.0, 0.42, oe); /* (la pupille) */
+      const rf = pose(sph(0.045, COUL.reflet, null), 0.02, 0.06, 0.14, 1, 1, 0.5, oe); /* (le reflet) */
+      /* (la pupille regarde vers l'avant : dans le repere de l'oeil, l'avant de la bete est a +x pour l'oeil gauche, -x pour le droit) */
+      const avant = new T.Vector3(0, 0, 1).applyQuaternion(oe.quaternion.clone().invert()); pu.position.x = avant.x * 0.11; pu.position.y = -0.035 + avant.y * 0.11; rf.position.x = pu.position.x + 0.03; rf.position.y = pu.position.y + 0.08;
+      /* la meche de laine qui deborde au-dessus de l'oeil, et la joue en dessous */
+      const haut = p.clone().add(new T.Vector3(-s * 0.04, 0.6, 0.04)).addScaledVector(d, -0.22); pose(sph(0.34, COUL.laine, COUL.laineTrait, 0.05), haut.x, haut.y, haut.z, 1.05, 0.8, 1, g);
+      const bas = p.clone().add(new T.Vector3(-s * 0.02, -0.58, 0.16)).addScaledVector(d, -0.22); pose(sph(0.36, COUL.laine, COUL.laineTrait, 0.05), bas.x, bas.y, bas.z, 1.05, 0.85, 1, g);
+    });
+
+    /* les cornes : epaisses, elles sortent des cotes devant les yeux, partent en dehors, montent et se recourbent vers l'arriere, pointe arrondie */
+    const corne = (s) => {
+      const k = new T.Group(), pts = [[0, 0, 0], [0.3, 0.02, 0], [0.52, 0.14, 0], [0.62, 0.38, -0.02], [0.58, 0.62, -0.05], [0.44, 0.76, -0.07], [0.3, 0.74, -0.06]].map(([x, y, z]) => new T.Vector3(x, y, z));
+      const courbe = new T.CatmullRomCurve3(pts), NS = 40, NR = 14, geo = new T.TubeGeometry(courbe, NS, 1, NR, false), P = geo.attributes.position, c0 = new T.Vector3(), v = new T.Vector3();
+      const ray = (t) => 0.27 - 0.16 * Math.pow(t, 1.3); /* (de 0,27 a la base a 0,11 au bout) */
+      for (let i = 0; i <= NS; i++) { const t = i / NS; courbe.getPointAt(t, c0); for (let j = 0; j <= NR; j++) { const q = i * (NR + 1) + j; v.fromBufferAttribute(P, q).sub(c0).multiplyScalar(ray(t)).add(c0); P.setXYZ(q, v.x, v.y, v.z); } }
+      geo.computeVertexNormals();
+      k.add(piece(geo, COUL.corne, COUL.corneTrait, 0)); /* (le contour d'un tube effile : une copie un peu plus epaisse, plus bas) */
+      const geoT = geo.clone(), PT = geoT.attributes.position, N = geo.attributes.normal; for (let q = 0; q < PT.count; q++) PT.setXYZ(q, PT.getX(q) + N.getX(q) * 0.035, PT.getY(q) + N.getY(q) * 0.035, PT.getZ(q) + N.getZ(q) * 0.035);
+      k.add(new T.Mesh(geoT, traitDe(COUL.corneTrait)));
+      const bout = courbe.getPointAt(1); pose(sph(0.11, COUL.corne, COUL.corneTrait, 0.3), bout.x, bout.y, bout.z, 1, 1, 1, k); /* (le bout arrondi) */
+      /* le reflet clair le long du dessus de la corne */
+      const rp = [0.35, 0.5, 0.62, 0.74].map((t) => courbe.getPointAt(t).add(new T.Vector3(0, 0, 0.14 - 0.1 * t)));
+      const ref = new T.TubeGeometry(new T.CatmullRomCurve3(rp), 12, 0.03, 6, false); k.add(new T.Mesh(ref, matDe(COUL.corneReflet)));
+      const d = new T.Vector3(s * 0.92, 0.24, 0.22).normalize(), base = d.clone().multiplyScalar(R * 1.12).add(C); /* (14/12, « c'est des cornes pas des defenses », Mathieu : sur le cote de la tete, derriere l'oeil, elles montent) */
+      k.position.copy(base); k.rotation.y = s > 0 ? -0.25 : Math.PI + 0.25; if (s < 0) k.scale.z = -1; g.add(k);
+    };
+    corne(1); corne(-1);
+
+    /* les pattes : courtes et larges, grises, une bande bleue en bas (ordre : avant gauche, avant droite, arriere gauche, arriere droite) */
+    g.userData.pattes = [];
+    [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([a, b]) => {
+      const hanche = new T.Group(); hanche.name = 'hanche'; hanche.userData.articule = true; hanche.position.set(a * 0.52, 0.62, b * 0.5); g.add(hanche);
+      pose(cyl(0.22, 0.22, 0.4, COUL.patte, COUL.patteTrait, 0.06), 0, -0.1, 0, 1, 1, 1, hanche);
+      const genou = new T.Group(); genou.name = 'genou'; genou.userData.articule = true; genou.position.set(0, -0.27, 0); hanche.add(genou);
+      pose(cyl(0.225, 0.225, 0.16, COUL.patte, COUL.patteTrait, 0.06), 0, -0.07, 0, 1, 1, 1, genou);
+      pose(cyl(0.235, 0.235, 0.13, COUL.bande, COUL.patteTrait, 0.06), 0, -0.2, 0, 1, 1, 1, genou);
+      pose(cyl(0.235, 0.22, 0.07, COUL.patte, COUL.patteTrait, 0.06), 0, -0.3, 0, 1, 1, 1, genou); /* (la semelle sombre au sol) */
+      g.userData.pattes.push({ hanche, genou });
+    });
+    return g;
+  }
+  /* (14/12/2026, « mets-moi ca sur ma partie et a personne d'autre, on en parle pas pour le moment », Mathieu) : en avant-premiere sur son compte seulement
+     (AP_ICI, 02-donnees.js) ; les autres joueurs gardent l'ancien. A la sortie : window.BOUFTOU_NUAGE_TOUS = true, ou retirer la condition. */
+  const nuageIci = () => window.BOUFTOU_NUAGE_TOUS === true || (typeof AP_ICI !== 'undefined' && !!AP_ICI);
+  window.bouftouNuageIci = nuageIci;
+  window.creerBouftou = function (T, maille, o) { o = o || {}; return !o.ancien && nuageIci() ? nuage(T, maille, o) : o.bebe ? bebe(T, maille, o) : retouche(T, maille, o); };
 })();

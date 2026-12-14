@@ -87,7 +87,7 @@ if (typeof AP_ICI !== 'undefined' && AP_ICI) {
   /* ce qui part chez les autres joueurs (l'apercu de la ferme et du perso) : toujours l'ancien perso, rien des avant-premieres */
   if (typeof imageFerme === 'function') { const iF0 = imageFerme; imageFerme = function () {
     const caches = []; try { if (typeof scene !== 'undefined') scene.traverse((o) => { if (o.userData && o.userData.nomSq && o.visible) { o.visible = false; caches.push(o); } }); } catch (e) { /* rien */ }
-    const pv = typeof paysanMesh !== 'undefined' && paysanMesh ? paysanMesh.visible : null; if (caches.length && pv === false) paysanMesh.visible = true;
+    const pv = typeof paysanMesh !== 'undefined' && paysanMesh ? paysanMesh.visible : null; if (caches.length && pv === false) paysanMesh.visible = true; if (typeof bouftousMesh !== 'undefined' && window.bouftouNuageIci && window.bouftouNuageIci()) bouftousMesh.forEach((m) => { if (m && m.visible) { m.visible = false; caches.push(m); } }); /* (14/12/2026 : le nouveau Bouftou ne part pas chez les autres, l'enclos est vide sur l'apercu) */
     window.__apApercu = true; try { return iF0.apply(this, arguments); } finally { window.__apApercu = false; caches.forEach((o) => { o.visible = true; }); if (pv !== null) paysanMesh.visible = pv; } }; }
   if (typeof imagePerso === 'function' && typeof portraitPerso === 'function') { const ip0 = imagePerso, ppAvant = portraitPerso; imagePerso = function () {
     const pp = portraitPerso; portraitPerso = ppAvant; try { return ip0.apply(this, arguments); } finally { portraitPerso = pp; } }; }   /* (portraitPerso est lu avant la premiere attente) */

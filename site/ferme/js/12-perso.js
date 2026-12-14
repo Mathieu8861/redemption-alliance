@@ -1198,7 +1198,7 @@ function errer(dt, s) {
 const TEINTES_BOUFCOUL = { '34506a': '#3e2a36', '7a6e45': '#5c4049', '746538': '#c49a72', '5f5233': '#a87e5a' }; /* sabots, pattes, museau, paupieres */
 const fabriquerBoufcoul = () => copieGabarit('boufcoul', construireBoufcoul), fabriquerBouftou = () => copieGabarit('bouftou', construireBouftou); /* (fabriques une fois, copies ensuite, 16/10/2026) */
 function construireBoufcoul() {
-  const b0 = creerBouftou(T, maille, { laine: '#ff00ff', cornes: '#9a6a3a', corneTip: '#c8955a', peau: '#dcb890' }); b0.updateMatrixWorld(true); const v = new T.Vector3();
+  const b0 = creerBouftou(T, maille, { ancien: true, laine: '#ff00ff', cornes: '#9a6a3a', corneTip: '#c8955a', peau: '#dcb890' }) /* (l'ancien modele : il est repeint d'apres ses couleurs, 14/12/2026) */; b0.updateMatrixWorld(true); const v = new T.Vector3();
   b0.traverse((o) => { if (!o.isMesh || !o.material || !o.material.color || o.material.side === T.BackSide) return; const hex = o.material.color.getHexString();
     if (hex === 'ff00ff') { o.getWorldPosition(v); o.material = o.material.clone(); o.material.color.set(v.z > 0.05 ? '#8fd34a' : v.z > -0.6 ? '#f6c62e' : '#e0322c'); }
     else if (TEINTES_BOUFCOUL[hex]) { o.material = o.material.clone(); o.material.color.set(TEINTES_BOUFCOUL[hex]); } });
