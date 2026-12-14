@@ -371,7 +371,7 @@ Object.assign(LEG_ROUB_FX, {
        0,25 s, chaque monstre dans le cone prend le quart de 0,8 fois tes degats, et il brule (la brulure de Crocabulia) */
     const C = COIFFES_ROUB.croc, pp = paysanMesh.position, u = paysanMesh.userData, P = FEU_ORANGE, n = Math.max(1, Math.round(st.deg * C.parSec * C.tic * mxc()));
     let a = Math.atan2(pt.x - pp.x, pt.z - pp.z), t = 0, tic = 0, son0 = 0;
-    son('sort'); flashLumiere(pp.x + Math.sin(a), pp.y + 1, pp.z + Math.cos(a), P.flash, 3, 6, 0.5);
+    son('flamme'); flashLumiere(pp.x + Math.sin(a), pp.y + 1, pp.z + Math.cos(a), P.flash, 3, 6, 0.5);   /* (le souffle enregistre dure tout le sort, 14/12/2026) */
     effets.push((dt) => { t += dt; tic += dt; son0 += dt;
       if (combat !== c0 || c0.fin || t >= C.duree) return true;
       a = paysanMesh.rotation.y; /* (le jet part toujours devant lui : il tourne quand il marche) */
@@ -380,7 +380,6 @@ Object.assign(LEG_ROUB_FX, {
         emettre(FX_VIF, 1, { x: b.x, y: b.y, z: b.z, v: [vx, ve * v - 0.4, vz], vie: [0.42, 0.58], taille: [0.08, 0.95], c: P.vif, a: 0.9, frein: 0.9, grav: -1.4, vrot: 3, entree: 0.03 });
         if (i % 3 === 0) emettre(FX_LUM, 1, { x: b.x, y: b.y, z: b.z, v: [vx * 0.92, ve * v - 0.3, vz * 0.92], vie: [0.35, 0.5], taille: [0.12, 1.4], c: P.lum, a: 0.35, frein: 0.9, grav: -1.4 }); }
       if (fxAlea() < 0.35) emettre(FX_FUM, 1, { x: b.x + dx * C.portee * 0.75, y: b.y, z: b.z + dz * C.portee * 0.75, r: 0.6, v: [dx * 2, 1.6, dz * 2], vie: [0.9, 1.4], taille: [0.7, 2.2], c: ['#3a2e28', '#7a706a'], a: 0.4, frein: 1.2, vrot: 1, entree: 0.25 });
-      if (son0 >= 0.45) { son0 = 0; son('sort'); }
       if (tic >= C.tic) { tic -= C.tic; c0.monstres.forEach((o) => { if (o.etat !== 'actif') return; const d = Math.hypot(o.x - pp.x, o.z - pp.z); let e = Math.atan2(o.x - pp.x, o.z - pp.z) - a; e = Math.atan2(Math.sin(e), Math.cos(e));
         if (d < C.portee && Math.abs(e) < C.ouv + Math.atan2(0.3 * (o.d.ombre || 1), Math.max(0.5, d))) { blesser(o, n, false); brulerCroc(o, st); } }); }
       return false; }); } });

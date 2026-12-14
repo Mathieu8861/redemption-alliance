@@ -105,7 +105,7 @@ function salleCourte(dest, dur, v) { /* (13/12/2026) une reverberation courte, a
 /* LES SONS ENREGISTRES (13/12/2026, « ca fait trop faux, trop electronique, faut que ca fasse comme dans un FPS », Mathieu) : les premiers fichiers son du jeu,
    des enregistrements libres de droits (CC0, assets/sons/SOURCES.txt), charges une fois et decodes dans le contexte audio du jeu ; un son pas encore charge
    joue sa version synthetisee. ECHANTILLONS : nom -> fichier. */
-const ECHANTILLONS = { 'roublard-tir': 'assets/sons/roublard-tir.mp3?v=3', 'roublard-boum': 'assets/sons/roublard-boum.mp3?v=3', 'roublard-gros': 'assets/sons/roublard-gros.mp3?v=3' };
+const ECHANTILLONS = { 'roublard-tir': 'assets/sons/roublard-tir.mp3?v=3', 'roublard-boum': 'assets/sons/roublard-boum.mp3?v=3', 'roublard-gros': 'assets/sons/roublard-gros.mp3?v=3', 'roublard-flamme': 'assets/sons/roublard-flamme.mp3?v=1' };
 let TAMPONS = {};
 function chargerEchantillons() { const a0 = ac; Object.entries(ECHANTILLONS).forEach(([nom, url]) => { if (TAMPONS[nom]) return; TAMPONS[nom] = 'charge';
   fetch(url).then((r) => r.arrayBuffer()).then((b) => a0.decodeAudioData(b)).then((t) => { if (ac === a0) TAMPONS[nom] = t; }).catch(() => { if (ac === a0) delete TAMPONS[nom]; }); }); }
@@ -159,6 +159,7 @@ const SONS = {
     craquements(t + 0.02, 0.3, gros ? 14 : 9, 0.7, 1200, 6000);
   },
   flingueF(t) { if (!echantillon(t, 'roublard-tir', 1.6)) SONS.flingue(t); },   /* (F : les enregistrements, 13/12/2026 ; la version A si le fichier n'est pas la) */
+  flamme(t) { if (!echantillon(t, 'roublard-flamme', 1.4)) SONS.sort(t); },   /* (14/12/2026 : le lance-flammes du Roublard, coiffe de Crocabulia, 4,3 s d'un seul tenant, son de Mathieu ; le son de sort si le fichier n'est pas la) */
   boumF(t, v) { if (!echantillon(t, v === 'gros' ? 'roublard-gros' : 'roublard-boum', v === 'gros' ? 1.7 : 1.5)) SONS.boum(t, v); },
   meche(t) { /* (le Roublard) le minuteur de la bombe : un « tic » net et aigu, de plus en plus rapproche jusqu'a l'explosion (14/12/2026, « avant l'explosion je veux qu'on entende un tic tic tic », Mathieu) */
     const g = G(0, busSons); osc('square', 2050, t, 0.05, G(0.45, g)); osc('sine', 4100, t, 0.035, G(0.25, g)); env(g, t, 0.001, 0.01, 0.04, 0.3); clic(t, 3200, 0.12); },
