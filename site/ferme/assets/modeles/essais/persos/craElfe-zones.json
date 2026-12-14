@@ -8,22 +8,17 @@
   {
    "id": 3,
    "nom": "Peau",
-   "defaut": "#edc39f"
+   "defaut": "#e6bb95"
   },
   {
    "id": 4,
-   "nom": "Cheveux",
-   "defaut": "#e97d13"
+   "nom": "Cheveux et sourcils",
+   "defaut": "#e87d13"
   },
   {
    "id": 6,
-   "nom": "Cuir foncé",
-   "defaut": "#755533"
-  },
-  {
-   "id": 9,
-   "nom": "Cuir clair",
-   "defaut": "#bf9567"
+   "nom": "Cuir",
+   "defaut": "#755532"
   },
   {
    "id": 7,
@@ -35,18 +30,18 @@
   "Material_0": {
    "image": "craElfe-zones-0.png",
    "lum": {
-    "1": 0.4557,
-    "3": 0.7782,
-    "6": 0.3543,
-    "7": 0.4077,
-    "9": 0.6123
+    "1": 0.4562,
+    "3": 0.7451,
+    "4": 0.5586,
+    "6": 0.3559,
+    "7": 0.4077
    }
   },
   "Material_0.001": {
    "image": "craElfe-zones-1.png",
    "lum": {
-    "3": 0.8546,
-    "4": 0.5701
+    "3": 0.8339,
+    "4": 0.5686
    }
   },
   "cheveux_base": {
