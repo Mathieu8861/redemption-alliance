@@ -1,0 +1,41 @@
+{
+ "zones": [
+  {
+   "id": 2,
+   "nom": "Fourrure",
+   "defaut": "#846b63"
+  },
+  {
+   "id": 3,
+   "nom": "Fourrure claire",
+   "defaut": "#bfa194"
+  },
+  {
+   "id": 1,
+   "nom": "Masque",
+   "defaut": "#2f221f"
+  },
+  {
+   "id": 5,
+   "nom": "Tenue sombre",
+   "defaut": "#3a2927"
+  },
+  {
+   "id": 6,
+   "nom": "Cuir",
+   "defaut": "#68422f"
+  }
+ ],
+ "materiaux": {
+  "model": {
+   "image": "raton-zones-0.png",
+   "lum": {
+    "1": 0.1492,
+    "2": 0.4453,
+    "3": 0.6598,
+    "5": 0.1794,
+    "6": 0.2941
+   }
+  }
+ }
+}

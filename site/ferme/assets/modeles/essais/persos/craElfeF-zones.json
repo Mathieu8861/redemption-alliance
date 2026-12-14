@@ -1,0 +1,56 @@
+{
+ "zones": [
+  {
+   "id": 1,
+   "nom": "Tissu vert",
+   "defaut": "#899732"
+  },
+  {
+   "id": 3,
+   "nom": "Peau",
+   "defaut": "#f2c395"
+  },
+  {
+   "id": 4,
+   "nom": "Cheveux",
+   "defaut": "#f98d0a"
+  },
+  {
+   "id": 6,
+   "nom": "Cuir foncé",
+   "defaut": "#7b572b"
+  },
+  {
+   "id": 9,
+   "nom": "Cuir clair",
+   "defaut": "#cf995d"
+  },
+  {
+   "id": 7,
+   "nom": "Yeux",
+   "defaut": "#4c5a30"
+  }
+ ],
+ "materiaux": {
+  "Material_0": {
+   "image": "craElfeF-zones-0.png",
+   "lum": {
+    "1": 0.5306,
+    "3": 0.7982,
+    "6": 0.3645,
+    "7": 0.318,
+    "9": 0.6372
+   }
+  },
+  "Material_0.001": {
+   "image": "craElfeF-zones-1.png",
+   "lum": {
+    "3": 0.8039,
+    "4": 0.619
+   }
+  },
+  "cheveux_base": {
+   "uni": 4
+  }
+ }
+}

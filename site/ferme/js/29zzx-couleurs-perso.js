@@ -9,23 +9,26 @@
    - A la creation : les parties, un carre de degrade et une barre de teinte, le code #couleur (copier, coller sur une autre partie, ou taper), « D'origine »,
      et l'apercu du perso qui tourne. Le choix est garde dans le perso (S_.perso.couleurs = { numero de partie: '#rrggbb' }).
    Sur le compte de Mathieu seulement (AP_ICI) tant que la refonte des persos n'est pas sortie ; pour l'instant le Iop homme (les autres : leurs parties a faire). */
-const COULEURS_PERSO = { fiches: { iop: 'iop' }, cache: {}, version: '20261214b' };   /* (version : a changer a chaque nouveau decoupage, sinon le navigateur garde l'ancien) */   /* (image des parties : numero x 28, 9 parties au plus) */   /* (nom du perso refait -> prefixe de ses fichiers de parties) */
+const COULEURS_PERSO = { fiches: ['iop', 'iopF', 'craElfe', 'craElfeF', 'osa', 'osaF', 'raton', 'ratonF'], cache: {}, version: '20261214c' };   /* (version : a changer a chaque nouveau decoupage, sinon le navigateur garde l'ancien ; image des parties : numero x 28) */
 const cpNom = (classe, sexe) => ({ iop: ['iop', 'iopF'], cra: ['craElfe', 'craElfeF'], osa: ['osa', 'osaF'], roub: ['raton', 'ratonF'] }[classe] || [])[sexe === 'f' ? 1 : 0] || null;
 const cpActif = () => typeof AP_ICI !== 'undefined' && !!AP_ICI;
-function cpCharger(nom) {   /* la fiche et l'image des parties d'un perso (une fois) */
-  const f = COULEURS_PERSO.fiches[nom]; if (!f) return Promise.resolve(null);
+function cpCharger(nom) {   /* la fiche d'un perso et l'image des parties de chacune de ses matieres (une fois) : { zones, mats: { nom de matiere: { tex, lum } | { uni } } } */
+  if (!COULEURS_PERSO.fiches.includes(nom)) return Promise.resolve(null);
   if (COULEURS_PERSO.cache[nom]) return COULEURS_PERSO.cache[nom];
-  const v = COULEURS_PERSO.version, base = 'assets/modeles/essais/persos/' + f + '-zones';
-  return (COULEURS_PERSO.cache[nom] = Promise.all([fetch(base + '.json?v=' + v).then((r) => r.json()),
-    new Promise((ok) => new T.TextureLoader().load(base + '.png?v=' + v, (t) => { t.flipY = false; t.magFilter = T.NearestFilter; t.minFilter = T.NearestFilter; t.generateMipmaps = false; ok(t); }, undefined, () => ok(null)))])
-    .then(([fiche, tex]) => (tex ? { fiche, tex } : null)).catch(() => null));
+  const v = COULEURS_PERSO.version, dos = 'assets/modeles/essais/persos/';
+  const tex = (f) => new Promise((ok) => new T.TextureLoader().load(dos + f + '?v=' + v, (t) => { t.flipY = false; t.magFilter = T.NearestFilter; t.minFilter = T.NearestFilter; t.generateMipmaps = false; ok(t); }, undefined, () => ok(null)));
+  return (COULEURS_PERSO.cache[nom] = fetch(dos + nom + '-zones.json?v=' + v).then((r) => r.json()).then(async (F) => {
+    const mats = {}; for (const [m, x] of Object.entries(F.materiaux || {})) { if (x.uni) mats[m] = { uni: x.uni }; else { const t = await tex(x.image); if (t) mats[m] = { tex: t, lum: x.lum }; } }
+    return { zones: F.zones, mats }; }).catch(() => null));
 }
 const cpRvb = (hex) => { const c = new T.Color(hex); return new T.Vector3(c.r, c.g, c.b); };   /* (la texture est lue telle quelle, sans conversion : la couleur aussi) */
-/* repeindre une matiere (MeshToonMaterial du perso, deja passee par matiereB ou non) : ses parties, et les couleurs choisies */
-function teindre(mat, Z, couleurs) {
-  if (!mat || !Z) return; let U = mat.userData.teinte;
+/* repeindre une matiere du perso (MeshToonMaterial, deja passee par matiereB ou non) selon sa fiche (E : { tex, lum } ou { uni }) et les couleurs choisies */
+function teindre(mat, E, couleurs) {
+  if (!mat || !E) return;
+  if (E.uni) { if (!mat.userData.couleur0) mat.userData.couleur0 = mat.color.clone(); const c = couleurs && couleurs[E.uni]; mat.color.copy(c ? new T.Color(c) : mat.userData.couleur0); return; }
+  let U = mat.userData.teinte;
   if (!U) {
-    U = mat.userData.teinte = { uZonesP: { value: Z.tex }, uCoulP: { value: Array.from({ length: 10 }, () => new T.Vector3()) }, uLumP: { value: new Array(10).fill(1) }, uActP: { value: new Array(10).fill(0) } };
+    U = mat.userData.teinte = { uZonesP: { value: E.tex }, uCoulP: { value: Array.from({ length: 10 }, () => new T.Vector3()) }, uLumP: { value: new Array(10).fill(1) }, uActP: { value: new Array(10).fill(0) } };
     const prec = mat.onBeforeCompile, k0 = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : () => '';
     mat.onBeforeCompile = (sh, r) => { if (prec) prec(sh, r); Object.assign(sh.uniforms, U);
       sh.fragmentShader = 'uniform sampler2D uZonesP;\nuniform vec3 uCoulP[10];\nuniform float uLumP[10];\nuniform float uActP[10];\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n'
@@ -34,13 +37,11 @@ function teindre(mat, Z, couleurs) {
     mat.customProgramCacheKey = () => k0() + '|teinte'; mat.needsUpdate = true;
   }
   for (let k = 0; k < 10; k++) U.uActP.value[k] = 0;
-  Z.fiche.forEach((z) => { const c = couleurs && couleurs[z.id]; if (!c) return; U.uCoulP.value[z.id].copy(cpRvb(c)); U.uLumP.value[z.id] = z.lum; U.uActP.value[z.id] = 1; });
+  Object.entries(E.lum || {}).forEach(([id, L]) => { const c = couleurs && couleurs[id]; if (!c) return; U.uCoulP.value[+id].copy(cpRvb(c)); U.uLumP.value[+id] = L; U.uActP.value[+id] = 1; });
 }
+const cpTeindreGroupe = (G, Z, couleurs) => G.traverse((o) => { if (!o.isSkinnedMesh || o.name === 'contour' || !o.material) return; const E = Z.mats[o.userData.matOrig || o.material.name]; if (E) teindre(o.material, E, couleurs || {}); });
 /* le perso refait en jeu (essai-*.js l'appelle une fois son perso habille) : ses couleurs a lui */
-window.couleursPerso = {
-  habiller: async (G, nom, couleurs) => { const Z = await cpCharger(nom); if (!Z || !G) return;
-    G.traverse((o) => { if (o.isSkinnedMesh && o.name !== 'contour' && o.material && o.material.map) teindre(o.material, Z, couleurs || {}); }); },
-};
+window.couleursPerso = { habiller: async (G, nom, couleurs) => { const Z = await cpCharger(nom); if (Z && G) cpTeindreGroupe(G, Z, couleurs); } };
 /* ---------- l'ecran de creation ---------- */
 const CP = { choix: {}, zone: null, presse: '', apercu: null };   /* choix[nom] = { id: '#rrggbb' } ; presse : le code copie */
 window.couleursChoisies = (classe, sexe) => { if (!cpActif()) return null; const n = cpNom(classe, sexe), c = n && CP.choix[n]; return c && Object.keys(c).length ? Object.assign({}, c) : null; };
@@ -49,7 +50,7 @@ const hex2hsv = (hex) => { const c = new T.Color(hex), r = c.r, g = c.g, b = c.b
   let h = 0; if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [(h * 60 + 360) % 360, mx ? d / mx : 0, mx]; };
 const hexValide = (t) => { const m = /^#?([0-9a-f]{6})$/i.exec((t || '').trim()); return m ? '#' + m[1].toLowerCase() : null; };
 function cpBloc(nom, Z) {
-  const choix = CP.choix[nom] = CP.choix[nom] || {}, zones = Z.fiche; if (!CP.zone || !zones.some((z) => z.id === CP.zone)) CP.zone = zones[0].id;
+  const choix = CP.choix[nom] = CP.choix[nom] || {}, zones = Z.zones; if (!CP.zone || !zones.some((z) => z.id === CP.zone)) CP.zone = zones[0].id;
   const cour = () => choix[CP.zone] || zones.find((z) => z.id === CP.zone).defaut;
   const el = document.createElement('div'); el.className = 'cp-bloc';
   el.innerHTML = '<p class="cp-titre">Couleurs de ton perso</p><div class="cp-corps"><div class="cp-apercu"></div><div class="cp-reglages"><div class="cp-zones">'
@@ -89,18 +90,18 @@ async function cpApercu(nom, hote) {
   if (A.nom === nom) { cpMajApercu(nom); return; } A.nom = nom; if (A.p) { A.sc.remove(A.p); A.g = null; A.p = null; A.mix = null; }
   const [gl, Z] = await Promise.all([new Promise((ok) => chargeur.load('assets/modeles/essais/persos/' + nom + '-anime.glb?v=' + (typeof VERSION_MODELES !== 'undefined' ? VERSION_MODELES : 1), ok, undefined, () => ok(null))), cpCharger(nom)]);
   if (!gl || A.nom !== nom) return; A.Z = Z; const g = gl.scene;
-  g.traverse((o) => { if (!o.isMesh) return; if (/epee|lame/i.test(o.name)) { o.visible = false; return; } const map = o.material.map || null; if (map) { map.encoding = T.LinearEncoding; map.needsUpdate = true; }
+  g.traverse((o) => { if (!o.isMesh) return; if (/epee|lame|arc|boucle|manche|fouet|canon|flingue/i.test(o.name)) { o.visible = false; return; } o.userData.matOrig = o.material.name; const map = o.material.map || null; if (map) { map.encoding = T.LinearEncoding; map.needsUpdate = true; }
     o.material = new T.MeshToonMaterial({ color: map ? '#ffffff' : o.material.color, map, gradientMap: grad, skinning: !!o.isSkinnedMesh }); o.frustumCulled = false; });
   const clip = gl.animations.find((c) => /reposH_1$/.test(c.name)) || gl.animations.find((c) => /repos/.test(c.name)); if (clip) { A.mix = new T.AnimationMixer(g); A.mix.clipAction(clip).play(); }
   const pivot = new T.Group(); pivot.add(g); A.g = g; A.p = pivot; A.sc.add(pivot);   /* (le perso refait est deja debout, centre et a sa taille dans son fichier : environ 1,6 de haut) */
   cpMajApercu(nom);
 }
-function cpMajApercu(nom) { const A = CP.apercu; if (!A || !A.g || A.nom !== nom || !A.Z) return; A.g.traverse((o) => { if (o.isSkinnedMesh && o.material.map) teindre(o.material, A.Z, CP.choix[nom] || {}); }); }
+function cpMajApercu(nom) { const A = CP.apercu; if (!A || !A.g || A.nom !== nom || !A.Z) return; cpTeindreGroupe(A.g, A.Z, CP.choix[nom] || {}); }
 /* a chaque rendu de l'ecran de creation (30-boucle.js le refait a chaque clic) : le bloc des couleurs a la place des anciennes apparences */
 async function cpHabillerCreation() {
   if (!cpActif()) return; const carte = document.getElementById('accueil-carte'); if (!carte) return; const bas = carte.querySelector('.kc-bas'); if (!bas || bas.querySelector('.cp-bloc')) return;
   const clEl = carte.querySelector('[data-classe][aria-pressed="true"]'), sxEl = carte.querySelector('.sexe[aria-pressed="true"]'); if (!clEl) return;
-  const nom = cpNom(clEl.dataset.classe, sxEl ? sxEl.dataset.sexe : 'm'); if (!nom || !COULEURS_PERSO.fiches[nom]) return;
+  const nom = cpNom(clEl.dataset.classe, sxEl ? sxEl.dataset.sexe : 'm'); if (!nom || !COULEURS_PERSO.fiches.includes(nom)) return;
   bas.dataset.cpAttente = nom; const Z = await cpCharger(nom); if (!Z || !bas.isConnected || bas.querySelector('.cp-bloc') || bas.dataset.cpAttente !== nom) return;
   const looks = bas.querySelector('.looks'); if (looks) looks.hidden = true;   /* (les anciennes apparences ne vont pas aux persos refaits) */
   const bloc = cpBloc(nom, Z); bas.insertBefore(bloc, bas.querySelector('[data-commencer]')); cpApercu(nom, bloc.querySelector('.cp-apercu'));

@@ -39,7 +39,7 @@ const MAT_CONTOUR_SQ = (() => { const m = new T.MeshBasicMaterial({ color: '#3a2
 function preparerSquelette(sc) {
   const peau = []; sc.traverse((o) => { if (o.isSkinnedMesh) peau.push(o); });
   const mart = sc.getObjectByName('marteau'); if (mart) versToon(mart, { normales: 0.01, sansContour: SC_MONSTRES });
-  peau.forEach((m) => { const map = m.material.map || null; if (map) { map.encoding = T.LinearEncoding; map.needsUpdate = true; }
+  peau.forEach((m) => { m.userData.matOrig = m.userData.matOrig || m.material.name; /* (le nom de la matiere du fichier : les couleurs du perso s'y retrouvent, 29zzx, 14/12/2026) */ const map = m.material.map || null; if (map) { map.encoding = T.LinearEncoding; map.needsUpdate = true; }
     const emi = m.material.emissiveMap || null; if (emi) { emi.encoding = T.LinearEncoding; emi.needsUpdate = true; } /* (les yeux qui luisent : l'image d'emission de l'Abraknyde, 05/11/2026) */
     m.material = new T.MeshToonMaterial(Object.assign({ color: '#ffffff', map, gradientMap: grad, skinning: true, side: T.DoubleSide }, emi ? { emissiveMap: emi, emissive: new T.Color('#ffffff') } : {})); m.castShadow = true; m.receiveShadow = false; m.frustumCulled = false;
     const k = new T.SkinnedMesh(m.geometry, MAT_CONTOUR_SQ); k.name = 'contour'; k.bind(m.skeleton, m.bindMatrix); k.frustumCulled = false; m.parent.add(k); });

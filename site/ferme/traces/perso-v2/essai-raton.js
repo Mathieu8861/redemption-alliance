@@ -189,6 +189,7 @@ window.__suivi = window.__suivi || ((G, P) => {
       if (x.isSkinnedMesh && x.name !== 'contour') { const map = x.material.map || null; if (map) { map.encoding = T.LinearEncoding; map.needsUpdate = true; } x.material = matiereB(new T.MeshToonMaterial({ color: map ? new T.Color('#ffffff') : new T.Color('#888'), map, gradientMap: grad, skinning: true, side: T.DoubleSide }), R); }
       else if (x.isSkinnedMesh && x.name === 'contour') x.visible = false; });
     G.traverse((x) => { x.raycast = () => {}; });
+    if (o.local && window.couleursPerso && typeof S_ !== 'undefined' && S_ && S_.perso && S_.perso.couleurs) couleursPerso.habiller(G, NOM, S_.perso.couleurs);   /* (les couleurs choisies a la creation, 29zzx, 14/12/2026 ; celles des coequipiers ne passent pas encore) */
     jouer('reposH_1', 0, 1, true); an.mixer.update(0); G.updateMatrixWorld(true);
     await accrocher('queue', 'queue-raton.glb'); await accrocher('bombe', 'bombe-raton.glb'); await accrocher('canon', 'canon-raton.glb'); if (P_.canon) P_.canon.visible = false;
     if (o.femme) await accrocher('houppe', 'houppe-ratonF.glb');

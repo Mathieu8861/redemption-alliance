@@ -1,0 +1,47 @@
+{
+ "zones": [
+  {
+   "id": 2,
+   "nom": "Fourrure",
+   "defaut": "#8a7e81"
+  },
+  {
+   "id": 3,
+   "nom": "Fourrure claire",
+   "defaut": "#ddd3d3"
+  },
+  {
+   "id": 1,
+   "nom": "Masque",
+   "defaut": "#2a2832"
+  },
+  {
+   "id": 5,
+   "nom": "Tenue sombre",
+   "defaut": "#2d2a37"
+  },
+  {
+   "id": 6,
+   "nom": "Haut",
+   "defaut": "#503a42"
+  },
+  {
+   "id": 8,
+   "nom": "Orange",
+   "defaut": "#e37938"
+  }
+ ],
+ "materiaux": {
+  "model": {
+   "image": "ratonF-zones-0.png",
+   "lum": {
+    "1": 0.1647,
+    "2": 0.5087,
+    "3": 0.8397,
+    "5": 0.1725,
+    "6": 0.2582,
+    "8": 0.5703
+   }
+  }
+ }
+}

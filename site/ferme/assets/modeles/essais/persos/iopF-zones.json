@@ -1,0 +1,53 @@
+{
+ "zones": [
+  {
+   "id": 1,
+   "nom": "Tenue rouge",
+   "defaut": "#cd3213"
+  },
+  {
+   "id": 2,
+   "nom": "Bordures blanches",
+   "defaut": "#eee1d2"
+  },
+  {
+   "id": 3,
+   "nom": "Peau",
+   "defaut": "#f4b27c"
+  },
+  {
+   "id": 4,
+   "nom": "Cheveux",
+   "defaut": "#fd8315"
+  },
+  {
+   "id": 5,
+   "nom": "Collants",
+   "defaut": "#918072"
+  },
+  {
+   "id": 6,
+   "nom": "Cuir",
+   "defaut": "#894721"
+  },
+  {
+   "id": 7,
+   "nom": "Yeux",
+   "defaut": "#878f47"
+  }
+ ],
+ "materiaux": {
+  "model": {
+   "image": "iopF-zones-0.png",
+   "lum": {
+    "1": 0.3652,
+    "2": 0.8913,
+    "3": 0.7521,
+    "4": 0.6084,
+    "5": 0.5156,
+    "6": 0.3394,
+    "7": 0.5179
+   }
+  }
+ }
+}

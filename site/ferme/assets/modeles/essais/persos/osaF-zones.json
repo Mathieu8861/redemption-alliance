@@ -1,0 +1,47 @@
+{
+ "zones": [
+  {
+   "id": 2,
+   "nom": "Cheveux et fourrure",
+   "defaut": "#ebdbc6"
+  },
+  {
+   "id": 3,
+   "nom": "Peau",
+   "defaut": "#e29e6d"
+  },
+  {
+   "id": 5,
+   "nom": "Tissu turquoise",
+   "defaut": "#5d7d7d"
+  },
+  {
+   "id": 6,
+   "nom": "Cuir",
+   "defaut": "#7b5943"
+  },
+  {
+   "id": 4,
+   "nom": "Cornes",
+   "defaut": "#6e4d36"
+  },
+  {
+   "id": 8,
+   "nom": "Or",
+   "defaut": "#d0882a"
+  }
+ ],
+ "materiaux": {
+  "model": {
+   "image": "osaF-zones-0.png",
+   "lum": {
+    "2": 0.8703,
+    "3": 0.6772,
+    "4": 0.3305,
+    "5": 0.4521,
+    "6": 0.3781,
+    "8": 0.5765
+   }
+  }
+ }
+}
