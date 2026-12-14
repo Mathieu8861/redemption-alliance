@@ -3,12 +3,12 @@
   {
    "id": 2,
    "nom": "Cheveux et fourrure",
-   "defaut": "#f0e0bd"
+   "defaut": "#f1e1be"
   },
   {
    "id": 3,
    "nom": "Peau",
-   "defaut": "#de954f"
+   "defaut": "#de9650"
   },
   {
    "id": 5,
@@ -17,13 +17,13 @@
   },
   {
    "id": 1,
-   "nom": "Ceinture en tissu",
-   "defaut": "#db872e"
+   "nom": "Ceinture",
+   "defaut": "#c37c34"
   },
   {
    "id": 6,
    "nom": "Cuir",
-   "defaut": "#755e40"
+   "defaut": "#735c40"
   },
   {
    "id": 10,
@@ -31,14 +31,19 @@
    "defaut": "#8c6b48"
   },
   {
+   "id": 11,
+   "nom": "Queue",
+   "defaut": "#856848"
+  },
+  {
    "id": 4,
    "nom": "Cornes",
-   "defaut": "#8b6a48"
+   "defaut": "#836343"
   },
   {
    "id": 8,
    "nom": "Bijoux",
-   "defaut": "#dfa740"
+   "defaut": "#dba13f"
   },
   {
    "id": 9,
@@ -48,23 +53,24 @@
   {
    "id": 7,
    "nom": "Yeux",
-   "defaut": "#553e23"
+   "defaut": "#553e24"
   }
  ],
  "materiaux": {
   "tripo_material_91a854c8-db42-45cc-ae37-ef7a1f8d320c": {
    "image": "osa-zones-0.png",
    "lum": {
-    "1": 0.5863,
-    "2": 0.8815,
-    "3": 0.6389,
-    "4": 0.4396,
-    "5": 0.5226,
-    "6": 0.3816,
-    "7": 0.2575,
-    "8": 0.6749,
-    "9": 0.5386,
-    "10": 0.4437
+    "1": 0.5383,
+    "2": 0.8863,
+    "3": 0.6405,
+    "4": 0.4119,
+    "5": 0.5228,
+    "6": 0.3759,
+    "7": 0.2589,
+    "8": 0.6559,
+    "9": 0.5371,
+    "10": 0.4437,
+    "11": 0.4266
    }
   }
  }
