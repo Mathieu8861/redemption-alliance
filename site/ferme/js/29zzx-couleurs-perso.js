@@ -98,7 +98,7 @@ async function cpApercu(nom, hote) {
   const [gl, Z] = await Promise.all([new Promise((ok) => chargeur.load('assets/modeles/essais/persos/' + nom + '-anime.glb?v=' + (typeof VERSION_MODELES !== 'undefined' ? VERSION_MODELES : 1), ok, undefined, () => ok(null))), cpCharger(nom)]);
   if (!gl || A.nom !== nom) return; A.Z = Z; const g = gl.scene;
   g.traverse((o) => { if (!o.isMesh) return; if (/epee|lame|arc|boucle|manche|fouet|canon|flingue/i.test(o.name)) { o.visible = false; return; } o.userData.matOrig = o.material.name; const map = o.material.map || null; if (map) { map.encoding = T.LinearEncoding; map.needsUpdate = true; }
-    o.material = matiereB(new T.MeshToonMaterial({ color: map ? '#ffffff' : o.material.color.clone().convertLinearToSRGB(), map, gradientMap: grad, skinning: !!o.isSkinnedMesh, side: T.FrontSide }), cpRendu(nom)); o.frustumCulled = false; });   /* (14/12/2026, « l'eclairage est hyper fort sur la previsualisation », Mathieu : le meme rendu que le perso en jeu, essai-*.js) */
+    o.material = matiereB(new T.MeshToonMaterial({ color: map ? '#ffffff' : o.material.color.clone().convertLinearToSRGB(), map, gradientMap: grad, skinning: !!o.isSkinnedMesh, side: /^iop/.test(nom) ? T.FrontSide : T.DoubleSide }), cpRendu(nom));   /* (les deux faces comme en jeu, sauf le Iop : l'Osa en lambeaux sinon, 14/12/2026) */ o.frustumCulled = false; });   /* (14/12/2026, « l'eclairage est hyper fort sur la previsualisation », Mathieu : le meme rendu que le perso en jeu, essai-*.js) */
   const clip = gl.animations.find((c) => /reposH_1$/.test(c.name)) || gl.animations.find((c) => /repos/.test(c.name)); if (clip) { A.mix = new T.AnimationMixer(g); A.mix.clipAction(clip).play(); }
   const pivot = new T.Group(); pivot.add(g); A.g = g; A.p = pivot; A.sc.add(pivot);   /* (le perso refait est deja debout, centre et a sa taille dans son fichier : environ 1,6 de haut) */
   cpMajApercu(nom);
@@ -141,29 +141,31 @@ function cpVitrineTournante() {
 /* ---------- UN CHANGEMENT GRATUIT POUR LES PERSOS DEJA CREES (14/12/2026, « pour ceux qui ont deja un perso comme moi ; on a le droit de changer la couleur
    une fois pour ceux qui ont deja cree, et apres avoir choisi la couleur a la creation on ne peut plus la changer ; plus tard une boutique », Mathieu) ----------
    Un bouton dans la vitrine de la fiche du perso, tant que S_.perso.couleursFaites n'est pas pose (pose a la creation ou a ce changement). Hors mode test. */
-const cpPeutChanger = () => cpActif() && typeof S_ !== 'undefined' && S_ && S_.perso && !S_.perso.couleursFaites && !(typeof MODE_TEST !== 'undefined' && MODE_TEST) && COULEURS_PERSO.fiches.includes(cpNom(S_.perso.classe, S_.perso.sexe));
+const CP_ILLIMITE = () => cpActif();   /* (14/12/2026, « remets-moi le fait de pouvoir modifier ma couleur comme je veux », Mathieu : sans limite sur son compte, pour ses essais ; a la sortie pour les joueurs, false : une seule fois) */
+const cpPeutChanger = () => cpActif() && typeof S_ !== 'undefined' && S_ && S_.perso && (CP_ILLIMITE() || !S_.perso.couleursFaites) && !(typeof MODE_TEST !== 'undefined' && MODE_TEST) && COULEURS_PERSO.fiches.includes(cpNom(S_.perso.classe, S_.perso.sexe));
 function cpBoutonFiche() { if (!cpPeutChanger()) return; document.querySelectorAll('.fp-perso').forEach((v) => { if (v.querySelector('.cp-btn-fiche')) return;
-  const b = document.createElement('span'); b.className = 'cp-btn-fiche'; b.setAttribute('role', 'button'); b.textContent = 'Changer les couleurs (une fois)';
+  const b = document.createElement('span'); b.className = 'cp-btn-fiche'; b.setAttribute('role', 'button'); b.textContent = CP_ILLIMITE() ? 'Changer les couleurs' : 'Changer les couleurs (une fois)';
   b.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); cpOuvrirChangement(); }); v.appendChild(b); }); }
 async function cpOuvrirChangement() {
   if (!cpPeutChanger() || document.querySelector('.cp-calque')) return; const nom = cpNom(S_.perso.classe, S_.perso.sexe), Z = await cpCharger(nom); if (!Z) return;
   CP.choix[nom] = Object.assign({}, S_.perso.couleurs || {}); CP.zone = null;
   const k = document.createElement('div'); k.className = 'cp-calque';
-  k.innerHTML = '<div class="cp-boite"><p class="cp-gros">Les couleurs de ' + echapper(S_.perso.nom || 'ton perso') + '</p><p class="cp-note">Gratuit une seule fois : une fois validées, ces couleurs ne pourront plus changer.</p><div class="cp-ici"></div><div class="cp-boutons"><span class="cp-mini cp-ok" role="button" data-cp-v="ok">Valider mes couleurs</span><span class="cp-mini" role="button" data-cp-v="non">Annuler</span></div></div>';
+  k.innerHTML = '<div class="cp-boite"><p class="cp-gros">Les couleurs de ' + echapper(S_.perso.nom || 'ton perso') + '</p><p class="cp-note">' + (CP_ILLIMITE() ? 'Compte admin : tu peux les changer autant que tu veux.' : 'Gratuit une seule fois : une fois validées, ces couleurs ne pourront plus changer.') + '</p><div class="cp-ici"></div><div class="cp-boutons"><span class="cp-mini cp-ok" role="button" data-cp-v="ok">Valider mes couleurs</span><span class="cp-mini" role="button" data-cp-v="non">Annuler</span></div></div>';
   document.body.appendChild(k); const bloc = cpBloc(nom, Z); const t = bloc.querySelector('.cp-titre'); if (t) t.remove(); k.querySelector('.cp-ici').appendChild(bloc); cpApercu(nom, bloc.querySelector('.cp-apercu'));
   k.addEventListener('click', (e) => { const a = e.target.closest('[data-cp-v]'); if (!a) { if (e.target === k) k.remove(); return; } const v = a.dataset.cpV, bas = k.querySelector('.cp-boutons');
     if (v === 'non') { k.remove(); return; }
-    if (v === 'ok') { bas.innerHTML = '<span class="cp-note">Sûr ? Tu ne pourras plus les changer.</span><span class="cp-mini cp-ok" role="button" data-cp-v="oui">Oui, je valide</span><span class="cp-mini" role="button" data-cp-v="retour">Non</span>'; return; }
+    if (v === 'ok' && !CP_ILLIMITE()) { bas.innerHTML = '<span class="cp-note">Sûr ? Tu ne pourras plus les changer.</span><span class="cp-mini cp-ok" role="button" data-cp-v="oui">Oui, je valide</span><span class="cp-mini" role="button" data-cp-v="retour">Non</span>'; return; }
     if (v === 'retour') { bas.innerHTML = '<span class="cp-mini cp-ok" role="button" data-cp-v="ok">Valider mes couleurs</span><span class="cp-mini" role="button" data-cp-v="non">Annuler</span>'; return; }
-    if (v === 'oui') {
+    if (v === 'oui' || (v === 'ok' && CP_ILLIMITE())) {   /* (sans limite : pas de question) */
       const c = Object.assign({}, CP.choix[nom] || {}); S_.perso.couleurs = c; S_.perso.couleursFaites = 1; sauver();
       try { const L = JSON.parse(localStorage.getItem('ferme-portraits-refaits') || '{}') || {}; Object.keys(L).forEach((x) => { if (x.split('|')[0] === nom) delete L[x]; }); localStorage.setItem('ferme-portraits-refaits', JSON.stringify(L)); } catch (er) { /* rien */ }   /* (les cartes « Tes parties » reprennent une photo) */
       if (typeof scene !== 'undefined') scene.children.forEach((o) => { if (o.userData && o.userData.nomSq === nom && o.userData.anim) couleursPerso.habiller(o, nom, c); });
-      k.remove(); document.querySelectorAll('.cp-btn-fiche').forEach((b) => b.remove()); toast('Couleurs enregistrées.', 'or'); } });
+      k.remove(); if (!CP_ILLIMITE()) document.querySelectorAll('.cp-btn-fiche').forEach((b) => b.remove()); toast('Couleurs enregistrées.', 'or'); } });
 }
 document.addEventListener('DOMContentLoaded', () => { const a = document.getElementById('accueil'); if (!a || !cpActif()) return;
   new MutationObserver(() => { cpHabillerCreation(); }).observe(a, { childList: true, subtree: true }); cpHabillerCreation(); });
 document.addEventListener('DOMContentLoaded', () => { if (!cpActif()) return; let t = 0; new MutationObserver(() => { if (t) return; t = setTimeout(() => { t = 0; cpBoutonFiche(); cpVitrineTournante(); }, 120); }).observe(document.body, { childList: true, subtree: true }); });
+if (cpActif()) document.documentElement.classList.add('ap-ici');   /* (les retouches d'ecran reservees au compte de Mathieu) */
 document.head.insertAdjacentHTML('beforeend', '<style id="style-couleurs-perso">'
   + '.cp-bloc{flex:1 1 100%;margin:4px 0 12px;padding:12px 14px;border-radius:16px;background:rgba(20,12,6,.45);border:2px solid rgba(217,185,138,.35)} .cp-titre{margin:0 0 8px;font:800 .95rem var(--f-titre);color:#f6d58e}'
   + '.cp-corps{display:flex;gap:14px;align-items:flex-start} .cp-apercu{flex:none;width:190px;height:240px;border-radius:12px;background:radial-gradient(circle at 50% 60%,#3d5a7a,#16243a 75%);overflow:hidden} .cp-canvas{width:190px;height:240px;display:block}'
@@ -175,6 +177,7 @@ document.head.insertAdjacentHTML('beforeend', '<style id="style-couleurs-perso">
   + '.cp-mini{padding:6px 10px;border-radius:8px;background:rgba(255,255,255,.1);cursor:pointer;font:700 .78rem var(--f-texte);color:#f1dcb6} .cp-mini:hover,.cp-zone:hover{background:rgba(255,255,255,.18)}'
   + '.cp-aide{margin:8px 0 0;font:600 .74rem var(--f-texte);color:#d9c39b;opacity:.85}'
   + '.cp-vitrine{position:absolute;z-index:3;pointer-events:none} .cp-aide-tourne{position:absolute;left:50%;top:6px;transform:translateX(-50%);z-index:4;padding:2px 8px;border-radius:999px;background:rgba(0,0,0,.45);color:#fff;font:700 .66rem var(--f-texte);pointer-events:none;white-space:nowrap}'
+  + 'html.ap-ici #modale .carte:has([data-relique-retour]) .act-bas{position:static;margin-top:10px;padding:0;border:0;background:none} html.ap-ici [data-relique-retour]{padding:6px 14px!important;font-size:.8rem!important;min-height:0!important}'   /* (14/12/2026, « reduis la taille du bouton pour que ca ne depasse pas », Mathieu : fenetre de la relique, sur son compte) */
   + '.fp-perso{position:relative} .cp-btn-fiche{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:5;white-space:nowrap;padding:5px 12px;border-radius:999px;background:linear-gradient(#ffd56a,#f2a72c);color:#3a2306;font:800 .74rem var(--f-texte);cursor:pointer;box-shadow:0 2px 0 #9a5d12}'
   + '.cp-calque{position:fixed;inset:0;z-index:9000;display:grid;place-items:center;background:rgba(8,6,4,.62)} .cp-boite{width:min(760px,94vw);max-height:92vh;overflow:auto;padding:16px 18px;border-radius:18px;background:#3a2615;border:3px solid #d9b98a;box-shadow:0 12px 40px rgba(0,0,0,.5)}'
   + '.cp-gros{margin:0 0 4px;font:800 1.15rem var(--f-titre);color:#f6d58e} .cp-note{margin:0 0 8px;font:700 .8rem var(--f-texte);color:#f1dcb6} .cp-boutons{display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap} .cp-ok{background:linear-gradient(#ffd56a,#f2a72c);color:#3a2306}'
