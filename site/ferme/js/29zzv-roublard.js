@@ -207,13 +207,16 @@ function poserBombe() { const pp = paysanMesh.position, st = statsPerso(), B = R
   toast('Barillet vide : bombe posée !', 'or');
   const x = pp.x, z = pp.z;   /* (14/12/2026, « la petite bombe qu'on lache au sol elle fait pas de degat », Mathieu : pp suit le perso, les degats tombaient la ou il etait 4 s plus tard ; la position de la bombe est figee a la pose) */
   bombeAuSol(x, z, B.meche, B.rayon, 1, () => autour(x, z, B.rayon).forEach((o) => blesser(o, n, true))); }
+window.majBarilletEssai = (b) => { majBarillet(); };   /* (pour le banc) */
 /* la jauge du barillet : six pastilles sous le bouton de sort (la sixieme rougit), mises a jour a chaque balle */
+setInterval(() => { const el = document.getElementById('roub-barillet'); if (el && (!combat || combat.fin || classeDe() !== 'roub')) el.remove(); }, 400);   /* (14/12/2026, « les tirs restent affiches a la ferme par-dessus ma barre de vie », Mathieu : la jauge part avec le combat) */
 function majBarillet() { if (typeof REJEU !== 'undefined' && REJEU.actif) return;   /* (le rejeu d'un coequipier ne touche pas a ma jauge) */
   let el = document.getElementById('roub-barillet'); const pr = document.getElementById('btn-sort') || document.querySelector('[data-sort="sort"]');
   if (!combat || classeDe() !== 'roub') { if (el) el.remove(); return; }
   if (!el) { el = document.createElement('div'); el.id = 'roub-barillet'; el.style.cssText = 'position:fixed;left:50%;bottom:118px;transform:translateX(-50%);display:flex;gap:6px;z-index:40;pointer-events:none';
     for (let i = 0; i < ROUB.barillet; i++) { const p = document.createElement('i'); p.style.cssText = 'width:13px;height:13px;border-radius:50%;border:2px solid #3a2416;background:#f4e3c2;box-shadow:0 1px 2px #0006;transition:transform .12s'; el.appendChild(p); }
     document.body.appendChild(el); }
+  const bv = document.getElementById('b-vie'), rv = bv && bv.getBoundingClientRect(); if (rv && rv.height) el.style.bottom = Math.round(innerHeight - rv.top + 8) + 'px';   /* (juste au-dessus de la barre de vie, 14/12/2026 : elle passait dessus) */
   const n = combat.barillet || 0; [...el.children].forEach((p, i) => { const vide = i < n; p.style.background = vide ? '#3a2a24' : (i === ROUB.barillet - 1 ? '#ff6a3a' : '#f4e3c2'); p.style.transform = vide ? 'scale(.8)' : 'scale(1)'; });
 }
 
