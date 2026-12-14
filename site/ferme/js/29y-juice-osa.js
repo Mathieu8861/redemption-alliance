@@ -26,7 +26,7 @@ const JO = { file: 0.13, recul: 0.22 };
   const a = new T.Vector3(), b = new T.Vector3(); let t = 0, claque = false; bout(0, a);
   effets.push((dt) => { t += dt; bout(t, b);
     if (t < JO.file) { /* la trainee du bout qui file */
-      for (let i = 0; i < 3; i++) { const q = (i + 0.5) / 3, x = a.x + (b.x - a.x) * q, y = a.y + (b.y - a.y) * q, z = a.z + (b.z - a.z) * q;
+      if (!(window.OSA2 && window.OSA2.visible)) for (let i = 0; i < 3; i++) { /* (14/12/2026, « enleve la trainee blanche du fouet pour l'osa refait », Mathieu : elle suivait le trajet de l'ancien fouet, on aurait dit un tir a part) */ const q = (i + 0.5) / 3, x = a.x + (b.x - a.x) * q, y = a.y + (b.y - a.y) * q, z = a.z + (b.z - a.z) * q;
         emettre(FX_LUM, 1, { x, y, z, vie: [0.1, 0.15], taille: [0.22, 0.03], c: ['#ffffff', '#ffe3a0'], a: 0.6 });
         emettre(FX_VIF, 1, { x, y, z, vie: [0.07, 0.12], taille: [0.06, 0.015], c: ['#fffaf0', '#e8b45a'], a: 0.95 }); }
       a.copy(b); return false; }
