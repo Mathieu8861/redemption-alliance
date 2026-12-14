@@ -182,7 +182,7 @@ function tenirEpee() { if (!paysanMesh) return; if (classeDe() === 'iop') epeeEn
    du coup part alors du bout du manche (mainDe, 22b-effets.js). A la fin du combat, il revient a la ceinture. */
 const P_FOUET = /^(fouet|manche_fouet|pommeau_fouet|bague_fouet|meche_fouet|bout_fouet)$/, AXE_FOUET_MAIN = new T.Vector3(0, -0.55, 1).normalize(); /* (du pommeau vers le bas du manche : vers l'avant et un peu vers le bas) */
 function fouetEnMain(g, oui) {
-  const u = g.userData; if (!!u.fouetMain === !!oui) return;
+  const u = g.userData; if (u.fouetMain === true) return; /* (14/12/2026 : true = l'Osamodas refait tient son propre fouet, essai-osa.js ; avant, la ligne suivante plantait a chaque image et le coup ne partait plus, « j'ai voulu fouetter le tofu, je peux pas », Mathieu) */ if (!!u.fouetMain === !!oui) return;
   if (!oui) { (u.fouetMain || []).forEach(({ m, parent, p, q, s }) => { parent.add(m); m.position.copy(p); m.quaternion.copy(q); m.scale.copy(s); }); u.fouetMain = null; return; }
   const bras = (u.membres || [])[3]; if (!bras) return;
   const rot0 = bras.rotation.clone(); bras.rotation.set(0, 0, 0); g.updateMatrixWorld(true);
