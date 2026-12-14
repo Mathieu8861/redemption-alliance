@@ -594,10 +594,14 @@ function compensationAuto() { /* (a la ferme, connecte, sans fenetre ni combat ;
 /* LES CADEAUX DE MATHIEU A UN JOUEUR (14/12/2026, « envoie lui un jeton : tiens jeton pour toi le malchanceux, va le jouer a la roue du casino », a kazz) :
    a sa prochaine connexion, a la ferme, une fenetre avec le message et le cadeau ; « Merci ! » le donne. Une fois par compte (toutes ses parties) ;
    fermee sans le prendre, elle revient a la connexion suivante */
-const CADEAUX_JOUEURS = [{ cle: 'jeton-kazz-2026-12-14', comptes: ['kazz'], jetons: 1, mot: 'Tiens, jeton pour toi le malchanceux, va le jouer à la roue du Casino !' }];
+const CADEAUX_JOUEURS = [{ cle: 'jeton-kazz-2026-12-14', de: 'Ror', comptes: ['kazz'], jetons: 1, mot: 'Tiens, jeton pour toi le malchanceux, va le jouer à la roue du Casino !' },
+  /* (14/12/2026, « avoir atteint le niveau 50 et 10 h de jeu, ces deux conditions », Mathieu : les comptes qui les remplissaient ce soir-la, d'apres la base ; le
+     temps de jeu n'est compte que par le serveur, le jeu ne le connait pas : la liste est figee a ce jour) */
+  { cle: 'jeton-n50-10h-2026-12-14', de: 'Ror', comptes: ['haydenfrost', 'daryoo', 'moonsbir', 'madazezette', 'yannick-jadot', 'dinomight-kight', 'kazz'], jetons: 1,
+    mot: 'Niveau 50 et plus de 10 heures sur la ferme : merci de la faire vivre ! Voilà un jeton légendaire, va tenter ta chance à la roue du Casino.' }];
 const cadeauDu = () => typeof enLigneSv === 'undefined' ? null : CADEAUX_JOUEURS.find((C) => C.comptes.includes(String(enLigneSv.pseudo || '').toLowerCase()) && !partiesIle().some((e) => e.cadeauxRecus && e.cadeauxRecus[C.cle])) || null;
 function ouvrirCadeauJoueur(C) {
-  ouvrirModale('cadeau-joueur', entete('Un cadeau de Mathieu') + '<div style="text-align:center"><img src="assets/icones/jeton-legendaire.png?v=' + VERSION_MODELES + '" alt="Jeton légendaire" style="width:96px;height:96px">' +
+  ouvrirModale('cadeau-joueur', entete('Un cadeau de ' + (C.de || 'Ror')) + '<div style="text-align:center"><img src="assets/icones/jeton-legendaire.png?v=' + VERSION_MODELES + '" alt="Jeton légendaire" style="width:96px;height:96px">' +
     '<p style="font-size:1rem;font-weight:800;margin:8px 0 4px">« ' + C.mot + ' »</p><p class="hdv-aide">' + (C.jetons > 1 ? C.jetons + ' jetons légendaires' : 'Un jeton légendaire') + ' : un tour de la roue légendaire, dans le hall du Casino.</p></div>' +
     '<div class="act-bas"><button class="btn kamas" data-cadeau-ok="' + C.cle + '">Merci !</button></div>');
 }
@@ -605,12 +609,13 @@ function recevoirCadeauJoueur(cle) {
   const C = cadeauDu(); if (!C || C.cle !== cle) return; S_.jetonsLeg = (S_.jetonsLeg || 0) + (C.jetons || 0);
   (S_.cadeauxRecus = S_.cadeauxRecus || {})[C.cle] = true; sauver(); rendreHaut(); fermerModale(); son('niveau'); confettis(40);
   if (typeof majBoutonRoue === 'function') try { majBoutonRoue(); } catch (e) { /* rien */ }
-  toast('Jeton légendaire reçu : va le jouer à la roue du Casino !', 'or');
+  toast('Jeton légendaire reçu : va le jouer à la roue du Casino !', 'or'); cadeauJoueurAuto.vu = null; cadeauJoueurAuto.t = Date.now() + 2500;   /* (un autre cadeau en attente s'ouvre ensuite) */
 }
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-cadeau-ok]'); if (b) recevoirCadeauJoueur(b.dataset.cadeauOk); });
 function cadeauJoueurAuto() {
-  if (cadeauJoueurAuto.vu || !S_ || !S_.perso || enAccueil || combat || modaleOuverte || lieu !== 'ferme' || lecon.ouverte || !ENLIGNE || !enLigneSv.compte) return;
-  if (cadeauJoueurAuto.t && Date.now() - cadeauJoueurAuto.t < 1000) return; cadeauJoueurAuto.t = Date.now(); const C = cadeauDu(); if (C) { cadeauJoueurAuto.vu = true; ouvrirCadeauJoueur(C); }
+  if (!S_ || !S_.perso || enAccueil || combat || modaleOuverte || lieu !== 'ferme' || lecon.ouverte || !ENLIGNE || !enLigneSv.compte) return;
+  if (cadeauJoueurAuto.t && Date.now() - cadeauJoueurAuto.t < 1000) return; cadeauJoueurAuto.t = Date.now(); const C = cadeauDu(); if (C && cadeauJoueurAuto.vu === C.cle) return;   /* (chaque cadeau s'ouvre une fois par connexion ; le suivant vient apres) */
+   if (C) { cadeauJoueurAuto.vu = C.cle; ouvrirCadeauJoueur(C); }
 }
 function coffreIleAuto() {
   compensationAuto();
