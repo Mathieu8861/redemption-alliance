@@ -15,7 +15,8 @@ const CRAQ_V2 = { craqueleur: ['craqueleur', 3.1, 1.0], craqueboule: ['craquebou
 const NOMS_CQ2 = new Set(Object.values(CRAQ_V2).map(([n]) => n + '-v2'));
 /* (09/12/2026 : le Craqueleur de Cristal a ses cristaux en pieces a part, blender/craq-cristaux-pieces.py ; sa version de fichier) */
 const VERSION_CRISTAL_CQ = '20261209i';
-for (const [n, h, v] of Object.values(CRAQ_V2)) { SQUELETTES_A_CHARGER.push([n + '-v2', 'assets/modeles/jeu/' + n + '-anime-v2.glb' + (n === 'craqCristal' ? '?f=' + VERSION_CRISTAL_CQ : ''), h]); VITESSE_FAMILLE[n + '-v2'] = v; }
+const VERSION_LEGENDAIRE_CQ = '20261214a';   /* (14/12/2026, « push le aussi », Mathieu : ses cristaux bleus rigides du 09/12, blender/cristaux-rigides.py, maquettes/craqueleurs/CRISTAUX-RIGIDES.md) */
+for (const [n, h, v] of Object.values(CRAQ_V2)) { SQUELETTES_A_CHARGER.push([n + '-v2', 'assets/modeles/jeu/' + n + '-anime-v2.glb' + (n === 'craqCristal' ? '?f=' + VERSION_CRISTAL_CQ : n === 'craqLegendaire' ? '?f=' + VERSION_LEGENDAIRE_CQ : ''), h]); VITESSE_FAMILLE[n + '-v2'] = v; }
 ALLURES['craqueboule-v2'] = { marche: 0.6, course: 1.6 }; /* (son trot fait main n'a pas d'os des hanches : sa vitesse naturelle est donnée ici) */
 /* la lueur des yeux et des runes : l'image d'émission de chaque golem (la Craqueboule a la sienne dans son glb) */
 const LUEURS_CQ = {};
