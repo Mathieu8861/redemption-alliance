@@ -1,0 +1,121 @@
+'use strict';
+/* LES COULEURS DU PERSO A LA CREATION (14/12/2026, Mathieu : « une palette RVB de toutes les couleurs, tu sais comme dans les jeux ou t'as un carre de degrade
+   de couleur ? une fois selectionnee ca donne le #couleur et on peut le copier coller pour une autre piece », « on peut selectionner la partie qu'on veut
+   modifier, par exemple sur le iop : les pieces rouges c'est un ensemble, la partie blanche un ensemble, la couleur de peau puis des cheveux »).
+   - Les parties d'un perso refait : une image (un numero de partie par pixel de sa texture) et sa fiche (nom, luminosite moyenne, couleur d'origine),
+     assets/modeles/essais/persos/<nom>-zones.png et .json, faites par blender/couleurs/zones-iop.py.
+   - Le repeint : dans le programme de la carte graphique de la matiere du perso (teindre), chaque pixel d'une partie choisie prend la couleur voulue, a la
+     luminosite du dessin (ombres et reflets gardes). Rien n'est recalcule ni telecharge en plus quand on change de couleur.
+   - A la creation : les parties, un carre de degrade et une barre de teinte, le code #couleur (copier, coller sur une autre partie, ou taper), « D'origine »,
+     et l'apercu du perso qui tourne. Le choix est garde dans le perso (S_.perso.couleurs = { numero de partie: '#rrggbb' }).
+   Sur le compte de Mathieu seulement (AP_ICI) tant que la refonte des persos n'est pas sortie ; pour l'instant le Iop homme (les autres : leurs parties a faire). */
+const COULEURS_PERSO = { fiches: { iop: 'iop' }, cache: {} };   /* (nom du perso refait -> prefixe de ses fichiers de parties) */
+const cpNom = (classe, sexe) => ({ iop: ['iop', 'iopF'], cra: ['craElfe', 'craElfeF'], osa: ['osa', 'osaF'], roub: ['raton', 'ratonF'] }[classe] || [])[sexe === 'f' ? 1 : 0] || null;
+const cpActif = () => typeof AP_ICI !== 'undefined' && !!AP_ICI;
+function cpCharger(nom) {   /* la fiche et l'image des parties d'un perso (une fois) */
+  const f = COULEURS_PERSO.fiches[nom]; if (!f) return Promise.resolve(null);
+  if (COULEURS_PERSO.cache[nom]) return COULEURS_PERSO.cache[nom];
+  const v = typeof VERSION_MODELES !== 'undefined' ? VERSION_MODELES : Date.now(), base = 'assets/modeles/essais/persos/' + f + '-zones';
+  return (COULEURS_PERSO.cache[nom] = Promise.all([fetch(base + '.json?v=' + v).then((r) => r.json()),
+    new Promise((ok) => new T.TextureLoader().load(base + '.png?v=' + v, (t) => { t.flipY = false; t.magFilter = T.NearestFilter; t.minFilter = T.NearestFilter; t.generateMipmaps = false; ok(t); }, undefined, () => ok(null)))])
+    .then(([fiche, tex]) => (tex ? { fiche, tex } : null)).catch(() => null));
+}
+const cpRvb = (hex) => { const c = new T.Color(hex); return new T.Vector3(c.r, c.g, c.b); };   /* (la texture est lue telle quelle, sans conversion : la couleur aussi) */
+/* repeindre une matiere (MeshToonMaterial du perso, deja passee par matiereB ou non) : ses parties, et les couleurs choisies */
+function teindre(mat, Z, couleurs) {
+  if (!mat || !Z) return; let U = mat.userData.teinte;
+  if (!U) {
+    U = mat.userData.teinte = { uZonesP: { value: Z.tex }, uCoulP: { value: Array.from({ length: 8 }, () => new T.Vector3()) }, uLumP: { value: new Array(8).fill(1) }, uActP: { value: new Array(8).fill(0) } };
+    const prec = mat.onBeforeCompile, k0 = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : () => '';
+    mat.onBeforeCompile = (sh, r) => { if (prec) prec(sh, r); Object.assign(sh.uniforms, U);
+      sh.fragmentShader = 'uniform sampler2D uZonesP;\nuniform vec3 uCoulP[8];\nuniform float uLumP[8];\nuniform float uActP[8];\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n'
+        + '{ int zP = int(floor(texture2D(uZonesP, vUv).r * 255.0 / 36.0 + 0.5)); float lP = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));\n'
+        + '  for (int k = 1; k < 8; k++) { if (k == zP && uActP[k] > 0.5) diffuseColor.rgb = clamp(uCoulP[k] * (lP / uLumP[k]), 0.0, 1.0); } }'); };
+    mat.customProgramCacheKey = () => k0() + '|teinte'; mat.needsUpdate = true;
+  }
+  for (let k = 0; k < 8; k++) U.uActP.value[k] = 0;
+  Z.fiche.forEach((z) => { const c = couleurs && couleurs[z.id]; if (!c) return; U.uCoulP.value[z.id].copy(cpRvb(c)); U.uLumP.value[z.id] = z.lum; U.uActP.value[z.id] = 1; });
+}
+/* le perso refait en jeu (essai-*.js l'appelle une fois son perso habille) : ses couleurs a lui */
+window.couleursPerso = {
+  habiller: async (G, nom, couleurs) => { const Z = await cpCharger(nom); if (!Z || !G) return;
+    G.traverse((o) => { if (o.isSkinnedMesh && o.name !== 'contour' && o.material && o.material.map) teindre(o.material, Z, couleurs || {}); }); },
+};
+/* ---------- l'ecran de creation ---------- */
+const CP = { choix: {}, zone: null, presse: '', apercu: null };   /* choix[nom] = { id: '#rrggbb' } ; presse : le code copie */
+window.couleursChoisies = (classe, sexe) => { if (!cpActif()) return null; const n = cpNom(classe, sexe), c = n && CP.choix[n]; return c && Object.keys(c).length ? Object.assign({}, c) : null; };
+const hsv2hex = (h, s, v) => { const f = (n) => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); }; return '#' + [f(5), f(3), f(1)].map((x) => Math.round(x * 255).toString(16).padStart(2, '0')).join(''); };
+const hex2hsv = (hex) => { const c = new T.Color(hex), r = c.r, g = c.g, b = c.b, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  let h = 0; if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [(h * 60 + 360) % 360, mx ? d / mx : 0, mx]; };
+const hexValide = (t) => { const m = /^#?([0-9a-f]{6})$/i.exec((t || '').trim()); return m ? '#' + m[1].toLowerCase() : null; };
+function cpBloc(nom, Z) {
+  const choix = CP.choix[nom] = CP.choix[nom] || {}, zones = Z.fiche; if (!CP.zone || !zones.some((z) => z.id === CP.zone)) CP.zone = zones[0].id;
+  const cour = () => choix[CP.zone] || zones.find((z) => z.id === CP.zone).defaut;
+  const el = document.createElement('div'); el.className = 'cp-bloc';
+  el.innerHTML = '<p class="cp-titre">Couleurs de ton perso</p><div class="cp-corps"><div class="cp-apercu"></div><div class="cp-reglages"><div class="cp-zones">'
+    + zones.map((z) => '<span class="cp-zone" role="button" tabindex="0" data-cp-zone="' + z.id + '"><i style="background:' + (choix[z.id] || z.defaut) + '"></i>' + z.nom + '</span>').join('') + '</div>'
+    + '<div class="cp-palette"><div class="cp-carre"><span class="cp-curseur"></span></div><div class="cp-teinte"><span class="cp-curseur-t"></span></div></div>'
+    + '<div class="cp-code"><input class="cp-hex" maxlength="7" spellcheck="false"><span class="cp-mini" role="button" tabindex="0" data-cp="copier">Copier</span><span class="cp-mini" role="button" tabindex="0" data-cp="coller">Coller</span><span class="cp-mini" role="button" tabindex="0" data-cp="origine">D\'origine</span></div>'
+    + '<p class="cp-aide">Choisis une partie, puis sa couleur. Le code # se copie et se colle sur une autre partie.</p></div></div>';
+  const carre = el.querySelector('.cp-carre'), teinte = el.querySelector('.cp-teinte'), cur = el.querySelector('.cp-curseur'), curT = el.querySelector('.cp-curseur-t'), hex = el.querySelector('.cp-hex');
+  let hsv = hex2hsv(cour());
+  const montrer = () => { const c = cour(); hsv = hex2hsv(c); carre.style.background = 'linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,hsl(' + hsv[0] + ',100%,50%))';
+    cur.style.left = (hsv[1] * 100) + '%'; cur.style.top = ((1 - hsv[2]) * 100) + '%'; curT.style.left = (hsv[0] / 360 * 100) + '%'; if (document.activeElement !== hex) hex.value = c;
+    el.querySelectorAll('[data-cp-zone]').forEach((b) => { const id = +b.dataset.cpZone; b.classList.toggle('choisie', id === CP.zone); b.querySelector('i').style.background = choix[id] || zones.find((z) => z.id === id).defaut; }); };
+  const poser = (c) => { choix[CP.zone] = c; montrer(); cpMajApercu(nom); };
+  const glisser = (zoneEl, f) => zoneEl.addEventListener('pointerdown', (e) => { e.preventDefault(); zoneEl.setPointerCapture(e.pointerId); const bouge = (ev) => { const r = zoneEl.getBoundingClientRect(); f(Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (ev.clientY - r.top) / r.height))); };
+    bouge(e); const fin = () => { zoneEl.removeEventListener('pointermove', bouge); zoneEl.removeEventListener('pointerup', fin); }; zoneEl.addEventListener('pointermove', bouge); zoneEl.addEventListener('pointerup', fin); });
+  glisser(carre, (x, y) => poser(hsv2hex(hsv[0], x, 1 - y)));
+  glisser(teinte, (x) => poser(hsv2hex(x * 360, Math.max(hsv[1], 0.05), Math.max(hsv[2], 0.05))));
+  hex.addEventListener('input', () => { const c = hexValide(hex.value); if (c) poser(c); });
+  el.addEventListener('click', (e) => { const z = e.target.closest('[data-cp-zone]'); if (z) { CP.zone = +z.dataset.cpZone; montrer(); return; }
+    const a = e.target.closest('[data-cp]'); if (!a) return; const k = a.dataset.cp;
+    if (k === 'copier') { CP.presse = cour(); try { navigator.clipboard.writeText(CP.presse).catch(() => {}); } catch (er) { /* rien */ } toast('Couleur ' + CP.presse + ' copiée.'); }
+    else if (k === 'coller') { const fin = (t) => { const c = hexValide(t) || CP.presse; if (c) poser(c); else toast('Aucune couleur copiée.', 'alerte'); };
+      try { navigator.clipboard.readText().then(fin, () => fin(CP.presse)); } catch (er) { fin(CP.presse); } }
+    else if (k === 'origine') { delete choix[CP.zone]; montrer(); cpMajApercu(nom); } });
+  el.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('[role="button"]')) e.target.click(); });
+  montrer(); return el;
+}
+/* l'apercu : le perso refait qui tourne doucement, dans son propre petit rendu */
+async function cpApercu(nom, hote) {
+  const A = CP.apercu = CP.apercu || { canvas: document.createElement('canvas'), nom: null, g: null };
+  if (!A.r) { A.canvas.width = 380; A.canvas.height = 480; A.canvas.className = 'cp-canvas'; A.r = new T.WebGLRenderer({ canvas: A.canvas, alpha: true, antialias: true }); A.r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); A.r.setSize(380, 480, false);
+    if (typeof rendu !== 'undefined') A.r.outputEncoding = rendu.outputEncoding; A.sc = new T.Scene(); A.sc.add(new T.HemisphereLight('#fff8ec', '#9db7cf', 0.8)); const d = new T.DirectionalLight('#fff3dc', 0.9); d.position.set(3, 6, 8); A.sc.add(d);
+    A.cam = new T.PerspectiveCamera(26, 380 / 480, 0.05, 50); A.cam.position.set(0, 0.95, 4.3); A.cam.lookAt(0, 0.78, 0); A.clock = new T.Clock();
+    const boucle = () => { if (!A.canvas.isConnected) { A.vit = false; return; } requestAnimationFrame(boucle); const dt = A.clock.getDelta(); if (A.mix) A.mix.update(dt); A.t = (A.t || 0) + dt; if (A.p) A.p.rotation.y = Math.sin(A.t * 0.7) * 0.75;   /* (il se balance de face, de trois quarts a trois quarts) */ A.r.render(A.sc, A.cam); };
+    A.demarrer = () => { if (A.vit) return; A.vit = true; A.clock.getDelta(); requestAnimationFrame(boucle); }; }
+  hote.appendChild(A.canvas); A.demarrer();
+  if (A.nom === nom) { cpMajApercu(nom); return; } A.nom = nom; if (A.p) { A.sc.remove(A.p); A.g = null; A.p = null; A.mix = null; }
+  const [gl, Z] = await Promise.all([new Promise((ok) => chargeur.load('assets/modeles/essais/persos/' + nom + '-anime.glb?v=' + (typeof VERSION_MODELES !== 'undefined' ? VERSION_MODELES : 1), ok, undefined, () => ok(null))), cpCharger(nom)]);
+  if (!gl || A.nom !== nom) return; A.Z = Z; const g = gl.scene;
+  g.traverse((o) => { if (!o.isMesh) return; if (/epee|lame/i.test(o.name)) { o.visible = false; return; } const map = o.material.map || null; if (map) { map.encoding = T.LinearEncoding; map.needsUpdate = true; }
+    o.material = new T.MeshToonMaterial({ color: map ? '#ffffff' : o.material.color, map, gradientMap: grad, skinning: !!o.isSkinnedMesh }); o.frustumCulled = false; });
+  const clip = gl.animations.find((c) => /reposH_1$/.test(c.name)) || gl.animations.find((c) => /repos/.test(c.name)); if (clip) { A.mix = new T.AnimationMixer(g); A.mix.clipAction(clip).play(); }
+  const pivot = new T.Group(); pivot.add(g); A.g = g; A.p = pivot; A.sc.add(pivot);   /* (le perso refait est deja debout, centre et a sa taille dans son fichier : environ 1,6 de haut) */
+  cpMajApercu(nom);
+}
+function cpMajApercu(nom) { const A = CP.apercu; if (!A || !A.g || A.nom !== nom || !A.Z) return; A.g.traverse((o) => { if (o.isSkinnedMesh && o.material.map) teindre(o.material, A.Z, CP.choix[nom] || {}); }); }
+/* a chaque rendu de l'ecran de creation (30-boucle.js le refait a chaque clic) : le bloc des couleurs a la place des anciennes apparences */
+async function cpHabillerCreation() {
+  if (!cpActif()) return; const carte = document.getElementById('accueil-carte'); if (!carte) return; const bas = carte.querySelector('.kc-bas'); if (!bas || bas.querySelector('.cp-bloc')) return;
+  const clEl = carte.querySelector('[data-classe][aria-pressed="true"]'), sxEl = carte.querySelector('.sexe[aria-pressed="true"]'); if (!clEl) return;
+  const nom = cpNom(clEl.dataset.classe, sxEl ? sxEl.dataset.sexe : 'm'); if (!nom || !COULEURS_PERSO.fiches[nom]) return;
+  bas.dataset.cpAttente = nom; const Z = await cpCharger(nom); if (!Z || !bas.isConnected || bas.querySelector('.cp-bloc') || bas.dataset.cpAttente !== nom) return;
+  const looks = bas.querySelector('.looks'); if (looks) looks.hidden = true;   /* (les anciennes apparences ne vont pas aux persos refaits) */
+  const bloc = cpBloc(nom, Z); bas.insertBefore(bloc, bas.querySelector('[data-commencer]')); cpApercu(nom, bloc.querySelector('.cp-apercu'));
+}
+document.addEventListener('DOMContentLoaded', () => { const a = document.getElementById('accueil'); if (!a || !cpActif()) return;
+  new MutationObserver(() => { cpHabillerCreation(); }).observe(a, { childList: true, subtree: true }); cpHabillerCreation(); });
+document.head.insertAdjacentHTML('beforeend', '<style id="style-couleurs-perso">'
+  + '.cp-bloc{flex:1 1 100%;margin:4px 0 12px;padding:12px 14px;border-radius:16px;background:rgba(20,12,6,.45);border:2px solid rgba(217,185,138,.35)} .cp-titre{margin:0 0 8px;font:800 .95rem var(--f-titre);color:#f6d58e}'
+  + '.cp-corps{display:flex;gap:14px;align-items:flex-start} .cp-apercu{flex:none;width:190px;height:240px;border-radius:12px;background:radial-gradient(circle at 50% 60%,#3d5a7a,#16243a 75%);overflow:hidden} .cp-canvas{width:190px;height:240px;display:block}'
+  + '.cp-reglages{flex:1;min-width:0} .cp-zones{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px} .cp-zone{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.08);border:2px solid transparent;cursor:pointer;font:700 .8rem var(--f-texte);color:#f1dcb6}'
+  + '.cp-zone i{width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,255,255,.7);display:inline-block} .cp-zone.choisie{border-color:#f6b73c;background:rgba(246,183,60,.18)}'
+  + '.cp-palette{display:grid;gap:8px;max-width:440px} .cp-carre{position:relative;height:120px;border-radius:10px;cursor:crosshair;touch-action:none} .cp-teinte{position:relative;height:16px;border-radius:8px;cursor:pointer;touch-action:none;background:linear-gradient(to right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)}'
+  + '.cp-curseur{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #000;pointer-events:none} .cp-curseur-t{position:absolute;top:-3px;width:8px;height:22px;margin-left:-4px;border-radius:4px;background:#fff;box-shadow:0 0 0 1px #000;pointer-events:none}'
+  + '.cp-code{display:flex;gap:6px;align-items:center;margin-top:10px} .cp-hex{flex:0 0 104px!important;width:104px!important;min-width:0!important;padding:6px 8px;border-radius:8px;border:2px solid rgba(217,185,138,.5);background:#1d140c;color:#fff;font:700 .9rem monospace}'
+  + '.cp-mini{padding:6px 10px;border-radius:8px;background:rgba(255,255,255,.1);cursor:pointer;font:700 .78rem var(--f-texte);color:#f1dcb6} .cp-mini:hover,.cp-zone:hover{background:rgba(255,255,255,.18)}'
+  + '.cp-aide{margin:8px 0 0;font:600 .74rem var(--f-texte);color:#d9c39b;opacity:.85}'
+  + '@media (max-width:600px){.cp-corps{flex-direction:column;align-items:center}}'
+  + '</style>');

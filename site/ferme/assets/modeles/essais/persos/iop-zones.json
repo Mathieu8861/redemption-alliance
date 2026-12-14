@@ -1,0 +1,51 @@
+[
+ {
+  "id": 1,
+  "nom": "Pièces rouges",
+  "lum": 0.4663,
+  "defaut": "#dc5037",
+  "px": 1366874
+ },
+ {
+  "id": 2,
+  "nom": "Pièces blanches",
+  "lum": 0.9281,
+  "defaut": "#f3ecdd",
+  "px": 531972
+ },
+ {
+  "id": 3,
+  "nom": "Peau",
+  "lum": 0.8046,
+  "defaut": "#e5c8aa",
+  "px": 327613
+ },
+ {
+  "id": 4,
+  "nom": "Cheveux",
+  "lum": 0.6235,
+  "defaut": "#ed911b",
+  "px": 431958
+ },
+ {
+  "id": 5,
+  "nom": "Pantalon",
+  "lum": 0.4967,
+  "defaut": "#8b7b6f",
+  "px": 224609
+ },
+ {
+  "id": 6,
+  "nom": "Cuir",
+  "lum": 0.3989,
+  "defaut": "#8f5a34",
+  "px": 274054
+ },
+ {
+  "id": 7,
+  "nom": "Yeux",
+  "lum": 0.382,
+  "defaut": "#745f3f",
+  "px": 2954
+ }
+]

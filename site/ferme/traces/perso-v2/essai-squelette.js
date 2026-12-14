@@ -69,7 +69,8 @@ window.__suivi = window.__suivi || ((G, P) => { /* (10/12/2026, « il sautille s
       else if (o.isSkinnedMesh && o.name === 'contour') o.material = contourB(R.ep / 0.5, true, R.contour), o.visible = window.PERSO_SANS_CONTOUR === false; /* (07/12/2026 : plus de contour sur les persos refaits, Mathieu) */
       else if (o.name !== 'contour-b') statiques.push(o); });
     statiques.forEach((o) => { const col = o.material.color ? o.material.color.clone().convertLinearToSRGB() : new T.Color('#888'); o.material = matiereB(new T.MeshToonMaterial({ color: col, gradientMap: grad, side: T.DoubleSide }), R); if (window.PERSO_SANS_CONTOUR !== false) return; const k = new T.Mesh(o.geometry, contourB(R.ep / o.getWorldScale(v).x / 0.5, false, R.contour)); k.name = 'contour-b'; o.add(k); });
-    G.traverse((o) => { o.raycast = () => {}; }); /* (on clique a travers lui, comme sur le perso) */
+    G.traverse((o) => { o.raycast = () => {}; });
+    if (window.couleursPerso && typeof S_ !== 'undefined' && S_ && S_.perso && S_.perso.couleurs) couleursPerso.habiller(G, NOM, S_.perso.couleurs);   /* (les couleurs choisies a la creation, 29zzx-couleurs-perso.js, 14/12/2026) */ /* (on clique a travers lui, comme sur le perso) */
     await new Promise((ok) => { const s2 = document.createElement('script'); s2.src = 'traces/perso-v2/corde-arc.js?v=' + Date.now(); s2.onload = ok; s2.onerror = ok; document.head.appendChild(s2); });
     if (window.cordeArc) cordeArc.preparer(G, scene); /* (la corde qui suit la main et la fleche encochee) */
     await new Promise((ok) => { const s3 = document.createElement('script'); s3.src = 'traces/perso-v2/capes-squelette.js?v=' + Date.now(); s3.onload = ok; s3.onerror = ok; document.head.appendChild(s3); });
