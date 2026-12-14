@@ -1,3 +1,5 @@
+/* (14/12/2026, « pour l'osa on peut refaire son bouftou ? », Mathieu) : le Bouftou invoque refait d'apres son dessin (bouftou-osa.js), avec l'Osamodas refait */
+if (!window.__bouftouOsa) { window.__bouftouOsa = true; const sb = document.createElement('script'); sb.src = 'traces/perso-v2/bouftou-osa.js?v=' + Date.now(); document.head.appendChild(sb); }
 /* (13/12/2026, « les deplacements pas tres naturels, on dirait qu'on est en x0,7, un peu au ralenti par rapport a la vitesse reelle », Mathieu) : les animations
    de marche et de course jouaient a vit / 5,2 et vit / 2,2 ; elles vont 1,4 fois plus vite (vit / 3,7 et vit / 1,57). window.ALLURE_PERSOS pour les essais */
 window.ALLURE_PERSOS = window.ALLURE_PERSOS || { course: 3.7, marche: 1.57 };
