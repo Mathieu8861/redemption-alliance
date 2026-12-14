@@ -4,7 +4,7 @@
    vague et les kamas en bas. A L'ESSAI : le compte de Mathieu et le jeu sur son PC seulement (estAdmin) ; les joueurs gardent la carte d'avant.
    « fais en sorte qu'ils aient tous la meme taille en hauteur » (13/12) : chaque portrait est mis a la meme hauteur, coiffe comprise, quelle que soit la classe.
    Les pieds sont poses au milieu du cercle, le perso devant le socle (« il manque les jambes », 13/12 : dans la maquette le socle les cachait). */
-const CARTE_B = { hauteur: 200, pieds: 96, decalage: { osa: -6 } };
+const CARTE_B = { hauteur: 200, pieds: 96, decalage: { osa: -6 }, echelle: { cra: 1.12 } }; /* (echelle, 14/12/2026 : « augmenter un peu la taille du Cra dans sa carte, les autres sont plus grands que lui », Mathieu) */
 const carteBOk = () => typeof estAdmin === 'function' && estAdmin();
 function socleCarteB(classe, c2) {
   const gris = ['#a29b91', '#8b857c', '#b3aca1', '#958f86'];
@@ -65,7 +65,7 @@ function carteBTaille(im, h) {
   /* (14/12/2026 : la carte plus basse sur PC, css) : la place se lit sur la carte, entre le bas du niveau et la ligne des pieds, au lieu de chiffres fixes */
   const niv = he && he.querySelector('.niv'), pieds = parseFloat(getComputedStyle(im).bottom) || CARTE_B.pieds, hautLib = niv && niv.offsetHeight ? niv.offsetTop + niv.offsetHeight + 6 : 116;
   const dispo = sc.clientHeight - pieds - hautLib, cible = Math.min(CARTE_B.hauteur, dispo > 60 ? dispo : CARTE_B.hauteur);
-  im.style.scale = (cible / h).toFixed(3); im.style.translate = ((CARTE_B.decalage[cl] || 0)) + 'px 0';
+  im.style.scale = (cible / h * (CARTE_B.echelle[cl] || 1)).toFixed(3); im.style.translate = ((CARTE_B.decalage[cl] || 0)) + 'px 0';
 }
 function carteBHabiller() {
   const carte = document.getElementById('accueil-carte'), grille = carte && carte.querySelector('.heros-grille'); if (!grille || !carteBOk()) return;
