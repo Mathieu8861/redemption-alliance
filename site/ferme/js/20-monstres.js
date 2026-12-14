@@ -634,7 +634,14 @@ const vagueDeNiveau = (l) => { const n = Math.max(1, Math.min(VAGUES_TOTAL - 1, 
    L'étalon « une vague de ton niveau » (vagueDeNiveau : défis du jour, coffre, série de connexion, bourse des voleurs) et celui des défis de niveau gardent
    l'ancien réglage (KAMAS_ETALON 0,8) : il n'a demandé que les vagues ; à lui de dire s'ils doivent suivre) */
 const KAMAS_ETALON = 0.8, kamasEtalonVague = (n) => kamasGagnes(gainsVagueBrut(n, false).kamas * KAMAS_ETALON);
-const XP_VAGUES = 0.85, KAMAS_VAGUES = 1.5, gainsVague = (n, rejoue) => { const g = gainsVagueBrut(n, rejoue); return Object.assign({}, g, { xp: Math.round(g.xp * XP_VAGUES), kamas: kamasGagnes(g.kamas * KAMAS_VAGUES) }); };
+/* L'XP DES VAGUES AU NIVEAU DE LA VAGUE (14/12/2026, Mathieu, apres avoir vu dans l'admin qu'a la 95 il fallait 709 vagues pour monter d'un niveau : « 25 % du niveau
+   equivalent a la vague ouais, meme si on est lvl 70 on prend 25 % du niveau equivalent de la vague. genre si on est vague 76, on prend 25 % d'xp du niveau 76 ;
+   juste change pas l'xp du palier 11, c'est un systeme different vu qu'on a 5 combats par vague » ; les paliers 1 a 5 ne bougent pas). De la vague 51 a la 100,
+   la premiere victoire donne au moins 25 % de l'XP qu'il faut pour passer du niveau n au niveau n + 1 (seuil, la courbe du jeu), baisse de 10 % (NERF_XP) comprise, avant la Sagesse ;
+   la vague du boss garde sa prime d'environ 3 fois une vague (celle du palier 11, PRIME_BOSS_P11). Jamais moins qu'avant. Pas les vagues rejouees une fois tous
+   les paliers finis (rejoue) ni les revanches des boss (gainsBoss, sansNiveau) : elles se refont, elles gardent leur XP d'avant */
+const XP_NIVEAU_VAGUE = 0.25, xpNiveauVague = (n) => (n > 5 * VAGUES_PALIER && n <= 10 * VAGUES_PALIER ? XP_NIVEAU_VAGUE * (seuil(n + 1) - seuil(n)) / NERF_XP * (n % VAGUES_PALIER === 0 ? 1200 / 394 : 1) : 0);
+const XP_VAGUES = 0.85, KAMAS_VAGUES = 1.5, gainsVague = (n, rejoue, sansNiveau) => { const g = gainsVagueBrut(n, rejoue); return Object.assign({}, g, { xp: Math.max(Math.round(g.xp * XP_VAGUES), rejoue || sansNiveau ? 0 : Math.round(xpNiveauVague(n))), kamas: kamasGagnes(g.kamas * KAMAS_VAGUES) }); };
 /* L'XP DES COMBATS DU PALIER 11 (01/12/2026, Mathieu : « j'ai l'impression que ca xp pas les vagues, je suis a la 102.3, en 8 combats je sais meme pas si j'ai pris
    1 % d'xp », puis au formulaire : « un combat gagne = 0,15 % d'un niveau avant Sagesse ») : l'XP des vagues montait de 22 par vague quand un niveau passait de
    48 000 XP (niveau 88) a 181 000 (niveau 101) ; a la 102, un combat gagne donnait 81 XP, 0,05 % du niveau. Elle se regle maintenant sur la taille du niveau de la
