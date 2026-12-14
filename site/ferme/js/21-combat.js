@@ -72,7 +72,7 @@ function carteClasse(c, choisie, sexe, look) {
     '<span class="kc-bloc">' + pic('passif-' + m) + '<span class="kc-txt"><small>Toujours actifs</small><em>Ses passifs</em>' + passifsCourts(c.id).map(([n, x]) => '<span class="kc-puce">' + (n ? '<u>' + n + '</u> : ' : '') + x + '</span>').join('') + '</span></span>' +
     '<span class="kc-coche" aria-hidden="true">✓</span></button>';
 }
-function progressionClasse(id) { const st = STATS_CLASSE[id]; return { pv1: st.pv(1), pvN: st.pv(2) - st.pv(1), deg1: st.deg(1), degN: +((st.deg(NIV_MAX) - st.deg(1)) / (NIV_MAX - 1)).toFixed(1), pvMax: st.pv(NIV_MAX), degMax: st.deg(NIV_MAX), portee: Math.round(st.portee / S), cadence: st.cadence }; }
+function progressionClasse(id) { const st = STATS_CLASSE[id]; return { pv1: st.pv(1), pvN: st.pv(2) - st.pv(1), deg1: st.deg(1), degN: +((st.deg(NIV_MAX) - st.deg(1)) / (NIV_MAX - 1)).toFixed(1), pvMax: st.pv(NIV_MAX), degMax: st.deg(NIV_MAX), portee: Math.round(st.portee / S * 2) / 2, cadence: st.cadence }; } /* (portee a la demi-case : l'Osamodas a 3,5 cases sur le compte de Mathieu, 14/12/2026, 29zzw) */
 function gainsNiveau(avant, n) { /* ce que le niveau vient de donner (les totaux comptent l'equipement) */
   const id = classeDe(), st = STATS_CLASSE[id], s = statsPerso(), dp = st.pv(n) - st.pv(avant), dd = st.deg(n) - st.deg(avant);
   return '<div class="fete-gains"><span>' + picto('vita') + 'PV max <b>+' + dp + '</b> (' + fmt(s.pvMax) + ' au total)</span><span>' + picto('degats') + 'Dégâts <b>+' + dd + '</b> (' + s.deg + ' par coup)</span>' +
@@ -96,12 +96,12 @@ function blocClasse() {
     anneau('vita', b.pv / P.pvMax, fmt(b.pv), 'PV', 'Points de vie', e.vita ? '+' + fmt(e.vita) + ' PV avec l\'équipement' : '') +
     anneau('degats', b.deg / P.degMax, b.deg, 'par coup', 'Dégâts', e.puissance ? '+' + e.puissance + ' % avec l\'équipement' : '') +
     anneau('cadence', (1 / b.cadence) / 1.6, virgule(b.cadence) + ' s', 'entre 2 coups', 'Vitesse d\'attaque', e.agilite ? '+' + pcAgi(e.agilite) + ' % de coups avec l\'équipement' : '') +
-    anneau('portee', P.portee / porteeMax, P.portee, P.portee > 1 ? 'cases' : 'case', 'Portée d\'attaque', '') + '</div>' +
+    anneau('portee', P.portee / porteeMax, String(P.portee).replace('.', ','), P.portee > 1 ? 'cases' : 'case', 'Portée d\'attaque', '') + '</div>' +
     '<div class="tc-suiv"><span class="tc-lv">' + (max ? 'Niveau maximum' : 'Chaque niveau gagné') + '</span>' + (max ? '' : gain('vita', '+' + P.pvN, 'PV') + gain('degats', '+' + virgule(P.degN), 'dégâts') + (bf ? gain('bouftou', '+' + bf, 'dégâts à ton Bouftou') : '')) +
     '<div class="tc-xp"><i style="width:' + (fx * 100).toFixed(1) + '%"></i><b>' + (max ? 'Niveau maximum pour l\'instant' : fmt(S_.xp - x0) + ' / ' + fmt(x1 - x0) + ' XP vers le niveau ' + (l + 1)) + '</b></div></div></div></div></div>';
 }
 function comparaisonClasses(id) { /* les trois classes cote a cote, sans equipement, et le bilan (id : celle qui est choisie, mise en avant) */
-  const cases = (n) => n + ' case' + (n > 1 ? 's' : '');
+  const cases = (n) => String(n).replace('.', ',') + ' case' + (n > 1 ? 's' : '');
   const cartes = CLASSES.slice().sort((x, y) => x.rang - y.rang).map((k) => { const Q = progressionClasse(k.id);
     return '<div class="fc-carte' + (k.id === id ? ' moi' : '') + '"><div class="fc-nom"><img src="assets/icones/' + k.id + '.png?v=' + VERSION_MODELES + '" alt=""><b>' + k.nom + '</b><i>' + k.role + '</i></div>' +
       '<span>' + picto('vita') + Q.pv1 + ' PV au départ, <b>+' + Q.pvN + '</b> par niveau</span><span>' + picto('degats') + Q.deg1 + ' dégâts au départ, <b>+' + virgule(Q.degN) + '</b> par niveau</span>' +

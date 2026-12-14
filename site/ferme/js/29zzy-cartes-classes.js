@@ -19,7 +19,7 @@ function cc2Portrait(id, sexe) {
 function cc2Jauges(c) {
   const P = progressionClasse(c.id), hauts = CLASSES.map((x) => progressionClasse(x.id).pvMax), hi = Math.max(...hauts), lo = hi * 0.7;
   const vie = Math.max(1, Math.min(5, 1 + Math.round(4 * (P.pvMax - lo) / Math.max(1, hi - lo)))), po = Math.max(1, Math.min(5, P.portee));
-  const crans = (n) => '<span class="cc2-crans">' + [1, 2, 3, 4, 5].map((k) => '<i' + (k <= n ? ' class="on"' : '') + '></i>').join('') + '</span>';
+  const crans = (n) => '<span class="cc2-crans">' + [1, 2, 3, 4, 5].map((k) => '<i' + (k <= n ? ' class="on"' : k - 0.5 <= n ? ' class="demi"' : '') + '></i>').join('') + '</span>';   /* (demi : un cran a moitie, la portee de 3,5 cases de l'Osamodas, 14/12/2026) */
   return '<span class="cc2-jauges"><span class="cc2-j">' + picto('vita') + '<b>Vie</b>' + crans(vie) + '</span><span class="cc2-j">' + picto('portee') + '<b>Portée</b>' + crans(po) + '</span></span>';
 }
 /* sans « Facile / Moyen / Difficile » (14/12/2026, « on va retirer les mentions facile et difficile sur les classes, a la limite rajouter un peu les forces et
@@ -41,7 +41,7 @@ function cc2Scene(c, sexe) {
 function cc2Presentation(c, sexe, look) {
   const P = progressionClasse(c.id), m = modeleIcones(c.id, look, sexe), grande = (t) => t.charAt(0).toUpperCase() + t.slice(1);
   const pic = (n) => '<span class="cc2-pic">' + (ICONES_3D.has(n) ? '<img src="assets/icones/' + n + '.png?v=' + VERSION_MODELES + V_ICONES_3D + '" alt="">' : picto('etoile')) + '</span>';
-  return cc2Forces(c) + '<span class="cc2-chiffres"><span>' + picto('vita') + '<b>' + P.pv1 + ' PV</b><small>+' + P.pvN + ' par niveau</small></span><span>' + picto('degats') + '<b>' + P.deg1 + ' dégâts</b><small>+' + virgule(P.degN) + ' par niveau</small></span><span>' + picto('portee') + '<b>' + P.portee + (P.portee > 1 ? ' cases' : ' case') + '</b><small>de portée</small></span></span>' +
+  return cc2Forces(c) + '<span class="cc2-chiffres"><span>' + picto('vita') + '<b>' + P.pv1 + ' PV</b><small>+' + P.pvN + ' par niveau</small></span><span>' + picto('degats') + '<b>' + P.deg1 + ' dégâts</b><small>+' + virgule(P.degN) + ' par niveau</small></span><span>' + picto('portee') + '<b>' + String(P.portee).replace('.', ',') + (P.portee > 1 ? ' cases' : ' case') + '</b><small>de portée</small></span></span>' +
     '<span class="cc2-bloc">' + pic('sort3d-' + m + '-sort') + '<span><small>Son sort</small><em>' + c.sort + '</em><span>' + grande(c.sortTxt) + '</span></span></span>' +
     '<span class="cc2-bloc">' + pic('passif-' + m) + '<span><small>Toujours actifs</small><em>Ses passifs</em>' + passifsCourts(c.id).map(([n, x]) => '<span class="cc2-puce">' + (n ? '<u>' + n + '</u> : ' : '') + x + '</span>').join('') + '</span></span>';
 }
@@ -76,7 +76,7 @@ document.head.insertAdjacentHTML('beforeend', '<style id="style-cartes-classes">
   + '.cc2-etiq{display:flex;flex-wrap:wrap;gap:5px} .cc2-etiq i{font:800 .7rem/1 var(--f-texte);font-style:normal;padding:4px 8px;border-radius:99px;background:rgba(255,255,255,.1);color:#e8dcc4}'
   + '.cc2-etiq i.facile{background:#2f7d32;color:#fff} .cc2-etiq i.moyen{background:#b07a14;color:#fff} .cc2-etiq i.difficile{background:#a8322a;color:#fff}'
   + '.cc2-jauges{display:grid;gap:5px} .cc2-j{display:grid;grid-template-columns:18px 52px auto;align-items:center;gap:6px;font:800 .74rem var(--f-texte)} .cc2-j svg{width:16px;height:16px} .cc2-j small{opacity:.7;font-weight:700}'
-  + '.cc2-crans{display:flex;gap:3px} .cc2-crans i{width:14px;height:8px;border-radius:3px;background:rgba(255,255,255,.14)} .cc2-crans i.on{background:linear-gradient(#ffe27a,#f2b630);box-shadow:0 0 6px rgba(242,182,48,.5)}'
+  + '.cc2-crans{display:flex;gap:3px} .cc2-crans i{width:14px;height:8px;border-radius:3px;background:rgba(255,255,255,.14)} .cc2-crans i.on{background:linear-gradient(#ffe27a,#f2b630);box-shadow:0 0 6px rgba(242,182,48,.5)} .cc2-crans i.demi{background:linear-gradient(90deg,#f2b630 50%,rgba(255,255,255,.14) 50%)}'
   + '.cc2-chiffres{display:grid;grid-template-columns:repeat(3,1fr);gap:8px} .cc2-chiffres>span{display:grid;grid-template-columns:20px 1fr;column-gap:6px;align-items:center;padding:7px 9px;border-radius:12px;background:rgba(0,0,0,.25)}'
   + '.cc2-chiffres svg{width:18px;height:18px;grid-row:span 2} .cc2-chiffres b{font:800 .86rem var(--f-texte)} .cc2-chiffres small{font:700 .68rem var(--f-texte);opacity:.7}'
   + '.cc2-bloc{display:grid;grid-template-columns:46px 1fr;gap:10px;align-items:start;padding:9px 10px;border-radius:12px;background:rgba(0,0,0,.22)} .cc2-pic img{width:46px;height:46px;border-radius:10px} .cc2-pic svg{width:30px;height:30px}'
