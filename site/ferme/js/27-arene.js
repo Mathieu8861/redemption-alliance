@@ -591,8 +591,30 @@ function compensationAuto() { /* (a la ferme, connecte, sans fenetre ni combat ;
   if (compensationAuto.plusTard || !S_ || !S_.perso || enAccueil || combat || modaleOuverte || lieu !== 'ferme' || lecon.ouverte || !ENLIGNE || !enLigneSv.compte) return;
   if (compensationAuto.t && Date.now() - compensationAuto.t < 1000) return; compensationAuto.t = Date.now(); if (compensationDue()) { compensationAuto.plusTard = true; ouvrirCompensation(); } /* (une fois par connexion : fermee a la croix ou a Echap, elle ne revient qu'a la connexion suivante, 21/11/2026) */
 }
+/* LES CADEAUX DE MATHIEU A UN JOUEUR (14/12/2026, « envoie lui un jeton : tiens jeton pour toi le malchanceux, va le jouer a la roue du casino », a kazz) :
+   a sa prochaine connexion, a la ferme, une fenetre avec le message et le cadeau ; « Merci ! » le donne. Une fois par compte (toutes ses parties) ;
+   fermee sans le prendre, elle revient a la connexion suivante */
+const CADEAUX_JOUEURS = [{ cle: 'jeton-kazz-2026-12-14', comptes: ['kazz'], jetons: 1, mot: 'Tiens, jeton pour toi le malchanceux, va le jouer à la roue du Casino !' }];
+const cadeauDu = () => typeof enLigneSv === 'undefined' ? null : CADEAUX_JOUEURS.find((C) => C.comptes.includes(String(enLigneSv.pseudo || '').toLowerCase()) && !partiesIle().some((e) => e.cadeauxRecus && e.cadeauxRecus[C.cle])) || null;
+function ouvrirCadeauJoueur(C) {
+  ouvrirModale('cadeau-joueur', entete('Un cadeau de Mathieu') + '<div style="text-align:center"><img src="assets/icones/jeton-legendaire.png?v=' + VERSION_MODELES + '" alt="Jeton légendaire" style="width:96px;height:96px">' +
+    '<p style="font-size:1rem;font-weight:800;margin:8px 0 4px">« ' + C.mot + ' »</p><p class="hdv-aide">' + (C.jetons > 1 ? C.jetons + ' jetons légendaires' : 'Un jeton légendaire') + ' : un tour de la roue légendaire, dans le hall du Casino.</p></div>' +
+    '<div class="act-bas"><button class="btn kamas" data-cadeau-ok="' + C.cle + '">Merci !</button></div>');
+}
+function recevoirCadeauJoueur(cle) {
+  const C = cadeauDu(); if (!C || C.cle !== cle) return; S_.jetonsLeg = (S_.jetonsLeg || 0) + (C.jetons || 0);
+  (S_.cadeauxRecus = S_.cadeauxRecus || {})[C.cle] = true; sauver(); rendreHaut(); fermerModale(); son('niveau'); confettis(40);
+  if (typeof majBoutonRoue === 'function') try { majBoutonRoue(); } catch (e) { /* rien */ }
+  toast('Jeton légendaire reçu : va le jouer à la roue du Casino !', 'or');
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-cadeau-ok]'); if (b) recevoirCadeauJoueur(b.dataset.cadeauOk); });
+function cadeauJoueurAuto() {
+  if (cadeauJoueurAuto.vu || !S_ || !S_.perso || enAccueil || combat || modaleOuverte || lieu !== 'ferme' || lecon.ouverte || !ENLIGNE || !enLigneSv.compte) return;
+  if (cadeauJoueurAuto.t && Date.now() - cadeauJoueurAuto.t < 1000) return; cadeauJoueurAuto.t = Date.now(); const C = cadeauDu(); if (C) { cadeauJoueurAuto.vu = true; ouvrirCadeauJoueur(C); }
+}
 function coffreIleAuto() {
   compensationAuto();
+  cadeauJoueurAuto();
   if (!S_ || !S_.perso || enAccueil || combat || modaleOuverte || lieu !== 'ferme' || lecon.ouverte || reclamerIleBoss.enCours || !ENLIGNE || !enLigneSv.compte) return;
   if (coffreIleAuto.t && Date.now() - coffreIleAuto.t < 5 * 60000) return;
   if ((etatIleBoss().aChoisir || 0) > 0 && !aReclamerIle().length) { coffreIleAuto.t = Date.now(); ouvrirChoixIle(); return; } /* (des ressources au choix pas encore prises : la fenetre revient, 21/11/2026) */
