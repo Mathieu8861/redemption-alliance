@@ -601,22 +601,22 @@ const CADEAUX_JOUEURS = [{ cle: 'jeton-kazz-2026-12-14', de: 'Ror', comptes: ['k
   { cle: 'jeton-n50-10h-2026-12-14', de: 'Ror', cond: () => (enLigneSv.tempsJeu || 0) >= 10 * 3600 && partiesIle().some((e) => niveau(e.xp || 0) >= 50), jetons: 1,
     mot: 'Niveau 50 et plus de 10 heures sur la ferme : merci de la faire vivre ! Voilà un jeton légendaire, va tenter ta chance à la roue du Casino.' }];
 const cadeauDu = () => typeof enLigneSv === 'undefined' ? null : CADEAUX_JOUEURS.find((C) => (C.cond ? C.cond() : C.comptes.includes(String(enLigneSv.pseudo || '').toLowerCase())) && String(enLigneSv.pseudo || '').toLowerCase() !== 'rorschach' && !partiesIle().some((e) => e.cadeauxRecus && e.cadeauxRecus[C.cle])) || null;
-function ouvrirCadeauJoueur(C) {
-  ouvrirModale('cadeau-joueur', entete('Un cadeau de ' + (C.de || 'Ror')) + '<div style="text-align:center"><img src="assets/icones/jeton-legendaire.png?v=' + VERSION_MODELES + '" alt="Jeton légendaire" style="width:96px;height:96px">' +
-    '<p style="font-size:1rem;font-weight:800;margin:8px 0 4px">« ' + C.mot + ' »</p><p class="hdv-aide">' + (C.jetons > 1 ? C.jetons + ' jetons légendaires' : 'Un jeton légendaire') + ' : un tour de la roue légendaire, dans le hall du Casino.</p></div>' +
-    '<div class="act-bas"><button class="btn kamas" data-cadeau-ok="' + C.cle + '">Merci !</button></div>');
+function ouvrirCadeauJoueur(L) { L = [].concat(L); const n = L.reduce((t, C) => t + (C.jetons || 0), 0);
+  ouvrirModale('cadeau-joueur', entete('Un cadeau de ' + (L[0].de || 'Ror')) + '<div style="text-align:center"><img src="assets/icones/jeton-legendaire.png?v=' + VERSION_MODELES + '" alt="Jeton légendaire" style="width:96px;height:96px">' +
+    L.map((C) => '<p style="font-size:1rem;font-weight:800;margin:8px 0 4px">« ' + C.mot + ' »</p>').join('') + '<p class="hdv-aide">' + (n > 1 ? n + ' jetons légendaires ajoutés' : 'Un jeton légendaire ajouté') + ' : un tour de la roue légendaire chacun, dans le hall du Casino.</p></div>' +
+    '<div class="act-bas"><button class="btn kamas" data-cadeau-ok>Merci !</button></div>');
 }
-function recevoirCadeauJoueur(cle) {
-  const C = cadeauDu(); if (!C || C.cle !== cle) return; S_.jetonsLeg = (S_.jetonsLeg || 0) + (C.jetons || 0);
-  (S_.cadeauxRecus = S_.cadeauxRecus || {})[C.cle] = true; sauver(); rendreHaut(); fermerModale(); son('niveau'); confettis(40);
-  if (typeof majBoutonRoue === 'function') try { majBoutonRoue(); } catch (e) { /* rien */ }
-  toast('Jeton légendaire reçu : va le jouer à la roue du Casino !', 'or'); cadeauJoueurAuto.vu = null; cadeauJoueurAuto.t = Date.now() + 2500;   /* (un autre cadeau en attente s'ouvre ensuite) */
-}
-document.addEventListener('click', (e) => { const b = e.target.closest('[data-cadeau-ok]'); if (b) recevoirCadeauJoueur(b.dataset.cadeauOk); });
+/* (14/12/2026, « il me dit qu'il recoit toujours rien », Mathieu : le jeton n'etait donne qu'au clic sur « Merci ! », et une autre fenetre de la connexion pouvait
+   remplacer la notre aussitot ; il est maintenant donne et sauve des que les conditions sont remplies, la fenetre ne fait que prevenir, et un message reste dans le fil) */
+function donnerCadeauxJoueur() { const L = []; let C; while ((C = cadeauDu())) { S_.jetonsLeg = (S_.jetonsLeg || 0) + (C.jetons || 0); (S_.cadeauxRecus = S_.cadeauxRecus || {})[C.cle] = true; L.push(C); }
+  if (!L.length) return null; sauver(); rendreHaut(); if (typeof majBoutonRoue === 'function') try { majBoutonRoue(); } catch (e) { /* rien */ }
+  const n = L.reduce((t, x) => t + (x.jetons || 0), 0); toast('🎁 Cadeau de ' + (L[0].de || 'Ror') + ' : ' + (n > 1 ? n + ' jetons légendaires' : 'un jeton légendaire') + ', à jouer à la roue du Casino !', 'or'); return L; }
+document.addEventListener('click', (e) => { if (e.target.closest('[data-cadeau-ok]')) { fermerModale(); son('niveau'); confettis(40); } });
 function cadeauJoueurAuto() {
-  if (!S_ || !S_.perso || enAccueil || combat || modaleOuverte || lieu !== 'ferme' || lecon.ouverte || !ENLIGNE || !enLigneSv.compte) return;
-  if (cadeauJoueurAuto.t && Date.now() - cadeauJoueurAuto.t < 1000) return; cadeauJoueurAuto.t = Date.now(); const C = cadeauDu(); if (C && cadeauJoueurAuto.vu === C.cle) return;   /* (chaque cadeau s'ouvre une fois par connexion ; le suivant vient apres) */
-   if (C) { cadeauJoueurAuto.vu = C.cle; ouvrirCadeauJoueur(C); }
+  if (!S_ || !S_.perso || enAccueil || !ENLIGNE || !enLigneSv.compte) return;
+  if (cadeauJoueurAuto.t && Date.now() - cadeauJoueurAuto.t < 1000) return; cadeauJoueurAuto.t = Date.now();
+  if (cadeauDu()) { const L = donnerCadeauxJoueur(); if (L) cadeauJoueurAuto.attente = (cadeauJoueurAuto.attente || []).concat(L); }   /* (donne tout de suite, meme en combat ou fenetre ouverte) */
+  if (cadeauJoueurAuto.attente && cadeauJoueurAuto.attente.length && !combat && !modaleOuverte && lieu === 'ferme' && !lecon.ouverte) { const L = cadeauJoueurAuto.attente; cadeauJoueurAuto.attente = null; ouvrirCadeauJoueur(L); }
 }
 function coffreIleAuto() {
   compensationAuto();
