@@ -53,11 +53,13 @@ function hudB2() {
     + 'body.ui-b2 .defis2 .pistes i.fait{background:linear-gradient(#a8e060,#4f9a24)} body.ui-b2 .defis2 .pistes i.pret{background:linear-gradient(#ffe890,#f2b630)}'
     + 'body.ui-b2 .defis2 .bas{display:flex;align-items:center;justify-content:space-between;gap:6px;font:800 .72rem var(--f-texte);color:#d9d4c4}'
     + 'body.ui-b2 .defis2 button{height:30px;min-width:88px;padding:0 4px;border-style:solid;border-width:9px 11px;border-image:' + I('bouton') + ' 35 fill / 9px 11px stretch;background:none;font:400 .86rem/1 var(--f-titre);color:#fff;cursor:pointer;text-shadow:0 1px 0 #1b1a2b,0 0 2px #1b1a2b}'
-    + 'body.ui-b2 .objectif:has(.defis2.mini){width:auto;padding:6px 8px 6px 10px} body.ui-b2 .objectif .tete:has(+ .defis2.mini){display:none}'
+    + 'body.ui-b2 .objectif:has(.defis2.mini):not(:has(.txt)){width:auto;padding:6px 8px 6px 10px} body.ui-b2 .objectif .tete:has(+ .defis2.mini){display:none}'
     + 'body.ui-b2 .objectif .defis2.mini{display:flex;align-items:center;gap:8px;min-height:0;padding:0 0 0 38px}'
     + 'body.ui-b2 .defis2.mini .coffre{width:34px;height:34px} body.ui-b2 .defis2.mini .t{flex-direction:column;align-items:flex-start;gap:1px;font-size:.86rem;line-height:1.05} body.ui-b2 .defis2.mini .t span{font:800 .66rem var(--f-texte);color:#a8e060}'
     + 'body.ui-b2 .defis2 button.reussi{height:26px;min-width:0;padding:0 2px;font-size:.76rem;border-image:' + I('bouton-vert') + ' 35 fill / 9px 11px stretch;filter:saturate(.8)}'
     + 'body.ui-b2 .defis2 button.pret{border-image:' + I('bouton-vert') + ' 35 fill / 9px 11px stretch;animation:hudInvite 2.4s ease-in-out infinite} @keyframes hudInvite{0%,100%{filter:brightness(1)}50%{filter:brightness(1.15)}}'
+    /* (14/12/2026, « ici c'est venu agrandir en largeur la fiche, je sais pas pourquoi », Mathieu : la largeur libre de la carte mini des defis ne vaut que si elle est seule ;
+       avec un objectif de Pepito au-dessus (.txt), le panneau garde sa largeur et le texte revient a la ligne) */
     /* au telephone : un peu plus petit */
     + '@media (max-width:720px){body.ui-b2 .haut .pastille{font-size:.86rem} body.ui-b2 .haut .pastille.b2c{height:34px;margin-left:16px;border-width:11px 17px;border-image-width:11px 17px} body.ui-b2 .haut .pastille.b2c::before,body.ui-b2 .haut .pastille.b2-or img.kama{width:34px;height:34px;left:-30px}'
     + ' body.ui-b2 .haut #cases,body.ui-b2 .haut .pastille.b2-violet{font-size:0;gap:5px} body.ui-b2 .haut #cases b,body.ui-b2 .haut #niv{font-size:.86rem}' /* (au doigt : l'icone suffit, « Parcelles » et « niv. » tombent) */
