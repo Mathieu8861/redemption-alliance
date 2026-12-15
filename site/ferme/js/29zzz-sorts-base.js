@@ -817,3 +817,11 @@ ULTIS.cri = { nom: { iop: 'Cri de l\'ours', cra: 'Cri de l\'ours', osa: 'Cri de 
   chiffres: () => ['invocations +30 %', '+' + Math.round((CRI_OURS.deg - 1) * 100) + ' % de dégâts', CRI_OURS.duree + ' s'] };
 { const V0 = BOUTONS_SORT.ulti.visee; BOUTONS_SORT.ulti.visee = function () { if (S_.ulti === 'cri') return { quoi: 'ulti', id: 'cri', instant: true, teinte: ULTIS.cri.teinte }; return V0.apply(this, arguments); }; }
 { const eu = executerUlti; executerUlti = function (id) { if (id === 'cri') { if (combat && !combat.fin) { combat.cdUlti = rechargeUlti(); toast(nomUlti('cri') + ' !', 'or'); criOurs(); } return; } return eu.apply(this, arguments); }; }
+
+/* LES RETOUCHES DU 15/12/2026 SUR LE COMPTE DE MATHIEU SEULEMENT (« on est d'accord que toutes les modifs de sort etc sont pas push pour les joueurs ? », puis « Oui, sur mon
+   compte », Mathieu) : la Cawotte geante du Iop (sort Wabbit) et les 4 Cawottes chercheuses du Cra (22-sorts.js, cc2Actif), le souffle de dragon de Crocabulia et du Dragonnet,
+   l'icone du Poutch (25-interface.js) ; ici, le sort du Iop et les textes de l'arme. A la sortie de la refonte : CARTES_CLASSES.tous = true, rien d'autre a faire. */
+if (sortsBaseActifs()) {
+  try { SORTS_LEG.wa.parClasse.iop = { nom: 'Cawotte géante', recharge: 13, portee: 5, zone: 4 }; } catch (e) { /* rien */ }
+  try { const Lw = LEGENDAIRES.find((L) => L.cle === 'wa'); if (Lw && Lw.pouvoirs) { Lw.pouvoirs.epee = 'Sort Cawotte géante (touche 4) : une cawotte géante sort de terre là où tu vises et reste 8 s ; dans sa zone (2 cases), toi et tes alliés reprenez 2 % de votre vie max par seconde. Recharge 13 s. Et tes repas de Cawotte et de Fraise valent pour 2 vagues.'; Lw.pouvoirs.arc = 'Sort Cawottes chercheuses (touche 4) : sans viser, tu tires en l\'air et quatre cawottes retombent chacune sur un monstre différent, jusqu\'à 8 cases de toi (s\'il y en a moins, elles se les partagent, deux au plus sur le même), 2 fois tes dégâts chacune. Recharge 13 s. Et tes repas de Cawotte et de Fraise valent pour 2 vagues.'; } } catch (e) { /* rien */ }
+}

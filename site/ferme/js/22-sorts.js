@@ -344,7 +344,7 @@ const SORTS_LEG = {
     iop: { nom: 'Cercle de feu', recharge: 12, portee: 6, mult: 2.4, instant: true, cercle: true }, /* (18/11/2026, « un cercle de feu autour de lui, environ la portée qu'il a actuellement, mais tout autour de lui », Mathieu : il part à l'appui, 3 cases tout autour) */ cra: { nom: 'Souffle de feu', recharge: 12, portee: 14, ouv: 0.26, mult: 2.4 }, /* (« 1,8 fois les degats Iop et 2 fois les degats Cra », Mathieu, 15/11/2026 ; puis 2,4 pour les deux le 16/11/2026, « met a 2,4 au lieu de 1,8 et 2 pour les degats en Cra et Iop », Mathieu) */
     osa: { nom: 'Dragonnet', recharge: 16, portee: 10, zone: 1.2 } } }, /* (10/11/2026, « le cone un peu plus grand : c'est un sort limite au corps a corps, alors que Crocabulia tape de loin ; pas aussi loin qu'elle, mais plus que maintenant », Mathieu : 5 cases au lieu de 3,5 ; Crocabulia : 7) */
   wa: { nom: 'Pluie de cawottes', teinte: '#f08a24', recharge: 13, portee: 10, zone: 2.4, parClasse: { /* (un sort par classe, 16/11/2026, « en Cra a semi-distance elle me saoule », Mathieu, au formulaire : Cra cawottes chercheuses, Iop pluie autour de lui, Osa sa Cawotte geante) */
-    iop: { nom: 'Cawotte géante', recharge: 13, portee: 5, zone: 4 }, /* (15/12/2026 : la Cawotte geante qui soigne, cawotteSoinIop, a la place de la pluie autour de lui) */ cra: { nom: 'Cawottes chercheuses', recharge: 13, portee: 16, instant: true },
+    iop: { nom: 'Pluie de cawottes', recharge: 13, portee: 5, instant: true }, /* (15/12/2026 : la Cawotte geante qui soigne, cawotteSoinIop, remplace cette entree sur le compte de Mathieu, 29zzz-sorts-base.js) */ cra: { nom: 'Cawottes chercheuses', recharge: 13, portee: 16, instant: true },
     osa: { nom: 'Cawotte géante', recharge: 15, portee: 10, zone: 6 } } },
   koulosse: { nom: 'Fumée', teinte: '#79b54a', recharge: 13, portee: 10, zone: 3 },
   cochon: { nom: 'Bain de boue', teinte: '#8e6640', recharge: 12, portee: 10, zone: 3 },
@@ -388,7 +388,7 @@ function executerLeg(emp, pt, compter, tire) {
     actifs.forEach((o) => { if (Math.hypot(o.x - x, o.z - z) < S.zone) blesser(o, Math.round(st.deg * 2), true); });
   } else if (cle === 'croc') { /* le Heaume de Crocabulia, un sort par classe (15/11/2026) : le souffle de feu en cone (court pour le Iop, etroit et long pour le Cra), le Dragonnet pour l'Osamodas */
     if (classeDe() === 'osa') dragonnet(pt, st);
-    son('souffleCroca');   /* (15/12/2026 : le souffle de dragon que Mathieu a choisi, pour tous ; le souffle du Roublard (flammeCourte) n'est plus joue ici ; « le dragonnet tu peux lui mettre le bruit aussi », Mathieu : a l'invocation du Dragonnet aussi, pas a chaque boule de feu) */
+    if (typeof cc2Actif === 'function' && cc2Actif()) son('souffleCroca');   /* (15/12/2026 : le souffle de dragon que Mathieu a choisi, sur son compte seulement (« Oui, sur mon compte », 15/12) ; le souffle du Roublard (flammeCourte) n'est plus joue ici ; « le dragonnet tu peux lui mettre le bruit aussi », Mathieu : a l'invocation du Dragonnet aussi, pas a chaque boule de feu) */
     if (classeDe() === 'osa') { /* (rien de plus) */ }
     else if (S.cercle) { cercleDeFeu(pp.clone(), S.portee); /* (le Iop : tout autour de lui, le corps des monstres compte) */
       actifs.forEach((o) => { if (Math.hypot(o.x - pp.x, o.z - pp.z) < S.portee + 0.3 * (o.d.ombre || 1)) { blesser(o, Math.round(st.deg * (S.mult || 2)), true); brulerCroc(o, st); } }); }
@@ -400,8 +400,8 @@ function executerLeg(emp, pt, compter, tire) {
        partagent ceux qui sont la s'il y en a moins) ; le Iop, six cawottes en cercle autour de lui ; l'Osamodas, sa Cawotte geante (cawotteGeante). 2 fois tes degats par cawotte */
     const cl = classeDe();
     if (cl === 'osa') { if (osaRefonte()) lapinoOsa(pt, st, S); else cawotteGeante(pt, st, S); } /* (02/12/2026 : le Lapino remplace la Cawotte geante, a l'essai, 29zzg-osa-refonte.js) */
-    else if (cl === 'iop') cawotteSoinIop(pt, S);
-    else { const L = cl === 'cra' ? ciblesCawottes(S.portee) : [], N = cl === 'cra' ? Math.min(CAWOTTES_CRA, L.length * CAWOTTES_PAR_CIBLE) : 6, c0 = c, dg = Math.round(st.deg * 2);
+    else if (cl === 'iop' && typeof cc2Actif === 'function' && cc2Actif()) cawotteSoinIop(pt, S); /* (sur le compte de Mathieu seulement, 15/12/2026) */
+    else { const L = cl === 'cra' ? ciblesCawottes(S.portee) : [], N = cl === 'cra' ? Math.min(cawottesCra(), L.length * CAWOTTES_PAR_CIBLE) : 6, c0 = c, dg = Math.round(st.deg * 2);
       if (cl === 'iop') { onde(pp.x, solA(pp.x, pp.z) + 0.05, pp.z, 2.6, '#f08a24', 0.4, 0.7); chiffre('Pluie de cawottes', new T.Vector3(pp.x, pp.y + 2.4, pp.z), 'gros'); }
       for (let k = 0; k < N && (cl !== 'cra' || L.length); k++) { const o = cl === 'cra' ? L[k % L.length] : null, a = k / N * Math.PI * 2 + Math.random() * 0.5, ret = k * (cl === 'cra' ? 0.12 : 0.07);
         const X = o ? o.x : pp.x + Math.sin(a) * 2.2, Z = o ? o.z : pp.z + Math.cos(a) * 2.2; pluieCawotte(X, solA(X, Z), Z, ret);
@@ -715,9 +715,9 @@ function boutureOsa(pt, st) {
   toast('Un Tronknyde allié pousse et attire les coups des monstres autour de lui pendant ' + DUREE_BOUTURE + ' s.' + (osaRefonte() ? ' Quand il tombe ou s\'en va, ses racines retiennent les monstres à 2 cases.' : ''), 'or');
 }
 /* LES CAWOTTES CHERCHEUSES (le Cra, 16/11/2026) : les monstres a portee, du plus proche au plus loin, sans ceux caches dans une fumee */
-const CAWOTTES_CRA = 4, CAWOTTES_PAR_CIBLE = 2; /* (23/11/2026 : 2 au lieu de 4 ; 15/12/2026, « faudra réajuster la légende wabbit aussi sur cra, on est passé d'un sort broken à un sort nul », puis « remets à 4 mais maximum 2 sur une cible unique », Mathieu : 4 cawottes, 2 au plus sur un meme monstre ; seul, il en prend 2) */
+const CAWOTTES_CRA_V2 = 4, CAWOTTES_PAR_CIBLE = 2, cawottesCra = () => (typeof cc2Actif === 'function' && cc2Actif() ? CAWOTTES_CRA_V2 : 2); /* (4 sur le compte de Mathieu seulement, « Oui, sur mon compte », 15/12/2026 ; 2 pour les autres) */ /* (23/11/2026 : 2 au lieu de 4 ; 15/12/2026, « faudra réajuster la légende wabbit aussi sur cra, on est passé d'un sort broken à un sort nul », puis « remets à 4 mais maximum 2 sur une cible unique », Mathieu : 4 cawottes, 2 au plus sur un meme monstre ; seul, il en prend 2) */
 function ciblesCawottes(portee) { const pp = paysanMesh.position, d = (o) => Math.hypot(o.x - pp.x, o.z - pp.z);
-  return combat ? combat.monstres.filter((o) => o.etat === 'actif' && !(o.fume > 0) && d(o) <= portee).sort((a, b) => d(a) - d(b)).slice(0, CAWOTTES_CRA) : []; }
+  return combat ? combat.monstres.filter((o) => o.etat === 'actif' && !(o.fume > 0) && d(o) <= portee).sort((a, b) => d(a) - d(b)).slice(0, cawottesCra()) : []; }
 /* LA CAWOTTE GEANTE (l'Osamodas, 16/11/2026, « tu cibles un endroit ou ca invoque une cawotte qui attire les monstres dans un certain rayon ; la cawotte a x % de tes PV,
    et chaque monstre qui tape dessus se prend ses degats renvoyes x2 », Mathieu) : elle sort de terre la ou tu vises (5 cases au plus) ; pendant 8 s, les monstres a moins de
    3 cases d'elle la frappent au lieu de toi (tout le monde : boss, demi-boss et tireurs compris, ses sorts visent toujours le perso) et chacun se prend 2 fois les degats de son coup.
