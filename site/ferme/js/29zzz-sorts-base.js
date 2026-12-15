@@ -1191,3 +1191,54 @@ function serumMutaIop() {
 { const exS = executerLeg; executerLeg = function (emp, pt, compter, tire) { if (serumIci() && legDe(emp) === 'docteur' && !tire) { const c = combat; if (!c || c.fin || (c[cdLeg(emp)] || 0) > 0 || c.mutaT > 0) return;
     c[cdLeg(emp)] = SERUM_MUTA.recharge; if (compter && c.st) c.st.sorts++; serumMutaIop(); return; }
   return exS.apply(this, arguments); }; }
+
+/* ---------- LA VOLEE EMPOISONNEE (Cra, Arc du Koulosse, compte de Mathieu) ----------
+   (16/12/2026, par Discord, Mathieu : « tire 3 fleches empoisonnees en cone, un peu comme le sort du Chafer legendaire mais 3 vraies fleches ; si ca touche une
+   cible, la cible subit x3 les degats + degats x2 des poisons issus d'autres sources (item Arakne par exemple) ».) Trois fleches vertes en eventail vers la visee ;
+   chacune s'arrete sur le premier monstre qu'elle croise et que la volee n'a pas deja touche (un boss seul prend donc une fleche, pas trois) : 3 fois tes degats,
+   le poison du Koulosse 4 s, et pendant 6 s tous les poisons sur lui font le double (le venin de l'Arakne, la fumee du Koulosse) ; une tete de mort verte le
+   signale. Recharge 12 s. */
+const VOLEE_POISON = { nom: 'Volée empoisonnée', teinte: '#7cc34a', recharge: 12, mult: 3, angle: 0.3, vitesse: 26, marque: 6, xPoison: 2, rayon: 0.55 };
+const voleeIci = () => { try { return typeof AP_ICI !== 'undefined' && AP_ICI && !!S_ && !!S_.perso && classeDe() === 'cra'; } catch (e) { return false; } };
+{ const L = SORTS_LEG.koulosse; if (L) Object.defineProperty(L, 'parClasse', { get: () => (contagionIci() ? { iop: Object.assign({ portee: porteeMono() }, CONTAGION) } : voleeIci() ? { cra: Object.assign({ portee: statsPerso().portee, ligne: true, largeur: 1.2 }, VOLEE_POISON) } : undefined), enumerable: true, configurable: true }); }
+Object.keys(OBJETS).forEach((id) => { const o = OBJETS[id]; if (!o || o.leg !== 'koulosse' || !/-arc$/.test(id)) return; const d = Object.getOwnPropertyDescriptor(o, 'pouvoir'), lire = d && d.get ? d.get : () => d && d.value;
+  Object.defineProperty(o, 'pouvoir', { get: () => (voleeIci() ? 'Sort Volée empoisonnée (touche 4) : 3 flèches empoisonnées en éventail ; chaque monstre touché prend ' + VOLEE_POISON.mult + ' fois tes dégâts, le poison du Koulosse ' + FUMEE_LEG.duree + ' s, et pendant ' + VOLEE_POISON.marque + ' s tous les poisons sur lui font le double (venin de l\'Arakne, fumée du Koulosse). Un même monstre n\'est touché qu\'une fois par volée. Recharge ' + VOLEE_POISON.recharge + ' s.' : lire.call(o)), enumerable: true, configurable: true }); });
+{ const bP = blesser; blesser = function (mo, n, gros, src) { if (mo && (src === 'venin' || src === 'fumee') && (mo.poisonX2 || 0) > performance.now()) n = Math.round(n * VOLEE_POISON.xPoison); return bP.call(this, mo, n, gros, src); }; } /* (les poisons doubles sur un monstre marque) */
+function flechePoison() { const g = new T.Group(), tige = boite(0.035, 0.035, 0.62, '#5a7a2e'); g.add(tige);
+  const pointe = new T.Mesh(new T.ConeGeometry(0.06, 0.16, 6), mat('#9bea4a')); pointe.rotation.x = Math.PI / 2; pointe.position.z = 0.38; g.add(pointe);
+  const goutte = new T.Mesh(new T.SphereGeometry(0.045, 8, 6), new T.MeshBasicMaterial({ color: '#b6ff5a' })); goutte.position.set(0, -0.05, 0.3); goutte.scale.set(0.8, 1.3, 0.8); g.add(goutte);
+  [-1, 1].forEach((sg) => { const p = boite(0.005, 0.09, 0.13, '#c8f08a'); p.position.set(0, sg * 0.03, -0.3); p.rotation.x = sg * 0.5; g.add(p); });
+  g.traverse((o) => { o.raycast = () => {}; }); return g; }
+function marquerPoison(c, mo) { mo.poisonX2 = performance.now() + VOLEE_POISON.marque * 1000; const M = mxc(); if (mo.fumee) { mo.fumee.t = Math.max(mo.fumee.t, FUMEE_LEG.duree * M); mo.fumee.m = Math.max(mo.fumee.m || 1, M); } else empoisonnerFumee(mo, M);
+  if (c.marquesPoison) { c.marquesPoison.add(mo); return; } c.marquesPoison = new Set([mo]); let t = 0;
+  effets.push((dt) => { t += dt; if (combat !== c || c.fin) { c.marquesPoison.forEach((o) => oterTeteMort(o)); c.marquesPoison = null; return true; }
+    const now = performance.now(); c.marquesPoison.forEach((o) => { if (o.etat !== 'actif' || !((o.poisonX2 || 0) > now)) { oterTeteMort(o); c.marquesPoison.delete(o); return; }
+      const sp = teteMortSur(o), y = o.m ? o.m.position.y : 0; sp.position.set(o.x, y + (o.haut || 1.2) + 0.55, o.z); sp.scale.setScalar(0.65 * (1 + 0.06 * Math.sin(t * 6)));
+      if (fxAlea() < dt * 5) emettre(FX_VIF, 1, { x: o.x + (fxAlea() - 0.5) * 0.6, y: y + (o.haut || 1) * 0.6, z: o.z + (fxAlea() - 0.5) * 0.6, v: [0, 1.2, 0], dv: 0.3, vie: [0.5, 0.8], taille: [0.12, 0.03], c: ['#eaffc8', '#7cc34a'], a: 0.9, frein: 0.6 }); });
+    if (!c.marquesPoison.size) { c.marquesPoison = null; return true; } return false; }); }
+function voleePoisonCra(pt) {
+  const c0 = combat, st = statsPerso(), pp = paysanMesh.position, V = VOLEE_POISON, portee = st.portee + 0.5;
+  let vise = pt ? new T.Vector3(pt.x, 0, pt.z) : null; if (!vise) { const m = monstresActifs().filter((o) => Math.hypot(o.x - pp.x, o.z - pp.z) <= portee + 2).sort((a, b) => Math.hypot(a.x - pp.x, a.z - pp.z) - Math.hypot(b.x - pp.x, b.z - pp.z))[0]; if (m) vise = new T.Vector3(m.x, 0, m.z); }
+  if (!vise) { toast('Aucun monstre à portée.'); return false; }
+  const a0 = Math.atan2(vise.x - pp.x, vise.z - pp.z); tournerBase(vise.x, vise.z); son('arc'); gesteSB(['tir_2', 'tir_1'], 0.4, { bloque: 0, debut: 0.25 });
+  const de = pointeArc(paysanMesh), touches = new Set(), y0 = de.y;
+  { const ys = solA(pp.x, pp.z); [-1, 0, 1].forEach((k) => { const a = a0 + k * V.angle; lueur(new T.Vector3(pp.x + Math.sin(a) * 1.2, ys + 0.1, pp.z + Math.cos(a) * 1.2), '#9bea4a', 0.9, 0.3); }); }
+  decocher(de, new T.Vector3(pp.x + Math.sin(a0) * 3, y0, pp.z + Math.cos(a0) * 3)); emettre(FX_FUM, 6, { x: de.x, y: de.y, z: de.z, r: 0.15, v: [Math.sin(a0) * 2, 0.4, Math.cos(a0) * 2], dv: 0.8, vie: [0.4, 0.7], taille: [0.2, 0.7], c: ['#7cc34a', '#a8e06a'], a: 0.55, frein: 2 });
+  [-1, 0, 1].forEach((k, i) => { const a = a0 + k * V.angle, dir = new T.Vector3(Math.sin(a), 0, Math.cos(a)), fl = flechePoison(); fl.scale.setScalar(1.5); fl.position.copy(de); scene.add(fl); fl.lookAt(de.clone().add(dir));
+    let d = 0, fini = false;
+    vieFxSB((dt) => { if (fini) return true; d += V.vitesse * dt; const p = de.clone().addScaledVector(dir, d); p.y = y0 - 0.15 * (d / portee); fl.position.copy(p);
+      if (fxAlea() < 0.8) emettre(FX_VIF, 1, { x: p.x, y: p.y, z: p.z, r: 0.04, v: [0, -0.6, 0], dv: 0.3, vie: [0.25, 0.4], taille: [0.09, 0.03], c: ['#d8ff9a', '#7cc34a', '#3f7a1a'], a: 1, grav: 3 }); /* (des gouttes de poison qui tombent derriere) */
+      emettre(FX_LUM, 1, { x: p.x, y: p.y, z: p.z, vie: [0.1, 0.16], taille: [0.22, 0.05], c: ['#eaffc8', '#7cc34a'], a: 0.7 });
+      const cib = monstresActifs().find((o) => !touches.has(o) && Math.hypot(o.x - p.x, o.z - p.z) <= V.rayon + (o.d.corps || 0.4));
+      if (cib) { touches.add(cib); fini = true; const ym = cib.m ? cib.m.position.y : solA(cib.x, cib.z), hp = new T.Vector3(cib.x, ym + (cib.haut || 1.2) * 0.5, cib.z);
+        blesser(cib, Math.round(st.deg * V.mult), true); if (typeof coupClasse === 'function' && cib.etat === 'actif') coupClasse(cib, dir.clone(), { recul: 0.25, couleur: '#7cc34a', n: 8 });
+        pouf(hp.x, ym, hp.z, 1.3, '#7cc34a'); emettre(FX_VIF, 16, { x: hp.x, y: hp.y, z: hp.z, r: 0.2, v: [0, 2, 0], dv: 3.2, vie: [0.3, 0.55], taille: [0.16, 0.03], c: ['#eaffc8', '#9bea4a', '#3f7a1a'], a: 1, grav: 7, frein: 1 });
+        emettre(FX_FUM, 5, { x: hp.x, y: hp.y, z: hp.z, r: 0.3, v: [0, 0.8, 0], dv: 0.6, vie: [0.6, 0.9], taille: [0.4, 1.1], c: ['#6fae3a', '#9ad65e'], a: 0.5, frein: 1.4 }); onde(hp.x, ym + 0.05, hp.z, 1.1, '#7cc34a', 0.3, 0.45);
+        if (cib.etat === 'actif') { marquerPoison(c0, cib); chiffre('Poisons ×' + V.xPoison, new T.Vector3(hp.x, hp.y + 1.2, hp.z), 'vol'); }
+        return true; }
+      return d >= portee; }, () => jeter(fl)); });
+  return true;
+}
+{ const exV = executerLeg; executerLeg = function (emp, pt, compter, tire) { if (voleeIci() && legDe(emp) === 'koulosse' && !tire) { const c = combat; if (!c || c.fin || (c[cdLeg(emp)] || 0) > 0) return;
+    if (voleePoisonCra(pt)) { c[cdLeg(emp)] = VOLEE_POISON.recharge; if (compter && c.st) c.st.sorts++; } return; }
+  return exV.apply(this, arguments); }; }
