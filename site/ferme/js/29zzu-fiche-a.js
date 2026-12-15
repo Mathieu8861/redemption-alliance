@@ -6,7 +6,7 @@
    - a droite, le sac : un point orange (nouvelle) et une fleche verte (mieux que la tienne) au lieu des « N » et « Up » sur chaque case.
    La fiche est dessinee par ouvrirPerso (25-interface.js) ; ce module la remet en place juste apres. A L'ESSAI : le compte de Mathieu et le jeu sur son PC
    seulement (estAdmin), comme la carte B ; les joueurs gardent la fiche d'avant. */
-const ficheAOk = () => typeof estAdmin === 'function' && estAdmin();
+const ficheAOk = () => SORTIE_160 || (typeof estAdmin === 'function' && estAdmin()); /* (SORTIE_160 : pour tous a la 1.6.0, 02-donnees.js) */
 function ficheAPoser() {
   const carte = document.getElementById('carte'); if (!carte) return;
   const ok = ficheAOk() && modaleOuverte === 'perso' && persoOnglet === 'equip' && !!carte.querySelector('.fp-corps');

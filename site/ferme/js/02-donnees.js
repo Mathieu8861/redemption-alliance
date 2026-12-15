@@ -26,8 +26,13 @@ const p11ControlerCompte = (compte) => { if (SORTIE_P11_TOUS || !compte) return 
    dans ce navigateur (AP_CLE) pour que tout se branche au chargement ; a la connexion, s'il ne correspond pas, la page se recharge une fois, sans rien enregistrer. */
 const AP_COMPTES = ['9a67160a-0234-46dc-aeb3-f52e3d03408b']; /* (Rorschach, le compte de Mathieu) */
 const AP_CLE = 'ferme-avant-premiere-compte';
-const AP_ICI = (() => { try { return AP_COMPTES.includes(localStorage.getItem(AP_CLE)); } catch (e) { return false; } })();
-const apControlerCompte = (compte) => { if (!compte) return false; const veut = AP_COMPTES.includes(compte); if (veut === AP_ICI) return false;
+/* LA MISE A JOUR 1.6.0 (15/12/2026, « prépare la maj 1.6.0 avec la refonte des persos et toutes les modifs qu'on a pas push pour les joueurs », Mathieu) : UN SEUL
+   INTERRUPTEUR. SORTIE_160 = true ouvre a tous ce qui n'est que sur le compte de Mathieu (AP_ICI : persos refaits, icones toon, cartes des classes, Roublard, couleurs,
+   4e partie, chiffres des classes, nouveau Bouftou ; cc2Actif : sorts des niveaux 30, 60 et 90, remises en lot, pieces plus tot, retouches du 15/12) et ce qui n'est
+   qu'aux admins (carte B des parties, fiche du perso A). Detail : SORTIE-1-6-0.md. Pour l'essayer en local comme un joueur : ?sortie160=1 dans l'adresse (localhost seulement). */
+const SORTIE_160 = false || (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]sortie160=1/.test(location.search));
+const AP_ICI = SORTIE_160 || (() => { try { return AP_COMPTES.includes(localStorage.getItem(AP_CLE)); } catch (e) { return false; } })();
+const apControlerCompte = (compte) => { if (!compte || SORTIE_160) return false; const veut = AP_COMPTES.includes(compte); if (veut === AP_ICI) return false;
   try { if (veut) localStorage.setItem(AP_CLE, compte); else localStorage.removeItem(AP_CLE); if (AP_COMPTES.includes(localStorage.getItem(AP_CLE)) !== veut) return false; } catch (e) { return false; }
   location.reload(); return true; };
 const p11Ouvert = () => SORTIE_P11 || (typeof MODE_TEST !== 'undefined' && !!MODE_TEST);

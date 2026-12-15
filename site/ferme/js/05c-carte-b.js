@@ -5,7 +5,7 @@
    « fais en sorte qu'ils aient tous la meme taille en hauteur » (13/12) : chaque portrait est mis a la meme hauteur, coiffe comprise, quelle que soit la classe.
    Les pieds sont poses au milieu du cercle, le perso devant le socle (« il manque les jambes », 13/12 : dans la maquette le socle les cachait). */
 const CARTE_B = { hauteur: 200, pieds: 96, decalage: { osa: -6 }, echelle: { cra: 1.12 } }; /* (echelle, 14/12/2026 : « augmenter un peu la taille du Cra dans sa carte, les autres sont plus grands que lui », Mathieu) */
-const carteBOk = () => typeof estAdmin === 'function' && estAdmin();
+const carteBOk = () => SORTIE_160 || (typeof estAdmin === 'function' && estAdmin()); /* (SORTIE_160 : pour tous a la 1.6.0, 02-donnees.js) */
 function socleCarteB(classe, c2) {
   const gris = ['#a29b91', '#8b857c', '#b3aca1', '#958f86'];
   let g = 3; const rnd = () => { g = (g * 16807) % 2147483647; return (g - 1) / 2147483646; };
