@@ -338,6 +338,8 @@ function invoquer(pt) {
 /* les pouvoirs des coiffes legendaires qui agissent seuls pendant les vagues : le seisme du Craqueleur, le souffle de Crocabulia */
 /* LES SORTS LEGENDAIRES (16/10/2026) : la coiffe (touche 3) et l'arme (touche 4) ; on les lance sur sa cible (ou le monstre le plus proche a portee) */
 const PORTEE_CHARGE = 10, PORTEE_LANCE_OS = 12; /* (5 et 6 cases) */
+function porteeLance() { return PORTEE_LANCE_OS; } /* (la portee et la force de la Lance d'os, qu'une classe peut changer : le Cra, 29zzz-sorts-base.js) */
+function multLance(cases) { return Math.min(3, 1.5 + 0.25 * cases); }
 const SORTS_LEG = {
   royal: { nom: 'Charge', teinte: '#e8b84a', recharge: 12, portee: PORTEE_CHARGE, ligne: true, largeur: 1.0 }, /* (02/11/2026 : les sorts des coiffes du Royal et du Chafer, leur attaque de boss) */
   chafer: { nom: 'Lance d\'os', teinte: '#e8dcc0', recharge: 12, portee: PORTEE_LANCE_OS, ligne: true, largeur: 0.8 },
@@ -456,7 +458,7 @@ function deplacerMonstreMulti() { /* (01/12/2026) rien en solo : au labo a plusi
 function lanceOsPerso(pt, st) {
   const pp = paysanMesh.position, u = paysanMesh.userData, c0 = combat, a = Math.hypot(pt.x - pp.x, pt.z - pp.z) > 0.05 ? Math.atan2(pt.x - pp.x, pt.z - pp.z) : paysanMesh.rotation.y, dir = new T.Vector3(Math.sin(a), 0, Math.cos(a));
   chemin = []; arrivee = null; combat.ordre = false; u.angle = a; paysanMesh.rotation.y = a; u.attaque = { t: 0, classe: classeDe(), base: a, tour: false, surFrappe: () => {} }; /* (le geste de lancer) */
-  const p0 = pp.clone(), de = pp.clone().addScaledVector(dir, 0.5), fin = pp.clone().addScaledVector(dir, PORTEE_LANCE_OS); de.y += 1.15; fin.y = solA(fin.x, fin.z) + 0.3;
+  const p0 = pp.clone(), de = pp.clone().addScaledVector(dir, 0.5), fin = pp.clone().addScaledVector(dir, porteeLance()); de.y += 1.15; fin.y = solA(fin.x, fin.z) + 0.3;
   const os = lanceOs(), touches = new Set(), C = (AURAS.esprit || {}).c || ['#ffffff', '#cfe7ff'], vol = 0.45, avant = new T.Vector3(); os.scale.setScalar(0.55); os.position.copy(de); os.lookAt(fin); scene.add(os);
   secousse(0.05, 0.12); flashLumiere(de.x, de.y, de.z, '#e8f2ff', 1.5, 5, 0.2);
   let t = 0; effets.push((dt) => { t += dt; if (combat !== c0) { jeter(os); return true; } const k = Math.min(1, t / vol); avant.copy(os.position); os.position.lerpVectors(de, fin, k); os.position.y += Math.sin(k * Math.PI) * 0.35;
@@ -464,7 +466,7 @@ function lanceOsPerso(pt, st) {
     traineeFleche(os.position); emettre(FX_LUM, 2, { x: os.position.x, y: os.position.y, z: os.position.z, r: 0.2, v: [0, 0.5, 0], vie: [0.35, 0.6], taille: [0.14, 0.02], c: C });
     if (Math.random() < 0.5) emettre(FX_FUM, 1, { x: os.position.x, y: os.position.y, z: os.position.z, vie: [0.25, 0.4], taille: [0.2, 0.45], c: ['#efe6cf', '#d8cfb8'], a: 0.5 });
     if (!c0.fin) c0.monstres.slice().forEach((o) => { if (o.etat !== 'actif' || touches.has(o) || Math.hypot(o.x - os.position.x, o.z - os.position.z) > 0.7 + 0.25 * (o.d.ombre || 1)) return; touches.add(o);
-      const f = Math.min(3, 1.5 + 0.25 * Math.hypot(o.x - p0.x, o.z - p0.z) / 2); etoileImpact(new T.Vector3(o.x, o.m.position.y + o.haut * 0.5, o.z), 0.9, '#efe6cf'); blesser(o, Math.round(st.deg * f), true);
+      const f = multLance(Math.hypot(o.x - p0.x, o.z - p0.z) / 2); etoileImpact(new T.Vector3(o.x, o.m.position.y + o.haut * 0.5, o.z), 0.9, '#efe6cf'); blesser(o, Math.round(st.deg * f), true);
       if (f >= 2) chiffre('De loin ×' + String(Math.round(f * 10) / 10).replace('.', ','), new T.Vector3(o.x, o.m.position.y + o.haut + 0.6, o.z), 'gros'); });
     if (k < 1) return false;
     impactElement('esprit', fin.x, fin.z, 1.2); const y0 = os.position.y; let s2 = 0;

@@ -934,7 +934,7 @@ const COLERE_COURSE = { max: 6 };
 const RAPPEL_OSA = { nom: 'Rappel', teinte: '#e8dcc0', recharge: 20, portee: 10, zone: 1.4 };
 const rappelOsaIci = () => { try { return typeof AP_ICI !== 'undefined' && AP_ICI && !!S_ && !!S_.perso && classeDe() === 'osa'; } catch (e) { return false; } };
 { const L = SORTS_LEG.chafer; if (L) Object.defineProperty(L, 'parClasse', { get: () => { if (!(typeof AP_ICI !== 'undefined' && AP_ICI)) return undefined; const cl = (() => { try { return classeDe(); } catch (e) { return ''; } })();
-    return { iop: resuIopIci() ? RESU_IOP : {}, osa: RAPPEL_OSA, [cl]: cl === 'iop' ? (resuIopIci() ? RESU_IOP : {}) : cl === 'osa' ? RAPPEL_OSA : {} }; }, enumerable: true, configurable: true }); } /* (les autres classes : {} = la Lance d'os de base) */
+    return { iop: resuIopIci() ? RESU_IOP : {}, osa: RAPPEL_OSA, cra: LANCE_CRA, [cl]: cl === 'iop' ? (resuIopIci() ? RESU_IOP : {}) : cl === 'osa' ? RAPPEL_OSA : cl === 'cra' ? LANCE_CRA : {} }; }, enumerable: true, configurable: true }); } /* (les autres classes : {} = la Lance d'os de base) */
 { const o = OBJETS['leg-chafer']; if (o) { const d = Object.getOwnPropertyDescriptor(o, 'pouvoir'), lire = d && d.get ? d.get : () => d && d.value;
   Object.defineProperty(o, 'pouvoir', { get: () => (rappelOsaIci() ? 'Sort Rappel (touche 3) : tu refais ta dernière invocation posée (Bouftou, Dragonnet, Bouture, Lapino ou Craqueboule) là où tu vises, en plus de celle qui est déjà là. Une seule copie à la fois. Recharge ' + RAPPEL_OSA.recharge + ' s. Et tu prends 10 % de dégâts en moins, et tu renvoies 10 % des coups reçus au corps à corps.' : lire.call(o)), enumerable: true, configurable: true }); } }
 const RAPPEL_TYPES = { invoc: { nom: 'Bouftou', maj: () => majInvoc }, dragonnet: { nom: 'Dragonnet', maj: () => majDragonnet }, bouture: { nom: 'Bouture', maj: () => majBouture }, lapino: { nom: 'Lapino', maj: () => majLapino }, craqboule: { nom: 'Craqueboule', maj: () => majCraqboule } };
@@ -1245,3 +1245,13 @@ function voleePoisonCra(pt) {
 { const exV = executerLeg; executerLeg = function (emp, pt, compter, tire) { if (voleeIci() && legDe(emp) === 'koulosse' && !tire) { const c = combat; if (!c || c.fin || (c[cdLeg(emp)] || 0) > 0) return;
     if (voleePoisonCra(pt)) { c[cdLeg(emp)] = VOLEE_POISON.recharge; if (compter && c.st) c.st.sorts++; } return; }
   return exV.apply(this, arguments); }; }
+
+
+/* ---------- LA LANCE D'OS DU CRA (Heaume du Chafer, compte de Mathieu) ----------
+   (16/12/2026, par Discord, Mathieu : « la lance actuelle est pas si mal sur Cra, juste revoir les degats et la portee peut-etre », puis « ok » sur la proposition :
+   8 cases au lieu de 6, et de 2 a 4 fois tes degats au lieu de 1,5 a 3, toujours +0,25 par case parcourue ; le reste ne bouge pas.) */
+const LANCE_CRA = { portee: 16, base: 2, max: 4, parCase: 0.25 };
+const lanceCraIci = () => { try { return typeof AP_ICI !== 'undefined' && AP_ICI && !!S_ && !!S_.perso && classeDe() === 'cra'; } catch (e) { return false; } };
+{ const pL = porteeLance, mL = multLance; porteeLance = function () { return lanceCraIci() ? LANCE_CRA.portee : pL(); }; multLance = function (cases) { return lanceCraIci() ? Math.min(LANCE_CRA.max, LANCE_CRA.base + LANCE_CRA.parCase * cases) : mL(cases); }; }
+{ const o = OBJETS['leg-chafer']; if (o) { const d = Object.getOwnPropertyDescriptor(o, 'pouvoir'), lire = d && d.get ? d.get : () => d && d.value;
+  Object.defineProperty(o, 'pouvoir', { get: () => { const t = lire.call(o); return lanceCraIci() && typeof t === 'string' ? t.replace('(6 cases)', '(' + LANCE_CRA.portee / S + ' cases)').replace('de 1,5 à 3 fois', 'de ' + LANCE_CRA.base + ' à ' + LANCE_CRA.max + ' fois') : t; }, enumerable: true, configurable: true }); } }
