@@ -519,6 +519,7 @@ function bondMoon(x0, z0, R, st) {
 function majLegendaire(dt) { /* la recharge des deux sorts legendaires */
   const c = combat; if (!c || c.fin) return; if (c.carapace > 0) c.carapace -= dt; /* (la Carapace de corail court) */
   const r = dt * (1 + 0.15 * nbBonus('recharge') + (c.boostRecharge || 0)); c.cdLegC = Math.max(0, (c.cdLegC || 0) - r); c.cdLegA = Math.max(0, (c.cdLegA || 0) - r);
+  RANGS_BASE.forEach((n) => { const k = 'cdB' + n; if (c[k] > 0) c[k] = Math.max(0, c[k] - r); }); /* (les sorts de base des niveaux 30, 60 et 90, 29zzz-sorts-base.js) */
 }
 function majEtatSort(id, cd) { /* sous un bouton : « prêt », ou « prêt dans 12 s » (« 12 s » au doigt) ; reecrit seulement quand ca change */
   const t = cd > 0 ? '<span class="long">prêt dans </span>' + Math.ceil(cd) + ' s' : 'prêt', el = $(id); if (el._t !== t) { el._t = t; el.innerHTML = t; }
@@ -526,10 +527,16 @@ function majEtatSort(id, cd) { /* sous un bouton : « prêt », ou « prêt dans
 /* LES TOUCHES DES LEGENDAIRES A LA SUITE (08/11/2026, « j'ai que l'arme, elle est sur mon bouton 4 : j'ai 1, 2 et 4, pas le 3 ; ou alors automatiquement, quand
    t'as une seule legendaire c'est le 3, quand t'en as deux ca fait 3, 4 », Mathieu) : une seule (coiffe ou arme) prend le 3 ; les deux : la coiffe en 3, l'arme en 4.
    Le numero affiche sur le bouton suit (data-touche) */
+function majBoutonsBase(c) { /* les boutons des sorts de base 30, 60 et 90 : seulement au niveau du sort */
+  RANGS_BASE.forEach((n) => { const b = $('b-base' + n); if (!b) return; const S = c && sortBase(n); b.hidden = !S; if (!S) return; const r = $('base' + n + '-rond'), cd = c['cdB' + n] || 0;
+    if (r.dataset.cle !== classeDe() + S.nom) { r.dataset.cle = classeDe() + S.nom; r.innerHTML = (S.icone ? '<img src="assets/icones/' + S.icone + '.png?v=' + VERSION_MODELES + '" alt="" onerror="this.remove()">' : '') + '<span>' + S.nom + '</span>'; r.style.setProperty('--teinte', S.teinte); }
+    const max = (c.cdMaxDoigt && c.cdMaxDoigt['cdB' + n]) || S.recharge; r.style.setProperty('--cd', (100 * Math.min(1, cd / max)).toFixed(1) + '%'); b.classList.toggle('pret', !(cd > 0)); majEtatSort('base' + n + '-etat', cd); });
+  document.body.classList.toggle('sorts-base', !!(c && RANGS_BASE.some((n) => sortBase(n)))); /* (les boutons plus petits sur un ecran etroit, css/jeu.css) */
+}
 const empTouche = (k) => { const co = !!(combat && legDe('coiffe')), ar = !!(combat && legDe('arme')); return k === 3 ? (co ? 'coiffe' : ar ? 'arme' : null) : (co && ar ? 'arme' : null); };
 const legTouche = (k) => { const e = empTouche(k); if (e) lancerLeg(e); };
 function majBoutonsLeg() { /* les boutons 3 et 4 : seulement si on porte une coiffe ou une arme legendaire a sort */
-  const c = combat; if (typeof majToucheSorts === 'function') majToucheSorts(); else { const co = !!(c && legDe('coiffe')); $('leg-coiffe-rond').dataset.touche = '3'; $('leg-arme-rond').dataset.touche = co ? '4' : '3'; } /* (les touches reglees dans Options > Commandes) */ [['coiffe', 'cdLegC'], ['arme', 'cdLegA']].forEach(([emp, cd]) => { const b = $('b-leg-' + emp), cle = c && legDe(emp); b.hidden = !cle; if (!cle) return;
+  const c = combat; majBoutonsBase(c); if (typeof majToucheSorts === 'function') majToucheSorts(); else { const co = !!(c && legDe('coiffe')); $('leg-coiffe-rond').dataset.touche = '3'; $('leg-arme-rond').dataset.touche = co ? '4' : '3'; } /* (les touches reglees dans Options > Commandes) */ [['coiffe', 'cdLegC'], ['arme', 'cdLegA']].forEach(([emp, cd]) => { const b = $('b-leg-' + emp), cle = c && legDe(emp); b.hidden = !cle; if (!cle) return;
     const S = sortLeg(cle), r = $('leg-' + emp + '-rond'), k = S_.equip[emp];
     if (r.dataset.cle !== k + classeDe() + S.nom) { r.dataset.cle = k + classeDe() + S.nom; r.innerHTML = '<img src="assets/icones/' + iconeObjet(k) + '.png?v=' + VERSION_MODELES + '" alt=""><span>' + S.nom + '</span>'; r.style.setProperty('--teinte', S.teinte); }
     r.style.setProperty('--cd', (100 * (c[cd] || 0) / S.recharge).toFixed(1) + '%'); b.classList.toggle('pret', !(c[cd] > 0)); majEtatSort('leg-' + emp + '-etat', c[cd] || 0); });
@@ -545,6 +552,16 @@ const boutonLeg = (emp) => ({ cd: cdLeg(emp), dispo: () => !!legDe(emp),
   tirer: (v, pt) => { annulerVisee(); executerLeg(v.emp, v.instant ? { x: paysanMesh.position.x, z: paysanMesh.position.z } : v.cone || v.ligne ? { x: pt.x, z: pt.z } : pointLibre(pt, v.portee), true); } });
 /* la portee du coup fatal (Colere de Iop, Fleche fatale, Morsure du Dragoeuf) : celle de l'attaque de ta classe (06/11/2026, « on ne voit pas la portee, et ca te fait
    avancer vers la cible si tu n'as pas la PO », Mathieu : un cercle pendant la visee, et hors de portee le sort ne part pas au lieu de faire marcher le perso) */
+/* LES SORTS DE BASE DES NIVEAUX 30, 60 ET 90 (15/12/2026, « on a plusieurs ultis, mais toujours le meme sort de base ; on ferait pas des nouveaux sorts ? », puis
+   « go les 3, niveau 30 / 60 / 90 » et « 3 sorts par classe », Mathieu) : trois boutons de plus, un par sort, qui apparaissent au niveau du sort. Les sorts eux-memes,
+   classe par classe, sont dans 29zzz-sorts-base.js (SORTS_BASE) ; ils sortent avec la refonte des persos (sortsBaseActifs). Un sort : { nom, niv, recharge, teinte,
+   visee() : ce qu'on vise (comme boutonLeg), lancer(pt, v) : son effet (false : refuse, la recharge ne part pas) } */
+const RANGS_BASE = [30, 60, 90];
+const sortBase = (n) => { const L = typeof SORTS_BASE !== 'undefined' && typeof sortsBaseActifs === 'function' && sortsBaseActifs() ? SORTS_BASE[classeDe()] : null, S = L && L[n]; return S && (NIV_ESSAI || niveau(S_.xp)) >= n ? S : null; };
+const boutonBase = (n) => ({ cd: 'cdB' + n, dispo: () => !!sortBase(n), refus: () => { const S = sortBase(n); return S && S.refus ? S.refus() : ''; },
+  visee: () => { const S = sortBase(n), v = S.visee ? S.visee() : { instant: true }; return Object.assign({ quoi: 'base', n, teinte: S.teinte }, v); },
+  tirer: (v, pt) => { annulerVisee(); const S = sortBase(n), c = combat; if (!S || !c || c.fin) return; const q = v.instant ? { x: paysanMesh.position.x, z: paysanMesh.position.z } : pt;
+    if (S.lancer(q, v) === false) return false; c['cdB' + n] = S.recharge; if (c.st) c.st.sorts++; if (typeof annoncerMulti === 'function') annoncerMulti({ k: 'base', n, x: q ? q.x : 0, z: q ? q.z : 0 }); } });
 const porteeMono = () => ((STATS_CLASSE[classeDe()] || {}).portee || S) + S + (classeDe() === 'osa' ? 2 * S : 0); /* (une case de plus que l'attaque, 07/11/2026 : « augmente aussi un peu la portee », Mathieu ; la Morsure du Dragoeuf de l'Osamodas, deux cases de plus encore, 6 en tout : « augmente la portee stp », Mathieu, 07/11/2026 au soir) */
 const BOUTONS_SORT = {
   sort: { cd: 'cdSort', visee: () => Object.assign({ quoi: 'sort' }, viseeClasse()),
@@ -556,6 +573,7 @@ const BOUTONS_SORT = {
         annulerVisee(); if (combat.st) combat.st.sorts++; executerUlti('mono', m); return; } /* (le coup fatal : un monstre) */
       annulerVisee(); if (combat.st) combat.st.sorts++; son('sort'); executerUlti(v.id, null, pt || (v.instant ? paysanMesh.position.clone() : pt)); } }, /* (instant : sur place, la ou il est) */
   coiffe: boutonLeg('coiffe'), arme: boutonLeg('arme'),
+  b30: boutonBase(30), b60: boutonBase(60), b90: boutonBase(90), /* (les sorts de base des niveaux 30, 60 et 90 : ici pour que les enveloppes posees au chargement les voient, 29zu) */
 };
 function armerSort(bouton) {
   const c = combat; if (!c || c.fin || c.deroute != null) return; /* (a terre : plus de sort) */ const B = BOUTONS_SORT[bouton];

@@ -1,0 +1,677 @@
+'use strict';
+/* LES SORTS DE BASE DES NIVEAUX 30, 60 ET 90 (15/12/2026, Mathieu par Discord : « on a plusieurs ultis, mais toujours le meme sort de base ; on ferait pas des
+   nouveaux sorts ? au moins 1 nouveau deja par classe », puis « go les 3, niveau 30 / 60 / 90 », « 3 sorts par classe ») : trois sorts de plus par classe, un
+   au niveau 30, un au 60, un au 90, chacun sur son bouton (b30, b60, b90 ; boutonBase, 22-sorts.js) et sa touche (5, 6, 7 au clic ; 1, 2, 3 au clavier A E R F ;
+   la croix de la manette). Ils sortent avec la refonte des persos : sur le compte de Mathieu d'abord, pour tous avec CARTES_CLASSES.tous (cc2Actif,
+   29zzy-cartes-classes.js ; la liste de la sortie : SORTIE-REFONTE-PERSOS.md).
+   Les choix de Mathieu : Iop (Pression, Provocation, Concentration), Cra (Saut de recul, Oeil de lynx, Fleche explosive), Osamodas (Nuee de Tofus, Echange,
+   Cri de l'ours), Roublard (Rafale, Semtex, Pantin piege). Un sort : { nom, niv, recharge, teinte, desc, visee() (rien : il part sur place), lancer(pt, v) (false : refuse, la recharge ne part pas) }.
+   Au labo a plusieurs, chaque lancer est annonce (boutonBase) et rejoue chez les autres (rejouer, 29zs-multi-combat.js) ; surAllie : ce qu'il fait au joueur
+   qui le voit lancer par un allie (le Cri de l'ours). */
+const sortsBaseActifs = () => typeof cc2Actif === 'function' && cc2Actif();
+/* un minuteur de combat : f(dt) chaque image tant que le combat dure, jusqu'a ce qu'il rende true */
+const minuteurBase = (f) => { const c0 = combat; effets.push((dt) => (combat !== c0 || !combat || combat.fin ? true : f(dt))); };
+const monstresActifs = () => (combat ? combat.monstres.filter((o) => o.etat === 'actif') : []);
+const plusProcheDe = (x, z, max) => { let b = null, bd = max == null ? Infinity : max; monstresActifs().forEach((o) => { const d = Math.hypot(o.x - x, o.z - z); if (d < bd) { bd = d; b = o; } }); return b; };
+/* deplacer un monstre de (dx, dz) en dur secondes, s'il y a du sol ; jamais un boss ni un monstre enracine */
+function glisserMonstre(o, X, Z, dur) {
+  if (!o || o.ancre || o.d.boss || o.d.demi) return false;
+  { const dx = X - o.x, dz = Z - o.z, L = Math.hypot(dx, dz); let k = 1; while (k > 0.15 && !solSort(o.x + dx * k, o.z + dz * k)) k -= 0.15; if (k <= 0.15 || !L) return false; X = o.x + dx * k; Z = o.z + dz * k; } /* (contre un mur : aussi loin que le sol le permet) */
+  const x0 = o.x, z0 = o.z; let t = 0; if (typeof deplacerMonstreMulti === 'function') deplacerMonstreMulti(o, X, Z, dur);
+  minuteurBase((dt) => { t += dt / dur; if (o.etat !== 'actif') return true; const k = Math.min(1, t), e = 1 - (1 - k) * (1 - k); o.x = x0 + (X - x0) * e; o.z = z0 + (Z - z0) * e; return k >= 1; });
+  return true;
+}
+/* le geste d'arme du perso, sans coup : pour l'oeil */
+const gesteBase = (tour, d) => { const u = paysanMesh.userData; u.attaque = { t: 0, d: d || 0.35, classe: classeDe(), base: u.angle, tour: !!tour, surFrappe: () => {} }; };
+const tournerBase = (x, z) => { const pp = paysanMesh.position, u = paysanMesh.userData; if (Math.hypot(x - pp.x, z - pp.z) > 0.05) { u.angle = Math.atan2(x - pp.x, z - pp.z); paysanMesh.rotation.y = u.angle; } };
+
+/* ---------- LES EFFETS DES SORTS DE BASE (nuit du 15 au 16/12/2026 : « quand t'as fini les animations, donne tout pour avoir un effet "wow" de fou, prends le temps,
+   fais des essais, rends ca bien propre », Mathieu) ----------
+   Le premier film montrait des sorts qui marchent mais qui se lisent petits au zoom du jeu. Ce qui est ajoute ici, pour l'oeil seulement :
+   - un vrai geste du perso refait pour chaque sort (gesteSB : un geste de son squelette, rugir, garde, esquive, invocation, lancer...) ;
+   - des briques communes : onde en cone, mur d'onde qui s'ecarte, trainee en ruban, lien d'energie, sceau au sol, voile de couleur sur l'ecran, explosion
+     propre (sans grosse fumee qui cache le perso), etiquette de degats ;
+   - tout est cree une fois par lancer, mis a jour sans rien recreer a chaque image, et jete a la fin (ou a la fin du combat).
+   Rien ne change au jeu : memes degats, aux memes instants, memes zones, memes durees ; les effets restent dans la zone de leur sort. Le geste ne bloque
+   l'attaque automatique que la ou l'ancien geste la bloquait deja (memes durees). Dans le rejeu d'un allie (labo a plusieurs), pas de voile ni de zoom sur
+   l'ecran de celui qui regarde, et le perso de l'allie garde son ancien geste. */
+const moiSB = () => !(typeof REJEU !== 'undefined' && REJEU.actif);
+/* un effet lie au combat : f(dt) chaque image jusqu'a ce qu'il rende vrai, ou que le combat finisse ; fin() a la fin, dans les deux cas */
+function vieFxSB(f, fin) { const c0 = combat; effets.push((dt) => { const r = combat !== c0 || !combat || combat.fin || f(dt); if (r && fin) fin(); return !!r; }); }
+/* un effet un peu plus tard (au temps du jeu : la pause l'arrete aussi) */
+function plusTardSB(d, f) { let t = 0; effets.push((dt) => { t += dt; if (t < d) return false; f(); return true; }); }
+
+/* ---- le geste du perso refait : un geste de son squelette, joue une fois, puis il reprend ce qu'il faisait ---- */
+const SQ_SB = [() => window.IOP2, () => window.CRA2, () => window.OSA2, () => window.RATON2], GESTES_SB = new Set();
+function squeletteSB() { if (!moiSB()) return null; for (const f of SQ_SB) { const G = f(); if (G && G.parent && G.visible && G.userData && G.userData.anim) return G; } return null; }
+function osSB(nom) { const G = squeletteSB(); if (!G) return null; const c = G.userData.osSB || (G.userData.osSB = {}); if (!(nom in c)) c[nom] = G.getObjectByName('mixamorig' + nom) || G.getObjectByName('mixamorig:' + nom) || null; return c[nom]; }
+function pointSB(nom, dy, v) { const q = v || new T.Vector3(), o = osSB(nom); if (o) return o.getWorldPosition(q); const p = paysanMesh.position; return q.set(p.x, p.y + (dy == null ? 1 : dy), p.z); }
+/* noms : le geste (le premier qui existe) ; duree : son temps a l'ecran ; o.bloque : le temps ou l'attaque automatique attend (0 : jamais, comme avant pour le Cra
+   et le Roublard ; sinon la duree de l'ancien geste) ; o.debut : ou commencer dans le geste (0 a 1) ; sans squelette, l'ancien geste (gesteBase) */
+function gesteSB(noms, duree, o) {
+  o = o || {}; const u = paysanMesh.userData, G = squeletteSB(), an = G && G.userData.anim, nom = an && [].concat(noms).find((n) => an.A[n]);
+  if (!nom) { if (o.bloque !== 0) gesteBase(o.tour, o.bloque || o.d); return null; }
+  const avant = GESTES_SB.has(an.cour) ? G.userData.avantSB : an.cour; G.userData.avantSB = avant;
+  const a = jouerAnim(an, nom, o.fondu == null ? 0.07 : o.fondu); if (!a) return null; const D = a.getClip().duration * (1 - (o.debut || 0));
+  a.setLoop(T.LoopOnce, 1); a.clampWhenFinished = true; a.timeScale = D / Math.max(0.1, duree); if (o.debut) a.time = a.getClip().duration * o.debut; GESTES_SB.add(nom);
+  if (o.bloque) u.attaque = { t: 0, d: o.bloque, classe: 'sortbase', base: u.angle, tour: false, frappe: true, annonce: true, surFrappe: () => {} }; /* (classe a part : les essais des persos ne rejouent pas un coup d'arme par-dessus ; annonce : pas de coup envoye aux autres joueurs) */
+  let t = 0; const fin = duree * (o.garde || 0.9);
+  effets.push((dt) => { t += dt; if (an.cour !== nom) return true; if (t < fin) return false; if (avant && an.A[avant]) jouerAnim(an, avant, 0.22); return true; });
+  return a;
+}
+
+/* ---- les briques ---- */
+/* une onde de choc en cone (a : sa direction, ouv : sa demi-ouverture) : un front net, et un voile derriere lui (plein) */
+const FS_CONE_SB = `uniform vec3 uCol; uniform float uR, uL, uA, uOuv, uPlein; varying vec2 vP;
+void main() { float r = length(vP); if (r > 1.0) discard; float an = abs(atan(vP.x, vP.y)); float cote = smoothstep(uOuv, uOuv * 0.8, an);
+  float d = (r - uR) / uL; float front = exp(-d * d); float dedans = uPlein * smoothstep(uR + 0.02, uR * 0.25, r) * smoothstep(0.05, 0.3, r);
+  gl_FragColor = vec4(uCol, (front + dedans) * cote * uA * smoothstep(1.0, 0.94, r)); }`;
+function ondeConeSB(x, y, z, R, a, ouv, couleur, duree, o, plein, normal) {
+  const U = { uCol: { value: new T.Color(couleur) }, uR: { value: 0.05 }, uL: { value: 0.1 }, uA: { value: o }, uOuv: { value: ouv }, uPlein: { value: plein || 0 } };
+  const m = new T.Mesh(GEO_ONDE_P, new T.ShaderMaterial({ uniforms: U, vertexShader: VS_ONDE, fragmentShader: FS_CONE_SB, transparent: true, depthWrite: false, blending: normal ? T.NormalBlending : T.AdditiveBlending }));
+  m.position.set(x, y + 0.08, z); m.rotation.y = a; m.scale.setScalar(R); m.renderOrder = 4;
+  fxVie(m, duree, (k) => { const e = 1 - Math.pow(1 - k, 3); U.uR.value = 0.06 + 0.9 * e; U.uL.value = 0.05 + 0.06 * (1 - e); U.uA.value = o * (1 - k * k); });
+}
+/* un mur d'onde : un anneau debout qui s'ecarte (ouv : seulement dans un cone), plus fort en bas, strie, en couleur pleine (en lumiere, il disparaissait sur le sable) */
+const GEO_MUR_SB = (() => { const g = new T.CylinderGeometry(1, 1, 1, 56, 1, true); g.translate(0, 0.5, 0); partager(g); return g; })();
+const FS_MUR_SB = `uniform vec3 uC1, uC2; uniform float uA, uT, uOuv; varying vec2 vUv;
+void main() { float th = vUv.x * 6.2832; float an = abs(mod(th + 3.1416, 6.2832) - 3.1416); float cote = uOuv > 3.1 ? 1.0 : smoothstep(uOuv, uOuv * 0.75, an);
+  float h = vUv.y; float a = pow(1.0 - h, 0.8) * smoothstep(0.0, 0.05, h) * (0.7 + 0.3 * sin(h * 24.0 - uT * 30.0 + th * 5.0));
+  gl_FragColor = vec4(mix(uC1, uC2, h), a * cote * uA); }`;
+function murOndeSB(x, y, z, r0, r1, h0, h1, c1, c2, duree, o, ang, ouv) {
+  const U = { uC1: { value: new T.Color(c1) }, uC2: { value: new T.Color(c2) }, uA: { value: o }, uT: { value: 0 }, uOuv: { value: ouv || 9 } };
+  const m = new T.Mesh(GEO_MUR_SB, new T.ShaderMaterial({ uniforms: U, vertexShader: VS_RUBAN, fragmentShader: FS_MUR_SB, transparent: true, depthWrite: false, side: T.DoubleSide }));
+  m.position.set(x, y + 0.03, z); m.rotation.y = ang || 0; m.renderOrder = 5;
+  fxVie(m, duree, (k) => { const e = 1 - Math.pow(1 - k, 2.5), r = r0 + (r1 - r0) * e; m.scale.set(r, Math.max(0.01, h0 + (h1 - h0) * e), r); U.uT.value = k * duree; U.uA.value = o * Math.min(1, k / 0.1) * (1 - k); });
+  return m;
+}
+/* une colonne de lumiere : un tube ouvert, plein en bas et qui s'efface vers le haut, des stries qui montent ; elle s'amincit en s'eteignant */
+const GEO_COLONNE_SB = (() => { const g = new T.CylinderGeometry(1, 1, 1, 28, 1, true); g.translate(0, 0.5, 0); partager(g); return g; })();
+const FS_COLONNE_SB = `uniform vec3 uC1, uC2; uniform float uA, uT; varying vec2 vUv; void main() { float h = vUv.y; float bas = smoothstep(0.0, 0.06, h) * pow(1.0 - h, 1.1);
+  float stries = 0.62 + 0.38 * sin(vUv.x * 37.7 + h * 6.0 - uT * 9.0) * sin(h * 26.0 - uT * 20.0); gl_FragColor = vec4(mix(uC2, uC1, clamp(h * 0.7 + 0.3 * stries, 0.0, 1.0)), bas * (0.55 + 0.45 * stries) * uA); }`;
+function colonneSB(x, y, z, r, h, c1, c2, duree, o) {
+  const U = { uC1: { value: new T.Color(c1) }, uC2: { value: new T.Color(c2) }, uA: { value: 0 }, uT: { value: 0 } }, m = new T.Mesh(GEO_COLONNE_SB, new T.ShaderMaterial({ uniforms: U, vertexShader: VS_RUBAN, fragmentShader: FS_COLONNE_SB, transparent: true, depthWrite: false, side: T.DoubleSide }));
+  m.position.set(x, y + 0.02, z); m.renderOrder = 6;
+  fxVie(m, duree, (k) => { const s = Math.max(0.01, r * (k < 0.08 ? 0.6 + 0.4 * k / 0.08 : 1 - 0.85 * Math.pow((k - 0.08) / 0.92, 1.5))); m.scale.set(s, h * Math.min(1, k / 0.06 + 0.3), s); U.uT.value = k * duree; U.uA.value = o * (k < 0.06 ? k / 0.06 : 1 - Math.pow(k, 2)); });
+  return m;
+}
+/* un anneau au sol qui s'ouvre (r0 < r1) ou se referme (r0 > r1) */
+function anneauSolSB(x, y, z, r0, r1, couleur, duree, o, ep) {
+  const m = new T.Mesh(ep ? new T.RingGeometry(1 - ep, 1, 56) : GEO_ANNEAU_S, fxMat(couleur, o)); m.rotation.x = -Math.PI / 2; m.position.set(x, y + 0.07, z); m.renderOrder = 4;
+  fxVie(m, duree, (k) => { const e = 1 - Math.pow(1 - k, 3); m.scale.setScalar(Math.max(0.01, r0 + (r1 - r0) * e)); m.material.opacity = o * Math.min(1, k / 0.08) * (1 - k * k); });
+  return m;
+}
+/* un sceau au sol : deux cercles et des traits qui tournent ; rend le groupe, g.userData.op(f) regle son opacite */
+function sceauSB(R, c1, c2, n) {
+  const g = new T.Group(), M = [], roue = new T.Group(), plat = (geo, c, o, par) => { const m = new T.Mesh(geo, fxMat(c, o)); m.rotation.x = -Math.PI / 2; m.renderOrder = 3; (par || g).add(m); M.push([m.material, o]); return m; };
+  plat(new T.RingGeometry(0.9, 1, 64), c1, 0.9); plat(new T.RingGeometry(0.6, 0.66, 48), c2, 0.75); plat(GEO_DISQUE, c1, 0.12); g.add(roue);
+  for (let i = 0; i < (n || 8); i++) { const b = new T.Mesh(GEO_TRAIT_SOL, fxMat(i % 2 ? c2 : c1, 0.95)), a = i / (n || 8) * Math.PI * 2; b.scale.set(0.06, 1, 0.2); b.position.set(Math.sin(a) * 0.78, 0.005, Math.cos(a) * 0.78); b.rotation.y = a; b.renderOrder = 3; roue.add(b); M.push([b.material, 0.95]); }
+  g.scale.setScalar(R); g.userData.roue = roue; g.userData.op = (f) => M.forEach(([m, o]) => { m.opacity = o * f; }); g.userData.op(0); g.traverse((q) => { q.raycast = () => {}; }); scene.add(g); return g;
+}
+/* une bande de N points tournee vers la camera (une trainee, un lien) : sa geometrie est creee une fois, ses points deplaces a chaque image */
+function bandeSB(N, fs, U, additif) {
+  const pos = new Float32Array(N * 6), uv = new Float32Array(N * 4), idx = [];
+  for (let i = 0; i < N; i++) { const s = i / (N - 1); uv[i * 4] = s; uv[i * 4 + 2] = s; uv[i * 4 + 3] = 1; if (i < N - 1) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } }
+  const geo = new T.BufferGeometry(), aP = new T.BufferAttribute(pos, 3); aP.setUsage(T.DynamicDrawUsage); geo.setAttribute('position', aP); geo.setAttribute('uv', new T.BufferAttribute(uv, 2)); geo.setIndex(idx);
+  const m = new T.Mesh(geo, new T.ShaderMaterial({ uniforms: U, vertexShader: VS_RUBAN, fragmentShader: fs, transparent: true, depthWrite: false, side: T.DoubleSide, blending: additif ? T.AdditiveBlending : T.NormalBlending }));
+  m.frustumCulled = false; m.renderOrder = 7; m.raycast = () => {}; scene.add(m);
+  const vue = new T.Vector3(), d = new T.Vector3(), s = new T.Vector3();
+  m.userData.poser = (P, w0, w1) => { camera.getWorldDirection(vue);
+    for (let i = 0; i < N; i++) { const k = i / (N - 1), w = (w0 + (w1 - w0) * k) / 2, p = P[i]; d.copy(P[Math.max(0, i - 1)]).sub(P[Math.min(N - 1, i + 1)]); s.crossVectors(d, vue); const L = s.length();
+      if (L > 1e-5) s.multiplyScalar(w / L); else s.set(0, w, 0); pos[i * 6] = p.x + s.x; pos[i * 6 + 1] = p.y + s.y; pos[i * 6 + 2] = p.z + s.z; pos[i * 6 + 3] = p.x - s.x; pos[i * 6 + 4] = p.y - s.y; pos[i * 6 + 5] = p.z - s.z; }
+    aP.needsUpdate = true; };
+  return m;
+}
+/* une trainee : un ruban qui suit un point (maj(p, a) a chaque image), effile vers la queue */
+const FS_TRAIN_SB = `uniform vec3 uC1, uC2; uniform float uA; varying vec2 vUv; void main() { float t = 1.0 - vUv.x; float b = 1.0 - abs(vUv.y * 2.0 - 1.0);
+  gl_FragColor = vec4(mix(uC2, uC1, smoothstep(0.35, 1.0, b) * t), pow(t, 1.3) * smoothstep(0.0, 0.5, b) * uA); }`;
+function rubanSB(c1, c2, larg, n, additif) {
+  const N = n || 16, U = { uC1: { value: new T.Color(c1) }, uC2: { value: new T.Color(c2) }, uA: { value: 0 } }, m = bandeSB(N, FS_TRAIN_SB, U, additif), P = Array.from({ length: N }, () => new T.Vector3()); let plein = false;
+  return { m, maj(p, a) { if (!plein) { P.forEach((q) => q.copy(p)); plein = true; } else { for (let i = N - 1; i > 0; i--) P[i].copy(P[i - 1]); P[0].copy(p); } m.userData.poser(P, larg, larg * 0.1); U.uA.value = a; }, fin() { jeter(m); } };
+}
+/* un lien d'energie de a vers b : il ondule, un flux court de b vers a (ce que a attire) */
+const FS_LIEN_SB = `uniform vec3 uC1, uC2; uniform float uA, uT; varying vec2 vUv; void main() { float b = 1.0 - abs(vUv.y * 2.0 - 1.0); float coeur = smoothstep(0.5, 1.0, b);
+  float flux = 0.5 + 0.5 * sin(vUv.x * 20.0 + uT * 26.0); float bouts = smoothstep(0.0, 0.06, vUv.x) * smoothstep(1.0, 0.9, vUv.x);
+  gl_FragColor = vec4(mix(uC2, uC1, coeur), (coeur * 0.85 + smoothstep(0.0, 0.7, b) * 0.55 * flux) * bouts * uA); }`;
+function lienSB(c1, c2, larg, n) {
+  const N = n || 18, U = { uC1: { value: new T.Color(c1) }, uC2: { value: new T.Color(c2) }, uA: { value: 0 }, uT: { value: 0 } }, m = bandeSB(N, FS_LIEN_SB, U, false), P = Array.from({ length: N }, () => new T.Vector3());
+  return { m, maj(a, b, arc, amp, t, alpha) { const px = -(b.z - a.z), pz = b.x - a.x, L = Math.hypot(px, pz) || 1;
+      for (let i = 0; i < N; i++) { const s = i / (N - 1), w = Math.sin(s * Math.PI), o = Math.sin(s * Math.PI * 3 + t * 17) * amp * w; P[i].lerpVectors(a, b, s); P[i].x += px / L * o; P[i].z += pz / L * o; P[i].y += w * arc; }
+      m.userData.poser(P, larg, larg); U.uT.value = t; U.uA.value = alpha; }, fin() { jeter(m); } };
+}
+/* le voile de couleur : l'ecran rougeoie (ou dore) sur ses bords un instant ; seulement pour celui qui lance */
+let VOILE_SB = null;
+function voileSB(couleur, force, duree) {
+  if (!moiSB() || (typeof animationsReduites === 'function' && animationsReduites())) return;
+  if (!VOILE_SB) { VOILE_SB = document.createElement('div'); Object.assign(VOILE_SB.style, { position: 'fixed', inset: '0', zIndex: '1', pointerEvents: 'none', opacity: '0' }); const cv = rendu.domElement; cv.parentNode.insertBefore(VOILE_SB, cv.nextSibling); }
+  const V = VOILE_SB; V.style.background = 'radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 38%, ' + couleur + ' 118%)'; V.t = 0; V.d = duree; V.f = force; if (V.actif) return; V.actif = true;
+  effets.push((dt) => { V.t += dt; const k = Math.min(1, V.t / V.d); V.style.opacity = String(V.f * (k < 0.1 ? k / 0.1 : Math.pow(1 - (k - 0.1) / 0.9, 1.6))); if (k >= 1) { V.style.opacity = '0'; V.actif = false; return true; } });
+}
+const zoomSB = (z, d) => { if (moiSB() && typeof zoomPunch === 'function') zoomPunch(z, d); };
+const eclatEcranSB = (p, c, o) => { if (moiSB() && typeof traitsEclat === 'function' && !(typeof animationsReduites === 'function' && animationsReduites())) traitsEclat(p, c, o); };
+/* une etiquette qui claque au-dessus d'un coup (« x3 ») : grosse, doree, elle tombe en tampon puis monte un peu et s'efface */
+function etiquetteSB(txt, pos, o) {
+  o = o || {}; const zone = combat && $('combat-zone'); if (!zone) return; const e = document.createElement('div'); e.className = 'degat gros'; e.textContent = txt; e.dataset.sb = '1';
+  Object.assign(e.style, { color: o.c || '#ffd23a', fontSize: (o.taille || 2.4) + 'rem', zIndex: '4', textShadow: '0 0 10px ' + (o.l1 || 'rgba(255,190,60,.95)') + ', 0 0 26px ' + (o.l2 || 'rgba(255,110,20,.7)') }); zone.appendChild(e);
+  const p = pos.clone(), q = new T.Vector3(), vie = o.vie || 1; let t = 0;
+  effets.push((dt) => { t += dt; if (o.suivre) { const s2 = o.suivre(); if (s2) p.copy(s2); } q.copy(p); q.y += 0.35 * t; versEcran(q, e); const pop = t < 0.08 ? 2.3 - 1.45 * (t / 0.08) : t < 0.18 ? 0.85 + 0.15 * ((t - 0.08) / 0.1) : 1;
+    e.style.transform = 'translate(-50%, -100%) rotate(' + (o.rot == null ? -7 : o.rot) + 'deg) scale(' + pop.toFixed(3) + ')'; e.style.opacity = String(Math.max(0, 1 - Math.max(0, t - (vie - 0.3)) / 0.3));
+    if (t >= vie || !e.isConnected) { e.remove(); return true; } });
+}
+/* une explosion propre (Fleche explosive, Semtex, Pantin) : l'eclair, la boule de feu, une colonne qui monte au-dessus des monstres (o.colonne), les etincelles et les
+   eclats, deux ondes et un anneau net jusqu'au bord de la zone (R), la poussiere qui roule dans la zone, un sol fendu et brule ; peu de fumee, et elle part vite */
+function explosionSB(x0, y, z0, R, o) { /* (o.devant : la boule de feu avancee vers la camera de tant, pour qu'un monstre ne la cache pas ; les effets au sol restent au centre de la zone) */
+  o = o || {}; const f = o.f || 1, cy = y + 0.55 * f + (o.haut || 0), vc = new T.Vector3(camera.position.x - x0, 0, camera.position.z - z0).normalize(), x = x0 + vc.x * (o.devant || 0), z = z0 + vc.z * (o.devant || 0);
+  emettre(FX_LUM, 1, { x, y: cy, z, vie: [0.06, 0.07], taille: [1.4 * f, 2.1 * f], c: ['#fff0c0', '#ff9a2e'], a: 0.6, entree: 0.005 }); /* (un eclair court : en grand et en blanc, le sable clair virait au blanc) */
+  emettre(FX_VIF, Math.round(12 * f), { x, y: cy, z, r: 0.15 * f, dv: 1.6 * f, haut: true, vie: [0.16, 0.26], taille: [0.85 * f, 0.5 * f], c: ['#fff1a0', '#ffc23a', '#ff7a1e'], a: 1, frein: 4, vrot: 2 }); /* (le coeur jaune qui gonfle) */
+  emettre(FX_VIF, Math.round(30 * f), { x, y: cy, z, r: 0.3 * f, dv: 3.6 * f, haut: true, vie: [0.34, 0.62], taille: [0.85 * f, 0.22 * f], c: ['#ffd23a', '#ff8a1e', '#e0401a', '#8a1e0a', '#2e1208'], a: 1, frein: 3.4, grav: -1.6, vrot: 2 });
+  emettre(FX_LUM, Math.round(6 * f), { x, y: cy, z, r: 0.35 * f, dv: 2.4 * f, haut: true, vie: [0.22, 0.38], taille: [1.3 * f, 0.6 * f], c: ['#ffb84a', '#ff5a1e'], a: 0.4, frein: 3, grav: -1 });
+  if (o.colonne) { emettre(FX_VIF, Math.round(24 * f), { x, y: y + 0.4, z, r: 0.35 * f, v: [0, 7 * f, 0], dv: 1.5, vie: [0.35, 0.62], taille: [0.8 * f, 0.15], c: ['#fff4b8', '#ffb02e', '#e8541e', '#5a1a08'], a: 1, frein: 2.2, vrot: 2 });
+    emettre(FX_LUM, 6, { x, y: y + 1.5 * f, z, r: 0.3, v: [0, 5 * f, 0], dv: 0.8, vie: [0.25, 0.4], taille: [1.6 * f, 0.4], c: ['#ffe9a8', '#ff7a1e'], a: 0.55, frein: 2 }); }
+  emettre(FX_VIF, Math.round(26 * f), { x, y: y + 0.4, z, r: 0.25, dv: 8 * f, haut: true, vie: [0.35, 0.8], taille: [0.09, 0.02], c: ['#ffffff', '#ffe08a', '#ff8a2e'], grav: 11, frein: 1.4, etire: 0.04, sol: y + 0.03, rebond: 0.3 });
+  if (typeof eclatsRoche === 'function') eclatsRoche(x0, y, z0, Math.round(6 * f), 0.85 * f, o.bois && typeof MATS_BOIS !== 'undefined' ? MATS_BOIS : undefined);
+  onde(x0, y, z0, R * 0.75, '#fff3c4', 0.22, 0.9); onde(x0, y, z0, R + 0.15, o.teinte || '#ff5a1e', 0.42, 0.85, true); anneauSolSB(x0, y, z0, 0.4, R, '#ff7a1e', 0.36, 0.95, 0.08); tacheSol(x0, y, z0, R * 0.9, '#ff5a1e', 0.3, 0.45, '#ffb02e'); /* (la zone touchee s'allume un instant au sol) */
+  { const c = new T.Vector3(x, cy, z); anneauSouffle(c, camera.position.clone().sub(c).normalize(), 0.3, R * 0.8, 0.26, '#ffc24a', 0.75); }
+  for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2 + fxAlea() * 0.3; emettre(FX_FUM, 1, { x: x0 + Math.cos(a) * R * 0.5, y: y + 0.15, z: z0 + Math.sin(a) * R * 0.5, v: [Math.cos(a) * R * 1.4, 0.5, Math.sin(a) * R * 1.4], dv: 0.3, vie: [0.5, 0.8], taille: [0.45, 1.2], c: ['#e6d6b2', '#c9b490'], a: 0.5, frein: 3.4, vrot: 1, entree: 0.1 }); }
+  emettre(FX_FUM, Math.round(5 * f), { x, y: y + 0.9 * f, z, r: 0.35 * f, v: [0, 2.3 * f, 0], dv: 0.5, vie: [0.55, 0.9], taille: [0.6 * f, 1.6 * f], c: ['#5a4a42', '#8a807a'], a: 0.36, frein: 1.6, vrot: 0.8, entree: 0.1 });
+  solFendu(x0, y, z0, R * 0.85, true); brulure(x0, y, z0, R * 0.6); flashLumiere(x, y + 1, z, '#ffa24a', 3.5 + f, 6 + 3 * f, 0.4);
+  secousse(0.12 + 0.12 * f, 0.25 + 0.12 * f); arretImage(0.035 + 0.025 * f); zoomSB(1.03 + 0.03 * f, 240); if (o.son) son('boum', f > 1.3 ? 'gros' : undefined);
+}
+/* des plumes qui volent et retombent en se balancant (les Tofus) */
+const MATS_PLUME_SB = ['#fff8e6', '#f6d64a', '#ffffff', '#f0b830'].map((c) => new T.MeshBasicMaterial({ color: c, side: T.DoubleSide })); partager(...MATS_PLUME_SB);
+function plumesSB(x, y, z, n, force) {
+  for (let i = 0; i < n; i++) { const m = sansClic(new T.Mesh(GEO_FEUILLE, MATS_PLUME_SB[i % 4])), a = fxAlea() * Math.PI * 2, v = (1 + fxAlea() * 1.6) * (force || 1), s = 1.4 + fxAlea() * 0.9; m.scale.set(s * 0.8, s * 1.6, s); m.position.set(x, y, z); scene.add(m);
+    let vx = Math.cos(a) * v, vz = Math.sin(a) * v, vy = 1.4 + fxAlea() * 1.8, t = 0; const w = fxEntre(7, 12), ph = fxAlea() * 6;
+    effets.push((dt) => { t += dt; vy = Math.max(-0.55, vy - 6 * dt); vx *= 1 - Math.min(1, 3 * dt); vz *= 1 - Math.min(1, 3 * dt); m.position.x += (vx + Math.sin(t * w + ph) * 0.4) * dt; m.position.z += vz * dt; m.position.y = Math.max(y - 0.9, m.position.y + vy * dt);
+      m.rotation.set(Math.sin(t * w + ph) * 0.9, t * 3 + ph, Math.cos(t * w * 0.8) * 0.7); if (t > 0.8) m.scale.setScalar(s * Math.max(0.001, 1 - (t - 0.8) / 0.3)); if (t > 1.1) { jeter(m); return true; } }); }
+}
+/* l'embleme qui apparait (l'oeil du lynx, l'ours) : un sprite face a la camera, a sa texture dessinee une fois */
+let TEX_OEIL_SB = null, TEX_OURS_SB = null;
+function texOeilSB() { return TEX_OEIL_SB || (TEX_OEIL_SB = texCanvas(256, (g, n) => { g.translate(n / 2, n / 2);
+  const amande = (w, h) => { g.beginPath(); g.moveTo(-w, 0); g.bezierCurveTo(-w * 0.45, -h, w * 0.45, -h, w, 0); g.bezierCurveTo(w * 0.45, h, -w * 0.45, h, -w, 0); g.closePath(); };
+  g.shadowColor = 'rgba(170,255,80,1)'; g.shadowBlur = 24; amande(114, 74); g.fillStyle = 'rgba(14,38,12,0.95)'; g.fill(); g.lineWidth = 10; g.strokeStyle = '#d8ff7a'; g.stroke(); g.shadowBlur = 0; amande(121, 79); g.lineWidth = 4; g.strokeStyle = '#1e4a12'; g.stroke(); /* (un fil sombre autour : lisible sur le sable clair) */
+  g.save(); amande(104, 64); g.clip(); const ir = g.createRadialGradient(0, 0, 4, 0, 0, 54); ir.addColorStop(0, '#fbffc2'); ir.addColorStop(0.45, '#c8f04a'); ir.addColorStop(1, '#3f9a1e'); g.fillStyle = ir; g.beginPath(); g.arc(0, 0, 52, 0, 6.283); g.fill();
+  g.strokeStyle = 'rgba(30,80,8,0.45)'; g.lineWidth = 2; for (let i = 0; i < 28; i++) { const a = i / 28 * 6.283; g.beginPath(); g.moveTo(Math.cos(a) * 15, Math.sin(a) * 15); g.lineTo(Math.cos(a) * 50, Math.sin(a) * 50); g.stroke(); }
+  g.fillStyle = '#061005'; g.beginPath(); g.ellipse(0, 0, 8, 42, 0, 0, 6.283); g.fill(); g.fillStyle = 'rgba(255,255,255,0.92)'; g.beginPath(); g.arc(17, -20, 7, 0, 6.283); g.fill(); g.restore(); })); }
+function texOursSB() { /* la tete de l'ours qui rugit : sombre, cerclee d'ambre, les yeux et la gueule qui brulent (un esprit, pas un nounours : public adulte) */
+  return TEX_OURS_SB || (TEX_OURS_SB = texCanvas(256, (g, n) => { g.translate(n / 2, n / 2 + 6); g.scale(0.9, 0.9);
+  const tete = () => { const P = [[0, -94], [22, -92], [38, -86], [52, -110], [74, -112], [88, -96], [84, -74], [96, -52], [110, -34], [98, -26], [114, -8], [100, -2], [112, 20], [96, 22], [102, 44], [84, 46], [76, 72], [54, 94], [28, 106], [0, 112]];
+    g.beginPath(); P.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); for (let i = P.length - 2; i > 0; i--) g.lineTo(-P[i][0], P[i][1]); g.closePath(); };
+  const fond = g.createRadialGradient(0, -30, 10, 0, -10, 130); fond.addColorStop(0, '#7a3c18'); fond.addColorStop(0.6, '#4a1e0a'); fond.addColorStop(1, '#2a0e04');
+  g.shadowColor = 'rgba(255,150,40,1)'; g.shadowBlur = 26; g.fillStyle = fond; tete(); g.fill(); g.shadowBlur = 0;
+  g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = '#ffae3a'; tete(); g.stroke();
+  g.fillStyle = '#2a0e04'; [-1, 1].forEach((s) => { g.beginPath(); g.moveTo(s * 50, -98); g.lineTo(s * 70, -104); g.lineTo(s * 78, -90); g.lineTo(s * 64, -82); g.closePath(); g.fill(); });
+  const mus = g.createLinearGradient(0, -20, 0, 40); mus.addColorStop(0, '#a0582a'); mus.addColorStop(1, '#6a3016'); g.fillStyle = mus; g.beginPath(); g.moveTo(-40, -8); g.quadraticCurveTo(0, -24, 40, -8); g.lineTo(50, 26); g.lineTo(-50, 26); g.closePath(); g.fill();
+  const bouche = g.createRadialGradient(0, 56, 4, 0, 56, 52); bouche.addColorStop(0, '#fff0a0'); bouche.addColorStop(0.35, '#ffb02e'); bouche.addColorStop(0.75, '#d8400e'); bouche.addColorStop(1, '#5a1206');
+  g.shadowColor = 'rgba(255,120,20,1)'; g.shadowBlur = 18; g.fillStyle = bouche; g.beginPath(); g.moveTo(-48, 22); g.lineTo(48, 22); g.lineTo(38, 80); g.quadraticCurveTo(0, 100, -38, 80); g.closePath(); g.fill(); g.shadowBlur = 0;
+  g.fillStyle = '#fff6e0'; [-1, 1].forEach((s) => { g.beginPath(); g.moveTo(s * 24, 22); g.lineTo(s * 40, 22); g.lineTo(s * 33, 56); g.closePath(); g.fill(); g.beginPath(); g.moveTo(s * 20, 86); g.lineTo(s * 33, 80); g.lineTo(s * 28, 58); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(s * 6, 22); g.lineTo(s * 18, 22); g.lineTo(s * 12, 34); g.closePath(); g.fill(); });
+  g.fillStyle = '#140604'; g.beginPath(); g.moveTo(-20, -14); g.lineTo(20, -14); g.quadraticCurveTo(22, 4, 0, 8); g.quadraticCurveTo(-22, 4, -20, -14); g.fill(); g.fillStyle = 'rgba(255,220,180,0.35)'; g.beginPath(); g.ellipse(-8, -9, 6, 2.5, -0.2, 0, 6.283); g.fill();
+  g.shadowColor = 'rgba(255,240,140,1)'; g.shadowBlur = 16; g.fillStyle = '#fff3a0'; [-1, 1].forEach((s) => { g.beginPath(); g.moveTo(s * 62, -42); g.lineTo(s * 20, -28); g.lineTo(s * 26, -19); g.lineTo(s * 58, -30); g.closePath(); g.fill(); }); g.shadowBlur = 0;
+  g.strokeStyle = '#1a0804'; g.lineCap = 'round'; g.lineWidth = 10; [-1, 1].forEach((s) => { g.beginPath(); g.moveTo(s * 74, -58); g.lineTo(s * 16, -36); g.stroke(); });
+  g.lineWidth = 3; g.strokeStyle = 'rgba(255,170,60,0.55)'; [[-10, -78, -4, -56], [0, -82, 0, -58], [10, -78, 4, -56]].forEach(([a, b, c, d]) => { g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); }); })); }
+function emblemeSB(tex, p, o) { /* o : taille, duree, monte, gonfle ; rend le sprite (fxVie le jette) */
+  const s = sansClic(new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0 }))); s.position.copy(p); s.renderOrder = 9; const T0 = o.taille || 1;
+  fxVie(s, o.duree || 1, (k) => { const ouvre = Math.min(1, k / 0.12), e = 1 - Math.pow(1 - ouvre, 3), gon = 1 + (o.gonfle || 0) * k; s.scale.set(T0 * gon * (0.7 + 0.3 * e), T0 * gon * (o.paupiere ? Math.max(0.04, e) : 0.7 + 0.3 * e), 1);
+    s.position.y = p.y + (o.monte || 0) * k; s.material.opacity = (o.a || 1) * Math.min(1, k / 0.08) * (k > 0.7 ? (1 - k) / 0.3 : 1); if (o.maj) o.maj(k, s); });
+  return s;
+}
+
+/* ---------- le Iop ---------- */
+/* Pression (30) : un grand coup d'epee en arc devant lui ; 2 fois ses degats a tous les monstres du cone, repousses d'une case
+   L'effet : le geste d'epee, une grande taillade doree a l'ouverture du cone, puis la pression : un front d'air qui file jusqu'au bout du cone (une onde au sol, un
+   mur d'air debout, des traits de vitesse, la poussiere chassee), l'entaille au sol ; chaque monstre touche blanchit, s'ecrase, et ses etincelles partent dans le sens du coup */
+const PRESSION_IOP = { mult: 2, portee: 2.4 * S, ouv: 0.8, recul: S, recharge: 8 };
+const GEO_PRESSION_SB = geoRuban(0.95, 1.15, 0.55, 40);
+function grandeTailladeSB(x, y, z, a, taille, sens) {
+  const [cBlanc, cOr, cBord] = TONS_TRANCHE.feu, g = new T.Group(), penche = new T.Group(); g.position.set(x, y, z); g.rotation.y = a; penche.rotation.z = 0.2 * sens; g.add(penche);
+  const C = [[cOr, cBord, 1.0, true, 9, 1], [cBlanc, cOr, 0.97, false, 10, 0.75], [cBlanc, cBlanc, 0.94, true, 11, 0.32]].map(([co, bo, s, plein, ro, e0]) => {
+    const m = new T.Mesh(GEO_PRESSION_SB, matTranche(co, bo, plein)); m.rotation.x = Math.PI / 2; m.scale.set(s * taille * sens, s * taille, 1); m.renderOrder = ro; m.userData.e0 = e0; penche.add(m); return m; });
+  fxVie(g, 0.46, (k) => { const T1 = 0.28, bal = Math.min(1, k / T1), e = 1 - Math.pow(1 - bal, 3), fin = Math.max(0, (k - T1) / (1 - T1));
+    C.forEach((m) => { const U = m.material.uniforms; U.uP.value = e * 1.12; U.uQ.value = 0.35 + 0.6 * e; U.uE.value = m.userData.e0 * (1 - Math.pow(fin, 0.8)); U.uA.value = fin > 0.8 ? (1 - fin) / 0.2 : 1; }); });
+}
+function pressionIop(pt) {
+  const st = statsPerso(), pp = paysanMesh.position, a = Math.atan2(pt.x - pp.x, pt.z - pp.z), P = PRESSION_IOP; tournerBase(pt.x, pt.z); gesteSB(['coup_2', 'coup_1'], 0.38, { bloque: 0.3 });
+  const dx = Math.sin(a), dz = Math.cos(a), touches = [];
+  let k = 0; monstresActifs().forEach((o) => { const dx = o.x - pp.x, dz = o.z - pp.z, d = Math.hypot(dx, dz); if (d > P.portee + (o.d.corps || 0.4)) return;
+    let da = Math.atan2(dx, dz) - a; da = Math.atan2(Math.sin(da), Math.cos(da)); if (Math.abs(da) > P.ouv && d > 0.9) return;
+    k++; etoileImpact(new T.Vector3(o.x, o.m.position.y + o.haut * 0.5, o.z), 1.1); blesser(o, Math.round(st.deg * P.mult), true); touches.push([o, d || 1, dx, dz]);
+    if (o.etat === 'actif') { const L = d || 1; glisserMonstre(o, o.x + dx / L * P.recul, o.z + dz / L * P.recul, 0.22); } });
+  const y = solA(pp.x, pp.z), sens = (pressionIop.n = (pressionIop.n || 0) + 1) % 2 ? 1 : -1;
+  grandeTailladeSB(pp.x, y + 0.85, pp.z, a, 2.15, sens);
+  [[0.95, 0], [0.45, 0.03]].forEach(([h, ret]) => plusTardSB(0.02 + ret, () => { /* (la lame d'air : un croissant a la hauteur des monstres qui file jusqu'au bout du cone et s'amincit) */
+    const g = new T.Group(), M = [['#ff7a1e', '#e8541e', 1, true, 9], ['#fff6d0', '#ffb02e', 0.96, true, 10]].map(([co, bo, s2, plein, ro]) => { const m = new T.Mesh(GEO_PRESSION_SB, matTranche(co, bo, plein)); m.rotation.x = Math.PI / 2; m.scale.set(s2, s2, 1); m.renderOrder = ro; m.material.uniforms.uP.value = 1.2; m.material.uniforms.uQ.value = 2.4; g.add(m); return m; });
+    g.position.set(pp.x, y + h, pp.z); g.rotation.y = a;
+    fxVie(g, 0.24, (q) => { const e = 1 - Math.pow(1 - q, 2.4), r = (1.0 + (P.portee - 1.1) * e) / 1.15; g.scale.set(r, 1, r); M.forEach((m, i) => { const U = m.material.uniforms; U.uE.value = (i ? 0.35 : 0.8) * (1 - q * 0.7); U.uA.value = (1 - q * q) * (h > 0.6 ? 1 : 0.75); }); }); }));
+  ondeConeSB(pp.x, y, pp.z, P.portee, a, P.ouv, '#ff7a1e', 0.38, 0.85, 0.35, true); ondeConeSB(pp.x, y, pp.z, P.portee, a, P.ouv, '#fff1c8', 0.3, 0.9, 0); plusTardSB(0.07, () => ondeConeSB(pp.x, y, pp.z, P.portee * 0.85, a, P.ouv, '#e8541e', 0.4, 0.6, 0.15, true));
+  murOndeSB(pp.x, y, pp.z, 0.7, P.portee - 0.15, 2.0, 0.55, '#ff7a1e', '#ffe08a', 0.38, 0.9, a, P.ouv);
+  for (let i = 0; i < 7; i++) { const b = a + (i / 6 - 0.5) * 2 * P.ouv * 0.85, m = new T.Mesh(GEO_TRAIT_SOL, fxMat(i % 2 ? '#d8481a' : '#ff8a2e', 0.9)), r0 = 0.9 + 0.4 * fxAlea(), L = P.portee * (0.55 + 0.3 * fxAlea()); /* (des sillons d'air au sol, du perso vers le bout du cone) */
+    m.rotation.y = b; m.renderOrder = 3; m.position.set(pp.x, y + 0.06, pp.z);
+    fxVie(m, 0.55, (q) => { const e = Math.min(1, q / 0.35), l = L * (1 - Math.pow(1 - e, 3)); m.scale.set(0.14 * (1 - q * 0.6), 1, Math.max(0.01, l * 0.55)); m.position.set(pp.x + Math.sin(b) * (r0 + l * 0.5), y + 0.06, pp.z + Math.cos(b) * (r0 + l * 0.5)); m.material.opacity = 0.85 * (q < 0.6 ? 1 : (1 - q) / 0.4); }); }
+  { const sol = new T.Mesh(GEO_LAME, fxMat('#ff9a3a', 0.85)), gs = new T.Group(); sol.rotation.x = -Math.PI / 2; sol.renderOrder = 3; sol.scale.set(1.9 * sens, 1.9, 1); gs.add(sol); gs.position.set(pp.x, y + 0.05, pp.z); gs.rotation.y = a + Math.PI;
+    fxVie(gs, 0.75, (q) => { sol.material.opacity = q < 0.1 ? 0.85 * q / 0.1 : 0.85 * Math.pow(1 - (q - 0.1) / 0.9, 1.5); }); } /* (l'entaille au sol, devant lui) */
+  let t = 0; effets.push((dt) => { t += dt; const e = 1 - Math.pow(1 - Math.min(1, t / 0.34), 3), r = 0.7 + (P.portee - 0.9) * e; /* (le front d'air : la poussiere chassee le long du front, des traits de vitesse) */
+    for (let i = 0; i < 3; i++) { const b = a + (fxAlea() - 0.5) * 2 * P.ouv * 0.9, bx = Math.sin(b), bz = Math.cos(b);
+      emettre(FX_FUM, 1, { x: pp.x + bx * r, y: y + 0.15, z: pp.z + bz * r, v: [bx * 5, 0.7, bz * 5], vie: [0.4, 0.65], taille: [0.45, 1.2], c: ['#d8bf90', '#c4a878'], a: 0.6, frein: 3.2, vrot: 1.5, entree: 0.08 });
+      emettre(FX_VIF, 1, { x: pp.x + bx * r * 0.8, y: y + 0.3 + fxAlea() * 1.2, z: pp.z + bz * r * 0.8, v: [bx * 16, 0, bz * 16], vie: [0.1, 0.16], taille: [0.08, 0.03], c: ['#ffffff', '#ff9a3a'], a: 1, frein: 4, etire: 0.05 }); }
+    return t >= 0.34; });
+  touches.forEach(([o, d, ox, oz]) => { const dir = new T.Vector3(ox / d, 0, oz / d); if (typeof coupClasse === 'function') coupClasse(o, dir, { fort: true, recul: 0.25, couleur: '#ffb04a', n: 12 });
+    anneauSouffle(new T.Vector3(o.x, o.m.position.y + (o.haut || 1.4) * 0.5, o.z), dir, 0.2, 1.2, 0.22, '#fff1c8', 0.85); });
+  flashLumiere(pp.x + dx * 1.6, y + 1, pp.z + dz * 1.6, '#ffb04a', 3.2, 7, 0.3); poussiere(pp.x + dx * 0.9, y, pp.z + dz * 0.9, 6, 1.1);
+  if (k) { arretImage(0.05); secousse(0.18, 0.25); zoomSB(1.045, 220); } else secousse(0.08, 0.18); son('epee');
+}
+/* Provocation (60) : il crie ; les monstres a 3 cases sont attires d'une case vers lui, et il prend 20 % de degats en moins pendant 3 s
+   L'effet : il rugit (son geste rugir) ; un mur d'onde rouge et trois ondes partent jusqu'a 3 cases, des anneaux sonores sortent de sa tete, l'ecran rougeoit, la
+   camera encaisse ; chaque monstre attire est relie a lui par un lien rouge qui le tire ; pendant 3 s, un sceau rouge tourne a ses pieds et des braises montent */
+const PROVOC_IOP = { portee: 3 * S, attire: S, duree: 3, recus: 0.2, recharge: 14 };
+function provocationIop() {
+  const c = combat, pp = paysanMesh.position, P = PROVOC_IOP, y = solA(pp.x, pp.z); gesteSB('rugir_1', 1.0, { bloque: 0.4, tour: true });
+  const liens = [];
+  monstresActifs().forEach((o) => { const dx = pp.x - o.x, dz = pp.z - o.z, d = Math.hypot(dx, dz); if (d > P.portee) return; const hautO = () => (o.m ? new T.Vector3(o.x, o.m.position.y + (o.haut || 1.4) + 0.35, o.z) : null); etiquetteSB('!', hautO(), { c: '#ff3a22', taille: 3.1, rot: 0, vie: 1.0, suivre: hautO, l1: 'rgba(255,70,30,.95)', l2: 'rgba(160,20,10,.7)' });
+    if (d > 1.4) { const pas = Math.min(P.attire, d - 1.2); if (glisserMonstre(o, o.x + dx / d * pas, o.z + dz / d * pas, 0.3)) liens.push([o, lienSB('#fff0e0', '#d8281a', 0.24)]); } });
+  c.provoc = P.duree;
+  murOndeSB(pp.x, y, pp.z, 0.6, P.portee, 2.2, 0.7, '#ff4a2a', '#ffb07a', 0.55, 0.75); onde(pp.x, y + 0.05, pp.z, P.portee, '#e2413a', 0.5, 0.85, true);
+  plusTardSB(0.1, () => onde(pp.x, y + 0.05, pp.z, P.portee * 0.9, '#ff7a3a', 0.45, 0.7)); plusTardSB(0.2, () => onde(pp.x, y + 0.05, pp.z, P.portee * 0.75, '#ffd0a0', 0.4, 0.6));
+  { const h = pointSB('Head', 1.45); for (let i = 0; i < 3; i++) plusTardSB(0.05 + i * 0.09, () => { const q = pointSB('Head', 1.45); anneauSouffle(q, new T.Vector3(0, 1, 0), 0.25, 1.6 + i * 0.5, 0.3, i % 2 ? '#ffb07a' : '#ff5a3a', 0.9); });
+    emettre(FX_LUM, 1, { x: h.x, y: h.y, z: h.z, vie: [0.12, 0.14], taille: [1.4, 2.4], c: ['#fff0e0', '#ff5a3a'], a: 0.75, entree: 0.01 }); }
+  poussiere(pp.x, y, pp.z, 16, 2.4, '#dcc39c'); flashLumiere(pp.x, y + 1.2, pp.z, '#ff5a2a', 3.5, 8, 0.4); secousse(0.24, 0.45); voileSB('rgba(210,30,18,0.9)', 0.5, 0.6); zoomSB(1.06, 320);
+  chiffre('Provocation !', new T.Vector3(pp.x, y + 2.1, pp.z), 'butin'); son('sort');
+  const sc = sceauSB(1.3, '#ff4a2a', '#ffb07a', 12); let t = 0;
+  vieFxSB((dt) => { t += dt; c.provoc = Math.max(0, P.duree - t); const q = paysanMesh.position, yq = solA(q.x, q.z), bat = 0.5 + 0.5 * Math.sin(t * 9);
+    sc.position.set(q.x, yq + 0.06, q.z); sc.rotation.y += dt * 1.4; sc.userData.roue.rotation.y -= dt * 3.2; sc.userData.op(Math.min(1, t / 0.15) * (t > P.duree - 0.35 ? (P.duree - t) / 0.35 : 1) * (0.75 + 0.25 * bat)); sc.scale.setScalar(1.3 * (1 + 0.04 * bat));
+    if (t % 0.08 < dt) { const b = fxAlea() * Math.PI * 2; emettre(FX_VIF, 1, { x: q.x + Math.sin(b) * 1.1, y: yq + 0.15, z: q.z + Math.cos(b) * 1.1, v: [0, 1.8, 0], dv: 0.4, vie: [0.4, 0.7], taille: [0.1, 0.02], c: ['#fff0c8', '#ff7a3a', '#c8200e'], a: 1, grav: -0.5, frein: 1 }); }
+    liens.forEach(([o, L]) => { const f = Math.max(0, 1 - t / 0.45); if (f <= 0 || o.etat !== 'actif') { if (L.m.parent) L.fin(); return; } L.maj(new T.Vector3(q.x, yq + 1.0, q.z), new T.Vector3(o.x, o.m.position.y + (o.haut || 1.4) * 0.55, o.z), 0.3, 0.12, t, f); });
+    return t >= P.duree; }, () => { liens.forEach(([, L]) => { if (L.m.parent) L.fin(); }); jeter(sc); const q = paysanMesh.position; onde(q.x, solA(q.x, q.z) + 0.05, q.z, 1.6, '#ff7a3a', 0.3, 0.6); });
+}
+/* Concentration (90) : son prochain coup d'epee fait 3 fois ses degats, sur ce seul monstre (le balayage reste normal) ; elle se perd au bout de 8 s
+   L'effet : il se met en garde ; de la lumiere doree est aspiree vers lui, un anneau se referme a ses pieds ; tant qu'il est concentre, son epee brille (un halo
+   dore autour de la lame, des etincelles qui courent dessus) ; le coup charge : image figee, la camera encaisse, une croix de lumiere sur la cible, des eclats
+   a l'ecran, le sol se fend, un gros chiffre dore et « x3 » */
+const CONCENTRATION_IOP = { mult: 3, duree: 8, recharge: 10 };
+function lueurEpeeSB() { /* l'epee du perso refait qui brille : un halo dore autour de chaque piece de la lame (sa geometrie, gonflee par le shader), des etincelles sur le fil */
+  const G = squeletteSB(), ep = G && G.getObjectByName('epee-iop'), mailles = []; if (ep) ep.traverse((o) => { if (o.isMesh) mailles.push(o); });
+  const U = { uA: { value: 0 }, uGonfle: { value: 0.03 } }, halos = [];
+  const mat = new T.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: T.BackSide,
+    vertexShader: 'uniform float uGonfle; varying float vF; void main() { vec3 p = position + normal * uGonfle; vec4 mv = modelViewMatrix * vec4(p, 1.0); vF = abs(dot(normalize(normalMatrix * normal), normalize(-mv.xyz))); gl_Position = projectionMatrix * mv; }',
+    fragmentShader: 'uniform float uA; varying float vF; void main() { float a = pow(1.0 - vF, 1.2); gl_FragColor = vec4(mix(vec3(1.0, 0.55, 0.08), vec3(1.0, 0.92, 0.55), a), (0.45 + 0.55 * a) * uA); }' }); /* (en couleur pleine : en lumiere, le halo disparaissait sur le sable clair) */
+  let A = null, B = null; const ws = new T.Vector3();
+  if (mailles.length) { const big = mailles.reduce((m, o) => { o.geometry.computeBoundingBox(); const s = o.geometry.boundingBox.getSize(ws); const v = s.x * s.y * s.z; return !m || v > m.v ? { o, v } : m; }, null).o, bb = big.geometry.boundingBox, s = bb.getSize(new T.Vector3()), c = bb.getCenter(new T.Vector3());
+    const ax = s.x >= s.y && s.x >= s.z ? 'x' : s.y >= s.z ? 'y' : 'z'; A = { o: big, p: c.clone() }; B = { o: big, p: c.clone() }; A.p[ax] = bb.min[ax] + s[ax] * 0.25; B.p[ax] = bb.max[ax];
+    if (Math.abs(bb.min[ax]) > Math.abs(bb.max[ax])) { A.p[ax] = bb.max[ax] - s[ax] * 0.25; B.p[ax] = bb.min[ax]; } /* (la garde est vers l'origine de la piece, la pointe a l'autre bout) */
+    mailles.forEach((o) => { const h = new T.Mesh(o.geometry, mat); h.raycast = () => {}; h.renderOrder = 8; o.add(h); halos.push(h); }); U.uGonfle.value = 0.06 / Math.max(1e-4, big.getWorldScale(ws).x); }
+  const pa = new T.Vector3(), pb = new T.Vector3(), q = new T.Vector3(); let t = 0, crep = 0;
+  return {
+    maj(dt, f) { t += dt; U.uA.value = f * (0.75 + 0.25 * Math.sin(t * 11)); let ok = false;
+      if (A && A.o.parent) { pa.copy(A.p).applyMatrix4(A.o.matrixWorld); pb.copy(B.p).applyMatrix4(B.o.matrixWorld); ok = true; } else { pointSB('RightHand', 1.0, pa); pb.copy(pa); pb.y += 0.6; ok = true; }
+      if (!ok) return; for (let i = 0; i < 2; i++) { q.lerpVectors(pa, pb, fxAlea()); emettre(FX_VIF, 1, { x: q.x, y: q.y, z: q.z, r: 0.05, v: [0, 1.1, 0], vie: [0.2, 0.32], taille: [0.13, 0.02], c: ['#ffe27a', '#ff9a1e', '#d8401a'], a: f }); }
+      emettre(FX_LUM, 1, { x: pb.x, y: pb.y, z: pb.z, vie: [0.06, 0.08], taille: [0.6, 0.4], c: ['#ffffff', '#ffc24a'], a: 0.8 * f });
+      { const p0 = paysanMesh.position, b = fxAlea() * Math.PI * 2, r = 0.35 + 0.2 * fxAlea(); emettre(FX_VIF, 1, { x: p0.x + Math.sin(b) * r, y: p0.y + 0.1, z: p0.z + Math.cos(b) * r, v: [-Math.sin(b) * 0.3, 2.6, -Math.cos(b) * 0.3], dv: 0.3, vie: [0.35, 0.55], taille: [0.28, 0.04], c: ['#ffd23a', '#ff8a1e', '#d8401a'], a: 0.9 * f, frein: 1.2 }); } /* (une aura de flammes dorees qui monte autour de lui) */
+      crep -= dt; if (crep <= 0) { crep = 0.22; q.lerpVectors(pa, pb, 0.2 + 0.6 * fxAlea()); emettre(FX_VIF, 3, { x: q.x, y: q.y, z: q.z, dv: 2.4, vie: [0.1, 0.18], taille: [0.06, 0.015], c: ['#ffffff', '#ffe08a'], a: 1, etire: 0.04, grav: 4 }); } },
+    fin() { halos.forEach((h) => { if (h.parent) h.parent.remove(h); }); mat.dispose(); } }; /* (les halos partagent la geometrie de l'epee : on ne libere que leur matiere) */
+}
+const GEO_ECLAT_OR_SB = (() => { const g = new T.OctahedronGeometry(1, 0); g.scale(0.1, 0.42, 0.1); partager(g); return g; })();
+function eclatsOrSB() { /* trois eclats de lumiere doree qui tournent autour de lui tant que dure la Concentration ; au coup charge, ils filent dans la cible */
+  const M = [['#ffae1a', 0.85], ['#fff6d0', 1]].map(([c, o]) => new T.MeshBasicMaterial({ color: c, transparent: o < 1, opacity: o })), L = [0, 1, 2].map((i) => { const g = new T.Group(), a = new T.Mesh(GEO_ECLAT_OR_SB, M[0]), b = new T.Mesh(GEO_ECLAT_OR_SB, M[1]); b.scale.set(0.55, 0.8, 0.55); b.renderOrder = 9; g.add(a, b); g.traverse((q) => { q.raycast = () => {}; }); scene.add(g); return g; });
+  let t = 0, vol = null; const q = new T.Vector3();
+  const pos = (i, out) => { const p = paysanMesh.position, b = t * 3.4 + i * Math.PI * 2 / 3; return out.set(p.x + Math.sin(b) * 0.95, p.y + 1.55 + Math.sin(t * 5 + i * 2) * 0.14, p.z + Math.cos(b) * 0.95); };
+  return {
+    maj(dt, f) { if (vol) return; t += dt; L.forEach((g, i) => { pos(i, g.position); g.rotation.set(0.5, t * 6 + i, Math.sin(t * 3 + i) * 0.4); g.scale.setScalar(Math.max(0.001, f)); emettre(FX_VIF, 1, { x: g.position.x, y: g.position.y, z: g.position.z, vie: [0.14, 0.2], taille: [0.12, 0.02], c: ['#ffd23a', '#ff7a1e'], a: 0.85 * f }); }); },
+    lancer(p) { if (vol) return; vol = L.map((g) => g.position.clone()); let k = 0; effets.push((dt) => { k += dt / 0.1; const e = Math.min(1, k); L.forEach((g, i) => { g.position.lerpVectors(vol[i], p, e); g.lookAt(p); g.rotateX(Math.PI / 2); emettre(FX_LUM, 1, { x: g.position.x, y: g.position.y, z: g.position.z, vie: [0.12, 0.16], taille: [0.4, 0.05], c: ['#ffffff', '#ffb52e'], a: 0.9 }); });
+      if (e >= 1) { jeter(...L); M.forEach((m) => m.dispose()); return true; } }); },
+    fin() { if (vol) return; jeter(...L); M.forEach((m) => m.dispose()); } };
+}
+function concentrationIopLancer() {
+  const c = combat, pp = paysanMesh.position, y = solA(pp.x, pp.z); c.concentre = CONCENTRATION_IOP.duree; c.concentreFrappe = false; gesteSB(['garde_1', 'rugir_1'], 0.75, { bloque: 0.25 });
+  chiffre('Concentration', new T.Vector3(pp.x, y + 2.1, pp.z), 'butin'); son('sort');
+  anneauSolSB(pp.x, y, pp.z, 2.8, 0.5, '#ffc24a', 0.42, 0.95, 0.08); anneauSolSB(pp.x, y, pp.z, 2.0, 0.3, '#fff3c4', 0.36, 0.8, 0.06); flashLumiere(pp.x, y + 1.2, pp.z, '#ffe08a', 2.6, 5, 0.4);
+  for (let i = 0; i < 26; i++) { const b = fxAlea() * Math.PI * 2, r = 1.8 + fxAlea() * 1.2, h = 0.2 + fxAlea() * 1.8, x = pp.x + Math.sin(b) * r, z = pp.z + Math.cos(b) * r, v = 1 / 0.32;
+    emettre(FX_VIF, 1, { x, y: y + h, z, v: [(pp.x - x) * v, (y + 1.0 - y - h) * v, (pp.z - z) * v], vie: [0.28, 0.32], taille: [0.09, 0.03], c: ['#fff3c4', '#ffc24a'], a: 1, etire: 0.04 }); }
+  colonneSB(pp.x, y, pp.z, 0.55, 4.5, '#fff3c4', '#ff8a1e', 0.55, 0.9); colonneSB(pp.x, y, pp.z, 0.2, 5, '#ffffff', '#ffc23a', 0.45, 1);
+  const L = lueurEpeeSB(), E = (c.eclatsSB = eclatsOrSB()); let t = 0;
+  vieFxSB((dt) => { if (!(c.concentre > 0)) return true; c.concentre -= dt; t += dt; const fo = Math.min(1, t / 0.3) * (c.concentre < 0.6 ? Math.max(0.2, c.concentre / 0.6) : 1); L.maj(dt, fo); E.maj(dt, fo);
+    if (t % 0.7 < dt) { const q = paysanMesh.position; anneauSolSB(q.x, solA(q.x, q.z), q.z, 0.5, 1.2, '#ffd27a', 0.45, 0.55, 0.1); }
+    return !(c.concentre > 0); }, () => { L.fin(); E.fin(); if (c.eclatsSB === E) c.eclatsSB = null; if (!c.concentreFrappe && combat === c && !c.fin) { const q = paysanMesh.position; emettre(FX_LUM, 10, { x: q.x, y: q.y + 1, z: q.z, r: 0.4, dv: 1, vie: [0.3, 0.5], taille: [0.14, 0.02], c: ['#ffffff', '#ffd27a'], a: 0.8 }); } });
+}
+function concentrationIop(cible) { /* (21-combat.js, au coup d'epee) */
+  const c = combat; if (!c || !(c.concentre > 0)) return 1; c.concentre = 0; c.concentreFrappe = true;
+  const pp = paysanMesh.position, h = cible.haut || 1.4, p = new T.Vector3(cible.x, cible.m.position.y + h * 0.5, cible.z), ys = solA(cible.x, cible.z), dir = new T.Vector3(cible.x - pp.x, 0, cible.z - pp.z);
+  if (dir.lengthSq() < 1e-6) dir.set(Math.sin(paysanMesh.rotation.y), 0, Math.cos(paysanMesh.rotation.y)); dir.normalize();
+  { const C = typeof JUICE_CRA !== 'undefined' && JUICE_CRA.coup; if (C) { C.gros = true; C.pop = 2.8; C.taille = 1.6; } } /* (le chiffre de ce coup : gros, il claque plus fort, 29w-juice-cra.js) */
+  const zone = $('combat-zone'), avant = new Set(zone ? zone.children : []);
+  Promise.resolve().then(() => { const e = zone && Array.from(zone.children).find((x) => !avant.has(x) && x.classList.contains('degat') && !x.dataset.sb); /* (le premier chiffre ne apres : celui du coup charge, avant ceux du balayage) */
+    if (e) { e.style.color = '#ffd23a'; e.style.fontSize = '2.1rem'; e.style.textShadow = '0 0 10px rgba(255,170,40,.95), 0 0 24px rgba(255,90,10,.65)'; e.style.zIndex = '4'; }
+    if (typeof coupClasse === 'function') coupClasse(cible, dir, { fort: true, recul: 0.75, saut: 0.35, couleur: '#ffb52e', n: 22 }); });
+  if (c.eclatsSB) c.eclatsSB.lancer(p);
+  etiquetteSB('×' + CONCENTRATION_IOP.mult, new T.Vector3(cible.x, cible.m.position.y + h + 0.75, cible.z), { taille: 3, c: '#ffb52e' });
+  arretImage(0.1); secousse(0.3, 0.38); zoomSB(1.1, 320); eclatEcranSB(p, '#ff9a1e', { n: 12, long: 230, duree: 260 }); flashLumiere(p.x, p.y + 0.4, p.z, '#ffd24a', 5, 7, 0.4);
+  etoileImpact(p, 2.0, '#ffd24a'); epinesImpact(p, '#ffd24a', 2.2); anneauSouffle(p.clone().addScaledVector(dir, 0.2), dir, 0.3, 2.2, 0.3, '#fff1c8', 0.95); anneauSouffle(p, dir, 0.2, 1.4, 0.24, '#ffb52e', 0.9);
+  { const croix = new T.Group(); [0.78, -0.78].forEach((r) => { const m = new T.Mesh(GEO_TRAIT_SOL, fxMat('#fff6d0', 1, true)); m.rotation.set(Math.PI / 2, 0, r); m.scale.set(0.16, 1, 2.6); m.renderOrder = 10; croix.add(m); });
+    croix.position.copy(p); fxVie(croix, 0.3, (k) => { versCamera(croix); croix.scale.set(1 + k * 0.6, 1 + k * 0.6, 1); croix.children.forEach((m) => { m.material.opacity = 1 - k; m.scale.x = 0.16 * (1 - k * 0.8); }); }); } /* (la croix de lumiere tracee sur la cible) */
+  emettre(FX_VIF, 30, { x: p.x, y: p.y, z: p.z, r: 0.1, v: [dir.x * 9, 1.6, dir.z * 9], dv: 4, vie: [0.2, 0.45], taille: [0.11, 0.02], c: ['#ffffff', '#ffe08a', '#ff9a2e'], grav: 9, frein: 2, etire: 0.06 });
+  onde(cible.x, ys + 0.05, cible.z, 2.2, '#fff3c4', 0.3, 0.95); onde(cible.x, ys + 0.05, cible.z, 2.8, '#ffb52e', 0.5, 0.8); solFendu(cible.x, ys, cible.z, 1.7, true); mottes(cible.x, ys, cible.z, 8, 1);
+  return CONCENTRATION_IOP.mult;
+}
+
+/* ---------- le Cra ---------- */
+/* Saut de recul (30) : une fleche sur le monstre le plus proche (1,5 fois ses degats), et il bondit de 2 cases en arriere
+   L'effet : le geste d'esquive ; au depart, un coup de vent vert (onde, anneau d'air, poussiere, quelques feuilles) ; en l'air, deux trainees vertes le suivent et des
+   filets d'air filent ; a l'arrivee, il glisse dans la poussiere */
+const RECUL_CRA = { mult: 1.5, dist: 2 * S, duree: 0.32, recharge: 9 };
+function sautReculCra() {
+  const st = statsPerso(), pp = paysanMesh.position, u = paysanMesh.userData, cib = plusProcheDe(pp.x, pp.z, st.portee + 2 * S);
+  const a = cib ? Math.atan2(pp.x - cib.x, pp.z - cib.z) : (u.angle || 0) + Math.PI; let X = pp.x, Z = pp.z;
+  cherche: for (const da of [0, 0.5, -0.5, 1, -1, 1.6, -1.6]) for (let d = RECUL_CRA.dist; d > 0.6; d -= 0.4) { const x = pp.x + Math.sin(a + da) * d, z = pp.z + Math.cos(a + da) * d; if (solSort(x, z) && solSort((pp.x + x) / 2, (pp.z + z) / 2)) { X = x; Z = z; break cherche; } } /* (dos au mur : il recule en biais, ou de cote) */
+  if (cib) { tournerBase(cib.x, cib.z); const pv = new T.Vector3(cib.x, cib.m.position.y + (cib.haut || 1.4) * 0.5, cib.z); effetFrappe('cra', pv, () => { if (cib.etat === 'actif') blesser(cib, Math.round(st.deg * RECUL_CRA.mult), true); }); }
+  chemin = []; arrivee = null; combat.ordre = false; const de = pp.clone(); let t = 0; u.enVol = true; son('sort');
+  const sq = gesteSB(['esquive_1'], RECUL_CRA.duree + 0.18, { bloque: 0 }), y0 = solA(de.x, de.z), jx = X - de.x, jz = Z - de.z, jL = Math.hypot(jx, jz) || 1, ux = jx / jL, uz = jz / jL;
+  poussiere(de.x, y0, de.z, 10, 1.2); onde(de.x, y0 + 0.05, de.z, 2.0, '#5fc22a', 0.32, 0.8, true); anneauSouffle(new T.Vector3(de.x, y0 + 0.8, de.z), new T.Vector3(ux, 0, uz), 0.2, 1.7, 0.28, '#8fe05a', 0.9); anneauSouffle(new T.Vector3(de.x, y0 + 0.8, de.z), new T.Vector3(ux, 0, uz), 0.1, 1.1, 0.22, '#f4ffd0', 0.9);
+  if (typeof feuillesVolantes === 'function') feuillesVolantes(de.x, y0, de.z, 1.2, 9, true);
+  const fant = sq ? null : fantomes(paysanMesh, 2, '#bff0a0', 1.2), r1 = rubanSB('#e8ffc0', '#4fb82a', 0.85, 14), r2 = rubanSB('#c8f08a', '#2f8a1a', 0.5, 12), q = new T.Vector3();
+  { const L = Math.hypot(X - de.x, Z - de.z); if (L > 0.3) [-0.22, 0.22].forEach((o) => { const m = new T.Mesh(GEO_TRAIT_SOL, fxMat('#7fc24a', 0.7)), mx = (de.x + X) / 2 + uz * o, mz = (de.z + Z) / 2 - ux * o; m.rotation.y = Math.atan2(ux, uz); m.renderOrder = 3; m.position.set(mx, solA(mx, mz) + 0.06, mz);
+      fxVie(m, 0.9, (k) => { const e = Math.min(1, k / 0.3); m.scale.set(0.1 * (1 - k * 0.5), 1, Math.max(0.01, L * e)); m.material.opacity = 0.7 * (k < 0.5 ? 1 : (1 - k) / 0.5); }); }); } /* (deux sillons verts au sol, du depart a l'arrivee) */
+  minuteurBase((dt) => { t += dt / RECUL_CRA.duree; const k = Math.min(1, t), x = de.x + (X - de.x) * k, z = de.z + (Z - de.z) * k, ce = caseIci(x, z); u.y = hauteurSol(x, z, ce);
+    paysanMesh.position.set(x, u.y + Math.sin(k * Math.PI) * 0.8, z); if (fant) fant.maj(dt, Math.sin(k * Math.PI));
+    const yy = paysanMesh.position.y; r1.maj(q.set(x, yy + 0.95, z), 0.9); r2.maj(q.set(x, yy + 0.35, z), 0.7);
+    emettre(FX_VIF, 2, { x: x + (fxAlea() - 0.5) * 0.6, y: yy + 0.3 + fxAlea() * 1.1, z: z + (fxAlea() - 0.5) * 0.6, v: [-ux * 9, 0, -uz * 9], vie: [0.1, 0.16], taille: [0.07, 0.03], c: ['#ffffff', '#bff0a0'], a: 1, frein: 3, etire: 0.05 });
+    if (k >= 1) { if (fant) fant.fin(); u.enVol = false; if (ce && praticable(ce)) u.cellule = ce; poussiere(x, u.y, z, 10, 1.0); onde(x, u.y + 0.05, z, 1.3, '#bff0a0', 0.3, 0.6);
+      emettre(FX_FUM, 6, { x, y: u.y + 0.15, z, r: 0.3, v: [ux * 3, 0.4, uz * 3], dv: 0.8, vie: [0.45, 0.7], taille: [0.35, 0.9], c: ['#eadbb8', '#d6c39a'], a: 0.5, frein: 3, entree: 0.08 });
+      let f = 1; effets.push((d2) => { f -= d2 / 0.25; const p2 = paysanMesh.position; r1.maj(q.set(p2.x, p2.y + 0.95, p2.z), Math.max(0, f) * 0.9); r2.maj(q.set(p2.x, p2.y + 0.35, p2.z), Math.max(0, f) * 0.7); if (f <= 0) { r1.fin(); r2.fin(); return true; } }); return true; }
+    return false; });
+  { const c0 = combat; effets.push(() => { if (combat === c0 && combat && !combat.fin) return !r1.m.parent; if (r1.m.parent) { r1.fin(); r2.fin(); } return true; }); } /* (le combat finit en plein saut : les trainees partent aussi) */
+}
+/* Oeil de lynx (60) : pendant 5 s, il tire 30 % plus vite et 2 cases plus loin
+   L'effet : un grand oeil de lynx s'ouvre au-dessus de lui (pupille fendue) et plonge dans sa tete ; sa nouvelle portee s'allume au sol ; pendant 5 s, ses yeux
+   brillent vert et laissent un filet de lumiere, une mire verte tourne a ses pieds, et ses fleches filent avec une trainee verte (traineeJuicy, plus bas) */
+const LYNX_CRA = { cadence: 1.3, portee: 2 * S, duree: 5, recharge: 18 };
+const lynxCadence = () => (combat && !combat.fin && combat.lynx > 0 ? LYNX_CRA.cadence : 1), lynxPortee = () => (combat && !combat.fin && combat.lynx > 0 ? LYNX_CRA.portee : 0);
+function oeilLynxCra() {
+  const c = combat, pp = paysanMesh.position, y = solA(pp.x, pp.z); c.lynx = LYNX_CRA.duree; son('sort'); gesteSB(['vise_1'], 0.55, { bloque: 0 });
+  chiffre('Œil de lynx', new T.Vector3(pp.x, y + 2.1, pp.z), 'butin'); flashLumiere(pp.x, y + 1.6, pp.z, '#c8ff8a', 2.6, 6, 0.4);
+  { const h0 = pointSB('Head', 1.45), p0 = new T.Vector3(h0.x, h0.y + 1.95, h0.z); /* (au-dessus de sa barre de vie et du nom du sort) */ emettre(FX_LUM, 1, { x: p0.x, y: p0.y, z: p0.z, vie: [0.12, 0.14], taille: [1.2, 2.2], c: ['#f4ffd0', '#7fd84a'], a: 0.7, entree: 0.01 });
+    emblemeSB(texOeilSB(), p0, { taille: 2.1, duree: 0.9, paupiere: true, maj: (k, s) => { if (k > 0.62) { const h = pointSB('Head', 1.45), e = (k - 0.62) / 0.38; s.position.lerpVectors(p0, h, e * e); s.scale.multiplyScalar(1 - 0.85 * e); }
+      if (k > 0.97 && !s.userData.fin) { s.userData.fin = true; const h = pointSB('Head', 1.45); emettre(FX_LUM, 1, { x: h.x, y: h.y, z: h.z, vie: [0.1, 0.12], taille: [0.8, 1.4], c: ['#ffffff', '#9fe07a'], a: 0.9, entree: 0.01 }); } } }); }
+  { const R = statsPerso().portee + LYNX_CRA.portee; anneauSolSB(pp.x, y, pp.z, R * 0.55, R, '#4fb82a', 0.9, 0.85, 0.03); anneauSolSB(pp.x, y, pp.z, 0.6, 2.4, '#8fe05a', 0.45, 0.9, 0.12); } /* (sa nouvelle portee : un fin cercle vert qui file jusqu'au bout) */
+  const sc = sceauSB(0.95, '#7fd84a', '#e8ffb0', 4), tete = new T.Vector3(), yeux = new T.Vector3(); let t = 0;
+  vieFxSB((dt) => { c.lynx -= dt; t += dt; const q = paysanMesh.position, yq = solA(q.x, q.z), a = paysanMesh.rotation.y, fx = Math.sin(a), fz = Math.cos(a), fin = c.lynx < 0.5 ? Math.max(0, c.lynx / 0.5) : 1;
+    sc.position.set(q.x, yq + 0.06, q.z); sc.rotation.y -= dt * 0.9; sc.userData.roue.rotation.y += dt * 2.4; sc.userData.op(Math.min(1, t / 0.2) * fin * (0.8 + 0.2 * Math.sin(t * 7)));
+    pointSB('Head', 1.45, tete); for (const s of [-1, 1]) { yeux.set(tete.x + fx * 0.15 + fz * 0.065 * s, tete.y + 0.05, tete.z + fz * 0.15 - fx * 0.065 * s);
+      emettre(FX_LUM, 1, { x: yeux.x, y: yeux.y, z: yeux.z, vie: [0.05, 0.06], taille: [0.34, 0.26], c: ['#ffffff', '#b8ff5a'], a: 0.95 * fin });
+      emettre(FX_VIF, 1, { x: yeux.x, y: yeux.y, z: yeux.z, v: [-fx * 0.9, 0.2, -fz * 0.9], vie: [0.24, 0.32], taille: [0.09, 0.02], c: ['#f4ffb0', '#7fd84a', '#3f9a1e'], a: fin }); } /* (les yeux brillent et laissent un filet de lumiere quand il tourne la tete) */
+    if (fxAlea() < dt * 16) { const b = fxAlea() * Math.PI * 2; emettre(FX_VIF, 1, { x: q.x + Math.sin(b) * 0.75, y: yq + 0.1, z: q.z + Math.cos(b) * 0.75, v: [Math.cos(b) * 1.4, 1.5, -Math.sin(b) * 1.4], vie: [0.45, 0.75], taille: [0.12, 0.02], c: ['#dfff9a', '#6fcf3a', '#2f8a1a'], a: fin, frein: 1 }); } /* (des filets verts montent en spirale autour de lui) */
+    return !(c.lynx > 0); }, () => { jeter(sc); const q = paysanMesh.position; emettre(FX_LUM, 8, { x: q.x, y: q.y + 1.3, z: q.z, r: 0.3, dv: 0.8, vie: [0.2, 0.35], taille: [0.12, 0.02], c: ['#ffffff', '#9fe07a'], a: 0.8 }); });
+}
+/* les fleches sous l'Oeil de lynx : une trainee verte plus longue derriere chaque fleche (des traits de vitesse), un eclat vert a l'impact. Branche sur la fleche
+   « juicy » du Cra (traineeJuicy et impactJuicy, 29w-juice-cra.js) : la fleche elle-meme, sa vitesse et ses degats ne changent pas */
+const lynxIci = () => !!(combat && !combat.fin && combat.lynx > 0 && classeDe() === 'cra');
+if (typeof traineeJuicy === 'function') { const tjSB = traineeJuicy; traineeJuicy = function (a, b, style) { tjSB.apply(this, arguments); if (!lynxIci()) return;
+  const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z; for (let i = 0; i < 3; i++) { const k = (i + 0.5) / 3; emettre(FX_VIF, 1, { x: a.x + dx * k, y: a.y + dy * k, z: a.z + dz * k, vie: [0.24, 0.34], taille: [0.22, 0.03], c: ['#d8ff8a', '#4fb82a', '#1f6a12'], a: 1 }); emettre(FX_LUM, 1, { x: a.x + dx * k, y: a.y + dy * k, z: a.z + dz * k, vie: [0.14, 0.2], taille: [0.4, 0.06], c: ['#f4ffd0', '#7fd84a'], a: 0.55 }); }
+  emettre(FX_VIF, 2, { x: b.x, y: b.y, z: b.z, v: [-dx * 18, -dy * 18, -dz * 18], dv: 0.6, vie: [0.1, 0.15], taille: [0.1, 0.03], c: ['#f4ffd0', '#5fc22a'], a: 1, etire: 0.07 }); }; }
+if (typeof impactJuicy === 'function') { const ijSB = impactJuicy; impactJuicy = function (p, dir) { ijSB.apply(this, arguments); if (!lynxIci()) return;
+  emettre(FX_LUM, 1, { x: p.x, y: p.y, z: p.z, vie: [0.08, 0.1], taille: [0.9, 1.3], c: ['#f4ffd0', '#7fd84a'], a: 0.7, entree: 0.01 }); anneauSouffle(p.clone().addScaledVector(dir, 0.15), dir, 0.1, 0.8, 0.18, '#6fd23a', 0.9); emettre(FX_VIF, 8, { x: p.x, y: p.y, z: p.z, r: 0.05, v: [dir.x * 5, 1, dir.z * 5], dv: 2.5, vie: [0.15, 0.3], taille: [0.08, 0.02], c: ['#f4ffb0', '#6fd23a'], grav: 6, frein: 2, etire: 0.05 }); }; }
+/* Fleche explosive (90) : sur le monstre vise, 2,5 fois ses degats ; 1 fois a ceux qui l'entourent (1 case)
+   L'effet : le geste de tir ; une mire rouge se referme sur la cible pendant le vol de la fleche de feu ; a l'impact, une vraie explosion a la taille de sa zone
+   (1 case) : eclair, boule de feu, etincelles et eclats, deux ondes, un anneau net au bord de la zone, poussiere, sol fendu et brule, des flammes qui restent un instant */
+const EXPLOSIVE_CRA = { mult: 2.5, autour: 1, rayon: S, recharge: 10 };
+function flecheExplosiveCra(pt) {
+  const st = statsPerso(), pp = paysanMesh.position, cib = monstreVise(pt, 2.2), portee = st.portee + S;
+  if (!cib) { toast('Vise un monstre.'); return false; }
+  if (Math.hypot(cib.x - pp.x, cib.z - pp.z) > portee + (cib.d.corps || 0.4)) { toast('Trop loin : rapproche-toi.'); return false; }
+  tournerBase(cib.x, cib.z); son('arc'); const pv = new T.Vector3(cib.x, cib.m.position.y + (cib.haut || 1.4) * 0.5, cib.z); gesteSB(['tir_2', 'tir_1'], 0.42, { bloque: 0, debut: 0.25 });
+  { const ys = solA(cib.x, cib.z); anneauSolSB(cib.x, ys, cib.z, EXPLOSIVE_CRA.rayon, 0.5, '#ff5a1e', 0.3, 0.95, 0.06); anneauSolSB(cib.x, ys, cib.z, EXPLOSIVE_CRA.rayon * 0.7, 0.3, '#ffd27a', 0.28, 0.8, 0.08); }
+  effetFrappe('cra', pv, () => { if (!combat || combat.fin) return; const x = cib.x, z = cib.z, y = solA(x, z);
+    explosionSB(x, y, z, EXPLOSIVE_CRA.rayon, { f: 1.15, colonne: true, devant: 0.55 * ((cib.d && cib.d.ombre) || 1) + 0.3 }); eclatEcranSB(new T.Vector3(x, y + 0.8, z), '#ff8a2e', { n: 12, long: 240, duree: 240 });
+    if (typeof langueFeu === 'function') for (let i = 0; i < 6; i++) { const b = i / 6 * Math.PI * 2 + fxAlea() * 0.5, d = EXPLOSIVE_CRA.rayon * (0.3 + 0.45 * fxAlea()); langueFeu(x + Math.sin(b) * d, y + 0.02, z + Math.cos(b) * d, 0.5 + fxAlea() * 0.4, 0.9 + fxAlea() * 0.5, fxAlea() * 6); }
+    if (cib.etat === 'actif') blesser(cib, Math.round(st.deg * EXPLOSIVE_CRA.mult), true);
+    monstresActifs().forEach((o) => { if (o !== cib && Math.hypot(o.x - x, o.z - z) <= EXPLOSIVE_CRA.rayon + (o.d.corps || 0.4)) { blesser(o, Math.round(st.deg * EXPLOSIVE_CRA.autour)); const d = new T.Vector3(o.x - x, 0, o.z - z); if (d.lengthSq() > 1e-6 && typeof coupClasse === 'function') coupClasse(o, d.normalize(), { recul: 0.4, couleur: '#ff7a1e', n: 8 }); } }); }, 'feu');
+}
+
+/* ---------- l'Osamodas ---------- */
+/* Nuee de Tofus (30) : 3 Tofus sortent de sa besace et picorent pendant 8 s les monstres autour de lui (3 cases) : un coup par seconde chacun, 0,3 fois ses degats
+   L'effet : trois vrais Tofus (a la taille d'un Tofu), qui battent des ailes ; ils jaillissent de sa besace dans des plumes, tournent autour de lui en se penchant
+   dans le virage, et piquent sur leur cible en arc (une trainee jaune) ; au coup de bec, la cible blanchit et des plumes volent ; a la fin, ils s'envolent */
+const NUEE_OSA = { n: 3, duree: 8, cadence: 1, mult: 0.3, portee: 3 * S, recharge: 16 };
+function tofuNuee() {
+  let m = null; try { if (MODELES.tofu) { m = cloner('tofu'); m.position.set(0, 0, 0); m.updateMatrixWorld(true); const h = new T.Box3().setFromObject(m).getSize(new T.Vector3()).y; m.scale.multiplyScalar(h > 0.01 ? 0.78 / h : 1); } } catch (e) { m = null; }
+  if (!m) { m = sphere(0.3, '#f2d24a', 1); } m.traverse((o) => { o.raycast = () => {}; }); scene.add(m);
+  const A = []; if (m.userData && m.userData.ailes) m.userData.ailes.forEach((a) => { if (a) A.push(a); }); if (!A.length) m.traverse((o) => { if (/^aile/i.test(o.name) && A.length < 2) A.push(o); });
+  m.userData.ailesSB = A.map((a) => [a, a.rotation.z, A.length > 1 && a === A[1] ? -1 : 1]); m.userData.s0 = m.scale.x; return m;
+}
+function nueeTofus() {
+  const st = statsPerso(), N = NUEE_OSA, pp = paysanMesh.position, y0 = solA(pp.x, pp.z); son('sort'); chiffre('Nuée de Tofus', new T.Vector3(pp.x, y0 + 2.1, pp.z), 'butin'); gesteSB(['invocation_1'], 0.6, { bloque: 0 });
+  const besace = pointSB('Hips', 0.8);
+  const T3 = []; for (let i = 0; i < N.n; i++) { const m = tofuNuee(); m.position.copy(besace); T3.push({ m, a: i / N.n * Math.PI * 2, cd: 0.4 + i * 0.3, vise: null, k: 0, x: besace.x, z: besace.z, y: besace.y, nait: -i * 0.07, rebond: 0, tr: rubanSB('#fff8d0', '#f0b830', 0.22, 12), d0: new T.Vector3(), cible: new T.Vector3() }); }
+  poussiere(pp.x, y0, pp.z, 6, 0.8, '#f2d24a'); plumesSB(besace.x, besace.y, besace.z, 9, 1.2); emettre(FX_LUM, 1, { x: besace.x, y: besace.y, z: besace.z, vie: [0.12, 0.14], taille: [1, 1.6], c: ['#fff8d0', '#f2d24a'], a: 0.7, entree: 0.01 });
+  let t = 0; const vol = (T0, dt, ax, az) => { T0.m.userData.ailesSB.forEach(([a, z0, s]) => { a.rotation.z = z0 + s * Math.sin(t * 34 + T0.a) * 0.75; }); T0.m.rotation.y = Math.atan2(ax, az);
+    if (!T0.m.userData.ailesSB.length) { const b = Math.sin(t * 30 + T0.a * 3); T0.m.position.y += b * 0.045; T0.m.scale.y *= 1 + 0.07 * b; } /* (le Tofu n'a pas d'ailes a part : il vole en battant, le corps qui monte et descend tres vite) */
+    if (fxAlea() < dt * 2.5) plumesSB(T0.m.position.x, T0.m.position.y, T0.m.position.z, 1, 0.4); };
+  vieFxSB((dt) => { t += dt; const q = paysanMesh.position, yq = solA(q.x, q.z);
+    T3.forEach((T0, i) => { T0.a += dt * 2.2; T0.cd -= dt; T0.nait += dt; const s0 = T0.m.userData.s0, pop = T0.nait < 0 ? 0.001 : T0.nait < 0.18 ? 1.25 * T0.nait / 0.18 : T0.nait < 0.3 ? 1.25 - 0.25 * (T0.nait - 0.18) / 0.12 : 1;
+      T0.m.scale.setScalar(s0 * pop); const px = T0.x, pz = T0.z;
+      if (T0.vise) { T0.k += dt / 0.22; const o = T0.vise, k = Math.min(1, T0.k); T0.cible.set(o.x, o.m.position.y + (o.haut || 1.2) * 0.7, o.z);
+        const u = 1 - k, hx = (T0.d0.x + T0.cible.x) / 2, hz = (T0.d0.z + T0.cible.z) / 2, hy = Math.max(T0.d0.y, T0.cible.y) + 1.0; /* (le pique : un arc au-dessus, puis il fond sur sa cible) */
+        T0.x = u * u * T0.d0.x + 2 * u * k * hx + k * k * T0.cible.x; T0.z = u * u * T0.d0.z + 2 * u * k * hz + k * k * T0.cible.z; T0.y = u * u * T0.d0.y + 2 * u * k * hy + k * k * T0.cible.y;
+        T0.m.position.set(T0.x, T0.y, T0.z); vol(T0, dt, T0.x - px, T0.z - pz); T0.m.rotation.x = 0.9 * k; T0.m.rotation.z = 0; T0.tr.maj(T0.m.position, 0.95);
+        if (k >= 1) { if (o.etat === 'actif') { blesser(o, Math.max(1, Math.round(st.deg * N.mult))); const p = new T.Vector3(o.x, o.m.position.y + (o.haut || 1.2) * 0.6, o.z); etoileImpact(p, 0.65, '#f2d24a'); plumesSB(p.x, p.y, p.z, 5, 1); if (typeof reactionJuicy === 'function') { reactionJuicy(o, false); flashSansSquelette(o); } } T0.vise = null; T0.rebond = 0.25; }
+        return; }
+      const ox = q.x + Math.sin(T0.a) * 1.3, oz = q.z + Math.cos(T0.a) * 1.3, oy = yq + 1.25 + Math.sin(t * 5 + i * 2) * 0.16; const kk = Math.min(1, dt * (T0.rebond > 0 ? 5 : 7)); T0.rebond -= dt;
+      T0.x += (ox - T0.x) * kk; T0.z += (oz - T0.z) * kk; T0.y += (oy + (T0.rebond > 0 ? 0.6 * T0.rebond / 0.25 : 0) - T0.y) * kk;
+      T0.m.position.set(T0.x, T0.y, T0.z); vol(T0, dt, Math.cos(T0.a), -Math.sin(T0.a)); T0.m.rotation.x *= 1 - Math.min(1, dt * 8); T0.m.rotation.z = -0.38; T0.tr.maj(T0.m.position, 0.25);
+      if (T0.cd <= 0) { T0.cd = N.cadence; const o = plusProcheDe(q.x, q.z, N.portee); if (o) { T0.vise = o; T0.k = 0; T0.d0.copy(T0.m.position); } } });
+    if (t >= N.duree) { T3.forEach((T0) => { T0.tr.fin(); const m = T0.m, p0 = m.position.clone(), b = Math.atan2(p0.x - q.x, p0.z - q.z); plumesSB(p0.x, p0.y, p0.z, 4, 0.8); /* (ils s'envolent au loin et disparaissent) */
+      fxVie(m, 0.45, (k) => { m.position.set(p0.x + Math.sin(b) * 2.2 * k, p0.y + 2.4 * k * k + 0.4 * k, p0.z + Math.cos(b) * 2.2 * k); m.scale.setScalar(m.userData.s0 * Math.max(0.001, 1 - k * k)); m.rotation.y = b; m.rotation.x = -0.5; m.userData.ailesSB.forEach(([a, z0, s]) => { a.rotation.z = z0 + s * Math.sin(k * 60) * 0.8; }); }); }); T3.length = 0; return true; }
+    return false; }, () => { T3.forEach((T0) => { T0.tr.fin(); if (T0.m.parent) jeter(T0.m); }); }); /* (fin du combat : les Tofus repartent) */
+}
+/* Echange (60) : il prend la place de son invocation la plus proche ; elle pousse un cri, et les monstres a 2,5 cases d'elle sont attires d'une case vers elle
+   L'effet : un vrai teleport : deux colonnes de lumiere violette et deux sceaux aux deux places, un eclair violet qui les relie, de la lumiere aspiree ; puis le
+   cri de l'invocation : des anneaux sonores sortent d'elle, l'anneau de la provocation s'allume a 2,5 cases, des liens violets tirent les monstres vers elle */
+const ECHANGE_OSA = { portee: 2.5 * S, attire: S, recharge: 12 };
+const invocsEchange = (c) => [c.invoc, c.dragonnet, c.bouture, c.lapino, c.craqboule].filter((iv) => iv && iv.m && isFinite(iv.x));
+function portailSB(x, y, z) { /* une colonne de lumiere violette et un sceau qui tourne */
+  colonneSB(x, y, z, 0.85, 5.5, '#efe2ff', '#7a4ad8', 0.6, 0.85); colonneSB(x, y, z, 0.32, 6.5, '#ffffff', '#c9a6ff', 0.45, 1);
+  const sc = sceauSB(1.15, '#b48cff', '#efe2ff', 6); sc.position.set(x, y + 0.06, z); let t = 0; effets.push((dt) => { t += dt; sc.rotation.y += dt * 3; sc.userData.op(Math.min(1, t / 0.06) * Math.max(0, 1 - t / 0.75)); if (t >= 0.75) { jeter(sc); return true; } });
+  emettre(FX_LUM, 18, { x, y: y + 0.1, z, r: 1.1, plat: true, v: [0, 3, 0], dv: 0.5, vie: [0.35, 0.6], taille: [0.14, 0.03], c: ['#ffffff', '#c9a6ff', '#7a4ad8'], a: 0.95, frein: 0.8 });
+  emettre(FX_LUM, 1, { x, y: y + 1, z, vie: [0.1, 0.12], taille: [1.6, 2.6], c: ['#ffffff', '#b48cff'], a: 0.8, entree: 0.01 });
+}
+function echangeOsa() {
+  const c = combat, pp = paysanMesh.position, u = paysanMesh.userData, L = invocsEchange(c); if (!L.length) { toast('Invoque d\'abord : l\'Échange se fait avec une de tes invocations.'); return false; }
+  const iv = L.sort((a, b) => Math.hypot(a.x - pp.x, a.z - pp.z) - Math.hypot(b.x - pp.x, b.z - pp.z))[0], x0 = pp.x, z0 = pp.z, X = iv.x, Z = iv.z;
+  { const ya = solA(x0, z0), yb = solA(X, Z); portailSB(x0, ya, z0); portailSB(X, yb, Z); const A = new T.Vector3(x0, ya + 1, z0), B = new T.Vector3(X, yb + 1, Z), Lb = lienSB('#ffffff', '#9a6aff', 0.28, 22); let t = 0;
+    effets.push((dt) => { t += dt; Lb.maj(A, B, 0.9, 0.22, t, Math.max(0, 1 - t / 0.4)); if (fxAlea() < 0.8) { const k = fxAlea(); emettre(FX_LUM, 1, { x: A.x + (B.x - A.x) * k, y: A.y + (B.y - A.y) * k + Math.sin(k * Math.PI) * 0.9, z: A.z + (B.z - A.z) * k, dv: 0.6, vie: [0.2, 0.3], taille: [0.16, 0.02], c: ['#ffffff', '#b48cff'], a: 0.9 }); }
+      if (t >= 0.4) { Lb.fin(); return true; } }); } /* (l'eclair violet qui relie les deux places) */
+  chemin = []; arrivee = null; c.ordre = false; secousse(0.12, 0.2); flashLumiere((x0 + X) / 2, solA(X, Z) + 1.2, (z0 + Z) / 2, '#b48cff', 3, 8, 0.35);
+  iv.x = x0; iv.z = z0; iv.m.position.x = x0; iv.m.position.z = z0; const ce = caseIci(X, Z); u.y = hauteurSol(X, Z, ce); paysanMesh.position.set(X, u.y, Z); if (ce && praticable(ce)) u.cellule = ce;
+  gesteSB(['invocation_1'], 0.55, { bloque: 0 });
+  const y = solA(x0, z0); onde(x0, y + 0.05, z0, ECHANGE_OSA.portee, '#b48cff', 0.45, 0.8); chiffre('!', new T.Vector3(x0, y + 1.8, z0), 'gros'); son('sort');
+  anneauSolSB(x0, y, z0, ECHANGE_OSA.portee * 0.82, ECHANGE_OSA.portee, '#9a6aff', 0.7, 0.9, 0.06);
+  for (let i = 0; i < 3; i++) plusTardSB(0.08 + i * 0.09, () => { const p = new T.Vector3(x0, y + 0.9, z0); anneauSouffle(p, camera.position.clone().sub(p).normalize(), 0.2, 1.2 + i * 0.45, 0.28, i % 2 ? '#efe2ff' : '#b48cff', 0.85); });
+  for (let i = 0; i < 24; i++) { const b = i / 24 * Math.PI * 2, R = ECHANGE_OSA.portee * 0.95; emettre(FX_LUM, 1, { x: x0 + Math.sin(b) * R, y: y + 0.3, z: z0 + Math.cos(b) * R, v: [-Math.sin(b) * R * 2.4, 0.3, -Math.cos(b) * R * 2.4], vie: [0.3, 0.38], taille: [0.16, 0.04], c: ['#ffffff', '#b48cff'], a: 0.95, etire: 0.04 }); }
+  const liens = [];
+  monstresActifs().forEach((o) => { const dx = x0 - o.x, dz = z0 - o.z, d = Math.hypot(dx, dz); if (d > ECHANGE_OSA.portee || d < 1.3) return; const pas = Math.min(ECHANGE_OSA.attire, d - 1.1); if (glisserMonstre(o, o.x + dx / d * pas, o.z + dz / d * pas, 0.3)) liens.push([o, lienSB('#f2eaff', '#8a5ae8', 0.15)]); });
+  if (liens.length) { let t = 0; const A = new T.Vector3(x0, y + 0.8, z0), B = new T.Vector3(); vieFxSB((dt) => { t += dt; const f = Math.max(0, 1 - t / 0.45); liens.forEach(([o, Li]) => { B.set(o.x, o.m.position.y + (o.haut || 1.4) * 0.55, o.z); Li.maj(A, B, 0.3, 0.12, t, o.etat === 'actif' ? f : 0); }); return f <= 0; }, () => liens.forEach(([, Li]) => Li.fin())); }
+}
+/* Cri de l'ours (90) : pendant 6 s, ses invocations frappent 30 % plus fort et 15 % plus vite (la Galvanisation, galvaOsa, 22-sorts.js), et lui et ses allies du labo
+   font 20 % de degats en plus (criOursDeg, statsPerso)
+   L'effet : il rugit (son geste rugir) ; l'esprit de l'ours, une tete d'ours qui rugit, monte derriere lui et grandit ; un mur d'onde ambre, des ondes et la poussiere,
+   trois griffures au sol devant lui, l'ecran prend une teinte ambre, la camera encaisse ; un filet de lumiere file vers chaque invocation, qui s'entoure d'un
+   anneau ambre et de braises pendant les 6 s ; ses mains rougeoient tant que dure le bonus */
+const CRI_OURS = { duree: 6, deg: 1.2, recharge: 18 };
+const criOursDeg = () => (combat && !combat.fin && combat.criOurs > 0 ? CRI_OURS.deg : 1);
+function poserCriOurs(c) { c.criOurs = CRI_OURS.duree; minuteurBase((dt) => { c.criOurs -= dt; return !(c.criOurs > 0); }); }
+const GEO_GRIFFE_SB = geoLame(0.5, 0.14); GEO_GRIFFE_SB.translate(0, -1.1, 0); GEO_GRIFFE_SB.rotateX(-Math.PI / 2); GEO_GRIFFE_SB.rotateY(Math.PI / 2); partager(GEO_GRIFFE_SB); /* (couchee au sol, sa longueur dans l'axe z) */
+function griffuresSB(x, y, z, a) { /* trois griffures au sol, tracees l'une apres l'autre */
+  const g = new T.Group(); g.position.set(x, y + 0.05, z); g.rotation.y = a;
+  const L = [-1, 0, 1].map((i) => { const b = new T.Group(), fond = new T.Mesh(GEO_GRIFFE_SB, fxMat('#ffb04a', 0.85)), coeur = new T.Mesh(GEO_GRIFFE_SB, fxMat('#5a1806', 0.9)); [fond, coeur].forEach((m) => { m.renderOrder = 3; b.add(m); });
+    coeur.scale.set(0.55, 1, 1); coeur.position.y = 0.005; b.position.set(i * 0.42, 0, 0.2 * Math.abs(i)); b.userData.t0 = (i + 1) * 0.05; g.add(b); return b; });
+  fxVie(g, 1.4, (k) => { const t = k * 1.4; L.forEach((b) => { const u = Math.min(1, Math.max(0, (t - b.userData.t0) / 0.08)); b.scale.set(1.9, 1, Math.max(0.001, 1.9 * u)); b.children.forEach((m, j) => { m.material.opacity = (j ? 0.9 : 0.85) * (k < 0.6 ? 1 : (1 - k) / 0.4); }); }); });
+}
+function criOurs() {
+  const c = combat, pp = paysanMesh.position, y = solA(pp.x, pp.z), a = paysanMesh.rotation.y; gesteSB('rugir_1', 1.0, { bloque: 0.45, tour: true }); son('sort'); poserCriOurs(c);
+  c.galvaT = c.galvaT0 = Math.max(c.galvaT || 0, CRI_OURS.duree); c.galvaM = Math.max(c.galvaM || 0, 1);
+  { const v = camera.position.clone().sub(pp).setY(0).normalize(), p = new T.Vector3(pp.x - v.x * 0.6, y + 1.7, pp.z - v.z * 0.6); /* (l'esprit de l'ours, derriere lui) */
+    emblemeSB(texOursSB(), p, { taille: 2.4, duree: 1.15, monte: 0.9, gonfle: 0.45, a: 0.92, maj: (k, s) => { s.material.rotation = Math.sin(k * 40) * 0.04 * (1 - k); } });
+    emettre(FX_LUM, 1, { x: p.x, y: p.y, z: p.z, vie: [0.25, 0.3], taille: [2.6, 4.2], c: ['#ffd27a', '#ff8a2e'], a: 0.45, entree: 0.02 }); }
+  murOndeSB(pp.x, y, pp.z, 0.6, 3.6, 2.4, 0.8, '#d9822a', '#ffd27a', 0.6, 0.75); onde(pp.x, y + 0.05, pp.z, 3.4, '#c9873a', 0.55, 0.85, true); plusTardSB(0.12, () => onde(pp.x, y + 0.05, pp.z, 2.6, '#ffd27a', 0.45, 0.7));
+  griffuresSB(pp.x + Math.sin(a) * 1.3, y, pp.z + Math.cos(a) * 1.3, a);
+  { for (let i = 0; i < 3; i++) plusTardSB(0.06 + i * 0.1, () => { const q = pointSB('Head', 1.45); anneauSouffle(q, new T.Vector3(0, 1, 0), 0.25, 1.8 + i * 0.6, 0.32, i % 2 ? '#ffd27a' : '#d9822a', 0.9); }); }
+  secousse(0.26, 0.5); flashLumiere(pp.x, y + 1.3, pp.z, '#ffb04a', 3.2, 8, 0.45); voileSB('rgba(200,110,20,0.85)', 0.45, 0.65); zoomSB(1.065, 340);
+  chiffre('Cri de l\'ours !', new T.Vector3(pp.x, y + 2.1, pp.z), 'butin'); poussiere(pp.x, y, pp.z, 16, 2.4, '#c9a27a');
+  const de = pointSB('Head', 1.45), auras = new Map(); let t = 0;
+  invocsEchange(c).forEach((iv) => { let s = 0; const D = 0.35 + Math.hypot(iv.x - pp.x, iv.z - pp.z) * 0.035; /* (un filet de lumiere ambre file vers chaque invocation) */
+    effets.push((dt) => { s += dt; if (!iv.m || !combat || combat.fin) return true; const k = Math.min(1, s / D), iy = iv.m.position.y + 0.8;
+      emettre(FX_LUM, 2, { x: de.x + (iv.x - de.x) * k, y: de.y + (iy - de.y) * k + Math.sin(k * Math.PI) * 1.1, z: de.z + (iv.z - de.z) * k, r: 0.06, vie: [0.22, 0.34], taille: [0.32, 0.05], c: ['#ffffff', '#ffb04a'], a: 0.95 });
+      if (k < 1) return false; flechesBonus(iv.x, iv.m.position.y + 0.7, iv.z, '#ffb04a'); onde(iv.x, iv.m.position.y + 0.05, iv.z, 1.6, '#ffb04a', 0.35, 0.8); emettre(FX_LUM, 14, { x: iv.x, y: iv.m.position.y + 0.2, z: iv.z, r: 0.6, plat: true, v: [0, 2.2, 0], dv: 0.3, vie: [0.4, 0.7], taille: [0.16, 0.03], c: ['#ffffff', '#ffd27a', '#d9822a'], a: 0.9 });
+      const r = new T.Mesh(new T.RingGeometry(0.75, 0.95, 40), fxMat('#ffb04a', 0)); r.rotation.x = -Math.PI / 2; r.renderOrder = 3; r.raycast = () => {}; scene.add(r); auras.set(iv, r); return true; }); });
+  vieFxSB((dt) => { t += dt; const f = Math.min(1, t / 0.3) * (c.criOurs < 0.5 ? Math.max(0, c.criOurs / 0.5) : 1), bat = 0.5 + 0.5 * Math.sin(t * 8);
+    auras.forEach((r, iv) => { if (!iv.m || !iv.m.parent) { r.visible = false; return; } r.visible = true; r.position.set(iv.x, iv.m.position.y + 0.07, iv.z); r.scale.setScalar(1 + 0.08 * bat); r.material.opacity = 0.75 * f * (0.7 + 0.3 * bat);
+      if (fxAlea() < dt * 12) { const b = fxAlea() * Math.PI * 2; emettre(FX_VIF, 1, { x: iv.x + Math.sin(b) * 0.6, y: iv.m.position.y + 0.2, z: iv.z + Math.cos(b) * 0.6, v: [0, 1.6, 0], dv: 0.4, vie: [0.4, 0.7], taille: [0.09, 0.02], c: ['#fff0c8', '#ffb04a', '#c8501a'], a: f, grav: -0.4, frein: 1 }); } });
+    if (fxAlea() < dt * 14) { const h = pointSB(fxAlea() < 0.5 ? 'RightHand' : 'LeftHand', 0.9); emettre(FX_LUM, 1, { x: h.x, y: h.y, z: h.z, r: 0.06, v: [0, 0.8, 0], vie: [0.2, 0.32], taille: [0.2, 0.03], c: ['#ffffff', '#ffb04a'], a: 0.85 * f }); }
+    return !(c.criOurs > 0); }, () => auras.forEach((r) => jeter(r)));
+}
+
+/* ---------- le Roublard (sur le compte de Mathieu, 29zzv-roublard.js) ---------- */
+/* la bouche du flingue du raton qui agit (comme bouche(), 29zzv-roublard.js, qui n'est pas exportee) */
+function boucheSB() { const P = paysanMesh, R = P && P.userData && P.userData.raton, c = R && R.P_ ? R.P_.canon : null;
+  if (c && c.visible && c.userData.bouche) { if (R.G) { if (R.local && window.__suivi) window.__suivi(R.G, P); R.G.updateMatrixWorld(true); } return c.localToWorld(c.userData.bouche.clone()); }
+  const p = P.position, a = P.rotation.y; return new T.Vector3(p.x + Math.sin(a) * 0.55 + Math.cos(a) * 0.2, p.y + 0.95, p.z + Math.cos(a) * 0.55 - Math.sin(a) * 0.2); }
+/* Rafale (30) : 6 tirs ultra rapides en ligne droite, chacun sur le premier monstre de la ligne (1 fois ses degats)
+   L'effet : six balles plus grosses, chacune avec son eclair a la bouche, un traceur net du canon a la cible, une douille ejectee sur le cote, un petit coup de camera */
+const RAFALE_ROUB = { balles: 6, ecart: 0.05, portee: 5 * S, part: 1, recharge: 10 };
+function traceurSB(de, fin) { const F = faisceau(de, fin, [['#fff3b0', '#ff7a1e', 0.22, false], ['#ffffff', '#ffe9a8', 0.07, true]]); let t = 0; F.maj(1, 1, 0);
+  effets.push((dt) => { t += dt; F.maj(1 + t * 4, Math.max(0, 1 - t / 0.09), t); if (t >= 0.09) { jeter(F.g); return true; } }); }
+function rafaleRoub(pt) {
+  const R = RAFALE_ROUB, pp = paysanMesh.position, st = statsPerso(), c0 = combat, a0 = Math.atan2(pt.x - pp.x, pt.z - pp.z); tournerBase(pt.x, pt.z); chemin = []; arrivee = null; c0.ordre = false;
+  { const Rt = paysanMesh.userData.raton; if (Rt && Rt.rafale) Rt.rafale(R.balles, R.ecart); } /* (le raton leve son flingue le temps de la rafale, essai-raton.js ; ratonIci n'est pas exportee) */
+  let tb = 0, tirees = 0; minuteurBase((dt) => { tb += dt; while (tirees < R.balles && tb >= tirees * R.ecart) { tirees++; tirBalleRafale(); } return tirees >= R.balles; }); /* (au temps du jeu : la pause l'arrete) */
+  function tirBalleRafale() { const a = a0 + (fxAlea() - 0.5) * 0.03, dx = Math.sin(a), dz = Math.cos(a), p0 = paysanMesh.position;
+    const cib = ROUB_FX.premierSurLigne(p0, dx, dz, R.portee), dist = cib ? Math.hypot(cib.x - p0.x, cib.z - p0.z) : R.portee, x = p0.x + dx * dist, z = p0.z + dz * dist;
+    const pv = new T.Vector3(x, cib ? cib.m.position.y + cib.haut * 0.5 : solA(x, z) + 0.4, z), de = boucheSB();
+    const n = tirees; ROUB_FX.tirerBalle(pv, (p, dir) => { ROUB_FX.eclatBalle(p, dir, { gros: n >= R.balles }); if (cib && cib.etat === 'actif' && combat === c0) ROUB_FX.blesserAvecJuice(cib, Math.max(1, Math.round(st.deg * R.part)), false); }, { droit: true, vol: 0.12, taille: 1.35 });
+    traceurSB(de, pv); emettre(FX_LUM, 1, { x: de.x, y: de.y, z: de.z, vie: [0.05, 0.06], taille: [1.1, 1.5], c: ['#ffffff', '#ffcf3e'], a: 0.95, entree: 0.005 }); etoileImpact(de, 0.5, '#ff9a1e');
+    { const cx = Math.cos(a), cz = -Math.sin(a); emettre(FX_VIF, 1, { x: de.x - dx * 0.35, y: de.y + 0.05, z: de.z - dz * 0.35, v: [cx * 2.6 - dx * 0.6, 2.6, cz * 2.6 - dz * 0.6], dv: 0.5, vie: [0.5, 0.7], taille: [0.07, 0.05], c: ['#ffe08a', '#c99a3a', '#8a6a2a'], a: 1, grav: 13, etire: 0.02, sol: solA(p0.x, p0.z) + 0.04, rebond: 0.35, vrot: 12 }); } /* (la douille) */
+    secousse(0.05, 0.08); if (tirees >= R.balles && combat === c0 && ROUB_FX.compterBalle) ROUB_FX.compterBalle(R.balles); }
+}
+/* Semtex (60) : une charge collee au monstre vise, qui explose 2 s plus tard : 2 fois ses degats sur lui et sur ceux a 1 case de lui (« nerf les degats ;
+   et appelle-la la Semtex », Mathieu : 3 fois d'abord) */
+const SEMTEX_ROUB = { meche: 2, mult: 2, rayon: S, recharge: 12 };
+/* la Semtex (« une petite bombe ronde avec un point rouge qui clignote, et qui se colle », Mathieu, 15/12/2026) : une boule sombre cerclee de laiton, une diode rouge,
+   des filets de colle verte. Elle part du flingue en tournant (le meme temps de vol que la balle d'avant), s'ecrase sur le monstre dans une giclee de colle, et
+   reste collee sur son flanc ; sa diode clignote de plus en plus vite et un cercle rouge au sol, a la taille de la zone (1 case), se remplit jusqu'a l'explosion :
+   une explosion propre, grosse, qui ne cache pas le perso sous la fumee */
+function modeleSemtexSB() {
+  const g = new T.Group(), boule = new T.Mesh(new T.SphereGeometry(0.17, 18, 14), new T.MeshToonMaterial({ color: '#3a3f47' })); g.add(boule);
+  const bande = new T.Mesh(new T.TorusGeometry(0.17, 0.025, 6, 24), new T.MeshToonMaterial({ color: '#c9a24a' })); bande.rotation.x = Math.PI / 2; g.add(bande);
+  const diode = new T.Mesh(new T.SphereGeometry(0.055, 12, 10), new T.MeshBasicMaterial({ color: '#ff2a1a' })); diode.position.set(0, 0.12, 0.1); g.add(diode);
+  const colle = new T.MeshToonMaterial({ color: '#8fe03a' }); [[-0.13, -0.1, 0.06, 0.07], [0.12, -0.12, 0.04, 0.06], [0, -0.17, 0.09, 0.08]].forEach(([x, y, z, rr]) => { const c = new T.Mesh(new T.SphereGeometry(rr, 10, 8), colle); c.scale.set(1, 0.6, 0.8); c.position.set(x, y, z); g.add(c); });
+  g.traverse((m) => { m.raycast = () => {}; }); g.userData.diode = diode; return g;
+}
+function semtexCollee(o, duree) {
+  const h = Math.max(0.6, o.haut || 1), r = 0.55 * ((o.d && o.d.ombre) || 1), g = modeleSemtexSB(), diode = g.userData.diode; g.scale.setScalar(1.25); scene.add(g); let t = 0, flash = 0;
+  const cercle = new T.Mesh(GEO_ANNEAU_S, fxMat('#ff3b2e', 0.8)), rempli = new T.Mesh(GEO_DISQUE, fxMat('#ff3b2e', 0.16)); [cercle, rempli].forEach((m) => { m.rotation.x = -Math.PI / 2; m.renderOrder = 3; m.raycast = () => {}; scene.add(m); });
+  emettre(FX_VIF, 12, { x: o.x, y: o.m.position.y + h * 0.5, z: o.z, r: 0.1, dv: 2.4, vie: [0.25, 0.45], taille: [0.1, 0.03], c: ['#e8ffb0', '#8fe03a', '#4f9a1e'], a: 1, grav: 8, frein: 1.5 }); /* (la giclee de colle) */
+  vieFxSB((dt) => { t += dt; if (o.etat !== 'actif' || t >= duree) return true;
+    const cx = camera.position.x - o.x, cz = camera.position.z - o.z, L = Math.hypot(cx, cz) || 1; g.position.set(o.x + cx / L * r * 0.9, o.m.position.y + h * 0.5, o.z + cz / L * r * 0.9); g.rotation.y = Math.atan2(cx, cz);
+    const k = t / duree, per = 0.45 - 0.33 * k, ys = solA(o.x, o.z) + 0.07; flash -= dt;
+    if (flash <= 0) { flash = per; diode.material.color.set('#ff2a1a'); lueur(diode.getWorldPosition(new T.Vector3()), '#ff3b2e', 1.1 + k, 0.15); son('meche'); cercle.userData.bip = 1; } else if (flash < per * 0.5) diode.material.color.set('#5a1410');
+    cercle.userData.bip = Math.max(0, (cercle.userData.bip || 0) - dt * 6); cercle.position.set(o.x, ys + 0.005, o.z); rempli.position.set(o.x, ys, o.z); cercle.scale.setScalar(SEMTEX_ROUB.rayon * (1 + 0.04 * cercle.userData.bip)); rempli.scale.setScalar(Math.max(0.01, SEMTEX_ROUB.rayon * k));
+    cercle.material.opacity = Math.min(1, t / 0.15) * (0.45 + 0.45 * cercle.userData.bip); rempli.material.opacity = 0.14 + 0.12 * k;
+    if (k > 0.85) g.scale.setScalar(1.25 * (1 + 0.25 * (k - 0.85) / 0.15 * (0.5 + 0.5 * Math.sin(t * 60)))); /* (elle gonfle et tremble juste avant) */
+    return false; }, () => jeter(g, cercle, rempli));
+}
+function semtexRoub(pt) {
+  const st = statsPerso(), pp = paysanMesh.position, cib = monstreVise(pt, 2.2), portee = ROUB.portee + S, c0 = combat;
+  if (!cib) { toast('Vise un monstre.'); return false; } if (Math.hypot(cib.x - pp.x, cib.z - pp.z) > portee + (cib.d.corps || 0.4)) { toast('Trop loin : rapproche-toi.'); return false; }
+  tournerBase(cib.x, cib.z); const pv = new T.Vector3(cib.x, cib.m.position.y + (cib.haut || 1.2) * 0.5, cib.z); { const Rt = paysanMesh.userData.raton; if (Rt && Rt.tir) Rt.tir(); }
+  const colle = () => { if (combat !== c0 || cib.etat !== 'actif') return; semtexCollee(cib, SEMTEX_ROUB.meche); chiffre('Semtex', new T.Vector3(cib.x, cib.m.position.y + (cib.haut || 1.2) + 0.5, cib.z), 'gros');
+    let t = 0; minuteurBase((dt) => { t += dt; if (t < SEMTEX_ROUB.meche) return false; const x = cib.x, z = cib.z, y = solA(x, z), rC = 0.55 * ((cib.d && cib.d.ombre) || 1); explosionSB(x, y, z, SEMTEX_ROUB.rayon, { f: 1.3, son: true, devant: rC + 0.35, haut: (cib.haut || 1.2) * 0.2 }); eclatEcranSB(new T.Vector3(x, y + 0.8, z), '#ff6a2e', { n: 10, long: 210, duree: 230 });
+      monstresActifs().forEach((o) => { if (o === cib || Math.hypot(o.x - x, o.z - z) <= SEMTEX_ROUB.rayon + (o.d.corps || 0.4)) blesser(o, Math.round(st.deg * SEMTEX_ROUB.mult), o === cib); }); return true; }); };
+  /* le lancer : la Semtex part du flingue en tournant, en arc, et arrive au meme instant que la balle d'avant (tirerBalle : ROUB.vol, selon la distance) */
+  const de = boucheSB(), L = Math.max(0.3, de.distanceTo(pv)), vol = ROUB.vol * Math.min(1.4, Math.max(0.6, L / 6)), g = modeleSemtexSB(), dir = pv.clone().sub(de).normalize(); g.scale.setScalar(1.25); g.position.copy(de); scene.add(g);
+  if (ROUB_FX.departCoup) ROUB_FX.departCoup(de, dir, {}); son('flingue', undefined, 0, 0); let t = 0;
+  vieFxSB((dt) => { t += dt / vol; const k = Math.min(1, t); g.position.lerpVectors(de, pv, k); g.position.y += Math.sin(k * Math.PI) * Math.min(0.8, L * 0.1); g.rotation.set(t * 14, t * 9, 0);
+    emettre(FX_LUM, 1, { x: g.position.x, y: g.position.y, z: g.position.z, vie: [0.1, 0.14], taille: [0.3, 0.04], c: ['#ffb0a0', '#ff2a1a'], a: 0.8 });
+    if (k < 1) return false; colle(); return true; }, () => jeter(g));
+}
+/* Pantin pieges (90) : un pantin la ou tu vises ; 3 s durant, les monstres a 3 cases sont attires vers lui (pas les boss), puis il explose : 2 fois ses degats a 1,5 case
+   L'effet : le geste de lancer ; le pantin tombe et se plante dans un nuage de poussiere, un sceau rouge a ses pieds ; un tourbillon rouge tourne au sol jusqu'a
+   3 cases, et chaque monstre qu'il tire y est relie par un lien rouge qui palpite a chaque tirage ; le pantin rougeoit de plus en plus, bipe de plus en plus vite,
+   gonfle et blanchit juste avant ; l'explosion monte en colonne de feu au-dessus des monstres, avec ses morceaux de bois et de paille */
+const PANTIN_ROUB = { duree: 3, portee: 3 * S, rayon: 1.5 * S, mult: 2, dist: 5 * S, recharge: 15 };
+const FS_TOURBILLON_SB = `uniform vec3 uC; uniform float uT, uA; varying vec2 vP; void main() { float r = length(vP); if (r > 1.0) discard; float an = atan(vP.y, vP.x);
+  float bras = smoothstep(0.45, 1.0, sin(an * 4.0 + r * 10.0 + uT * 7.0)); float bord = smoothstep(1.0, 0.86, r) * smoothstep(0.06, 0.3, r);
+  gl_FragColor = vec4(uC, (bras * 0.5 + 0.08) * bord * uA); }`;
+function pantinRoub(pt) {
+  const st = statsPerso(), c0 = combat, q = pointLibre(pt, PANTIN_ROUB.dist), x = q.x, z = q.z, y = solA(x, z); let m = null;
+  try { m = fabriquerPoutch(); m.scale.setScalar(0.7); } catch (e) { m = sphere(0.4, '#c9a27a', 1); } m.position.set(x, y, z); m.traverse((o) => { o.raycast = () => {}; }); scene.add(m);
+  gesteSB(['lancer_1'], 0.5, { bloque: 0 }); const s0 = m.scale.x;
+  pouf(x, y, z, 1.4, '#c9a27a'); onde(x, y + 0.05, z, PANTIN_ROUB.portee, '#ff3b2e', 0.5, 0.7); chiffre('Pantin piégé', new T.Vector3(x, y + 2, z), 'butin'); son('sort');
+  const U = { uC: { value: new T.Color('#e8402e') }, uT: { value: 0 }, uA: { value: 0 } }, tour = new T.Mesh(GEO_ONDE_P, new T.ShaderMaterial({ uniforms: U, vertexShader: VS_ONDE, fragmentShader: FS_TOURBILLON_SB, transparent: true, depthWrite: false }));
+  tour.position.set(x, y + 0.06, z); tour.scale.setScalar(PANTIN_ROUB.portee); tour.renderOrder = 3; tour.raycast = () => {}; scene.add(tour);
+  const sc = sceauSB(0.9, '#ff3b2e', '#ffb07a', 6); sc.position.set(x, y + 0.07, z); const liens = new Map(), A = new T.Vector3(x, y + 0.9, z), B = new T.Vector3();
+  let t = 0, tic = 0, bip = 0, pulse = 0; minuteurBase((dt) => { t += dt; tic -= dt; bip -= dt; pulse = Math.max(0, pulse - dt * 4); m.rotation.z = Math.sin(t * 9) * 0.12; const k = t / PANTIN_ROUB.duree;
+    const chute = Math.min(1, t / 0.14); m.position.y = y + (1 - chute * chute) * 1.6; if (chute >= 1 && !m.userData.pose) { m.userData.pose = true; poussiere(x, y, z, 10, 1.2, '#cdb89a'); secousse(0.08, 0.15); onde(x, y + 0.05, z, 1.4, '#ffffff', 0.25, 0.7); }
+    const enfle = k > 0.88 ? 1 + 0.22 * (k - 0.88) / 0.12 : 1; m.scale.set(s0 * enfle * (1 + 0.06 * pulse), s0 * enfle * (1 - 0.05 * pulse), s0 * enfle * (1 + 0.06 * pulse)); if (k > 0.88) m.rotation.z += Math.sin(t * 70) * 0.06;
+    U.uT.value = t; U.uA.value = Math.min(1, t / 0.25) * (0.75 + 0.25 * pulse); sc.rotation.y += dt * 2; sc.userData.roue.rotation.y -= dt * 4; sc.userData.op(Math.min(1, t / 0.15));
+    emettre(FX_LUM, 1, { x, y: y + 0.85, z, vie: [0.06, 0.08], taille: [0.6 + 1.0 * k, 0.4], c: k > 0.9 ? ['#ffe0c0', '#ff5a2a'] : ['#ff8a6a', '#ff2a1a'], a: 0.3 + 0.35 * k });
+    if (bip <= 0) { bip = 0.42 - 0.32 * k; son('meche'); lueur(new T.Vector3(x, y + 1.3, z), '#ff3b2e', 1.4, 0.15); }
+    if (tic <= 0) { tic = 0.3; pulse = 1; monstresActifs().forEach((o) => { const dx = x - o.x, dz = z - o.z, d = Math.hypot(dx, dz); if (d > PANTIN_ROUB.portee || d < 1.0) return; glisserMonstre(o, o.x + dx / d * Math.min(0.5, d - 0.9), o.z + dz / d * Math.min(0.5, d - 0.9), 0.28);
+      if (!liens.has(o) && !o.d.boss && !o.d.demi && !o.ancre) liens.set(o, lienSB('#ffd0c0', '#e2413a', 0.17)); }); }
+    liens.forEach((L, o) => { const d = Math.hypot(o.x - x, o.z - z); if (o.etat !== 'actif' || d > PANTIN_ROUB.portee + 0.5) { L.fin(); liens.delete(o); return; } B.set(o.x, o.m.position.y + (o.haut || 1.2) * 0.55, o.z); L.maj(A, B, 0.35, 0.1, t, 0.55 + 0.45 * pulse);
+      if (fxAlea() < dt * 10) { const s = fxAlea(); emettre(FX_LUM, 1, { x: B.x + (A.x - B.x) * s, y: B.y + (A.y - B.y) * s + Math.sin(s * Math.PI) * 0.35, z: B.z + (A.z - B.z) * s, v: [(A.x - B.x) * 1.5, 0, (A.z - B.z) * 1.5], vie: [0.18, 0.26], taille: [0.16, 0.03], c: ['#ffffff', '#ff5a3a'], a: 0.9 }); } });
+    if (t < PANTIN_ROUB.duree) return false; jeter(m); explosionSB(x, y, z, PANTIN_ROUB.rayon, { f: 1.7, colonne: true, son: true, bois: true, devant: 1.3, haut: 0.4 }); eclatEcranSB(new T.Vector3(x, y + 1.2, z), '#ff5a2e', { n: 14, long: 280, duree: 280 });
+    colonneSB(x, y, z, 1.3, 7, '#fff3b0', '#ff5a1e', 0.55, 0.85); colonneSB(x, y, z, 0.5, 8, '#ffffff', '#ffb02e', 0.4, 1); /* (une colonne de feu qui monte au-dessus des monstres : on voit l'explosion meme quand ils cachent le pantin) */
+    emettre(FX_VIF, 22, { x, y: y + 0.8, z, r: 0.3, dv: 6, haut: true, vie: [0.6, 1.1], taille: [0.12, 0.08], c: ['#f2d98a', '#d8b060', '#a88040'], a: 1, grav: 7, frein: 1.2, vrot: 10, sol: y + 0.03, rebond: 0.2 }); /* (la paille du pantin) */
+    monstresActifs().forEach((o) => { if (Math.hypot(o.x - x, o.z - z) <= PANTIN_ROUB.rayon + (o.d.corps || 0.4)) blesser(o, Math.round(st.deg * PANTIN_ROUB.mult), true); }); return true; });
+  effets.push(() => { if (combat === c0 && combat && !combat.fin && m.parent) return false; liens.forEach((L) => L.fin()); liens.clear(); jeter(tour, sc); if (m.parent) jeter(m); return true; });
+}
+
+/* ---------- la table des sorts ---------- */
+const SORTS_BASE = {
+  iop: {
+    30: { icone: 'sortbase-iop-30', nom: 'Pression', niv: 30, recharge: PRESSION_IOP.recharge, teinte: '#ffb04a', desc: 'Un grand coup d\'épée en arc devant lui : ' + PRESSION_IOP.mult + ' fois ses dégâts à tous les monstres du cône, repoussés d\'une case (pas les boss).',
+      visee: () => ({ cone: true, ouv: PRESSION_IOP.ouv, portee: PRESSION_IOP.portee, texte: 'Vise : le coup part vers la souris.' }), lancer: (pt) => pressionIop(pt) },
+    60: { icone: 'sortbase-iop-60', nom: 'Provocation', niv: 60, recharge: PROVOC_IOP.recharge, teinte: '#e2413a', desc: 'Il crie : les monstres à 3 cases sont attirés d\'une case vers lui (pas les boss), et il prend ' + Math.round(PROVOC_IOP.recus * 100) + ' % de dégâts en moins pendant ' + PROVOC_IOP.duree + ' s.',
+      lancer: () => provocationIop() },
+    90: { icone: 'sortbase-iop-90', nom: 'Concentration', niv: 90, recharge: CONCENTRATION_IOP.recharge, teinte: '#ffe08a', desc: 'Son prochain coup d\'épée fait ' + CONCENTRATION_IOP.mult + ' fois ses dégâts sur ce seul monstre (dans les ' + CONCENTRATION_IOP.duree + ' s). Bon contre les boss.',
+      lancer: () => concentrationIopLancer() } },
+  cra: {
+    30: { icone: 'sortbase-cra-30', nom: 'Saut de recul', niv: 30, recharge: RECUL_CRA.recharge, teinte: '#9fe07a', desc: 'Il tire une flèche sur le monstre le plus proche (' + String(RECUL_CRA.mult).replace('.', ',') + ' fois ses dégâts) et bondit de 2 cases en arrière, pour garder ses distances.',
+      lancer: () => sautReculCra() },
+    60: { icone: 'sortbase-cra-60', nom: 'Œil de lynx', niv: 60, recharge: LYNX_CRA.recharge, teinte: '#c8ff8a', desc: 'Pendant ' + LYNX_CRA.duree + ' s, il tire ' + Math.round((LYNX_CRA.cadence - 1) * 100) + ' % plus vite et 2 cases plus loin.',
+      lancer: () => oeilLynxCra() },
+    90: { icone: 'sortbase-cra-90', nom: 'Flèche explosive', niv: 90, recharge: EXPLOSIVE_CRA.recharge, teinte: '#ff8a2e', desc: 'Elle explose sur le monstre visé : ' + String(EXPLOSIVE_CRA.mult).replace('.', ',') + ' fois ses dégâts sur lui, et ' + EXPLOSIVE_CRA.autour + ' fois à ceux qui l\'entourent (1 case).',
+      visee: () => ({ rayon: 0.75, portee: statsPerso().portee + S }), lancer: (pt) => flecheExplosiveCra(pt) } },
+  osa: {
+    30: { icone: 'sortbase-osa-30', nom: 'Nuée de Tofus', niv: 30, recharge: NUEE_OSA.recharge, teinte: '#f2d24a', desc: NUEE_OSA.n + ' Tofus sortent de sa besace et picorent pendant ' + NUEE_OSA.duree + ' s les monstres autour de lui (3 cases) : un coup par seconde chacun, ' + String(NUEE_OSA.mult).replace('.', ',') + ' fois ses dégâts.',
+      lancer: () => nueeTofus() },
+    60: { icone: 'sortbase-osa-60', nom: 'Échange', niv: 60, recharge: ECHANGE_OSA.recharge, teinte: '#b48cff', desc: 'Il prend la place de son invocation la plus proche. Elle pousse un cri : les monstres à 2,5 cases d\'elle sont attirés d\'une case vers elle (pas les boss).',
+      refus: () => (combat && invocsEchange(combat).length ? '' : 'Invoque d\'abord : l\'Échange se fait avec une de tes invocations.'), lancer: () => echangeOsa() },
+    90: { icone: 'sortbase-osa-90', nom: 'Cri de l\'ours', niv: 90, recharge: CRI_OURS.recharge, teinte: '#c9873a', desc: 'Pendant ' + CRI_OURS.duree + ' s, ses invocations frappent 30 % plus fort et 15 % plus vite, et lui et ses alliés du labo font ' + Math.round((CRI_OURS.deg - 1) * 100) + ' % de dégâts en plus.',
+      lancer: () => criOurs(), surAllie: () => { if (combat && !combat.fin) poserCriOurs(combat); } } },
+  roub: {
+    30: { icone: 'sortbase-roub-30', nom: 'Rafale', niv: 30, recharge: RAFALE_ROUB.recharge, teinte: '#ffb04a', desc: RAFALE_ROUB.balles + ' tirs ultra rapides en ligne droite, chacun sur le premier monstre de la ligne (' + RAFALE_ROUB.part + ' fois ses dégâts).',
+      visee: () => ({ ligne: true, largeur: 0.5, portee: RAFALE_ROUB.portee }), lancer: (pt) => rafaleRoub(pt) },
+    60: { icone: 'sortbase-roub-60', nom: 'Semtex', niv: 60, recharge: SEMTEX_ROUB.recharge, teinte: '#ff3b2e', desc: 'Une charge collée au monstre visé, qui explose ' + SEMTEX_ROUB.meche + ' s plus tard : ' + SEMTEX_ROUB.mult + ' fois ses dégâts sur lui et sur tous ceux à 1 case de lui.',
+      visee: () => ({ rayon: 0.75, portee: ROUB.portee + S }), lancer: (pt) => semtexRoub(pt) },
+    90: { icone: 'sortbase-roub-90', nom: 'Pantin piégé', niv: 90, recharge: PANTIN_ROUB.recharge, teinte: '#c9a27a', desc: 'Un pantin là où tu vises : pendant ' + PANTIN_ROUB.duree + ' s, il attire les monstres à 3 cases (pas les boss), puis explose : ' + PANTIN_ROUB.mult + ' fois ses dégâts à 1,5 case.',
+      visee: () => ({ rayon: PANTIN_ROUB.rayon, portee: PANTIN_ROUB.dist, libre: true }), lancer: (pt) => pantinRoub(pt) } },
+};
+
+/* ---------- la fiche du perso, onglet « Classe et sorts » : les trois sorts, debloques ou non ---------- */
+function blocSortsBase() {
+  const L = sortsBaseActifs() && SORTS_BASE[classeDe()]; if (!L) return ''; const l = NIV_ESSAI || niveau(S_.xp);
+  return RANGS_BASE.map((n) => { const S = L[n]; if (!S) return ''; const ok = l >= n;
+    return '<div class="art' + (ok ? '' : ' verrou') + '"><span class="pic" style="background:' + S.teinte + ';color:#2a1f14;font-weight:800">' + (S.icone ? '<img src="assets/icones/' + S.icone + '.png?v=' + VERSION_MODELES + '" alt="">' : n) + '</span><div><b>Sort du niveau ' + n + ' : ' + S.nom + '</b><div class="desc">' + S.desc + ' Recharge ' + S.recharge + ' s.</div></div>' +
+      '<div class="act">' + (ok ? '' : '<span class="cadenas">' + picto('cadenas', '#a3957a') + 'Niveau ' + n + '</span>') + '</div></div>'; }).join('');
+}
+
+/* ---------- les touches : trois actions de plus (Options > Commandes), seulement quand les sorts sont la ---------- */
+if (sortsBaseActifs()) {
+  const N = [['b30', 'Le sort du niveau 30', 'Digit5', 13, 'Digit1'], ['b60', 'Le sort du niveau 60', 'Digit6', 14, 'Digit2'], ['b90', 'Le sort du niveau 90', 'Digit7', 15, 'Digit3']];
+  const M = commandesJeu.manette, pris = (i) => CMD_ACTIONS.some(([a]) => M[a] === i);
+  N.forEach(([a, t, k, b, z], i) => { CMD_ACTIONS.push([a, t]); CMD_DEFAUT.clavier[a] = [k, k.slice(5)]; CMD_DEFAUT.manette[a] = b; CMD_DEFAUT.zqsd[a] = [z, ''];
+    CLV_PRESETS.aerf.push(z); CLV_PRESETS.chiffres.push(k);
+    if (!commandesJeu.clavier[a]) commandesJeu.clavier[a] = CMD_DEFAUT.clavier[a];
+    if (commandesJeu.manette[a] == null || BOUTONS_RESERVES.includes(commandesJeu.manette[a])) { if (M.potion === b) { const libre = [12, 10, 11].find((x) => !pris(x) && x !== b); M.potion = libre == null ? 12 : libre; } M[a] = b; }
+    if (!commandesJeu.zqsd[a]) commandesJeu.zqsd[a] = [(CLV_PRESETS[commandesJeu.preset] || CLV_PRESETS.aerf)[CMD_ACTIONS.length - 1], '']; });
+  try { majToucheSorts(); } catch (e) { /* rien */ }
+}

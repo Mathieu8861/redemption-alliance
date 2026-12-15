@@ -54,10 +54,11 @@ function majToucheSorts() {
   const co = !!(typeof combat !== 'undefined' && combat && legDe('coiffe')), r = (id) => document.getElementById(id), lt = (a) => { const t = libelleTouche(a); return typeof tchCourt === 'function' ? tchCourt(t) : t; }; /* (un bouton de souris : son nom court, 24e-touches.js) */
   if (r('sort-rond')) r('sort-rond').dataset.touche = lt('sort'); if (r('ulti-rond')) r('ulti-rond').dataset.touche = lt('ulti');
   if (r('leg-coiffe-rond')) r('leg-coiffe-rond').dataset.touche = lt('leg3'); if (r('leg-arme-rond')) r('leg-arme-rond').dataset.touche = lt(co ? 'leg4' : 'leg3');
+  CMD_ACTIONS.forEach(([a]) => { const m = /^b(\d+)$/.exec(a); if (m && r('base' + m[1] + '-rond')) r('base' + m[1] + '-rond').dataset.touche = lt(a); }); /* (les sorts de base) */
   document.body.classList.toggle('mode-manette', commandesJeu.mode === 'manette');
 }
 /* le clavier : la touche reglee (et son double du pave numerique pour les chiffres) */
-const LANCER_ACTION = { sort: () => lancerSort(), ulti: () => lancerUlti(), leg3: () => legTouche(3), leg4: () => legTouche(4) };
+const LANCER_ACTION = { sort: () => lancerSort(), ulti: () => lancerUlti(), leg3: () => legTouche(3), leg4: () => legTouche(4), b30: () => armerSort('b30'), b60: () => armerSort('b60'), b90: () => armerSort('b90') }; /* (b30, b60, b90 : les sorts de base, actions ajoutees a CMD_ACTIONS avec la refonte des persos, 29zzz-sorts-base.js) */
 function actionTouche(code) { /* (dans les deux modes : le clavier reste branche avec la manette) */
   const clav = typeof clvOn === 'function' && clvOn(), K = cmdClavier();
   for (const [a] of CMD_ACTIONS) { const k = (K[a] || [])[0]; if (k && (k === code || (/^Digit\d$/.test(k) && code === 'Numpad' + k.slice(5)))) return clav ? () => clvAppui(a) : LANCER_ACTION[a]; } /* (au clavier : le sort part a l'appui, comme a la manette) */
@@ -65,7 +66,7 @@ function actionTouche(code) { /* (dans les deux modes : le clavier reste branche
 }
 /* ---------- la manette en combat ---------- */
 const mnEtat = { avant: [], vise: null, t: performance.now(), annonce: false };
-const cleAction = (a) => (a === 'sort' ? 'sort' : a === 'ulti' ? 'ulti' : typeof empTouche === 'function' ? empTouche(a === 'leg3' ? 3 : 4) : null);
+const cleAction = (a) => (a === 'sort' ? 'sort' : a === 'ulti' ? 'ulti' : /^b\d+$/.test(a) ? a /* (les sorts de base, 29zzz-sorts-base.js) */ : typeof empTouche === 'function' ? empTouche(a === 'leg3' ? 3 : 4) : null);
 function cmdBascule(m) { /* le mode suit la derniere chose touchee : la manette, ou la souris et le clavier */
   if (commandesJeu.mode === m) return; commandesJeu.mode = m; cmdSauver();
   if (m !== 'manette') { mnHorsJeu(); if (mnEtat.vise) mnLacherVisee(true); if (dg.joy && dg.joy.id === 'manette') dg.joy = null; }

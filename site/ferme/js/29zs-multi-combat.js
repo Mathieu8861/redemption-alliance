@@ -357,6 +357,8 @@ function rejouer(A, P) {
   if (P.k === 'ulti') { if (!ULTIS[P.id] || (P.id === 'mono' && !prox)) return false; dansRejeu(ctx, () => { ctx.fc.cdUlti = 0; executerUlti(P.id, P.id === 'mono' ? prox : null, P.id === 'mono' ? null : pt); }); return true; }
   if (P.k === 'leg') { if (P.e !== 'coiffe' && P.e !== 'arme') return false; if (P.o) ctx.S.equip = Object.assign({}, ctx.S.equip, { [P.e]: P.o }); if (!dansRejeu(ctx, () => !!legDe(P.e))) return false;
     dansRejeu(ctx, () => { ctx.fc[cdLeg(P.e)] = 0; ctx.fc.cible = prox; executerLeg(P.e, pt, false, false); }); return true; }
+  if (P.k === 'base') { const S = typeof SORTS_BASE !== 'undefined' && SORTS_BASE[A.classe] && SORTS_BASE[A.classe][P.n]; if (!S) return false; /* (les sorts de base 30, 60 et 90, 29zzz-sorts-base.js : annonces par boutonBase, 22-sorts.js) */
+    dansRejeu(ctx, () => { ctx.fc['cdB' + P.n] = 0; ctx.fc.cible = prox; S.lancer(pt, { rejeu: true }); }); if (S.surAllie) S.surAllie(); return true; } /* (surAllie : ce que le sort d'un allie fait a celui qui le voit, le Cri de l'ours) */
   return false;
 }
 function recevoirSort(P) { if (!multiCombat() || !P || P.i === MULTI.moi) return; const A = MULTI.avatars.get(P.i);

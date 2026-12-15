@@ -497,7 +497,7 @@ async function ratonAvatar(A) {
 if (typeof creerAvatar === 'function') { const ca0 = creerAvatar; creerAvatar = function (P) { const A = ca0.apply(this, arguments);
   if (A && A.classe === 'roub') { A.g.visible = false; ratonAvatar(A); } return A; }; }   /* (son perso de base reste cache : on voit le raton des qu'il est charge, jamais un autre perso) */
 if (typeof retirerAvatar === 'function') { const ra0 = retirerAvatar; retirerAvatar = function (id) { const A = MULTI.avatars.get(id); try { if (A && A.raton) { A.raton.fin(); A.raton = null; } } catch (e) { /* rien */ } return ra0.apply(this, arguments); }; }
-window.ROUB = ROUB; window.ROUB_FX = { tirerBalle, eclatBalle, explosion, bombeAuSol, poserBombe, tirEventail, ULTIS_ROUB, departCoup };
+window.ROUB = ROUB; window.ROUB_FX = { tirerBalle, eclatBalle, explosion, bombeAuSol, poserBombe, tirEventail, ULTIS_ROUB, departCoup, blesserAvecJuice, premierSurLigne, compterBalle, mecheCollee }; /* (les quatre derniers : les sorts de base du Roublard, 29zzz-sorts-base.js, 15/12/2026) */
 }
 if (ROUB.actif) brancherRoublard();
 /* EN LIGNE, DANS LE MODE TEST DE MATHIEU SEULEMENT (13/12/2026, « dans le mode test met moi le roublard avec tout de connecte », puis au formulaire

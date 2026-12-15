@@ -1,4 +1,4 @@
-:root { --taille-sort: clamp(46px, calc((100vw - 170px) / 4), 62px); } /* (au doigt : quatre boutons de sort et le cadre du perso tiennent sur une ligne) */
+:root { --taille-sort: clamp(46px, calc((100vw - 170px) / 4), 62px); } body.sorts-base { --taille-sort: clamp(36px, calc((100vw - 170px) / 7), 62px); } /* (sorts-base : les 3 sorts des niveaux 30, 60 et 90 en plus, sept boutons, 29zzz-sorts-base.js) */ /* (au doigt : quatre boutons de sort et le cadre du perso tiennent sur une ligne) */
 /* Premiere version jouable en 3D : ile de 40 cases, regle des 70 % d'occupation, temps reel, sauvegarde locale. Pas encore de combat. */
 :root {
   --ciel-haut: #7cc8ef; --ciel-bas: #fbe6c2; --encre: #24311c; --papier: #fffaf0; --bord: #3b2a1a;
@@ -1367,6 +1367,7 @@ body.fp-en-glisse, body.fp-en-glisse * { cursor: grabbing !important; user-selec
 .hud.en-combat.doigt.dg-a #b-ulti { right: 166px; bottom: 58px; --t: 60px; }
 .hud.en-combat.doigt.dg-a #b-leg-coiffe { right: 152px; bottom: 142px; --t: 54px; }
 .hud.en-combat.doigt.dg-a #b-leg-arme { right: 76px; bottom: 176px; --t: 54px; }
+.hud.en-combat.doigt.dg-a #b-base30 { right: 250px; bottom: 74px; --t: 48px; } .hud.en-combat.doigt.dg-a #b-base60 { right: 228px; bottom: 162px; --t: 48px; } .hud.en-combat.doigt.dg-a #b-base90 { right: 164px; bottom: 226px; --t: 48px; } /* (les sorts de base des niveaux 30, 60 et 90 : un arc de plus, 15/12/2026, 29zzz-sorts-base.js) */
 /* disposition C : deux bandes, le perso et la pause a gauche, la vague et la camera a droite */
 .dg-bande { position: absolute; top: 0; bottom: 0; z-index: 0; pointer-events: auto; background: radial-gradient(circle at 2px 2px, rgba(242, 182, 48, .12) 1.2px, transparent 1.6px) 0 0 / 14px 14px, linear-gradient(#1b1c20, #232429); }
 .dg-bande.g { left: 0; width: calc(132px + env(safe-area-inset-left, 0px)); border-right: 3px solid var(--bord); box-shadow: inset -2px 0 0 rgba(242, 182, 48, .35); }
@@ -1462,6 +1463,7 @@ body.fp-en-glisse, body.fp-en-glisse * { cursor: grabbing !important; user-selec
 .hud.en-combat.doigt.dg-c #b-ulti { right: 104px; bottom: 44px; --t: 54px; }
 .hud.en-combat.doigt.dg-c #b-leg-coiffe { right: 104px; bottom: 112px; --t: 50px; }
 .hud.en-combat.doigt.dg-c #b-leg-arme { right: 38px; bottom: 112px; --t: 50px; }
+.hud.en-combat.doigt.dg-c #b-base30 { right: 104px; bottom: 176px; --t: 48px; } .hud.en-combat.doigt.dg-c #b-base60 { right: 38px; bottom: 176px; --t: 48px; } .hud.en-combat.doigt.dg-c #b-base90 { right: 71px; bottom: 238px; --t: 48px; } /* (les sorts de base : deux rangs de plus ; la croix d'annulation remonte, dgPlacerCroix) */
 @media (orientation: portrait) { .hud.en-combat.doigt .toasts { width: calc(100% - 80px); bottom: auto; } } /* (debout : sous la barre de la vague, placee par le jeu) */
 .hud.en-combat.doigt .combat-sort .rond img.trois-d { width: 100%; height: 100%; } /* (l'icone 3D remplit le rond, au centre) */
 .hud.en-combat.doigt.dg-a.dg-vise .dg-cam { visibility: hidden; } /* (pendant la visee, la croix prend la place des boutons de camera) */

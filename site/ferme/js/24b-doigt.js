@@ -16,7 +16,7 @@ const dgReglages = (() => { try { const R = Object.assign({}, DG_DEFAUT, JSON.pa
    ni a l'entree ni a la sortie ; l'oeil (toute la ferme) te rend ensuite le zoom que tu avais. Proche, Moyenne et Loin restent au choix dans les Options */
 const dgSauver = () => { try { localStorage.setItem(DG_CLE, JSON.stringify(dgReglages)); } catch (e) { /* rien */ } };
 const DG_ZOOM = { proche: 2.4, moyenne: 1.8, loin: 1.3 }, DG_ELEV = { plongee: 0.9, normale: ELEV_DEPART, rasante: 0.4 };
-const DG_BOUTONS = { 'b-sort': 'sort', 'b-ulti': 'ulti', 'b-leg-coiffe': 'coiffe', 'b-leg-arme': 'arme' };
+const DG_BOUTONS = { 'b-sort': 'sort', 'b-ulti': 'ulti', 'b-leg-coiffe': 'coiffe', 'b-leg-arme': 'arme', 'b-base30': 'b30', 'b-base60': 'b60', 'b-base90': 'b90' }; /* (b30, b60, b90 : les sorts de base des niveaux 30, 60 et 90, 15/12/2026) */
 const DG_PORTEE_LIBRE = 10, DG_SEUIL = 14, DG_RAYON = 52, DG_CADRE = 0.2; /* (une zone sans portee, l'ulti de zone : 5 cases autour du perso ; 14 px avant de viser ; l'anneau ; le cadre de la camera, 20 % de chaque cote) */
 const doigtActif = () => dgReglages.actif === 'toujours' || (dgReglages.actif === 'auto' && DOIGT); /* (tous les joueurs : au telephone par defaut, « Toujours » ou « Jamais » dans les Options) */
 const dg = { on: false, el: null, joy: null, marche: false, sort: null, oeil: null, zoomJeu: null, avant: null, t: performance.now(), fl: [], k: 0 };
@@ -113,7 +113,7 @@ function dgPointGlisse(v, nx, ny) { /* glisser : le petit rond dans l'anneau = l
   { const r = v.rayon < 1 ? 2.2 : 0.9; let m = null, md = r; dgActifs().forEach((o) => { const dd = Math.hypot(o.x - x, o.z - z); if (dd < md) { md = dd; m = o; } }); if (m) { x = m.x; z = m.z; } } /* (l'aimant : le cercle s'accroche au monstre qu'il frole) */
   return new T.Vector3(x, pp.y, z);
 }
-function dgPlacerCroix() { const el = dg.el, e = dgEncoche(), c = dgReglages.disp === 'c'; const x = innerWidth - e.d - (c ? 70 : 32), y = c ? innerHeight - e.b - 178 : e.h + 118; /* (en A : a la place des boutons de camera, caches pendant la visee) */ el.croix.style.left = x + 'px'; el.croix.style.top = y + 'px'; return { x, y }; }
+function dgPlacerCroix() { const el = dg.el, e = dgEncoche(), c = dgReglages.disp === 'c'; const x = innerWidth - e.d - (c ? 70 : 32), y = c ? innerHeight - e.b - (document.querySelector('.combat-sort.base:not([hidden])') ? 300 : 178) : e.h + 118; /* (300 : au-dessus des sorts de base, 29zzz-sorts-base.js) */ /* (en A : a la place des boutons de camera, caches pendant la visee) */ el.croix.style.left = x + 'px'; el.croix.style.top = y + 'px'; return { x, y }; }
 function dgBrancherSorts() {
   const z = dgId('combat-sorts');
   z.addEventListener('pointerdown', (e) => { if (!dg.on || dg.sort) return; const b = e.target.closest('.combat-sort'); if (!b || b.hidden || !DG_BOUTONS[b.id]) return; e.preventDefault();

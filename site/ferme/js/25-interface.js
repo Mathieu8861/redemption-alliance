@@ -662,7 +662,7 @@ function ouvrirPerso(sel) {
     '<div class="art passif">' + (ICONES_3D.has('passif-' + modeleIcones(classeDe(), S_.perso.look)) ? icone3d('passif-' + modeleIcones(classeDe(), S_.perso.look)) : '<span class="pic">' + picto({ iop: 'bouclier', cra: 'vitesse', osa: 'bouftou' }[classeDe()]) + '</span>') + '<div><b>Passif de classe</b><div class="desc">' + (E.passif ? (Array.isArray(E.passif) ? 'Toujours actif :' + listePassif(E.passif) : 'Toujours actif : ' + E.passif + '.') : 'L\'Osamodas n\'en a pas encore.') + '</div></div><div></div></div>' +
     '<div class="art">' + icoSort('sort') + '<div><b>Sort : ' + sort[0] + '</b><div class="desc">' + sort[1] + '</div>' + (E.passifSort ? '<div class="desc passif-sort"><b>Passif du sort :</b> ' + E.passifSort + (classeDe() === 'osa' ? ' (' + degBouftou(niveau(S_.xp)) + ' au tien)' : '') + '.</div>' : '') + '</div><div></div></div>' +
     '<div class="art">' + (S_.ulti ? '<span class="pic img trois-d"><img src="' + srcUlti(S_.ulti) + '" alt=""></span>' : '<span class="pic img trois-d"><img src="' + srcUlti('zone') + '" alt=""></span>') + '<div><b>' + (S_.ulti ? 'Ulti : ' + nomUlti(S_.ulti) : 'Ulti') + '</b><div class="desc">' + (S_.ulti ? descUlti(S_.ulti) + ' Recharge ' + rechargeUlti() + ' s.' : l >= NIV_ULTI ? 'Débloqué : choisis-en un (les deux autres se débloquent au niveau ' + NIV_CHANGE_ULTI + ').' : 'Se débloque au niveau ' + NIV_ULTI + '.') + '</div></div><div class="act' + (peutChangerUlti() ? ' duo' : '') + '"><button class="btn discret" data-voir-ulti>' + (S_.ulti || l < NIV_ULTI ? 'Voir' : 'Choisir') + '</button>' + (peutChangerUlti() ? '<button class="btn kamas" data-changer-ulti>' + (ultisTous() ? 'Changer d\'ulti' : 'Débloquer les 3 ultis (' + fmt(PRIX_CHANGE_ULTI) + ' ' + KAMA + ')') + '</button>' : '') + '</div></div>'; /* (au niveau 90, 08/11/2026) */
-  if (persoOnglet === 'sorts') { ouvrirModale('perso', tete + '<div class="fp-sorts">' + blocClasse() + '<h4 class="fc-sorts">Tes sorts</h4>' + sorts + '</div>'); return; }
+  if (persoOnglet === 'sorts') { ouvrirModale('perso', tete + '<div class="fp-sorts">' + blocClasse() + '<h4 class="fc-sorts">Tes sorts</h4>' + sorts + (typeof blocSortsBase === 'function' ? blocSortsBase() : '') + '</div>'); return; } /* (blocSortsBase : les sorts des niveaux 30, 60 et 90, 29zzz-sorts-base.js) */
   if (persoOnglet === 'ferme') { ouvrirModale('perso', tete + '<div class="fp-sorts">' + blocMaFerme() + '</div>'); return; }
   /* a gauche : le perso au milieu de ses 7 emplacements, et ses caracteristiques */
   const slot = (e) => { const id = S_.equip[e], o = id && obj(id), mieux = sacL.some((k) => obj(k).emp === e && comparer(k).mieux), neuf = sacL.some((k) => obj(k).emp === e && persoNeufs[k]);
@@ -939,6 +939,7 @@ document.addEventListener('click', (e) => {
   else if (b.id === 'b-ulti') lancerUlti();
   else if (b.id === 'b-leg-coiffe') lancerLeg('coiffe');
   else if (b.id === 'b-leg-arme') lancerLeg('arme');
+  else if (/^b-base\d+$/.test(b.id)) armerSort(b.id.slice(2).replace('base', 'b')); /* (les sorts de base 30, 60 et 90, 29zzz-sorts-base.js) */
   else if (b.hasAttribute('data-voir-ulti')) ouvrirUlti();
   else if (b.hasAttribute('data-changer-ulti')) ouvrirUlti(true);
   else if (b.dataset.changerUltiPour) changerUlti(b.dataset.changerUltiPour);
