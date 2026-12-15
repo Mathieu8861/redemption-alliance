@@ -387,7 +387,7 @@ function executerLeg(emp, pt, compter, tire) {
     actifs.forEach((o) => { if (Math.hypot(o.x - x, o.z - z) < S.zone) blesser(o, Math.round(st.deg * 2), true); });
   } else if (cle === 'croc') { /* le Heaume de Crocabulia, un sort par classe (15/11/2026) : le souffle de feu en cone (court pour le Iop, etroit et long pour le Cra), le Dragonnet pour l'Osamodas */
     if (classeDe() === 'osa') dragonnet(pt, st);
-    else son('souffleCroca');   /* (15/12/2026 : le souffle de dragon que Mathieu a choisi, pour tous ; le souffle du Roublard (flammeCourte) n'est plus joue ici) */
+    son('souffleCroca');   /* (15/12/2026 : le souffle de dragon que Mathieu a choisi, pour tous ; le souffle du Roublard (flammeCourte) n'est plus joue ici ; « le dragonnet tu peux lui mettre le bruit aussi », Mathieu : a l'invocation du Dragonnet aussi, pas a chaque boule de feu) */
     if (classeDe() === 'osa') { /* (rien de plus) */ }
     else if (S.cercle) { cercleDeFeu(pp.clone(), S.portee); /* (le Iop : tout autour de lui, le corps des monstres compte) */
       actifs.forEach((o) => { if (Math.hypot(o.x - pp.x, o.z - pp.z) < S.portee + 0.3 * (o.d.ombre || 1)) { blesser(o, Math.round(st.deg * (S.mult || 2)), true); brulerCroc(o, st); } }); }
