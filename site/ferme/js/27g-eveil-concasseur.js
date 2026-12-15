@@ -37,7 +37,7 @@ function eveillerObjet(o, n, k) { /* o : la pièce avec son jet ; n : ses fusion
 /* LE PRIX DE L'EVEIL (30/11/2026, Mathieu : « 100k la premiere, 200k la deuxieme, 400k la troisieme, 600k la quatrieme, ensuite 1 million la 5e puis 2 millions
    etc », « sur une meme legende ») : n = les eveils deja faits sur cette piece ; au-dela de la 6e, 1 million de plus a chaque fois (3, 4, 5, 6 millions ; choix de Mathieu au formulaire) */
 const PRIX_EVEIL = [100000, 200000, 400000, 600000, 1000000, 2000000];
-const prixEveil = (n) => (n < PRIX_EVEIL.length ? PRIX_EVEIL[n] : PRIX_EVEIL[PRIX_EVEIL.length - 1] + 1000000 * (n - PRIX_EVEIL.length + 1));
+const prixEveil = (n) => (n < PRIX_EVEIL.length ? PRIX_EVEIL[n] : PRIX_EVEIL[PRIX_EVEIL.length - 1] + 1000000 * (n - PRIX_EVEIL.length + 1)) * (typeof cc2Actif === 'function' && cc2Actif() ? 2 : 1); /* (15/12/2026, « double le cout pour fusionner les legendes actuelles », Mathieu : x2, avec la 1.6.0, sur son compte d'abord ; 200 000 la premiere, 4 millions la sixieme) */
 const fusionsMax = (k) => { const o = objBrut(k), r = rangLeg(o); return r == null ? 0 : Math.max(0, rangMaxLeg() - r); };
 /* LA COURONNE QUI TOURNE (18/11/2026, « que la couronne tourne sur elle-même, lentement, genre vraiment lentement », Mathieu) : un tour en 40 s environ, et elle
    monte et descend d'un rien ; ses deux anneaux d'eclats tournent avec elle (30-boucle.js l'appelle a chaque image) */
@@ -252,7 +252,9 @@ const exemplairesNormaux = () => { /* chaque piece normale qui a sa version rare
 function sacrificesFusion(c) { /* les 9 exemplaires du sac qui fondent dans la piece c : les moins bons jets d'abord, sans compter c elle-meme */
   const b = baseObjet(c), L = []; Object.entries(S_.sac || {}).forEach(([k, n]) => { if (baseObjet(k) !== b || !fusionnable(k)) return; const m = n - (k === c && !evPortee(c) ? 1 : 0); for (let i = 0; i < m; i++) L.push(k); });
   return L.sort((x, y) => qualiteJet(x) - qualiteJet(y)).slice(0, FUSION_PIECES.n - 1); }
-const prixFusionPieces = () => FUSION_PIECES.prix;
+/* (15/12/2026, « 15 000 kamas par niveau de palier », Mathieu : avec la 1.6.0, sur son compte d'abord ; le palier de la panoplie de la piece, 15 000 pour le Bouftou, 150 000 pour l'Ecorce et l'Arakne, 165 000 au palier 11) */
+const FUSION_PAR_PALIER = 15000, palierPiece = (id) => { const o = OBJETS[id], P = o && PANOS[o.pano]; return P ? Math.floor((P.niv - 1) / VAGUES_PALIER) + 1 : 1; };
+const prixFusionPieces = (id) => (typeof cc2Actif === 'function' && cc2Actif() && id ? FUSION_PAR_PALIER * palierPiece(id) : FUSION_PIECES.prix);
 function statsRares(c) { const r = OBJETS[baseObjet(c) + '-rare'], q = qualiteJet(c); return Object.fromEntries(Object.entries(r.stats).map(([s, v]) => { const [a, m] = fourchette(v, r.id, s); return [s, Math.round(a + q * (m - a))]; })); }
 const FP_CERCLE = CERCLE_ETOILE.replace(/#c890ff/g, '#ffd34d').replace(/#d7b2ff/g, '#ffe9a3').replace(/#a465e6/g, '#e0a31e');
 function ouvrirFusionPieces() {
