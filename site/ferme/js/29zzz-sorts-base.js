@@ -985,7 +985,7 @@ function modeleHacheIop() {
    (15/12/2026, « hache boomerang vas-y », Mathieu, sur la proposition : il lance sa hache en ligne droite sur 5 cases ; elle traverse les monstres (1,5 fois ses
    degats), puis revient vers lui en les retouchant (1 fois) et ramene chaque monstre touche d'une case vers lui ; recharge 12 s). La hache est la hache refaite
    (modeleHacheIop), elle tournoie a plat ; au retour elle suit le Iop la ou il est. Les boss et les monstres ancres ne sont pas ramenes. Sur le compte de Mathieu */
-const HACHE_BOOM = { nom: 'Hache boomerang', teinte: '#c08a4a', recharge: 12, portee: 10, ligne: true, largeur: 1.0, aller: 1.5, retour: 1, tire: S, vitesse: 22 };
+const HACHE_BOOM = { nom: 'Hache boomerang', teinte: '#c08a4a', recharge: 12, portee: 10, ligne: true, largeur: 1.0, aller: 1.5, retour: 1, tire: S, duree: 1.0, large: 1.2 }; /* (duree : la boucle entiere ; large : l'ecart de la boucle sur le cote, « c'est pas trop un effet boomerang », Mathieu, 15/12/2026) */
 const hacheBoomIci = () => { try { return typeof AP_ICI !== 'undefined' && AP_ICI && !!S_ && !!S_.perso && classeDe() === 'iop'; } catch (e) { return false; } };
 { const L = SORTS_LEG.bworker; if (L) Object.defineProperty(L, 'parClasse', { get: () => (hacheBoomIci() ? { iop: HACHE_BOOM } : undefined), enumerable: true, configurable: true }); }
 { const o = OBJETS['leg-bworker']; if (o) { const d = Object.getOwnPropertyDescriptor(o, 'pouvoir'), lire = d && d.get ? d.get : () => d && d.value;
@@ -993,24 +993,24 @@ const hacheBoomIci = () => { try { return typeof AP_ICI !== 'undefined' && AP_IC
 function hacheBoomerang(pt) {
   const c0 = combat, pp = paysanMesh.position, u = paysanMesh.userData, st = statsPerso(), H = HACHE_BOOM; let a = Math.atan2(pt.x - pp.x, pt.z - pp.z); if (Math.hypot(pt.x - pp.x, pt.z - pp.z) < 0.05) a = u.angle || 0;
   chemin = []; arrivee = null; u.angle = a; paysanMesh.rotation.y = a; if (!u.attaque) u.attaque = { t: 0, classe: 'iop', base: a, tour: false, surFrappe: () => {} }; /* (le geste de lancer) */
-  const g = new T.Group(), penche = new T.Group(), tour = new T.Group(), axe = modeleHacheIop(); axe.rotation.set(0, 0, Math.PI / 2); axe.position.x = 0.35; axe.scale.setScalar(1.5); tour.add(axe); penche.add(tour); g.add(penche); scene.add(g);
+  const g = new T.Group(), penche = new T.Group(), tour = new T.Group(), axe = modeleHacheIop(); axe.rotation.set(0, 0, Math.PI / 2); axe.position.x = 0.25; axe.scale.setScalar(1.0); tour.add(axe); penche.add(tour); g.add(penche); scene.add(g);
   penche.rotation.order = 'YXZ'; penche.rotation.set(0.55, 0, 0); /* (couchee sur le cote et penchee vers la camera : on la voit tournoyer comme un disque) */
   const yH = 1.1, de = new T.Vector3(pp.x + Math.sin(a) * 0.5, pp.y + yH, pp.z + Math.cos(a) * 0.5), fin = new T.Vector3(pp.x + Math.sin(a) * H.portee, 0, pp.z + Math.cos(a) * H.portee);
   fin.y = solA(fin.x, fin.z) + yH; g.position.copy(de); secousse(0.05, 0.12); son('epee');
-  const touchesA = new Set(), touchesR = new Set(), dejaTire = new Set(); let t = 0, phase = 0, pause = 0; const tAller = de.distanceTo(fin) / H.vitesse, prev = de.clone();
-  const toucher = (set, mult, tirer) => { if (c0.fin) return; const p = g.position; c0.monstres.forEach((o) => { if (o.etat !== 'actif' || set.has(o)) return; const r = H.largeur * 0.6 + 0.3 * (o.d.ombre || 1);
+  const touchesA = new Set(), touchesR = new Set(), dejaTire = new Set(); let t = 0; const p0 = new T.Vector3(pp.x, pp.y, pp.z), sens = Math.random() < 0.5 ? -1 : 1, D = H.portee - 0.5;
+  /* LA BOUCLE : une ellipse, elle part en courbe d'un cote, tourne au bout (5 cases) et revient par l'autre cote ; son point d'arrivee suit le Iop la ou il est */
+  const toucher = (set, mult, tirer) => { if (c0.fin) return; const p = g.position; c0.monstres.forEach((o) => { if (o.etat !== 'actif' || set.has(o)) return; const r = Math.max(H.largeur * 0.6, H.large * 0.75) + 0.3 * (o.d.ombre || 1); /* (la boucle s'ecarte de la ligne : la touche couvre l'ecart, un monstre sur la ligne est touche a l'aller et au retour) */
       if (Math.hypot(o.x - p.x, o.z - p.z) > r) return; set.add(o); etoileImpact(new T.Vector3(o.x, o.m.position.y + (o.haut || 1) * 0.5, o.z), 0.85, '#ffd27a'); blesser(o, Math.round(st.deg * mult), true);
       if (tirer && o.etat === 'actif' && !dejaTire.has(o) && !(o.d.boss || o.d.demi || o.boss || o.ancre)) { dejaTire.add(o); const x0 = o.x, z0 = o.z, q = paysanMesh.position, d = Math.hypot(q.x - x0, q.z - z0), pas = Math.max(0, Math.min(H.tire, d - 1.3)); if (pas > 0.05) { const ux = (q.x - x0) / d, uz = (q.z - z0) / d;
           fxVie(o.m || g, 0.2, (k) => { if (o.etat !== 'actif') return; const e = 1 - Math.pow(1 - k, 2); o.x = x0 + ux * pas * e; o.z = z0 + uz * pas * e; }); poussiere(o.x, solA(o.x, o.z), o.z, 4, 0.6, '#b8ab94'); } } }); };
   effets.push((dt) => { t += dt; if (combat !== c0 || c0.fin) { jeter(g); return true; }
-    tour.rotation.y += dt * 20; penche.rotation.y = versCameraY(g.position); /* (elle tournoie) */ prev.copy(g.position);
-    if (phase === 0) { const k = Math.min(1, t / tAller); g.position.lerpVectors(de, fin, 1 - Math.pow(1 - k, 1.6)); toucher(touchesA, H.aller, false); if (k >= 1) { phase = 1; pause = 0; } }
-    else if (phase === 1) { pause += dt; if (pause > 0.08) phase = 2; } /* (un temps mort au bout, elle repart) */
-    else { const q = paysanMesh.position, cible = new T.Vector3(q.x, q.y + yH, q.z), v = cible.clone().sub(g.position), d = v.length(), sp = H.vitesse * Math.min(1.25, 0.55 + 0.45 * (t - tAller) * 3);
-      if (d < 0.7) { flashLumiere(q.x, q.y + 1.2, q.z, '#ffd27a', 1.4, 3, 0.18); etoileImpact(new T.Vector3(q.x, q.y + 1.2, q.z), 0.5, '#ffffff'); jeter(g); return true; } /* (il la rattrape) */
-      g.position.addScaledVector(v.normalize(), Math.min(d, sp * dt)); toucher(touchesR, H.retour, true); }
+    const sv = Math.min(1, t / H.duree), th = sv * Math.PI * 2, q = paysanMesh.position, av = D * (1 - Math.cos(th)) / 2, la = sens * H.large * Math.sin(th), e = sv * sv * (3 - 2 * sv);
+    const x = p0.x + Math.sin(a) * (0.5 + av) + Math.cos(a) * la + (q.x - p0.x) * e, z = p0.z + Math.cos(a) * (0.5 + av) - Math.sin(a) * la + (q.z - p0.z) * e;
+    g.position.set(x, solA(x, z) + yH, z); tour.rotation.y += dt * 20 * sens; penche.rotation.y = versCameraY(g.position);
+    if (sv < 0.5) toucher(touchesA, H.aller, false); else toucher(touchesR, H.retour, true);
+    if (sv >= 1) { flashLumiere(q.x, q.y + 1.2, q.z, '#ffd27a', 1.4, 3, 0.18); etoileImpact(new T.Vector3(q.x, q.y + 1.2, q.z), 0.5, '#ffffff'); jeter(g); return true; } /* (il la rattrape) */
     traineeFleche(g.position); if (fxAlea() < 0.5) emettre(FX_VIF, 1, { x: g.position.x, y: g.position.y, z: g.position.z, r: 0.3, v: [0, 0.6, 0], dv: 0.5, vie: [0.15, 0.3], taille: [0.1, 0.02], c: ['#ffffff', '#ffd27a'], a: 0.9 });
-    return t > 6; });
+    return false; });
 }
 { const exB = executerLeg; executerLeg = function (emp, pt, compter, tire) { if (hacheBoomIci() && legDe(emp) === 'bworker' && !tire) { const c = combat; if (!c || c.fin || (c[cdLeg(emp)] || 0) > 0) return;
     hacheBoomerang(pt || { x: paysanMesh.position.x + Math.sin(paysanMesh.userData.angle || 0), z: paysanMesh.position.z + Math.cos(paysanMesh.userData.angle || 0) }); c[cdLeg(emp)] = HACHE_BOOM.recharge; if (compter && c.st) c.st.sorts++; return; }
