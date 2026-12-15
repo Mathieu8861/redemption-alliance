@@ -222,7 +222,11 @@ function lancerBoucleCartes2(c) { if (!c || c.carteTick2) return; c.carteTick2 =
 { const av1 = appliquerVagueArene; appliquerVagueArene = function (c, p) { const r = av1.apply(this, arguments); if (c && cartesArenePct()) lancerBoucleCartes2(c); return r; }; }
 { const pb1 = prendreBonusArene; prendreBonusArene = function () { const r = pb1.apply(this, arguments); if (combat && combat.arene && cartesArenePct()) lancerBoucleCartes2(combat); return r; }; } /* (et des qu'une carte est prise) */
 function finCartes2(c) { (c.lames || []).forEach((l) => jeter(l.m)); c.lames = null; nettoyerAnimCartes(c); if (c.totemC) { jeter(c.totemC.m); c.totemC = null; } if (c.bouftouC) { jeter(c.bouftouC.m); c.bouftouC = null; }
-  if (c.titanT > 0 && paysanMesh) paysanMesh.scale.setScalar(c.titanBase || 1); c.titanT = 0; }
+  if (c.titanT > 0 && paysanMesh) tailleTitan(c, null); c.titanT = 0; }
+/* la taille du titan : le perso du jeu, et aussi le perso refait qu'on voit (un modele a part, pose sur le perso du jeu cache ; 15/12/2026, Mathieu :
+   la Forme de titan ne se voyait pas sur les persos refaits). k : la taille ; null : remettre la taille d'avant */
+function tailleTitan(c, k) { if (typeof tailleMuta === 'function') { c.titanE = c.titanE || {}; if (k == null) finTailleMuta(c.titanE); else tailleMuta(c.titanE, k); return; }
+  paysanMesh.scale.setScalar((c.titanBase || 1) * (k == null ? 1 : k)); }
 function tickCartes2(c, dt) {
   if (enPause || c.entracte) return; const pp = paysanMesh.position;
   const kR = nbC('regen'); if (kR) { c.regenT = (c.regenT || 0) + dt; if (c.regenT >= CARTES_P11B.regen.pas) { c.regenT = 0; if (c.pv < c.pvMax && c.pv > 0) { const s0 = c.pv; c.pv = Math.min(c.pvMax, c.pv + c.pvMax * CARTES_P11B.regen.part * kR); majCombatHud(); soinVisible(c.pv - s0);
@@ -333,10 +337,10 @@ function delugeCarte(c, x, z, dg) {
 function majTitan(c, dt) {
   const Ti = CARTES_P11B.titan, pp = paysanMesh.position; c.titanCycle = (c.titanCycle || 0) + dt;
   if (!(c.titanT > 0) && c.titanCycle >= Ti.periode && c.deroute == null) { c.titanCycle = 0; c.titanT = Ti.duree; c.titanBase = paysanMesh.scale.x; auPerso('Forme de titan !'); onde(pp.x, pp.y + 0.05, pp.z, 3.2, '#ff7a2e', 0.4, 0.9); pouf(pp.x, pp.y, pp.z, 3, '#ffd04a'); secousse(0.12, 0.3); flashLumiere(pp.x, pp.y + 2, pp.z, '#ff8a2e', 4, 10, 0.5); son('niveau'); }
-  if (c.titanT > 0) { c.titanT -= dt; const k = c.titanT > Ti.duree - 0.3 ? (Ti.duree - c.titanT) / 0.3 : c.titanT < 0.3 ? Math.max(0, c.titanT) / 0.3 : 1; paysanMesh.scale.setScalar((c.titanBase || 1) * (1 + (Ti.taille - 1) * k)); /* (la taille du perso, 0,5 dans le jeu, grandie d'un tiers) */
+  if (c.titanT > 0) { c.titanT -= dt; const k = c.titanT > Ti.duree - 0.3 ? (Ti.duree - c.titanT) / 0.3 : c.titanT < 0.3 ? Math.max(0, c.titanT) / 0.3 : 1; tailleTitan(c, 1 + (Ti.taille - 1) * k); /* (la taille du perso, 0,5 dans le jeu, grandie d'un tiers) */
     if (!(c.chuteT > 0)) { c.colle = 0; c.assomme = 0; c.agrippe = 0; c.lenteur = 0; }
     if (Math.random() < 0.5) emettre(FX_VIF, 1, { x: pp.x + (Math.random() - 0.5) * 1.4, y: pp.y + 0.2, z: pp.z + (Math.random() - 0.5) * 1.4, v: [0, 2.2, 0], dv: 0.4, vie: [0.4, 0.7], taille: [0.22, 0.05], c: ['#ffd25a', '#ff6a12'], a: 0.9, frein: 1 });
-    if (c.titanT <= 0) paysanMesh.scale.setScalar(c.titanBase || 1); }
+    if (c.titanT <= 0) tailleTitan(c, null); }
 }
 /* ---------- LES ANIMATIONS DES CARTES (28/11/2026, Mathieu : « je sais pas si t'as code les choses qui font des sorts / animations en jeu via les cartes, mais faut
    le faire ») : chaque effet se voit, camera du dessus au zoom normal, sur le sable clair du colisee comme sur le volcan sombre. Des couleurs franches en melange
