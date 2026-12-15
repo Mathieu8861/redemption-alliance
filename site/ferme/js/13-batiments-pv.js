@@ -6,22 +6,33 @@
    Un batiment touche brule : flammes legeres, puis un vrai brasier sous 35 % de ses PV. A 0 PV il tombe en ruine et ne sert plus a rien
    tant qu'il n'est pas reconstruit. On repare (ou reconstruit) contre des kamas, en le touchant ou en touchant sa barre de vie. */
 const BATS_PV = ['grange', 'voliere', 'puits', 'epouvantail']; /* (05/11/2026 : l'HDV n'a plus de PV, les monstres ne s'en prennent plus a lui, « il faudrait laisser l'HDV, et qu'il ne puisse pas etre detruit », Mathieu : sans lui, ni vente ni reparation) */
-const NOM_BAT = { grange: 'la grange', hdv: 'l\'HDV', voliere: 'la volière', puits: 'le puits', epouvantail: 'l\'épouvantail', tour: 'la tour de défense' };
-const ICO_BAT = { grange: 'grange', hdv: 'etal', voliere: 'voliere', puits: 'puits', epouvantail: 'epouvantail', tour: 'tour' };
-const PERTE_RUINE = { grange: 'L\'arbalète du toit ne tire plus, et les voleurs de VSA emportent deux fois plus.', hdv: 'Plus d\'achats ni de ventes à l\'HDV.', voliere: 'Tes Tofus ne donnent plus de plumes.', puits: 'Impossible de remplir l\'arrosoir.', epouvantail: 'Les Tofus viennent picorer bien plus souvent.', tour: 'Elle ne tire plus.' };
+const NOM_BAT = { forge: 'la forgemagie', atelier: 'l\'atelier', concasseur: 'le concasseur', eveil: 'le sanctuaire de l\'éveil', tourFilet: 'la tour à filets', grange: 'la grange', hdv: 'l\'HDV', voliere: 'la volière', puits: 'le puits', epouvantail: 'l\'épouvantail', tour: 'la tour de défense' };
+const ICO_BAT = { forge: 'forgemagie', atelier: 'atelier', concasseur: 'concasseur', eveil: 'eveil', tourFilet: 'tour-filet', grange: 'grange', hdv: 'etal', voliere: 'voliere', puits: 'puits', epouvantail: 'epouvantail', tour: 'tour' };
+const PERTE_RUINE = { forge: 'Plus de forgemagie.', atelier: 'Plus de fabrication à l\'atelier.', concasseur: 'Plus de concassage.', eveil: 'Plus d\'éveil des légendaires.', tourFilet: 'Elle ne lance plus de filets sur les voleurs de VSA.', grange: 'L\'arbalète du toit ne tire plus, et les voleurs de VSA emportent deux fois plus.', hdv: 'Plus d\'achats ni de ventes à l\'HDV.', voliere: 'Tes Tofus ne donnent plus de plumes.', puits: 'Impossible de remplir l\'arrosoir.', epouvantail: 'Les Tofus viennent picorer bien plus souvent.', tour: 'Elle ne tire plus.' };
 const typeCle = (cle) => cle.split(':')[0];
+/* LA REFONTE DES BATIMENTS (15/12/2026, « en early ca coute vraiment trop cher en comparatif du fin de game », « certains batiments comptent pas dans les degats »,
+   « certains batiments ont trop peu de vie », puis au formulaire, Mathieu) : avec la 1.6.0, sur son compte d'abord (cc2Actif, 29zzy-cartes-classes.js ; SORTIE-1-6-0.md).
+   - les reparations par tranches : -60 % jusqu'au niveau 40, -40 % de 41 a 60, -20 % de 61 a 80, inchangees ensuite ; une reconstruction coute 1,2 fois le prix plein (1,5 avant) ;
+   - deux fois plus de vie : voliere, puits, epouvantail (et les nouveaux) a 300 + 50 x niveau (150 + 25 avant) ; la grange a 1 000, 1 600, 2 400, 3 600, 5 000, le chateau 12 000 inchange ;
+   - la forgemagie, l'atelier, le concasseur, le sanctuaire de l'eveil et la tour a filets prennent des coups et tombent en ruine (avant : les monstres les ignoraient).
+   Mesure du 15/12 sur les fermes en base : Zeraphire (34) devait 4 778 kamas pour tout reconstruire sur 5 266 en poche ; au niveau 110, moins de 3 % de la bourse. */
+const batsV2 = () => typeof cc2Actif === 'function' && cc2Actif();
+const BATS_PV_V2 = ['forge', 'atelier', 'concasseur', 'eveil', 'tourFilet'];
+const typesBatsPv = () => (batsV2() ? BATS_PV.concat(BATS_PV_V2) : BATS_PV);
+const remiseReparation = (n) => (!batsV2() ? 1 : n <= 40 ? 0.4 : n <= 60 ? 0.6 : n <= 80 ? 0.8 : 1);
 const nomBat = (cle) => NOM_BAT[typeCle(cle)];
+const femBat = (cle) => /^la /.test(nomBat(cle) || ''); /* (la grange, la voliere, la tour, la forgemagie : « Reconstruite, elle repart », 15/12/2026) */
 const Maj = (t) => t[0].toUpperCase() + t.slice(1);
-const pvMaxBat = (cle) => { const t = typeCle(cle); if (t === 'grange') return [500, 900, 1500, 2400, 3600, 12000][niv('murs')]; if (t === 'tour') return NIV_TOURS.pv[nivTour(caseTour(cle.slice(5)))]; return 150 + 25 * niveau(S_.xp); };
+const pvMaxBat = (cle) => { const t = typeCle(cle); if (t === 'grange') return (batsV2() ? [1000, 1600, 2400, 3600, 5000, 12000] : [500, 900, 1500, 2400, 3600, 12000])[niv('murs')]; if (t === 'tour') return NIV_TOURS.pv[nivTour(caseTour(cle.slice(5)))]; return batsV2() ? 300 + 50 * niveau(S_.xp) : 150 + 25 * niveau(S_.xp); };
 const etatBat = (cle) => (cle !== 'hdv' && S_.bats && S_.bats[cle]) || null; /* (l'HDV : une ruine d'une ancienne sauvegarde ne compte plus) */
 const degatsBat = (cle) => { const b = etatBat(cle); return b ? Math.min(b.deg || 0, pvMaxBat(cle)) : 0; };
 const enRuine = (cle) => { const b = etatBat(cle); return !!(b && b.ruine); };
 const pvBat = (cle) => enRuine(cle) ? 0 : Math.max(0, pvMaxBat(cle) - degatsBat(cle));
-const prixPv = () => 0.4 + 0.015 * niveau(S_.xp); /* le kama par PV a reparer : il monte un peu avec le niveau (deux fois moins vite depuis le 12/10/2026) */
+const prixPv = () => (0.4 + 0.015 * niveau(S_.xp)) * remiseReparation(niveau(S_.xp)); /* le kama par PV a reparer : il monte un peu avec le niveau (deux fois moins vite depuis le 12/10/2026) */
 const coutReparer = (cle) => (MODE_TEST ? 0 : Math.max(1, Math.ceil(degatsBat(cle) * prixPv()))); /* (gratuit en mode test, 11/11/2026) */
-const coutReconstruire = (cle) => (MODE_TEST ? 0 : Math.ceil(pvMaxBat(cle) * prixPv() * 1.5));
-const clesBats = () => BATS_PV.filter((t) => S_.cases.some((c) => c.type === t)).concat(S_.cases.filter((c) => c.type === 'tour').map((c) => 'tour:' + c.id));
-const cleDeCase = (c) => !c ? null : c.type === 'tour' ? 'tour:' + c.id : BATS_PV.includes(c.type) ? c.type : null;
+const coutReconstruire = (cle) => (MODE_TEST ? 0 : Math.ceil(pvMaxBat(cle) * prixPv() * (batsV2() ? 1.2 : 1.5)));
+const clesBats = () => typesBatsPv().filter((t) => S_.cases.some((c) => c.type === t)).concat(S_.cases.filter((c) => c.type === 'tour').map((c) => 'tour:' + c.id));
+const cleDeCase = (c) => !c ? null : c.type === 'tour' ? 'tour:' + c.id : typesBatsPv().includes(c.type) ? c.type : null;
 const casesDeCle = (cle) => cle.startsWith('tour:') ? S_.cases.filter((c) => c.type === 'tour' && c.id === cle.slice(5)) : S_.cases.filter((c) => c.type === cle); /* (08/11/2026) */
 /* le rectangle au sol du batiment (les monstres frappent son bord) et ses maillages */
 function zoneBat(cle) {
@@ -229,7 +240,7 @@ function poserCarapace(c0) {
 function artPv(cle) {
   const max = pvMaxBat(cle), pv = pvBat(cle), r = pv / max, ruine = enRuine(cle), col = r > 0.6 ? 'var(--vert)' : r > 0.35 ? 'var(--or)' : 'var(--rouge)', cout = ruine ? coutReconstruire(cle) : coutReparer(cle);
   const act = combat ? '<span class="cadenas">Après la vague</span>' : ruine ? '<button class="btn kamas" data-reconstruire="' + cle + '"' + (S_.kamas < cout ? ' disabled' : '') + '>Reconstruire ' + fmt(cout) + ' ' + KAMA + '</button>' + manque(cout) : degatsBat(cle) ? '<button class="btn kamas" data-reparer="' + cle + '"' + (S_.kamas < cout ? ' disabled' : '') + '>Réparer ' + fmt(cout) + ' ' + KAMA + '</button>' + manque(cout) : '<span class="cadenas">✓ Intact</span>';
-  return '<div class="art' + (ruine || degatsBat(cle) ? ' alerte-bat' : '') + '">' + ico(ICO_BAT[typeCle(cle)]) + '<div><b>' + (ruine ? Maj(nomBat(cle)) + ' est en ruine' : 'Solidité : ' + fmt(pv) + ' / ' + fmt(max) + ' PV') + '</b>' + (ruine ? '' : '<div class="pv-grand"><i style="width:' + (100 * r).toFixed(1) + '%;background:' + col + '"></i></div>') + '<div class="desc">' + (ruine ? PERTE_RUINE[typeCle(cle)] + ' Reconstruit, il repart avec tous ses PV.' : degatsBat(cle) ? 'Il brûle encore par endroits. Réparé, il retrouve tous ses PV.' : (typeCle(cle) === 'grange' || typeCle(cle) === 'tour' ? 'Ses PV montent avec ses améliorations.' : 'Ses PV montent avec ton niveau.') + ' Pendant les vagues, certains monstres viennent le frapper.') + '</div></div><div class="act">' + act + '</div></div>';
+  return '<div class="art' + (ruine || degatsBat(cle) ? ' alerte-bat' : '') + '">' + ico(ICO_BAT[typeCle(cle)]) + '<div><b>' + (ruine ? Maj(nomBat(cle)) + ' est en ruine' : 'Solidité : ' + fmt(pv) + ' / ' + fmt(max) + ' PV') + '</b>' + (ruine ? '' : '<div class="pv-grand"><i style="width:' + (100 * r).toFixed(1) + '%;background:' + col + '"></i></div>') + '<div class="desc">' + (ruine ? PERTE_RUINE[typeCle(cle)] + ' ' + (femBat(cle) ? 'Reconstruite, elle repart' : 'Reconstruit, il repart') + ' avec tous ses PV.' : degatsBat(cle) ? (femBat(cle) ? 'Elle brûle encore par endroits. Réparée, elle retrouve' : 'Il brûle encore par endroits. Réparé, il retrouve') + ' tous ses PV.' : (typeCle(cle) === 'grange' || typeCle(cle) === 'tour' ? 'Ses PV montent avec ses améliorations.' : 'Ses PV montent avec ton niveau.') + ' Pendant les vagues, certains monstres viennent ' + (femBat(cle) ? 'la' : 'le') + ' frapper.') + '</div></div><div class="act">' + act + '</div></div>';
 }
 function ouvrirBatPv(cle) {
   const t = typeCle(cle);

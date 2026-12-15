@@ -39,7 +39,7 @@ function prendreAuFilet(mo) { /* il reste pris, un filet sur le dos, et lache la
     if (r.n <= 0) { mo.porte = null; if (mo.m) mo.m.children.filter((o) => o.userData && o.userData.sac).forEach((o) => mo.m.remove(o)); } rendreGrange(); }
 }
 function majTourFilet(dt) { /* chaque image : pendant une simu VSA, un filet toutes les 6 s */
-  const T0 = tourFiletEssai; if (!T0 || amelioCachee('tourFilet') || !combat || !combat.raid || combat.fin) return;
+  const T0 = tourFiletEssai; if (!T0 || amelioCachee('tourFilet') || enRuine('tourFilet') || !combat || !combat.raid || combat.fin) return;
   T0.cd -= dt; if (T0.cd > 0) return;
   const L = combat.monstres.filter((o) => o.etat === 'actif' && !(o.coince > 0) && Math.hypot(o.x - T0.x, o.z - T0.z) <= TOUR_FILET.portee); if (!L.length) { T0.cd = 0.3; return; }
   const charges = L.filter((o) => o.porte), d = (o) => Math.hypot(o.x - T0.x, o.z - T0.z), cible = charges.length ? charges.reduce((a, b) => (b.porte.n > a.porte.n ? b : a)) : L.reduce((a, b) => (d(b) < d(a) ? b : a));

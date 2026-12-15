@@ -5,7 +5,7 @@ const PASSABLE = { libre: true, champ: true, chemin: true }; /* on contourne le 
    Mathieu) : on marche a travers les decorations (fleurs, lanternes, rochers, arbres de deco...) et a travers les gravats d'un batiment en ruine.
    PASSABLE reste le sol vraiment libre : c'est la qu'on pose le perso, un monstre qui arrive, une montgolfiere */
 const sansObstacle = (c) => !!c && (!!PASSABLE[c.type] || c.type === 'deco' || c.type === 'ponton'); /* (la terrasse de la cabane du pecheur, 14g-cabane.js : on y marche, on n'y pose rien) */ /* (pour les acces : une ruine se reconstruit, elle ne compte pas comme un passage) */
-const praticable = (c) => sansObstacle(c) || (!!c && (c.type === 'tour' || BATS_PV.includes(c.type)) && enRuine(cleDeCase(c)));
+const praticable = (c) => sansObstacle(c) || (!!c && (c.type === 'tour' || typesBatsPv().includes(c.type)) && enRuine(cleDeCase(c)));
 function voisins(p) { /* les quatre cases qui touchent celle-ci (l'ile ronde : une seule grille, plus de muret) */
   const L = []; for (const [di, dj] of COTES) { const c = caseAt(p.i + di, p.j + dj); if (c) L.push(c); } return L;
 }
