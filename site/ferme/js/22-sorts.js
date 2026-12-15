@@ -344,7 +344,7 @@ const SORTS_LEG = {
     iop: { nom: 'Cercle de feu', recharge: 12, portee: 6, mult: 2.4, instant: true, cercle: true }, /* (18/11/2026, « un cercle de feu autour de lui, environ la portée qu'il a actuellement, mais tout autour de lui », Mathieu : il part à l'appui, 3 cases tout autour) */ cra: { nom: 'Souffle de feu', recharge: 12, portee: 14, ouv: 0.26, mult: 2.4 }, /* (« 1,8 fois les degats Iop et 2 fois les degats Cra », Mathieu, 15/11/2026 ; puis 2,4 pour les deux le 16/11/2026, « met a 2,4 au lieu de 1,8 et 2 pour les degats en Cra et Iop », Mathieu) */
     osa: { nom: 'Dragonnet', recharge: 16, portee: 10, zone: 1.2 } } }, /* (10/11/2026, « le cone un peu plus grand : c'est un sort limite au corps a corps, alors que Crocabulia tape de loin ; pas aussi loin qu'elle, mais plus que maintenant », Mathieu : 5 cases au lieu de 3,5 ; Crocabulia : 7) */
   wa: { nom: 'Pluie de cawottes', teinte: '#f08a24', recharge: 13, portee: 10, zone: 2.4, parClasse: { /* (un sort par classe, 16/11/2026, « en Cra a semi-distance elle me saoule », Mathieu, au formulaire : Cra cawottes chercheuses, Iop pluie autour de lui, Osa sa Cawotte geante) */
-    iop: { nom: 'Pluie de cawottes', recharge: 13, portee: 5, instant: true }, cra: { nom: 'Cawottes chercheuses', recharge: 13, portee: 16, instant: true },
+    iop: { nom: 'Cawotte géante', recharge: 13, portee: 5, zone: 4 }, /* (15/12/2026 : la Cawotte geante qui soigne, cawotteSoinIop, a la place de la pluie autour de lui) */ cra: { nom: 'Cawottes chercheuses', recharge: 13, portee: 16, instant: true },
     osa: { nom: 'Cawotte géante', recharge: 15, portee: 10, zone: 6 } } },
   koulosse: { nom: 'Fumée', teinte: '#79b54a', recharge: 13, portee: 10, zone: 3 },
   cochon: { nom: 'Bain de boue', teinte: '#8e6640', recharge: 12, portee: 10, zone: 3 },
@@ -400,6 +400,7 @@ function executerLeg(emp, pt, compter, tire) {
        partagent ceux qui sont la s'il y en a moins) ; le Iop, six cawottes en cercle autour de lui ; l'Osamodas, sa Cawotte geante (cawotteGeante). 2 fois tes degats par cawotte */
     const cl = classeDe();
     if (cl === 'osa') { if (osaRefonte()) lapinoOsa(pt, st, S); else cawotteGeante(pt, st, S); } /* (02/12/2026 : le Lapino remplace la Cawotte geante, a l'essai, 29zzg-osa-refonte.js) */
+    else if (cl === 'iop') cawotteSoinIop(pt, S);
     else { const L = cl === 'cra' ? ciblesCawottes(S.portee) : [], N = cl === 'cra' ? Math.min(CAWOTTES_CRA, L.length * CAWOTTES_PAR_CIBLE) : 6, c0 = c, dg = Math.round(st.deg * 2);
       if (cl === 'iop') { onde(pp.x, solA(pp.x, pp.z) + 0.05, pp.z, 2.6, '#f08a24', 0.4, 0.7); chiffre('Pluie de cawottes', new T.Vector3(pp.x, pp.y + 2.4, pp.z), 'gros'); }
       for (let k = 0; k < N && (cl !== 'cra' || L.length); k++) { const o = cl === 'cra' ? L[k % L.length] : null, a = k / N * Math.PI * 2 + Math.random() * 0.5, ret = k * (cl === 'cra' ? 0.12 : 0.07);
@@ -742,6 +743,27 @@ function fabriquerCawotteGeante() {
 function finCawotteGeante(c, abattue) {
   const ca = c && c.cawotteG; if (!ca) return; c.cawotteG = null; if (ca.barre) ca.barre.remove();
   if (ca.m) { const p = ca.m.position; pouf(p.x, p.y + 0.4, p.z, 2, abattue ? '#c95d14' : '#f08a24'); mottes(p.x, p.y, p.z, 8, 0.8); jeter(ca.m); }
+}
+/* LA CAWOTTE GEANTE DU IOP (15/12/2026, « t'as une autre proposition pour le sort du iop ? », puis « moi je vois bien une cawotte géante à moitié enterrée, tant qu'on reste
+   dans sa zone on se regen », Mathieu) : elle sort de terre la ou tu vises (5 cases au plus), penchee et a moitie enterree, et reste 8 s ; dans sa zone (2 cases), chacun
+   reprend 2 % de sa vie max par seconde, toi et tes allies du labo (le soin des flaques du Lapino, FLAQUES_LAPINO, 29zzg-osa-refonte.js : chacun se soigne chez lui) */
+const CAWOTTE_SOIN_IOP = { duree: 8, rayon: 2 * S };
+function cawotteSoinIop(pt, S0) {
+  const c0 = combat, C = CAWOTTE_SOIN_IOP, q = pointSort(pt, S0.portee), x = q.x, z = q.z, y = hauteurSol(x, z, caseIci(x, z)), R = C.rayon, pp = paysanMesh.position, D = C.duree * mxc();
+  const m = fabriquerCawotteGeante(); m.scale.setScalar(0.2); m.position.set(x, y - 1.2, z); m.rotation.set(0.28, Math.atan2(pp.x - x, pp.z - z), -0.18); m.traverse((o) => { o.raycast = () => {}; }); scene.add(m);
+  const zone = new T.Group(), disque = new T.Mesh(new T.CircleGeometry(R, 48), fxMat('#5fd08a', 0)), bord = new T.Mesh(new T.RingGeometry(R - 0.12, R, 64), fxMat('#9ff5b4', 0));
+  [disque, bord].forEach((o) => { o.rotation.x = -Math.PI / 2; o.renderOrder = 3; zone.add(o); }); bord.position.y = 0.01; zone.position.set(x, y + 0.06, z); scene.add(zone);
+  const F = { x, y, z, r: R, t: D, mult: 1, g: zone }; if (typeof FLAQUES_LAPINO !== 'undefined') FLAQUES_LAPINO.push(F);
+  onde(x, y + 0.05, z, R, '#5fd08a', 0.45, 0.85); secousse(0.08, 0.2); mottes(x, y, z, 12, 1.0); poussiere(x, y, z, 8, 1.0, '#8a6a48'); chiffre('Cawotte géante', new T.Vector3(x, y + 2.4, z), 'gros');
+  let t = 0; effets.push((dt) => { t += dt; F.t = D - t; const fin = combat !== c0 || !combat || combat.fin || F.t <= 0;
+    if (fin) { if (typeof FLAQUES_LAPINO !== 'undefined') { const k = FLAQUES_LAPINO.indexOf(F); if (k >= 0) FLAQUES_LAPINO.splice(k, 1); } F.t = 0; jeter(zone); const p0 = m.position.clone();
+      mottes(x, y, z, 6, 0.8); fxVie(m, 0.4, (k) => { m.position.y = p0.y - 1.4 * k; }); return true; } /* (elle rentre sous terre) */
+    const e = 1 - Math.pow(1 - Math.min(1, t / 0.45), 3), sortie = Math.min(1, F.t / 0.4), ph = t;
+    m.position.y = y - 0.55 - 0.65 * (1 - e); m.scale.setScalar((0.2 + 0.8 * e) * (1 + 0.03 * Math.sin(ph * 4))); /* (a moitie enterree, elle respire doucement) */
+    if (m.userData.anneau) m.userData.anneau.material.opacity = 0.2 * sortie;
+    disque.material.opacity = 0.16 * e * sortie; bord.material.opacity = 0.85 * e * sortie * (F.t < 2 ? 0.55 + 0.45 * Math.abs(Math.sin(t * 7)) : 1); /* (le bord clignote les 2 dernieres secondes) */
+    if (fxAlea() < dt * 16) { const a = fxAlea() * Math.PI * 2, d = Math.sqrt(fxAlea()) * R * 0.92; emettre(FX_LUM, 1, { x: x + Math.cos(a) * d, y: y + 0.15, z: z + Math.sin(a) * d, v: [0, 1.1, 0], dv: 0.15, vie: [0.7, 1.2], taille: [0.16, 0.03], c: ['#effff2', '#7fe39a'], a: 0.9 }); } /* (des lueurs vertes montent dans sa zone) */
+    return false; });
 }
 function cawotteGeante(pt, st, S) {
   const c0 = combat; finCawotteGeante(c0, false);
