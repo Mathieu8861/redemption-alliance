@@ -504,11 +504,56 @@ function nueeTofus() {
     if (t >= N.duree) { envol(); return true; }
     return false; }, () => { T3.forEach((T0) => { T0.tr.fin(); if (T0.m.parent) jeter(T0.m); }); if (c0.nueeSB === T3) c0.nueeSB = null; fini = true; }); /* (fin du combat : les Tofus repartent) */
 }
+/* LA GARDE DE CHAFERS, LE SORT DU NIVEAU 90 DE L'OSAMODAS (15/12/2026, « Et pourquoi pas 2 chafer fantassin ? Ceux avec les bouclier et épée », Mathieu ; le Cri de l'ours
+   devient son 4e ulti) : deux Chafers Fantassins (le modele anime des vagues) sortent de terre a ses cotes pour la duree du Bouftou (DUREE_INVOC, meme recharge) ; chacun
+   va au contact d'un monstre a 6 cases autour de l'Osamodas, frappe de l'epee au rythme du Bouftou, et toutes les 4 s donne un coup de bouclier (1,5 fois, sonne 0,6 s,
+   recule d'une demi-case ; un boss n'est sonne qu'un quart de seconde et ne recule pas). Ensemble, autant que le Bouftou. Une invocation pour la Force du nombre,
+   l'Echange se fait avec eux, la Galvanisation et le Cri de l'ours les renforcent. A la fin, ils retombent en poussiere d'os. */
+const CHAFERS_OSA = { n: 2, part: 0.6, /* (0,6 : mesure dans l'Arene sur 14 s, 7 000 a 0,5 contre 7 997 avec le Bouftou, coups de l'Osa compris) */ bouclier: 4, sonne: 0.6, portee: 6 * S, get duree() { return DUREE_INVOC; }, get recharge() { return RECHARGE_INVOC; } };
+INVOCS_NOMBRE.push((c) => !!(c.chafersSB && c.chafersSB.some((C0) => C0.m && C0.m.parent)));
+const osDeChaferSB = (x, y, z, n) => emettre(FX_VIF, n, { x, y: y + 0.4, z, r: 0.35, dv: 3, haut: true, vie: [0.4, 0.8], taille: [0.12, 0.06], c: ['#f2ead6', '#d8ccb0', '#9a8e78'], a: 1, grav: 9, frein: 1, vrot: 8, sol: y + 0.03, rebond: 0.25 });
+function gardeChafers() {
+  const c0 = combat, N = CHAFERS_OSA, d = MONSTRES.fantassin, pp = paysanMesh.position;
+  if (!MODELES[d.modele]) { const p0 = { x: pp.x, z: pp.z }; chargerSquelettes([d.modele]).then(() => { if (combat === c0 && !c0.fin && MODELES[d.modele]) gardeChafers(); }).catch(() => {}); return; } /* (le modele se charge au premier lancer : ils sortent des qu'il est la) */
+  if (c0.chafersFin) c0.chafersFin(); son('sort'); gesteSB(['invocation_1'], 0.6, { bloque: 0 });
+  const a0 = paysanMesh.rotation.y, y0 = solA(pp.x, pp.z); chiffre('Garde de Chafers', new T.Vector3(pp.x, y0 + 2.1, pp.z), 'butin');
+  const L = []; for (let i = 0; i < N.n; i++) { const sg = i ? 1 : -1; let x = pp.x + Math.sin(a0) * 0.9 + Math.cos(a0) * sg * 1.2, z = pp.z + Math.cos(a0) * 0.9 - Math.sin(a0) * sg * 1.2; if (!solSort(x, z)) { x = pp.x; z = pp.z; }
+    const y = solA(x, z), m = cloner(d.modele); m.traverse((o) => { o.raycast = () => {}; }); scene.add(m); m.position.set(x, y - 1.6, z); m.rotation.y = a0;
+    L.push({ m, x, z, y, ry: a0, sort: -i * 0.12, cd: 0.5 + i * 0.3, cdB: N.bouclier * (0.4 + 0.5 * i), lance: 0, chasse: null, cote: sg, faux: { m, d: Object.assign({}, d, { boss: false }), etat: 'allie', x, z, rugiArrivee: true, rugiRage: true } });
+    if (typeof cercleInvocation === 'function') cercleInvocation(x, y, z); solFendu(x, y, z, 0.7, false); mottes(x, y, z, 6, 0.9); poussiere(x, y, z, 8, 0.9, '#b8a68a'); osDeChaferSB(x, y, z, 8); }
+  c0.chafersSB = L; let t = 0, fini = false;
+  const tomber = (C0) => { const m = C0.m; if (!m.parent) return; const p0 = m.position.clone(); poussiere(p0.x, C0.y, p0.z, 8, 0.9, '#c9bca0'); osDeChaferSB(p0.x, C0.y, p0.z, 10); /* (il retombe en poussiere d'os) */
+    fxVie(m, 0.5, (k) => { m.position.y = p0.y - 1.8 * k * k; m.rotation.z = 0.5 * k * C0.cote; }); };
+  const fin = () => { if (fini) return; fini = true; L.forEach(tomber); if (c0.chafersSB === L) c0.chafersSB = null; if (c0.chafersFin === fin) c0.chafersFin = null; };
+  c0.chafersFin = fin;
+  const proie = (C0, q) => { const P = monstresActifs().filter((o) => Math.hypot(o.x - q.x, o.z - q.z) <= N.portee).sort((a, b) => Math.hypot(a.x - C0.x, a.z - C0.z) - Math.hypot(b.x - C0.x, b.z - C0.z));
+    return P.find((o) => !L.some((A) => A !== C0 && A.chasse === o)) || P[0] || null; };
+  vieFxSB((dt) => { if (fini) return true; t += dt; const q = paysanMesh.position, niv = statsPerso().niveau, vit = vitInvocOsa(VITESSE_BOUFTOU);
+    L.forEach((C0) => { if (!C0.m.parent) return; C0.sort = Math.min(1, C0.sort + dt / 0.45); if (C0.lance > 0) C0.lance -= dt; C0.cd -= dt; C0.cdB -= dt;
+      if (C0.chasse && (C0.chasse.etat !== 'actif' || Math.hypot(C0.chasse.x - q.x, C0.chasse.z - q.z) > N.portee + 1)) C0.chasse = null; if (!C0.chasse) C0.chasse = proie(C0, q);
+      const H = C0.chasse; let v = 0, tx = null, tz = null, but = 0, dd = Infinity; const reach = (d.portee || 1.15) + 0.35 * ((H && H.d && H.d.ombre) || 1);
+      if (H) { dd = Math.hypot(H.x - C0.x, H.z - C0.z); if (dd > reach) { tx = H.x; tz = H.z; but = dd - reach * 0.9; } }
+      else { const a = paysanMesh.rotation.y, X = q.x - Math.sin(a) * 0.5 + Math.cos(a) * C0.cote * 1.3, Z = q.z - Math.cos(a) * 0.5 - Math.sin(a) * C0.cote * 1.3, D = Math.hypot(X - C0.x, Z - C0.z); if (D > 40) { C0.x = X; C0.z = Z; } else if (D > 0.6) { tx = X; tz = Z; but = D - 0.3; } } /* (personne a chasser : ils reviennent a ses cotes) */
+      if (tx != null && C0.sort >= 1 && !(C0.lance > 0)) { const D = Math.hypot(tx - C0.x, tz - C0.z) || 1, pas = Math.min(but, vit * dt), nx = C0.x + (tx - C0.x) / D * pas, nz = C0.z + (tz - C0.z) / D * pas; if (solSort(nx, nz)) { C0.x = nx; C0.z = nz; v = pas / Math.max(dt, 1e-4); } tourner(C0, Math.atan2(tx - C0.x, tz - C0.z), dt); }
+      if (H && dd <= reach + 0.2) tourner(C0, Math.atan2(H.x - C0.x, H.z - C0.z), dt);
+      { const ys = solA(C0.x, C0.z); C0.y = Math.abs(ys - q.y) > 1.2 ? C0.y + (q.y - C0.y) * Math.min(1, dt * 6) : ys; } /* (sur la passerelle du laboratoire : a la hauteur du perso) */
+      if (H && dd <= reach + 0.2 && C0.cd <= 0 && C0.sort >= 1) { C0.cd = cadenceBouftou() / galvaCadOsa(); C0.lance = 0.3; const bou = C0.cdB <= 0; if (bou) C0.cdB = N.bouclier;
+        const frappe = () => { if (H.etat !== 'actif') return; const p = new T.Vector3(H.x, H.m.position.y + (H.haut || 1.2) * 0.55, H.z); blesser(H, Math.max(1, Math.round(degBouftou(niv) * N.part * galvaDegOsa() * (bou ? 1.5 : 1))), bou);
+          if (!bou) { etoileImpact(p, 0.6, '#e8dcc0'); return; }
+          const fort = H.d.boss || H.d.demi; H.bloqueT = Math.max(H.bloqueT || 0, fort ? 0.25 : N.sonne); if (!fort) { const dx = H.x - C0.x, dz = H.z - C0.z, l = Math.hypot(dx, dz) || 1; glisserMonstre(H, H.x + dx / l * S * 0.5, H.z + dz / l * S * 0.5, 0.15); }
+          etoileImpact(p, 1.0, '#fff3c4'); onde(H.x, solA(H.x, H.z) + 0.05, H.z, 0.9, '#d8ccb0', 0.3, 0.8); secousse(0.06, 0.12); chiffre('Sonné', new T.Vector3(H.x, p.y + 1.1, H.z), 'vol');
+          emettre(FX_VIF, 8, { x: p.x, y: p.y + 0.5, z: p.z, r: 0.25, dv: 1.2, vie: [0.4, 0.6], taille: [0.12, 0.05], c: ['#fff6c0', '#ffd04a'], a: 1, grav: -0.5, frein: 2 }); }; /* (le coup de bouclier : des etoiles, il est sonne) */
+        try { C0.faux.geste = null; attaqueSquelette(C0.faux, 'coup', frappe); } catch (e) { frappe(); } }
+      const e = C0.sort <= 0 ? 0 : 1 - Math.pow(1 - C0.sort, 3); C0.m.position.set(C0.x, C0.y - 1.6 * (1 - e), C0.z); C0.m.rotation.y = C0.ry;
+      if (C0.sort > 0 && C0.sort < 1 && fxAlea() < dt * 20) poussiere(C0.x, C0.y, C0.z, 1, 0.5, '#b8a68a'); /* (il sort de terre) */
+      const F = C0.faux; F.x = C0.x; F.z = C0.z; F.vReel = v; try { majSquelette(F, v, dt); } catch (err) { /* rien */ } });
+    if (t >= N.duree) { fin(); return true; } return false; }, () => { if (!fini) { fini = true; L.forEach((C0) => { if (C0.m.parent) jeter(C0.m); }); if (c0.chafersSB === L) c0.chafersSB = null; } });
+}
 /* Echange (60) : il prend la place de son invocation la plus proche ; elle pousse un cri, et les monstres a 2,5 cases d'elle sont attires d'une case vers elle
    L'effet : un vrai teleport : deux colonnes de lumiere violette et deux sceaux aux deux places, un eclair violet qui les relie, de la lumiere aspiree ; puis le
    cri de l'invocation : des anneaux sonores sortent d'elle, l'anneau de la provocation s'allume a 2,5 cases, des liens violets tirent les monstres vers elle */
 const ECHANGE_OSA = { portee: 2.5 * S, attire: S, recharge: 12 };
-const invocsEchange = (c) => [c.invoc, c.dragonnet, c.bouture, c.lapino, c.craqboule].concat(c.nueeSB || []).filter((iv) => iv && iv.m && iv.m.parent !== null && isFinite(iv.x)); /* (c.nueeSB : les Tofus de la Nuee, 15/12/2026) */
+const invocsEchange = (c) => [c.invoc, c.dragonnet, c.bouture, c.lapino, c.craqboule].concat(c.nueeSB || [], c.chafersSB || []).filter((iv) => iv && iv.m && iv.m.parent !== null && isFinite(iv.x)); /* (c.nueeSB : les Tofus de la Nuee, 15/12/2026) */
 function portailSB(x, y, z) { /* une colonne de lumiere violette et un sceau qui tourne */
   colonneSB(x, y, z, 0.85, 5.5, '#efe2ff', '#7a4ad8', 0.6, 0.85); colonneSB(x, y, z, 0.32, 6.5, '#ffffff', '#c9a6ff', 0.45, 1);
   const sc = sceauSB(1.15, '#b48cff', '#efe2ff', 6); sc.position.set(x, y + 0.06, z); let t = 0; effets.push((dt) => { t += dt; sc.rotation.y += dt * 3; sc.userData.op(Math.min(1, t / 0.06) * Math.max(0, 1 - t / 0.75)); if (t >= 0.75) { jeter(sc); return true; } });
@@ -638,6 +683,23 @@ function semtexRoub(pt) {
    L'effet : le geste de lancer ; le pantin tombe et se plante dans un nuage de poussiere, un sceau rouge a ses pieds ; un tourbillon rouge tourne au sol jusqu'a
    3 cases, et chaque monstre qu'il tire y est relie par un lien rouge qui palpite a chaque tirage ; le pantin rougeoit de plus en plus, bipe de plus en plus vite,
    gonfle et blanchit juste avant ; l'explosion monte en colonne de feu au-dessus des monstres, avec ses morceaux de bois et de paille */
+/* LES DEBRIS DU PANTIN (15/12/2026, « ce serait cool d'avoir des débris du pantin qui volent et qu'on voit au sol pour plus de réalisme », Mathieu) : le vrai pantin se casse,
+   chaque morceau (socle, poteau, sac, cordes, bras, tete, cible, paille) part en tournant, noirci par le feu, retombe, rebondit, glisse et reste au sol 8 s, puis s'enfonce */
+function debrisPantinSB(m, x0, y0, z0) {
+  const c0 = combat, L = []; m.updateMatrixWorld(true); const pieces = []; m.traverse((o) => { if (o.isMesh) pieces.push(o); });
+  pieces.forEach((o) => { scene.attach(o); if (o.material && o.material.color) { o.material = o.material.clone(); o.material.color.multiplyScalar(0.45 + 0.25 * fxAlea()); }
+    const b = Math.atan2(o.position.x - x0, o.position.z - z0) + (fxAlea() - 0.5) * 1.2, f = 2.2 + 3.2 * fxAlea();
+    o.geometry.computeBoundingSphere(); const r = Math.max(0.03, (o.geometry.boundingSphere ? o.geometry.boundingSphere.radius : 0.1) * o.scale.y * 0.5);
+    L.push({ o, vx: Math.sin(b) * f, vz: Math.cos(b) * f, vy: 3.5 + 4 * fxAlea(), wx: (fxAlea() - 0.5) * 16, wz: (fxAlea() - 0.5) * 16, r, pose: false, s0: o.scale.clone() }); });
+  if (m.parent) m.parent.remove(m);
+  let t = 0; const fin = () => L.forEach((D) => jeter(D.o));
+  effets.push((dt) => { t += dt; if (combat !== c0 || !combat || combat.fin) { fin(); return true; }
+    L.forEach((D) => { const o = D.o; if (!D.pose) { D.vy -= 16 * dt; o.position.x += D.vx * dt; o.position.y += D.vy * dt; o.position.z += D.vz * dt; o.rotation.x += D.wx * dt; o.rotation.z += D.wz * dt;
+        if (t < 0.6 && fxAlea() < dt * 20) emettre(FX_FUM, 1, { x: o.position.x, y: o.position.y, z: o.position.z, r: 0.05, dv: 0.2, vie: [0.35, 0.6], taille: [0.15, 0.4], c: ['#3a2e26', '#6a5e56'], a: 0.5 }); /* (ils fument en volant) */
+        const ys = solA(o.position.x, o.position.z) + D.r; if (o.position.y <= ys && D.vy < 0) { o.position.y = ys; if (D.vy > -2.2) { D.pose = true; o.rotation.x = Math.round(o.rotation.x / (Math.PI / 2)) * (Math.PI / 2); } else { D.vy *= -0.32; D.vx *= 0.55; D.vz *= 0.55; D.wx *= 0.5; D.wz *= 0.5; poussiere(o.position.x, ys - D.r, o.position.z, 2, 0.3, '#b8a68a'); } } }
+      if (t > 8) { const k = Math.min(1, (t - 8) / 0.8); o.scale.copy(D.s0).multiplyScalar(Math.max(0.001, 1 - k)); o.position.y -= dt * 0.25; } });
+    if (t > 8.8) { fin(); return true; } return false; });
+}
 const PANTIN_ROUB = { duree: 3, portee: 3 * S, rayon: 1.5 * S, mult: 2, dist: 5 * S, recharge: 15 };
 const FS_TOURBILLON_SB = `uniform vec3 uC; uniform float uT, uA; varying vec2 vP; void main() { float r = length(vP); if (r > 1.0) discard; float an = atan(vP.y, vP.x);
   float bras = smoothstep(0.45, 1.0, sin(an * 4.0 + r * 10.0 + uT * 7.0)); float bord = smoothstep(1.0, 0.86, r) * smoothstep(0.06, 0.3, r);
@@ -660,7 +722,7 @@ function pantinRoub(pt) {
       if (!liens.has(o) && !o.d.boss && !o.d.demi && !o.ancre) liens.set(o, lienSB('#ffd0c0', '#e2413a', 0.17)); }); }
     liens.forEach((L, o) => { const d = Math.hypot(o.x - x, o.z - z); if (o.etat !== 'actif' || d > PANTIN_ROUB.portee + 0.5) { L.fin(); liens.delete(o); return; } B.set(o.x, o.m.position.y + (o.haut || 1.2) * 0.55, o.z); L.maj(A, B, 0.35, 0.1, t, 0.55 + 0.45 * pulse);
       if (fxAlea() < dt * 10) { const s = fxAlea(); emettre(FX_LUM, 1, { x: B.x + (A.x - B.x) * s, y: B.y + (A.y - B.y) * s + Math.sin(s * Math.PI) * 0.35, z: B.z + (A.z - B.z) * s, v: [(A.x - B.x) * 1.5, 0, (A.z - B.z) * 1.5], vie: [0.18, 0.26], taille: [0.16, 0.03], c: ['#ffffff', '#ff5a3a'], a: 0.9 }); } });
-    if (t < PANTIN_ROUB.duree) return false; jeter(m); /* (15/12/2026, « ok parfait, fais pareil pour le pantin », Mathieu : l'explosion de la Fleche explosive, plus grosse, a la place de la colonne de feu) */
+    if (t < PANTIN_ROUB.duree) return false; debrisPantinSB(m, x, y, z); /* (15/12/2026, « ok parfait, fais pareil pour le pantin », Mathieu : l'explosion de la Fleche explosive, plus grosse, a la place de la colonne de feu ; ses morceaux volent et restent au sol, debrisPantinSB) */
     { const R = PANTIN_ROUB.rayon, vc = new T.Vector3(camera.position.x - x, 0, camera.position.z - z).normalize(); if (typeof explosion === 'function' && typeof bouleFeu === 'function') explosion(x + vc.x * 1.1, y, z + vc.z * 1.1, 1.5); else explosionSB(x, y, z, R, { f: 1.5, son: true, bois: true, devant: 1.1 });
       flammesCrocaSB(x, y, z, R); incendieSB(x, y, z, R); flashLumiere(x, y + 0.8, z, '#ff7a1e', 3.5, 7, 0.9); if (typeof eclatsRoche === 'function' && typeof MATS_BOIS !== 'undefined') eclatsRoche(x, y, z, 7, 1.1, MATS_BOIS); } /* (les eclats de bois du pantin) */
     emettre(FX_VIF, 22, { x, y: y + 0.8, z, r: 0.3, dv: 6, haut: true, vie: [0.6, 1.1], taille: [0.12, 0.08], c: ['#f2d98a', '#d8b060', '#a88040'], a: 1, grav: 7, frein: 1.2, vrot: 10, sol: y + 0.03, rebond: 0.2 }); /* (la paille du pantin) */
@@ -689,8 +751,8 @@ const SORTS_BASE = {
       lancer: () => nueeTofus() },
     60: { icone: 'sortbase-osa-60', nom: 'Échange', niv: 60, recharge: ECHANGE_OSA.recharge, teinte: '#b48cff', desc: 'Il prend la place de son invocation la plus proche. Elle pousse un cri : les monstres à 2,5 cases d\'elle sont attirés d\'une case vers elle (pas les boss).',
       refus: () => (combat && invocsEchange(combat).length ? '' : 'Invoque d\'abord : l\'Échange se fait avec une de tes invocations.'), lancer: () => echangeOsa() },
-    90: { icone: 'sortbase-osa-90', nom: 'Cri de l\'ours', niv: 90, recharge: CRI_OURS.recharge, teinte: '#c9873a', desc: 'Pendant ' + CRI_OURS.duree + ' s, ses invocations frappent 30 % plus fort et 15 % plus vite, et lui et ses alliés du labo font ' + Math.round((CRI_OURS.deg - 1) * 100) + ' % de dégâts en plus.',
-      lancer: () => criOurs(), surAllie: () => { if (combat && !combat.fin) poserCriOurs(combat); } } },
+    90: { icone: 'sortbase-osa-90-chafers', nom: 'Garde de Chafers', niv: 90, recharge: CHAFERS_OSA.recharge, teinte: '#d8ccb0', desc: 'Invocation : deux Chafers Fantassins sortent de terre à ses côtés pendant ' + CHAFERS_OSA.duree + ' s et vont chacun au contact d\'un monstre (6 cases autour de lui). Toutes les ' + CHAFERS_OSA.bouclier + ' s, un coup de bouclier sonne leur cible. Ensemble, autant que le Bouftou ; pas de Meute avec eux.',
+      lancer: () => gardeChafers() } },
   roub: {
     30: { icone: 'sortbase-roub-30', nom: 'Rafale', niv: 30, recharge: RAFALE_ROUB.recharge, teinte: '#ffb04a', desc: RAFALE_ROUB.balles + ' tirs ultra rapides en ligne droite, chacun sur le premier monstre de la ligne (' + RAFALE_ROUB.part + ' fois ses dégâts).',
       visee: () => ({ ligne: true, largeur: 0.5, portee: RAFALE_ROUB.portee }), lancer: (pt) => rafaleRoub(pt) },
@@ -731,3 +793,13 @@ function prendreSortB(id) {
 }
 document.addEventListener('click', (ev) => { const b = ev.target.closest('[data-voir-sorts], [data-prendre-sort]'); if (!b || b.disabled) return;
   if (b.hasAttribute('data-voir-sorts')) ouvrirSortsChoix(); else prendreSortB(b.dataset.prendreSort); });
+
+/* LE CRI DE L'OURS DEVIENT UN 4E ULTI DE L'OSAMODAS (15/12/2026, « ok tu peux faire une nouvelle invocation à l'osa dans son kit de sort aussi ? cri de l'ours ou autre on va le
+   mettre en ulti à la place », puis « Cri de l'ours devient un 4eme ulti », Mathieu) : avec la refonte des persos (meme verrou que les sorts de base), l'Osamodas a quatre
+   ultis au choix ; le Cri de l'ours part sur place, recharge de l'ulti. Ceux qui ont debloque les ultis l'ont aussi. Le sort du niveau 90 devient une nouvelle invocation. */
+const ultiCriIci = () => sortsBaseActifs() && classeDe() === 'osa';
+ULTIS.cri = { nom: { iop: 'Cri de l\'ours', cra: 'Cri de l\'ours', osa: 'Cri de l\'ours', roub: 'Cri de l\'ours' }, genre: 'Soutien', teinte: '#c9873a',
+  desc: 'Il rugit, l\'esprit de l\'ours derrière lui : pendant ' + CRI_OURS.duree + ' s, ses invocations frappent 30 % plus fort et 15 % plus vite, et lui et ses alliés du labo font ' + Math.round((CRI_OURS.deg - 1) * 100) + ' % de dégâts en plus.',
+  chiffres: () => ['invocations +30 %', '+' + Math.round((CRI_OURS.deg - 1) * 100) + ' % de dégâts', CRI_OURS.duree + ' s'] };
+{ const V0 = BOUTONS_SORT.ulti.visee; BOUTONS_SORT.ulti.visee = function () { if (S_.ulti === 'cri') return { quoi: 'ulti', id: 'cri', instant: true, teinte: ULTIS.cri.teinte }; return V0.apply(this, arguments); }; }
+{ const eu = executerUlti; executerUlti = function (id) { if (id === 'cri') { if (combat && !combat.fin) { combat.cdUlti = rechargeUlti(); toast(nomUlti('cri') + ' !', 'or'); criOurs(); } return; } return eu.apply(this, arguments); }; }
