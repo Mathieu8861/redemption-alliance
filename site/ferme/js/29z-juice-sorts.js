@@ -294,18 +294,19 @@ function epeeDuCiel(suivre, direct) { /* (25/11/2026, « il met 8 ans a se lance
   emettre(FX_VIF, 12, { x: pp.x, y: pp.y + 1.2, z: pp.z, r: 0.1, v: [0, 12, 0], dv: 1.5, vie: [0.2, 0.35], taille: [0.08, 0.02], c: ['#ffffff', '#ffd36a'], frein: 1, etire: 0.03 }); flashLumiere(pp.x, pp.y + 1.5, pp.z, '#ffd36a', 2.5, 6, 0.3);
   const sceau = sceauDore(), epee = modeleEpeeCiel(), yaw = new T.Quaternion(), pench = new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), 0.34), retourne = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), Math.PI), vib = new T.Quaternion(), AX = new T.Vector3(1, 0, 0);
   epee.visible = false; scene.add(epee); let t = 0, frappe = false, force = false, P = suivre().clone(), y0 = solSous(P);
-  const rai = faisceau(new T.Vector3(P.x, y0 + 12, P.z), new T.Vector3(P.x, y0, P.z), [['#ffd36a', '#ff9a1e', 0.55 * k, false], ['#ffffff', '#ffd36a', 0.18 * k, true]]); /* (un rai de lumiere tombe du ciel la ou l'epee va tomber) */
+  const HC = FEU ? 22 : 11; /* (la hauteur d'ou elle tombe : deux fois plus haut sur le compte de Mathieu, 15/12/2026, « fais tomber l'epee de plus haut encore ») */
+  const rai = faisceau(new T.Vector3(P.x, y0 + HC + 1, P.z), new T.Vector3(P.x, y0, P.z), [['#ffd36a', '#ff9a1e', 0.55 * k, false], ['#ffffff', '#ffd36a', 0.18 * k, true]]); /* (un rai de lumiere tombe du ciel la ou l'epee va tomber) */
   effets.push((dt) => { t += dt; if (force && !frappe) t = Math.max(t, T_APPEL + T_CHUTE); /* (les degats sont tombes : elle se plante maintenant) */
     if (!frappe) { P.copy(suivre()); y0 = solSous(P); }
     /* le sceau : il s'ouvre en tournant, eclate a l'impact, puis s'efface */
     const ks = t < T_APPEL + T_CHUTE ? Math.min(1, t / (T_APPEL + T_CHUTE)) : 1, fs = t < T_APPEL + T_CHUTE ? 1 : Math.max(0, 1 - (t - T_APPEL - T_CHUTE) / 1.0); /* (le sceau reste 1 s, 0,45 avant) */
     sceau.position.set(P.x, y0 + 0.06, P.z); sceau.rotation.y = t * 2.2; sceau.scale.setScalar(k * (0.35 + 0.95 * (1 - Math.pow(1 - ks, 3)) + (frappe ? 0.6 * (1 - fs) : 0)));
     sceau.traverse((o) => { if (o.material) o.material.opacity = (o.userData.o0 != null ? o.userData.o0 : (o.userData.o0 = o.material.opacity)) * fs * Math.min(1, t / 0.08); });
-    if (rai) { if (t < T_APPEL + T_CHUTE) { rai.g.position.set(P.x, y0 + 12, P.z); rai.g.lookAt(P.x, y0, P.z); rai.maj(Math.min(1, t / 0.12), 0.75 * Math.min(1, t / 0.1) * (t > T_APPEL ? Math.max(0, 1 - (t - T_APPEL) / T_CHUTE) : 1), t); } else if (rai.g.parent) jeter(rai.g); }
+    if (rai) { if (t < T_APPEL + T_CHUTE) { rai.g.position.set(P.x, y0 + HC + 1, P.z); rai.g.lookAt(P.x, y0, P.z); rai.maj(Math.min(1, t / 0.12), 0.75 * Math.min(1, t / 0.1) * (t > T_APPEL ? Math.max(0, 1 - (t - T_APPEL) / T_CHUTE) : 1), t); } else if (rai.g.parent) jeter(rai.g); }
     /* l'epee : elle tombe en accelerant, etiree par la vitesse, se plante et vibre */
     yaw.setFromAxisAngle(AXE_Y, versCameraY(P)); const yImpact = y0 + 2.2 * kE;
     if (t >= T_APPEL) { epee.visible = true; const u = Math.min(1, (t - T_APPEL) / T_CHUTE), ap = t - T_APPEL - T_CHUTE;
-      let y = yImpact + 11 * (1 - u * u), sy = kE * (1 + 0.35 * u * (u < 1 ? 1 : 0)), a = 0;
+      let y = yImpact + HC * (1 - u * u), sy = kE * (1 + 0.35 * u * (u < 1 ? 1 : 0)), a = 0;
       if (ap > 0) { y = yImpact - 0.18 * kE * Math.exp(-ap * 18); sy = kE * (1 - 0.12 * Math.exp(-ap * 14) * Math.cos(ap * 40)); a = 0.07 * Math.exp(-ap * 7) * Math.sin(ap * 46); } /* (elle s'enfonce d'un coup, rebondit et vibre) */
       epee.scale.set(kE, sy, kE);
       if (ap > T_TENUE) { const f = Math.min(1, (ap - T_TENUE) / T_FIN); /* elle s'efface sur place en paillettes d'or (« fais-la disparaitre, pas rapetisser dans les airs », Mathieu) */
@@ -335,9 +336,20 @@ function epeeDuCiel(suivre, direct) { /* (25/11/2026, « il met 8 ans a se lance
           if (typeof flammesCrocaSB === 'function') flammesCrocaSB(P.x, ys, P.z, 2.2 * k); if (typeof incendieSB === 'function') incendieSB(P.x, ys, P.z, 1.7 * k);
           if (typeof cratere === 'function') cratere(P.x, ys, P.z, 1.3 * k, T_TENUE + 1.6); eclatsRoche(P.x, ys, P.z, 16, 1.6);
           emettre(FX_FUM, 26, { x: P.x, y: ys + 0.4, z: P.z, r: 1.2 * k, plat: true, v: [0, 1.8, 0], dv: 1.4, vie: [0.9, 1.6], taille: [1.2, 3.4], c: ['#5a4a3e', '#8a7a68', '#3a2e26'], a: 0.55, frein: 1.5, vrot: 1, entree: 0.1 });
-          son('boum', 'gros', 3); } } }
+          son('boum', 'gros', 3); soulevementIop(P.x, P.z, 1.8 * k); } } }
     if (t >= T_APPEL + T_CHUTE + T_TENUE + T_FIN) { jeter(epee, sceau, rai.g); return true; } return false; });
   return { declencher(fn) { force = true; fn(); } }; /* (les degats, a l'instant du coup d'avant) */
+}
+
+/* (15/12/2026, « quand elle tombe ca projette les ennemis un peu en l'air et ca les stun 0,25 s s'ils sont pas morts », Mathieu) : la Colere de Iop refaite (FEU) ;
+   les monstres autour de l'epee (1,8 case) sautent en l'air (0,45 s ; un boss a peine, un monstre ancre reste au sol) puis restent sonnes 0,25 s a l'atterrissage.
+   Le saut passe par mo.hop (le decalage en hauteur du monstre, 21-combat.js). Pas de degats en plus : la Colere ne frappe que sa cible */
+function soulevementIop(x, z, R) {
+  const c0 = combat; if (!c0 || c0.fin) return; const VOL = 0.45, SONNE = 0.25;
+  c0.monstres.forEach((o) => { if (o.etat !== 'actif' || Math.hypot(o.x - x, o.z - z) > R + (o.d.corps || 0.4)) return; o.bloqueT = Math.max(o.bloqueT || 0, (o.ancre ? 0 : VOL) + SONNE);
+    if (o.ancre) return; const H = o.d.boss || o.d.demi ? 0.3 : 1.1; let t = 0;
+    effets.push((dt) => { t += dt; if (combat !== c0 || c0.fin || o.etat !== 'actif') { o.hop = 0; return true; } const k = Math.min(1, t / VOL); o.hop = H * 4 * k * (1 - k);
+      if (k < 1) return false; o.hop = 0; poussiere(o.x, solA(o.x, o.z), o.z, 3, 0.5, '#8a7a66'); if (typeof etoileImpact === 'function') etoileImpact(new T.Vector3(o.x, o.m.position.y + (o.haut || 1.2) + 0.2, o.z), 0.5, '#ffe08a'); return true; }); });
 }
 
 /* ---- FLECHE FATALE : le tir de precision ---- */
