@@ -1015,3 +1015,38 @@ function hacheBoomerang(pt) {
 { const exB = executerLeg; executerLeg = function (emp, pt, compter, tire) { if (hacheBoomIci() && legDe(emp) === 'bworker' && !tire) { const c = combat; if (!c || c.fin || (c[cdLeg(emp)] || 0) > 0) return;
     hacheBoomerang(pt || { x: paysanMesh.position.x + Math.sin(paysanMesh.userData.angle || 0), z: paysanMesh.position.z + Math.cos(paysanMesh.userData.angle || 0) }); c[cdLeg(emp)] = HACHE_BOOM.recharge; if (compter && c.st) c.st.sorts++; return; }
   return exB.apply(this, arguments); }; }
+
+/* ---------- LA CONTAGION (Iop, Lame du Koulosse, compte de Mathieu) ----------
+   (15/12/2026, « contagion vas-y », Mathieu, sur la proposition : un coup d'epee charge sur un monstre, 2 fois tes degats et le poison du Koulosse pendant 8 s ; s'il
+   meurt empoisonne, il eclate en fumee et le poison passe aux monstres a 2 cases autour, qui peuvent le transmettre a leur tour ; recharge 13 s). Le poison est celui de
+   la Fumee (empoisonnerFumee : 3 % de sa vie par seconde, 200 au moins, 550 au plus), sur 8 s. Un monstre trop loin : le Iop court vers lui puis frappe (comme la
+   Colere). Les porteurs de la contagion lachent des bulles vertes. Sur le compte de Mathieu (AP_ICI) */
+const CONTAGION = { nom: 'Contagion', teinte: '#7cc34a', recharge: 13, zone: 0.75, mult: 2, duree: 8, rayon: 2 * S, course: 6 };
+const contagionIci = () => { try { return typeof AP_ICI !== 'undefined' && AP_ICI && !!S_ && !!S_.perso && classeDe() === 'iop'; } catch (e) { return false; } };
+{ const L = SORTS_LEG.koulosse; if (L) Object.defineProperty(L, 'parClasse', { get: () => (contagionIci() ? { iop: Object.assign({ portee: porteeMono() }, CONTAGION) } : undefined), enumerable: true, configurable: true }); }
+Object.keys(OBJETS).forEach((id) => { const o = OBJETS[id]; if (!o || o.leg !== 'koulosse' || !/-epee$/.test(id)) return; const d = Object.getOwnPropertyDescriptor(o, 'pouvoir'), lire = d && d.get ? d.get : () => d && d.value;
+  Object.defineProperty(o, 'pouvoir', { get: () => (contagionIci() ? 'Sort Contagion (touche 4) : un coup d\'épée chargé sur le monstre visé, ' + CONTAGION.mult + ' fois tes dégâts, et il est empoisonné ' + CONTAGION.duree + ' s (le poison du Koulosse : 3 % de sa vie par seconde, 200 au moins, 550 au plus). S\'il meurt empoisonné, il éclate en fumée et le poison passe aux monstres à 2 cases autour, qui peuvent le transmettre à leur tour. Trop loin : tu cours jusqu\'à lui. Recharge ' + CONTAGION.recharge + ' s.' : lire.call(o)), enumerable: true, configurable: true }); });
+function contaminer(c, mo) { if (!mo || mo.etat !== 'actif') return; const M = mxc(); if (mo.fumee) { mo.fumee.t = Math.max(mo.fumee.t, CONTAGION.duree * M); mo.fumee.m = Math.max(mo.fumee.m || 1, M); } else { empoisonnerFumee(mo, M); mo.fumee.t = CONTAGION.duree * M; }
+  (c.contagion = c.contagion || new Set()).add(mo); if (!c.contagionBoucle) { c.contagionBoucle = true; let bul = 0; effets.push((dt) => { if (combat !== c || c.fin) return true; bul += dt; const L = c.contagion;
+      L.forEach((o) => { if (o.etat !== 'actif') { L.delete(o); if (o.pv <= 0) eclaterContagion(c, o); return; } if (!o.fumee || o.fumee.t <= 0) { L.delete(o); return; }
+        if (bul > 0.12 && o.m) lueur(new T.Vector3(o.x + (fxAlea() - 0.5) * 0.6, o.m.position.y + (o.haut || 1) * (0.4 + fxAlea() * 0.6), o.z + (fxAlea() - 0.5) * 0.6), fxAlea() < 0.5 ? '#7fd04a' : '#b8ec7a', 1.5, 0.7); if (bul > 0.12 && o.m && fxAlea() < 0.45) emettre(FX_FUM, 1, { x: o.x, y: o.m.position.y + (o.haut || 1) * 0.6, z: o.z, r: 0.35, v: [0, 0.9, 0], dv: 0.3, vie: [0.6, 1.0], taille: [0.35, 1.0], c: ['#6fbf3e', '#9ad65e'], a: 0.55, frein: 1, vrot: 1 }); }); /* (les bulles et la fumee verte du porteur) */
+      if (bul > 0.12) bul = 0; return false; }); } }
+function eclaterContagion(c, o) { const y = o.m ? o.m.position.y : solA(o.x, o.z), R = CONTAGION.rayon; pouf(o.x, y, o.z, 1.8, '#7cc34a'); onde(o.x, y + 0.05, o.z, R, '#7cc34a', 0.45, 0.6);
+  emettre(FX_FUM, 10, { x: o.x, y: y + 0.6, z: o.z, r: 0.6, v: [0, 1.2, 0], dv: 1.2, vie: [0.6, 1.1], taille: [0.6, 1.8], c: ['#6fbf3e', '#9ad65e'], a: 0.5, frein: 1.2, vrot: 1 });
+  c.monstres.forEach((m) => { if (m.etat !== 'actif' || m === o || Math.hypot(m.x - o.x, m.z - o.z) > R + 0.3 * (m.d.ombre || 1)) return; const dx = m.x - o.x, dz = m.z - o.z;
+    emettre(FX_LUM, 5, { x: o.x, y: y + 0.8, z: o.z, r: 0.2, v: [dx * 2.2, 2.5, dz * 2.2], dv: 0.4, vie: [0.4, 0.5], taille: [0.25, 0.08], c: ['#b8ec7a', '#5fae3a'], a: 1, grav: 6 }); /* (des spores filent vers les voisins) */
+    contaminer(c, m); }); }
+function frapperContagion(m, emp) { const c = combat; c[cdLeg(emp)] = CONTAGION.recharge; if (c.st) c.st.sorts++; const pp = paysanMesh.position, u = paysanMesh.userData, st = statsPerso(), a = Math.atan2(m.x - pp.x, m.z - pp.z); chemin = []; arrivee = null; u.angle = a; paysanMesh.rotation.y = a;
+  lueur(new T.Vector3(pp.x, pp.y + 1.2, pp.z), '#9ad65e', 1.6, 0.35); /* (la lame se charge de fumee) */
+  const coup = () => { if (combat !== c || c.fin || m.etat !== 'actif') return; const y = m.m ? m.m.position.y : pp.y; etoileImpact(new T.Vector3(m.x, y + (m.haut || 1) * 0.5, m.z), 1.1, '#9ad65e'); pouf(m.x, y, m.z, 1.2, '#7cc34a'); secousse(0.08, 0.15);
+    blesser(m, Math.round(st.deg * CONTAGION.mult), true); if (m.etat === 'actif') contaminer(c, m); else if (m.pv <= 0) eclaterContagion(c, m); }; /* (tue net par le coup : il eclate aussi) */
+  u.attaque = { t: 0, classe: 'iop', base: a, tour: false, surFrappe: coup }; son('epee'); }
+{ const exK = executerLeg; executerLeg = function (emp, pt, compter, tire) { if (contagionIci() && legDe(emp) === 'koulosse' && !tire) { const c = combat; if (!c || c.fin || (c[cdLeg(emp)] || 0) > 0) return;
+    const m = pt && monstreVise(pt, 2.2); if (!m) { const q = paysanMesh.position.clone(); q.y += 2.1; chiffre('Vise un monstre', q, 'vol'); return; }
+    const pp = paysanMesh.position; /* (la recharge part au coup, pas si la course est abandonnee) */
+    if (Math.hypot(m.x - pp.x, m.z - pp.z) <= porteeMono()) { frapperContagion(m, emp); return; }
+    cibler(m.id); chemin = []; arrivee = null; const jeton = {}; c.contagionCourse = jeton; let t = 0; /* (trop loin : il court, comme pour la Colere) */
+    effets.push((dt) => { t += dt; if (combat !== c || c.fin || c.contagionCourse !== jeton) return true; if (m.etat !== 'actif' || t > CONTAGION.course || c.ordre || (dg && dg.joy)) { c.contagionCourse = null; return true; }
+      if (c.cible !== m) { c.cible = m; c.ordre = false; c.tenir = false; } const p = paysanMesh.position; if (Math.hypot(m.x - p.x, m.z - p.z) > porteeMono()) return false;
+      c.contagionCourse = null; frapperContagion(m, emp); return true; }); return; }
+  return exK.apply(this, arguments); }; }
