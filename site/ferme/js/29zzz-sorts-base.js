@@ -660,7 +660,7 @@ const SORTS_BASE = {
 function blocSortsBase() {
   const L = sortsBaseActifs() && SORTS_BASE[classeDe()]; if (!L) return ''; const l = NIV_ESSAI || niveau(S_.xp);
   return RANGS_BASE.map((n) => { const S = L[n]; if (!S) return ''; const ok = l >= n;
-    return '<div class="art' + (ok ? '' : ' verrou') + '"><span class="pic" style="background:' + S.teinte + ';color:#2a1f14;font-weight:800">' + (S.icone ? '<img src="assets/icones/' + S.icone + '.png?v=' + VERSION_MODELES + '" alt="">' : n) + '</span><div><b>Sort du niveau ' + n + ' : ' + S.nom + '</b><div class="desc">' + S.desc + ' Recharge ' + S.recharge + ' s.</div></div>' +
+    return '<div class="art' + (ok ? '' : ' verrou') + '">' + (S.icone ? '<span class="pic img trois-d"><img src="assets/icones/' + S.icone + '.png?v=' + VERSION_MODELES + '" alt=""></span>' : '<span class="pic" style="background:' + S.teinte + ';color:#2a1f14;font-weight:800">' + n + '</span>') + '<div><b>Sort du niveau ' + n + ' : ' + S.nom + '</b><div class="desc">' + S.desc + ' Recharge ' + S.recharge + ' s.</div></div>' +
       '<div class="act">' + (ok ? '' : '<span class="cadenas">' + picto('cadenas', '#a3957a') + 'Niveau ' + n + '</span>') + '</div></div>'; }).join('');
 }
 
