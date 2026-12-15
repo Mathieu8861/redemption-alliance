@@ -292,8 +292,9 @@ function epeeDuCiel(suivre, direct) { /* (25/11/2026, « il met 8 ans a se lance
   /* l'appel : une colonne de lumiere monte de l'epee du Iop */
   emettre(FX_LUM, 26, { x: pp.x, y: pp.y + 1.2, z: pp.z, r: 0.15, v: [0, 16, 0], dv: 1, vie: [0.25, 0.4], taille: [0.25, 0.05], c: ['#ffffff', '#ffd36a'], a: 0.9, etire: 0.02 });
   emettre(FX_VIF, 12, { x: pp.x, y: pp.y + 1.2, z: pp.z, r: 0.1, v: [0, 12, 0], dv: 1.5, vie: [0.2, 0.35], taille: [0.08, 0.02], c: ['#ffffff', '#ffd36a'], frein: 1, etire: 0.03 }); flashLumiere(pp.x, pp.y + 1.5, pp.z, '#ffd36a', 2.5, 6, 0.3);
+  if (FEU) son('colereIop', T_APPEL + T_CHUTE); /* (son fichier, cale sur l'impact, 15-sons.js) */
   const sceau = sceauDore(), epee = modeleEpeeCiel(), yaw = new T.Quaternion(), pench = new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), 0.34), retourne = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), Math.PI), vib = new T.Quaternion(), AX = new T.Vector3(1, 0, 0);
-  epee.visible = false; scene.add(epee); let t = 0, frappe = false, force = false, P = suivre().clone(), y0 = solSous(P);
+  epee.visible = false; scene.add(epee); let t = 0, frappe = false, force = false, P = suivre().clone(), y0 = solSous(P), feuLame = null;
   const HC = FEU ? 22 : 11; /* (la hauteur d'ou elle tombe : deux fois plus haut sur le compte de Mathieu, 15/12/2026, « fais tomber l'epee de plus haut encore ») */
   const rai = faisceau(new T.Vector3(P.x, y0 + HC + 1, P.z), new T.Vector3(P.x, y0, P.z), [['#ffd36a', '#ff9a1e', 0.55 * k, false], ['#ffffff', '#ffd36a', 0.18 * k, true]]); /* (un rai de lumiere tombe du ciel la ou l'epee va tomber) */
   effets.push((dt) => { t += dt; if (force && !frappe) t = Math.max(t, T_APPEL + T_CHUTE); /* (les degats sont tombes : elle se plante maintenant) */
@@ -318,26 +319,28 @@ function epeeDuCiel(suivre, direct) { /* (25/11/2026, « il met 8 ans a se lance
             emettre(FX_FUM, 14, { x: P.x, y: yb, z: P.z, r: 0.6 * k, v: [0, 1.6, 0], dv: 0.8, vie: [0.9, 1.5], taille: [0.8, 2.2], c: ['#4a3a30', '#7a6a5a'], a: 0.5, frein: 1.2, vrot: 1, entree: 0.1 }); } }
         epee.traverse((o) => { if (o.material) o.material.opacity = o.material.userData.o0 * (1 - f); });
         if (fxAlea() < 0.9) emettre(FX_LUM, 2, { x: P.x, y: yImpact - fxAlea() * 2.75 * kE, z: P.z, r: 0.15 * k, v: [0, 1.4, 0], dv: 0.6, vie: [0.4, 0.7], taille: [0.12, 0.02], c: ['#ffffff', '#ffd36a'], a: 1, frein: 1 }); }
-      if (FEU && ap > 0 && ap < T_TENUE) { /* l'aura de feu : des flammes qui montent le long de la lame, une lueur, un peu de fumee */
-        for (let i = 0; i < 3; i++) { const h = fxAlea() * 2.5 * kE; emettre(FX_VIF, 1, { x: P.x + (fxAlea() - 0.5) * 0.5 * k, y: yImpact - h, z: P.z + (fxAlea() - 0.5) * 0.5 * k, v: [0, 2.4, 0], dv: 0.5, vie: [0.3, 0.55], taille: [0.55 * k * (0.6 + 0.4 * h / (2.5 * kE)), 0.08], c: ['#fff1a0', '#ffb02e', '#ff5a1e', '#8a1a06'], a: 1, frein: 1.2, grav: -1.4, vrot: 3, entree: 0.04 }); }
-        if (fxAlea() < 0.35) emettre(FX_LUM, 1, { x: P.x, y: yImpact - fxAlea() * 2 * kE, z: P.z, r: 0.2 * k, v: [0, 1, 0], vie: [0.3, 0.5], taille: [1.3 * k, 0.6 * k], c: ['#ffb84a', '#ff5a1e'], a: 0.35, frein: 1 });
-        if (fxAlea() < 0.25) emettre(FX_FUM, 1, { x: P.x, y: yImpact + 0.2, z: P.z, r: 0.3 * k, v: [0, 1.4, 0], vie: [0.8, 1.3], taille: [0.6, 1.8], c: ['#4a3a30', '#6a5a4a'], a: 0.35, frein: 1, vrot: 1 });
-        if (fxAlea() < 0.5) emettre(FX_VIF, 1, { x: P.x + (fxAlea() - 0.5) * 2.4 * k, y: y0 + 0.1, z: P.z + (fxAlea() - 0.5) * 2.4 * k, v: [0, 2.5, 0], dv: 1, vie: [0.4, 0.8], taille: [0.12, 0.03], c: ['#fff1a8', '#ff8a1e'], a: 1, grav: -0.5, frein: 0.8 }); } /* (des braises qui montent du sol) */
+      if (FEU && ap > 0 && !feuLame && typeof foyer === 'function') { /* l'aura de feu : le feu des batiments en flammes (foyer, 13-batiments-pv.js) le long de la lame
+          (15/12/2026, « les petites flammes sur l'epee ca va pas, ca doit plus ressembler au feu qu'on a sur les batiments quand ils sont enflammes, la ca fait un peu nuage », Mathieu) */
+        const pts = [], cv = new T.Vector3().subVectors(camera.position, P).setY(0).normalize(), lx = cv.z, lz = -cv.x; for (let i = 0; i < 7; i++) { const s2 = (i % 2 ? 1 : -1) * (0.16 + 0.14 * fxAlea()) * k, h = (0.02 + 0.3 * i + (fxAlea() - 0.5) * 0.12) * kE; pts.push([P.x + lx * s2, y0 + h, P.z + lz * s2, k * (1.1 - 0.08 * i) * (0.8 + 0.4 * fxAlea())]); } /* (de part et d'autre de la lame vue de la camera, en quinconce, tailles variees) */
+        feuLame = foyer(pts, true); feuLame.traverse((o) => { o.raycast = () => {}; }); }
+      if (feuLame) { feuLame.userData.maj(dt);
+        if (ap > T_TENUE) { const f = Math.min(1, (ap - T_TENUE) / T_FIN); feuLame.children.forEach((m) => { if (!m.userData.s0) m.userData.s0 = m.scale.clone(); if (!m.userData.p) m.scale.copy(m.userData.s0).multiplyScalar(Math.max(0.001, 1 - f)); }); } } /* (il s'eteint avec l'epee) */
+      if (FEU && ap > 0 && ap < T_TENUE && fxAlea() < 0.5) emettre(FX_VIF, 1, { x: P.x + (fxAlea() - 0.5) * 2.4 * k, y: y0 + 0.1, z: P.z + (fxAlea() - 0.5) * 2.4 * k, v: [0, 2.5, 0], dv: 1, vie: [0.4, 0.8], taille: [0.12, 0.03], c: ['#fff1a8', '#ff8a1e'], a: 1, grav: -0.5, frein: 0.8 }); /* (des braises qui montent du sol) */
       vib.setFromAxisAngle(AX, a); epee.quaternion.copy(yaw).multiply(pench).multiply(vib).multiply(retourne); epee.position.set(P.x, y, P.z);
       if (u < 1) for (let i = 0; i < 4; i++) { const h = fxAlea() * 2.75 * kE; emettre(FX_LUM, 1, { x: P.x + (fxAlea() - 0.5) * 0.3 * k, y: y - h, z: P.z + (fxAlea() - 0.5) * 0.3 * k, v: [0, 22, 0], vie: [0.08, 0.14], taille: [0.3, 0.1], c: ['#ffffff', '#ffd36a'], a: 0.8, etire: 0.012 }); } /* (les traits de vitesse le long de la lame) */
       if (u >= 1 && !frappe) { frappe = true; const ys = y0;
         onde(P.x, ys, P.z, 2.0 * k, '#fff3c4', 0.3, 0.55); /* (l'anneau blanc plus petit et plus pale : 2,6 et 0,95 avant le 27/11/2026 au soir) */ onde(P.x, ys, P.z, 1.8 * k, '#ffc23a', 0.5, 0.85); solFendu(P.x, ys, P.z, 1.8 * k, true); mottes(P.x, ys, P.z, 12, 1.2); poussiere(P.x, ys, P.z, 14, 1.6 * k, '#e8d8b8');
         secousse(0.22, 0.35); flashLumiere(P.x, ys + 1, P.z, '#ffd36a', 2.5, 7, 0.4); etoileImpact(new T.Vector3(P.x, ys + 0.3, P.z), 0.9 * k, '#ffd36a');
         emettre(FX_VIF, 30, { x: P.x, y: ys + 0.2, z: P.z, r: 0.3, v: [0, 2, 0], dv: 7, haut: true, vie: [0.3, 0.6], taille: [0.1, 0.02], c: ['#ffffff', '#ffd36a', '#e8a21e'], grav: 9, frein: 1.4, etire: 0.04, sol: ys + 0.04, rebond: 0.3 });
-        son('impactFleche', undefined, 6, -1150 + hasardCents(60));
+        if (!FEU) son('impactFleche', undefined, 6, -1150 + hasardCents(60));
         if (FEU) { /* elle detruit tout : explosion de feu, cratere, eclats de roche, flammes qui roulent au sol, le sol qui brule */
           secousse(0.45, 0.6); flashLumiere(P.x, ys + 1.2, P.z, '#ff7a1e', 4.5, 11, 0.7); onde(P.x, ys, P.z, 3.4 * k, '#ff7a1e', 0.55, 0.9); onde(P.x, ys, P.z, 2.6 * k, '#5a2a12', 0.8, 0.6, true);
           if (typeof explosionSB === 'function') explosionSB(P.x, ys, P.z, 2 * k, { f: 1.8 * k, devant: 0.9 * k, colonne: true }); else explosionZone(P.x, ys, P.z, 2 * k, '#ff7a1e');
           if (typeof flammesCrocaSB === 'function') flammesCrocaSB(P.x, ys, P.z, 2.2 * k); if (typeof incendieSB === 'function') incendieSB(P.x, ys, P.z, 1.7 * k);
           if (typeof cratere === 'function') cratere(P.x, ys, P.z, 1.3 * k, T_TENUE + 1.6); eclatsRoche(P.x, ys, P.z, 16, 1.6);
           emettre(FX_FUM, 26, { x: P.x, y: ys + 0.4, z: P.z, r: 1.2 * k, plat: true, v: [0, 1.8, 0], dv: 1.4, vie: [0.9, 1.6], taille: [1.2, 3.4], c: ['#5a4a3e', '#8a7a68', '#3a2e26'], a: 0.55, frein: 1.5, vrot: 1, entree: 0.1 });
-          son('boum', 'gros', 3); soulevementIop(P.x, P.z, 1.8 * k); } } }
-    if (t >= T_APPEL + T_CHUTE + T_TENUE + T_FIN) { jeter(epee, sceau, rai.g); return true; } return false; });
+          soulevementIop(P.x, P.z, 1.8 * k); } } }
+    if (t >= T_APPEL + T_CHUTE + T_TENUE + T_FIN) { jeter(epee, sceau, rai.g); if (feuLame) jeter(feuLame); return true; } return false; });
   return { declencher(fn) { force = true; fn(); } }; /* (les degats, a l'instant du coup d'avant) */
 }
 

@@ -105,7 +105,7 @@ function salleCourte(dest, dur, v) { /* (13/12/2026) une reverberation courte, a
 /* LES SONS ENREGISTRES (13/12/2026, « ca fait trop faux, trop electronique, faut que ca fasse comme dans un FPS », Mathieu) : les premiers fichiers son du jeu,
    des enregistrements libres de droits (CC0, assets/sons/SOURCES.txt), charges une fois et decodes dans le contexte audio du jeu ; un son pas encore charge
    joue sa version synthetisee. ECHANTILLONS : nom -> fichier. */
-const ECHANTILLONS = { 'roublard-tir': 'assets/sons/roublard-tir.mp3?v=3', 'roublard-boum': 'assets/sons/roublard-boum.mp3?v=3', 'roublard-gros': 'assets/sons/roublard-gros.mp3?v=3', 'roublard-flamme': 'assets/sons/roublard-flamme.mp3?v=1', 'croca-souffle': 'assets/sons/croca-souffle.mp3?v=1' };
+const ECHANTILLONS = { 'roublard-tir': 'assets/sons/roublard-tir.mp3?v=3', 'roublard-boum': 'assets/sons/roublard-boum.mp3?v=3', 'roublard-gros': 'assets/sons/roublard-gros.mp3?v=3', 'roublard-flamme': 'assets/sons/roublard-flamme.mp3?v=1', 'croca-souffle': 'assets/sons/croca-souffle.mp3?v=1', 'colere-iop': 'assets/sons/colere-iop.mp3?v=1' };
 let TAMPONS = {};
 function chargerEchantillons() { const a0 = ac; Object.entries(ECHANTILLONS).forEach(([nom, url]) => { if (TAMPONS[nom]) return; TAMPONS[nom] = 'charge';
   fetch(url).then((r) => r.arrayBuffer()).then((b) => a0.decodeAudioData(b)).then((t) => { if (ac === a0) TAMPONS[nom] = t; }).catch(() => { if (ac === a0) delete TAMPONS[nom]; }); }); }
@@ -164,6 +164,11 @@ const SONS = {
   flammeCourte(t) { /* (14/12/2026, « oui, sur mon compte », Mathieu : le debut du meme souffle pour le sort de la coiffe de Crocabulia des autres classes, un jet d'environ une seconde, coupe en fondu) */
     const b = TAMPONS['roublard-flamme']; if (!b || b === 'charge') { SONS.sort(t); return; } const s = ac.createBufferSource(); s.buffer = b; const g = G(1.4, busSons);
     g.gain.setValueAtTime(1.4, t + 0.7); g.gain.linearRampToValueAtTime(0.0001, t + 1.2); s.connect(g); s.start(t); s.stop(t + 1.25); },
+  colereIop(t, v) { /* (15/12/2026, « je t'ai mis un son dans telechargement, adapte le son par rapport a la chute et l'impact », Mathieu) : la Colere de Iop refaite (FEU,
+       29z-juice-sorts.js). Le fichier part 0,5 s avant le fracas ; v : dans combien de secondes l'epee touche le sol (0,18 s apres le geste, 0,05 s sans geste) ; on saute
+       le debut du fichier pour que le fracas tombe pile a l'impact (les degats ne sont jamais retardes), avec un fondu d'entree court */
+    const b = TAMPONS['colere-iop']; if (!b || b === 'charge') { SONS.boum(t, 'gros'); return; } const dt = Math.max(0, Math.min(0.5, +v || 0.18)), s = ac.createBufferSource(); s.buffer = b; const g = G(0, busSons);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(1.6, t + Math.min(0.06, dt)); s.connect(g); s.start(t, 0.5 - dt); },
   boumF(t, v) { if (!echantillon(t, v === 'gros' ? 'roublard-gros' : 'roublard-boum', v === 'gros' ? 1.7 : 1.5)) SONS.boum(t, v); },
   meche(t) { /* (le Roublard) le minuteur de la bombe : un « tic » net et aigu, de plus en plus rapproche jusqu'a l'explosion (14/12/2026, « avant l'explosion je veux qu'on entende un tic tic tic », Mathieu) */
     const g = G(0, busSons); osc('square', 2050, t, 0.05, G(0.45, g)); osc('sine', 4100, t, 0.035, G(0.25, g)); env(g, t, 0.001, 0.01, 0.04, 0.3); clic(t, 3200, 0.12); },
