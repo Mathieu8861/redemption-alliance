@@ -322,11 +322,11 @@ function chaufferEpee(epee) { const M = [0, 1, 2].map((i) => { const m = epee.ch
 function epeeDuCiel(suivre, direct) { /* (25/11/2026, « il met 8 ans a se lancer », un joueur, puis « le delai d'envoi doit etre comme avant », Mathieu : l'epee tombe pendant le geste du Iop,
      0,18 s, et elle est plantee quand les degats tombent, au meme instant qu'avant ; direct : sans geste, elle s'abat tout de suite) */
   /* (15/12/2026, « je referais bien l'animation du sort Colere du Iop, plus grosse, avec une aura de feu ; quand elle touche le sol elle detruit tout puis
-     disparait, elle reste plantee au sol un peu plus longtemps », Mathieu) : FEU, sur son compte (AP_ICI) : l'epee 1,55 fois plus grande au lieu de 1,25 (1,8 puis « reduis un peu la taille de l'epee », Mathieu, 15/12), une aura
+     disparait, elle reste plantee au sol un peu plus longtemps », Mathieu) : FEU, sur son compte (AP_ICI) : l'epee 1,4 fois plus grande au lieu de 1,25 (1,8, puis 1,55, puis 1,4 : « reduis un peu la taille de l'epee », Mathieu, deux fois le 15/12), une aura
      de flammes qui monte le long de la lame tant qu'elle est plantee, a l'impact une explosion de feu, un cratere, des eclats de roche, une gerbe de flammes au
      sol et le sol qui brule ; elle reste plantee 2,2 s au lieu de 1,05, puis part en flammes et en fumee. Le moment des degats ne change pas */
   const FEU = typeof AP_ICI !== 'undefined' && AP_ICI;
-  const k = Math.min(2.2, Math.max(1, suivre.haut / 1.6)), kE = (FEU ? 1.55 : 1.25) * k, T_APPEL = direct ? 0 : 0.06, T_CHUTE = direct ? 0.05 : 0.12, T_TENUE = FEU ? 2.2 : 1.05, T_FIN = FEU ? 0.55 : 0.35, pp = paysanMesh.position; /* (27/11/2026 au soir : l'epee 1,25 fois plus grande (kE ; les anneaux et le sceau gardent k), tenue 1,05 s au lieu de 0,55, effacement 0,35 s au lieu de 0,25) */
+  const k = Math.min(2.2, Math.max(1, suivre.haut / 1.6)), kE = (FEU ? 1.4 : 1.25) * k, T_APPEL = direct ? 0 : 0.06, T_CHUTE = direct ? 0.05 : 0.12, T_TENUE = FEU ? 2.2 : 1.05, T_FIN = FEU ? 0.55 : 0.35, pp = paysanMesh.position; /* (27/11/2026 au soir : l'epee 1,25 fois plus grande (kE ; les anneaux et le sceau gardent k), tenue 1,05 s au lieu de 0,55, effacement 0,35 s au lieu de 0,25) */
   /* l'appel : une colonne de lumiere monte de l'epee du Iop */
   emettre(FX_LUM, 26, { x: pp.x, y: pp.y + 1.2, z: pp.z, r: 0.15, v: [0, 16, 0], dv: 1, vie: [0.25, 0.4], taille: [0.25, 0.05], c: ['#ffffff', '#ffd36a'], a: 0.9, etire: 0.02 });
   emettre(FX_VIF, 12, { x: pp.x, y: pp.y + 1.2, z: pp.z, r: 0.1, v: [0, 12, 0], dv: 1.5, vie: [0.2, 0.35], taille: [0.08, 0.02], c: ['#ffffff', '#ffd36a'], frein: 1, etire: 0.03 }); flashLumiere(pp.x, pp.y + 1.5, pp.z, '#ffd36a', 2.5, 6, 0.3);
