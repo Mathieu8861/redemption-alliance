@@ -527,11 +527,11 @@ function majEtatSort(id, cd) { /* sous un bouton : « prêt », ou « prêt dans
 /* LES TOUCHES DES LEGENDAIRES A LA SUITE (08/11/2026, « j'ai que l'arme, elle est sur mon bouton 4 : j'ai 1, 2 et 4, pas le 3 ; ou alors automatiquement, quand
    t'as une seule legendaire c'est le 3, quand t'en as deux ca fait 3, 4 », Mathieu) : une seule (coiffe ou arme) prend le 3 ; les deux : la coiffe en 3, l'arme en 4.
    Le numero affiche sur le bouton suit (data-touche) */
-function majBoutonsBase(c) { /* les boutons des sorts de base 30, 60 et 90 : seulement au niveau du sort */
-  RANGS_BASE.forEach((n) => { const b = $('b-base' + n); if (!b) return; const S = c && sortBase(n); b.hidden = !S; if (!S) return; const r = $('base' + n + '-rond'), cd = c['cdB' + n] || 0;
-    if (r.dataset.cle !== classeDe() + S.nom) { r.dataset.cle = classeDe() + S.nom; r.innerHTML = (S.icone ? '<img src="assets/icones/' + S.icone + '.png?v=' + VERSION_MODELES + '" alt="" onerror="this.remove()">' : '') + '<span>' + S.nom + '</span>'; r.style.setProperty('--teinte', S.teinte); }
-    const max = (c.cdMaxDoigt && c.cdMaxDoigt['cdB' + n]) || S.recharge; r.style.setProperty('--cd', (100 * Math.min(1, cd / max)).toFixed(1) + '%'); b.classList.toggle('pret', !(cd > 0)); majEtatSort('base' + n + '-etat', cd); });
-  document.body.classList.toggle('sorts-base', !!(c && RANGS_BASE.some((n) => sortBase(n)))); /* (les boutons plus petits sur un ecran etroit, css/jeu.css) */
+function majBoutonsBase(c) { /* UN SEUL SORT EQUIPE, COMME L'ULTI (15/12/2026, « Un seul sort équipé », Mathieu) : les trois boutons en plus restent caches ; le bouton du sort
+   prend l'icone et le nom du sort choisi dans la fiche du perso (sortChoisi, 29zzz-sorts-base.js), sa recharge est suivie plus haut */
+  RANGS_BASE.forEach((n) => { const b = $('b-base' + n); if (b) b.hidden = true; }); document.body.classList.remove('sorts-base');
+  const n = c && typeof sortChoisi === 'function' ? sortChoisi() : null, r = $('sort-rond'); if (!n || !r) return; const S = sortBase(n);
+  if (!r.querySelector('img[data-sb="' + n + '"]')) r.innerHTML = '<img class="trois-d" data-sb="' + n + '" src="assets/icones/' + S.icone + '.png?v=' + VERSION_MODELES + '" alt=""><span>' + S.nom + '</span>';
 }
 const empTouche = (k) => { const co = !!(combat && legDe('coiffe')), ar = !!(combat && legDe('arme')); return k === 3 ? (co ? 'coiffe' : ar ? 'arme' : null) : (co && ar ? 'arme' : null); };
 const legTouche = (k) => { const e = empTouche(k); if (e) lancerLeg(e); };
@@ -959,8 +959,9 @@ function majCombatHud() {
   const maxD = (k, r) => { const M = c.cdMaxDoigt; if (M && M[k] && c[k] <= 0) M[k] = 0; return Math.max(r, (M && M[k]) || 0); }; /* (la recharge allongee de la visee automatique au doigt, 24b-doigt.js) */
   if (!S_.ulti) { $('ulti-rond').style.setProperty('--cd', '100%'); $('ulti-etat').textContent = niveau(S_.xp) >= NIV_ULTI ? 'à choisir' : 'niveau ' + NIV_ULTI; $('ulti-etat')._t = null; }
   else { $('ulti-rond').style.setProperty('--cd', (100 * c.cdUlti / maxD('cdUlti', rechargeUlti())).toFixed(1) + '%'); majEtatSort('ulti-etat', c.cdUlti); }
-  { $('sort-rond').style.setProperty('--cd', (100 * c.cdSort / maxD('cdSort', rechargeSort())).toFixed(1) + '%'); majEtatSort('sort-etat', c.cdSort); }
-  $('b-sort').classList.toggle('pret', c.cdSort <= 0); $('b-ulti').classList.toggle('pret', !!S_.ulti && c.cdUlti <= 0); /* (le liseré dore : pret) */
+  { const nb = typeof sortChoisi === 'function' ? sortChoisi() : null, k = nb ? 'cdB' + nb : 'cdSort', cdS = c[k] || 0; /* (nb : le sort du niveau 30, 60 ou 90 pris a la place du sort de classe, 29zzz-sorts-base.js) */
+    $('sort-rond').style.setProperty('--cd', (100 * Math.min(1, cdS / maxD(k, nb ? sortBase(nb).recharge : rechargeSort()))).toFixed(1) + '%'); majEtatSort('sort-etat', cdS); $('b-sort').classList.toggle('pret', cdS <= 0); }
+  $('b-ulti').classList.toggle('pret', !!S_.ulti && c.cdUlti <= 0); /* (le liseré dore : pret) */
   majBoutonsLeg();
   { let b = majCombatHud.barrePerso; /* la barre de vie au-dessus de la tete du perso, comme celles des monstres */
     if (!b || !b.isConnected) { b = majCombatHud.barrePerso = document.createElement('div'); b.className = 'pv-monstre pv-perso'; b.innerHTML = '<i></i>'; $('combat-zone').appendChild(b); }

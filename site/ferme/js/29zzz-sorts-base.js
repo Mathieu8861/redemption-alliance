@@ -656,22 +656,34 @@ const SORTS_BASE = {
       visee: () => ({ rayon: PANTIN_ROUB.rayon, portee: PANTIN_ROUB.dist, libre: true }), lancer: (pt) => pantinRoub(pt) } },
 };
 
-/* ---------- la fiche du perso, onglet « Classe et sorts » : les trois sorts, debloques ou non ---------- */
-function blocSortsBase() {
-  const L = sortsBaseActifs() && SORTS_BASE[classeDe()]; if (!L) return ''; const l = NIV_ESSAI || niveau(S_.xp);
-  return RANGS_BASE.map((n) => { const S = L[n]; if (!S) return ''; const ok = l >= n;
-    return '<div class="art' + (ok ? '' : ' verrou') + '">' + (S.icone ? '<span class="pic img trois-d"><img src="assets/icones/' + S.icone + '.png?v=' + VERSION_MODELES + '" alt=""></span>' : '<span class="pic" style="background:' + S.teinte + ';color:#2a1f14;font-weight:800">' + n + '</span>') + '<div><b>Sort du niveau ' + n + ' : ' + S.nom + '</b><div class="desc">' + S.desc + ' Recharge ' + S.recharge + ' s.</div></div>' +
-      '<div class="act">' + (ok ? '' : '<span class="cadenas">' + picto('cadenas', '#a3957a') + 'Niveau ' + n + '</span>') + '</div></div>'; }).join('');
+/* ---------- UN SEUL SORT EQUIPE, COMME L'ULTI (15/12/2026, « les sorts, tu dois les faire un peu comme les ultis. Tu sais, genre, sur ulti, tu fais voir ou
+   changer d'ulti ou changer de sort. Ouais, changer de sort, c'est bien et tu vois les différents sorts avec, ce qu'ils font », puis au formulaire « Un seul sort
+   équipé », Mathieu) : S_.sortB (30, 60 ou 90 ; rien : le sort de la classe). Le bouton du sort lance celui qu'on a pris (BOUTONS_SORT.sort renvoie a b30, b60
+   ou b90), les trois boutons en plus restent caches (majBoutonsBase, 22-sorts.js). On en change dans la fiche du perso, gratuitement, hors combat. ---------- */
+const sortChoisi = () => { const n = S_ && S_.sortB; return n && sortBase(n) ? n : null; };
+{ const B0 = BOUTONS_SORT.sort, aucun = { dispo: true, refus: '' };
+  ['dispo', 'refus', 'visee', 'tirer'].forEach((k) => { const f = B0[k]; B0[k] = function () { const n = sortChoisi(), B = n ? BOUTONS_SORT['b' + n] : null; const g = B ? B[k] : f, ici = B || this;
+    return g ? g.apply(ici, arguments) : aucun[k]; }; });
+  Object.defineProperty(B0, 'cd', { configurable: true, get: () => { const n = sortChoisi(); return n ? 'cdB' + n : 'cdSort'; } }); } /* (la recharge lue par le doigt, la manette et le clavier) */
+const icoSortClasseSB = () => { const m = modeleIcones(classeDe(), S_.perso.look); return ICONES_3D.has('sort3d-' + m + '-sort') ? icone3d('sort3d-' + m + '-sort') : ico('sort-' + m + '-sort'); };
+function boutonsSortSB() { const l = NIV_ESSAI || niveau(S_.xp), ouvert = l >= RANGS_BASE[0];
+  return '<div class="act' + (ouvert ? ' duo' : '') + '"><button class="btn discret" data-voir-sorts>Voir</button>' + (ouvert ? '<button class="btn kamas" data-voir-sorts>Changer de sort</button>' : '') + '</div>'; }
+function ligneSortChoisi(lg) { /* la ligne « Sort » de la fiche (25-interface.js) : le sort pris, et les boutons Voir et Changer de sort */
+  if (!sortsBaseActifs() || !SORTS_BASE[classeDe()]) return lg; const n = sortChoisi();
+  if (!n) return lg.replace(/<div><\/div><\/div>$/, boutonsSortSB() + '</div>'); const S = sortBase(n);
+  return '<div class="art"><span class="pic img trois-d"><img src="assets/icones/' + S.icone + '.png?v=' + VERSION_MODELES + '" alt=""></span><div><b>Sort : ' + S.nom + '</b><div class="desc">' + S.desc + ' Recharge ' + S.recharge + ' s.</div></div>' + boutonsSortSB() + '</div>'; }
+function ouvrirSortsChoix() {
+  const cl = CLASSES.find((c) => c.id === classeDe()), L = SORTS_BASE[classeDe()], l = NIV_ESSAI || niveau(S_.xp), pris = sortChoisi() || 'classe', [, sc] = SORTS[classeDe()], E = enBref(classeDe());
+  const act = (id, niv) => '<div class="act">' + (pris === id ? '<span class="cadenas">✓ Ton sort</span>' : l < niv ? '<span class="cadenas">' + picto('cadenas', '#a3957a') + 'Niveau ' + niv + '</span>' : '<button class="btn kamas" data-prendre-sort="' + id + '">Prendre</button>') + '</div>';
+  const carte = (pic, nom, desc, id, niv) => '<div class="art' + (l < niv ? ' verrou' : '') + '">' + pic + '<div><b>' + nom + (id === 'classe' ? '' : ' <small style="opacity:.7">(niveau ' + niv + ')</small>') + '</b><div class="desc">' + desc + '</div></div>' + act(id, niv) + '</div>';
+  ouvrirModale('sorts-choix', entete('Les sorts du ' + cl.nom) + '<p style="font-size:.8rem;font-weight:600;margin:0 0 6px">Un seul sort à la fois, sur ton bouton de sort. Tu en changes quand tu veux, gratuitement, hors combat. Les autres se débloquent aux niveaux 30, 60 et 90.</p><div class="fp-sorts">' +
+    carte(icoSortClasseSB(), sc[0], sc[1] + (E.passifSort ? ' ' + E.passifSort + '.' : ''), 'classe', 0) +
+    RANGS_BASE.map((n) => { const S = L[n]; return S ? carte('<span class="pic img trois-d"><img src="assets/icones/' + S.icone + '.png?v=' + VERSION_MODELES + '" alt=""></span>', S.nom, S.desc + ' Recharge ' + S.recharge + ' s.', String(n), n) : ''; }).join('') + '</div>');
 }
-
-/* ---------- les touches : trois actions de plus (Options > Commandes), seulement quand les sorts sont la ---------- */
-if (sortsBaseActifs()) {
-  const N = [['b30', 'Le sort du niveau 30', 'Digit5', 13, 'Digit1'], ['b60', 'Le sort du niveau 60', 'Digit6', 14, 'Digit2'], ['b90', 'Le sort du niveau 90', 'Digit7', 15, 'Digit3']];
-  const M = commandesJeu.manette, pris = (i) => CMD_ACTIONS.some(([a]) => M[a] === i);
-  N.forEach(([a, t, k, b, z], i) => { CMD_ACTIONS.push([a, t]); CMD_DEFAUT.clavier[a] = [k, k.slice(5)]; CMD_DEFAUT.manette[a] = b; CMD_DEFAUT.zqsd[a] = [z, ''];
-    CLV_PRESETS.aerf.push(z); CLV_PRESETS.chiffres.push(k);
-    if (!commandesJeu.clavier[a]) commandesJeu.clavier[a] = CMD_DEFAUT.clavier[a];
-    if (commandesJeu.manette[a] == null || BOUTONS_RESERVES.includes(commandesJeu.manette[a])) { if (M.potion === b) { const libre = [12, 10, 11].find((x) => !pris(x) && x !== b); M.potion = libre == null ? 12 : libre; } M[a] = b; }
-    if (!commandesJeu.zqsd[a]) commandesJeu.zqsd[a] = [(CLV_PRESETS[commandesJeu.preset] || CLV_PRESETS.aerf)[CMD_ACTIONS.length - 1], '']; });
-  try { majToucheSorts(); } catch (e) { /* rien */ }
+function prendreSortB(id) {
+  if (combat && !combat.fin) { toast('Tu changes de sort hors combat.'); return; }
+  const n = id === 'classe' ? null : +id; if (n && !(SORTS_BASE[classeDe()] && SORTS_BASE[classeDe()][n] && (NIV_ESSAI || niveau(S_.xp)) >= n)) return;
+  S_.sortB = n; sauver(); son('sort'); toast((n ? SORTS_BASE[classeDe()][n].nom : SORTS[classeDe()][1][0]) + ' est ton sort.', 'or'); ouvrirSortsChoix();
 }
+document.addEventListener('click', (ev) => { const b = ev.target.closest('[data-voir-sorts], [data-prendre-sort]'); if (!b || b.disabled) return;
+  if (b.hasAttribute('data-voir-sorts')) ouvrirSortsChoix(); else prendreSortB(b.dataset.prendreSort); });
