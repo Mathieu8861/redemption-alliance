@@ -1123,3 +1123,62 @@ function impactBourbier(c0) {
 { const exD = executerLeg; executerLeg = function (emp, pt, compter, tire) { if (bourbierIci() && legDe(emp) === 'dcochon' && !tire) { const c = combat; if (!c || c.fin || (c[cdLeg(emp)] || 0) > 0) return;
     c[cdLeg(emp)] = BOURBIER.recharge; if (compter && c.st) c.st.sorts++; bourbierIop(); return; }
   return exD.apply(this, arguments); }; }
+
+/* ---------- LE SERUM MUTAGENE (Iop, Lunettes du Docteur, compte de Mathieu) ----------
+   (15/12/2026, « serum mutagene vas-y, fais une animation cool », Mathieu, sur la proposition : il s'injecte une seringue de mutagene vert ; pendant 6 s il grossit
+   de 30 %, frappe 30 % plus vite, court 20 % plus vite, et chaque coup d'epee eclabousse de mutagene les monstres a 1 case autour de sa cible (0,4 fois ses degats) ;
+   a la fin, le contrecoup : ralenti de 20 % pendant 1,5 s ; recharge 16 s). Le perso grossit d'un bloc, ses objets avec lui (comme la Forme de titan de l'Arene, qui
+   a la main : pendant un titan, le serum ne touche pas a la taille). L'animation : la seringue a l'epaule (le piston se vide), puis il rugit et gonfle d'un coup avec
+   un rebond, eclair et onde verte ; une aura de mutagene (lueurs, bulles, anneau qui pulse a ses pieds) ; a la fin il degonfle en lachant une bouffee verte. */
+const SERUM_MUTA = { nom: 'Sérum mutagène', teinte: '#7fe33a', recharge: 16, instant: true, duree: 6, taille: 0.3, cadence: 0.3, vitesse: 0.2, eclab: 0.4, contre: 1.5, lent: 0.2, injection: 0.5 };
+const serumIci = () => { try { return typeof AP_ICI !== 'undefined' && AP_ICI && !!S_ && !!S_.perso && classeDe() === 'iop'; } catch (e) { return false; } };
+{ const L = SORTS_LEG.docteur; if (L) Object.defineProperty(L, 'parClasse', { get: () => (serumIci() ? { iop: SERUM_MUTA } : undefined), enumerable: true, configurable: true }); }
+{ const o = OBJETS['leg-docteur']; if (o) { const d = Object.getOwnPropertyDescriptor(o, 'pouvoir'), lire = d && d.get ? d.get : () => d && d.value;
+  Object.defineProperty(o, 'pouvoir', { get: () => (serumIci() ? 'Sort Sérum mutagène (touche 3) : tu t\'injectes le mutagène du Docteur ; pendant ' + SERUM_MUTA.duree + ' s tu grossis, tu frappes ' + Math.round(SERUM_MUTA.cadence * 100) + ' % plus vite, tu cours ' + Math.round(SERUM_MUTA.vitesse * 100) + ' % plus vite, et chaque coup d\'épée éclabousse les monstres à 1 case autour de ta cible (' + String(SERUM_MUTA.eclab).replace('.', ',') + ' fois tes dégâts). À la fin, le contrecoup : ralenti de ' + Math.round(SERUM_MUTA.lent * 100) + ' % pendant ' + String(SERUM_MUTA.contre).replace('.', ',') + ' s. Recharge ' + SERUM_MUTA.recharge + ' s.' : lire.call(o)), enumerable: true, configurable: true }); } }
+function seringueMuta() { const g = new T.Group(), verre = new T.MeshBasicMaterial({ color: '#e8f6ff', transparent: true, opacity: 0.22, depthWrite: false }), jus = new T.MeshBasicMaterial({ color: '#5cff12' });
+  const corps = new T.Mesh(new T.CylinderGeometry(0.065, 0.065, 0.34, 10, 1, true), verre); g.add(corps);
+  const liq = new T.Mesh(new T.CylinderGeometry(0.058, 0.058, 1, 10), jus); liq.geometry.translate(0, 0.5, 0); liq.position.y = -0.15; liq.scale.y = 0.29; g.add(liq);
+  const aig = maille(new T.CylinderGeometry(0.008, 0.012, 0.2, 5), '#c8ced6'); aig.position.y = -0.27; g.add(aig); const bout = maille(new T.CylinderGeometry(0.03, 0.065, 0.05, 8), '#c8ced6'); bout.position.y = -0.19; g.add(bout);
+  const piston = new T.Group(), tige = maille(new T.CylinderGeometry(0.018, 0.018, 0.3, 6), '#e0e4ea'), tete = maille(new T.CylinderGeometry(0.06, 0.06, 0.025, 10), '#e0e4ea'), joint = maille(new T.CylinderGeometry(0.055, 0.055, 0.03, 10), '#3a3f46');
+  tige.position.y = 0.15; tete.position.y = 0.3; piston.add(tige, tete, joint); piston.position.y = 0.14; g.add(piston); const aile = maille(new T.BoxGeometry(0.2, 0.02, 0.06), '#e0e4ea'); aile.position.y = 0.17; g.add(aile);
+  g.userData = { liq, piston, verre }; return g; }
+let TEX_HALO_MUTA = null;
+function auraMuta(c0, fin) { /* l'aura : anneau qui pulse aux pieds, lueurs et bulles vertes qui montent, tant que dure le serum */
+  const anneau = new T.Mesh(new T.RingGeometry(0.7, 0.95, 36), new T.MeshBasicMaterial({ color: '#3f9f14', transparent: true, opacity: 0, depthWrite: false })); anneau.rotation.x = -Math.PI / 2; anneau.renderOrder = 3; scene.add(anneau);
+  const halo = new T.Sprite(new T.SpriteMaterial({ map: TEX_HALO_MUTA || (TEX_HALO_MUTA = texDouce([[0, 'rgba(255,255,255,0.9)'], [0.5, 'rgba(255,255,255,0.3)'], [1, 'rgba(255,255,255,0)']])), color: '#8cff3a', transparent: true, opacity: 0, depthWrite: false, depthTest: false, blending: T.AdditiveBlending })); halo.renderOrder = 4; scene.add(halo); /* (un halo vert autour de lui : il se voit sur tous les sols) */
+  let t = 0; effets.push((dt) => { t += dt; const p = paysanMesh.position, k = paysanMesh.scale.x; if (combat !== c0 || c0.fin || !(c0.mutaT > 0) || c0.mutaV < 0) { jeter(anneau); scene.remove(halo); halo.material.dispose(); return true; }
+    anneau.position.set(p.x, p.y + 0.06, p.z); anneau.scale.setScalar(k * (1 + 0.12 * Math.sin(t * 9))); anneau.material.opacity = 0.6 + 0.25 * Math.sin(t * 9); halo.position.set(p.x, p.y + 1.0 * k, p.z); halo.scale.setScalar(3.4 * k * (1 + 0.08 * Math.sin(t * 7))); halo.material.opacity = Math.min(1, t / 0.2) * (0.4 + 0.12 * Math.sin(t * 7)); /* (devant lui : il luit de vert, comme irradie) */
+    if (fxAlea() < dt * 22) { const a = fxAlea() * 6.28, r = 0.5 * k; lueur(new T.Vector3(p.x + Math.cos(a) * r, p.y + fxAlea() * 1.9 * k, p.z + Math.sin(a) * r), fxAlea() < 0.5 ? '#8cff3a' : '#c8ff8a', 1.1, 0.5); }
+    if (fxAlea() < dt * 10) emettre(FX_VIF, 1, { x: p.x + (fxAlea() - 0.5) * 0.8 * k, y: p.y + 0.3, z: p.z + (fxAlea() - 0.5) * 0.8 * k, v: [0, 2.2, 0], dv: 0.5, vie: [0.5, 0.8], taille: [0.12, 0.03], c: ['#eaffc8', '#7fe33a'], a: 1, frein: 0.6 });
+    return false; }); }
+function serumMutaIop() {
+  const c0 = combat, u = paysanMesh.userData, Sm = SERUM_MUTA, cote = new T.Vector3(); chemin = []; arrivee = null;
+  gesteSB(['garde_1', 'rugir_1'], Sm.injection + 0.1, { bloque: Sm.injection });
+  const sr = seringueMuta(); sr.scale.setScalar(0.01); scene.add(sr); let t = 0, gonfle = false, base = 1, titan = false;
+  effets.push((dt) => { t += dt; if (combat !== c0 || c0.fin) { jeter(sr); return true; } const p = paysanMesh.position, a = u.angle || 0, k = paysanMesh.scale.x;
+    if (t < Sm.injection + 0.25) { /* la seringue : elle arrive contre l'epaule, le piston descend, le liquide vert se vide, puis elle s'envole en tournoyant */
+      { const ac = versCameraY(p); cote.set(Math.sin(ac) * 0.8 + Math.cos(ac) * 0.6, 0, Math.cos(ac) * 0.8 - Math.sin(ac) * 0.6).normalize(); } const e = Math.min(1, t / 0.12) /* (du cote de la camera, un peu de biais : on la voit) */, pr = Math.max(0, Math.min(1, (t - 0.12) / 0.3)), sort = Math.max(0, (t - Sm.injection) / 0.25);
+      sr.scale.setScalar(2.3 * e * (1 - sort * 0.6)); sr.position.set(p.x + cote.x * (0.55 - 0.18 * e) * k + cote.x * sort * 0.8, p.y + 1.35 * k + sort * 0.9, p.z + cote.z * (0.55 - 0.18 * e) * k + cote.z * sort * 0.8);
+      sr.lookAt(p.x, p.y + 1.35 * k, p.z); sr.rotateX(-Math.PI / 2); sr.rotateZ(sort * 5); /* (l'aiguille vers l'epaule) */ sr.userData.liq.scale.y = 0.29 * (1 - pr) + 0.005; sr.userData.piston.position.y = 0.14 - 0.26 * pr; sr.userData.verre.opacity = 0.22 * (1 - sort);
+      if (pr > 0 && pr < 1 && fxAlea() < 0.5) lueur(new T.Vector3(sr.position.x - cote.x * 0.1, sr.position.y - 0.1, sr.position.z - cote.z * 0.1), '#8cff3a', 0.7, 0.3); }
+    else if (sr.parent) jeter(sr);
+    if (!gonfle && t >= Sm.injection) { gonfle = true; titan = c0.titanT > 0; base = paysanMesh.scale.x; c0.mutaT = Sm.duree; c0.mutaV = Sm.vitesse; /* LA MUTATION */
+      gesteSB(['rugir_1', 'garde_1'], 0.7, { bloque: 0.35 }); son('sort'); secousse(0.14, 0.28); flashLumiere(p.x, p.y + 1.2, p.z, '#8cff3a', 3.2, 7, 0.35);
+      onde(p.x, p.y + 0.06, p.z, 2.4, '#7fe33a', 0.45, 0.9); onde(p.x, p.y + 0.06, p.z, 1.4, '#c8ff8a', 0.3, 0.7, true); chiffre('Mutation !', new T.Vector3(p.x, p.y + 2.8, p.z), 'gros');
+      emettre(FX_VIF, 34, { x: p.x, y: p.y + 1.0, z: p.z, r: 0.4, v: [0, 3, 0], dv: 4.5, vie: [0.4, 0.7], taille: [0.22, 0.04], c: ['#ffffff', '#c8ff8a', '#7fe33a'], a: 1, frein: 2, grav: 4 });
+      emettre(FX_FUM, 10, { x: p.x, y: p.y + 0.4, z: p.z, r: 0.6, v: [0, 1.4, 0], dv: 1.2, vie: [0.6, 1.0], taille: [0.6, 1.8], c: ['#6fbf3e', '#9ad65e'], a: 0.5, frein: 1.4, vrot: 1 }); auraMuta(c0); }
+    if (gonfle) { const ta = t - Sm.injection, D = Sm.duree;
+      if (ta <= D) { c0.mutaT = D - ta; c0.mutaV = Sm.vitesse; c0.cdAttaque -= dt * Sm.cadence; /* (frappe 30 % plus vite : sa recharge d'attaque fond 1,3 fois plus vite) */
+        if (!titan && !(c0.titanT > 0)) { const x = Math.min(1, ta / 0.35), el = x < 1 ? 1 + Sm.taille * (1 - Math.pow(1 - x, 3)) + 0.12 * Math.sin(x * Math.PI) : 1 + Sm.taille, fe = ta > D - 0.3 ? Math.max(0, (D - ta) / 0.3) : 1; paysanMesh.scale.setScalar(base * (1 + (el - 1) * fe)); } }
+      else if (ta <= D + Sm.contre) { if (c0.mutaV > 0) { const p2 = paysanMesh.position; if (!titan && !(c0.titanT > 0)) paysanMesh.scale.setScalar(base); pouf(p2.x, p2.y, p2.z, 1.4, '#7fe33a'); emettre(FX_FUM, 8, { x: p2.x, y: p2.y + 1, z: p2.z, r: 0.4, v: [0, 1, 0], dv: 0.8, vie: [0.6, 1], taille: [0.5, 1.4], c: ['#6fbf3e', '#9ad65e'], a: 0.45, frein: 1.2 }); chiffre('Contrecoup', new T.Vector3(p2.x, p2.y + 2.3, p2.z), 'vol'); }
+        c0.mutaT = D + Sm.contre - ta; c0.mutaV = -Sm.lent; if (fxAlea() < dt * 6) { const p2 = paysanMesh.position; emettre(FX_LUM, 1, { x: p2.x + (fxAlea() - 0.5) * 0.4, y: p2.y + 2, z: p2.z + (fxAlea() - 0.5) * 0.4, v: [0, 0.4, 0], vie: [0.4, 0.6], taille: [0.14, 0.04], c: ['#d8e8c8', '#9aaa8a'], a: 0.8 }); } } /* (sonne : de petites etoiles ternes) */
+      else { c0.mutaT = 0; c0.mutaV = 0; return true; } }
+    return false; });
+}
+{ const cI = coupIop; coupIop = function (cible, st, bk) { const r = cI.apply(this, arguments); const c = combat; if (c && !c.fin && c.mutaT > 0 && c.mutaV > 0 && cible) { const y = cible.m ? cible.m.position.y : 0, Sm = SERUM_MUTA;
+      emettre(FX_VIF, 12, { x: cible.x, y: y + (cible.haut || 1) * 0.5, z: cible.z, r: 0.2, v: [0, 2.5, 0], dv: 3.5, vie: [0.3, 0.5], taille: [0.16, 0.03], c: ['#eaffc8', '#8cff3a', '#4fae1a'], a: 1, grav: 7, frein: 1 }); onde(cible.x, y + 0.06, cible.z, S, '#7fe33a', 0.25, 0.5);
+      c.monstres.slice().forEach((o) => { if (o === cible || o.etat !== 'actif' || Math.hypot(o.x - cible.x, o.z - cible.z) > S + 0.3 * (o.d.ombre || 1)) return; blesser(o, Math.max(1, Math.round(st.deg * Sm.eclab))); }); } /* (l'eclaboussure de mutagene a chaque coup d'epee) */
+    return r; }; }
+{ const exS = executerLeg; executerLeg = function (emp, pt, compter, tire) { if (serumIci() && legDe(emp) === 'docteur' && !tire) { const c = combat; if (!c || c.fin || (c[cdLeg(emp)] || 0) > 0 || c.mutaT > 0) return;
+    c[cdLeg(emp)] = SERUM_MUTA.recharge; if (compter && c.st) c.st.sorts++; serumMutaIop(); return; }
+  return exS.apply(this, arguments); }; }
