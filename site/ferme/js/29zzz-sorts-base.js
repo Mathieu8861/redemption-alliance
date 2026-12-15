@@ -956,3 +956,62 @@ INVOCS_NOMBRE.push((c) => (c.copiesRappel || []).some((q) => q.o && (q.o.m || q.
     if (!c.derniereInvoc) { const q = paysanMesh.position.clone(); q.y += 2.1; chiffre('Pose d\'abord une invocation', q, 'vol'); return; }
     if (!rappelOsa(pt || { x: paysanMesh.position.x, z: paysanMesh.position.z })) return; c[cdLeg(emp)] = RAPPEL_OSA.recharge; if (compter && c.st) c.st.sorts++; son('sort'); return; }
   return exO.apply(this, arguments); }; }
+
+/* ---------- LA HACHE DU BWORKER REFAITE (compte de Mathieu) ----------
+   (15/12/2026, « la hache actuelle faut la refaire, elle ressemble a rien », Mathieu) : une vraie hache de Bworker, trapue et lisible de loin : grosse lame en
+   croissant au fil clair, pique au dos, collier de fer rive d'or, manche de bois aux bandes de cuir, pommeau de fer, ruban rouge noue sous la tete. Modelee ici
+   (formes simples, contour du jeu). Le manche suit l'axe y, la lame part vers +x, le centre du groupe est a peu pres son centre de gravite (pour tournoyer) */
+function modeleHacheIop() {
+  const g = new T.Group(), H = new T.Group(); g.add(H); H.position.y = 0.28;
+  const ext = (sh, prof, c) => { const geo = new T.ExtrudeGeometry(sh, { depth: prof, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.025, bevelSegments: 1, curveSegments: 10 }); geo.translate(0, 0, -prof / 2); return maille(geo, c, { flatShading: true }); };
+  const lame = new T.Shape(); lame.moveTo(0.06, 0.15); lame.quadraticCurveTo(0.27, 0.2, 0.5, 0.45); lame.quadraticCurveTo(0.82, 0.04, 0.6, -0.42); lame.quadraticCurveTo(0.33, -0.22, 0.06, -0.12); lame.lineTo(0.06, 0.15);
+  H.add(ext(lame, 0.07, '#a9b4bf'));
+  const fil = new T.Shape(); fil.moveTo(0.5, 0.45); fil.quadraticCurveTo(0.82, 0.04, 0.6, -0.42); fil.lineTo(0.53, -0.32); fil.quadraticCurveTo(0.7, 0.04, 0.45, 0.37); fil.lineTo(0.5, 0.45);
+  H.add(ext(fil, 0.085, '#eef4f8')); /* (le fil, plus clair, un rien plus epais pour ne pas se melanger a la lame) */
+  const pique = maille(new T.ConeGeometry(0.075, 0.3, 5), '#5d6670', { flatShading: true }); pique.rotation.z = Math.PI / 2; pique.position.set(-0.22, 0.03, 0); H.add(pique);
+  const col = boite(0.2, 0.36, 0.17, '#5d6670'); col.position.y = 0.02; H.add(col);
+  const cap = maille(new T.ConeGeometry(0.09, 0.14, 6), '#5d6670', { flatShading: true }); cap.position.y = 0.27; H.add(cap);
+  [[0.11], [-0.07]].forEach(([y]) => [-1, 1].forEach((s) => { const r = maille(new T.SphereGeometry(0.03, 6, 4), '#e0b04a'); r.position.set(0, y + 0.02, s * 0.095); H.add(r); })); /* (les rivets dores) */
+  const manche = cyl(0.06, 0.075, 1.5, '#9a6436', 7); manche.position.y = -0.55; H.add(manche);
+  [-0.92, -1.02, -1.12].forEach((y) => { const b = cyl(0.086, 0.086, 0.06, '#5a3420', 8); b.position.y = y; H.add(b); }); /* (le cuir de la poignee) */
+  const pom = maille(new T.SphereGeometry(0.095, 7, 5), '#5d6670', { flatShading: true }); pom.position.y = -1.32; H.add(pom);
+  [[0.05, -0.08], [-0.05, 0.12]].forEach(([dx, rz]) => { const r = boite(0.06, 0.3, 0.02, '#c8402e'); r.position.set(dx, -0.34, 0.09); r.rotation.z = rz; H.add(r); }); /* (le ruban rouge) */
+  const nd = boite(0.17, 0.07, 0.17, '#c8402e'); nd.position.y = -0.2; H.add(nd);
+  g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.raycast = () => {}; } }); return g;
+}
+{ const hj0 = hacheJoueurBw; hacheJoueurBw = function () { if (typeof AP_ICI !== 'undefined' && AP_ICI) { const g = modeleHacheIop(); g.scale.setScalar(1.05); return g; } return hj0.apply(this, arguments); }; } /* (la Hache lancee aussi, sur ton compte) */
+
+/* ---------- LA HACHE BOOMERANG (Iop, Casque du Bworker, compte de Mathieu) ----------
+   (15/12/2026, « hache boomerang vas-y », Mathieu, sur la proposition : il lance sa hache en ligne droite sur 5 cases ; elle traverse les monstres (1,5 fois ses
+   degats), puis revient vers lui en les retouchant (1 fois) et ramene chaque monstre touche d'une case vers lui ; recharge 12 s). La hache est la hache refaite
+   (modeleHacheIop), elle tournoie a plat ; au retour elle suit le Iop la ou il est. Les boss et les monstres ancres ne sont pas ramenes. Sur le compte de Mathieu */
+const HACHE_BOOM = { nom: 'Hache boomerang', teinte: '#c08a4a', recharge: 12, portee: 10, ligne: true, largeur: 1.0, aller: 1.5, retour: 1, tire: S, vitesse: 22 };
+const hacheBoomIci = () => { try { return typeof AP_ICI !== 'undefined' && AP_ICI && !!S_ && !!S_.perso && classeDe() === 'iop'; } catch (e) { return false; } };
+{ const L = SORTS_LEG.bworker; if (L) Object.defineProperty(L, 'parClasse', { get: () => (hacheBoomIci() ? { iop: HACHE_BOOM } : undefined), enumerable: true, configurable: true }); }
+{ const o = OBJETS['leg-bworker']; if (o) { const d = Object.getOwnPropertyDescriptor(o, 'pouvoir'), lire = d && d.get ? d.get : () => d && d.value;
+  Object.defineProperty(o, 'pouvoir', { get: () => { const t = lire.call(o) || '', i = t.indexOf('. Et '); return hacheBoomIci() ? 'Sort Hache boomerang (touche 3) : tu lances ta hache en ligne droite sur 5 cases ; elle traverse les monstres (' + String(HACHE_BOOM.aller).replace('.', ',') + ' fois tes dégâts), puis revient vers toi en les retouchant (' + HACHE_BOOM.retour + ' fois tes dégâts) et ramène chaque monstre touché d\'une case vers toi (pas les boss). Recharge ' + HACHE_BOOM.recharge + ' s.' + (i >= 0 ? t.slice(i + 1) : '') : t; }, enumerable: true, configurable: true }); } }
+function hacheBoomerang(pt) {
+  const c0 = combat, pp = paysanMesh.position, u = paysanMesh.userData, st = statsPerso(), H = HACHE_BOOM; let a = Math.atan2(pt.x - pp.x, pt.z - pp.z); if (Math.hypot(pt.x - pp.x, pt.z - pp.z) < 0.05) a = u.angle || 0;
+  chemin = []; arrivee = null; u.angle = a; paysanMesh.rotation.y = a; if (!u.attaque) u.attaque = { t: 0, classe: 'iop', base: a, tour: false, surFrappe: () => {} }; /* (le geste de lancer) */
+  const g = new T.Group(), penche = new T.Group(), tour = new T.Group(), axe = modeleHacheIop(); axe.rotation.set(0, 0, Math.PI / 2); axe.position.x = 0.35; axe.scale.setScalar(1.5); tour.add(axe); penche.add(tour); g.add(penche); scene.add(g);
+  penche.rotation.order = 'YXZ'; penche.rotation.set(0.55, 0, 0); /* (couchee sur le cote et penchee vers la camera : on la voit tournoyer comme un disque) */
+  const yH = 1.1, de = new T.Vector3(pp.x + Math.sin(a) * 0.5, pp.y + yH, pp.z + Math.cos(a) * 0.5), fin = new T.Vector3(pp.x + Math.sin(a) * H.portee, 0, pp.z + Math.cos(a) * H.portee);
+  fin.y = solA(fin.x, fin.z) + yH; g.position.copy(de); secousse(0.05, 0.12); son('epee');
+  const touchesA = new Set(), touchesR = new Set(), dejaTire = new Set(); let t = 0, phase = 0, pause = 0; const tAller = de.distanceTo(fin) / H.vitesse, prev = de.clone();
+  const toucher = (set, mult, tirer) => { if (c0.fin) return; const p = g.position; c0.monstres.forEach((o) => { if (o.etat !== 'actif' || set.has(o)) return; const r = H.largeur * 0.6 + 0.3 * (o.d.ombre || 1);
+      if (Math.hypot(o.x - p.x, o.z - p.z) > r) return; set.add(o); etoileImpact(new T.Vector3(o.x, o.m.position.y + (o.haut || 1) * 0.5, o.z), 0.85, '#ffd27a'); blesser(o, Math.round(st.deg * mult), true);
+      if (tirer && o.etat === 'actif' && !dejaTire.has(o) && !(o.d.boss || o.d.demi || o.boss || o.ancre)) { dejaTire.add(o); const x0 = o.x, z0 = o.z, q = paysanMesh.position, d = Math.hypot(q.x - x0, q.z - z0), pas = Math.max(0, Math.min(H.tire, d - 1.3)); if (pas > 0.05) { const ux = (q.x - x0) / d, uz = (q.z - z0) / d;
+          fxVie(o.m || g, 0.2, (k) => { if (o.etat !== 'actif') return; const e = 1 - Math.pow(1 - k, 2); o.x = x0 + ux * pas * e; o.z = z0 + uz * pas * e; }); poussiere(o.x, solA(o.x, o.z), o.z, 4, 0.6, '#b8ab94'); } } }); };
+  effets.push((dt) => { t += dt; if (combat !== c0 || c0.fin) { jeter(g); return true; }
+    tour.rotation.y += dt * 20; penche.rotation.y = versCameraY(g.position); /* (elle tournoie) */ prev.copy(g.position);
+    if (phase === 0) { const k = Math.min(1, t / tAller); g.position.lerpVectors(de, fin, 1 - Math.pow(1 - k, 1.6)); toucher(touchesA, H.aller, false); if (k >= 1) { phase = 1; pause = 0; } }
+    else if (phase === 1) { pause += dt; if (pause > 0.08) phase = 2; } /* (un temps mort au bout, elle repart) */
+    else { const q = paysanMesh.position, cible = new T.Vector3(q.x, q.y + yH, q.z), v = cible.clone().sub(g.position), d = v.length(), sp = H.vitesse * Math.min(1.25, 0.55 + 0.45 * (t - tAller) * 3);
+      if (d < 0.7) { flashLumiere(q.x, q.y + 1.2, q.z, '#ffd27a', 1.4, 3, 0.18); etoileImpact(new T.Vector3(q.x, q.y + 1.2, q.z), 0.5, '#ffffff'); jeter(g); return true; } /* (il la rattrape) */
+      g.position.addScaledVector(v.normalize(), Math.min(d, sp * dt)); toucher(touchesR, H.retour, true); }
+    traineeFleche(g.position); if (fxAlea() < 0.5) emettre(FX_VIF, 1, { x: g.position.x, y: g.position.y, z: g.position.z, r: 0.3, v: [0, 0.6, 0], dv: 0.5, vie: [0.15, 0.3], taille: [0.1, 0.02], c: ['#ffffff', '#ffd27a'], a: 0.9 });
+    return t > 6; });
+}
+{ const exB = executerLeg; executerLeg = function (emp, pt, compter, tire) { if (hacheBoomIci() && legDe(emp) === 'bworker' && !tire) { const c = combat; if (!c || c.fin || (c[cdLeg(emp)] || 0) > 0) return;
+    hacheBoomerang(pt || { x: paysanMesh.position.x + Math.sin(paysanMesh.userData.angle || 0), z: paysanMesh.position.z + Math.cos(paysanMesh.userData.angle || 0) }); c[cdLeg(emp)] = HACHE_BOOM.recharge; if (compter && c.st) c.st.sorts++; return; }
+  return exB.apply(this, arguments); }; }
