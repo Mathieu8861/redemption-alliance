@@ -400,7 +400,7 @@ function executerLeg(emp, pt, compter, tire) {
        partagent ceux qui sont la s'il y en a moins) ; le Iop, six cawottes en cercle autour de lui ; l'Osamodas, sa Cawotte geante (cawotteGeante). 2 fois tes degats par cawotte */
     const cl = classeDe();
     if (cl === 'osa') { if (osaRefonte()) lapinoOsa(pt, st, S); else cawotteGeante(pt, st, S); } /* (02/12/2026 : le Lapino remplace la Cawotte geante, a l'essai, 29zzg-osa-refonte.js) */
-    else { const L = cl === 'cra' ? ciblesCawottes(S.portee) : [], N = cl === 'cra' ? CAWOTTES_CRA : 6, c0 = c, dg = Math.round(st.deg * 2);
+    else { const L = cl === 'cra' ? ciblesCawottes(S.portee) : [], N = cl === 'cra' ? Math.min(CAWOTTES_CRA, L.length * CAWOTTES_PAR_CIBLE) : 6, c0 = c, dg = Math.round(st.deg * 2);
       if (cl === 'iop') { onde(pp.x, solA(pp.x, pp.z) + 0.05, pp.z, 2.6, '#f08a24', 0.4, 0.7); chiffre('Pluie de cawottes', new T.Vector3(pp.x, pp.y + 2.4, pp.z), 'gros'); }
       for (let k = 0; k < N && (cl !== 'cra' || L.length); k++) { const o = cl === 'cra' ? L[k % L.length] : null, a = k / N * Math.PI * 2 + Math.random() * 0.5, ret = k * (cl === 'cra' ? 0.12 : 0.07);
         const X = o ? o.x : pp.x + Math.sin(a) * 2.2, Z = o ? o.z : pp.z + Math.cos(a) * 2.2; pluieCawotte(X, solA(X, Z), Z, ret);
@@ -714,7 +714,7 @@ function boutureOsa(pt, st) {
   toast('Un Tronknyde allié pousse et attire les coups des monstres autour de lui pendant ' + DUREE_BOUTURE + ' s.' + (osaRefonte() ? ' Quand il tombe ou s\'en va, ses racines retiennent les monstres à 2 cases.' : ''), 'or');
 }
 /* LES CAWOTTES CHERCHEUSES (le Cra, 16/11/2026) : les monstres a portee, du plus proche au plus loin, sans ceux caches dans une fumee */
-const CAWOTTES_CRA = 3; /* (23/11/2026, « divise par 2 ce qu'elle fait de base, pas les degats mais le nombre envoye », Mathieu : 2 cawottes chercheuses au lieu de 4, toujours 2 fois tes degats chacune ; 15/12/2026, « faudra réajuster la légende wabbit aussi sur cra, on est passé d'un sort broken à un sort nul », Mathieu : 3, entre les deux) */
+const CAWOTTES_CRA = 4, CAWOTTES_PAR_CIBLE = 2; /* (23/11/2026 : 2 au lieu de 4 ; 15/12/2026, « faudra réajuster la légende wabbit aussi sur cra, on est passé d'un sort broken à un sort nul », puis « remets à 4 mais maximum 2 sur une cible unique », Mathieu : 4 cawottes, 2 au plus sur un meme monstre ; seul, il en prend 2) */
 function ciblesCawottes(portee) { const pp = paysanMesh.position, d = (o) => Math.hypot(o.x - pp.x, o.z - pp.z);
   return combat ? combat.monstres.filter((o) => o.etat === 'actif' && !(o.fume > 0) && d(o) <= portee).sort((a, b) => d(a) - d(b)).slice(0, CAWOTTES_CRA) : []; }
 /* LA CAWOTTE GEANTE (l'Osamodas, 16/11/2026, « tu cibles un endroit ou ca invoque une cawotte qui attire les monstres dans un certain rayon ; la cawotte a x % de tes PV,
