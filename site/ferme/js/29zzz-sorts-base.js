@@ -294,7 +294,7 @@ function provocationIop() {
    L'effet : il se met en garde ; de la lumiere doree est aspiree vers lui, un anneau se referme a ses pieds ; tant qu'il est concentre, son epee brille (un halo
    dore autour de la lame, des etincelles qui courent dessus) ; le coup charge : image figee, la camera encaisse, une croix de lumiere sur la cible, des eclats
    a l'ecran, le sol se fend, un gros chiffre dore et « x3 » */
-const CONCENTRATION_IOP = { mult: 3, duree: 8, recharge: 10 };
+const CONCENTRATION_IOP = { mult: 3, duree: 8, recharge: 6 }; /* (recharge 6 s au lieu de 10, 15/12/2026, « concentration on le laisse comme ca juste passe son couldown a 6 secondes », Mathieu) */
 function lueurEpeeSB() { /* l'epee du perso refait qui brille : un halo dore autour de chaque piece de la lame (sa geometrie, gonflee par le shader), des etincelles sur le fil */
   const G = squeletteSB(), ep = G && G.getObjectByName('epee-iop'), mailles = []; if (ep) ep.traverse((o) => { if (o.isMesh) mailles.push(o); });
   const U = { uA: { value: 0 }, uGonfle: { value: 0.03 } }, halos = [];
