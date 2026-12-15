@@ -287,16 +287,25 @@
     /* LES NOTES DE DIFFICULTE DES VAGUES (13/12/2026, sql/100 : « la personne ne peut pas passer sans avoir note, de 1 a 10 la difficulte, 5 etant une
        difficulte raisonnable et correcte, avec la possibilite de laisser un commentaire », Mathieu). Le jeu les demande dans le bilan des vagues gagnees ou
        perdues a partir de la 11 (js/29zzt-note-vague.js). La moyenne par vague (sans le mode test) et les derniers commentaires. */
-    var notesVagues = { vagues: [], commentaires: [] }, nvComsOuvert = false;
-    document.addEventListener('toggle', function (e) { if (e.target && e.target.id === 'fb-nv-coms') nvComsOuvert = e.target.open; }, true);
+    var notesVagues = { vagues: [], commentaires: [] }, nvComsOuvert = false, nvOuvert = false;
+    try { nvOuvert = localStorage.getItem('admin-nv-ouvert') === '1'; } catch (e) {}
+    document.addEventListener('toggle', function (e) {
+        if (!e.target) return;
+        if (e.target.id === 'fb-nv-coms') nvComsOuvert = e.target.open;
+        if (e.target.id === 'fb-nv') { nvOuvert = e.target.open; try { localStorage.setItem('admin-nv-ouvert', nvOuvert ? '1' : '0'); } catch (er) {} }
+    }, true);
     function nvCouleur(m) { if (m == null) return '#7a8088'; return m < 3.5 ? '#3fae5c' : m < 4.5 ? '#8bbf3a' : m <= 6 ? '#d9a62a' : m <= 7.5 ? '#e07b2c' : '#e0533a'; }
     function vueNotesVagues() {
         var V = notesVagues.vagues || [], C = notesVagues.commentaires || [], total = V.reduce(function (t, v) { return t + (+v.nb || 0); }, 0);
-        var h = '<div class="fb-nv" style="margin:14px 0;padding:14px 16px;border-radius:14px;border:2px solid rgba(255,196,90,.5);background:rgba(255,196,90,.05);">'
-            + '<div style="font-weight:800;margin-bottom:4px;">Notes de difficulté des vagues : ' + total + ' note' + (total > 1 ? 's' : '') + '</div>'
-            + '<div class="text-muted" style="font-size:.82rem;margin-bottom:8px;">Demandées à la fin de chaque vague gagnée ou perdue, à partir de la 11. 1 : trop facile, 5 : correcte, 10 : impossible. Sans le mode test.</div>';
-        if (!V.length) return h + '<div class="text-muted" style="font-size:.85rem;">Aucune note pour l\'instant.</div></div>';
-        h += '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:.85rem;"><thead><tr style="text-align:left;opacity:.75;">'
+        /* Repliable (15/12/2026 : « que le tableau ne prenne pas toute la page », Mathieu) : ferme par defaut, choix garde sur ce navigateur, tableau a hauteur limitee. */
+        var dures = V.filter(function (v) { return v.moyenne != null && +v.moyenne > 6; }).sort(function (a, b) { return b.moyenne - a.moyenne; }).slice(0, 3);
+        var resume = V.length ? ' <span class="text-muted" style="font-weight:400;font-size:.82rem;">· ' + V.length + ' vague' + (V.length > 1 ? 's' : '') + (C.length ? ' · ' + C.length + ' commentaire' + (C.length > 1 ? 's' : '') : '')
+            + (dures.length ? ' · les plus dures : ' + dures.map(function (v) { return esc(v.vague) + ' (<b style="color:' + nvCouleur(+v.moyenne) + ';">' + String(+v.moyenne).replace('.', ',') + '</b>)'; }).join(', ') : '') + '</span>' : '';
+        var h = '<details id="fb-nv" class="fb-nv"' + (nvOuvert ? ' open' : '') + ' style="margin:14px 0;padding:12px 16px;border-radius:14px;border:2px solid rgba(255,196,90,.5);background:rgba(255,196,90,.05);">'
+            + '<summary style="cursor:pointer;font-weight:800;">Notes de difficulté des vagues : ' + total + ' note' + (total > 1 ? 's' : '') + resume + '</summary>'
+            + '<div class="text-muted" style="font-size:.82rem;margin:6px 0 8px;">Demandées à la fin de chaque vague gagnée ou perdue, à partir de la 11. 1 : trop facile, 5 : correcte, 10 : impossible. Sans le mode test.</div>';
+        if (!V.length) return h + '<div class="text-muted" style="font-size:.85rem;">Aucune note pour l\'instant.</div></details>';
+        h += '<div style="overflow:auto;max-height:340px;"><table style="width:100%;border-collapse:collapse;font-size:.85rem;"><thead style="position:sticky;top:0;background:#2a2238;"><tr style="text-align:left;opacity:.75;">'
             + '<th style="padding:4px 8px;">Vague</th><th style="padding:4px 8px;">Moyenne</th><th style="padding:4px 8px;">Notes</th><th style="padding:4px 8px;">Joueurs</th><th style="padding:4px 8px;">Gagnées</th><th style="padding:4px 8px;">Perdues</th></tr></thead><tbody>';
         V.slice().sort(function (a, b) { return b.vague - a.vague; }).forEach(function (v) {
             var m = v.moyenne == null ? null : +v.moyenne;
@@ -319,7 +328,7 @@
             });
             h += '</details>';
         }
-        return h + '</div>';
+        return h + '</details>';
     }
 
     /* LES SIGNALEMENTS DE BUGS (09/12/2026, sql/098 : « un petit bouton visible sur l'ecran », « les gens ecrivent et ca nous est remonte direct », Mathieu).
