@@ -1030,12 +1030,12 @@ Object.keys(OBJETS).forEach((id) => { const o = OBJETS[id]; if (!o || o.leg !== 
    un picto dessine sur une toile (crane blanc, os en croix, liseré vert), au-dessus de chaque porteur de la contagion, qui flotte doucement */
 let TEX_TETE_MORT = null;
 function texTeteMort() { if (TEX_TETE_MORT) return TEX_TETE_MORT; const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d');
-  const os = (a) => { x.save(); x.translate(64, 78); x.rotate(a); x.fillStyle = '#f4efe2'; x.strokeStyle = '#1d2a14'; x.lineWidth = 5;
-    const L = 50; x.beginPath(); x.roundRect(-L, -6, 2 * L, 12, 6); x.fill(); x.stroke(); [-L, L].forEach((e) => [-1, 1].forEach((sg) => { x.beginPath(); x.arc(e, sg * 7, 8.5, 0, Math.PI * 2); x.fill(); x.stroke(); })); x.restore(); };
-  x.shadowColor = '#7fd04a'; x.shadowBlur = 14; os(0.62); os(-0.62); x.shadowBlur = 0; os(0.62); os(-0.62);
-  x.fillStyle = '#f4efe2'; x.strokeStyle = '#1d2a14'; x.lineWidth = 5; x.beginPath(); x.arc(64, 50, 30, Math.PI * 0.82, Math.PI * 2.18); x.lineTo(84, 82); x.lineTo(44, 82); x.closePath(); x.fill(); x.stroke(); /* (le crane et sa machoire) */
-  x.fillStyle = '#1d2a14'; [[52, 52], [76, 52]].forEach(([ex, ey]) => { x.beginPath(); x.ellipse(ex, ey, 8.5, 9.5, 0, 0, Math.PI * 2); x.fill(); });
-  x.beginPath(); x.moveTo(64, 62); x.lineTo(59, 71); x.lineTo(69, 71); x.closePath(); x.fill(); [52, 60, 68, 76].forEach((dx) => x.fillRect(dx - 1.5, 75, 3, 7)); /* (les orbites, le nez, les dents) */
+  const os = (a) => { x.save(); x.translate(64, 64); x.rotate(a); x.fillStyle = '#f4efe2'; x.strokeStyle = '#1d2a14'; x.lineWidth = 5;
+    const L = 44; /* (centre des os remonte derriere le crane, os raccourcis : « les os en croix depassent trop en bas », Mathieu) */ x.beginPath(); x.roundRect(-L, -6, 2 * L, 12, 6); x.fill(); x.stroke(); [-L, L].forEach((e) => [-1, 1].forEach((sg) => { x.beginPath(); x.arc(e, sg * 7, 8.5, 0, Math.PI * 2); x.fill(); x.stroke(); })); x.restore(); };
+  x.shadowColor = '#7fd04a'; x.shadowBlur = 14; os(0.5); os(-0.5); x.shadowBlur = 0; os(0.5); os(-0.5);
+  x.fillStyle = '#f4efe2'; x.strokeStyle = '#1d2a14'; x.lineWidth = 5; x.beginPath(); x.arc(64, 46, 30, Math.PI * 0.82, Math.PI * 2.18); x.lineTo(84, 78); x.lineTo(44, 78); x.closePath(); x.fill(); x.stroke(); /* (le crane et sa machoire) */
+  x.fillStyle = '#1d2a14'; [[52, 48], [76, 48]].forEach(([ex, ey]) => { x.beginPath(); x.ellipse(ex, ey, 8.5, 9.5, 0, 0, Math.PI * 2); x.fill(); });
+  x.beginPath(); x.moveTo(64, 58); x.lineTo(59, 67); x.lineTo(69, 67); x.closePath(); x.fill(); [52, 60, 68, 76].forEach((dx) => x.fillRect(dx - 1.5, 71, 3, 7)); /* (les orbites, le nez, les dents) */
   TEX_TETE_MORT = new T.CanvasTexture(cv); if ('colorSpace' in TEX_TETE_MORT) TEX_TETE_MORT.colorSpace = T.SRGBColorSpace; else TEX_TETE_MORT.encoding = T.sRGBEncoding; return TEX_TETE_MORT; }
 function teteMortSur(o) { if (o.teteMort) return o.teteMort; const sp = new T.Sprite(new T.SpriteMaterial({ map: texTeteMort(), transparent: true, depthWrite: false })); sp.scale.setScalar(0.75); sp.renderOrder = 6; scene.add(sp); o.teteMort = sp; return sp; }
 function oterTeteMort(o) { if (o && o.teteMort) { scene.remove(o.teteMort); o.teteMort.material.dispose(); o.teteMort = null; } }
