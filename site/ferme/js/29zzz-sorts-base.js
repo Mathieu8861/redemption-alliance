@@ -148,7 +148,7 @@ function voileSB(couleur, force, duree) {
   effets.push((dt) => { V.t += dt; const k = Math.min(1, V.t / V.d); V.style.opacity = String(V.f * (k < 0.1 ? k / 0.1 : Math.pow(1 - (k - 0.1) / 0.9, 1.6))); if (k >= 1) { V.style.opacity = '0'; V.actif = false; return true; } });
 }
 const zoomSB = (z, d) => { if (moiSB() && typeof zoomPunch === 'function') zoomPunch(z, d); };
-const eclatEcranSB = (p, c, o) => { if (moiSB() && typeof traitsEclat === 'function' && !(typeof animationsReduites === 'function' && animationsReduites())) traitsEclat(p, c, o); };
+const eclatEcranSB = () => {}; /* (15/12/2026, « les gros triangles qui partent en cercle qui prennent la moitié de l'écran ça j'en veux plus », Mathieu : plus sur aucun sort de base) */
 /* une etiquette qui claque au-dessus d'un coup (« x3 ») : grosse, doree, elle tombe en tampon puis monte un peu et s'efface */
 function etiquetteSB(txt, pos, o) {
   o = o || {}; const zone = combat && $('combat-zone'); if (!zone) return; const e = document.createElement('div'); e.className = 'degat gros'; e.textContent = txt; e.dataset.sb = '1';
@@ -412,17 +412,46 @@ if (typeof impactJuicy === 'function') { const ijSB = impactJuicy; impactJuicy =
    L'effet : le geste de tir ; une mire rouge se referme sur la cible pendant le vol de la fleche de feu ; a l'impact, une vraie explosion a la taille de sa zone
    (1 case) : eclair, boule de feu, etincelles et eclats, deux ondes, un anneau net au bord de la zone, poussiere, sol fendu et brule, des flammes qui restent un instant */
 const EXPLOSIVE_CRA = { mult: 2.5, autour: 1, rayon: S, recharge: 10 };
+/* LA FLECHE EXPLOSIVE REFAITE (15/12/2026, « les gros triangles qui partent en cercle qui prennent la moitié de l'écran ça j'en veux plus [...] une explosion un peu
+   comme les bombes, couplée aux flammes du croca », puis « une grenade incendiaire au bout d'une flèche qui explose au contact », Mathieu) : la fleche part avec une petite
+   grenade rouge au bout, meche allumee qui crepite ; au contact, la boule de feu des bombes du Roublard, une gerbe de flammes basses comme le souffle de Crocabulia, des
+   gouttes de feu qui retombent et le sol qui brule un moment dans la zone. Rien ne change au jeu (degats, zone, recharge). */
+function grenadeSB() { const g = new T.Group(), corps = sphere(0.1, '#b8321e', 1); corps.scale.set(1, 1, 1.25); g.add(corps);
+  const bande = cyl(0.104, 0.104, 0.05, '#2e2a26', 10); bande.rotation.x = Math.PI / 2; g.add(bande);
+  const tete = cyl(0.04, 0.05, 0.06, '#8a8f96', 8); tete.rotation.x = -Math.PI / 2; tete.position.z = -0.14; g.add(tete);
+  const meche = new T.Mesh(new T.IcosahedronGeometry(0.045, 1), new T.MeshBasicMaterial({ color: '#ffd04a', transparent: true, depthWrite: false })); meche.position.z = -0.19; g.add(meche); g.userData.meche = meche;
+  g.traverse((o) => { o.raycast = () => {}; }); return g; }
+function flammesCrocaSB(x, y, z, R) { /* la gerbe de flammes basses qui roule sur le sol jusqu'au bord de la zone, comme le souffle du Heaume de Crocabulia */
+  let t = 0; const N = 16, v = R * 2.1;
+  effets.push((dt) => { t += dt; if (t > 0.3) return true; const n = t < 0.18 ? 2 : 1;
+    for (let k = 0; k < N; k++) { const a = k / N * Math.PI * 2 + t * 1.3, dx = Math.sin(a), dz = Math.cos(a);
+      for (let i = 0; i < n; i++) { const e = (fxAlea() - 0.5) * 0.5, ca = Math.cos(e), sa = Math.sin(e), vx = (dx * ca - dz * sa) * v * fxEntre(0.8, 1.1), vz = (dz * ca + dx * sa) * v * fxEntre(0.8, 1.1);
+        emettre(FX_VIF, 1, { x: x + dx * 0.2, y: y + 0.25, z: z + dz * 0.2, v: [vx, 0.6 + fxAlea() * 0.8, vz], vie: [0.42, 0.6], taille: [0.16, 1.45], c: ['#fffbe0', '#ffd04a', '#ff6a1e', '#8a1a06'], a: 1, frein: 1.1, grav: -1.6, vrot: 3, entree: 0.03 }); } }
+    return false; }); }
+function incendieSB(x, y, z, R) { /* le sol qui brule : des langues de feu qui vacillent un moment dans la zone, puis s'eteignent */
+  if (typeof langueFeu === 'function') for (let i = 0; i < 11; i++) { const b = i / 11 * Math.PI * 2 + fxAlea() * 0.6, d = R * (0.15 + 0.75 * fxAlea()); langueFeu(x + Math.sin(b) * d, y + 0.02, z + Math.cos(b) * d, 0.75 + fxAlea() * 0.55, 1.5 + fxAlea() * 0.9, fxAlea() * 6); }
+  emettre(FX_VIF, 22, { x, y: y + 0.5, z, r: 0.2, dv: 3.2, v: [0, 3.4, 0], vie: [0.6, 1.0], taille: [0.16, 0.06], c: ['#fff1a0', '#ffb02e', '#ff5a1e'], a: 1, grav: 9, frein: 0.8, sol: y + 0.03, rebond: 0.15 }); /* (des gouttes de feu qui retombent) */
+  tacheSol(x, y, z, R * 0.95, '#ff5a1e', 0.32, 1.4, '#ffb02e'); for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; brulure(x + Math.sin(a) * R * 0.6, y, z + Math.cos(a) * R * 0.6, 0.55); } }
 function flecheExplosiveCra(pt) {
   const st = statsPerso(), pp = paysanMesh.position, cib = monstreVise(pt, 2.2), portee = st.portee + S;
   if (!cib) { toast('Vise un monstre.'); return false; }
   if (Math.hypot(cib.x - pp.x, cib.z - pp.z) > portee + (cib.d.corps || 0.4)) { toast('Trop loin : rapproche-toi.'); return false; }
   tournerBase(cib.x, cib.z); son('arc'); const pv = new T.Vector3(cib.x, cib.m.position.y + (cib.haut || 1.4) * 0.5, cib.z); gesteSB(['tir_2', 'tir_1'], 0.42, { bloque: 0, debut: 0.25 });
-  { const ys = solA(cib.x, cib.z); anneauSolSB(cib.x, ys, cib.z, EXPLOSIVE_CRA.rayon, 0.5, '#ff5a1e', 0.3, 0.95, 0.06); anneauSolSB(cib.x, ys, cib.z, EXPLOSIVE_CRA.rayon * 0.7, 0.3, '#ffd27a', 0.28, 0.8, 0.08); }
-  effetFrappe('cra', pv, () => { if (!combat || combat.fin) return; const x = cib.x, z = cib.z, y = solA(x, z);
-    explosionSB(x, y, z, EXPLOSIVE_CRA.rayon, { f: 1.15, colonne: true, devant: 0.55 * ((cib.d && cib.d.ombre) || 1) + 0.3 }); eclatEcranSB(new T.Vector3(x, y + 0.8, z), '#ff8a2e', { n: 12, long: 240, duree: 240 });
-    if (typeof langueFeu === 'function') for (let i = 0; i < 6; i++) { const b = i / 6 * Math.PI * 2 + fxAlea() * 0.5, d = EXPLOSIVE_CRA.rayon * (0.3 + 0.45 * fxAlea()); langueFeu(x + Math.sin(b) * d, y + 0.02, z + Math.cos(b) * d, 0.5 + fxAlea() * 0.4, 0.9 + fxAlea() * 0.5, fxAlea() * 6); }
+  { const ys = solA(cib.x, cib.z); anneauSolSB(cib.x, ys, cib.z, EXPLOSIVE_CRA.rayon, 0.5, '#ff5a1e', 0.3, 0.95, 0.06); }
+  const de = pointeArc(paysanMesh), fl = new T.Group(), tige = boite(0.04, 0.04, 0.6, '#8a5a2e'); tige.position.z = -0.1; fl.add(tige); const G = grenadeSB(); G.position.z = 0.32; G.rotation.y = Math.PI; fl.add(G);
+  [-1, 1].forEach((sgn) => { const p = boite(0.005, 0.09, 0.12, '#f4efe2'); p.position.set(0, sgn * 0.03, -0.36); p.rotation.x = sgn * 0.5; fl.add(p); }); /* (l'empennage) */
+  fl.traverse((o) => { o.raycast = () => {}; }); scene.add(fl); fl.position.copy(de); G.scale.setScalar(1.45); fl.lookAt(pv); decocher(de, pv);
+  let t = 0, tr = 0; vieFxSB((dt) => { t += dt / 0.34; const u = Math.min(1, t); const avant = fl.position.clone(); fl.position.lerpVectors(de, pv, u); fl.position.y += Math.sin(u * Math.PI) * 0.45;
+    if (fl.position.distanceToSquared(avant) > 1e-6) fl.lookAt(fl.position.clone().add(fl.position.clone().sub(avant)));
+    const m = G.userData.meche; m.scale.setScalar(0.8 + 0.5 * fxAlea()); traineeFleche(fl.position, 'feu');
+    if ((tr += dt) > 0.02) { tr = 0; const q = m.getWorldPosition(new T.Vector3()); emettre(FX_VIF, 3, { x: q.x, y: q.y, z: q.z, r: 0.03, dv: 1.6, vie: [0.12, 0.25], taille: [0.07, 0.02], c: ['#ffffff', '#ffe08a', '#ff8a2e'], a: 1, grav: 4, etire: 0.03 }); }
+    if (t < 1) return false;
+    const x = cib.x, z = cib.z, y = solA(x, z), R = EXPLOSIVE_CRA.rayon, vc = new T.Vector3(camera.position.x - x, 0, camera.position.z - z).normalize(), dv = 0.55 * ((cib.d && cib.d.ombre) || 1) + 0.3;
+    if (typeof explosion === 'function' && typeof bouleFeu === 'function') explosion(x + vc.x * dv, y, z + vc.z * dv, 1.15); else explosionSB(x, y, z, R, { f: 1.15, son: true, devant: dv });
+    flammesCrocaSB(x, y, z, R); incendieSB(x, y, z, R); flashLumiere(x, y + 0.8, z, '#ff7a1e', 3, 6, 0.9);
     if (cib.etat === 'actif') blesser(cib, Math.round(st.deg * EXPLOSIVE_CRA.mult), true);
-    monstresActifs().forEach((o) => { if (o !== cib && Math.hypot(o.x - x, o.z - z) <= EXPLOSIVE_CRA.rayon + (o.d.corps || 0.4)) { blesser(o, Math.round(st.deg * EXPLOSIVE_CRA.autour)); const d = new T.Vector3(o.x - x, 0, o.z - z); if (d.lengthSq() > 1e-6 && typeof coupClasse === 'function') coupClasse(o, d.normalize(), { recul: 0.4, couleur: '#ff7a1e', n: 8 }); } }); }, 'feu');
+    monstresActifs().forEach((o) => { if (o !== cib && Math.hypot(o.x - x, o.z - z) <= EXPLOSIVE_CRA.rayon + (o.d.corps || 0.4)) { blesser(o, Math.round(st.deg * EXPLOSIVE_CRA.autour)); const d = new T.Vector3(o.x - x, 0, o.z - z); if (d.lengthSq() > 1e-6 && typeof coupClasse === 'function') coupClasse(o, d.normalize(), { recul: 0.4, couleur: '#ff7a1e', n: 8 }); } });
+    return true; }, () => jeter(fl));
 }
 
 /* ---------- l'Osamodas ---------- */
