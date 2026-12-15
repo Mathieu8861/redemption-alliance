@@ -95,16 +95,18 @@ function colonneSB(x, y, z, r, h, c1, c2, duree, o) {
   fxVie(m, duree, (k) => { const s = Math.max(0.01, r * (k < 0.08 ? 0.6 + 0.4 * k / 0.08 : 1 - 0.85 * Math.pow((k - 0.08) / 0.92, 1.5))); m.scale.set(s, h * Math.min(1, k / 0.06 + 0.3), s); U.uT.value = k * duree; U.uA.value = o * (k < 0.06 ? k / 0.06 : 1 - Math.pow(k, 2)); });
   return m;
 }
-/* un anneau au sol qui s'ouvre (r0 < r1) ou se referme (r0 > r1) */
+/* un anneau au sol qui s'ouvre (r0 < r1) ou se referme (r0 > r1) ; une geometrie par epaisseur, faite une fois et gardee (15/12/2026, « qu'on saccage pas les fps / la memoire inutilement », Mathieu : avant, une par anneau) */
+const ANNEAUX_SB = new Map(), geoAnneauSB = (ep) => { const k = Math.round(ep * 1000); let g = ANNEAUX_SB.get(k); if (!g) { g = new T.RingGeometry(1 - ep, 1, 56); partager(g); ANNEAUX_SB.set(k, g); } return g; };
 function anneauSolSB(x, y, z, r0, r1, couleur, duree, o, ep) {
-  const m = new T.Mesh(ep ? new T.RingGeometry(1 - ep, 1, 56) : GEO_ANNEAU_S, fxMat(couleur, o)); m.rotation.x = -Math.PI / 2; m.position.set(x, y + 0.07, z); m.renderOrder = 4;
+  const m = new T.Mesh(ep ? geoAnneauSB(ep) : GEO_ANNEAU_S, fxMat(couleur, o)); m.rotation.x = -Math.PI / 2; m.position.set(x, y + 0.07, z); m.renderOrder = 4;
   fxVie(m, duree, (k) => { const e = 1 - Math.pow(1 - k, 3); m.scale.setScalar(Math.max(0.01, r0 + (r1 - r0) * e)); m.material.opacity = o * Math.min(1, k / 0.08) * (1 - k * k); });
   return m;
 }
 /* un sceau au sol : deux cercles et des traits qui tournent ; rend le groupe, g.userData.op(f) regle son opacite */
+const GEO_SCEAU1_SB = new T.RingGeometry(0.9, 1, 64), GEO_SCEAU2_SB = new T.RingGeometry(0.6, 0.66, 48), GEO_AURA_SB = new T.RingGeometry(0.75, 0.95, 40); partager(GEO_SCEAU1_SB, GEO_SCEAU2_SB, GEO_AURA_SB); /* (faits une fois) */
 function sceauSB(R, c1, c2, n) {
   const g = new T.Group(), M = [], roue = new T.Group(), plat = (geo, c, o, par) => { const m = new T.Mesh(geo, fxMat(c, o)); m.rotation.x = -Math.PI / 2; m.renderOrder = 3; (par || g).add(m); M.push([m.material, o]); return m; };
-  plat(new T.RingGeometry(0.9, 1, 64), c1, 0.9); plat(new T.RingGeometry(0.6, 0.66, 48), c2, 0.75); plat(GEO_DISQUE, c1, 0.12); g.add(roue);
+  plat(GEO_SCEAU1_SB, c1, 0.9); plat(GEO_SCEAU2_SB, c2, 0.75); plat(GEO_DISQUE, c1, 0.12); g.add(roue);
   for (let i = 0; i < (n || 8); i++) { const b = new T.Mesh(GEO_TRAIT_SOL, fxMat(i % 2 ? c2 : c1, 0.95)), a = i / (n || 8) * Math.PI * 2; b.scale.set(0.06, 1, 0.2); b.position.set(Math.sin(a) * 0.78, 0.005, Math.cos(a) * 0.78); b.rotation.y = a; b.renderOrder = 3; roue.add(b); M.push([b.material, 0.95]); }
   g.scale.setScalar(R); g.userData.roue = roue; g.userData.op = (f) => M.forEach(([m, o]) => { m.opacity = o * f; }); g.userData.op(0); g.traverse((q) => { q.raycast = () => {}; }); scene.add(g); return g;
 }
@@ -416,7 +418,9 @@ const EXPLOSIVE_CRA = { mult: 2.5, autour: 1, rayon: S, recharge: 10 };
    comme les bombes, couplée aux flammes du croca », puis « une grenade incendiaire au bout d'une flèche qui explose au contact », Mathieu) : la fleche part avec une petite
    grenade rouge au bout, meche allumee qui crepite ; au contact, la boule de feu des bombes du Roublard, une gerbe de flammes basses comme le souffle de Crocabulia, des
    gouttes de feu qui retombent et le sol qui brule un moment dans la zone. Rien ne change au jeu (degats, zone, recharge). */
-function grenadeSB() { const g = new T.Group(), corps = sphere(0.1, '#b8321e', 1); corps.scale.set(1, 1, 1.25); g.add(corps);
+let GRENADE_SB = null; /* (le modele, fait une fois ; chaque fleche en prend une copie qui partage ses formes et ses matieres) */
+function grenadeSB() { if (!GRENADE_SB) { GRENADE_SB = grenadeNeuveSB(); delete GRENADE_SB.userData.meche; partager(GRENADE_SB); } /* (sans sa reference dans userData : clone() la copierait en JSON) */ const g = GRENADE_SB.clone(); g.userData.meche = g.children[g.children.length - 1]; return g; }
+function grenadeNeuveSB() { const g = new T.Group(), corps = sphere(0.1, '#b8321e', 1); corps.scale.set(1, 1, 1.25); g.add(corps);
   const bande = cyl(0.104, 0.104, 0.05, '#2e2a26', 10); bande.rotation.x = Math.PI / 2; g.add(bande);
   const tete = cyl(0.04, 0.05, 0.06, '#8a8f96', 8); tete.rotation.x = -Math.PI / 2; tete.position.z = -0.14; g.add(tete);
   const meche = new T.Mesh(new T.IcosahedronGeometry(0.045, 1), new T.MeshBasicMaterial({ color: '#ffd04a', transparent: true, depthWrite: false })); meche.position.z = -0.19; g.add(meche); g.userData.meche = meche;
@@ -608,7 +612,7 @@ function criOurs() {
     effets.push((dt) => { s += dt; if (!iv.m || !combat || combat.fin) return true; const k = Math.min(1, s / D), iy = iv.m.position.y + 0.8;
       emettre(FX_LUM, 2, { x: de.x + (iv.x - de.x) * k, y: de.y + (iy - de.y) * k + Math.sin(k * Math.PI) * 1.1, z: de.z + (iv.z - de.z) * k, r: 0.06, vie: [0.22, 0.34], taille: [0.32, 0.05], c: ['#ffffff', '#ffb04a'], a: 0.95 });
       if (k < 1) return false; flechesBonus(iv.x, iv.m.position.y + 0.7, iv.z, '#ffb04a'); onde(iv.x, iv.m.position.y + 0.05, iv.z, 1.6, '#ffb04a', 0.35, 0.8); emettre(FX_LUM, 14, { x: iv.x, y: iv.m.position.y + 0.2, z: iv.z, r: 0.6, plat: true, v: [0, 2.2, 0], dv: 0.3, vie: [0.4, 0.7], taille: [0.16, 0.03], c: ['#ffffff', '#ffd27a', '#d9822a'], a: 0.9 });
-      const r = new T.Mesh(new T.RingGeometry(0.75, 0.95, 40), fxMat('#ffb04a', 0)); r.rotation.x = -Math.PI / 2; r.renderOrder = 3; r.raycast = () => {}; scene.add(r); auras.set(iv, r); return true; }); });
+      const r = new T.Mesh(GEO_AURA_SB, fxMat('#ffb04a', 0)); r.rotation.x = -Math.PI / 2; r.renderOrder = 3; r.raycast = () => {}; scene.add(r); auras.set(iv, r); return true; }); });
   vieFxSB((dt) => { t += dt; const f = Math.min(1, t / 0.3) * (c.criOurs < 0.5 ? Math.max(0, c.criOurs / 0.5) : 1), bat = 0.5 + 0.5 * Math.sin(t * 8);
     auras.forEach((r, iv) => { if (!iv.m || !iv.m.parent) { r.visible = false; return; } r.visible = true; r.position.set(iv.x, iv.m.position.y + 0.07, iv.z); r.scale.setScalar(1 + 0.08 * bat); r.material.opacity = 0.75 * f * (0.7 + 0.3 * bat);
       if (fxAlea() < dt * 12) { const b = fxAlea() * Math.PI * 2; emettre(FX_VIF, 1, { x: iv.x + Math.sin(b) * 0.6, y: iv.m.position.y + 0.2, z: iv.z + Math.cos(b) * 0.6, v: [0, 1.6, 0], dv: 0.4, vie: [0.4, 0.7], taille: [0.09, 0.02], c: ['#fff0c8', '#ffb04a', '#c8501a'], a: f, grav: -0.4, frein: 1 }); } });
@@ -648,7 +652,9 @@ const SEMTEX_ROUB = { meche: 2, mult: 2, rayon: S, recharge: 12 };
    des filets de colle verte. Elle part du flingue en tournant (le meme temps de vol que la balle d'avant), s'ecrase sur le monstre dans une giclee de colle, et
    reste collee sur son flanc ; sa diode clignote de plus en plus vite et un cercle rouge au sol, a la taille de la zone (1 case), se remplit jusqu'a l'explosion :
    une explosion propre, grosse, qui ne cache pas le perso sous la fumee */
-function modeleSemtexSB() {
+let SEMTEX_SB = null; /* (formes et matieres faites une fois ; la diode de chaque copie a sa matiere, elle clignote) */
+function modeleSemtexSB() { if (!SEMTEX_SB) { SEMTEX_SB = semtexNeuveSB(); delete SEMTEX_SB.userData.diode; partager(SEMTEX_SB); } const g = SEMTEX_SB.clone(), diode = g.children[2]; diode.material = diode.material.clone(); g.userData.diode = diode; return g; }
+function semtexNeuveSB() {
   const g = new T.Group(), boule = new T.Mesh(new T.SphereGeometry(0.17, 18, 14), new T.MeshToonMaterial({ color: '#3a3f47' })); g.add(boule);
   const bande = new T.Mesh(new T.TorusGeometry(0.17, 0.025, 6, 24), new T.MeshToonMaterial({ color: '#c9a24a' })); bande.rotation.x = Math.PI / 2; g.add(bande);
   const diode = new T.Mesh(new T.SphereGeometry(0.055, 12, 10), new T.MeshBasicMaterial({ color: '#ff2a1a' })); diode.position.set(0, 0.12, 0.1); g.add(diode);

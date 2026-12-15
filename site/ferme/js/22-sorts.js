@@ -747,11 +747,11 @@ function finCawotteGeante(c, abattue) {
 /* LA CAWOTTE GEANTE DU IOP (15/12/2026, « t'as une autre proposition pour le sort du iop ? », puis « moi je vois bien une cawotte géante à moitié enterrée, tant qu'on reste
    dans sa zone on se regen », Mathieu) : elle sort de terre la ou tu vises (5 cases au plus), penchee et a moitie enterree, et reste 8 s ; dans sa zone (2 cases), chacun
    reprend 2 % de sa vie max par seconde, toi et tes allies du labo (le soin des flaques du Lapino, FLAQUES_LAPINO, 29zzg-osa-refonte.js : chacun se soigne chez lui) */
-const CAWOTTE_SOIN_IOP = { duree: 8, rayon: 2 * S };
+const CAWOTTE_SOIN_IOP = { duree: 8, rayon: 2 * S }, GEO_ZONE_CAWI = new T.CircleGeometry(2 * S, 48), GEO_BORD_CAWI = new T.RingGeometry(2 * S - 0.12, 2 * S, 64); partager(GEO_ZONE_CAWI, GEO_BORD_CAWI); /* (la zone, faite une fois) */
 function cawotteSoinIop(pt, S0) {
   const c0 = combat, C = CAWOTTE_SOIN_IOP, q = pointSort(pt, S0.portee), x = q.x, z = q.z, y = hauteurSol(x, z, caseIci(x, z)), R = C.rayon, pp = paysanMesh.position, D = C.duree * mxc();
   const m = fabriquerCawotteGeante(); m.scale.setScalar(0.2); m.position.set(x, y - 1.2, z); m.rotation.set(0.28, Math.atan2(pp.x - x, pp.z - z), -0.18); m.traverse((o) => { o.raycast = () => {}; }); scene.add(m);
-  const zone = new T.Group(), disque = new T.Mesh(new T.CircleGeometry(R, 48), fxMat('#5fd08a', 0)), bord = new T.Mesh(new T.RingGeometry(R - 0.12, R, 64), fxMat('#9ff5b4', 0));
+  const zone = new T.Group(), disque = new T.Mesh(GEO_ZONE_CAWI, fxMat('#5fd08a', 0)), bord = new T.Mesh(GEO_BORD_CAWI, fxMat('#9ff5b4', 0));
   [disque, bord].forEach((o) => { o.rotation.x = -Math.PI / 2; o.renderOrder = 3; zone.add(o); }); bord.position.y = 0.01; zone.position.set(x, y + 0.06, z); scene.add(zone);
   const F = { x, y, z, r: R, t: D, mult: 1, g: zone }; if (typeof FLAQUES_LAPINO !== 'undefined') FLAQUES_LAPINO.push(F);
   onde(x, y + 0.05, z, R, '#5fd08a', 0.45, 0.85); secousse(0.08, 0.2); mottes(x, y, z, 12, 1.0); poussiere(x, y, z, 8, 1.0, '#8a6a48'); chiffre('Cawotte géante', new T.Vector3(x, y + 2.4, z), 'gros');
