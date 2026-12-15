@@ -378,9 +378,9 @@ const LEG_ROUB_FX = {
       let t = 0, saute = -1; effets.push((dt) => { t += dt; if (combat !== c0 || c0.fin) { jeter(trou, bord); return true; }
         if (saute < 0) { bord.material.opacity = 0.45 + 0.35 * Math.sin(t * 6);
           if (t >= 6 || autour(x, z, rTrou * 0.8).length) { saute = t; explosion(x, y + 0.1, z, 1.3); onde(x, y, z, R + 0.6, '#3aa6e0', 0.4, 0.9);
-            autour(x, z, R).forEach((o) => { blesserAvecJuice(o, n, true); if (o.etat === 'actif') o.bloqueT = Math.max(o.bloqueT || 0, (o.d.boss ? 1 : 2) * mxc()); }); }
+            autour(x, z, R).forEach((o) => { blesserAvecJuice(o, n, true); if (o.etat === 'actif') { const D = (o.d.boss ? 1 : 2) * mxc(); o.bloqueT = Math.max(o.bloqueT || 0, D); tomberTrouRoub(o, x, z, rTrou, D, c0); } }); }
           return; }
-        const k = (t - saute) / 2; bord.material.opacity = 0.8 * (1 - k); trou.material.opacity = 0.85 * (1 - k); if (k >= 1) { jeter(trou, bord); trou.geometry.dispose(); bord.geometry.dispose(); return true; } }); }, { fort: true, droit: true }); },
+        const k = (t - saute) / (2 * mxc() + 0.3); bord.material.opacity = 0.8 * (1 - k); trou.material.opacity = 0.85 * (1 - k); if (k >= 1) { jeter(trou, bord); trou.geometry.dispose(); bord.geometry.dispose(); return true; } }); }, { fort: true, droit: true }); },
   chene(pt, st, c0) { const cib = cibleProche(pt, 1.5 * S); if (!cib) return; const pv = new T.Vector3(cib.x, cib.m.position.y + cib.haut * 0.5, cib.z), n = Math.max(1, Math.round(st.deg * 0.6 * mxc()));
     tirerBalle(pv, (p, dir) => { if (combat !== c0 || c0.fin || cib.etat !== 'actif') return; eclatBalle(p, dir, {}); cib.bloqueT = Math.max(cib.bloqueT || 0, (cib.d.boss ? 0.75 : 1.5) * mxc());
       onde(cib.x, sol(cib.x, cib.z), cib.z, 1.2 * S, '#86b84a', 0.4, 0.8); let t = 0, pique = 0;
@@ -390,6 +390,28 @@ const LEG_ROUB_FX = {
   ancestral(pt, st, c0) { const cib = cibleProche(pt, 1.5 * S); if (!cib) return; const pv = new T.Vector3(cib.x, cib.m.position.y + cib.haut * 0.5, cib.z), D = 4 * mxc();
     tirerBalle(pv, (p, dir) => { if (combat !== c0 || c0.fin || cib.etat !== 'actif') return; eclatBalle(p, dir, {}); onde(cib.x, sol(cib.x, cib.z), cib.z, 0.8 * S, '#a64dff', 0.35, 0.7);
       marquerRoub(cib, D); }, { fort: true, droit: true }); } };
+/* (15/12/2026, « oui ajoute de vrais rochers », Mathieu) la Balle de roc : des pics de roche qui jaillissent en couronne autour du monstre (les pics de la Couronne
+   du Craqueleur, 29zzh) et des cailloux projetes tout autour, en plus du seisme */
+function rochersRoub(x, y, z, R) {
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + fxAlea() * 0.35, r = R * (0.8 + 0.2 * fxAlea()), px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r;
+    picDePierre(px, sol(px, pz), pz, i, 0.85 + 0.4 * fxAlea(), 1.4); }
+  for (let i = 0; i < 9; i++) { const m = new T.Mesh(GEO_CAILLOU_CQ, MAT_PIERRE_CQ[i % 3]), a = fxAlea() * Math.PI * 2, r0 = fxAlea() * R * 0.4, r1 = R * (0.9 + fxAlea() * 0.7), s = 0.6 + fxAlea() * 0.7;
+    const x0 = x + Math.sin(a) * r0, z0 = z + Math.cos(a) * r0, x1 = x + Math.sin(a) * r1, z1 = z + Math.cos(a) * r1, H = 1.2 + fxAlea() * 1.6, D = 0.55 + fxAlea() * 0.25; m.scale.setScalar(s);
+    fxVie(m, D + 0.4, (k) => { const u = Math.min(1, k * (D + 0.4) / D); m.position.set(x0 + (x1 - x0) * u, y + 0.1 + Math.sin(u * Math.PI) * H, z0 + (z1 - z0) * u); m.rotation.set(k * 9, k * 7, 0);
+      m.scale.setScalar(s * (k > 0.85 ? Math.max(0.01, (1 - k) / 0.15) : 1)); if (u >= 1 && !m.userData.pose) { m.userData.pose = true; poussiere(x1, y, z1, 2, 0.4, '#cdb89a'); } }); }
+}
+/* (15/12/2026, « l'arme corail, il tombe pas dans un trou les monstres si jamais il reste a la surface », Mathieu) le Trou piege : les monstres touches glissent
+   dans le trou (un boss ou un monstre ancre reste ou il est) et s'y enfoncent jusqu'a la taille tant qu'ils sont coinces (un boss un peu seulement), puis en
+   ressortent. L'enfoncement passe par mo.hop (le decalage en hauteur du monstre, 21-combat) */
+function tomberTrouRoub(o, x, z, rTrou, D, c0) {
+  const boss = !!(o.d.boss || o.d.demi), h = o.haut || 1.2, x0 = o.x, z0 = o.z, a = Math.atan2(x0 - x, z0 - z), dF = Math.min(Math.hypot(x0 - x, z0 - z), rTrou * 0.4);
+  const xF = x + Math.sin(a) * dF, zF = z + Math.cos(a) * dF, bas = -(boss ? 0.25 : 0.55) * h, tire = !boss && !o.ancre; let t = 0, tombe = false;
+  effets.push((dt) => { t += dt; if (combat !== c0 || c0.fin || o.etat !== 'actif') { o.hop = 0; return true; }
+    const g = Math.min(1, t / 0.25), e = g * g; if (tire && t <= 0.3) { o.x = x0 + (xF - x0) * e; o.z = z0 + (zF - z0) * e; }
+    if (g >= 1 && !tombe) { tombe = true; poussiere(o.x, sol(o.x, o.z), o.z, 5, 0.5, '#9a8a6a'); }
+    o.hop = bas * (t < 0.25 ? e : t < D ? 1 : Math.max(0, 1 - (t - D) / 0.3));
+    if (t < D + 0.3) return false; o.hop = 0; return true; });
+}
 /* la marque : la tete de mort au-dessus du monstre, D secondes (le chef la pose aussi sur son vrai monstre quand un invite marque son reflet, 29zs) */
 function marquerRoub(cib, D) { const c0 = combat; cib.marqueRoub = Math.max(cib.marqueRoub || 0, D); if (cib.__crane) return; cib.__crane = true;
   const sp = new T.Sprite(new T.SpriteMaterial({ map: texCrane(), transparent: true, depthWrite: false, depthTest: false })); sp.renderOrder = 9; scene.add(sp);
@@ -405,6 +427,7 @@ function marquerRoub(cib, D) { const c0 = combat; cib.marqueRoub = Math.max(cib.
   { const R = ratonIci(); if (R) R.tir(); } toast(S2.nom + ' !', 'or');
   if (!tire && typeof annoncerMulti === 'function') try { annoncerMulti({ k: 'leg', e: emp, o: (S_.equip && S_.equip[emp]) || null, x: q2M(pt.x), z: q2M(pt.z) }); } catch (e) { /* rien */ }   /* (les autres le voient, 29zs : son sort rejoue sur son avatar) */
   setTimeout(() => { if (combat === c && !c.fin) LEG_ROUB_FX[cle](pt, st, c); }, 120); }; }
+window.legRoubEssai = (cle, pt, st) => LEG_ROUB_FX[cle](pt, st, combat);   /* (pour le banc) */
 
 /* ---------- LES SORTS DES COIFFES LEGENDAIRES (13/12/2026, propositions validees par Discord, Mathieu : « Ok faisons ca ») : les trois coiffes qui ont un sort
    par classe (la Couronne du Bouftou Royal, celle du Craqueleur, le Heaume de Crocabulia) ; la Lance d'os du Chafer et la Hache du Bworker sont communes a
@@ -436,7 +459,7 @@ Object.assign(LEG_ROUB_FX, {
       if (k < 1) return false; paysanMesh.position.y = u.y; if (cel && praticable(cel)) u.cellule = cel; u.enVol = false; poussiere(x, u.y, z, 5, 0.6, '#c9b48e'); return true; }); },
   craq(pt, st, c0) { const C = COIFFES_ROUB.craq, cib = cibleProche(pt, 1.5 * S); if (!cib) return; const pv = new T.Vector3(cib.x, cib.m.position.y + cib.haut * 0.5, cib.z), n = Math.max(1, Math.round(st.deg * C.part * mxc()));
     tirerBalle(pv, (p, dir) => { if (combat !== c0 || c0.fin) return; eclatBalle(p, dir, {}); const x = cib.x, z = cib.z, y = sol(x, z);
-      seisme(x, y, z, C.zone * 0.8); autour(x, z, C.zone).forEach((o) => blesserAvecJuice(o, n, true));
+      seisme(x, y, z, C.zone * 0.8); rochersRoub(x, y, z, C.zone); autour(x, z, C.zone).forEach((o) => blesserAvecJuice(o, n, true));
       if (cib.etat !== 'actif') return; const D = (cib.d.boss ? C.fige / 2 : C.fige) * mxc(); cib.bloqueT = Math.max(cib.bloqueT || 0, D);
       const gangue = new T.Mesh(new T.IcosahedronGeometry(1, 1), new T.MeshToonMaterial({ color: '#9a8f80', transparent: true, opacity: 0.55, flatShading: true })); scene.add(gangue); /* (une gangue de pierre autour du monstre, qui s'effrite a la fin) */
       let t = 0; effets.push((dt) => { t += dt; const fini = combat !== c0 || c0.fin || cib.etat !== 'actif' || t >= D;
