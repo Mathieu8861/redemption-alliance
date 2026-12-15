@@ -239,6 +239,10 @@ function pressionIop(pt) {
     let da = Math.atan2(dx, dz) - a; da = Math.atan2(Math.sin(da), Math.cos(da)); if (Math.abs(da) > P.ouv && d > 0.9) return;
     k++; etoileImpact(new T.Vector3(o.x, o.m.position.y + o.haut * 0.5, o.z), 1.1); blesser(o, Math.round(st.deg * P.mult), true); touches.push([o, d || 1, dx, dz]);
     if (o.etat === 'actif') { const L = d || 1; glisserMonstre(o, o.x + dx / L * P.recul, o.z + dz / L * P.recul, 0.22); } });
+  /* (15/12/2026, « pression du iop il faudrait aussi boost ce sort, car le bond ca apporte 10% des hp max regen, ca fait mal de les perdre », Mathieu) : le meme
+     soin que le Bond (soinBond, 18-geliere.js : 6 % de sa vie au premier monstre touche, 2 % par monstre en plus, 12 % au plus) */
+  if (combat && !combat.fin && k) { const h = Math.round(Math.min(combat.pvMax - combat.pv, st.pvMax * soinBond(k))); if (h > 0) { combat.pv += h; if (combat.st) combat.st.soins += h;
+    chiffre('+' + h, new T.Vector3(pp.x, pp.y + 1.7, pp.z), 'soin'); croixSoin(pp.x, pp.y, pp.z, Math.min(4, k)); } }
   const y = solA(pp.x, pp.z), sens = (pressionIop.n = (pressionIop.n || 0) + 1) % 2 ? 1 : -1;
   grandeTailladeSB(pp.x, y + 0.85, pp.z, a, 2.15, sens);
   [[0.95, 0], [0.45, 0.03]].forEach(([h, ret]) => plusTardSB(0.02 + ret, () => { /* (la lame d'air : un croissant a la hauteur des monstres qui file jusqu'au bout du cone et s'amincit) */
@@ -753,7 +757,7 @@ function pantinRoub(pt) {
 /* ---------- la table des sorts ---------- */
 const SORTS_BASE = {
   iop: {
-    30: { icone: 'sortbase-iop-30', nom: 'Pression', niv: 30, recharge: PRESSION_IOP.recharge, teinte: '#ffb04a', desc: 'Un grand coup d\'épée en arc devant lui : ' + PRESSION_IOP.mult + ' fois ses dégâts à tous les monstres du cône, repoussés d\'une case (pas les boss).',
+    30: { icone: 'sortbase-iop-30', nom: 'Pression', niv: 30, recharge: PRESSION_IOP.recharge, teinte: '#ffb04a', desc: 'Un grand coup d\'épée en arc devant lui : ' + PRESSION_IOP.mult + ' fois ses dégâts à tous les monstres du cône, repoussés d\'une case (pas les boss). Il se soigne comme avec le Bond : 6 % de sa vie au premier monstre touché, 2 % par monstre en plus, 12 % au plus.',
       visee: () => ({ cone: true, ouv: PRESSION_IOP.ouv, portee: PRESSION_IOP.portee, texte: 'Vise : le coup part vers la souris.' }), lancer: (pt) => pressionIop(pt) },
     60: { icone: 'sortbase-iop-60', nom: 'Provocation', niv: 60, recharge: PROVOC_IOP.recharge, teinte: '#e2413a', desc: 'Il crie : les monstres à 3 cases sont attirés d\'une case vers lui (pas les boss), et il prend ' + Math.round(PROVOC_IOP.recus * 100) + ' % de dégâts en moins pendant ' + PROVOC_IOP.duree + ' s.',
       lancer: () => provocationIop() },
