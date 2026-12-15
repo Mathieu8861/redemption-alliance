@@ -105,7 +105,7 @@ function salleCourte(dest, dur, v) { /* (13/12/2026) une reverberation courte, a
 /* LES SONS ENREGISTRES (13/12/2026, « ca fait trop faux, trop electronique, faut que ca fasse comme dans un FPS », Mathieu) : les premiers fichiers son du jeu,
    des enregistrements libres de droits (CC0, assets/sons/SOURCES.txt), charges une fois et decodes dans le contexte audio du jeu ; un son pas encore charge
    joue sa version synthetisee. ECHANTILLONS : nom -> fichier. */
-const ECHANTILLONS = { 'roublard-tir': 'assets/sons/roublard-tir.mp3?v=3', 'roublard-boum': 'assets/sons/roublard-boum.mp3?v=3', 'roublard-gros': 'assets/sons/roublard-gros.mp3?v=3', 'roublard-flamme': 'assets/sons/roublard-flamme.mp3?v=1' };
+const ECHANTILLONS = { 'roublard-tir': 'assets/sons/roublard-tir.mp3?v=3', 'roublard-boum': 'assets/sons/roublard-boum.mp3?v=3', 'roublard-gros': 'assets/sons/roublard-gros.mp3?v=3', 'roublard-flamme': 'assets/sons/roublard-flamme.mp3?v=1', 'croca-souffle': 'assets/sons/croca-souffle.mp3?v=1' };
 let TAMPONS = {};
 function chargerEchantillons() { const a0 = ac; Object.entries(ECHANTILLONS).forEach(([nom, url]) => { if (TAMPONS[nom]) return; TAMPONS[nom] = 'charge';
   fetch(url).then((r) => r.arrayBuffer()).then((b) => a0.decodeAudioData(b)).then((t) => { if (ac === a0) TAMPONS[nom] = t; }).catch(() => { if (ac === a0) delete TAMPONS[nom]; }); }); }
@@ -159,7 +159,8 @@ const SONS = {
     craquements(t + 0.02, 0.3, gros ? 14 : 9, 0.7, 1200, 6000);
   },
   flingueF(t) { if (!echantillon(t, 'roublard-tir', 1.6)) SONS.flingue(t); },   /* (F : les enregistrements, 13/12/2026 ; la version A si le fichier n'est pas la) */
-  flamme(t) { if (!echantillon(t, 'roublard-flamme', 1.4)) SONS.sort(t); },   /* (14/12/2026 : le lance-flammes du Roublard, coiffe de Crocabulia, 4,3 s d'un seul tenant, son de Mathieu ; le son de sort si le fichier n'est pas la) */
+  flamme(t) { if (!echantillon(t, 'roublard-flamme', 1.4)) SONS.sort(t); },
+  souffleCroca(t) { echantillon(t, 'croca-souffle', 1.3); },   /* (15/12/2026, « 94102__cgeffex__fire-breathing-dragon, utilise celui-là pour la coiffe », Mathieu : le souffle de dragon du sort de la coiffe de Crocabulia, Iop et Cra, 1,6 s ; rien de plus si le fichier n'est pas la) */   /* (14/12/2026 : le lance-flammes du Roublard, coiffe de Crocabulia, 4,3 s d'un seul tenant, son de Mathieu ; le son de sort si le fichier n'est pas la) */
   flammeCourte(t) { /* (14/12/2026, « oui, sur mon compte », Mathieu : le debut du meme souffle pour le sort de la coiffe de Crocabulia des autres classes, un jet d'environ une seconde, coupe en fondu) */
     const b = TAMPONS['roublard-flamme']; if (!b || b === 'charge') { SONS.sort(t); return; } const s = ac.createBufferSource(); s.buffer = b; const g = G(1.4, busSons);
     g.gain.setValueAtTime(1.4, t + 0.7); g.gain.linearRampToValueAtTime(0.0001, t + 1.2); s.connect(g); s.start(t); s.stop(t + 1.25); },
