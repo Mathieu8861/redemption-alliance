@@ -807,10 +807,13 @@ function ouvrirSortsChoix() {
     RANGS_BASE.map((n) => { const S = L[n]; return S ? carte('<span class="pic img trois-d"><img src="assets/icones/' + S.icone + '.png?v=' + VERSION_MODELES + '" alt=""></span>', S.nom, S.desc + ' Recharge ' + S.recharge + ' s.', String(n), n) : ''; }).join('') + '</div>');
 }
 function prendreSortB(id) {
-  if (combat && !combat.fin) { toast('Tu changes de sort hors combat.'); return; }
+  if (combat && !combat.fin && !combat.entrainement) { toast('Tu changes de sort hors combat (ou à l\'entraînement au Poutch).'); return; } /* (15/12/2026, « qu'on puisse aussi changer de sort en étant au poutch », Mathieu) */
   const n = id === 'classe' ? null : +id; if (n && !(SORTS_BASE[classeDe()] && SORTS_BASE[classeDe()][n] && (NIV_ESSAI || niveau(S_.xp)) >= n)) return;
-  S_.sortB = n; sauver(); son('sort'); toast((n ? SORTS_BASE[classeDe()][n].nom : SORTS[classeDe()][1][0]) + ' est ton sort.', 'or'); ouvrirSortsChoix();
+  S_.sortB = n; sauver(); son('sort'); toast((n ? SORTS_BASE[classeDe()][n].nom : SORTS[classeDe()][1][0]) + ' est ton sort.', 'or'); if (combat && !n) iconeSortClasseSB(); ouvrirSortsChoix();
 }
+/* le bouton du sort reprend l'icone du sort de classe (comme au debut d'un combat, 21-combat.js) quand on y revient a l'entrainement */
+function iconeSortClasseSB() { const r = $('sort-rond'); if (!r) return; const cl = CLASSES.find((c) => c.id === classeDe()), mi = modeleIcones(classeDe(), S_.perso.look), m3 = 'sort3d-' + mi + '-sort';
+  r.innerHTML = (ICONES_3D.has(m3) ? '<img class="trois-d" src="assets/icones/' + m3 + '.png?v=' + VERSION_MODELES + (typeof V_ICONES_3D !== 'undefined' ? V_ICONES_3D : '') + '" alt="">' : '<img src="assets/icones/btn-sort-' + mi + '.png?v=' + VERSION_MODELES + '" alt="">') + '<span>' + cl.sort + '</span>'; }
 document.addEventListener('click', (ev) => { const b = ev.target.closest('[data-voir-sorts], [data-prendre-sort]'); if (!b || b.disabled) return;
   if (b.hasAttribute('data-voir-sorts')) ouvrirSortsChoix(); else prendreSortB(b.dataset.prendreSort); });
 
@@ -844,3 +847,14 @@ function royalAuxCouleursSB() {
 if (sortsBaseActifs() && typeof bouftouRoyalOsa === 'function') { const broSB = bouftouRoyalOsa;
   bouftouRoyalOsa = function () { const c = combat; if (c && !c.fin && !c.invoc && typeof invoquer === 'function') { const pp = paysanMesh.position, a = paysanMesh.rotation.y, p = pointLibre({ x: pp.x + Math.sin(a) * 1.5, z: pp.z + Math.cos(a) * 1.5 }, 3);
       try { invoquer(p); } catch (e) { /* rien */ } } return broSB.apply(this, arguments); }; }
+
+/* LA BARRE DU MODE TEST (15/12/2026, « change-moi la barre violette en mode test, elle se superpose avec les sorts pour les lancer, c'est trop chiant, et rajoute le
+   poutch aussi dans la barre que ce soit simple d'accès, et qu'on puisse aussi changer de sort en étant au poutch », Mathieu) : elle passe en colonne sur le bord gauche
+   (css/jeu.css), avec deux boutons de plus : « Poutch » (l'entrainement, meme en plein combat : le combat s'arrete net) et « Sorts » (la fenetre des sorts) */
+if (typeof bandeauTest === 'function') { const btSB = bandeauTest; bandeauTest = function () { btSB.apply(this, arguments); const b = document.getElementById('bandeau-test'); if (!b || b.querySelector('[data-test-poutch]')) return;
+  const ap = b.querySelector('[data-test="pv"]') || b.querySelector('[data-test="relancer"]'), f = document.createElement('span'); f.className = 'bt-extra';
+  f.innerHTML = '<button class="btn mini" data-test-poutch>Poutch</button>' + (sortsBaseActifs() ? '<button class="btn mini" data-test-sorts>Sorts</button>' : '');
+  if (ap && ap.nextSibling) b.insertBefore(f, ap.nextSibling); else b.appendChild(f); }; }
+document.addEventListener('click', (ev) => { const b = ev.target.closest('[data-test-poutch], [data-test-sorts]'); if (!b) return;
+  if (b.hasAttribute('data-test-sorts')) { ouvrirSortsChoix(); return; }
+  if (combat && combat.entrainement) { toast('Tu es déjà au Poutch.'); return; } if (combat) nettoyerCombat(combat, true); if (typeof vieAuMax === 'function') vieAuMax(); partirEntrainement(); });
