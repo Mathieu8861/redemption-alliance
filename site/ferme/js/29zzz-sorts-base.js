@@ -1064,3 +1064,62 @@ function frapperContagion(m, emp) { const c = combat; c[cdLeg(emp)] = CONTAGION.
       if (c.cible !== m) { c.cible = m; c.ordre = false; c.tenir = false; } const p = paysanMesh.position; if (Math.hypot(m.x - p.x, m.z - p.z) > porteeMono()) return false;
       c.contagionCourse = null; frapperContagion(m, emp); return true; }); return; }
   return exK.apply(this, arguments); }; }
+
+/* ---------- LE BOURBIER (Iop, Couperet du Dragon Cochon, compte de Mathieu) ----------
+   (15/12/2026, « Bourbier vas-y, faut bien gerer les animations par contre », Mathieu, sur la proposition : il plante son couperet dans le sol, la boue jaillit en
+   anneau autour de lui sur 1,5 case ; 2 fois tes degats, monstres colles 2 s (1 s un boss), et tant qu'ils sont colles ils prennent 25 % de degats en plus ; instantane,
+   recharge 12 s). L'animation : le geste coup_3 (l'arme levee au-dessus de la tete puis abattue), et a l'impact une flaque qui s'etale d'un coup, huit geysers de boue en
+   anneau, des paquets de boue projetes qui retombent en eclaboussures, des bulles qui crevent tant que la boue tient ; une galette de boue aux pieds des monstres colles.
+   Sur le compte de Mathieu (AP_ICI) */
+const BOURBIER = { nom: 'Bourbier', teinte: '#8e6640', recharge: 12, instant: true, rayon: 1.5 * S, mult: 2, colle: 2, colleBoss: 1, vuln: 0.25, geste: 0.62, impact: 0.22 };
+const bourbierIci = () => { try { return typeof AP_ICI !== 'undefined' && AP_ICI && !!S_ && !!S_.perso && classeDe() === 'iop'; } catch (e) { return false; } };
+{ const L = SORTS_LEG.dcochon; if (L) Object.defineProperty(L, 'parClasse', { get: () => (bourbierIci() ? { iop: BOURBIER } : undefined), enumerable: true, configurable: true }); }
+Object.keys(OBJETS).forEach((id) => { const o = OBJETS[id]; if (!o || o.leg !== 'dcochon' || !/-epee$/.test(id)) return; const d = Object.getOwnPropertyDescriptor(o, 'pouvoir'), lire = d && d.get ? d.get : () => d && d.value;
+  Object.defineProperty(o, 'pouvoir', { get: () => (bourbierIci() ? 'Sort Bourbier (touche 4) : tu plantes ton couperet dans le sol et la boue jaillit autour de toi, sur 1,5 case : ' + BOURBIER.mult + ' fois tes dégâts, et les monstres restent collés ' + BOURBIER.colle + ' s (' + BOURBIER.colleBoss + ' s pour un boss). Tant qu\'ils sont collés, ils prennent ' + Math.round(BOURBIER.vuln * 100) + ' % de dégâts en plus. Recharge ' + BOURBIER.recharge + ' s.' : lire.call(o)), enumerable: true, configurable: true }); });
+const BOUE_COUL = ['#4e3218', '#6a4524', '#7a5230', '#8e6640'], MATS_BOUE = BOUE_COUL.map((c) => mat(c)), GEO_BOULE_BOUE = new T.IcosahedronGeometry(1, 1), GEO_GEYSER_BOUE = (() => { const g = new T.CylinderGeometry(0.24, 0.15, 1, 8, 1, true); g.translate(0, 0.5, 0); return g; })(); /* (un jet evase vers le haut, une gerbe au sommet : pas un piquet) */
+function bourbierIop() {
+  const c0 = combat, pp = paysanMesh.position, u = paysanMesh.userData, B = BOURBIER; chemin = []; arrivee = null;
+  gesteSB(['coup_3', 'coup_2', 'coup_1'], B.geste, { bloque: B.geste * 0.85 }); son('epee');
+  let t = 0; effets.push((dt) => { t += dt; if (combat !== c0 || c0.fin) return true; chemin = []; arrivee = null; if (t < B.impact) return false; impactBourbier(c0); return true; }); /* (il reste en place le temps d'abattre son couperet) */
+}
+function impactBourbier(c0) {
+  const B = BOURBIER, pp = paysanMesh.position, a = paysanMesh.userData.angle || 0, x = pp.x, z = pp.z, y = solA(x, z), R = B.rayon, M = mxc(), D = B.colle * M, st = statsPerso();
+  const xL = x + Math.sin(a) * 0.7, zL = z + Math.cos(a) * 0.7; /* (la ou la lame entre dans le sol) */
+  secousse(0.18, 0.32); onde(x, y + 0.06, z, R + 0.4, '#8e6640', 0.45, 0.75); onde(x, y + 0.06, z, R * 0.6, '#6a4524', 0.35, 0.8); poussiere(x, y, z, 10, R * 0.8, '#9a7650');
+  if (typeof cratere === 'function') cratere(xL, y, zL, 0.7, 1.4); mottes(xL, y, zL, 10, 0.9);
+  /* la flaque : elle s'etale d'un coup, tient le temps que la boue colle, puis s'efface ; un bord plus sombre */
+  const mF = new T.MeshBasicMaterial({ color: '#5e3c1f', transparent: true, opacity: 0, depthWrite: false }), mB = new T.MeshBasicMaterial({ color: '#3a2410', transparent: true, opacity: 0, depthWrite: false });
+  const flaque = new T.Mesh(new T.CircleGeometry(R, 44), mF), bord = new T.Mesh(new T.RingGeometry(R * 0.88, R * 1.02, 44), mB); [flaque, bord].forEach((m, i) => { m.rotation.x = -Math.PI / 2; m.position.set(x, y + 0.05 + i * 0.01, z); m.renderOrder = 2; scene.add(m); });
+  /* les huit geysers en anneau : ils jaillissent l'un apres l'autre en tournant, retombent */
+  const geysers = []; for (let i = 0; i < 8; i++) { const an = a + i / 8 * Math.PI * 2, r = R * (0.72 + 0.12 * fxAlea()), g = new T.Mesh(GEO_GEYSER_BOUE, MATS_BOUE[i % 3]); g.position.set(x + Math.sin(an) * r, y, z + Math.cos(an) * r); g.scale.set(1, 0.01, 1); g.rotation.set((fxAlea() - 0.5) * 0.3, 0, (fxAlea() - 0.5) * 0.3); scene.add(g); const cr = new T.Mesh(GEO_BOULE_BOUE, MATS_BOUE[2 + (i % 2)]); cr.scale.setScalar(0.01); scene.add(cr); geysers.push({ g, cr, t0: i * 0.025, h: 1.0 + fxAlea() * 0.6, an, eclate: false }); }
+  /* les paquets de boue projetes : ils montent, retombent et s'ecrasent en galettes */
+  const paquets = []; for (let i = 0; i < 26; i++) { const an = fxAlea() * Math.PI * 2, r0 = R * (0.25 + 0.7 * fxAlea()), m = new T.Mesh(GEO_BOULE_BOUE, MATS_BOUE[i % 4]), s0 = 0.08 + fxAlea() * 0.12; m.scale.setScalar(s0); m.position.set(x + Math.sin(an) * r0, y + 0.2, z + Math.cos(an) * r0); scene.add(m);
+    paquets.push({ m, s0, vx: Math.sin(an) * (1 + fxAlea() * 2.5), vz: Math.cos(an) * (1 + fxAlea() * 2.5), vy: 4 + fxAlea() * 4, t0: fxAlea() * 0.08, vr: (fxAlea() - 0.5) * 12 }); }
+  const galettes = [], bulles = []; let t = 0, tb = 0;
+  /* les coups : 2 fois ses degats ; les monstres colles, une galette a leurs pieds et +25 % de degats pris */
+  c0.monstres.slice().forEach((o) => { if (o.etat !== 'actif' || Math.hypot(o.x - x, o.z - z) > R + 0.3 * (o.d.ombre || 1)) return; const yo = o.m ? o.m.position.y : y;
+    etoileImpact(new T.Vector3(o.x, yo + (o.haut || 1) * 0.4, o.z), 0.8, '#c89a64'); blesser(o, Math.round(st.deg * B.mult), true); if (o.etat !== 'actif') return;
+    const du = (o.d.boss || o.d.demi ? B.colleBoss : B.colle) * M; o.bloqueT = Math.max(o.bloqueT || 0, du); o.bourbierJ = performance.now() + du * 1000; chiffre('Embourbé', new T.Vector3(o.x, yo + (o.haut || 1.2) + 0.5, o.z), 'vol');
+    const pied = new T.Mesh(new T.CircleGeometry(0.55 * (o.d.ombre || 1), 18), new T.MeshBasicMaterial({ color: '#4e3218', transparent: true, opacity: 0.85, depthWrite: false })); pied.rotation.x = -Math.PI / 2; pied.renderOrder = 3; scene.add(pied);
+    const boue = new T.Mesh(GEO_BOULE_BOUE, MATS_BOUE[1]); boue.scale.set(0.42 * (o.d.ombre || 1), 0.16, 0.42 * (o.d.ombre || 1)); scene.add(boue); let tp = 0;
+    effets.push((d2) => { tp += d2; const fin = combat !== c0 || c0.fin || o.etat !== 'actif' || performance.now() > o.bourbierJ; const k = fin ? 0 : Math.min(1, tp / 0.15);
+      if (fin) { jeter(pied); jeter(boue); if (o.etat === 'actif' && combat === c0) mottes(o.x, solA(o.x, o.z), o.z, 4, 0.5); return true; } const ys = solA(o.x, o.z); pied.position.set(o.x, ys + 0.07, o.z); pied.scale.setScalar(k); boue.position.set(o.x, ys + 0.08, o.z); boue.scale.y = 0.16 * k * (1 + 0.08 * Math.sin(tp * 9));
+      if (fxAlea() < d2 * 3) mottes(o.x, ys, o.z, 1, 0.3); return false; }); }); /* (la boue a ses pieds, qui gargouille, et saute quand il se libere) */
+  effets.push((dt) => { t += dt; const vivant = combat === c0 && !c0.fin, ouv = Math.min(1, t / 0.18), e = 1 - Math.pow(1 - ouv, 3), fade = Math.max(0, Math.min(1, (D + 0.5 - t) / 0.5));
+    flaque.scale.setScalar(Math.max(0.05, e)); bord.scale.setScalar(Math.max(0.05, e)); mF.opacity = 0.82 * fade; mB.opacity = 0.9 * fade;
+    geysers.forEach((G) => { const tg = t - G.t0; if (tg < 0) return; const mon = Math.min(1, tg / 0.12), desc = Math.max(0, (tg - 0.12) / 0.35); G.g.scale.set(1 - 0.4 * desc, Math.max(0.01, G.h * (desc > 0 ? 1 - desc : 1 - Math.pow(1 - mon, 3))), 1 - 0.4 * desc); G.g.visible = desc < 1;
+      const hc = G.g.scale.y; G.cr.position.set(G.g.position.x, y + hc + 0.08, G.g.position.z); G.cr.scale.set(0.3 * mon, 0.22 * mon, 0.3 * mon); G.cr.visible = desc <= 0;
+      if (desc > 0 && !G.eclate) { G.eclate = true; mottes(G.cr.position.x, y + G.h * 0.8, G.cr.position.z, 4, 0.5); } /* (la gerbe du sommet eclate quand le jet retombe) */
+      if (tg < 0.12 && fxAlea() < 0.5) mottes(G.g.position.x, y + G.h * mon, G.g.position.z, 1, 0.4); }); /* (chaque geyser monte vite, puis retombe sur lui-meme) */
+    paquets.forEach((P) => { if (!P.m.parent) return; const tp = t - P.t0; if (tp < 0) return; P.vy -= 18 * dt; P.m.position.x += P.vx * dt; P.m.position.y += P.vy * dt; P.m.position.z += P.vz * dt; P.m.rotation.x += P.vr * dt; P.m.rotation.z += P.vr * 0.7 * dt;
+      const ys = solA(P.m.position.x, P.m.position.z); if (P.vy < 0 && P.m.position.y <= ys + 0.05) { scene.remove(P.m); const gl = new T.Mesh(GEO_BOULE_BOUE, MATS_BOUE[0]); gl.position.set(P.m.position.x, ys + 0.04, P.m.position.z); gl.scale.set(P.s0 * 2.0, P.s0 * 0.22, P.s0 * 1.6); gl.rotation.y = fxAlea() * 6; scene.add(gl); galettes.push({ m: gl, t0: t }); } }); /* (ils s'ecrasent en galettes) */
+    galettes.forEach((G) => { if (t > D) G.m.scale.multiplyScalar(Math.pow(0.04, dt)); }); /* (les galettes fondent quand la boue s'en va) */
+    tb += dt; if (vivant && t < D && tb > 0.07) { tb = 0; const an = fxAlea() * Math.PI * 2, r = Math.sqrt(fxAlea()) * R * 0.9, bu = new T.Mesh(GEO_BOULE_BOUE, MATS_BOUE[2 + (bulles.length % 2)]); bu.position.set(x + Math.sin(an) * r, y + 0.06, z + Math.cos(an) * r); bu.scale.setScalar(0.01); scene.add(bu); bulles.push({ m: bu, t0: t, s: 0.08 + fxAlea() * 0.1 }); }
+    for (let i = bulles.length - 1; i >= 0; i--) { const b = bulles[i], k = (t - b.t0) / 0.45; if (k >= 1) { mottes(b.m.position.x, y, b.m.position.z, 1, 0.25); jeter(b.m); bulles.splice(i, 1); continue; } b.m.scale.set(b.s * k * 1.2, b.s * k * 0.8, b.s * k * 1.2); } /* (une bulle gonfle et creve) */
+    if (!vivant || t > D + 0.7) { [flaque, bord].forEach((m) => jeter(m)); geysers.forEach((G) => { scene.remove(G.g); scene.remove(G.cr); }); paquets.forEach((P) => scene.remove(P.m)); galettes.forEach((G) => scene.remove(G.m)); bulles.forEach((b) => scene.remove(b.m)); mF.dispose(); mB.dispose(); return true; }
+    return false; });
+}
+{ const blB = blesser; blesser = function (mo, n, gros, src) { if (mo && mo.bourbierJ && performance.now() < mo.bourbierJ && src !== 'def' && n > 0) n = Math.round(n * (1 + BOURBIER.vuln)); return blB.call(this, mo, n, gros, src); }; } /* (embourbe : 25 % de degats en plus) */
+{ const exD = executerLeg; executerLeg = function (emp, pt, compter, tire) { if (bourbierIci() && legDe(emp) === 'dcochon' && !tire) { const c = combat; if (!c || c.fin || (c[cdLeg(emp)] || 0) > 0) return;
+    c[cdLeg(emp)] = BOURBIER.recharge; if (compter && c.st) c.st.sorts++; bourbierIop(); return; }
+  return exD.apply(this, arguments); }; }
