@@ -793,11 +793,11 @@ function ligneSortChoisi(lg) { /* la ligne « Sort » de la fiche (25-interface.
   if (!n) return lg.replace(/<div><\/div><\/div>$/, boutonsSortSB() + '</div>'); const S = sortBase(n);
   return '<div class="art"><span class="pic img trois-d"><img src="assets/icones/' + S.icone + '.png?v=' + VERSION_MODELES + '" alt=""></span><div><b>Sort : ' + S.nom + '</b><div class="desc">' + S.desc + ' Recharge ' + S.recharge + ' s.</div></div>' + boutonsSortSB() + '</div>'; }
 function ouvrirSortsChoix() {
-  const cl = CLASSES.find((c) => c.id === classeDe()), L = SORTS_BASE[classeDe()], l = NIV_ESSAI || niveau(S_.xp), pris = sortChoisi() || 'classe', [, sc] = SORTS[classeDe()], E = enBref(classeDe());
-  const act = (id, niv) => '<div class="act">' + (pris === id ? '<span class="cadenas">✓ Ton sort</span>' : l < niv ? '<span class="cadenas">' + picto('cadenas', '#a3957a') + 'Niveau ' + niv + '</span>' : '<button class="btn kamas" data-prendre-sort="' + id + '">Prendre</button>') + '</div>';
-  const carte = (pic, nom, desc, id, niv) => '<div class="art' + (l < niv ? ' verrou' : '') + '">' + pic + '<div><b>' + nom + (id === 'classe' ? '' : ' <small style="opacity:.7">(niveau ' + niv + ')</small>') + '</b><div class="desc">' + desc + '</div></div>' + act(id, niv) + '</div>';
+  const cl = CLASSES.find((c) => c.id === classeDe()), L = SORTS_BASE[classeDe()], l = NIV_ESSAI || niveau(S_.xp), pris = String(sortChoisi() || 'classe'), [, sc] = SORTS[classeDe()], E = enBref(classeDe()); /* (String : le sort pris est un nombre, les cartes portent du texte ; sans ca, aucune carte ne se disait prise, « les boutons sont tous les mêmes », Mathieu, 15/12/2026) */
+  const act = (id, niv) => '<div class="act">' + (pris === id ? '<span class="sb-equipe">✓ Équipé</span>' : l < niv ? '<span class="cadenas">' + picto('cadenas', '#a3957a') + 'Niveau ' + niv + '</span>' : '<button class="btn kamas" data-prendre-sort="' + id + '">Prendre</button>') + '</div>';
+  const carte = (pic, nom, desc, id, niv) => '<div class="art' + (l < niv ? ' verrou' : '') + (pris === id ? ' sb-pris' : '') + '">' + pic + '<div><b>' + nom + (id === 'classe' ? '' : ' <small style="opacity:.7">(niveau ' + niv + ')</small>') + '</b><div class="desc">' + desc + '</div></div>' + act(id, niv) + '</div>';
   ouvrirModale('sorts-choix', entete('Les sorts du ' + cl.nom) + '<p style="font-size:.8rem;font-weight:600;margin:0 0 6px">Un seul sort à la fois, sur ton bouton de sort. Tu en changes quand tu veux, gratuitement, hors combat. Les autres se débloquent aux niveaux 30, 60 et 90.</p><div class="fp-sorts">' +
-    carte(icoSortClasseSB(), sc[0], sc[1] + (E.passifSort ? ' ' + E.passifSort + '.' : ''), 'classe', 0) +
+    carte(icoSortClasseSB(), sc[0], sc[1] + (E.passifSort && sc[1].indexOf(E.passifSort.slice(0, 30)) < 0 ? ' ' + E.passifSort + '.' : ''), 'classe', 0) +
     RANGS_BASE.map((n) => { const S = L[n]; return S ? carte('<span class="pic img trois-d"><img src="assets/icones/' + S.icone + '.png?v=' + VERSION_MODELES + '" alt=""></span>', S.nom, S.desc + ' Recharge ' + S.recharge + ' s.', String(n), n) : ''; }).join('') + '</div>');
 }
 function prendreSortB(id) {

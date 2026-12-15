@@ -2460,3 +2460,7 @@ button.arn-etat.enc-tout { font: inherit; color: inherit; cursor: pointer; borde
   html.ap-ici #accueil-carte .carte-b .heros .stats { bottom: 8px; }
   html.ap-ici #accueil-carte .carte-b .heros .stats .pil { padding: 3px 2px; }
 }
+
+/* le sort pris dans la fenetre des sorts (29zzz-sorts-base.js, 15/12/2026) : un cadre dore, l'etiquette « Equipe » */
+.art.sb-pris { border: 2px solid #f2c14e; border-radius: 12px; background: rgba(242, 193, 78, .12); box-shadow: 0 0 14px rgba(242, 193, 78, .35); padding-left: 8px; padding-right: 8px; }
+.sb-equipe { display: inline-block; padding: 7px 14px; border-radius: 999px; background: #f2c14e; color: #3b2a1a; font-weight: 800; font-size: .82rem; white-space: nowrap; }
