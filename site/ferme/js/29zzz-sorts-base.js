@@ -873,7 +873,7 @@ document.addEventListener('click', (ev) => { const b = ev.target.closest('[data-
    en est. Ses deux autres effets (10 % de degats en moins, 10 % renvoyes au corps a corps) restent. Sur le compte de Mathieu (AP_ICI) */
 const RESU_IOP = { nom: 'Résurrection', teinte: '#e8dcc0', recharge: 60, instant: true, mort: 2, vie: 0.15, cd: 8, apres: 1 };
 const resuIopIci = () => { try { return typeof AP_ICI !== 'undefined' && AP_ICI && !!S_ && !!S_.perso && classeDe() === 'iop'; } catch (e) { return false; } };
-{ const L = SORTS_LEG.chafer; if (L) Object.defineProperty(L, 'parClasse', { get: () => (resuIopIci() ? { iop: RESU_IOP } : undefined), enumerable: true, configurable: true }); }
+/* (le getter de SORTS_LEG.chafer.parClasse est pose plus bas, avec le Rappel de l'Osamodas) */
 { const o = OBJETS['leg-chafer']; if (o) { const d = Object.getOwnPropertyDescriptor(o, 'pouvoir'), lire = d && d.get ? d.get : () => d && d.value;
   Object.defineProperty(o, 'pouvoir', { get: () => (resuIopIci() ? 'Résurrection (passif, recharge ' + RESU_IOP.recharge + ' s) : quand tu meurs, tu restes à terre ' + RESU_IOP.mort + ' s, puis tu te relèves avec ' + Math.round(RESU_IOP.vie * 100) + ' % de ta vie. Pendant ces ' + RESU_IOP.mort + ' s, tes autres sorts se rechargent de ' + RESU_IOP.cd + ' s. Et tu prends 10 % de dégâts en moins, et tu renvoies 10 % des coups reçus au corps à corps.' : lire.call(o)), enumerable: true, configurable: true }); } }
 const empResuIop = () => (legDe('coiffe') === 'chafer' ? 'coiffe' : legDe('arme') === 'chafer' ? 'arme' : null);
@@ -920,3 +920,39 @@ const COLERE_COURSE = { max: 6 };
       if (c.st) c.st.sorts++; executerUlti('mono', m); return fini(); });
     return; };
 }
+
+/* ---------- LE RAPPEL DU CHAFER (Osamodas, compte de Mathieu) ----------
+   (15/12/2026, « pour la coiffe Chafer de l'Osa, on peut faire en sorte que ca ramene a la vie la derniere invocation qu'on a posee ? quitte a avoir le Bouftou qui
+   tape (sort classique) plus le Chafer qui reinvoque le Bouftou qu'on a pose precedemment », Mathieu) : sur l'Osamodas, le Heaume du Chafer Cuirasse perd sa Lance
+   d'os pour le Rappel : il refait la derniere invocation posee (Bouftou, Dragonnet, Bouture, Lapino, Craqueboule), la ou l'on vise, EN PLUS de celle qui est deja
+   la (une copie dans une case a part, mise a jour en echangeant les cases le temps de son tour). Une seule copie a la fois : un nouveau Rappel renvoie l'ancienne.
+   Recharge RAPPEL_OSA.recharge (20 s, choix par defaut). Elle compte pour la Force du nombre. Sur le compte de Mathieu (AP_ICI) */
+const RAPPEL_OSA = { nom: 'Rappel', teinte: '#e8dcc0', recharge: 20, portee: 10, zone: 1.4 };
+const rappelOsaIci = () => { try { return typeof AP_ICI !== 'undefined' && AP_ICI && !!S_ && !!S_.perso && classeDe() === 'osa'; } catch (e) { return false; } };
+{ const L = SORTS_LEG.chafer; if (L) Object.defineProperty(L, 'parClasse', { get: () => { if (!(typeof AP_ICI !== 'undefined' && AP_ICI)) return undefined; const cl = (() => { try { return classeDe(); } catch (e) { return ''; } })();
+    return { iop: resuIopIci() ? RESU_IOP : {}, osa: RAPPEL_OSA, [cl]: cl === 'iop' ? (resuIopIci() ? RESU_IOP : {}) : cl === 'osa' ? RAPPEL_OSA : {} }; }, enumerable: true, configurable: true }); } /* (les autres classes : {} = la Lance d'os de base) */
+{ const o = OBJETS['leg-chafer']; if (o) { const d = Object.getOwnPropertyDescriptor(o, 'pouvoir'), lire = d && d.get ? d.get : () => d && d.value;
+  Object.defineProperty(o, 'pouvoir', { get: () => (rappelOsaIci() ? 'Sort Rappel (touche 3) : tu refais ta dernière invocation posée (Bouftou, Dragonnet, Bouture, Lapino ou Craqueboule) là où tu vises, en plus de celle qui est déjà là. Une seule copie à la fois. Recharge ' + RAPPEL_OSA.recharge + ' s. Et tu prends 10 % de dégâts en moins, et tu renvoies 10 % des coups reçus au corps à corps.' : lire.call(o)), enumerable: true, configurable: true }); } }
+const RAPPEL_TYPES = { invoc: { nom: 'Bouftou', maj: () => majInvoc }, dragonnet: { nom: 'Dragonnet', maj: () => majDragonnet }, bouture: { nom: 'Bouture', maj: () => majBouture }, lapino: { nom: 'Lapino', maj: () => majLapino }, craqboule: { nom: 'Craqueboule', maj: () => majCraqboule } };
+let enRappelOsa = false;
+[['invoquer', 'invoc'], ['dragonnet', 'dragonnet'], ['boutureOsa', 'bouture'], ['lapinoOsa', 'lapino'], ['craqbouleOsa', 'craqboule']].forEach(([nom, k]) => { const f0 = window[nom]; if (typeof f0 !== 'function') return;
+  window[nom] = function () { const c = combat; if (c && !enRappelOsa) { try { if (classeDe() === 'osa') c.derniereInvoc = { k, f: nom, S: arguments[2], M0: arguments[3] }; } catch (e) { /* rien */ } } return f0.apply(this, arguments); }; }); /* (on note la derniere invocation posee) */
+function rappelOsa(pt) {
+  const c = combat, D = c && c.derniereInvoc; if (!D) return false; const k = D.k, f = window[D.f]; if (typeof f !== 'function') return false;
+  (c.copiesRappel || []).forEach((q) => { q.o.vie = 0; }); /* (l'ancienne copie s'en va a son prochain tour) */
+  const stash = c[k]; c[k] = null; enRappelOsa = true; let neuf = null;
+  try { f(pt, statsPerso(), D.S, D.M0); neuf = c[k]; } catch (e) { console.error(e); } finally { enRappelOsa = false; c[k] = stash; }
+  if (!neuf) return false; (c.copiesRappel = c.copiesRappel || []).push({ k, o: neuf });
+  const p = neuf.m ? neuf.m.position : new T.Vector3(neuf.x || 0, 0, neuf.z || 0); chiffre('Rappel : ' + RAPPEL_TYPES[k].nom, new T.Vector3(p.x, (p.y || 0) + 2.6, p.z), 'gros');
+  onde(p.x, (p.y || 0) + 0.05, p.z, 1.6, '#e8dcc0', 0.5, 0.7); if (typeof eclatsRoche === 'function' && typeof MATS_OS !== 'undefined') eclatsRoche(p.x, p.y || 0, p.z, 8, 0.9, MATS_OS); return true;
+}
+function majCopiesRappel(dt) { const c = combat; if (!c || !c.copiesRappel || !c.copiesRappel.length) return;
+  c.copiesRappel = c.copiesRappel.filter((q) => { const T0 = RAPPEL_TYPES[q.k], maj = T0 && T0.maj(); if (typeof maj !== 'function') return false; const save = c[q.k]; c[q.k] = q.o; let reste = true;
+    try { maj(dt); reste = c[q.k] === q.o; } catch (e) { console.error(e); reste = false; } finally { c[q.k] = save; } return reste; }); }
+{ const mCGr = majCawotteGeante; majCawotteGeante = function (dt) { const r = mCGr.apply(this, arguments); majCopiesRappel(dt); return r; }; }
+{ const nCr = nettoyerCombat; nettoyerCombat = function (c) { try { (c && c.copiesRappel || []).forEach((q) => { const save = c[q.k]; c[q.k] = q.o; try { if (q.k === 'lapino') finLapino(c, true); else if (q.k === 'craqboule') finCraqboule(c, true); else if (q.k === 'dragonnet') finDragonnet(c); else { if (q.o.m) jeter(q.o.m); if (q.o.barre) q.o.barre.remove(); } } catch (e) { /* rien */ } c[q.k] = save; }); if (c) c.copiesRappel = []; } catch (e) { /* rien */ } return nCr.apply(this, arguments); }; }
+INVOCS_NOMBRE.push((c) => (c.copiesRappel || []).some((q) => q.o && (q.o.m || q.o.M) && q.o.vie > 0)); /* (la copie compte pour la Force du nombre) */
+{ const exO = executerLeg; executerLeg = function (emp, pt, compter) { if (rappelOsaIci() && legDe(emp) === 'chafer') { const c = combat; if (!c || c.fin || (c[cdLeg(emp)] || 0) > 0) return;
+    if (!c.derniereInvoc) { const q = paysanMesh.position.clone(); q.y += 2.1; chiffre('Pose d\'abord une invocation', q, 'vol'); return; }
+    if (!rappelOsa(pt || { x: paysanMesh.position.x, z: paysanMesh.position.z })) return; c[cdLeg(emp)] = RAPPEL_OSA.recharge; if (compter && c.st) c.st.sorts++; son('sort'); return; }
+  return exO.apply(this, arguments); }; }
