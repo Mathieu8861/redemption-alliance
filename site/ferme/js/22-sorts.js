@@ -755,15 +755,16 @@ const CAWOTTE_SOIN_IOP = { duree: 8, rayon: 2 * S, taille: 3 }, /* (taille : 3 f
 function cawotteSoinIop(pt, S0) {
   const c0 = combat, C = CAWOTTE_SOIN_IOP, q = pointSort(pt, S0.portee), x = q.x, z = q.z, y = hauteurSol(x, z, caseIci(x, z)), R = C.rayon, pp = paysanMesh.position, D = C.duree * mxc();
   const K = C.taille, m = fabriquerCawotteGeante(); m.scale.setScalar(0.2 * K); m.position.set(x, y - 1.2 * K, z); m.rotation.set(0.28, Math.atan2(pp.x - x, pp.z - z), -0.18); m.traverse((o) => { o.raycast = () => {}; }); scene.add(m);
+  const axe = new T.Vector3(0, 1, 0).applyQuaternion(m.quaternion.clone().multiply((m.children.find((o) => o.isGroup) || m).quaternion)), centrer = () => { const h = y - m.position.y; m.position.x = x - h * axe.x / axe.y; m.position.z = z - h * axe.z / axe.y; }; centrer(); /* (15/12/2026, « la cawotte n'est pas centree au milieu de la zone verte », Mathieu : penchee et enterree, elle sortait du sol a cote du centre ; on la recale pour que sa tige sorte de terre pile au milieu) */
   const zone = new T.Group(), disque = new T.Mesh(GEO_ZONE_CAWI, fxMat('#5fd08a', 0)), bord = new T.Mesh(GEO_BORD_CAWI, fxMat('#9ff5b4', 0));
   [disque, bord].forEach((o) => { o.rotation.x = -Math.PI / 2; o.renderOrder = 3; zone.add(o); }); bord.position.y = 0.01; zone.position.set(x, y + 0.06, z); scene.add(zone);
   const F = { x, y, z, r: R, t: D, mult: 1, g: zone }; if (typeof FLAQUES_LAPINO !== 'undefined') FLAQUES_LAPINO.push(F);
   onde(x, y + 0.05, z, R, '#5fd08a', 0.45, 0.85); secousse(0.08, 0.2); mottes(x, y, z, 12, 1.0); poussiere(x, y, z, 8, 1.0, '#8a6a48'); chiffre('Cawotte géante', new T.Vector3(x, y + 2.4 * K, z), 'gros');
   let t = 0; effets.push((dt) => { t += dt; F.t = D - t; const fin = combat !== c0 || !combat || combat.fin || F.t <= 0;
     if (fin) { if (typeof FLAQUES_LAPINO !== 'undefined') { const k = FLAQUES_LAPINO.indexOf(F); if (k >= 0) FLAQUES_LAPINO.splice(k, 1); } F.t = 0; jeter(zone); const p0 = m.position.clone();
-      mottes(x, y, z, 6, 0.8); fxVie(m, 0.4, (k) => { m.position.y = p0.y - 1.4 * K * k; }); return true; } /* (elle rentre sous terre) */
+      mottes(x, y, z, 6, 0.8); fxVie(m, 0.4, (k) => { m.position.y = p0.y - 1.4 * K * k; centrer(); }); return true; } /* (elle rentre sous terre) */
     const e = 1 - Math.pow(1 - Math.min(1, t / 0.45), 3), sortie = Math.min(1, F.t / 0.4), ph = t;
-    m.position.y = y - (0.55 + 0.65 * (1 - e)) * K; m.scale.setScalar(K * (0.2 + 0.8 * e) * (1 + 0.03 * Math.sin(ph * 4))); /* (a moitie enterree, elle respire doucement) */
+    m.position.y = y - (0.55 + 0.65 * (1 - e)) * K; centrer(); m.scale.setScalar(K * (0.2 + 0.8 * e) * (1 + 0.03 * Math.sin(ph * 4))); /* (a moitie enterree, elle respire doucement) */
     if (m.userData.anneau) m.userData.anneau.material.opacity = 0.2 * sortie;
     disque.material.opacity = 0.16 * e * sortie; bord.material.opacity = 0.85 * e * sortie * (F.t < 2 ? 0.55 + 0.45 * Math.abs(Math.sin(t * 7)) : 1); /* (le bord clignote les 2 dernieres secondes) */
     if (fxAlea() < dt * 16) { const a = fxAlea() * Math.PI * 2, d = Math.sqrt(fxAlea()) * R * 0.92; emettre(FX_LUM, 1, { x: x + Math.cos(a) * d, y: y + 0.15, z: z + Math.sin(a) * d, v: [0, 1.1, 0], dv: 0.15, vie: [0.7, 1.2], taille: [0.16, 0.03], c: ['#effff2', '#7fe39a'], a: 0.9 }); } /* (des lueurs vertes montent dans sa zone) */
