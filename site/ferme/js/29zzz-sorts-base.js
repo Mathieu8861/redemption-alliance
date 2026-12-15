@@ -897,3 +897,26 @@ function resurrectionIop() {
 { const bpR = blesserPerso; blesserPerso = function () { if (combat && (combat.resuT > 0 || combat.resuGrace > 0)) return; return bpR.apply(this, arguments); }; } /* (a terre pendant la Resurrection : plus rien ne l'atteint) */
 { const exR = executerLeg; executerLeg = function (emp) { if (resuIopIci() && legDe(emp) === 'chafer') { const c = combat, r = c ? c[cdLeg(emp)] || 0 : 0; toast(r > 0 ? 'Résurrection : prête dans ' + Math.ceil(r) + ' s.' : 'Résurrection : passif, elle te relève toute seule quand tu meurs.', 'or'); return; }
   return exR.apply(this, arguments); }; }
+
+/* ---------- LA COLERE LANCEE DE LOIN (Iop, compte de Mathieu) ----------
+   (15/12/2026, « quand je lance la Colere et que je ne suis pas au contact du monstre, ca ne me fait pas courir sur le monstre pour lancer le sort ; et si je clique
+   avec la souris, ca me fait courir sur l'ennemi mais ca ne lance pas le sort », Mathieu) : un monstre vise trop loin n'est plus refuse ; le Iop court vers lui et
+   la Colere part des qu'il est a portee. Elle est abandonnee s'il marche lui-meme (clavier, manette, clic au sol), si le monstre meurt, ou au bout de 6 s.
+   Sur le compte de Mathieu (AP_ICI) */
+const COLERE_COURSE = { max: 6 };
+{ const B = BOUTONS_SORT.ulti, tir0 = B.tirer;
+  B.tirer = function (v, pt) {
+    if (!(v && v.id === 'mono' && typeof AP_ICI !== 'undefined' && AP_ICI && classeDe() === 'iop')) return tir0.apply(this, arguments);
+    const m = monstreVise(pt, 2.2), c = combat; if (!m || !c) return tir0.apply(this, arguments);
+    const pp = paysanMesh.position; if (Math.hypot(m.x - pp.x, m.z - pp.z) <= porteeMono()) return tir0.apply(this, arguments);
+    annulerVisee(); cibler(m.id); chemin = []; arrivee = null; const jeton = {}; c.colereCourse = jeton; let t = 0;
+    { const q = m.m ? m.m.position.clone() : new T.Vector3(m.x, 0, m.z); q.y += (m.haut || 2) + 0.6; chiffre('Colère !', q, 'gros'); }
+    effets.push((dt) => { t += dt; if (combat !== c || c.fin || c.colereCourse !== jeton) return true;
+      const fini = () => { if (c.colereCourse === jeton) c.colereCourse = null; return true; };
+      if (m.etat !== 'actif' || t > COLERE_COURSE.max || c.ordre || (dg && dg.joy) || (typeof manetteEnJeu === 'function' && manetteEnJeu() && typeof mnEtat !== 'undefined' && mnEtat.marche)) return fini(); /* (il reprend la main, ou plus de cible) */
+      if (c.cdUlti > 0 || c.resuT > 0) return false;
+      if (c.cible !== m) { c.cible = m; c.ordre = false; c.tenir = false; } /* (il garde ce monstre pour cible : majPerso court vers lui) */
+      const p = paysanMesh.position; if (Math.hypot(m.x - p.x, m.z - p.z) > porteeMono()) return false;
+      if (c.st) c.st.sorts++; executerUlti('mono', m); return fini(); });
+    return; };
+}
