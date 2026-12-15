@@ -1130,7 +1130,7 @@ function impactBourbier(c0) {
    a la fin, le contrecoup : ralenti de 20 % pendant 1,5 s ; recharge 16 s). Le perso grossit d'un bloc, ses objets avec lui (comme la Forme de titan de l'Arene, qui
    a la main : pendant un titan, le serum ne touche pas a la taille). L'animation : la seringue a l'epaule (le piston se vide), puis il rugit et gonfle d'un coup avec
    un rebond, eclair et onde verte ; une aura de mutagene (lueurs, bulles, anneau qui pulse a ses pieds) ; a la fin il degonfle en lachant une bouffee verte. */
-const SERUM_MUTA = { nom: 'Sérum mutagène', teinte: '#7fe33a', recharge: 16, instant: true, duree: 6, taille: 0.3, cadence: 0.3, vitesse: 0.2, eclab: 0.4, contre: 1.5, lent: 0.2, injection: 0.5 };
+const SERUM_MUTA = { nom: 'Sérum mutagène', teinte: '#7fe33a', recharge: 16, instant: true, duree: 6, taille: 0.45, cadence: 0.3, vitesse: 0.2, eclab: 0.4, contre: 1.5, lent: 0.2, injection: 0.5 };
 const serumIci = () => { try { return typeof AP_ICI !== 'undefined' && AP_ICI && !!S_ && !!S_.perso && classeDe() === 'iop'; } catch (e) { return false; } };
 { const L = SORTS_LEG.docteur; if (L) Object.defineProperty(L, 'parClasse', { get: () => (serumIci() ? { iop: SERUM_MUTA } : undefined), enumerable: true, configurable: true }); }
 { const o = OBJETS['leg-docteur']; if (o) { const d = Object.getOwnPropertyDescriptor(o, 'pouvoir'), lire = d && d.get ? d.get : () => d && d.value;
@@ -1151,26 +1151,31 @@ function auraMuta(c0, fin) { /* l'aura : anneau qui pulse aux pieds, lueurs et b
     if (fxAlea() < dt * 22) { const a = fxAlea() * 6.28, r = 0.5 * k; lueur(new T.Vector3(p.x + Math.cos(a) * r, p.y + fxAlea() * 1.9 * k, p.z + Math.sin(a) * r), fxAlea() < 0.5 ? '#8cff3a' : '#c8ff8a', 1.1, 0.5); }
     if (fxAlea() < dt * 10) emettre(FX_VIF, 1, { x: p.x + (fxAlea() - 0.5) * 0.8 * k, y: p.y + 0.3, z: p.z + (fxAlea() - 0.5) * 0.8 * k, v: [0, 2.2, 0], dv: 0.5, vie: [0.5, 0.8], taille: [0.12, 0.03], c: ['#eaffc8', '#7fe33a'], a: 1, frein: 0.6 });
     return false; }); }
+/* la taille du perso : le perso du jeu ET le perso refait qu'on voit (IOP2 et les autres sont des modeles a part, poses sur le perso du jeu cache ;
+   15/12/2026, « j'ai pas vu le personnage grandir », Mathieu : seul le perso cache grossissait) */
+function tailleMuta(E, k) { if (E.base == null) { E.base = paysanMesh.scale.x; const G = squeletteSB(); E.G = G; E.gBase = G ? G.scale.clone() : null; }
+  paysanMesh.scale.setScalar(E.base * k); if (E.G && E.gBase) E.G.scale.copy(E.gBase).multiplyScalar(k); }
+function finTailleMuta(E) { if (E.base == null) return; paysanMesh.scale.setScalar(E.base); if (E.G && E.gBase) E.G.scale.copy(E.gBase); E.base = null; }
 function serumMutaIop() {
   const c0 = combat, u = paysanMesh.userData, Sm = SERUM_MUTA, cote = new T.Vector3(); chemin = []; arrivee = null;
   gesteSB(['garde_1', 'rugir_1'], Sm.injection + 0.1, { bloque: Sm.injection });
-  const sr = seringueMuta(); sr.scale.setScalar(0.01); scene.add(sr); let t = 0, gonfle = false, base = 1, titan = false;
-  effets.push((dt) => { t += dt; if (combat !== c0 || c0.fin) { jeter(sr); return true; } const p = paysanMesh.position, a = u.angle || 0, k = paysanMesh.scale.x;
+  const sr = seringueMuta(); sr.scale.setScalar(0.01); scene.add(sr); let t = 0, gonfle = false, titan = false; const G0 = { palier: 0 }, E = {};
+  effets.push((dt) => { t += dt; if (combat !== c0 || c0.fin) { jeter(sr); finTailleMuta(E); return true; } const p = paysanMesh.position, a = u.angle || 0, k = paysanMesh.scale.x;
     if (t < Sm.injection + 0.25) { /* la seringue : elle arrive contre l'epaule, le piston descend, le liquide vert se vide, puis elle s'envole en tournoyant */
       { const ac = versCameraY(p); cote.set(Math.sin(ac) * 0.8 + Math.cos(ac) * 0.6, 0, Math.cos(ac) * 0.8 - Math.sin(ac) * 0.6).normalize(); } const e = Math.min(1, t / 0.12) /* (du cote de la camera, un peu de biais : on la voit) */, pr = Math.max(0, Math.min(1, (t - 0.12) / 0.3)), sort = Math.max(0, (t - Sm.injection) / 0.25);
       sr.scale.setScalar(2.3 * e * (1 - sort * 0.6)); sr.position.set(p.x + cote.x * (0.55 - 0.18 * e) * k + cote.x * sort * 0.8, p.y + 1.35 * k + sort * 0.9, p.z + cote.z * (0.55 - 0.18 * e) * k + cote.z * sort * 0.8);
       sr.lookAt(p.x, p.y + 1.35 * k, p.z); sr.rotateX(-Math.PI / 2); sr.rotateZ(sort * 5); /* (l'aiguille vers l'epaule) */ sr.userData.liq.scale.y = 0.29 * (1 - pr) + 0.005; sr.userData.piston.position.y = 0.14 - 0.26 * pr; sr.userData.verre.opacity = 0.22 * (1 - sort);
       if (pr > 0 && pr < 1 && fxAlea() < 0.5) lueur(new T.Vector3(sr.position.x - cote.x * 0.1, sr.position.y - 0.1, sr.position.z - cote.z * 0.1), '#8cff3a', 0.7, 0.3); }
     else if (sr.parent) jeter(sr);
-    if (!gonfle && t >= Sm.injection) { gonfle = true; titan = c0.titanT > 0; base = paysanMesh.scale.x; c0.mutaT = Sm.duree; c0.mutaV = Sm.vitesse; /* LA MUTATION */
-      gesteSB(['rugir_1', 'garde_1'], 0.7, { bloque: 0.35 }); son('sort'); secousse(0.14, 0.28); flashLumiere(p.x, p.y + 1.2, p.z, '#8cff3a', 3.2, 7, 0.35);
+    if (!gonfle && t >= Sm.injection) { gonfle = true; titan = c0.titanT > 0; c0.mutaT = Sm.duree; c0.mutaV = Sm.vitesse; /* LA MUTATION */
+      gesteSB(['rugir_1', 'garde_1'], 0.7, { bloque: 0.35 }); son('sort'); secousse(0.05, 0.2); /* (une petite secousse : la grosse faisait trembler tout l'ecran et cachait la mutation, « juste la camera full trembler », Mathieu) */ flashLumiere(p.x, p.y + 1.2, p.z, '#8cff3a', 3.2, 7, 0.35);
       onde(p.x, p.y + 0.06, p.z, 2.4, '#7fe33a', 0.45, 0.9); onde(p.x, p.y + 0.06, p.z, 1.4, '#c8ff8a', 0.3, 0.7, true); chiffre('Mutation !', new T.Vector3(p.x, p.y + 2.8, p.z), 'gros');
       emettre(FX_VIF, 34, { x: p.x, y: p.y + 1.0, z: p.z, r: 0.4, v: [0, 3, 0], dv: 4.5, vie: [0.4, 0.7], taille: [0.22, 0.04], c: ['#ffffff', '#c8ff8a', '#7fe33a'], a: 1, frein: 2, grav: 4 });
       emettre(FX_FUM, 10, { x: p.x, y: p.y + 0.4, z: p.z, r: 0.6, v: [0, 1.4, 0], dv: 1.2, vie: [0.6, 1.0], taille: [0.6, 1.8], c: ['#6fbf3e', '#9ad65e'], a: 0.5, frein: 1.4, vrot: 1 }); auraMuta(c0); }
     if (gonfle) { const ta = t - Sm.injection, D = Sm.duree;
       if (ta <= D) { c0.mutaT = D - ta; c0.mutaV = Sm.vitesse; c0.cdAttaque -= dt * Sm.cadence; /* (frappe 30 % plus vite : sa recharge d'attaque fond 1,3 fois plus vite) */
-        if (!titan && !(c0.titanT > 0)) { const x = Math.min(1, ta / 0.35), el = x < 1 ? 1 + Sm.taille * (1 - Math.pow(1 - x, 3)) + 0.12 * Math.sin(x * Math.PI) : 1 + Sm.taille, fe = ta > D - 0.3 ? Math.max(0, (D - ta) / 0.3) : 1; paysanMesh.scale.setScalar(base * (1 + (el - 1) * fe)); } }
-      else if (ta <= D + Sm.contre) { if (c0.mutaV > 0) { const p2 = paysanMesh.position; if (!titan && !(c0.titanT > 0)) paysanMesh.scale.setScalar(base); pouf(p2.x, p2.y, p2.z, 1.4, '#7fe33a'); emettre(FX_FUM, 8, { x: p2.x, y: p2.y + 1, z: p2.z, r: 0.4, v: [0, 1, 0], dv: 0.8, vie: [0.6, 1], taille: [0.5, 1.4], c: ['#6fbf3e', '#9ad65e'], a: 0.45, frein: 1.2 }); chiffre('Contrecoup', new T.Vector3(p2.x, p2.y + 2.3, p2.z), 'vol'); }
+        if (!titan && !(c0.titanT > 0)) { const P = 0.2, n = Math.min(3, Math.floor(ta / P) + 1), f = Math.min(1, (ta - (n - 1) * P) / P), eb = 1 + 2.7 * Math.pow(f - 1, 3) + 1.7 * Math.pow(f - 1, 2) /* (easeOutBack : chaque palier deborde puis se pose) */, el = ta >= 3 * P ? 1 + Sm.taille : 1 + Sm.taille * ((n - 1) + eb) / 3 /* (il gonfle en trois a-coups, comme des muscles qui poussent) */, fe = ta > D - 0.3 ? Math.max(0, (D - ta) / 0.3) : 1; tailleMuta(E, 1 + (el - 1) * fe); if (n !== G0.palier && ta < 3 * P) { G0.palier = n; const p3 = paysanMesh.position; onde(p3.x, p3.y + 0.06, p3.z, 0.9 + 0.5 * n, '#8cff3a', 0.3, 0.35); emettre(FX_VIF, 10, { x: p3.x, y: p3.y + 1.1 * paysanMesh.scale.x, z: p3.z, r: 0.45 * paysanMesh.scale.x, v: [0, 1, 0], dv: 3, vie: [0.25, 0.4], taille: [0.16, 0.03], c: ['#ffffff', '#8cff3a'], a: 1, frein: 2 }); } } }
+      else if (ta <= D + Sm.contre) { if (c0.mutaV > 0) { const p2 = paysanMesh.position; if (!titan && !(c0.titanT > 0)) finTailleMuta(E); pouf(p2.x, p2.y, p2.z, 1.4, '#7fe33a'); emettre(FX_FUM, 8, { x: p2.x, y: p2.y + 1, z: p2.z, r: 0.4, v: [0, 1, 0], dv: 0.8, vie: [0.6, 1], taille: [0.5, 1.4], c: ['#6fbf3e', '#9ad65e'], a: 0.45, frein: 1.2 }); chiffre('Contrecoup', new T.Vector3(p2.x, p2.y + 2.3, p2.z), 'vol'); }
         c0.mutaT = D + Sm.contre - ta; c0.mutaV = -Sm.lent; if (fxAlea() < dt * 6) { const p2 = paysanMesh.position; emettre(FX_LUM, 1, { x: p2.x + (fxAlea() - 0.5) * 0.4, y: p2.y + 2, z: p2.z + (fxAlea() - 0.5) * 0.4, v: [0, 0.4, 0], vie: [0.4, 0.6], taille: [0.14, 0.04], c: ['#d8e8c8', '#9aaa8a'], a: 0.8 }); } } /* (sonne : de petites etoiles ternes) */
       else { c0.mutaT = 0; c0.mutaV = 0; return true; } }
     return false; });
