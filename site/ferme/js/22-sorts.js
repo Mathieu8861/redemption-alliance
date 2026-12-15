@@ -714,7 +714,7 @@ function boutureOsa(pt, st) {
   toast('Un Tronknyde allié pousse et attire les coups des monstres autour de lui pendant ' + DUREE_BOUTURE + ' s.' + (osaRefonte() ? ' Quand il tombe ou s\'en va, ses racines retiennent les monstres à 2 cases.' : ''), 'or');
 }
 /* LES CAWOTTES CHERCHEUSES (le Cra, 16/11/2026) : les monstres a portee, du plus proche au plus loin, sans ceux caches dans une fumee */
-const CAWOTTES_CRA = 2; /* (23/11/2026, « divise par 2 ce qu'elle fait de base, pas les degats mais le nombre envoye », Mathieu : 2 cawottes chercheuses au lieu de 4, toujours 2 fois tes degats chacune) */
+const CAWOTTES_CRA = 3; /* (23/11/2026, « divise par 2 ce qu'elle fait de base, pas les degats mais le nombre envoye », Mathieu : 2 cawottes chercheuses au lieu de 4, toujours 2 fois tes degats chacune ; 15/12/2026, « faudra réajuster la légende wabbit aussi sur cra, on est passé d'un sort broken à un sort nul », Mathieu : 3, entre les deux) */
 function ciblesCawottes(portee) { const pp = paysanMesh.position, d = (o) => Math.hypot(o.x - pp.x, o.z - pp.z);
   return combat ? combat.monstres.filter((o) => o.etat === 'actif' && !(o.fume > 0) && d(o) <= portee).sort((a, b) => d(a) - d(b)).slice(0, CAWOTTES_CRA) : []; }
 /* LA CAWOTTE GEANTE (l'Osamodas, 16/11/2026, « tu cibles un endroit ou ca invoque une cawotte qui attire les monstres dans un certain rayon ; la cawotte a x % de tes PV,
