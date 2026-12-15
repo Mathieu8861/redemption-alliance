@@ -831,3 +831,16 @@ if (sortsBaseActifs()) {
   try { SORTS_LEG.wa.parClasse.iop = { nom: 'Cawotte géante', recharge: 13, portee: 5, zone: 4 }; } catch (e) { /* rien */ }
   try { const Lw = LEGENDAIRES.find((L) => L.cle === 'wa'); if (Lw && Lw.pouvoirs) { Lw.pouvoirs.epee = 'Sort Cawotte géante (touche 4) : une cawotte géante sort de terre là où tu vises et reste 8 s ; dans sa zone (2 cases), toi et tes alliés reprenez 2 % de votre vie max par seconde. Recharge 13 s. Et tes repas de Cawotte et de Fraise valent pour 2 vagues.'; Lw.pouvoirs.arc = 'Sort Cawottes chercheuses (touche 4) : sans viser, tu tires en l\'air et quatre cawottes retombent chacune sur un monstre différent, jusqu\'à 8 cases de toi (s\'il y en a moins, elles se les partagent, deux au plus sur le même), 2 fois tes dégâts chacune. Recharge 13 s. Et tes repas de Cawotte et de Fraise valent pour 2 vagues.'; } } catch (e) { /* rien */ }
 }
+
+/* LE BOUFTOU ROYAL DE LA COURONNE, POUR L'OSAMODAS (15/12/2026, « la légende bouftou royal, fais en sorte que ça invoque le bouf royal refait pour l'osa, et que le
+   bouftou royal pareil adopte les couleurs de son invocateur », Mathieu ; sur son compte, avec la refonte) : le Royal refait (bouftou.js, OPTIONS_ROYAL) aux couleurs
+   de l'Osamodas qui l'invoque (ses cornes et la bande de ses sabots, couleursBouftouOsa de traces/perso-v2/bouftou-osa.js, comme son Bouftou), un gabarit par jeu de
+   couleurs ; et sans Bouftou sur le terrain (avec un seul sort equipe, il a pu prendre la Nuee ou les Chafers), la Couronne en invoque un, qui devient Royal aussitot */
+function royalAuxCouleursSB() {
+  const c = typeof window.couleursBouftouOsa === 'function' ? window.couleursBouftouOsa() : {}, o = Object.assign({}, window.OPTIONS_ROYAL || { royal: true });
+  if (c.cornes) o.cornes = c.cornes; if (c.bande) o.bande = c.bande;
+  return copieGabarit('royalOsa' + (o.cornes || '') + (o.bande || ''), () => { const b = fusionnerBouftou(creerBouftou(T, maille, o)); b.updateMatrixWorld(true); const h = new T.Box3().setFromObject(b).getSize(new T.Vector3()).y || 1; return emballerBouftou(b, 2.7 / h); });
+}
+if (sortsBaseActifs() && typeof bouftouRoyalOsa === 'function') { const broSB = bouftouRoyalOsa;
+  bouftouRoyalOsa = function () { const c = combat; if (c && !c.fin && !c.invoc && typeof invoquer === 'function') { const pp = paysanMesh.position, a = paysanMesh.rotation.y, p = pointLibre({ x: pp.x + Math.sin(a) * 1.5, z: pp.z + Math.cos(a) * 1.5 }, 3);
+      try { invoquer(p); } catch (e) { /* rien */ } } return broSB.apply(this, arguments); }; }
