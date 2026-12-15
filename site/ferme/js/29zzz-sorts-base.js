@@ -1255,3 +1255,52 @@ const lanceCraIci = () => { try { return typeof AP_ICI !== 'undefined' && AP_ICI
 { const pL = porteeLance, mL = multLance; porteeLance = function () { return lanceCraIci() ? LANCE_CRA.portee : pL(); }; multLance = function (cases) { return lanceCraIci() ? Math.min(LANCE_CRA.max, LANCE_CRA.base + LANCE_CRA.parCase * cases) : mL(cases); }; }
 { const o = OBJETS['leg-chafer']; if (o) { const d = Object.getOwnPropertyDescriptor(o, 'pouvoir'), lire = d && d.get ? d.get : () => d && d.value;
   Object.defineProperty(o, 'pouvoir', { get: () => { const t = lire.call(o); return lanceCraIci() && typeof t === 'string' ? t.replace('(6 cases)', '(' + LANCE_CRA.portee / S + ' cases)').replace('de 1,5 à 3 fois', 'de ' + LANCE_CRA.base + ' à ' + LANCE_CRA.max + ' fois') : t; }, enumerable: true, configurable: true }); } }
+
+/* ---------- LA FLECHE FENDOIR (Cra, Casque du Bworker, compte de Mathieu) ----------
+   (16/12/2026, par Discord, Mathieu : « on tire une fleche dont la pointe est comme une hache / pioche assez large ; elle ne va pas tres loin car tres lourde, mais
+   super large, repousse les monstres sur les cotes et les ralentit de 30 % pendant 1,5 s ; 2 fois les degats ».) Une fleche a tete de hache double, lourde : elle
+   part en cloche basse sur 4 cases, fend tout sur 1,5 case de large, chaque monstre touche prend 2 fois tes degats, est ecarte sur le cote de la trajectoire
+   (pas les boss) et ralenti de 30 % pendant 1,5 s ; au bout, elle se plante dans le sol. Recharge 12 s. */
+const FENDOIR = { nom: 'Flèche fendoir', teinte: '#c8ccd2', recharge: 12, portee: 4 * S, demiLarge: 1.5, mult: 2, ecart: 1.2, lent: 1.5, vol: 0.55 };
+const fendoirIci = () => { try { return typeof AP_ICI !== 'undefined' && AP_ICI && !!S_ && !!S_.perso && classeDe() === 'cra'; } catch (e) { return false; } };
+{ const L = SORTS_LEG.bworker; if (L) Object.defineProperty(L, 'parClasse', { get: () => (hacheBoomIci() ? { iop: HACHE_BOOM } : fendoirIci() ? { cra: Object.assign({ ligne: true, largeur: 2 * FENDOIR.demiLarge }, FENDOIR) } : undefined), enumerable: true, configurable: true }); }
+{ const o = OBJETS['leg-bworker']; if (o) { const d = Object.getOwnPropertyDescriptor(o, 'pouvoir'), lire = d && d.get ? d.get : () => d && d.value;
+  Object.defineProperty(o, 'pouvoir', { get: () => (fendoirIci() ? 'Sort Flèche fendoir (touche 3) : une lourde flèche à tête de hache qui part en ligne sur ' + FENDOIR.portee / S + ' cases et fend tout sur ' + String(2 * FENDOIR.demiLarge / S).replace('.', ',') + ' case de large : chaque monstre touché prend ' + FENDOIR.mult + ' fois tes dégâts, est écarté sur le côté (pas les boss) et ralenti de 30 % pendant ' + String(FENDOIR.lent).replace('.', ',') + ' s. Recharge ' + FENDOIR.recharge + ' s.' : lire.call(o)), enumerable: true, configurable: true }); } }
+function flecheFendoir() { const g = new T.Group(), tige = boite(0.07, 0.07, 1.1, '#6a4a2a'); tige.position.z = -0.35; g.add(tige);
+  [-1, 1].forEach((sg) => { const p = boite(0.008, 0.16, 0.22, '#d8c8a0'); p.position.set(0, sg * 0.05, -0.85); p.rotation.x = sg * 0.5; g.add(p); });
+  const sh = new T.Shape(); sh.moveTo(0, 0.1); sh.quadraticCurveTo(0.35, 0.12, 0.62, 0.42); sh.quadraticCurveTo(0.74, 0, 0.62, -0.42); sh.quadraticCurveTo(0.35, -0.12, 0, -0.1); sh.closePath(); /* (une lame en croissant, vue de dessus) */
+  const geo = new T.ExtrudeGeometry(sh, { depth: 0.07, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 1, curveSegments: 8 }); geo.translate(0, 0, -0.035);
+  [-1, 1].forEach((sg) => { const l = maille(geo, '#9aa3ad'); l.rotation.x = -Math.PI / 2; l.rotation.z = sg > 0 ? 0 : Math.PI; l.position.z = 0.28; g.add(l); /* (hache double, les deux lames sur les cotes) */
+    const fil = maille(new T.BoxGeometry(0.05, 0.08, 0.8), '#eef2f6'); fil.position.set(sg * 0.68, 0, 0.28); g.add(fil); });
+  const douille = maille(new T.CylinderGeometry(0.11, 0.11, 0.3, 10), '#5a5f66'); douille.rotation.x = Math.PI / 2; douille.position.z = 0.28; g.add(douille);
+  const pic = maille(new T.ConeGeometry(0.09, 0.34, 6), '#c8ccd2'); pic.rotation.x = Math.PI / 2; pic.position.z = 0.58; g.add(pic); /* (la pointe de pioche devant) */
+  g.traverse((o) => { o.raycast = () => {}; }); return g; }
+function tirerFendoir(pt) {
+  const c0 = combat, st = statsPerso(), pp = paysanMesh.position, F = FENDOIR; let vise = pt ? new T.Vector3(pt.x, 0, pt.z) : null;
+  if (!vise || Math.hypot(vise.x - pp.x, vise.z - pp.z) < 0.05) { const m = plusProcheDe(pp.x, pp.z, F.portee + 3); vise = m ? new T.Vector3(m.x, 0, m.z) : new T.Vector3(pp.x + Math.sin(paysanMesh.rotation.y), 0, pp.z + Math.cos(paysanMesh.rotation.y)); }
+  const a = Math.atan2(vise.x - pp.x, vise.z - pp.z), dir = new T.Vector3(Math.sin(a), 0, Math.cos(a)), cote = new T.Vector3(dir.z, 0, -dir.x); tournerBase(vise.x, vise.z);
+  gesteSB(['tir_2', 'tir_1'], 0.5, { bloque: 0, debut: 0.2 }); son('arc', undefined, 0, -500); secousse(0.07, 0.16);
+  const x0 = pp.x, z0 = pp.z, de = pointeArc(paysanMesh), fin = new T.Vector3(x0 + dir.x * F.portee, 0, z0 + dir.z * F.portee); fin.y = solA(fin.x, fin.z) + 0.15;
+  const fl = flecheFendoir(); fl.scale.setScalar(1.25); fl.position.copy(de); scene.add(fl); fl.lookAt(fin); decocher(de, fin); emettre(FX_FUM, 5, { x: de.x, y: de.y, z: de.z, r: 0.2, v: [dir.x * 2, 0.3, dir.z * 2], dv: 0.6, vie: [0.4, 0.6], taille: [0.25, 0.8], c: ['#d8cbb0', '#b8a888'], a: 0.5, frein: 2 });
+  const touches = new Set(), avant = new T.Vector3(); let t = 0, sillon = 0;
+  vieFxSB((dt) => { t += dt; const k = Math.min(1, t / F.vol), e = 1 - (1 - k) * (1 - k) * 0.35 - 0.65 * (1 - k) * 0 /* (lourde : elle ralentit un peu) */; avant.copy(fl.position);
+    fl.position.lerpVectors(de, fin, k); fl.position.y += Math.sin(k * Math.PI) * 0.35; if (fl.position.distanceToSquared(avant) > 1e-6) fl.lookAt(fl.position.clone().multiplyScalar(2).sub(avant)); fl.rotateZ(Math.sin(t * 20) * 0.03);
+    const P = fl.position, ys = solA(P.x, P.z);
+    if ((sillon += dt) > 0.035) { sillon = 0; tacheSol(P.x, ys, P.z, 0.5, '#8a7a5a', 0.35, 1.0); poussiere(P.x + cote.x * 0.9, ys, P.z + cote.z * 0.9, 2); poussiere(P.x - cote.x * 0.9, ys, P.z - cote.z * 0.9, 2); } /* (le souffle de la lame souleve la poussiere des deux cotes) */
+    emettre(FX_VIF, 2, { x: P.x, y: P.y, z: P.z, r: 0.5, dv: 0.6, vie: [0.15, 0.25], taille: [0.12, 0.03], c: ['#ffffff', '#c8d2dc'], a: 0.9, etire: 0.05 });
+    if (!c0.fin) monstresActifs().forEach((o) => { if (touches.has(o)) return; const rx = o.x - x0, rz = o.z - z0, av = rx * dir.x + rz * dir.z, lat = rx * cote.x + rz * cote.z, r = o.d.corps || 0.4;
+      if (av < -r || av > Math.hypot(P.x - x0, P.z - z0) + r || Math.abs(lat) > F.demiLarge + r) return; touches.add(o);
+      const yo = o.m ? o.m.position.y : ys, q = new T.Vector3(o.x, yo + (o.haut || 1.2) * 0.5, o.z), sg = lat >= 0 ? 1 : -1;
+      blesser(o, Math.round(st.deg * F.mult), true); etoileImpact(q, 1.2, '#eef2f6'); mottes(o.x, yo, o.z, 4, 0.5); emettre(FX_VIF, 10, { x: q.x, y: q.y, z: q.z, r: 0.2, v: [cote.x * sg * 3, 1.5, cote.z * sg * 3], dv: 2, vie: [0.2, 0.35], taille: [0.12, 0.03], c: ['#ffffff', '#ffe08a'], a: 1, etire: 0.04, grav: 6 });
+      if (o.etat === 'actif') { o.ventT = Math.max(o.ventT || 0, F.lent); if (!(o.ventM > 1)) o.ventM = 1; /* (-30 % de vitesse, le ralenti de la Tempete de feuilles) */
+        const loin = Math.max(0, F.demiLarge + F.ecart - Math.abs(lat)); if (loin > 0.2) glisserMonstre(o, o.x + cote.x * sg * loin, o.z + cote.z * sg * loin, 0.3);
+        chiffre('Ralenti', new T.Vector3(o.x, yo + (o.haut || 1.2) + 0.6, o.z), 'vol'); } });
+    if (k < 1) return false;
+    const yf = solA(fin.x, fin.z); fl.position.set(fin.x, yf + 0.35, fin.z); secousse(0.12, 0.22); mottes(fin.x, yf, fin.z, 10, 0.8); poussiere(fin.x, yf, fin.z, 8); onde(fin.x, yf + 0.05, fin.z, 1.4, '#c8b890', 0.35, 0.5); if (typeof cratere === 'function') cratere(fin.x, yf, fin.z, 0.7);
+    let s2 = 0; minuteurBase((d3) => { s2 += d3; if (combat !== c0) { jeter(fl); return true; } if (s2 > 1.2) fl.position.y = yf + 0.35 - (s2 - 1.2) * 1.2; if (s2 > 1.8) { jeter(fl); return true; } return false; }); /* (plantee au sol, puis elle s'enfonce) */
+    return true; }, () => { if (fl.parent && !(combat === c0)) jeter(fl); });
+  return true;
+}
+{ const exF = executerLeg; executerLeg = function (emp, pt, compter, tire) { if (fendoirIci() && legDe(emp) === 'bworker' && !tire) { const c = combat; if (!c || c.fin || (c[cdLeg(emp)] || 0) > 0) return;
+    if (tirerFendoir(pt)) { c[cdLeg(emp)] = FENDOIR.recharge; if (compter && c.st) c.st.sorts++; } return; }
+  return exF.apply(this, arguments); }; }
