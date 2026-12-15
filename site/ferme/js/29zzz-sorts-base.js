@@ -863,3 +863,37 @@ if (typeof bandeauTest === 'function') { const btSB = bandeauTest; bandeauTest =
 document.addEventListener('click', (ev) => { const b = ev.target.closest('[data-test-poutch], [data-test-sorts]'); if (!b) return;
   if (b.hasAttribute('data-test-sorts')) { ouvrirSortsChoix(); return; }
   if (combat && combat.entrainement) { toast('Tu es déjà au Poutch.'); return; } if (combat) nettoyerCombat(combat, true); if (typeof vieAuMax === 'function') vieAuMax(); partirEntrainement(); });
+
+/* ---------- LA RESURRECTION DU CHAFER (Iop, compte de Mathieu) ----------
+   (15/12/2026, « Chafer legendaire sur Iop : vous mourez, apres 2 secondes vous ramene a la vie avec 15 % de vos PV max, un peu le meme principe que la reanimation
+   dans le labo ; pendant qu'on est mort ca retire 8 s de recharge a nos sorts, comme ca quand on revient a la vie on a peut-etre des sorts de prets pour s'en
+   sortir », puis « la coiffe a 60 secondes de recharge », Mathieu) : sur le Iop, le Heaume du Chafer Cuirasse perd sa Lance d'os pour un passif, la Resurrection.
+   Quand sa vie tombe a 0 et que la Resurrection est prete : il reste a terre 2 s (plus rien ne l'atteint, il ne bouge pas, ses autres sorts se rechargent de 8 s
+   pendant ce temps), puis il se releve a 15 % de sa vie, 1 s intouchable. Recharge 60 s, affichee sur le bouton de la coiffe ; appuyer dessus dit juste ou elle
+   en est. Ses deux autres effets (10 % de degats en moins, 10 % renvoyes au corps a corps) restent. Sur le compte de Mathieu (AP_ICI) */
+const RESU_IOP = { nom: 'Résurrection', teinte: '#e8dcc0', recharge: 60, instant: true, mort: 2, vie: 0.15, cd: 8, apres: 1 };
+const resuIopIci = () => { try { return typeof AP_ICI !== 'undefined' && AP_ICI && !!S_ && !!S_.perso && classeDe() === 'iop'; } catch (e) { return false; } };
+{ const L = SORTS_LEG.chafer; if (L) Object.defineProperty(L, 'parClasse', { get: () => (resuIopIci() ? { iop: RESU_IOP } : undefined), enumerable: true, configurable: true }); }
+{ const o = OBJETS['leg-chafer']; if (o) { const d = Object.getOwnPropertyDescriptor(o, 'pouvoir'), lire = d && d.get ? d.get : () => d && d.value;
+  Object.defineProperty(o, 'pouvoir', { get: () => (resuIopIci() ? 'Résurrection (passif, recharge ' + RESU_IOP.recharge + ' s) : quand tu meurs, tu restes à terre ' + RESU_IOP.mort + ' s, puis tu te relèves avec ' + Math.round(RESU_IOP.vie * 100) + ' % de ta vie. Pendant ces ' + RESU_IOP.mort + ' s, tes autres sorts se rechargent de ' + RESU_IOP.cd + ' s. Et tu prends 10 % de dégâts en moins, et tu renvoies 10 % des coups reçus au corps à corps.' : lire.call(o)), enumerable: true, configurable: true }); } }
+const empResuIop = () => (legDe('coiffe') === 'chafer' ? 'coiffe' : legDe('arme') === 'chafer' ? 'arme' : null);
+function resurrectionIop() {
+  const c = combat; if (!c || c.fin || !resuIopIci() || !paysanMesh) return false; const emp = empResuIop(); if (!emp) return false; const kc = cdLeg(emp); if (c[kc] > 0) return false;
+  const R = RESU_IOP, pp = paysanMesh.position, x0 = pp.x, z0 = pp.z, y0 = solA(x0, z0); c[kc] = R.recharge; c.resuT = R.mort; c.pv = 0; chemin = []; arrivee = null;
+  paysanMesh.rotation.z = Math.PI / 2.2; poussiere(x0, y0, z0, 8, 0.8, '#b8ab94'); onde(x0, y0 + 0.05, z0, 1.6, '#e8dcc0', 0.5, 0.7); toast('Résurrection : tu te relèves dans ' + R.mort + ' s…', 'or');
+  let t = 0; effets.push((dt) => { t += dt; if (combat !== c || c.fin) { paysanMesh.rotation.z = 0; c.resuT = 0; return true; }
+    c.resuT -= dt; c.pv = 0; chemin = []; arrivee = null; pp.x = x0; pp.z = z0; c.cdAttaque = Math.max(c.cdAttaque || 0, 0.3); paysanMesh.rotation.z = Math.PI / 2.2;
+    const r = dt * R.cd / R.mort; ['cdSort', 'cdUlti', 'cdLegA', 'cdLegC', 'cdB30', 'cdB60', 'cdB90'].forEach((k) => { if (k !== kc && c[k] > 0) c[k] = Math.max(0, c[k] - r); }); /* (8 s de recharge en moins sur ses autres sorts, etales sur les 2 s) */
+    if (fxAlea() < dt * 14) emettre(FX_LUM, 1, { x: x0 + (fxAlea() - 0.5) * 0.8, y: y0 + 0.2, z: z0 + (fxAlea() - 0.5) * 0.8, v: [0, 1.4, 0], dv: 0.2, vie: [0.6, 1.0], taille: [0.18, 0.03], c: ['#fff6e0', '#e8dcc0'], a: 0.9, frein: 0.6 }); /* (des feux follets d'os qui montent de lui) */
+    if (c.resuT > 0) return false;
+    paysanMesh.rotation.z = 0; const pv = Math.max(1, Math.round(c.pvMax * R.vie)); c.pv = pv; c.resuGrace = R.apres; { let g = R.apres; effets.push((dt2) => { g -= dt2; c.resuGrace = Math.max(0, g); return g <= 0 || combat !== c; }); } if (c.st) c.st.soins += pv; /* (1 s intouchable, a part de son invincibilite : la fin de celle-ci lui donne l'elan de son ulti) */
+    flashLumiere(x0, y0 + 1.2, z0, '#fff3d8', 3, 7, 0.5); onde(x0, y0 + 0.05, z0, 2.2, '#fff3d8', 0.4, 0.9); onde(x0, y0 + 0.05, z0, 1.6, '#e8dcc0', 0.6, 0.7, true); secousse(0.12, 0.25);
+    emettre(FX_LUM, 30, { x: x0, y: y0 + 0.2, z: z0, r: 0.5, v: [0, 6, 0], dv: 1.2, vie: [0.4, 0.8], taille: [0.25, 0.04], c: ['#ffffff', '#fff3d8', '#e8dcc0'], a: 1, frein: 1.2, etire: 0.03 }); /* (une colonne de lumiere pale) */
+    if (typeof eclatsRoche === 'function' && typeof MATS_OS !== 'undefined') eclatsRoche(x0, y0, z0, 8, 0.9, MATS_OS);
+    chiffre('+' + pv, new T.Vector3(x0, y0 + 1.9, z0), 'soin'); chiffre('Résurrection !', new T.Vector3(x0, y0 + 2.5, z0), 'gros'); if (typeof majCombatHud === 'function') majCombatHud(); return true; });
+  return true;
+}
+{ const patR = persoATerre; persoATerre = function () { const c = combat; if (c && c.resuT > 0) return; if (resurrectionIop()) return; return patR.apply(this, arguments); }; }
+{ const bpR = blesserPerso; blesserPerso = function () { if (combat && (combat.resuT > 0 || combat.resuGrace > 0)) return; return bpR.apply(this, arguments); }; } /* (a terre pendant la Resurrection : plus rien ne l'atteint) */
+{ const exR = executerLeg; executerLeg = function (emp) { if (resuIopIci() && legDe(emp) === 'chafer') { const c = combat, r = c ? c[cdLeg(emp)] || 0 : 0; toast(r > 0 ? 'Résurrection : prête dans ' + Math.ceil(r) + ' s.' : 'Résurrection : passif, elle te relève toute seule quand tu meurs.', 'or'); return; }
+  return exR.apply(this, arguments); }; }
