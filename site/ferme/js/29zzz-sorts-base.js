@@ -509,7 +509,7 @@ function nueeTofus() {
    va au contact d'un monstre a 6 cases autour de l'Osamodas, frappe de l'epee au rythme du Bouftou, et toutes les 4 s donne un coup de bouclier (1,5 fois, sonne 0,6 s,
    recule d'une demi-case ; un boss n'est sonne qu'un quart de seconde et ne recule pas). Ensemble, autant que le Bouftou. Une invocation pour la Force du nombre,
    l'Echange se fait avec eux, la Galvanisation et le Cri de l'ours les renforcent. A la fin, ils retombent en poussiere d'os. */
-const CHAFERS_OSA = { n: 2, part: 0.54, /* (mesure dans l'Arene sur 14 s, sans les coups de l'Osa : Bouftou 4 973, Chafers 4 763 a 0,58 ; 0,54 : leurs coups font 10 % de moins que le Bouftou, « -10% de degat par rapport au bouftou », Mathieu, 15/12/2026) */ bouclier: 4, sonne: 0.6, portee: 6 * S, get duree() { return DUREE_INVOC; }, get recharge() { return RECHARGE_INVOC; } };
+const CHAFERS_OSA = { n: 2, taille: 1.25 /* (« c'est mes gardes du corps [...] ils peuvent être un peu plus grands que les monstres classiques des vagues ? », Mathieu, 15/12/2026) */, part: 0.54, /* (mesure dans l'Arene sur 14 s, sans les coups de l'Osa : Bouftou 4 973, Chafers 4 763 a 0,58 ; 0,54 : leurs coups font 10 % de moins que le Bouftou, « -10% de degat par rapport au bouftou », Mathieu, 15/12/2026) */ bouclier: 4, sonne: 0.6, portee: 6 * S, get duree() { return DUREE_INVOC; }, get recharge() { return RECHARGE_INVOC; } };
 INVOCS_NOMBRE.push((c) => !!(c.chafersSB && c.chafersSB.some((C0) => C0.m && C0.m.parent)));
 const osDeChaferSB = (x, y, z, n) => emettre(FX_VIF, n, { x, y: y + 0.4, z, r: 0.35, dv: 3, haut: true, vie: [0.4, 0.8], taille: [0.12, 0.06], c: ['#f2ead6', '#d8ccb0', '#9a8e78'], a: 1, grav: 9, frein: 1, vrot: 8, sol: y + 0.03, rebond: 0.25 });
 function gardeChafers() {
@@ -518,7 +518,7 @@ function gardeChafers() {
   if (c0.chafersFin) c0.chafersFin(); son('sort'); gesteSB(['invocation_1'], 0.6, { bloque: 0 });
   const a0 = paysanMesh.rotation.y, y0 = solA(pp.x, pp.z); chiffre('Garde de Chafers', new T.Vector3(pp.x, y0 + 2.1, pp.z), 'butin');
   const L = []; for (let i = 0; i < N.n; i++) { const sg = i ? 1 : -1; let x = pp.x + Math.sin(a0) * 0.9 + Math.cos(a0) * sg * 1.2, z = pp.z + Math.cos(a0) * 0.9 - Math.sin(a0) * sg * 1.2; if (!solSort(x, z)) { x = pp.x; z = pp.z; }
-    const y = solA(x, z), m = cloner(d.modele); m.traverse((o) => { o.raycast = () => {}; }); scene.add(m); m.position.set(x, y - 1.6, z); m.rotation.y = a0;
+    const y = solA(x, z), m = cloner(d.modele); m.traverse((o) => { o.raycast = () => {}; }); m.scale.multiplyScalar(CHAFERS_OSA.taille); scene.add(m); m.position.set(x, y - 1.6, z); m.rotation.y = a0;
     L.push({ m, x, z, y, ry: a0, sort: -i * 0.12, cd: 0.5 + i * 0.3, cdB: N.bouclier * (0.4 + 0.5 * i), lance: 0, chasse: null, cote: sg, faux: { m, d: Object.assign({}, d, { boss: false }), etat: 'allie', x, z, rugiArrivee: true, rugiRage: true } });
     if (typeof cercleInvocation === 'function') cercleInvocation(x, y, z); solFendu(x, y, z, 0.7, false); mottes(x, y, z, 6, 0.9); poussiere(x, y, z, 8, 0.9, '#b8a68a'); osDeChaferSB(x, y, z, 8); }
   c0.chafersSB = L; let t = 0, fini = false;
