@@ -58,7 +58,7 @@ const REMISES_LOT = [[50, 0.10], [5, 0.05]], remiseLot = (n) => (lotsMoinsChers(
 const prixLot = (pu, n) => Math.ceil(pu * n * (1 - remiseLot(n)) - 1e-9), txtRemise = (n) => (remiseLot(n) ? ' (-' + Math.round(remiseLot(n) * 100) + ' %)' : ''); /* le Ble achete a l'HDV : le double de ce qu'il se revend (05/11/2026) */
 function prix(id) {
   const v = PAR_ID[id];
-  let p = v.prix * (RES_MONSTRES.includes(v) && typeof cc2Actif === 'function' && cc2Actif() ? (id === 'brassard_vsa' ? 1.5 : 3) : 1) /* (15/12/2026, « tripe le prix de revente de toutes les ressources », Mathieu : les ressources des monstres, Tourbe comprise, avec la 1.6.0, sur son compte d'abord ; le Brassard VSA x1,5 seulement, « brassard VSA pas x3, mais x1,5 ») */ * NERF_KAMAS * (S_.cours[id] || 1) * [1, 1.1, 1.1, 1.15, 1.2][nivBat('nivEtal') - 1];
+  let p = v.prix * (RES_MONSTRES.includes(v) && typeof cc2Actif === 'function' && cc2Actif() ? (id === 'brassard_vsa' ? 4.5 : 9) : 1) /* (15/12/2026, « tripe le prix de revente de toutes les ressources », Mathieu : les ressources des monstres, Tourbe comprise, avec la 1.6.0, sur son compte d'abord ; le Brassard VSA x1,5 seulement, « brassard VSA pas x3, mais x1,5 ») */ /* (puis « multiplie tout par 3 encore en fait », 15/12/2026 : x9, le Brassard x4,5) */ * NERF_KAMAS * (S_.cours[id] || 1) * [1, 1.1, 1.1, 1.15, 1.2][nivBat('nivEtal') - 1];
   return Math.max(1, Math.round(p));
 }
 function casesInitiales() { /* tout le depart en herbe, puis la ferme 8 x 5 au milieu */
