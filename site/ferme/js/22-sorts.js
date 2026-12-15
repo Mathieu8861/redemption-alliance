@@ -7,7 +7,7 @@ const rechargeUlti = () => (typeof classeDe === 'function' && classeDe() === 'io
 const ULTIS = {
   gel: { nom: { iop: 'Épée de givre', cra: 'Flèche glacée', osa: 'Fouet de givre' }, genre: 'Gel', teinte: '#5fb4ef', desc: 'Petits dégâts autour de la cible, et tous les monstres touchés sont ralentis pendant 5 s : ils marchent bien plus lentement et frappent deux fois moins vite.', chiffres: (d) => [d + ' dégâts en zone', 'ralentit 5 s'] },
   zone: { nom: { iop: 'Tempête de lames', cra: 'Flèches enflammées', osa: 'Ruée du troupeau' }, genre: 'Zone', teinte: '#ee8a34', desc: 'Frappe tous les monstres autour de la cible, trois fois plus fort que ton attaque.', chiffres: (d) => [3 * d + ' dégâts à chacun', 'tout autour de la cible'] },
-  mono: { nom: { iop: 'Colère de Iop', cra: 'Flèche fatale', osa: 'Morsure du Dragoeuf' }, genre: 'Coup fatal', teinte: '#d9443a', desc: 'Un seul monstre, mais cinq fois ton attaque : de quoi entamer sérieusement un boss.', chiffres: (d) => [5 * d + ' dégâts', 'une seule cible'] }
+  mono: { nom: { iop: 'Colère de Iop', cra: 'Flèche fatale', osa: 'Morsure du Dragoeuf' }, genre: 'Coup fatal', teinte: '#d9443a', get desc() { return 'Un seul monstre, mais ' + (multMonoIci() === 6 ? 'six' : 'cinq') + ' fois ton attaque : de quoi entamer sérieusement un boss.'; }, chiffres: (d) => [multMonoIci() * d + ' dégâts', 'une seule cible'] }
 };
 const nomUlti = (id) => ULTIS[id].nom[classeDe()];
 const descUlti = (id) => (classeDe() === 'roub' && window.DESC_ULTIS_ROUB && DESC_ULTIS_ROUB[id] ? DESC_ULTIS_ROUB[id] /* (le Roublard a l'essai, 29zzv-roublard.js) */ : id === 'gel' && classeDe() === 'iop' ? ((typeof descGivreIopRef === 'function' && descGivreIopRef()) || 'Le sol gèle tout autour de lui dès que tu appuies, sans visée : petits dégâts à tous les monstres à ' + String(RAYON_GIVRE_IOP / S).replace('.', ',') + ' case de lui, ralentis pendant 5 s : ils marchent bien plus lentement et frappent deux fois moins vite.') /* (07/12/2026 : l'Epee de givre en aura, en mode test, 29zzn-glace-classes.js) */ : id === 'zone' && classeDe() === 'iop' ? 'Il tournoie sur place dès que tu appuies, sans visée, ' + DUREE_TEMPETE + ' s épée tendue : ' + COUPS_TEMPETE + ' coups sur tous les monstres autour de lui, trois fois son attaque en tout. Tu peux le déplacer pendant qu\'il tournoie.' : ULTIS[id].desc) +
@@ -32,6 +32,10 @@ const ultiLibre = () => compteTest() && typeof MODE_TEST !== 'undefined' && !!MO
    le million debloque les DEUX autres ultis d'un coup (S_.ultisTous) ; on passe ensuite de l'un a l'autre quand on veut, gratuitement, hors combat. Ceux qui
    avaient deja achete un ulti (S_.ultisAchetes, deux ou plus : Madazezette, dinomight-kight, yannick-jadot) ont tout. */
 const NIV_CHANGE_ULTI = 90, PRIX_CHANGE_ULTI = 1000000, IDS_ULTI = ['gel', 'zone', 'mono'];
+/* (15/12/2026, « on augmente encore un peu ses degats », Mathieu, la Colere de Iop refaite : epeeDuCiel, 29z-juice-sorts.js) : 6 fois l'attaque pour le Iop, sur son compte
+   (AP_ICI) ; 5 fois pour les autres classes et pour les joueurs */
+const multMono = (classe) => (classe === 'iop' && typeof AP_ICI !== 'undefined' && AP_ICI ? 6 : 5);
+const multMonoIci = () => { try { return multMono(classeDe()); } catch (e) { return 5; } };
 const idsUlti = () => IDS_ULTI.concat(typeof ultiCriIci === 'function' && ultiCriIci() ? ['cri'] : []); /* (15/12/2026 : le Cri de l'ours, 4e ulti de l'Osamodas avec la refonte des persos, 29zzz-sorts-base.js) */
 const ultisTous = () => !!(S_ && (S_.ultisTous || (S_.ultisAchetes || []).length >= 2));
 const peutChangerUlti = () => !!S_.ulti && (niveau(S_.xp) >= NIV_CHANGE_ULTI || !!S_.ultisOfferts) && !ultiLibre(); /* (ultisOfferts : les 3 ultis offerts, avant le niveau 90 compris ; Moonsbir, 30/11/2026) */
@@ -206,7 +210,7 @@ function executerUlti(id, c, pt) {
   const style = id === 'gel' ? 'gel' : id === 'mono' ? 'fatal' : classe === 'cra' ? 'feu' : '';
   u.attaque = { t: 0, classe, base: u.angle, tour: false, surFrappe: () => effetFrappe(classe, point, () => {
     if (!combat) return;
-    if (id === 'mono') { const p = new T.Vector3(c.x, c.m.position.y + c.haut * 0.5, c.z); (classe === 'cra' ? impactFatal : classe === 'osa' ? morsure : coupFatal)(p); blesser(c, st.deg * 5, true); return; }
+    if (id === 'mono') { const p = new T.Vector3(c.x, c.m.position.y + c.haut * 0.5, c.z); (classe === 'cra' ? impactFatal : classe === 'osa' ? morsure : coupFatal)(p); blesser(c, st.deg * multMono(classe), true); return; }
     const r = id === 'zone' ? 2.8 : 3;
     if (id === 'gel') explosionGel(cx0, y0, cz0, r); else if (classe === 'cra') pluieFlechesFeu(cx0, y0, cz0, r); else if (classe === 'osa') rueeTroupeau(cx0, y0, cz0, r); else explosionZone(cx0, y0, cz0, r, ULTIS[id].teinte);
     combat.monstres.slice().forEach((o) => { if (o.etat !== 'actif' || Math.hypot(o.x - cx0, o.z - cz0) > r) return; if (id === 'gel') { o.lent = 5; blesser(o, st.deg); } else blesser(o, st.deg * 3, true); });

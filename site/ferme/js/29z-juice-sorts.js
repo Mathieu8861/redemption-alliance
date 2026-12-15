@@ -283,7 +283,12 @@ function sceauDore() { /* le sceau dore au sol : deux cercles, huit rayons */
 }
 function epeeDuCiel(suivre, direct) { /* (25/11/2026, « il met 8 ans a se lancer », un joueur, puis « le delai d'envoi doit etre comme avant », Mathieu : l'epee tombe pendant le geste du Iop,
      0,18 s, et elle est plantee quand les degats tombent, au meme instant qu'avant ; direct : sans geste, elle s'abat tout de suite) */
-  const k = Math.min(2.2, Math.max(1, suivre.haut / 1.6)), kE = 1.25 * k, T_APPEL = direct ? 0 : 0.06, T_CHUTE = direct ? 0.05 : 0.12, T_TENUE = 1.05, T_FIN = 0.35, pp = paysanMesh.position; /* (27/11/2026 au soir : l'epee 1,25 fois plus grande (kE ; les anneaux et le sceau gardent k), tenue 1,05 s au lieu de 0,55, effacement 0,35 s au lieu de 0,25) */
+  /* (15/12/2026, « je referais bien l'animation du sort Colere du Iop, plus grosse, avec une aura de feu ; quand elle touche le sol elle detruit tout puis
+     disparait, elle reste plantee au sol un peu plus longtemps », Mathieu) : FEU, sur son compte (AP_ICI) : l'epee 1,8 fois plus grande au lieu de 1,25, une aura
+     de flammes qui monte le long de la lame tant qu'elle est plantee, a l'impact une explosion de feu, un cratere, des eclats de roche, une gerbe de flammes au
+     sol et le sol qui brule ; elle reste plantee 2,2 s au lieu de 1,05, puis part en flammes et en fumee. Le moment des degats ne change pas */
+  const FEU = typeof AP_ICI !== 'undefined' && AP_ICI;
+  const k = Math.min(2.2, Math.max(1, suivre.haut / 1.6)), kE = (FEU ? 1.8 : 1.25) * k, T_APPEL = direct ? 0 : 0.06, T_CHUTE = direct ? 0.05 : 0.12, T_TENUE = FEU ? 2.2 : 1.05, T_FIN = FEU ? 0.55 : 0.35, pp = paysanMesh.position; /* (27/11/2026 au soir : l'epee 1,25 fois plus grande (kE ; les anneaux et le sceau gardent k), tenue 1,05 s au lieu de 0,55, effacement 0,35 s au lieu de 0,25) */
   /* l'appel : une colonne de lumiere monte de l'epee du Iop */
   emettre(FX_LUM, 26, { x: pp.x, y: pp.y + 1.2, z: pp.z, r: 0.15, v: [0, 16, 0], dv: 1, vie: [0.25, 0.4], taille: [0.25, 0.05], c: ['#ffffff', '#ffd36a'], a: 0.9, etire: 0.02 });
   emettre(FX_VIF, 12, { x: pp.x, y: pp.y + 1.2, z: pp.z, r: 0.1, v: [0, 12, 0], dv: 1.5, vie: [0.2, 0.35], taille: [0.08, 0.02], c: ['#ffffff', '#ffd36a'], frein: 1, etire: 0.03 }); flashLumiere(pp.x, pp.y + 1.5, pp.z, '#ffd36a', 2.5, 6, 0.3);
@@ -306,16 +311,31 @@ function epeeDuCiel(suivre, direct) { /* (25/11/2026, « il met 8 ans a se lance
       if (ap > T_TENUE) { const f = Math.min(1, (ap - T_TENUE) / T_FIN); /* elle s'efface sur place en paillettes d'or (« fais-la disparaitre, pas rapetisser dans les airs », Mathieu) */
         if (!epee.userData.fond) { epee.userData.fond = true; epee.traverse((o) => { if (!o.material) return; o.material = o.material.clone(); o.material.userData.o0 = o.material.opacity; o.material.transparent = true; o.material.depthWrite = false; });
           for (let i = 0; i < 18; i++) emettre(FX_LUM, 1, { x: P.x, y: yImpact - fxAlea() * 2.75 * kE + 0.2, z: P.z, r: 0.18 * k, v: [0, 1.2, 0], dv: 1, vie: [0.4, 0.7], taille: [0.16, 0.02], c: ['#ffffff', '#ffd36a'], a: 1, frein: 1 });
-          emettre(FX_LUM, 1, { x: P.x, y: yImpact, z: P.z, vie: [0.12, 0.14], taille: [1.2 * k, 1.8 * k], c: ['#ffffff', '#ffd36a'], a: 0.7, entree: 0.01 }); }
+          emettre(FX_LUM, 1, { x: P.x, y: yImpact, z: P.z, vie: [0.12, 0.14], taille: [1.2 * k, 1.8 * k], c: ['#ffffff', '#ffd36a'], a: 0.7, entree: 0.01 });
+          if (FEU) { const yb = yImpact - 1.4 * kE; /* (elle part en flammes et en fumee) */
+            emettre(FX_VIF, 36, { x: P.x, y: yb, z: P.z, r: 0.5 * k, v: [0, 3, 0], dv: 2.2, vie: [0.4, 0.75], taille: [0.9 * k, 0.12], c: ['#fff1a0', '#ffb02e', '#ff5a1e', '#8a1a06'], a: 1, frein: 1.6, grav: -2, vrot: 3 });
+            emettre(FX_FUM, 14, { x: P.x, y: yb, z: P.z, r: 0.6 * k, v: [0, 1.6, 0], dv: 0.8, vie: [0.9, 1.5], taille: [0.8, 2.2], c: ['#4a3a30', '#7a6a5a'], a: 0.5, frein: 1.2, vrot: 1, entree: 0.1 }); } }
         epee.traverse((o) => { if (o.material) o.material.opacity = o.material.userData.o0 * (1 - f); });
         if (fxAlea() < 0.9) emettre(FX_LUM, 2, { x: P.x, y: yImpact - fxAlea() * 2.75 * kE, z: P.z, r: 0.15 * k, v: [0, 1.4, 0], dv: 0.6, vie: [0.4, 0.7], taille: [0.12, 0.02], c: ['#ffffff', '#ffd36a'], a: 1, frein: 1 }); }
+      if (FEU && ap > 0 && ap < T_TENUE) { /* l'aura de feu : des flammes qui montent le long de la lame, une lueur, un peu de fumee */
+        for (let i = 0; i < 3; i++) { const h = fxAlea() * 2.5 * kE; emettre(FX_VIF, 1, { x: P.x + (fxAlea() - 0.5) * 0.5 * k, y: yImpact - h, z: P.z + (fxAlea() - 0.5) * 0.5 * k, v: [0, 2.4, 0], dv: 0.5, vie: [0.3, 0.55], taille: [0.55 * k * (0.6 + 0.4 * h / (2.5 * kE)), 0.08], c: ['#fff1a0', '#ffb02e', '#ff5a1e', '#8a1a06'], a: 1, frein: 1.2, grav: -1.4, vrot: 3, entree: 0.04 }); }
+        if (fxAlea() < 0.35) emettre(FX_LUM, 1, { x: P.x, y: yImpact - fxAlea() * 2 * kE, z: P.z, r: 0.2 * k, v: [0, 1, 0], vie: [0.3, 0.5], taille: [1.3 * k, 0.6 * k], c: ['#ffb84a', '#ff5a1e'], a: 0.35, frein: 1 });
+        if (fxAlea() < 0.25) emettre(FX_FUM, 1, { x: P.x, y: yImpact + 0.2, z: P.z, r: 0.3 * k, v: [0, 1.4, 0], vie: [0.8, 1.3], taille: [0.6, 1.8], c: ['#4a3a30', '#6a5a4a'], a: 0.35, frein: 1, vrot: 1 });
+        if (fxAlea() < 0.5) emettre(FX_VIF, 1, { x: P.x + (fxAlea() - 0.5) * 2.4 * k, y: y0 + 0.1, z: P.z + (fxAlea() - 0.5) * 2.4 * k, v: [0, 2.5, 0], dv: 1, vie: [0.4, 0.8], taille: [0.12, 0.03], c: ['#fff1a8', '#ff8a1e'], a: 1, grav: -0.5, frein: 0.8 }); } /* (des braises qui montent du sol) */
       vib.setFromAxisAngle(AX, a); epee.quaternion.copy(yaw).multiply(pench).multiply(vib).multiply(retourne); epee.position.set(P.x, y, P.z);
       if (u < 1) for (let i = 0; i < 4; i++) { const h = fxAlea() * 2.75 * kE; emettre(FX_LUM, 1, { x: P.x + (fxAlea() - 0.5) * 0.3 * k, y: y - h, z: P.z + (fxAlea() - 0.5) * 0.3 * k, v: [0, 22, 0], vie: [0.08, 0.14], taille: [0.3, 0.1], c: ['#ffffff', '#ffd36a'], a: 0.8, etire: 0.012 }); } /* (les traits de vitesse le long de la lame) */
       if (u >= 1 && !frappe) { frappe = true; const ys = y0;
         onde(P.x, ys, P.z, 2.0 * k, '#fff3c4', 0.3, 0.55); /* (l'anneau blanc plus petit et plus pale : 2,6 et 0,95 avant le 27/11/2026 au soir) */ onde(P.x, ys, P.z, 1.8 * k, '#ffc23a', 0.5, 0.85); solFendu(P.x, ys, P.z, 1.8 * k, true); mottes(P.x, ys, P.z, 12, 1.2); poussiere(P.x, ys, P.z, 14, 1.6 * k, '#e8d8b8');
         secousse(0.22, 0.35); flashLumiere(P.x, ys + 1, P.z, '#ffd36a', 2.5, 7, 0.4); etoileImpact(new T.Vector3(P.x, ys + 0.3, P.z), 0.9 * k, '#ffd36a');
         emettre(FX_VIF, 30, { x: P.x, y: ys + 0.2, z: P.z, r: 0.3, v: [0, 2, 0], dv: 7, haut: true, vie: [0.3, 0.6], taille: [0.1, 0.02], c: ['#ffffff', '#ffd36a', '#e8a21e'], grav: 9, frein: 1.4, etire: 0.04, sol: ys + 0.04, rebond: 0.3 });
-        son('impactFleche', undefined, 6, -1150 + hasardCents(60)); } }
+        son('impactFleche', undefined, 6, -1150 + hasardCents(60));
+        if (FEU) { /* elle detruit tout : explosion de feu, cratere, eclats de roche, flammes qui roulent au sol, le sol qui brule */
+          secousse(0.45, 0.6); flashLumiere(P.x, ys + 1.2, P.z, '#ff7a1e', 4.5, 11, 0.7); onde(P.x, ys, P.z, 3.4 * k, '#ff7a1e', 0.55, 0.9); onde(P.x, ys, P.z, 2.6 * k, '#5a2a12', 0.8, 0.6, true);
+          if (typeof explosionSB === 'function') explosionSB(P.x, ys, P.z, 2 * k, { f: 1.8 * k, devant: 0.9 * k, colonne: true }); else explosionZone(P.x, ys, P.z, 2 * k, '#ff7a1e');
+          if (typeof flammesCrocaSB === 'function') flammesCrocaSB(P.x, ys, P.z, 2.2 * k); if (typeof incendieSB === 'function') incendieSB(P.x, ys, P.z, 1.7 * k);
+          if (typeof cratere === 'function') cratere(P.x, ys, P.z, 1.3 * k, T_TENUE + 1.6); eclatsRoche(P.x, ys, P.z, 16, 1.6);
+          emettre(FX_FUM, 26, { x: P.x, y: ys + 0.4, z: P.z, r: 1.2 * k, plat: true, v: [0, 1.8, 0], dv: 1.4, vie: [0.9, 1.6], taille: [1.2, 3.4], c: ['#5a4a3e', '#8a7a68', '#3a2e26'], a: 0.55, frein: 1.5, vrot: 1, entree: 0.1 });
+          son('boum', 'gros', 3); } } }
     if (t >= T_APPEL + T_CHUTE + T_TENUE + T_FIN) { jeter(epee, sceau, rai.g); return true; } return false; });
   return { declencher(fn) { force = true; fn(); } }; /* (les degats, a l'instant du coup d'avant) */
 }
