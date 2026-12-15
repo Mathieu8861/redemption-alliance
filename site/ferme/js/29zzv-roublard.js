@@ -325,11 +325,11 @@ function flammesSur(mo, duree) { let t = 0; effets.push((dt) => { t += dt; if (t
 /* ---------- LES SORTS DES ARMES LEGENDAIRES (13/12/2026, propositions validees par Discord, Mathieu : « 1 ok, recharge 20 s ; 2. les monstres tombent dans un trou
    piege qui explose, 2 fois les degats, et immobilise les monstres 2 s dans le trou ; 3 ok ; 4. balle maudite, marque la cible d'une tete de mort 4 s, elle prend
    degats x2, recharge 22 s » ; puis « wabbit met 15s et balle maudite 16s ») : Koulosse, Moon et Dragon Cochon gardent leur sort commun a toutes les classes ---------- */
-const LEG_ROUB = { wa: { nom: 'Cawotte piégée', recharge: 15, portee: 10, zone: 1.5 * S }, corail: { nom: 'Trou piégé', recharge: 12, portee: 10, zone: 1.5 * S },
+const LEG_ROUB = { wa: { nom: 'Pluie de cawottes piégées', recharge: 15, portee: 10, zone: 2 * S, mines: 8, duree: 8, declic: 0.6 * S, souffle: 0.9 * S, mult: 1.2 }, /* (15/12/2026, Mathieu : des cawottes-mines, LEG_ROUB_FX.wa) */ corail: { nom: 'Trou piégé', recharge: 12, portee: 10, zone: 1.5 * S },
   chene: { nom: 'Balle de sève', recharge: 14, portee: 10, zone: 1 * S }, ancestral: { nom: 'Balle maudite', recharge: 16, portee: 12, zone: 0.6 * S } };
 Object.keys(LEG_ROUB).forEach((k) => { const L = SORTS_LEG[k]; if (L && L.parClasse) L.parClasse.roub = Object.assign({ teinte: L.teinte }, LEG_ROUB[k]); });
 const TEXTES_LEG_ROUB = {
-  wa: 'Sort Cawotte piégée (touche 4) : une cawotte-bombe là où tu vises (jusqu\'à 5 cases de toi) : 2 fois tes dégâts sur 1,5 case, puis elle éclate en 4 petites cawottes qui retombent autour, 1 fois tes dégâts chacune. Recharge 15 s. Et tes repas de Cawotte et de Fraise valent pour 2 vagues.',
+  wa: 'Sort Pluie de cawottes piégées (touche 4) : 8 cawottes explosives tombent du ciel sur 2 cases autour de là où tu vises (jusqu\'à 5 cases de toi) et restent plantées 8 s ; un monstre qui marche dessus la fait sauter : 1,2 fois tes dégâts autour d\'elle. Celles qui restent explosent toutes seules à la fin. Recharge 15 s. Et tes repas de Cawotte et de Fraise valent pour 2 vagues.',
   corail: 'Sort Trou piégé (touche 4) : un trou piégé là où tu vises (jusqu\'à 5 cases de toi). Le premier monstre qui marche dessus le fait sauter (ou au bout de 6 s) : 2 fois tes dégâts sur 1,5 case, et les monstres touchés restent coincés dans le trou 2 s (1 s pour un boss). Recharge 12 s.',
   chene: 'Sort Balle de sève (touche 4) : une balle qui fait germer un gland sur le monstre visé : il est enraciné 1,5 s (0,75 s pour un boss), et ses ronces piquent 0,6 fois tes dégâts à 1 case autour, toutes les 0,5 s pendant 4 s. Recharge 14 s.',
   ancestral: 'Sort Balle maudite (touche 4) : elle marque le monstre visé d\'une tête de mort pendant 4 s : il prend deux fois plus de dégâts, de toi et de tes alliés. Recharge 16 s.' };
@@ -346,13 +346,30 @@ function texCrane() { if (TEX_CRANE) return TEX_CRANE; const cv = document.creat
   x.shadowColor = '#b46cff'; x.shadowBlur = 18; x.fillStyle = '#f4ecff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = 'bold 92px sans-serif'; x.fillText('☠', 64, 70);
   TEX_CRANE = new T.CanvasTexture(cv); return TEX_CRANE; }
 const LEG_ROUB_FX = {
-  wa(pt, st, c0) { const de = bouche(), x = pt.x, z = pt.z, y = sol(x, z), R = LEG_ROUB.wa.zone, n2 = Math.max(1, Math.round(st.deg * 2 * mxc())), n1 = Math.max(1, Math.round(st.deg * mxc()));
-    departCoup(de, axeCanon(de, new T.Vector3(x, y, z)), { fort: true }); son('flingue', undefined, 2, -200);
-    lancerCloche(de, new T.Vector3(x, y + 0.3, z), 0.55, 1.1, '#f08a24', () => { if (combat !== c0 || c0.fin) return;
-      explosion(x, y + 0.2, z, 1.1); autour(x, z, R).forEach((o) => blesserAvecJuice(o, n2, true));
-      for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + fxAlea() * 0.8, d = R * (0.6 + fxAlea() * 0.35), X = x + Math.sin(a) * d, Z = z + Math.cos(a) * d;
-        lancerCloche(new T.Vector3(x, y + 0.4, z), new T.Vector3(X, sol(X, Z) + 0.15, Z), 0.4 + k * 0.05, 0.5, '#f08a24', () => { if (combat !== c0 || c0.fin) return;
-          explosion(X, sol(X, Z) + 0.1, Z, 0.55); autour(X, Z, 0.7 * S).forEach((o) => blesserAvecJuice(o, n1, false)); }, carotteModele); } }, carotteModele); },
+  wa(pt, st, c0) { /* LA PLUIE DE CAWOTTES PIEGEES (15/12/2026, « je pensais aussi au sort wabbit roublard : plein de cawottes explosives qui tombent du ciel, et si un monstre passe
+       dessus ça explose », Mathieu) : il tire en l'air ; 8 cawottes retombent l'une apres l'autre sur 2 cases autour du point vise et se plantent, pointe en bas, une lueur
+       rouge qui bat a leur pied ; un monstre qui passe a moins d'un tiers de case la fait sauter (1,2 fois tes degats a pres d'une case autour d'elle) ; 8 s plus tard,
+       celles qui restent sautent toutes seules, l'une apres l'autre */
+    const W = LEG_ROUB.wa, de = bouche(), x = pt.x, z = pt.z, y = sol(x, z), n = Math.max(1, Math.round(st.deg * W.mult * mxc())), haut = new T.Vector3(de.x, de.y + 6, de.z);
+    departCoup(de, axeCanon(de, haut), { fort: true }); son('flingue', undefined, 2, -200); emettre(FX_VIF, 14, { x: de.x, y: de.y, z: de.z, r: 0.05, v: [0, 9, 0], dv: 1.2, vie: [0.3, 0.5], taille: [0.12, 0.03], c: ['#ffffff', '#ffe08a', '#f08a24'], a: 1, etire: 0.04 }); /* (le tir en l'air) */
+    const pts = []; for (let k = 0; k < W.mines && pts.length < W.mines; k++) { let p = null; for (let e = 0; e < 12 && !p; e++) { const a = fxAlea() * Math.PI * 2, d = Math.sqrt(fxAlea()) * W.zone, X = x + Math.sin(a) * d, Z = z + Math.cos(a) * d; if (solSort(X, Z) && pts.every((q) => Math.hypot(q.x - X, q.z - Z) > 0.7 * S)) p = { x: X, z: Z }; } if (p) pts.push(p); }
+    const sauter = (M, fin) => { if (M.parti) return; M.parti = true; const Y = sol(M.x, M.z); jeter(M.g, M.lueur); if (combat !== c0 || c0.fin) return;
+      explosion(M.x, Y + 0.1, M.z, fin ? 0.6 : 0.75); if (typeof flammesCrocaSB === 'function') flammesCrocaSB(M.x, Y, M.z, W.souffle * 0.8); autour(M.x, M.z, W.souffle).forEach((o) => blesserAvecJuice(o, n, true)); };
+    const mines = [], attente = []; pts.forEach((q, k) => { const ciel = new T.Vector3(q.x + (fxAlea() - 0.5) * 2, sol(q.x, q.z) + 9, q.z + (fxAlea() - 0.5) * 2), Y = sol(q.x, q.z);
+      attente.push({ t: 0.12 + k * 0.11, f: () => lancerCloche(ciel, new T.Vector3(q.x, Y + 0.2, q.z), 0.45, 0.9, '#f08a24', () => { if (combat !== c0 || c0.fin) return;
+        const g = new T.Group(), r0 = 0.26, c = new T.Mesh(GEO_CAROTTE, MAT_CAROTTE); c.scale.setScalar(r0); c.rotation.x = Math.PI; g.add(c);
+        for (let f = 0; f < 3; f++) { const fa = new T.Mesh(GEO_FANE, MAT_FANE); fa.scale.setScalar(r0); fa.position.y = r0 * 1.05; fa.rotation.z = (f - 1) * 0.5; g.add(fa); }
+        g.position.set(q.x, Y + 0.18, q.z); g.rotation.set((fxAlea() - 0.5) * 0.5, fxAlea() * 6, (fxAlea() - 0.5) * 0.5); g.traverse((o) => { o.raycast = () => {}; }); scene.add(g); /* (plantee pointe en bas, un peu penchee) */
+        const lueur = new T.Mesh(GEO_DISQUE, fxMat('#ff3b2e', 0.5)); lueur.rotation.x = -Math.PI / 2; lueur.position.set(q.x, Y + 0.04, q.z); lueur.renderOrder = 3; lueur.raycast = () => {}; scene.add(lueur);
+        mottes(q.x, Y, q.z, 4, 0.5); poussiere(q.x, Y, q.z, 3, 0.5, '#8a6a48'); son('impactFleche', undefined, 2, -300);
+        mines.push({ x: q.x, z: q.z, g, lueur, t: 0, parti: false }); }, (r0) => { const g = new T.Group(), c = new T.Mesh(GEO_CAROTTE, MAT_CAROTTE); c.scale.setScalar(r0); c.rotation.x = Math.PI; g.add(c); return { g, corps: null }; }) }); }); /* (au temps du jeu : la pause les retient) */
+    let t = 0, fin = false; const sautes = []; effets.push((dt) => { if (combat !== c0 || c0.fin) { mines.forEach((M) => { if (!M.parti) { M.parti = true; jeter(M.g, M.lueur); } }); return true; } t += dt;
+      for (let i = attente.length - 1; i >= 0; i--) if (t >= attente[i].t) { attente[i].f(); attente.splice(i, 1); }
+      for (let i = sautes.length - 1; i >= 0; i--) if (t >= sautes[i].t) { sauter(sautes[i].M, true); sautes.splice(i, 1); }
+      mines.forEach((M) => { if (M.parti) return; M.t += dt; const b = 0.5 + 0.5 * Math.sin(M.t * (6 + 10 * Math.min(1, t / W.duree))); M.lueur.scale.setScalar(0.45 * (0.8 + 0.4 * b)); M.lueur.material.opacity = 0.25 + 0.45 * b; /* (la lueur bat de plus en plus vite) */
+        if (autour(M.x, M.z, W.declic).length) sauter(M, false); });
+      if (t >= W.duree + 1.2 && !fin) { fin = true; mines.filter((M) => !M.parti).forEach((M, k) => sautes.push({ t: t + k * 0.09, M })); } /* (a la fin, celles qui restent sautent l'une apres l'autre) */
+      return fin && !sautes.length && mines.every((M) => M.parti); }); },
   corail(pt, st, c0) { const x = pt.x, z = pt.z, y = sol(x, z), R = LEG_ROUB.corail.zone, n = Math.max(1, Math.round(st.deg * 2 * mxc())), rTrou = 0.75 * S;
     tirerBalle(new T.Vector3(x, y + 0.1, z), () => { if (combat !== c0 || c0.fin) return;
       const trou = new T.Mesh(new T.CircleGeometry(rTrou, 28), new T.MeshBasicMaterial({ color: '#1a1410', transparent: true, opacity: 0.85, depthWrite: false })), bord = new T.Mesh(new T.RingGeometry(rTrou * 0.92, rTrou * 1.12, 32), fxMat('#3aa6e0', 0.7));
