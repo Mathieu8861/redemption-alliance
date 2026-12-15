@@ -361,6 +361,51 @@
         return h + '</div>';
     }
 
+    /* LA FICHE D'UN JOUEUR (15/12/2026, « j'aimerais avoir des infos sur les joueurs si je le cherche », Mathieu) : on tape un bout de pseudo ou de nom de perso ;
+       pour chacun (3 au plus) sa carte, puis ce que la page sait de lui : ses vagues (sql/087 : ses defaites par vague, son journal des 50 dernieres vagues),
+       ses persos ranges, ses notes de difficulte, ses bugs signales et ses demandes de mot de passe. Rien de plus n'est lu en base. */
+    var recherche = '', rJoueurs = [], rCont = null, rData = null;
+    var sansAccent = function (t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); };
+    function vueRecherche() {
+        var q = sansAccent(recherche.trim()); if (q.length < 2) return '';
+        var L = rJoueurs.filter(function (j) { return sansAccent(j.nom).indexOf(q) >= 0 || sansAccent(j.nom_fermier).indexOf(q) >= 0; });
+        if (!L.length) return '<div class="fb-bloc fb-vide" style="margin-top:10px;">Aucun joueur ne correspond à « ' + esc(recherche.trim()) + ' ».</div>';
+        if (!vaguesData && !vaguesErr && rCont) chargerVagues(rCont, rData);
+        var h = L.length > 3 ? '<p class="text-muted" style="font-size:.82rem;margin:8px 0 0;">' + L.length + ' joueurs trouvés, les 3 premiers ci-dessous : précise la recherche. Les autres : ' + L.slice(3).map(function (j) { return esc(j.nom); }).join(', ') + '.</p>' : '';
+        L.slice(0, 3).forEach(function (j) { h += ficheJoueur(j); });
+        return h;
+    }
+    function ficheJoueur(j) {
+        var li = function (t, v) { return '<div class="fb-info"><span>' + t + '</span><b>' + v + '</b></div>'; }, bloc = function (titre, corps) { return '<section class="fb-bloc" style="margin:0;"><h3>' + titre + '</h3>' + corps + '</section>'; };
+        var h = '<div style="display:grid;grid-template-columns:minmax(260px,320px) 1fr;gap:12px;margin-top:12px;align-items:start;">' + carteJoueur(j) + '<div style="display:grid;gap:12px;">';
+        var V = vaguesData ? vaguesData.filter(function (x) { return x.nom === j.nom; })[0] : null;
+        if (!V) h += bloc('Ses vagues', '<div class="fb-vide">' + (vaguesErr ? 'Le tableau des vagues ne répond pas : ' + esc(vaguesErr) : vaguesData ? 'Rien sur ses vagues.' : 'Chargement de ses vagues…') + '</div>');
+        else {
+            var persos = [{ nom: 'Partie en cours', classe: V.classe, vague: V.vague, defaites: V.defaites || {}, journal: V.journal || [] }].concat((V.parties || []).map(function (p) { return { nom: 'Partie rangée', classe: p.classe, vague: p.vague, defaites: p.defaites || {}, journal: p.journal || [] }; }));
+            persos.forEach(function (p) {
+                var D = Object.keys(p.defaites).filter(function (k) { return /^\d+$/.test(k) && Number(p.defaites[k]) > 0; }), tot = D.reduce(function (t, k) { return t + Number(p.defaites[k]); }, 0);
+                var pires = D.sort(function (a, b) { return p.defaites[b] - p.defaites[a]; }).slice(0, 5);
+                var J = (p.journal || []).filter(function (e) { return e && e.n; }).slice(-8).reverse();
+                var corps = '<div class="fb-infos">' + li('Classe', esc(CLASSES[p.classe] || p.classe || '?')) + li('Vague atteinte', nombre(p.vague)) + li('Défaites en vague', nombre(tot))
+                    + (pires.length ? li('Ses vagues les plus dures', pires.map(function (k) { return k + ' (' + p.defaites[k] + ')'; }).join(', ')) : '') + '</div>';
+                if (J.length) corps += '<div style="overflow-x:auto;margin-top:8px;"><table style="width:100%;border-collapse:collapse;font-size:.82rem;"><thead><tr style="text-align:left;opacity:.75;"><th style="padding:3px 6px;">Vague</th><th style="padding:3px 6px;">Issue</th><th style="padding:3px 6px;">Durée</th><th style="padding:3px 6px;">Vie en fin</th><th style="padding:3px 6px;">Fait le plus mal</th><th style="padding:3px 6px;">Quand</th></tr></thead><tbody>'
+                    + J.map(function (e) {
+                        var iss = e.issue === 'gagne' ? '<b style="color:#2ecc71;">gagnée</b>' : e.issue === 'fuite' ? '<b style="color:#f39c12;">fuie</b>' : '<b style="color:#e74c3c;">perdue</b>', m = (e.parMonstre || [])[0];
+                        return '<tr style="border-top:1px solid rgba(255,255,255,.08);"><td style="padding:3px 6px;font-weight:700;">' + esc(e.n) + (e.boss ? ' <span class="text-muted">(' + esc(e.boss) + ')</span>' : '') + (e.test ? ' <span class="text-muted">(test)</span>' : '') + '</td><td style="padding:3px 6px;">' + iss + '</td>'
+                            + '<td style="padding:3px 6px;">' + (e.duree ? Math.floor(e.duree / 60) + ' min ' + String(e.duree % 60).padStart(2, '0') : '-') + '</td><td style="padding:3px 6px;">' + (e.pvMax ? Math.round(100 * Math.max(0, e.pvFin || 0) / e.pvMax) + ' %' : '-') + '</td>'
+                            + '<td style="padding:3px 6px;">' + (m ? esc(m[0]) + ' <span class="text-muted">(' + nombre(m[1]) + ')</span>' : '-') + '</td><td style="padding:3px 6px;" class="text-muted">' + (e.t ? ilYa(new Date(e.t).toISOString()) : '') + '</td></tr>';
+                    }).join('') + '</tbody></table></div>';
+                h += bloc(p.nom + '<small>' + (J.length ? 'ses ' + J.length + ' dernières vagues' : 'pas encore de journal') + '</small>', corps);
+            });
+        }
+        var N = (notesVagues.commentaires || []).filter(function (c) { return c.pseudo === j.nom; }), G = signalements.filter(function (x) { return x.pseudo === j.nom; }), M = demandes.filter(function (d) { return d.pseudo === j.nom; });
+        if (N.length) h += bloc('Ses commentaires sur les vagues', N.map(function (c) { return '<div class="fb-info"><span>Vague ' + esc(c.vague) + ', ' + (c.issue === 'gagne' ? 'gagnée' : 'perdue') + ', ' + esc(c.note) + ' / 10</span><b style="font-weight:400;">' + esc(c.commentaire) + '</b></div>'; }).join(''));
+        if (G.length) h += bloc('Ses bugs signalés<small>' + G.length + '</small>', G.slice(0, 5).map(function (x) { return '<div class="fb-info"><span>' + ilYaD(x.cree_le) + (x.traite_le ? ' · ' + esc(x.suite || 'traité') : ' · en attente') + '</span><b style="font-weight:400;">' + esc(String(x.message || '').slice(0, 160)) + '</b></div>'; }).join(''));
+        if (M.length) h += bloc('Ses demandes de mot de passe', M.map(function (d) { return '<div class="fb-info"><span>' + ilYaD(d.cree_le) + '</span><b>' + (d.traite_le ? esc(d.suite || 'traitée') : 'en attente') + '</b></div>'; }).join(''));
+        return h + '</div></div>';
+    }
+    function majRecherche() { var e = document.getElementById('fb-cherche-res'); if (e) e.innerHTML = vueRecherche(); }
+
     function rendre(container, data) {
         if (!document.getElementById('fb-css')) { var st = document.createElement('style'); st.id = 'fb-css'; st.textContent = CSS; document.head.appendChild(st); }
         var joueurs = (data.joueurs || []).slice();
@@ -384,6 +429,9 @@
             + '<span class="fb-maj"><span class="fb-pouls"></span>à jour à ' + new Date().toLocaleTimeString('fr-FR') + ', tout seul toutes les 30 s</span></div>';
         var mode = MODES.filter(function (m) { return m[0] === data.acces; })[0];
         html += '<p class="text-muted" id="ferme-acces-aide" style="margin:2px 0 0;font-size:.82rem;">' + (mode ? mode[2] : '') + '</p>';
+        rJoueurs = joueurs; rCont = container; rData = data;
+        html += '<div class="fb-barre" style="margin-top:12px;"><label for="fb-cherche" style="font-weight:700;">Chercher un joueur</label><input id="fb-cherche" class="form-input" type="search" autocomplete="off" placeholder="Pseudo ou nom du perso" style="max-width:300px;" value="' + esc(recherche) + '"></div>'
+            + '<div id="fb-cherche-res">' + vueRecherche() + '</div>';
         html += vueDemandes();
         html += vueSignalements();
         html += vueNotesVagues();
@@ -411,7 +459,7 @@
        journal des 50 dernières vagues depuis le 17/11/2026). Une vague passée compte une victoire (les revanches de boss sont à part), un essai = les
        défaites + la victoire. Le journal ajoute les victoires et défaites récentes, la durée et le monstre qui fait le plus mal. */
     var PALIERS_NOMS = ['Amakna', 'Chafers', 'Bworks', 'Craqueleurs', 'Dragoeufs', 'Wabbits', 'Koalaks', 'Dragon Cochon', 'Île de Moon', 'Forêt des Abraknydes'];
-    var vaguesData = null, vaguesErr = null, vaguesCharge = false, vf = { classe: 'toutes', palier: 'tous', tri: 'vague', sens: 1 };
+    var vaguesData = null, vaguesErr = null, vaguesCharge = false, vf = { classe: 'toutes', palier: 'tous', tri: 'vague', sens: 1 }, vfOuvertes = {}; /* (vfOuvertes : les vagues depliees, avec leurs persos, 15/12/2026 : « y'a moyen de savoir qui sont ceux qui l'ont passe ? », Mathieu) */
     try { var vfs = JSON.parse(localStorage.getItem('ferme-admin-vf') || 'null'); if (vfs) vf = Object.assign(vf, vfs); } catch (e) { /* rien */ }
     async function chargerVagues(container, data) {
         if (vaguesCharge) return; vaguesCharge = true;
@@ -419,7 +467,7 @@
         vaguesCharge = false;
         if (r.error || !r.data || !r.data.ok) { vaguesErr = r.error ? r.error.message : (r.data && r.data.erreur) || '?'; vaguesData = null; }
         else { vaguesErr = null; vaguesData = r.data.joueurs || []; }
-        if (container.isConnected && vue === 'vagues') rendre(container, data);
+        if (container.isConnected && vue === 'vagues') rendre(container, data); else if (recherche.trim().length >= 2) majRecherche();
     }
     function persosVagues(joueurs) { /* chaque perso (la partie active et les parties rangees) : { nom, classe, vague, defaites, journal } */
         var L = [];
@@ -430,11 +478,11 @@
         return L;
     }
     function statsVagues(persos) {
-        var S = {}, get = function (n) { return S[n] || (S[n] = { n: n, arrives: 0, passes: 0, essais: 0, victoires: 0, defaites: 0, bloques: 0, jV: 0, jD: 0, jDuree: 0, jNbV: 0, mal: {} }); };
+        var S = {}, get = function (n) { return S[n] || (S[n] = { n: n, arrives: 0, passes: 0, essais: 0, victoires: 0, defaites: 0, bloques: 0, jV: 0, jD: 0, jDuree: 0, jNbV: 0, mal: {}, qui: [] }); };
         persos.forEach(function (p) {
             var num = Math.min(101, p.vague);
             for (var n = 1; n <= Math.min(100, num); n++) {
-                var s = get(n), d = Number(p.defaites[n]) || 0; s.arrives++; s.defaites += d; s.essais += d;
+                var s = get(n), d = Number(p.defaites[n]) || 0; s.arrives++; s.defaites += d; s.essais += d; s.qui.push({ nom: p.nom, classe: p.classe, passe: n < num, d: d });
                 if (n < num) { s.passes++; s.victoires++; s.essais++; } else if (d > 0) s.bloques++;
             }
             p.journal.forEach(function (e) {
@@ -469,15 +517,24 @@
         stats.forEach(function (s) {
             var t = s.taux, coul = t == null ? 'var(--color-text-muted)' : t < 0.35 ? '#e74c3c' : t < 0.6 ? '#f39c12' : '#2ecc71', mal = Object.keys(s.mal).sort(function (a, b) { return s.mal[b] - s.mal[a]; })[0];
             var tm = s.jNbV ? Math.round(s.jDuree / s.jNbV) : 0;
-            html += '<tr><td style="font-weight:800;white-space:nowrap;">' + s.n + (s.n % 10 === 0 ? ' <span class="text-muted" style="font-size:.75rem;">boss</span>' : '') + '</td><td>' + s.arrives + '</td><td>' + s.passes + '</td><td>' + s.essais + '</td><td>' + s.victoires + '</td><td>' + s.defaites + '</td>'
+            var ouv = !!vfOuvertes[s.n];
+            html += '<tr data-vf-ligne="' + s.n + '" style="cursor:pointer;" title="Voir les persos de cette vague"><td style="font-weight:800;white-space:nowrap;"><span class="text-muted" style="font-size:.7rem;">' + (ouv ? '▾' : '▸') + '</span> ' + s.n + (s.n % 10 === 0 ? ' <span class="text-muted" style="font-size:.75rem;">boss</span>' : '') + '</td><td>' + s.arrives + '</td><td>' + s.passes + '</td><td>' + s.essais + '</td><td>' + s.victoires + '</td><td>' + s.defaites + '</td>'
                 + '<td style="min-width:120px;"><div style="display:flex;align-items:center;gap:6px;"><div style="flex:1;height:8px;border-radius:4px;background:var(--color-bg-input);overflow:hidden;"><div style="height:100%;width:' + (t == null ? 0 : Math.round(100 * t)) + '%;background:' + coul + ';"></div></div><b style="color:' + coul + ';min-width:38px;text-align:right;">' + pc(t) + '</b></div></td>'
                 + '<td>' + (s.bloques || '') + '</td><td style="white-space:nowrap;">' + (s.jV + s.jD ? s.jV + ' / ' + s.jD + (tm ? ' <span class="text-muted" style="font-size:.75rem;">(' + Math.floor(tm / 60) + ' min ' + (tm % 60) + ' s)</span>' : '') : '') + '</td><td>' + (mal ? esc(mal) : '') + '</td></tr>';
+            if (ouv) {
+                var nomQ = function (q) { return esc(q.nom) + (q.nom.indexOf('(') < 0 ? ' <span class="text-muted">(' + esc(CLASSES[q.classe] || q.classe || '?') + ')</span>' : '') + (q.d ? ' <span style="color:#e74c3c;font-size:.78rem;">' + q.d + ' défaite' + (q.d > 1 ? 's' : '') + '</span>' : ''); };
+                var pas = s.qui.filter(function (q) { return q.passe; }).sort(function (a, b) { return a.d - b.d; }), blo = s.qui.filter(function (q) { return !q.passe; }).sort(function (a, b) { return b.d - a.d; });
+                html += '<tr class="fb-qui"><td colspan="' + cols.length + '" style="background:rgba(255,255,255,.03);font-size:.85rem;padding:8px 14px;">'
+                    + '<div><b style="color:#2ecc71;">Passée par ' + pas.length + '</b> : ' + (pas.length ? pas.map(nomQ).join(' · ') : 'personne') + '</div>'
+                    + (blo.length ? '<div style="margin-top:4px;"><b style="color:#f39c12;">Encore dessus : ' + blo.length + '</b> : ' + blo.map(nomQ).join(' · ') + '</div>' : '') + '</td></tr>';
+            }
         });
-        html += '</tbody></table></div><p class="text-muted" style="font-size:.78rem;margin-top:8px;">Réussite = victoires / essais. Une vague passée compte une victoire (les revanches de boss ne comptent pas), un essai = ses défaites + la victoire. « Récentes » vient du journal des 50 dernières vagues de chaque perso, tenu depuis le 17/11/2026 (durée moyenne d\'une victoire entre parenthèses).</p>';
+        html += '</tbody></table></div><p class="text-muted" style="font-size:.78rem;margin-top:8px;">Réussite = victoires / essais. Une vague passée compte une victoire (les revanches de boss ne comptent pas), un essai = ses défaites + la victoire. « Récentes » vient du journal des 50 dernières vagues de chaque perso, tenu depuis le 17/11/2026 (durée moyenne d\'une victoire entre parenthèses). Touche une ligne pour voir qui l\'a passée et qui est encore dessus, avec leurs défaites sur cette vague.</p>';
         return html;
     }
 
     function brancher(container, data) {
+        var ch = document.getElementById('fb-cherche'); if (ch) ch.addEventListener('input', function () { recherche = ch.value; majRecherche(); });
         container.querySelectorAll('.fb-vues button').forEach(function (b) {
             b.addEventListener('click', function () {
                 vue = b.getAttribute('data-vue'); try { localStorage.setItem('ferme-admin-vue', vue); } catch (e) { /* rien */ }
@@ -494,6 +551,7 @@
         var memoVf = function () { try { localStorage.setItem('ferme-admin-vf', JSON.stringify(vf)); } catch (e) { /* rien */ } };
         container.querySelectorAll('[data-vf-classe]').forEach(function (b) { b.addEventListener('click', function () { vf.classe = b.getAttribute('data-vf-classe'); memoVf(); rendre(container, data); }); });
         container.querySelectorAll('[data-vf-tri]').forEach(function (th) { th.addEventListener('click', function () { var c = th.getAttribute('data-vf-tri'); vf.sens = vf.tri === c ? -vf.sens : (c === 'vague' || c === 'taux' ? 1 : -1); vf.tri = c; memoVf(); rendre(container, data); }); });
+        container.querySelectorAll('[data-vf-ligne]').forEach(function (tr) { tr.addEventListener('click', function () { var n = tr.getAttribute('data-vf-ligne'); if (vfOuvertes[n]) delete vfOuvertes[n]; else vfOuvertes[n] = true; rendre(container, data); }); });
         var vp = document.getElementById('vf-palier'); if (vp) vp.addEventListener('change', function () { vf.palier = vp.value; memoVf(); rendre(container, data); });
         container.querySelectorAll('[data-filtre]').forEach(function (b) { b.addEventListener('click', function () { filtre = b.getAttribute('data-filtre'); rendre(container, data); }); });
         var tc = document.getElementById('fb-tri-cartes');
@@ -589,7 +647,7 @@
         window.__fermeAuto = setInterval(function () {
             if (!container.isConnected || !container.querySelector('.fb')) { clearInterval(window.__fermeAuto); return; }
             if (document.hidden || container.offsetParent === null) return;
-            var a = document.activeElement; if (a && container.contains(a) && a.tagName === 'SELECT') return; /* (pas pendant un choix dans une liste) */
+            var a = document.activeElement; if (a && container.contains(a) && (a.tagName === 'SELECT' || a.id === 'fb-cherche')) return; /* (pas pendant un choix dans une liste, ni pendant une recherche) */
             lire(container);
         }, 30000);
     };
