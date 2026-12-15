@@ -418,7 +418,11 @@ if (typeof impactJuicy === 'function') { const ijSB = impactJuicy; impactJuicy =
 /* Fleche explosive (90) : sur le monstre vise, 2,5 fois ses degats ; 1 fois a ceux qui l'entourent (1 case)
    L'effet : le geste de tir ; une mire rouge se referme sur la cible pendant le vol de la fleche de feu ; a l'impact, une vraie explosion a la taille de sa zone
    (1 case) : eclair, boule de feu, etincelles et eclats, deux ondes, un anneau net au bord de la zone, poussiere, sol fendu et brule, des flammes qui restent un instant */
-const EXPLOSIVE_CRA = { mult: 2.5, autour: 1, rayon: S, recharge: 10 };
+const EXPLOSIVE_CRA = { mult: 2.5, autour: 1, rayon: 1.3 * S, portee: 2 * S, recharge: 10 }; /* (15/12/2026, « augmente sa portee de 1 case, cible en priorite les groupes, et la zone de degats +0,3 case », Mathieu : portee +2 cases au lieu de +1, zone 1,3 case) */
+/* la cible : le monstre a portee qui a le plus de monstres autour de lui dans la zone ; a egalite, le plus proche de la ou l'on vise (ou de soi) */
+function cibleGroupeExplosive(pt) { const pp = paysanMesh.position, portee = statsPerso().portee + EXPLOSIVE_CRA.portee, R = EXPLOSIVE_CRA.rayon, L = monstresActifs(), ref = pt || pp; let best = null, bn = -1, bd = 1e9;
+  L.forEach((o) => { if (Math.hypot(o.x - pp.x, o.z - pp.z) > portee + (o.d.corps || 0.4)) return; let n = 0; L.forEach((q) => { if (Math.hypot(q.x - o.x, q.z - o.z) <= R + (q.d.corps || 0.4)) n++; });
+    const d = Math.hypot(o.x - ref.x, o.z - ref.z); if (n > bn || (n === bn && d < bd)) { best = o; bn = n; bd = d; } }); return best; }
 /* LA FLECHE EXPLOSIVE REFAITE (15/12/2026, « les gros triangles qui partent en cercle qui prennent la moitié de l'écran ça j'en veux plus [...] une explosion un peu
    comme les bombes, couplée aux flammes du croca », puis « une grenade incendiaire au bout d'une flèche qui explose au contact », Mathieu) : la fleche part avec une petite
    grenade rouge au bout, meche allumee qui crepite ; au contact, la boule de feu des bombes du Roublard, une gerbe de flammes basses comme le souffle de Crocabulia, des
@@ -442,8 +446,8 @@ function incendieSB(x, y, z, R) { /* le sol qui brule : des langues de feu qui v
   emettre(FX_VIF, 22, { x, y: y + 0.5, z, r: 0.2, dv: 3.2, v: [0, 3.4, 0], vie: [0.6, 1.0], taille: [0.16, 0.06], c: ['#fff1a0', '#ffb02e', '#ff5a1e'], a: 1, grav: 9, frein: 0.8, sol: y + 0.03, rebond: 0.15 }); /* (des gouttes de feu qui retombent) */
   tacheSol(x, y, z, R * 0.95, '#ff5a1e', 0.32, 1.4, '#ffb02e'); for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; brulure(x + Math.sin(a) * R * 0.6, y, z + Math.cos(a) * R * 0.6, 0.55); } }
 function flecheExplosiveCra(pt) {
-  const st = statsPerso(), pp = paysanMesh.position, cib = monstreVise(pt, 2.2), portee = st.portee + S;
-  if (!cib) { toast('Vise un monstre.'); return false; }
+  const st = statsPerso(), pp = paysanMesh.position, cib = cibleGroupeExplosive(pt), portee = st.portee + EXPLOSIVE_CRA.portee;
+  if (!cib) { toast('Aucun monstre à portée.'); return false; }
   if (Math.hypot(cib.x - pp.x, cib.z - pp.z) > portee + (cib.d.corps || 0.4)) { toast('Trop loin : rapproche-toi.'); return false; }
   tournerBase(cib.x, cib.z); son('arc'); const pv = new T.Vector3(cib.x, cib.m.position.y + (cib.haut || 1.4) * 0.5, cib.z); gesteSB(['tir_2', 'tir_1'], 0.42, { bloque: 0, debut: 0.25 });
   { const ys = solA(cib.x, cib.z); anneauSolSB(cib.x, ys, cib.z, EXPLOSIVE_CRA.rayon, 0.5, '#ff5a1e', 0.3, 0.95, 0.06); }
@@ -769,8 +773,8 @@ const SORTS_BASE = {
       lancer: () => sautReculCra() },
     60: { icone: 'sortbase-cra-60', nom: 'Œil de lynx', niv: 60, recharge: LYNX_CRA.recharge, teinte: '#c8ff8a', desc: 'Pendant ' + LYNX_CRA.duree + ' s, il tire ' + Math.round((LYNX_CRA.cadence - 1) * 100) + ' % plus vite et 2 cases plus loin.',
       lancer: () => oeilLynxCra() },
-    90: { icone: 'sortbase-cra-90', nom: 'Flèche explosive', niv: 90, recharge: EXPLOSIVE_CRA.recharge, teinte: '#ff8a2e', desc: 'Elle explose sur le monstre visé : ' + String(EXPLOSIVE_CRA.mult).replace('.', ',') + ' fois ses dégâts sur lui, et ' + EXPLOSIVE_CRA.autour + ' fois à ceux qui l\'entourent (1 case).',
-      visee: () => ({ rayon: 0.75, portee: statsPerso().portee + S }), lancer: (pt) => flecheExplosiveCra(pt) } },
+    90: { icone: 'sortbase-cra-90', nom: 'Flèche explosive', niv: 90, recharge: EXPLOSIVE_CRA.recharge, teinte: '#ff8a2e', desc: 'Elle vise d\'elle-même le plus gros groupe de monstres à portée (' + EXPLOSIVE_CRA.portee / S + ' cases de plus que tes flèches) et explose : ' + String(EXPLOSIVE_CRA.mult).replace('.', ',') + ' fois tes dégâts sur le monstre touché, et ' + EXPLOSIVE_CRA.autour + ' fois à ceux qui l\'entourent (' + String(EXPLOSIVE_CRA.rayon / S).replace('.', ',') + ' case).',
+      visee: () => ({ rayon: 0.75, portee: statsPerso().portee + EXPLOSIVE_CRA.portee }), lancer: (pt) => flecheExplosiveCra(pt) } },
   osa: {
     30: { icone: 'sortbase-osa-30', nom: 'Nuée de Tofus', niv: 30, recharge: NUEE_OSA.recharge, teinte: '#f2d24a', desc: 'Invocation : ' + NUEE_OSA.n + ' Tofus sortent de sa besace pendant ' + NUEE_OSA.duree + ' s et chassent chacun un monstre autour de lui (5 cases). Ensemble, ils frappent autant que le Bouftou, mais sur plusieurs monstres ; pas de Meute avec eux.',
       lancer: () => nueeTofus() },
