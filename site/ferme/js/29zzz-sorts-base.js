@@ -685,18 +685,26 @@ function semtexRoub(pt) {
    gonfle et blanchit juste avant ; l'explosion monte en colonne de feu au-dessus des monstres, avec ses morceaux de bois et de paille */
 /* LES DEBRIS DU PANTIN (15/12/2026, « ce serait cool d'avoir des débris du pantin qui volent et qu'on voit au sol pour plus de réalisme », Mathieu) : le vrai pantin se casse,
    chaque morceau (socle, poteau, sac, cordes, bras, tete, cible, paille) part en tournant, noirci par le feu, retombe, rebondit, glisse et reste au sol 8 s, puis s'enfonce */
+/* chaque morceau se couche a plat en arrivant au sol (le poteau, les bras et la paille sur le flanc, les cordes et la cible a plat), le plus mince a la verticale */
+function couchePieceSB(o) { const t = o.geometry && o.geometry.type, p = o.geometry && o.geometry.parameters || {}, ry = fxAlea() * Math.PI * 2;
+  if (t === 'TorusGeometry') o.rotation.set(Math.PI / 2, 0, ry); else if (t === 'CircleGeometry') o.rotation.set(-Math.PI / 2, 0, ry);
+  else if (t === 'CylinderGeometry' && p.height > 1.6 * Math.max(p.radiusTop, p.radiusBottom)) o.rotation.set(0, ry, Math.PI / 2); else if (t === 'ConeGeometry') o.rotation.set(0, ry, Math.PI / 2);
+  else if (t === 'CylinderGeometry') o.rotation.set(0, ry, 0); else o.rotation.y = ry; }
+function epaisseurSB(o) { const t = o.geometry && o.geometry.type, p = o.geometry && o.geometry.parameters || {}, k = Math.abs(o.scale.y) || 1, kx = Math.abs(o.scale.x) || 1;
+  if (t === 'TorusGeometry') return p.tube * k + 0.01; if (t === 'CircleGeometry') return 0.015; if (t === 'SphereGeometry' || t === 'IcosahedronGeometry') return p.radius * k;
+  if (t === 'CylinderGeometry') return p.height > 1.6 * Math.max(p.radiusTop, p.radiusBottom) ? Math.max(p.radiusTop, p.radiusBottom) * kx : p.height * k / 2; if (t === 'ConeGeometry') return p.radius * kx; return 0.05; }
 function debrisPantinSB(m, x0, y0, z0) {
   const c0 = combat, L = []; m.updateMatrixWorld(true); const pieces = []; m.traverse((o) => { if (o.isMesh) pieces.push(o); });
   pieces.forEach((o) => { scene.attach(o); if (o.material && o.material.color) { o.material = o.material.clone(); o.material.color.multiplyScalar(0.45 + 0.25 * fxAlea()); }
     const b = Math.atan2(o.position.x - x0, o.position.z - z0) + (fxAlea() - 0.5) * 1.2, f = 2.2 + 3.2 * fxAlea();
     o.geometry.computeBoundingSphere(); const r = Math.max(0.03, (o.geometry.boundingSphere ? o.geometry.boundingSphere.radius : 0.1) * o.scale.y * 0.5);
-    L.push({ o, vx: Math.sin(b) * f, vz: Math.cos(b) * f, vy: 3.5 + 4 * fxAlea(), wx: (fxAlea() - 0.5) * 16, wz: (fxAlea() - 0.5) * 16, r, pose: false, s0: o.scale.clone() }); });
+    L.push({ o, vx: Math.sin(b) * f, vz: Math.cos(b) * f, vy: 3.5 + 4 * fxAlea(), wx: (fxAlea() - 0.5) * 16, wz: (fxAlea() - 0.5) * 16, r, rPose: epaisseurSB(o), pose: false, s0: o.scale.clone() }); });
   if (m.parent) m.parent.remove(m);
   let t = 0; const fin = () => L.forEach((D) => jeter(D.o));
   effets.push((dt) => { t += dt; if (combat !== c0 || !combat || combat.fin) { fin(); return true; }
     L.forEach((D) => { const o = D.o; if (!D.pose) { D.vy -= 16 * dt; o.position.x += D.vx * dt; o.position.y += D.vy * dt; o.position.z += D.vz * dt; o.rotation.x += D.wx * dt; o.rotation.z += D.wz * dt;
         if (t < 0.6 && fxAlea() < dt * 20) emettre(FX_FUM, 1, { x: o.position.x, y: o.position.y, z: o.position.z, r: 0.05, dv: 0.2, vie: [0.35, 0.6], taille: [0.15, 0.4], c: ['#3a2e26', '#6a5e56'], a: 0.5 }); /* (ils fument en volant) */
-        const ys = solA(o.position.x, o.position.z) + D.r; if (o.position.y <= ys && D.vy < 0) { o.position.y = ys; if (D.vy > -2.2) { D.pose = true; o.rotation.x = Math.round(o.rotation.x / (Math.PI / 2)) * (Math.PI / 2); } else { D.vy *= -0.32; D.vx *= 0.55; D.vz *= 0.55; D.wx *= 0.5; D.wz *= 0.5; poussiere(o.position.x, ys - D.r, o.position.z, 2, 0.3, '#b8a68a'); } } }
+        const ys = solA(o.position.x, o.position.z) + D.r; if (o.position.y <= ys && D.vy < 0) { o.position.y = ys; if (D.vy > -2.2) { D.pose = true; couchePieceSB(o); o.position.y = solA(o.position.x, o.position.z) + D.rPose; } else { D.vy *= -0.32; D.vx *= 0.55; D.vz *= 0.55; D.wx *= 0.5; D.wz *= 0.5; poussiere(o.position.x, ys - D.r, o.position.z, 2, 0.3, '#b8a68a'); } } }
       if (t > 8) { const k = Math.min(1, (t - 8) / 0.8); o.scale.copy(D.s0).multiplyScalar(Math.max(0.001, 1 - k)); o.position.y -= dt * 0.25; } });
     if (t > 8.8) { fin(); return true; } return false; });
 }
