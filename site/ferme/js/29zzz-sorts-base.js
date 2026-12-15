@@ -509,7 +509,7 @@ function nueeTofus() {
    va au contact d'un monstre a 6 cases autour de l'Osamodas, frappe de l'epee au rythme du Bouftou, et toutes les 4 s donne un coup de bouclier (1,5 fois, sonne 0,6 s,
    recule d'une demi-case ; un boss n'est sonne qu'un quart de seconde et ne recule pas). Ensemble, autant que le Bouftou. Une invocation pour la Force du nombre,
    l'Echange se fait avec eux, la Galvanisation et le Cri de l'ours les renforcent. A la fin, ils retombent en poussiere d'os. */
-const CHAFERS_OSA = { n: 2, part: 0.6, /* (0,6 : mesure dans l'Arene sur 14 s, 7 000 a 0,5 contre 7 997 avec le Bouftou, coups de l'Osa compris) */ bouclier: 4, sonne: 0.6, portee: 6 * S, get duree() { return DUREE_INVOC; }, get recharge() { return RECHARGE_INVOC; } };
+const CHAFERS_OSA = { n: 2, part: 0.7, /* (mesure dans l'Arene sur 14 s : 7 000 a 0,5 contre 7 997 avec le Bouftou, coups de l'Osa compris ; 0,7 pour passer un peu au-dessus, « faut qu'il soit quand même fort », Mathieu, 15/12/2026) */ bouclier: 4, sonne: 0.6, portee: 6 * S, get duree() { return DUREE_INVOC; }, get recharge() { return RECHARGE_INVOC; } };
 INVOCS_NOMBRE.push((c) => !!(c.chafersSB && c.chafersSB.some((C0) => C0.m && C0.m.parent)));
 const osDeChaferSB = (x, y, z, n) => emettre(FX_VIF, n, { x, y: y + 0.4, z, r: 0.35, dv: 3, haut: true, vie: [0.4, 0.8], taille: [0.12, 0.06], c: ['#f2ead6', '#d8ccb0', '#9a8e78'], a: 1, grav: 9, frein: 1, vrot: 8, sol: y + 0.03, rebond: 0.25 });
 function gardeChafers() {
@@ -751,7 +751,7 @@ const SORTS_BASE = {
       lancer: () => nueeTofus() },
     60: { icone: 'sortbase-osa-60', nom: 'Échange', niv: 60, recharge: ECHANGE_OSA.recharge, teinte: '#b48cff', desc: 'Il prend la place de son invocation la plus proche. Elle pousse un cri : les monstres à 2,5 cases d\'elle sont attirés d\'une case vers elle (pas les boss).',
       refus: () => (combat && invocsEchange(combat).length ? '' : 'Invoque d\'abord : l\'Échange se fait avec une de tes invocations.'), lancer: () => echangeOsa() },
-    90: { icone: 'sortbase-osa-90-chafers', nom: 'Garde de Chafers', niv: 90, recharge: CHAFERS_OSA.recharge, teinte: '#d8ccb0', desc: 'Invocation : deux Chafers Fantassins sortent de terre à ses côtés pendant ' + CHAFERS_OSA.duree + ' s et vont chacun au contact d\'un monstre (6 cases autour de lui). Toutes les ' + CHAFERS_OSA.bouclier + ' s, un coup de bouclier sonne leur cible. Ensemble, autant que le Bouftou ; pas de Meute avec eux.',
+    90: { icone: 'sortbase-osa-90-chafers', nom: 'Garde de Chafers', niv: 90, recharge: CHAFERS_OSA.recharge, teinte: '#d8ccb0', desc: 'Invocation : deux Chafers Fantassins sortent de terre à ses côtés pendant ' + CHAFERS_OSA.duree + ' s et vont chacun au contact d\'un monstre (6 cases autour de lui). Toutes les ' + CHAFERS_OSA.bouclier + ' s, un coup de bouclier sonne leur cible. Ensemble, un peu plus que le Bouftou ; pas de Meute avec eux.',
       lancer: () => gardeChafers() } },
   roub: {
     30: { icone: 'sortbase-roub-30', nom: 'Rafale', niv: 30, recharge: RAFALE_ROUB.recharge, teinte: '#ffb04a', desc: RAFALE_ROUB.balles + ' tirs ultra rapides en ligne droite, chacun sur le premier monstre de la ligne (' + RAFALE_ROUB.part + ' fois ses dégâts).',
