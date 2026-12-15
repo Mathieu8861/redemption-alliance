@@ -281,20 +281,58 @@ function sceauDore() { /* le sceau dore au sol : deux cercles, huit rayons */
   for (let i = 0; i < 8; i++) { const b = new T.Group(), t = new T.Mesh(GEO_TRAIT_SOL, fxMat(i % 2 ? '#ffe08a' : '#ff8a12', 1)); t.scale.set(0.08, 1, 0.24); t.position.z = 0.77; t.renderOrder = 3; b.rotation.y = i / 8 * Math.PI * 2; b.add(t); g.add(b); }
   g.traverse((o) => { o.raycast = () => {}; }); scene.add(g); return g;
 }
+/* LA GAINE DE FEU DE LA COLERE (15/12/2026, « les flammes ca va pas, t'as juste pris le modele du batiment et t'en as colle 8 », Mathieu) : un seul feu continu qui
+   enveloppe toute la lame et la leche en montant, dans le dessin du feu des batiments (memes bandes de couleur, meme bruit), sur deux plans debout tournes vers la
+   camera : derriere la lame, plein ; devant, creuse au milieu pour qu'on voie la lame a travers. Des langues qui montent sur toute la hauteur, qui se tordent, plus
+   fines vers la garde, et qui depassent un peu au-dessus */
+const FS_GAINE = `varying vec2 vUv; uniform float uT, uS, uA, uCreux;
+  float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); }
+  float fbm(vec2 p){ float v = 0.0, a = 0.5; for (int k = 0; k < 5; k++) { v += a * n(p); p = p * 2.07 + vec2(1.7, 9.2); a *= 0.5; } return v; }
+  void main(){
+    float y = vUv.y, t = uT * 1.7 + uS * 13.0, x0 = (vUv.x - 0.5) * 2.0;
+    float x = x0 - (fbm(vec2(y * 3.0 - t * 1.3, uS * 3.0)) - 0.5) * 0.45;
+    float w = 0.44 * smoothstep(0.0, 0.07, y) * (1.0 - 0.45 * smoothstep(0.6, 0.95, y));
+    float langues = (fbm(vec2(x0 * 3.2 + uS * 5.0, y * 6.0 - t * 2.9)) - 0.46) * (0.6 + 0.5 * y);
+    float f = w - abs(x) * 0.95 + langues * 0.85 - smoothstep(0.82, 1.0, y) * 0.3;
+    if (f <= 0.0) { float a = f > -0.12 ? (f + 0.12) / 0.12 * 0.22 : 0.0; if (a <= 0.01) discard; gl_FragColor = vec4(1.0, 0.45, 0.1, a * uA); return; }
+    float k = f * 1.7 + 0.08 * (1.0 - y); vec3 c;
+    if (k > 0.55) c = vec3(1.0, 0.97, 0.82); else if (k > 0.36) c = vec3(1.0, 0.84, 0.3); else if (k > 0.19) c = vec3(1.0, 0.56, 0.12); else if (k > 0.07) c = vec3(0.92, 0.26, 0.07); else c = vec3(0.6, 0.13, 0.05);
+    float creux = 1.0 - uCreux * (1.0 - smoothstep(0.08, 0.32, abs(x0)));
+    gl_FragColor = vec4(c, uA * creux * min(1.0, f * 10.0)); }`;
+const GEO_GAINE = (() => { const g = new T.PlaneGeometry(1, 1); g.translate(0, 0.5, 0); partager(g); return g; })();
+function gaineFeuEpee(k, kE) { /* rend { maj(dt, a, P, yBase, yaw, H) } ; a : 0 a 1 (allume, eteint), yBase : le bas du feu, H : sa hauteur */
+  const g = new T.Group(), S = fxAlea() * 10, plans = [[0, -0.22, 6], [0.72, 0.24, 8]].map(([creux, dz, ro], i) => {
+    const m = new T.Mesh(GEO_GAINE, new T.ShaderMaterial({ uniforms: { uT: { value: 0 }, uS: { value: S + i * 3.7 }, uA: { value: 0 }, uCreux: { value: creux } }, vertexShader: FEU_VS, fragmentShader: FS_GAINE, transparent: true, depthWrite: false, side: T.DoubleSide }));
+    m.scale.set(1.7 * k * (i ? 0.85 : 1), 2.75 * kE, 1); m.position.z = dz * k; m.renderOrder = ro; g.add(m); return m; });
+  const lueur = new T.Mesh(GEO_PLAN, new T.MeshBasicMaterial({ map: LUEUR_TEX, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0 })); lueur.scale.set(2.6 * k, 3.2 * kE, 1); lueur.position.set(0, 1.2 * kE, -0.3 * k); lueur.renderOrder = 5; g.add(lueur);
+  g.traverse((o) => { o.raycast = () => {}; }); scene.add(g); let s = 0;
+  return { g, maj(dt, a, P, yb, yaw, H) { s += dt; g.position.set(P.x, yb, P.z); g.rotation.y = yaw; g.visible = a > 0.005; plans.forEach((m) => { m.scale.y = Math.max(0.01, H); m.material.uniforms.uT.value = s; m.material.uniforms.uA.value = a; });
+    lueur.position.y = H * 0.45; lueur.scale.set(2.6 * k, Math.max(0.01, H * 1.15), 1); lueur.material.opacity = a * (0.42 + 0.08 * Math.sin(s * 11) + 0.05 * Math.sin(s * 23)); } };
+}
+/* LA LAME CHAUFFEE (meme demande, « la lame est rougie par le feu de la chute, comme un fer qu'on a mis dans le feu longtemps et qui refroidit au contact de l'air ») :
+   chaleur h de 0 a 1 ; ses matieres (copiees pour cette epee) passent de l'acier au rouge sombre, au rouge, a l'orange, au jaune pale */
+const CHAUD_EPEE = ['#5a1408', '#c8300c', '#ff7a1e', '#ffd27a'].map((c) => new T.Color(c));
+function chaufferEpee(epee) { const M = [0, 1, 2].map((i) => { const m = epee.children[i]; m.material = m.material.clone(); return { m: m.material, c: m.material.color.clone(), e: m.material.emissive ? m.material.emissive.clone() : null, ei: m.material.emissiveIntensity, o: m.material.opacity }; });
+  const tmp = new T.Color(), teinte = (h) => { const x = h * 3, i = Math.min(2, Math.floor(x)); return tmp.copy(CHAUD_EPEE[i]).lerp(CHAUD_EPEE[i + 1], x - i); };
+  return (h) => { h = Math.max(0, Math.min(1, h)); M.forEach((q, i) => { const c = teinte(h), w = Math.min(1, h * 3.5); /* (sous un tiers de chaleur, il redevient acier peu a peu) */
+    if (i === 1) { q.m.color.copy(new T.Color('#ffd36a')).lerp(c, w); q.m.opacity = q.o + 0.35 * h; return; } /* (le lisere lumineux autour de la lame) */
+    q.m.color.copy(q.c).lerp(c, w * 0.85); if (q.e) { q.m.emissive.copy(q.e).lerp(c, w); q.m.emissiveIntensity = q.ei + 1.3 * h; } }); };
+}
 function epeeDuCiel(suivre, direct) { /* (25/11/2026, « il met 8 ans a se lancer », un joueur, puis « le delai d'envoi doit etre comme avant », Mathieu : l'epee tombe pendant le geste du Iop,
      0,18 s, et elle est plantee quand les degats tombent, au meme instant qu'avant ; direct : sans geste, elle s'abat tout de suite) */
   /* (15/12/2026, « je referais bien l'animation du sort Colere du Iop, plus grosse, avec une aura de feu ; quand elle touche le sol elle detruit tout puis
-     disparait, elle reste plantee au sol un peu plus longtemps », Mathieu) : FEU, sur son compte (AP_ICI) : l'epee 1,8 fois plus grande au lieu de 1,25, une aura
+     disparait, elle reste plantee au sol un peu plus longtemps », Mathieu) : FEU, sur son compte (AP_ICI) : l'epee 1,55 fois plus grande au lieu de 1,25 (1,8 puis « reduis un peu la taille de l'epee », Mathieu, 15/12), une aura
      de flammes qui monte le long de la lame tant qu'elle est plantee, a l'impact une explosion de feu, un cratere, des eclats de roche, une gerbe de flammes au
      sol et le sol qui brule ; elle reste plantee 2,2 s au lieu de 1,05, puis part en flammes et en fumee. Le moment des degats ne change pas */
   const FEU = typeof AP_ICI !== 'undefined' && AP_ICI;
-  const k = Math.min(2.2, Math.max(1, suivre.haut / 1.6)), kE = (FEU ? 1.8 : 1.25) * k, T_APPEL = direct ? 0 : 0.06, T_CHUTE = direct ? 0.05 : 0.12, T_TENUE = FEU ? 2.2 : 1.05, T_FIN = FEU ? 0.55 : 0.35, pp = paysanMesh.position; /* (27/11/2026 au soir : l'epee 1,25 fois plus grande (kE ; les anneaux et le sceau gardent k), tenue 1,05 s au lieu de 0,55, effacement 0,35 s au lieu de 0,25) */
+  const k = Math.min(2.2, Math.max(1, suivre.haut / 1.6)), kE = (FEU ? 1.55 : 1.25) * k, T_APPEL = direct ? 0 : 0.06, T_CHUTE = direct ? 0.05 : 0.12, T_TENUE = FEU ? 2.2 : 1.05, T_FIN = FEU ? 0.55 : 0.35, pp = paysanMesh.position; /* (27/11/2026 au soir : l'epee 1,25 fois plus grande (kE ; les anneaux et le sceau gardent k), tenue 1,05 s au lieu de 0,55, effacement 0,35 s au lieu de 0,25) */
   /* l'appel : une colonne de lumiere monte de l'epee du Iop */
   emettre(FX_LUM, 26, { x: pp.x, y: pp.y + 1.2, z: pp.z, r: 0.15, v: [0, 16, 0], dv: 1, vie: [0.25, 0.4], taille: [0.25, 0.05], c: ['#ffffff', '#ffd36a'], a: 0.9, etire: 0.02 });
   emettre(FX_VIF, 12, { x: pp.x, y: pp.y + 1.2, z: pp.z, r: 0.1, v: [0, 12, 0], dv: 1.5, vie: [0.2, 0.35], taille: [0.08, 0.02], c: ['#ffffff', '#ffd36a'], frein: 1, etire: 0.03 }); flashLumiere(pp.x, pp.y + 1.5, pp.z, '#ffd36a', 2.5, 6, 0.3);
   if (FEU) son('colereIop', T_APPEL + T_CHUTE); /* (son fichier, cale sur l'impact, 15-sons.js) */
   const sceau = sceauDore(), epee = modeleEpeeCiel(), yaw = new T.Quaternion(), pench = new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), 0.34), retourne = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), Math.PI), vib = new T.Quaternion(), AX = new T.Vector3(1, 0, 0);
-  epee.visible = false; scene.add(epee); let t = 0, frappe = false, force = false, P = suivre().clone(), y0 = solSous(P), feuLame = null;
+  epee.visible = false; scene.add(epee); let t = 0, frappe = false, force = false, P = suivre().clone(), y0 = solSous(P), feuLame = null; const chauffe = FEU ? chaufferEpee(epee) : null;
   const HC = FEU ? 22 : 11; /* (la hauteur d'ou elle tombe : deux fois plus haut sur le compte de Mathieu, 15/12/2026, « fais tomber l'epee de plus haut encore ») */
   const rai = faisceau(new T.Vector3(P.x, y0 + HC + 1, P.z), new T.Vector3(P.x, y0, P.z), [['#ffd36a', '#ff9a1e', 0.55 * k, false], ['#ffffff', '#ffd36a', 0.18 * k, true]]); /* (un rai de lumiere tombe du ciel la ou l'epee va tomber) */
   effets.push((dt) => { t += dt; if (force && !frappe) t = Math.max(t, T_APPEL + T_CHUTE); /* (les degats sont tombes : elle se plante maintenant) */
@@ -314,20 +352,21 @@ function epeeDuCiel(suivre, direct) { /* (25/11/2026, « il met 8 ans a se lance
         if (!epee.userData.fond) { epee.userData.fond = true; epee.traverse((o) => { if (!o.material) return; o.material = o.material.clone(); o.material.userData.o0 = o.material.opacity; o.material.transparent = true; o.material.depthWrite = false; });
           for (let i = 0; i < 18; i++) emettre(FX_LUM, 1, { x: P.x, y: yImpact - fxAlea() * 2.75 * kE + 0.2, z: P.z, r: 0.18 * k, v: [0, 1.2, 0], dv: 1, vie: [0.4, 0.7], taille: [0.16, 0.02], c: ['#ffffff', '#ffd36a'], a: 1, frein: 1 });
           emettre(FX_LUM, 1, { x: P.x, y: yImpact, z: P.z, vie: [0.12, 0.14], taille: [1.2 * k, 1.8 * k], c: ['#ffffff', '#ffd36a'], a: 0.7, entree: 0.01 });
-          if (FEU) { const yb = yImpact - 1.4 * kE; /* (elle part en flammes et en fumee) */
-            emettre(FX_VIF, 36, { x: P.x, y: yb, z: P.z, r: 0.5 * k, v: [0, 3, 0], dv: 2.2, vie: [0.4, 0.75], taille: [0.9 * k, 0.12], c: ['#fff1a0', '#ffb02e', '#ff5a1e', '#8a1a06'], a: 1, frein: 1.6, grav: -2, vrot: 3 });
-            emettre(FX_FUM, 14, { x: P.x, y: yb, z: P.z, r: 0.6 * k, v: [0, 1.6, 0], dv: 0.8, vie: [0.9, 1.5], taille: [0.8, 2.2], c: ['#4a3a30', '#7a6a5a'], a: 0.5, frein: 1.2, vrot: 1, entree: 0.1 }); } }
+          if (FEU) emettre(FX_FUM, 8, { x: P.x, y: yImpact - 1.4 * kE, z: P.z, r: 0.4 * k, v: [0, 1.2, 0], dv: 0.6, vie: [0.8, 1.3], taille: [0.6, 1.6], c: ['#cfc8c0', '#a8a098'], a: 0.3, frein: 1.2, vrot: 1, entree: 0.1 }); } /* (refroidie : un filet de vapeur) */
         epee.traverse((o) => { if (o.material) o.material.opacity = o.material.userData.o0 * (1 - f); });
         if (fxAlea() < 0.9) emettre(FX_LUM, 2, { x: P.x, y: yImpact - fxAlea() * 2.75 * kE, z: P.z, r: 0.15 * k, v: [0, 1.4, 0], dv: 0.6, vie: [0.4, 0.7], taille: [0.12, 0.02], c: ['#ffffff', '#ffd36a'], a: 1, frein: 1 }); }
-      if (FEU && ap > 0 && !feuLame && typeof foyer === 'function') { /* l'aura de feu : le feu des batiments en flammes (foyer, 13-batiments-pv.js) le long de la lame
-          (15/12/2026, « les petites flammes sur l'epee ca va pas, ca doit plus ressembler au feu qu'on a sur les batiments quand ils sont enflammes, la ca fait un peu nuage », Mathieu) */
-        const pts = [], cv = new T.Vector3().subVectors(camera.position, P).setY(0).normalize(), lx = cv.z, lz = -cv.x; for (let i = 0; i < 7; i++) { const s2 = (i % 2 ? 1 : -1) * (0.16 + 0.14 * fxAlea()) * k, h = (0.02 + 0.3 * i + (fxAlea() - 0.5) * 0.12) * kE; pts.push([P.x + lx * s2, y0 + h, P.z + lz * s2, k * (1.1 - 0.08 * i) * (0.8 + 0.4 * fxAlea())]); } /* (de part et d'autre de la lame vue de la camera, en quinconce, tailles variees) */
-        feuLame = foyer(pts, true); feuLame.traverse((o) => { o.raycast = () => {}; }); }
-      if (feuLame) { feuLame.userData.maj(dt);
-        if (ap > T_TENUE) { const f = Math.min(1, (ap - T_TENUE) / T_FIN); feuLame.children.forEach((m) => { if (!m.userData.s0) m.userData.s0 = m.scale.clone(); if (!m.userData.p) m.scale.copy(m.userData.s0).multiplyScalar(Math.max(0.001, 1 - f)); }); } } /* (il s'eteint avec l'epee) */
-      if (FEU && ap > 0 && ap < T_TENUE && fxAlea() < 0.5) emettre(FX_VIF, 1, { x: P.x + (fxAlea() - 0.5) * 2.4 * k, y: y0 + 0.1, z: P.z + (fxAlea() - 0.5) * 2.4 * k, v: [0, 2.5, 0], dv: 1, vie: [0.4, 0.8], taille: [0.12, 0.03], c: ['#fff1a8', '#ff8a1e'], a: 1, grav: -0.5, frein: 0.8 }); /* (des braises qui montent du sol) */
+      if (FEU) { /* LE METEORE (15/12/2026, « imagine une aura de feu qui entoure l'epee et qui se retire petit a petit, elle s'eteint, et la lame est rougie par le feu de la
+           chute », « l'effet d'un meteore en gros », Mathieu) : pendant la chute, la gaine de feu l'enveloppe et s'etire loin derriere elle (le feu monte, c'est la trainee),
+           la lame chauffe ; plantee, le feu se retire vers le sol et s'eteint en 1,1 s, puis la lame refroidit, du jaune au rouge sombre puis a l'acier, en fumant */
+        if (!feuLame) feuLame = gaineFeuEpee(k, kE); const yw = versCameraY(P);
+        if (ap <= 0) { feuLame.maj(dt, 1, P, y - 2.75 * kE - 0.1, yw, 2.75 * kE + 4 * k); chauffe(0.55 + 0.45 * u);
+          for (let i = 0; i < 3; i++) emettre(FX_FUM, 1, { x: P.x + (fxAlea() - 0.5) * 0.6 * k, y: y + fxAlea() * 3 * k, z: P.z + (fxAlea() - 0.5) * 0.6 * k, v: [0, 2, 0], vie: [0.5, 0.9], taille: [0.6, 1.6], c: ['#3a2a22', '#6a5040'], a: 0.45, frein: 1.5, vrot: 1 }); } /* (la fumee de la trainee) */
+        else { const r = Math.max(0, Math.min(1, (ap - 0.12) / 1.1)), e = r * r * (3 - 2 * r); feuLame.maj(dt, Math.max(0, 1 - Math.pow(e, 1.6)), P, y0 - 0.1, yw, (2.75 * kE + 1.2 * k) * (1 - 0.88 * e));
+          const fr = Math.max(0, Math.min(1, (ap - 0.35) / (T_TENUE - 0.45))); chauffe(1 - Math.pow(fr, 0.8)); /* (elle refroidit pendant qu'elle reste plantee) */
+          if (fr > 0.05 && fr < 0.9 && fxAlea() < 0.35) emettre(FX_FUM, 1, { x: P.x + (fxAlea() - 0.5) * 0.3 * k, y: y0 + fxAlea() * 2.1 * kE, z: P.z + (fxAlea() - 0.5) * 0.3 * k, v: [0, 1.1, 0], dv: 0.3, vie: [0.7, 1.2], taille: [0.25, 0.9], c: ['#e0d8d0', '#b8b0a8'], a: 0.28, frein: 1, vrot: 1 }); /* (elle fume en refroidissant) */
+          if (e < 0.7 && fxAlea() < 0.6) emettre(FX_VIF, 1, { x: P.x + (fxAlea() - 0.5) * 0.6 * k, y: y0 + fxAlea() * 2.2 * kE * (1 - e), z: P.z + (fxAlea() - 0.5) * 0.6 * k, v: [0, 3, 0], dv: 0.8, vie: [0.35, 0.7], taille: [0.09, 0.02], c: ['#fff1a8', '#ffb02e', '#ff6a1e'], a: 1, grav: -1, frein: 0.6 }); } } /* (des etincelles tant que le feu tient) */
       vib.setFromAxisAngle(AX, a); epee.quaternion.copy(yaw).multiply(pench).multiply(vib).multiply(retourne); epee.position.set(P.x, y, P.z);
-      if (u < 1) for (let i = 0; i < 4; i++) { const h = fxAlea() * 2.75 * kE; emettre(FX_LUM, 1, { x: P.x + (fxAlea() - 0.5) * 0.3 * k, y: y - h, z: P.z + (fxAlea() - 0.5) * 0.3 * k, v: [0, 22, 0], vie: [0.08, 0.14], taille: [0.3, 0.1], c: ['#ffffff', '#ffd36a'], a: 0.8, etire: 0.012 }); } /* (les traits de vitesse le long de la lame) */
+      if (u < 1) for (let i = 0; i < 4; i++) { const h = fxAlea() * 2.75 * kE; emettre(FX_LUM, 1, { x: P.x + (fxAlea() - 0.5) * 0.3 * k, y: y - h, z: P.z + (fxAlea() - 0.5) * 0.3 * k, v: [0, 22, 0], vie: [0.08, 0.14], taille: [0.3, 0.1], c: FEU ? ['#fff1a0', '#ff7a1e'] : ['#ffffff', '#ffd36a'], a: 0.8, etire: 0.012 }); } /* (les traits de vitesse le long de la lame) */
       if (u >= 1 && !frappe) { frappe = true; const ys = y0;
         onde(P.x, ys, P.z, 2.0 * k, '#fff3c4', 0.3, 0.55); /* (l'anneau blanc plus petit et plus pale : 2,6 et 0,95 avant le 27/11/2026 au soir) */ onde(P.x, ys, P.z, 1.8 * k, '#ffc23a', 0.5, 0.85); solFendu(P.x, ys, P.z, 1.8 * k, true); mottes(P.x, ys, P.z, 12, 1.2); poussiere(P.x, ys, P.z, 14, 1.6 * k, '#e8d8b8');
         secousse(0.22, 0.35); flashLumiere(P.x, ys + 1, P.z, '#ffd36a', 2.5, 7, 0.4); etoileImpact(new T.Vector3(P.x, ys + 0.3, P.z), 0.9 * k, '#ffd36a');
@@ -340,7 +379,7 @@ function epeeDuCiel(suivre, direct) { /* (25/11/2026, « il met 8 ans a se lance
           if (typeof cratere === 'function') cratere(P.x, ys, P.z, 1.3 * k, T_TENUE + 1.6); eclatsRoche(P.x, ys, P.z, 16, 1.6);
           emettre(FX_FUM, 26, { x: P.x, y: ys + 0.4, z: P.z, r: 1.2 * k, plat: true, v: [0, 1.8, 0], dv: 1.4, vie: [0.9, 1.6], taille: [1.2, 3.4], c: ['#5a4a3e', '#8a7a68', '#3a2e26'], a: 0.55, frein: 1.5, vrot: 1, entree: 0.1 });
           soulevementIop(P.x, P.z, 1.8 * k); } } }
-    if (t >= T_APPEL + T_CHUTE + T_TENUE + T_FIN) { jeter(epee, sceau, rai.g); if (feuLame) jeter(feuLame); return true; } return false; });
+    if (t >= T_APPEL + T_CHUTE + T_TENUE + T_FIN) { jeter(epee, sceau, rai.g); if (feuLame) jeter(feuLame.g); return true; } return false; });
   return { declencher(fn) { force = true; fn(); } }; /* (les degats, a l'instant du coup d'avant) */
 }
 
