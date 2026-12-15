@@ -458,7 +458,13 @@ function flecheExplosiveCra(pt) {
 /* Nuee de Tofus (30) : 3 Tofus sortent de sa besace et picorent pendant 8 s les monstres autour de lui (3 cases) : un coup par seconde chacun, 0,3 fois ses degats
    L'effet : trois vrais Tofus (a la taille d'un Tofu), qui battent des ailes ; ils jaillissent de sa besace dans des plumes, tournent autour de lui en se penchant
    dans le virage, et piquent sur leur cible en arc (une trainee jaune) ; au coup de bec, la cible blanchit et des plumes volent ; a la fin, ils s'envolent */
-const NUEE_OSA = { n: 3, duree: 8, cadence: 1, mult: 0.3, portee: 3 * S, recharge: 16 };
+/* LA NUEE DE TOFUS EST UNE VRAIE INVOCATION (15/12/2026, « nuée de tofu je voyais plus ça comme un sort d'invocation car le bouftou c'est vraiment bien, il faut un sort
+   qui soit différent certes mais pas forcément moins bien », Mathieu) : avec un seul sort equipe, la prendre fait perdre le Bouftou ; elle le vaut donc. Trois Tofus restent
+   aussi longtemps que le Bouftou (DUREE_INVOC) et reviennent aussi vite (RECHARGE_INVOC) ; chacun chasse son propre monstre autour de l'Osamodas (5 cases) et le pique au rythme
+   du Bouftou. Ensemble, ils font autant que le Bouftou (mesure dans l'Arene sur 14 s : 4 300 contre 5 000 a 0,385, d'ou 0,45), mais repartis sur plusieurs monstres (la Meute, elle, reste au seul Bouftou : c'est la difference). La nuee
+   compte pour une invocation (Force du nombre), l'Echange se fait avec un Tofu, la Galvanisation et le Cri de l'ours les renforcent comme les autres invocations. */
+const NUEE_OSA = { n: 3, part: 0.45, portee: 5 * S, get duree() { return DUREE_INVOC; }, get recharge() { return RECHARGE_INVOC; } };
+INVOCS_NOMBRE.push((c) => !!(c.nueeSB && c.nueeSB.some((T0) => T0.m && T0.m.parent)));
 function tofuNuee() {
   let m = null; try { if (MODELES.tofu) { m = cloner('tofu'); m.position.set(0, 0, 0); m.updateMatrixWorld(true); const h = new T.Box3().setFromObject(m).getSize(new T.Vector3()).y; m.scale.multiplyScalar(h > 0.01 ? 0.78 / h : 1); } } catch (e) { m = null; }
   if (!m) { m = sphere(0.3, '#f2d24a', 1); } m.traverse((o) => { o.raycast = () => {}; }); scene.add(m);
@@ -466,35 +472,43 @@ function tofuNuee() {
   m.userData.ailesSB = A.map((a) => [a, a.rotation.z, A.length > 1 && a === A[1] ? -1 : 1]); m.userData.s0 = m.scale.x; return m;
 }
 function nueeTofus() {
-  const st = statsPerso(), N = NUEE_OSA, pp = paysanMesh.position, y0 = solA(pp.x, pp.z); son('sort'); chiffre('Nuée de Tofus', new T.Vector3(pp.x, y0 + 2.1, pp.z), 'butin'); gesteSB(['invocation_1'], 0.6, { bloque: 0 });
+  const c0 = combat, N = NUEE_OSA, pp = paysanMesh.position, y0 = solA(pp.x, pp.z); if (c0.nueeFin) c0.nueeFin(); /* (relancee : la nuee d'avant s'envole) */
+  son('sort'); chiffre('Nuée de Tofus', new T.Vector3(pp.x, y0 + 2.1, pp.z), 'butin'); gesteSB(['invocation_1'], 0.6, { bloque: 0 }); toast('Trois Tofus chassent les monstres autour de toi pendant ' + N.duree + ' s.', 'or');
   const besace = pointSB('Hips', 0.8);
-  const T3 = []; for (let i = 0; i < N.n; i++) { const m = tofuNuee(); m.position.copy(besace); T3.push({ m, a: i / N.n * Math.PI * 2, cd: 0.4 + i * 0.3, vise: null, k: 0, x: besace.x, z: besace.z, y: besace.y, nait: -i * 0.07, rebond: 0, tr: rubanSB('#fff8d0', '#f0b830', 0.22, 12), d0: new T.Vector3(), cible: new T.Vector3() }); }
-  poussiere(pp.x, y0, pp.z, 6, 0.8, '#f2d24a'); plumesSB(besace.x, besace.y, besace.z, 9, 1.2); emettre(FX_LUM, 1, { x: besace.x, y: besace.y, z: besace.z, vie: [0.12, 0.14], taille: [1, 1.6], c: ['#fff8d0', '#f2d24a'], a: 0.7, entree: 0.01 });
-  let t = 0; const vol = (T0, dt, ax, az) => { T0.m.userData.ailesSB.forEach(([a, z0, s]) => { a.rotation.z = z0 + s * Math.sin(t * 34 + T0.a) * 0.75; }); T0.m.rotation.y = Math.atan2(ax, az);
+  const T3 = []; for (let i = 0; i < N.n; i++) { const m = tofuNuee(); m.position.copy(besace); T3.push({ m, a: i / N.n * Math.PI * 2, cd: 0.5 + i * 0.25, vise: null, chasse: null, k: 0, x: besace.x, z: besace.z, y: besace.y, nait: -i * 0.07, rebond: 0, tr: rubanSB('#fff8d0', '#f0b830', 0.22, 12), d0: new T.Vector3(), cible: new T.Vector3() }); }
+  c0.nueeSB = T3; poussiere(pp.x, y0, pp.z, 6, 0.8, '#f2d24a'); plumesSB(besace.x, besace.y, besace.z, 9, 1.2); emettre(FX_LUM, 1, { x: besace.x, y: besace.y, z: besace.z, vie: [0.12, 0.14], taille: [1, 1.6], c: ['#fff8d0', '#f2d24a'], a: 0.7, entree: 0.01 });
+  let t = 0, fini = false; const vol = (T0, dt, ax, az) => { T0.m.userData.ailesSB.forEach(([a, z0, s]) => { a.rotation.z = z0 + s * Math.sin(t * 34 + T0.a) * 0.75; }); T0.m.rotation.y = Math.atan2(ax, az);
     if (!T0.m.userData.ailesSB.length) { const b = Math.sin(t * 30 + T0.a * 3); T0.m.position.y += b * 0.045; T0.m.scale.y *= 1 + 0.07 * b; } /* (le Tofu n'a pas d'ailes a part : il vole en battant, le corps qui monte et descend tres vite) */
     if (fxAlea() < dt * 2.5) plumesSB(T0.m.position.x, T0.m.position.y, T0.m.position.z, 1, 0.4); };
-  vieFxSB((dt) => { t += dt; const q = paysanMesh.position, yq = solA(q.x, q.z);
-    T3.forEach((T0, i) => { T0.a += dt * 2.2; T0.cd -= dt; T0.nait += dt; const s0 = T0.m.userData.s0, pop = T0.nait < 0 ? 0.001 : T0.nait < 0.18 ? 1.25 * T0.nait / 0.18 : T0.nait < 0.3 ? 1.25 - 0.25 * (T0.nait - 0.18) / 0.12 : 1;
+  const envol = () => { if (fini) return; fini = true; const q = paysanMesh.position; T3.forEach((T0) => { T0.tr.fin(); const m = T0.m; if (!m.parent) return; const p0 = m.position.clone(), b = Math.atan2(p0.x - q.x, p0.z - q.z); plumesSB(p0.x, p0.y, p0.z, 4, 0.8); /* (ils s'envolent au loin et disparaissent) */
+    fxVie(m, 0.45, (k) => { m.position.set(p0.x + Math.sin(b) * 2.2 * k, p0.y + 2.4 * k * k + 0.4 * k, p0.z + Math.cos(b) * 2.2 * k); m.scale.setScalar(m.userData.s0 * Math.max(0.001, 1 - k * k)); m.rotation.y = b; m.rotation.x = -0.5; m.userData.ailesSB.forEach(([a, z0, s]) => { a.rotation.z = z0 + s * Math.sin(k * 60) * 0.8; }); }); }); if (c0.nueeSB === T3) c0.nueeSB = null; if (c0.nueeFin === envol) c0.nueeFin = null; };
+  c0.nueeFin = envol;
+  const proie = (T0, q) => { /* chacun son monstre : le plus proche de l'Osamodas que les autres Tofus ne chassent pas, sinon le plus proche */
+    const L = monstresActifs().filter((o) => Math.hypot(o.x - q.x, o.z - q.z) <= N.portee).sort((a, b) => Math.hypot(a.x - q.x, a.z - q.z) - Math.hypot(b.x - q.x, b.z - q.z));
+    return L.find((o) => !T3.some((A) => A !== T0 && A.chasse === o)) || L[0] || null; };
+  vieFxSB((dt) => { if (fini) return true; t += dt; const q = paysanMesh.position, yq = solA(q.x, q.z), niv = statsPerso().niveau;
+    T3.forEach((T0, i) => { T0.a += dt * 2.6; T0.cd -= dt; T0.nait += dt; const s0 = T0.m.userData.s0, pop = T0.nait < 0 ? 0.001 : T0.nait < 0.18 ? 1.25 * T0.nait / 0.18 : T0.nait < 0.3 ? 1.25 - 0.25 * (T0.nait - 0.18) / 0.12 : 1;
       T0.m.scale.setScalar(s0 * pop); const px = T0.x, pz = T0.z;
       if (T0.vise) { T0.k += dt / 0.22; const o = T0.vise, k = Math.min(1, T0.k); T0.cible.set(o.x, o.m.position.y + (o.haut || 1.2) * 0.7, o.z);
-        const u = 1 - k, hx = (T0.d0.x + T0.cible.x) / 2, hz = (T0.d0.z + T0.cible.z) / 2, hy = Math.max(T0.d0.y, T0.cible.y) + 1.0; /* (le pique : un arc au-dessus, puis il fond sur sa cible) */
+        const u = 1 - k, hx = (T0.d0.x + T0.cible.x) / 2, hz = (T0.d0.z + T0.cible.z) / 2, hy = Math.max(T0.d0.y, T0.cible.y) + 0.8; /* (le pique : un arc au-dessus, puis il fond sur sa cible) */
         T0.x = u * u * T0.d0.x + 2 * u * k * hx + k * k * T0.cible.x; T0.z = u * u * T0.d0.z + 2 * u * k * hz + k * k * T0.cible.z; T0.y = u * u * T0.d0.y + 2 * u * k * hy + k * k * T0.cible.y;
         T0.m.position.set(T0.x, T0.y, T0.z); vol(T0, dt, T0.x - px, T0.z - pz); T0.m.rotation.x = 0.9 * k; T0.m.rotation.z = 0; T0.tr.maj(T0.m.position, 0.95);
-        if (k >= 1) { if (o.etat === 'actif') { blesser(o, Math.max(1, Math.round(st.deg * N.mult))); const p = new T.Vector3(o.x, o.m.position.y + (o.haut || 1.2) * 0.6, o.z); etoileImpact(p, 0.65, '#f2d24a'); plumesSB(p.x, p.y, p.z, 5, 1); if (typeof reactionJuicy === 'function') { reactionJuicy(o, false); flashSansSquelette(o); } } T0.vise = null; T0.rebond = 0.25; }
+        if (k >= 1) { if (o.etat === 'actif') { blesser(o, Math.max(1, Math.round(degBouftou(niv) * N.part * galvaDegOsa()))); const p = new T.Vector3(o.x, o.m.position.y + (o.haut || 1.2) * 0.6, o.z); etoileImpact(p, 0.65, '#f2d24a'); plumesSB(p.x, p.y, p.z, 5, 1); if (typeof reactionJuicy === 'function') { reactionJuicy(o, false); flashSansSquelette(o); } } T0.vise = null; T0.rebond = 0.25; }
         return; }
-      const ox = q.x + Math.sin(T0.a) * 1.3, oz = q.z + Math.cos(T0.a) * 1.3, oy = yq + 1.25 + Math.sin(t * 5 + i * 2) * 0.16; const kk = Math.min(1, dt * (T0.rebond > 0 ? 5 : 7)); T0.rebond -= dt;
+      if (T0.chasse && (T0.chasse.etat !== 'actif' || Math.hypot(T0.chasse.x - q.x, T0.chasse.z - q.z) > N.portee + 1)) T0.chasse = null; if (!T0.chasse) T0.chasse = proie(T0, q);
+      const H = T0.chasse, cx = H ? H.x : q.x, cz = H ? H.z : q.z, cy = H ? solA(H.x, H.z) : yq, R = H ? 1.0 + 0.3 * ((H.d && H.d.ombre) || 1) : 1.3; /* (il tourne autour de sa proie, sinon autour de l'Osamodas) */
+      const ox = cx + Math.sin(T0.a) * R, oz = cz + Math.cos(T0.a) * R, oy = cy + 1.35 + Math.sin(t * 5 + i * 2) * 0.16; const kk = Math.min(1, dt * (T0.rebond > 0 ? 4 : 5)); T0.rebond -= dt;
       T0.x += (ox - T0.x) * kk; T0.z += (oz - T0.z) * kk; T0.y += (oy + (T0.rebond > 0 ? 0.6 * T0.rebond / 0.25 : 0) - T0.y) * kk;
-      T0.m.position.set(T0.x, T0.y, T0.z); vol(T0, dt, Math.cos(T0.a), -Math.sin(T0.a)); T0.m.rotation.x *= 1 - Math.min(1, dt * 8); T0.m.rotation.z = -0.38; T0.tr.maj(T0.m.position, 0.25);
-      if (T0.cd <= 0) { T0.cd = N.cadence; const o = plusProcheDe(q.x, q.z, N.portee); if (o) { T0.vise = o; T0.k = 0; T0.d0.copy(T0.m.position); } } });
-    if (t >= N.duree) { T3.forEach((T0) => { T0.tr.fin(); const m = T0.m, p0 = m.position.clone(), b = Math.atan2(p0.x - q.x, p0.z - q.z); plumesSB(p0.x, p0.y, p0.z, 4, 0.8); /* (ils s'envolent au loin et disparaissent) */
-      fxVie(m, 0.45, (k) => { m.position.set(p0.x + Math.sin(b) * 2.2 * k, p0.y + 2.4 * k * k + 0.4 * k, p0.z + Math.cos(b) * 2.2 * k); m.scale.setScalar(m.userData.s0 * Math.max(0.001, 1 - k * k)); m.rotation.y = b; m.rotation.x = -0.5; m.userData.ailesSB.forEach(([a, z0, s]) => { a.rotation.z = z0 + s * Math.sin(k * 60) * 0.8; }); }); }); T3.length = 0; return true; }
-    return false; }, () => { T3.forEach((T0) => { T0.tr.fin(); if (T0.m.parent) jeter(T0.m); }); }); /* (fin du combat : les Tofus repartent) */
+      T0.m.position.set(T0.x, T0.y, T0.z); vol(T0, dt, T0.x - px || Math.cos(T0.a), T0.z - pz || -Math.sin(T0.a)); T0.m.rotation.x *= 1 - Math.min(1, dt * 8); T0.m.rotation.z = -0.38; T0.tr.maj(T0.m.position, 0.25);
+      if (T0.cd <= 0 && H && Math.hypot(T0.x - H.x, T0.z - H.z) < R + 1.2) { T0.cd = cadenceBouftou() / galvaCadOsa(); T0.vise = H; T0.k = 0; T0.d0.copy(T0.m.position); } });
+    if (t >= N.duree) { envol(); return true; }
+    return false; }, () => { T3.forEach((T0) => { T0.tr.fin(); if (T0.m.parent) jeter(T0.m); }); if (c0.nueeSB === T3) c0.nueeSB = null; fini = true; }); /* (fin du combat : les Tofus repartent) */
 }
 /* Echange (60) : il prend la place de son invocation la plus proche ; elle pousse un cri, et les monstres a 2,5 cases d'elle sont attires d'une case vers elle
    L'effet : un vrai teleport : deux colonnes de lumiere violette et deux sceaux aux deux places, un eclair violet qui les relie, de la lumiere aspiree ; puis le
    cri de l'invocation : des anneaux sonores sortent d'elle, l'anneau de la provocation s'allume a 2,5 cases, des liens violets tirent les monstres vers elle */
 const ECHANGE_OSA = { portee: 2.5 * S, attire: S, recharge: 12 };
-const invocsEchange = (c) => [c.invoc, c.dragonnet, c.bouture, c.lapino, c.craqboule].filter((iv) => iv && iv.m && isFinite(iv.x));
+const invocsEchange = (c) => [c.invoc, c.dragonnet, c.bouture, c.lapino, c.craqboule].concat(c.nueeSB || []).filter((iv) => iv && iv.m && iv.m.parent !== null && isFinite(iv.x)); /* (c.nueeSB : les Tofus de la Nuee, 15/12/2026) */
 function portailSB(x, y, z) { /* une colonne de lumiere violette et un sceau qui tourne */
   colonneSB(x, y, z, 0.85, 5.5, '#efe2ff', '#7a4ad8', 0.6, 0.85); colonneSB(x, y, z, 0.32, 6.5, '#ffffff', '#c9a6ff', 0.45, 1);
   const sc = sceauSB(1.15, '#b48cff', '#efe2ff', 6); sc.position.set(x, y + 0.06, z); let t = 0; effets.push((dt) => { t += dt; sc.rotation.y += dt * 3; sc.userData.op(Math.min(1, t / 0.06) * Math.max(0, 1 - t / 0.75)); if (t >= 0.75) { jeter(sc); return true; } });
@@ -646,8 +660,9 @@ function pantinRoub(pt) {
       if (!liens.has(o) && !o.d.boss && !o.d.demi && !o.ancre) liens.set(o, lienSB('#ffd0c0', '#e2413a', 0.17)); }); }
     liens.forEach((L, o) => { const d = Math.hypot(o.x - x, o.z - z); if (o.etat !== 'actif' || d > PANTIN_ROUB.portee + 0.5) { L.fin(); liens.delete(o); return; } B.set(o.x, o.m.position.y + (o.haut || 1.2) * 0.55, o.z); L.maj(A, B, 0.35, 0.1, t, 0.55 + 0.45 * pulse);
       if (fxAlea() < dt * 10) { const s = fxAlea(); emettre(FX_LUM, 1, { x: B.x + (A.x - B.x) * s, y: B.y + (A.y - B.y) * s + Math.sin(s * Math.PI) * 0.35, z: B.z + (A.z - B.z) * s, v: [(A.x - B.x) * 1.5, 0, (A.z - B.z) * 1.5], vie: [0.18, 0.26], taille: [0.16, 0.03], c: ['#ffffff', '#ff5a3a'], a: 0.9 }); } });
-    if (t < PANTIN_ROUB.duree) return false; jeter(m); explosionSB(x, y, z, PANTIN_ROUB.rayon, { f: 1.7, colonne: true, son: true, bois: true, devant: 1.3, haut: 0.4 }); eclatEcranSB(new T.Vector3(x, y + 1.2, z), '#ff5a2e', { n: 14, long: 280, duree: 280 });
-    colonneSB(x, y, z, 1.3, 7, '#fff3b0', '#ff5a1e', 0.55, 0.85); colonneSB(x, y, z, 0.5, 8, '#ffffff', '#ffb02e', 0.4, 1); /* (une colonne de feu qui monte au-dessus des monstres : on voit l'explosion meme quand ils cachent le pantin) */
+    if (t < PANTIN_ROUB.duree) return false; jeter(m); /* (15/12/2026, « ok parfait, fais pareil pour le pantin », Mathieu : l'explosion de la Fleche explosive, plus grosse, a la place de la colonne de feu) */
+    { const R = PANTIN_ROUB.rayon, vc = new T.Vector3(camera.position.x - x, 0, camera.position.z - z).normalize(); if (typeof explosion === 'function' && typeof bouleFeu === 'function') explosion(x + vc.x * 1.1, y, z + vc.z * 1.1, 1.5); else explosionSB(x, y, z, R, { f: 1.5, son: true, bois: true, devant: 1.1 });
+      flammesCrocaSB(x, y, z, R); incendieSB(x, y, z, R); flashLumiere(x, y + 0.8, z, '#ff7a1e', 3.5, 7, 0.9); if (typeof eclatsRoche === 'function' && typeof MATS_BOIS !== 'undefined') eclatsRoche(x, y, z, 7, 1.1, MATS_BOIS); } /* (les eclats de bois du pantin) */
     emettre(FX_VIF, 22, { x, y: y + 0.8, z, r: 0.3, dv: 6, haut: true, vie: [0.6, 1.1], taille: [0.12, 0.08], c: ['#f2d98a', '#d8b060', '#a88040'], a: 1, grav: 7, frein: 1.2, vrot: 10, sol: y + 0.03, rebond: 0.2 }); /* (la paille du pantin) */
     monstresActifs().forEach((o) => { if (Math.hypot(o.x - x, o.z - z) <= PANTIN_ROUB.rayon + (o.d.corps || 0.4)) blesser(o, Math.round(st.deg * PANTIN_ROUB.mult), true); }); return true; });
   effets.push(() => { if (combat === c0 && combat && !combat.fin && m.parent) return false; liens.forEach((L) => L.fin()); liens.clear(); jeter(tour, sc); if (m.parent) jeter(m); return true; });
@@ -670,7 +685,7 @@ const SORTS_BASE = {
     90: { icone: 'sortbase-cra-90', nom: 'Flèche explosive', niv: 90, recharge: EXPLOSIVE_CRA.recharge, teinte: '#ff8a2e', desc: 'Elle explose sur le monstre visé : ' + String(EXPLOSIVE_CRA.mult).replace('.', ',') + ' fois ses dégâts sur lui, et ' + EXPLOSIVE_CRA.autour + ' fois à ceux qui l\'entourent (1 case).',
       visee: () => ({ rayon: 0.75, portee: statsPerso().portee + S }), lancer: (pt) => flecheExplosiveCra(pt) } },
   osa: {
-    30: { icone: 'sortbase-osa-30', nom: 'Nuée de Tofus', niv: 30, recharge: NUEE_OSA.recharge, teinte: '#f2d24a', desc: NUEE_OSA.n + ' Tofus sortent de sa besace et picorent pendant ' + NUEE_OSA.duree + ' s les monstres autour de lui (3 cases) : un coup par seconde chacun, ' + String(NUEE_OSA.mult).replace('.', ',') + ' fois ses dégâts.',
+    30: { icone: 'sortbase-osa-30', nom: 'Nuée de Tofus', niv: 30, recharge: NUEE_OSA.recharge, teinte: '#f2d24a', desc: 'Invocation : ' + NUEE_OSA.n + ' Tofus sortent de sa besace pendant ' + NUEE_OSA.duree + ' s et chassent chacun un monstre autour de lui (5 cases). Ensemble, ils frappent autant que le Bouftou, mais sur plusieurs monstres ; pas de Meute avec eux.',
       lancer: () => nueeTofus() },
     60: { icone: 'sortbase-osa-60', nom: 'Échange', niv: 60, recharge: ECHANGE_OSA.recharge, teinte: '#b48cff', desc: 'Il prend la place de son invocation la plus proche. Elle pousse un cri : les monstres à 2,5 cases d\'elle sont attirés d\'une case vers elle (pas les boss).',
       refus: () => (combat && invocsEchange(combat).length ? '' : 'Invoque d\'abord : l\'Échange se fait avec une de tes invocations.'), lancer: () => echangeOsa() },
