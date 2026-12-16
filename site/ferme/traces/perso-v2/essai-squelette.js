@@ -60,7 +60,7 @@ window.__suivi = window.__suivi || ((G, P) => { /* (10/12/2026, « il sautille s
   const corde = () => { if (window.cordeArc) cordeArc.maj(G, /^(tir|vise)/.test(etat || '')); };
   (async () => {
     for (let k = 0; k < 600 && !(typeof paysanMesh !== 'undefined' && paysanMesh && typeof chargerSquelette === 'function' && typeof scene !== 'undefined'); k++) await att(200);
-    const brut = await new Promise((ok, ko) => chargeur.load(URL_GLB + '?v=' + Date.now(), ok, undefined, ko)), COUL = {};
+    const brut = await new Promise((ok, ko) => chargeur.load(URL_GLB + '?v=' + VERSION_MODELES, ok, undefined, ko)), COUL = {};   /* (16/12/2026, le temps de chargement : la meme adresse que chargerSquelette juste apres, le navigateur ne le telecharge plus qu'une fois et le garde) */
     brut.scene.traverse((o) => { if (o.isMesh && o.material && !o.material.map && o.material.color) COUL[o.name] = o.material.color.clone().convertLinearToSRGB(); });
     await chargerSquelette(NOM, URL_GLB, FEMME ? 1.6 : 1.68); G = clonerSquelette(NOM); an = G.userData.anim;
     const v = new T.Vector3(), statiques = [];

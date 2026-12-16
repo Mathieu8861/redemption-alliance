@@ -57,6 +57,23 @@ if (typeof AP_ICI !== 'undefined' && AP_ICI) {
     /* (14/12/2026, « j'ai pas l'affichage des nouveaux persos sur les cartes launcher », Mathieu) : essai-commun.js arrive des l'accueil, ses cartes « Tes parties »
        montrent le perso refait de chaque partie deja jouee avec lui (sa photo est prise apres 6 s sur la ferme, gardee dans ce navigateur, ferme-portraits-refaits) */
     if (!window.__essaiCommun) { window.__essaiCommun = true; js('essai-commun.js'); }
+    /* LE PRECHARGEMENT A L'ACCUEIL (16/12/2026, « Temps de chargement », Mathieu) : pendant l'ecran des parties, le perso refait de la partie en cours, sa coiffe
+       et sa cape portees sont deja telecharges (la partie choisie est S_ des l'accueil, en changer recharge la page) ; a « Jouer », le navigateur les a deja. Memes
+       adresses que le chargement du perso (essai-*.js, capesSquelette, coiffesSquelette), donc en ligne le cache sert ; en local les capes et coiffes gardent
+       une adresse neuve a chaque fois (les essais de refonte), seul le modele du perso profite du prechargement. */
+    let pre = '';
+    const prechargerAP = async () => {
+      if (typeof enAccueil === 'undefined' || !enAccueil || typeof S_ === 'undefined' || !S_ || !S_.perso || typeof classeDe !== 'function') return;
+      const cl = classeDe(), f = typeof sexeDe === 'function' && sexeDe() === 'f', eq = S_.equip || {};
+      const nom = cl === 'roub' ? (f ? 'ratonF' : 'raton') : (FICH[cl] ? FICH[cl][2][f ? 1 : 0] : null); if (!nom) return;
+      const k = nom + '|' + (eq.coiffe || '') + '|' + (eq.cape || ''); if (k === pre) return; pre = k;
+      fetch('assets/modeles/essais/persos/' + nom + '-anime.glb?v=' + VERSION_MODELES, { priority: 'low' }).then((r) => r.arrayBuffer()).catch(() => {});
+      if (cl === 'roub') return;   /* (le raton : ses pieces viennent avec lui, essai-raton.js) */
+      if (eq.cape) { if (!window.capesSquelette) await js('capes-squelette.js'); try { if (window.capesSquelette) capesSquelette.charger(nom).catch(() => {}); } catch (e) { /* rien */ } }
+      if (eq.coiffe) { if (!window.coiffesSquelette) await js('coiffes-squelette.js');
+        try { const C = window.coiffesSquelette, c = C && C.cleEquip(eq.coiffe); if (c && C.trouver) C.trouver(nom, c).catch(() => {}); } catch (e) { /* rien */ } }
+    };
+    const tPre = setInterval(() => { if (typeof enAccueil !== 'undefined' && !enAccueil) { clearInterval(tPre); return; } prechargerAP().catch(() => {}); }, 1500);
     const t = setInterval(() => {
       if (typeof enAccueil === 'undefined' || enAccueil || typeof S_ === 'undefined' || !S_ || !S_.perso || typeof classeDe !== 'function') return;
       clearInterval(t); const cl = classeDe(); charge = cl; if (!FICH[cl]) return;   /* (le Roublard : son raton vient de 29zzv-roublard.js ; charge pose quand meme : la garde de la vue tourne) */

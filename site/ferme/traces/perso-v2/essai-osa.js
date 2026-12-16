@@ -70,7 +70,7 @@ window.__suivi = window.__suivi || ((G, P) => { /* (10/12/2026, « il sautille s
   }
   (async () => {
     for (let k = 0; k < 600 && !(typeof paysanMesh !== 'undefined' && paysanMesh && typeof chargerSquelette === 'function' && typeof scene !== 'undefined'); k++) await att(200);
-    const brut = await new Promise((ok, ko) => chargeur.load(URL_GLB + '?v=' + Date.now(), ok, undefined, ko)), COUL = {};
+    const brut = await new Promise((ok, ko) => chargeur.load(URL_GLB + '?v=' + VERSION_MODELES, ok, undefined, ko)), COUL = {};   /* (16/12/2026, le temps de chargement : la meme adresse que chargerSquelette juste apres, le navigateur ne le telecharge plus qu'une fois et le garde) */
     brut.scene.traverse((o) => { if (o.isMesh && o.material && !o.material.map && o.material.color) COUL[o.name] = o.material.color.clone().convertLinearToSRGB(); });
     await chargerSquelette(NOM, URL_GLB, HAUT); G = clonerSquelette(NOM); an = G.userData.anim; await new Promise((ok) => { const s3 = document.createElement('script'); s3.src = 'traces/perso-v2/normales-lissees.js?v=' + Date.now(); s3.onload = ok; s3.onerror = ok; document.head.appendChild(s3); }); G.traverse((o) => { if (o.isSkinnedMesh && o.name !== 'contour' && window.lisserNormales) lisserNormales(o.geometry, 0.022, 0.09, 0.6); }); /* (06/12/2026 : eclairage et contour sur des normales lissees, la forme ne bouge pas) */
     const v = new T.Vector3(), statiques = [];

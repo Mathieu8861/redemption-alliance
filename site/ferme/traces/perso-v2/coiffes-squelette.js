@@ -196,5 +196,5 @@ window.coiffesSquelette = (() => {
     if (G.userData.coiffeVoulue === cle) return; G.userData.coiffeVoulue = cle;
     porter(G, G.userData.nomSq, cle).then((r) => { G.userData.coiffeInfo = r; }).catch((e) => console.warn('coiffe', e));
   }
-  return { charger, porter, retirer, maj, cleEquip, dosPoser, dosRetirer };
+  return { charger, porter, retirer, maj, cleEquip, dosPoser, dosRetirer, trouver };   /* (trouver : le prechargement a l'accueil, 29zzw, 16/12/2026) */
 })();
