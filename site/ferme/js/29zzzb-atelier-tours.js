@@ -2,17 +2,19 @@
    (le chateau du niveau 80 les passe au niveau 6, et c'est tout). Chaque tour a maintenant ses rangs, sur 4 lignes : Degats, Cadence, Portee, Solidite.
    Ils sont ranges par emplacement (S_.atTours[0 a 3], la case de la tour porte son numero : c.slot) : une tour qu'on deplace ou qu'on demonte les garde,
    et les 4 tours du chateau reprennent les emplacements 0 a 3. Au rang 5 d'une ligne, une specialisation au choix (perforante, givre, incendiaire, tueuse de
-   geants, eclats), la premiere gratuite, puis changeable contre des kamas. Sur le compte de Mathieu seulement (AP_ICI), comme les autres nouveautes. */
+   geants, eclats), payee puis changeable contre des kamas. Sur le compte de Mathieu seulement (AP_ICI), comme les autres nouveautes.
+   (Chiffres du plan valide le 16/12/2026, PLAN-ATELIER-TOURS.md, « oui, regle-le », Mathieu, apres « moins fort » et « le cout doit etre eleve » :
+   +8 % de degats, +3 % de tirs, +10 % de PV par rang au lieu de 12, 5 et 15 ; specialisation au niveau 70, 300 000 kamas et 20 Couennes, 200 000 pour en changer) */
 const AT_TOURS = {
   lignes: [
-    { k: 'deg', nom: 'Dégâts', picto: 'degats', max: 10, pas: 0.12, desc: 'Chaque rang : +12 % de dégâts par flèche.' },
-    { k: 'cad', nom: 'Cadence', picto: 'cadence', max: 8, pas: 0.05, desc: 'Chaque rang : 5 % de tirs en plus.' },
+    { k: 'deg', nom: 'Dégâts', picto: 'degats', max: 10, pas: 0.08, desc: 'Chaque rang : +8 % de dégâts par flèche.' },
+    { k: 'cad', nom: 'Cadence', picto: 'cadence', max: 8, pas: 0.03, desc: 'Chaque rang : 3 % de tirs en plus.' },
     { k: 'por', nom: 'Portée', picto: 'portee', max: 4, pas: 0.25 * S, desc: 'Chaque rang : +0,25 case de portée.' },
-    { k: 'pv', nom: 'Solidité', picto: 'vita', max: 10, pas: 0.15, desc: 'Chaque rang : +15 % de points de vie.' }],
+    { k: 'pv', nom: 'Solidité', picto: 'vita', max: 10, pas: 0.10, desc: 'Chaque rang : +10 % de points de vie.' }],
   prix: (r) => Math.floor(10000 * Math.pow(1.6, r - 1) / 1000) * 1000, /* rang 1 : 10 000, rang 5 : 65 000, rang 10 : 687 000 */
   niv: (r) => 30 + 7 * (r - 1), /* rang 1 au niveau 30, puis un rang tous les 7 niveaux (rang 10 au 93) */
   res: { 6: [['kaliptus', 8]], 7: [['couenne', 10]], 8: [['couenne', 15]], 9: [['plume_kanniboul', 10], ['ecaille_tortue', 10]], 10: [['ecorce_abraknyde', 10], ['soie_arakne', 10]] },
-  speRang: 5, speChange: 50000,
+  speRang: 5, speNiv: 70, speKamas: 300000, speRes: [['couenne', 20]], speChange: 200000,
   spes: [
     { id: 'perce', nom: 'Perforante', picto: 'portee', couleur: '#d9c08a', desc: 'La flèche traverse : un 2e monstre, juste derrière la cible, prend les mêmes dégâts.' },
     { id: 'givre', nom: 'Givre', picto: 'lenteur', couleur: '#8fd8ff', desc: 'Le monstre touché est ralenti de 20 % pendant 1 s.' },
@@ -66,14 +68,14 @@ function ouvrirAtelierTours(slot) {
       : '<button class="btn kamas" data-at-rang="' + slot + '|' + Lg.k + '"' + ((!MODE_TEST && S_.kamas < C.kamas) || mq.length ? ' disabled' : '') + '>Rang ' + (r + 1) + ' · ' + fmt(C.kamas) + ' ' + KAMA + '</button>';
     const effet = sansEffet ? 'Les tours du château tombent avec lui : leur solidité ne joue plus.' : Lg.desc + ' ' + (fini ? 'Maintenant : <b>' + valeur(Lg.k, r) + '</b>.' : (r ? '<s>' + valeur(Lg.k, r) + '</s> → ' : 'Au rang 1 : ') + '<b>' + valeur(Lg.k, r + 1) + '</b>.');
     return '<div class="art">' + '<span class="pic">' + picto(Lg.picto) + '</span><div><b>' + Lg.nom + '</b> ' + crans(r, Lg.max, 'rang ' + r + ' sur ' + Lg.max) + '<div class="desc">' + effet + '</div>' + resTxt + '</div><div class="act">' + act + '</div></div>'; };
-  const peutSpe = AT_TOURS.lignes.some((Lg) => (E[Lg.k] || 0) >= AT_TOURS.speRang) || MODE_TEST;
-  const spes = AT_TOURS.spes.map((x) => { const sienne = E.spe === x.id, cout = E.spe && !MODE_TEST ? AT_TOURS.speChange : 0;
+  const rangOk = AT_TOURS.lignes.some((Lg) => (E[Lg.k] || 0) >= AT_TOURS.speRang) || MODE_TEST, nivOk = nv >= AT_TOURS.speNiv || MODE_TEST, peutSpe = rangOk && nivOk, mqS = E.spe ? [] : manqueRes(AT_TOURS.speRes);
+  const spes = AT_TOURS.spes.map((x) => { const sienne = E.spe === x.id, cout = MODE_TEST ? 0 : E.spe ? AT_TOURS.speChange : AT_TOURS.speKamas;
     return '<div class="art"><span class="pic">' + picto(x.picto, x.couleur) + '</span><div><b>' + x.nom + '</b><div class="desc">' + x.desc + '</div></div><div class="act">' +
-      (sienne ? '<span class="gr-aide">✓ Choisie</span>' : !peutSpe ? '<span class="gr-aide">' + picto('cadenas', GRIS_PICTO) + 'Rang ' + AT_TOURS.speRang + '</span>' : '<button class="btn' + (cout ? ' kamas' : '') + '" data-at-spe="' + slot + '|' + x.id + '"' + (S_.kamas < cout ? ' disabled' : '') + '>' + (cout ? 'Changer · ' + fmt(cout) + ' ' + KAMA : 'Choisir') + '</button>') + '</div></div>'; }).join('');
+      (sienne ? '<span class="gr-aide">✓ Choisie</span>' : !peutSpe ? '<span class="gr-aide">' + picto('cadenas', GRIS_PICTO) + (nivOk ? 'Rang ' + AT_TOURS.speRang : 'Niveau ' + AT_TOURS.speNiv) + '</span>' : '<button class="btn' + (cout ? ' kamas' : '') + '" data-at-spe="' + slot + '|' + x.id + '"' + (S_.kamas < cout || mqS.length ? ' disabled' : '') + '>' + (cout ? (E.spe ? 'Changer · ' : 'Choisir · ') + fmt(cout) + ' ' + KAMA : 'Choisir') + '</button>') + '</div></div>'; }).join('');
   ouvrirModale('atelier-tours', entete('Atelier des tours') +
     '<p class="hdv-aide">Chaque tour s\'améliore à part, rang par rang. Ses rangs restent à son emplacement : ils la suivent si tu la déplaces, ' + (chat ? 'et ils sont passés aux tours de ton château.' : 'et passeront aux tours de ton château.') + (MODE_TEST ? ' Mode test : tout est libre.' : '') + '</p>' + onglets +
     '<div class="hdv-section">Tour ' + (slot + 1) + ' · niveau ' + (nivTour(ct) + 1) + (chat ? ' (château)' : '') + '</div>' + AT_TOURS.lignes.map(ligne).join('') +
-    '<div class="hdv-section">Spécialisation</div><p class="hdv-aide">Au rang ' + AT_TOURS.speRang + ' d\'une ligne, choisis ce que font ses flèches. La première est gratuite, la changer coûte ' + fmt(AT_TOURS.speChange) + ' kamas.</p>' + spes);
+    '<div class="hdv-section">Spécialisation</div><p class="hdv-aide">Dès le niveau ' + AT_TOURS.speNiv + ', au rang ' + AT_TOURS.speRang + ' d\'une ligne, choisis ce que font ses flèches. La première coûte ' + fmt(AT_TOURS.speKamas) + ' kamas et ' + AT_TOURS.speRes.map(([id, q]) => q + ' ' + nomRessources(id, q) + ' (' + fmt(G[id] || 0) + ')').join(' et ') + ', la changer ' + fmt(AT_TOURS.speChange) + ' kamas.</p>' + spes);
 }
 function acheterRangTour(slot, k) {
   if (!atToursIci()) return; const Lg = AT_TOURS.lignes.find((x) => x.k === k), E = etatAtTour(slot), r = E[k] || 0; if (!Lg || r >= Lg.max) return;
@@ -86,9 +88,10 @@ function acheterRangTour(slot, k) {
 }
 function choisirSpeTour(slot, id) {
   if (!atToursIci() || !AT_TOURS.spes.some((x) => x.id === id)) return; const E = etatAtTour(slot); if (E.spe === id) return;
-  if (!MODE_TEST && !AT_TOURS.lignes.some((Lg) => (E[Lg.k] || 0) >= AT_TOURS.speRang)) return;
-  const cout = E.spe && !MODE_TEST ? AT_TOURS.speChange : 0; if (S_.kamas < cout) { toast('Il manque ' + fmt(cout - S_.kamas) + ' kamas.'); return; }
-  S_.kamas -= cout; E.spe = id; son('quete'); toast('Tour ' + (slot + 1) + ' : ' + AT_TOURS.spes.find((x) => x.id === id).nom.toLowerCase() + '.', 'or'); rendreHaut(); sauver(); ouvrirAtelierTours(slot);
+  if (!MODE_TEST && (!AT_TOURS.lignes.some((Lg) => (E[Lg.k] || 0) >= AT_TOURS.speRang) || niveau(S_.xp) < AT_TOURS.speNiv)) return;
+  const cout = MODE_TEST ? 0 : E.spe ? AT_TOURS.speChange : AT_TOURS.speKamas, res = MODE_TEST || E.spe ? [] : AT_TOURS.speRes; if (S_.kamas < cout) { toast('Il manque ' + fmt(cout - S_.kamas) + ' kamas.'); return; }
+  if (manqueRes(res).length) { toast('Il te manque des ressources dans ta grange.'); return; }
+  S_.kamas -= cout; res.forEach(([r2, q]) => { S_.grange[r2] -= q; }); E.spe = id; son('quete'); toast('Tour ' + (slot + 1) + ' : ' + AT_TOURS.spes.find((x) => x.id === id).nom.toLowerCase() + '.', 'or'); rendreHaut(); sauver(); ouvrirAtelierTours(slot);
 }
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-at-onglet],[data-at-rang],[data-at-spe],[data-at-ouvrir]'); if (!b) return;
