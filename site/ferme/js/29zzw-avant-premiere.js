@@ -66,14 +66,20 @@ if (typeof AP_ICI !== 'undefined' && AP_ICI) {
       if (typeof enAccueil === 'undefined' || !enAccueil || typeof S_ === 'undefined' || !S_ || !S_.perso || typeof classeDe !== 'function') return;
       const cl = classeDe(), f = typeof sexeDe === 'function' && sexeDe() === 'f', eq = S_.equip || {};
       const nom = cl === 'roub' ? (f ? 'ratonF' : 'raton') : (FICH[cl] ? FICH[cl][2][f ? 1 : 0] : null); if (!nom) return;
-      const k = nom + '|' + (eq.coiffe || '') + '|' + (eq.cape || ''); if (k === pre) return; pre = k;
+      const k = nom + '|' + (eq.coiffe || '') + '|' + (eq.cape || ''); if (k === pre) return; pre = k; lireNormalesGardees();
       fetch('assets/modeles/essais/persos/' + nom + '-anime.glb?v=' + VERSION_MODELES, { priority: 'low' }).then((r) => r.arrayBuffer()).catch(() => {});
       if (cl === 'roub') return;   /* (le raton : ses pieces viennent avec lui, essai-raton.js) */
       if (eq.cape) { if (!window.capesSquelette) await js('capes-squelette.js'); try { if (window.capesSquelette) capesSquelette.charger(nom).catch(() => {}); } catch (e) { /* rien */ } }
       if (eq.coiffe) { if (!window.coiffesSquelette) await js('coiffes-squelette.js');
         try { const C = window.coiffesSquelette, c = C && C.cleEquip(eq.coiffe); if (c && C.trouver) C.trouver(nom, c).catch(() => {}); } catch (e) { /* rien */ } }
     };
-    const tPre = setInterval(() => { if (typeof enAccueil !== 'undefined' && !enAccueil) { clearInterval(tPre); return; } prechargerAP().catch(() => {}); }, 1500);
+    /* (16/12/2026) le lissage des normales du perso refait, garde par le navigateur d'une entree a l'autre (traces/perso-v2/normales-lissees.js), relu ici
+     pendant l'accueil : l'entree en partie n'a plus a le recalculer (3 s sur un telephone) */
+  let normalesLues = false; const lireNormalesGardees = () => { if (normalesLues) return; normalesLues = true;
+    try { const rq = indexedDB.open('ferme-normales', 1); rq.onupgradeneeded = () => rq.result.createObjectStore('n');
+      rq.onsuccess = () => { try { const db = rq.result, C = (window.__normalesCache = window.__normalesCache || new Map()), cur = db.transaction('n', 'readonly').objectStore('n').openCursor();
+        cur.onsuccess = () => { const c = cur.result; if (!c) { db.close(); return; } if (!C.has(c.key)) C.set(c.key, c.value); c.continue(); }; } catch (e) { /* rien */ } }; } catch (e) { /* rien */ } };
+  const tPre = setInterval(() => { if (typeof enAccueil !== 'undefined' && !enAccueil) { clearInterval(tPre); return; } prechargerAP().catch(() => {}); }, 1500);
     const t = setInterval(() => {
       if (typeof enAccueil === 'undefined' || enAccueil || typeof S_ === 'undefined' || !S_ || !S_.perso || typeof classeDe !== 'function') return;
       clearInterval(t); const cl = classeDe(); charge = cl; if (!FICH[cl]) return;   /* (le Roublard : son raton vient de 29zzv-roublard.js ; charge pose quand meme : la garde de la vue tourne) */
@@ -97,7 +103,8 @@ if (typeof AP_ICI !== 'undefined' && AP_ICI) {
     if (typeof scene !== 'undefined') scene.children.forEach((o) => { const u = o.userData; if (!u || !u.nomSq || !u.anim || u.raton || o === window.RATON2) return; const v = u.nomSq === n; if (o.visible !== v) o.visible = v; });
     if (window.RATON2) { const v = classeDe() === 'roub'; if (window.RATON2.visible !== v) window.RATON2.visible = v; } };
   requestAnimationFrame(function garde() { requestAnimationFrame(garde); try { garderVue(); } catch (e) { /* rien */ }
-    if (typeof rendu !== 'undefined' && rendu && !rendu.__apVue) { const r0 = rendu.render.bind(rendu); rendu.__apVue = true; rendu.render = function (s_, c_) { try { garderVue(); } catch (e) { /* rien */ } return r0(s_, c_); }; } });
+    if (typeof rendu !== 'undefined' && rendu && !rendu.__apVue) { const r0 = rendu.render.bind(rendu); rendu.__apVue = true; rendu.render = function (s_, c_) { try { garderVue(); } catch (e) { /* rien */ }
+      if (apTient && !apDessin) { const t = performance.now(); if (t - apDernier < 700) return; apDernier = t; } return r0(s_, c_); }; } });   /* (16/12/2026, le temps de chargement sur un petit appareil : tant que l'ecran « On habille ton heros », opaque, cache la ferme, une image toutes les 0,7 s au lieu de 60 ; 3,5 s gagnees sur 11 au processeur d'un telephone. Les dernieres 0,4 s, toutes les images, pour que la tenue posee soit dessinee avant que l'ecran s'efface) */
   let apVoulu = null;   /* (la classe choisie au bouton du mode test : les essai-*.js ne la remettent plus a la leur) */
   document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-test-classe]'); if (b) apVoulu = b.dataset.testClasse; }, true);
   { const ct = () => { if (typeof changerClasseTest !== 'function' || changerClasseTest.__ap) return; const c0 = changerClasseTest;
@@ -118,13 +125,13 @@ if (typeof AP_ICI !== 'undefined' && AP_ICI) {
   const tenueApPrete = (g) => { const eq = (S_ && S_.equip) || {}, u = g.userData || {};
     return (!eq.coiffe || !!u.coiffeSq || !!u.coiffeInfo) && (!eq.cape || !!u.capeSq || !!u.capeInfo); };
   const persoApPret = () => { const cl = classeDe(); if (cl === 'roub') return !!window.RATON2 && tenueApPrete(window.RATON2); const g = persoRefait(); return !!g && tenueApPrete(g); };
-  let apTient = false, cacherAP = null;   /* (pendant qu'il tient, le cacherChargement de la fin de l'ile, 33-demarrage.js, attend) */
+  let apTient = false, apDessin = false, apDernier = 0, cacherAP = null;   /* (pendant qu'il tient, le cacherChargement de la fin de l'ile, 33-demarrage.js, attend) */
   async function tenirChargementAP() {
     if (apTient) return; apTient = true; const ch = document.getElementById('chargement'), tx = document.getElementById('chargement-texte'), pct = document.getElementById('chargement-pct'); if (!ch) return;
     ch.hidden = false; ch.classList.remove('fini'); if (tx) tx.textContent = 'On habille ton héros...'; if (pct) pct.textContent = '';
     const t0 = performance.now(), att = (ms) => new Promise((r) => setTimeout(r, ms));
     while (performance.now() - t0 < 25000) { try { if (persoApPret()) break; } catch (e) { /* rien */ } await att(200); }
-    await att(400); /* (deux ou trois images de plus : la tenue posee est dessinee avant que l'ecran s'efface) */
+    apDessin = true; await att(400); apDessin = false; /* (deux ou trois images de plus : la tenue posee est dessinee avant que l'ecran s'efface) */
     apTient = false; if (cacherAP) cacherAP(); else { ch.classList.add('fini'); setTimeout(() => { ch.hidden = true; }, 700); }
   }
   const brancherLancerAP = () => { if (typeof lancer !== 'function' || lancer.__ap) return; const lancerAP = lancer;   /* (lancer vient de 33-demarrage.js, charge apres ce fichier) */
