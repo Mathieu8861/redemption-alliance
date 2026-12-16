@@ -42,44 +42,34 @@ const ENGRAIS_POUSSE = { part: 0 };
     const r = avancerMeteo.apply(this, arguments);
     try { if (tourMeteoBatie() && dt > 0 && PLUIE_POUSSE.part > 0) { const M = etatMeteo(); M.energie = Math.min(METEO_T.energieMax, M.energie + dt / 60000 * METEO_T.parMin * PLUIE_POUSSE.part); } } catch (e) { /* rien */ }
     return r; }; }
-/* ---------- le batiment : son modele, fait a la main (une tour de bois sur un socle de pierre, une plateforme et son lance-ballon, le paratonnerre,
-   l'anemometre qui tourne, la girouette, et la jarre d'energie qui luit en bleu) ---------- */
-function modeleTourMeteo() {
-  const g = new T.Group(), BO = '#8a5a34', BOc = '#b07a48', PI = '#9a958c', FE = '#4c535b', CU = '#c07a3a';
-  const pl = (geo, c, p, r, par) => { const m = maille(geo, c); if (p) m.position.set(p[0], p[1], p[2]); if (r) m.rotation.set(r[0], r[1], r[2]); (par || g).add(m); return m; };
-  pl(new T.CylinderGeometry(0.72, 0.8, 0.3, 8), PI, [0, 0.15, 0]); /* le socle de pierre */
-  pl(new T.CylinderGeometry(0.42, 0.55, 2.4, 8), BOc, [0, 1.5, 0]); /* le fut de bois */
-  [0.75, 1.5, 2.25].forEach((y) => pl(new T.CylinderGeometry(0.5 - y * 0.035, 0.5 - y * 0.035, 0.08, 8), BO, [0, y, 0])); /* les cerclages */
-  pl(new T.BoxGeometry(0.22, 0.4, 0.05), '#5a3a22', [0, 0.55, 0.53]); /* la porte */
-  pl(new T.CylinderGeometry(0.78, 0.78, 0.1, 10), BO, [0, 2.75, 0]); /* la plateforme */
-  for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; pl(new T.BoxGeometry(0.05, 0.3, 0.05), BO, [Math.cos(a) * 0.72, 2.92, Math.sin(a) * 0.72]); }
-  pl(new T.TorusGeometry(0.72, 0.025, 4, 24), BO, [0, 3.06, 0], [Math.PI / 2, 0, 0]); /* la rambarde */
-  /* le lance-ballon : un mortier de cuivre penche, un ballon pret dedans */
-  pl(new T.CylinderGeometry(0.16, 0.12, 0.34, 10, 1, true), CU, [0.38, 2.98, 0.1], [0, 0, -0.35]); pl(new T.SphereGeometry(0.15, 12, 10), '#e8eef6', [0.42, 3.18, 0.1]);
-  /* le mat, le paratonnerre et sa boule de cuivre */
-  pl(new T.CylinderGeometry(0.06, 0.08, 1.5, 6), FE, [0, 3.55, 0]); pl(new T.ConeGeometry(0.035, 0.55, 6), FE, [0, 4.55, 0]); pl(new T.SphereGeometry(0.1, 10, 8), CU, [0, 4.25, 0]);
-  /* l'anemometre : trois coupelles qui tournent */
-  const an = new T.Group(); an.name = 'anemoTM'; an.position.set(0, 3.95, 0); g.add(an);
-  for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2, bras = maille(new T.BoxGeometry(0.42, 0.025, 0.025), FE); bras.position.set(Math.cos(a) * 0.21, 0, Math.sin(a) * 0.21); bras.rotation.y = -a; an.add(bras);
-    const c = maille(new T.SphereGeometry(0.07, 8, 6, 0, Math.PI), CU); c.position.set(Math.cos(a) * 0.42, 0, Math.sin(a) * 0.42); c.rotation.y = -a; an.add(c); }
-  /* la girouette : un coq de fer plat */
-  const gi = new T.Group(); gi.name = 'girouetteTM'; gi.position.set(0, 3.55, 0); g.add(gi); { const coq = maille(new T.BoxGeometry(0.34, 0.18, 0.02), FE); coq.position.y = 0.1; gi.add(coq); const qu = maille(new T.ConeGeometry(0.06, 0.16, 4), FE); qu.position.set(-0.2, 0.12, 0); qu.rotation.z = Math.PI / 2; gi.add(qu); }
-  /* la jarre d'energie, au pied de la tour, reliee au mat par un cable */
-  const jarre = new T.Mesh(new T.CylinderGeometry(0.16, 0.16, 0.42, 12), new T.MeshBasicMaterial({ color: '#2b4a6a', transparent: true, opacity: 0.85 })); jarre.name = 'jarreTM'; jarre.position.set(0.62, 0.51, 0.45); g.add(jarre);
-  pl(new T.CylinderGeometry(0.18, 0.18, 0.06, 12), CU, [0.62, 0.74, 0.45]); pl(new T.CylinderGeometry(0.18, 0.18, 0.06, 12), CU, [0.62, 0.3, 0.45]);
-  pl(new T.CylinderGeometry(0.015, 0.015, 2.5, 4), FE, [0.33, 2.0, 0.24], [0.08, 0, 0.12]);
-  g.userData.hauteur = 4.8; return g;
+/* ---------- le batiment : son modele (blender/tour-meteo.py, « faire graphiquement un truc propre pour la meteo », Mathieu, 16/12/2026) : une base ronde de pierre,
+   une salle de bois a huit pans, un balcon cercle de cuivre et son mortier a ballons, un dome de cuivre, le paratonnerre et sa bobine, la girouette ; a part,
+   l'anemometre qui tourne, les trois ballons attaches au balcon qui se balancent et les jarres d'energie qui luisent selon la reserve. Il ne se charge que si
+   la tour est construite. ---------- */
+const K_TOUR_METEO = ECH_TOUR * 1.3;
+let chargeTourMeteo = null;
+function assurerTourMeteo() {
+  if (chargeTourMeteo) return chargeTourMeteo;
+  chargeTourMeteo = chargerGlb('assets/modeles/jeu/tour-meteo.glb?v=' + VERSION_MODELES).then((G) => { versToon(G, { normales: 0.012, sansContour: SC_BATI }); const k = K_TOUR_METEO;
+    const base = gabaritEchelle(G, 'TourMeteo', k, new T.Vector3(0, 0, 0)), sol = base.userData.solY || 0;
+    const part = (nom, axe, cle) => { const n = G.getObjectByName(nom); if (!n) return; const y0 = new T.Box3().setFromObject(n).min.y, c = gabaritEchelle(G, nom, k, axe), w = new T.Group(); w.name = cle;
+      w.position.set(axe.x * k, (y0 - sol) * k, axe.z * k); w.add(c); base.add(w); };
+    part('TourMeteoAnemo', new T.Vector3(-0.5, 0, -0.5), 'anemoTM'); part('TourMeteoBallons', new T.Vector3(0.9, 0, -0.3), 'ballonsTM'); part('TourMeteoJarre', new T.Vector3(0, 0, 0), 'jarreTM');
+    MODELES.tourMeteo = base; construireBatiments(); }).catch((e) => { console.warn('tour meteo', e); chargeTourMeteo = null; });
+  return chargeTourMeteo;
 }
 function poserTourMeteoBati(pose) { /* (construireBatiments, 11-ferme-3d.js) */
   const b = blocBati('tourMeteo'); poserTourMeteoBati.m = null; if (!b) { delete ancres.tourMeteo; return; }
-  if (!MODELES.tourMeteo) MODELES.tourMeteo = modeleTourMeteo();
-  const m = pose('tourMeteo', b.x, b.y, b.z, b.c0.id, rotDe('tourMeteo')); poserTourMeteoBati.m = m; ancres.tourMeteo = new T.Vector3(b.x, b.y + 5.2, b.z);
+  if (!MODELES.tourMeteo) { assurerTourMeteo(); return; }
+  const m = pose('tourMeteo', b.x, b.y, b.z, b.c0.id, rotDe('tourMeteo')); poserTourMeteoBati.m = m; ancres.tourMeteo = new T.Vector3(b.x, b.y + (MODELES.tourMeteo.userData.hauteur || 4.4) * 0.7, b.z);
+  const j = m.getObjectByName('jarreTM'); if (j) j.traverse((o) => { if (o.isMesh) o.material = o.material.clone(); }); /* (sa propre lueur) */
 }
 effets.push((dt) => { const m = poserTourMeteoBati.m; if (!m || !m.parent) return false; const U = m.userData;
-  if (!U.an) { U.an = m.getObjectByName('anemoTM'); U.gi = m.getObjectByName('girouetteTM'); U.ja = m.getObjectByName('jarreTM'); U.t = 0; }
+  if (!U.an) { U.an = m.getObjectByName('anemoTM'); U.bal = m.getObjectByName('ballonsTM'); U.bal0 = U.bal ? U.bal.position.y : 0; U.ja = []; const j = m.getObjectByName('jarreTM'); if (j) j.traverse((o) => { if (o.isMesh) U.ja.push(o); }); U.t = 0; }
   U.t += dt; const pleut = typeof PLUIE_J !== 'undefined' && PLUIE_J.k > 0.3;
-  if (GRAPH.decor !== false) { if (U.an) U.an.rotation.y += dt * (pleut ? 6 : 2.2); if (U.gi) U.gi.rotation.y = Math.sin(U.t * 0.4) * 0.5 + (pleut ? Math.sin(U.t * 3) * 0.15 : 0); }
-  if (U.ja && S_ && S_.meteo) { const k = Math.min(1, (S_.meteo.energie || 0) / METEO_T.energieMax); U.ja.material.color.setRGB(0.17 + 0.3 * k, 0.29 + 0.55 * k, 0.42 + 0.58 * k * (0.85 + 0.15 * Math.sin(U.t * 4))); }
+  if (GRAPH.decor !== false) { if (U.an) U.an.rotation.y -= dt * (pleut ? 7 : 2.4); if (U.bal) { U.bal.rotation.z = Math.sin(U.t * 0.9) * 0.04; U.bal.rotation.x = Math.sin(U.t * 0.7 + 1) * 0.035; U.bal.position.y = U.bal0 + Math.sin(U.t * 1.3) * 0.06; } }
+  if (U.ja.length && S_ && S_.meteo) { const k = Math.min(1, (S_.meteo.energie || 0) / METEO_T.energieMax), p = 0.85 + 0.15 * Math.sin(U.t * 4);
+    U.ja.forEach((o) => { const c = o.material.color; if (c) c.setRGB(0.16 + 0.25 * k * p, 0.32 + 0.5 * k * p, 0.5 + 0.5 * k * p); if (o.material.emissive) o.material.emissive.setRGB(0.05 * k, 0.25 * k * p, 0.45 * k * p); }); }
   return false; });
 /* le batiment dans les listes du jeu (sur le compte de Mathieu seulement) */
 if (typeof AP_ICI !== 'undefined' && AP_ICI) {
