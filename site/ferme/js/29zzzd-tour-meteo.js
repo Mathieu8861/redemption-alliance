@@ -74,8 +74,8 @@ effets.push((dt) => { const m = poserTourMeteoBati.m; if (!m || !m.parent) retur
 /* le batiment dans les listes du jeu (sur le compte de Mathieu seulement) */
 if (typeof AP_ICI !== 'undefined' && AP_ICI) {
   AMELIOS.push({ id: 'tourMeteo', nom: 'La tour météo', desc: 'Son paratonnerre stocke l\'électricité sous la pluie, pour le château niveau 7. Tu y fabriques et lances des ballons : nuageux (il pleut 30 min), soleil (beau temps 30 min) et d\'engrais (tes cultures poussent 50 % plus vite pendant 30 min). Elle prend une case d\'herbe libre.', couts: [METEO_T.bati.kamas], niv: METEO_T.bati.niv });
-  BATIS_CASE.push('tourMeteo'); BATIS.tourMeteo = 'la tour météo'; NOM_BAT.tourMeteo = 'la tour météo'; ICO_BAT.tourMeteo = 'hud-soleil'; PERTE_RUINE.tourMeteo = 'Plus de ballons ni d\'électricité.'; BATS_PV_V2.push('tourMeteo');
-  ICONES.tourMeteo = 'hud-soleil'; CONSTRUCTIONS.push('tourMeteo'); { const C = CATS_AMELIO.find((x) => x[0] === 'ferme'); if (C) C[4].push('tourMeteo'); }
+  BATIS_CASE.push('tourMeteo'); BATIS.tourMeteo = 'la tour météo'; NOM_BAT.tourMeteo = 'la tour météo'; ICO_BAT.tourMeteo = 'tour-meteo'; PERTE_RUINE.tourMeteo = 'Plus de ballons ni d\'électricité.'; BATS_PV_V2.push('tourMeteo');
+  ICONES.tourMeteo = 'tour-meteo'; CONSTRUCTIONS.push('tourMeteo'); { const C = CATS_AMELIO.find((x) => x[0] === 'ferme'); if (C) C[4].push('tourMeteo'); }
 }
 const manqueResTM = (res) => res.filter(([id, q]) => !MODE_TEST && ((S_.grange || {})[id] || 0) < q);
 const ligneResTM = (res) => res.map(([id, q]) => '<span style="' + (manqueResTM([[id, q]]).length ? 'color:var(--rouge)' : '') + '">' + fmt(q) + ' ' + nomRessources(id, q) + ' (' + fmt((S_.grange || {})[id] || 0) + ')</span>').join(' · ');
@@ -122,7 +122,7 @@ function ouvrirTourMeteo() {
     '<div style="margin-top:6px;height:10px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden"><div style="height:100%;width:' + Math.round(k * 100) + '%;background:linear-gradient(90deg,#4aa8ff,#9fe0ff)"></div></div>' +
     '<div class="desc">' + fmt(Math.floor(M.energie)) + ' / ' + fmt(METEO_T.energieMax) + ' d\'énergie</div></div></div>';
   const ballons = METEO_T.ballons.map((B) => { const cout = fmt(B.kamas) + ' kamas, ' + B.il.map((it) => fmt(it[2]) + ' ' + nomTM(it) + ' (' + fmt(stockTM(it)) + ')' + (it[3] ? ' ou ' + fmt(it[3][2]) + ' ' + nomTM(it[3]) + ' (' + fmt(stockTM(it[3])) + ')' : '')).join(', ');
-    return '<div class="art"><span class="pic">' + picto(B.picto, B.couleur) + '</span><div><b>' + B.nom + '</b> <span class="gr-aide">' + fmt(M.b[B.id]) + ' en réserve</span><div class="desc">' + B.desc + ' Fabrication : ' + cout + '.</div></div><div class="act">' +
+    return '<div class="art">' + ico('ballon-' + B.id) + '<div><b>' + B.nom + '</b> <span class="gr-aide">' + fmt(M.b[B.id]) + ' en réserve</span><div class="desc">' + B.desc + ' Fabrication : ' + cout + '.</div></div><div class="act">' +
       '<button class="btn" data-tm-fab="' + B.id + '"' + (peutBallon(B) ? '' : ' disabled') + '>Fabriquer</button><button class="btn kamas" data-tm-lancer="' + B.id + '"' + (MODE_TEST || M.b[B.id] > 0 ? '' : ' disabled') + '>Lancer</button></div></div>'; }).join('');
   ouvrirModale('tour-meteo', entete('La tour météo') + '<p class="hdv-aide">' + (encours.length ? 'En ce moment : ' + encours.join(', ') + '.' : 'Aucun ballon en cours.') + ' Un ballon dure 30 min ; un deuxième du même genre ajoute 30 min. Le nuageux arrête le soleil, et l\'inverse.' + (MODE_TEST ? ' Mode test : tout est libre.' : '') + '</p>' +
     energie + '<div class="hdv-section">Les ballons</div>' + ballons);
