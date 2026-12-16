@@ -1,7 +1,7 @@
 -- =====================================================================
 -- 101 : la Ferme d'Incarnam, les couleurs du perso des amis et du groupe (16/12/2026)
 -- ---------------------------------------------------------------------
--- ⏳ PAS ENCORE PASSÉ : à passer avant la sortie de la 1.6.0, avec l'accord de Mathieu.
+-- ✅ PASSÉ le 16/12/2026 avec l'accord de Mathieu (« Oui, passe-le »), vérifié : ferme_tenues renvoie couleurs, tete et tete_cle, ouverte à anon.
 --
 -- Pourquoi : à la sortie de la 1.6.0, un coéquipier du labo à plusieurs est un perso refait
 -- (29zzw, FABRIQUES_REFAITS). Ses coiffe, cape et arme viennent déjà de ferme_tenues (091) ;
