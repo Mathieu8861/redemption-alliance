@@ -390,7 +390,7 @@ function sautReculCra() {
    L'effet : un grand oeil de lynx s'ouvre au-dessus de lui (pupille fendue) et plonge dans sa tete ; sa nouvelle portee s'allume au sol ; pendant 5 s, ses yeux
    brillent vert et laissent un filet de lumiere, une mire verte tourne a ses pieds, et ses fleches filent avec une trainee verte (traineeJuicy, plus bas) */
 const LYNX_CRA = { cadence: 1.3, portee: 2 * S, duree: 5, recharge: 18 };
-const lynxCadence = () => (combat && !combat.fin && combat.lynx > 0 ? LYNX_CRA.cadence : 1), lynxPortee = () => (combat && !combat.fin && combat.lynx > 0 ? LYNX_CRA.portee : 0);
+const lynxCadence = () => (combat && !combat.fin && combat.lynx > 0 ? LYNX_CRA.cadence : 1) * viseeCadence(), lynxPortee = () => (combat && !combat.fin && combat.lynx > 0 ? LYNX_CRA.portee : 0) + viseePortee(); /* (viseeCadence, viseePortee : la Visee mutagene du Cra, plus bas, 16/12/2026) */
 function oeilLynxCra() {
   const c = combat, pp = paysanMesh.position, y = solA(pp.x, pp.z); c.lynx = LYNX_CRA.duree; son('sort'); gesteSB(['vise_1'], 0.55, { bloque: 0 });
   chiffre('Œil de lynx', new T.Vector3(pp.x, y + 2.1, pp.z), 'butin'); flashLumiere(pp.x, y + 1.6, pp.z, '#c8ff8a', 2.6, 6, 0.4);
@@ -1304,3 +1304,43 @@ function tirerFendoir(pt) {
 { const exF = executerLeg; executerLeg = function (emp, pt, compter, tire) { if (fendoirIci() && legDe(emp) === 'bworker' && !tire) { const c = combat; if (!c || c.fin || (c[cdLeg(emp)] || 0) > 0) return;
     if (tirerFendoir(pt)) { c[cdLeg(emp)] = FENDOIR.recharge; if (compter && c.st) c.st.sorts++; } return; }
   return exF.apply(this, arguments); }; }
+
+/* ---------- LA VISEE MUTAGENE (Cra, Lunettes du Docteur, compte de Mathieu) ----------
+   (16/12/2026, Mathieu, sur la Lunette de visee proposee : « +1 portee, +10 % de vitesse d'attaque bonus, les fleches envoient le serum mutagene sur les monstres
+   touches, ca les empoisonne (15 % de tes degats par seconde pendant 4 s, cumulable x3 au max sur une meme cible) ».) Pendant 6 s : +1 case de portee, 10 % de
+   fleches en plus, et chaque fleche de base qui touche pose une dose de mutagene : 15 % de tes degats par seconde pendant 4 s ; jusqu'a 3 doses sur un meme
+   monstre (45 % par seconde), une 4e remplace la plus ancienne. Le poison continue apres la fin de la visee. Recharge 16 s. */
+const VISEE_MUTA = { nom: 'Visée mutagène', teinte: '#7fe33a', recharge: 16, instant: true, duree: 6, portee: 1 * S, cadence: 1.1, part: 0.15, poison: 4, max: 3 };
+function viseeCadence() { return combat && !combat.fin && combat.viseeMuta > 0 ? VISEE_MUTA.cadence : 1; }
+function viseePortee() { return combat && !combat.fin && combat.viseeMuta > 0 ? VISEE_MUTA.portee : 0; }
+const viseeIci = () => { try { return typeof AP_ICI !== 'undefined' && AP_ICI && !!S_ && !!S_.perso && classeDe() === 'cra'; } catch (e) { return false; } };
+{ const L = SORTS_LEG.docteur; if (L) Object.defineProperty(L, 'parClasse', { get: () => (serumIci() ? { iop: SERUM_MUTA } : viseeIci() ? { cra: VISEE_MUTA } : undefined), enumerable: true, configurable: true }); }
+{ const o = OBJETS['leg-docteur']; if (o) { const d = Object.getOwnPropertyDescriptor(o, 'pouvoir'), lire = d && d.get ? d.get : () => d && d.value;
+  Object.defineProperty(o, 'pouvoir', { get: () => (viseeIci() ? 'Sort Visée mutagène (touche 3) : pendant ' + VISEE_MUTA.duree + ' s, +' + VISEE_MUTA.portee / S + ' case de portée, ' + Math.round((VISEE_MUTA.cadence - 1) * 100) + ' % de flèches en plus, et chaque flèche qui touche injecte le mutagène du Docteur : ' + Math.round(VISEE_MUTA.part * 100) + ' % de tes dégâts par seconde pendant ' + VISEE_MUTA.poison + ' s, jusqu\'à ' + VISEE_MUTA.max + ' doses sur un même monstre. Recharge ' + VISEE_MUTA.recharge + ' s.' : lire.call(o)), enumerable: true, configurable: true }); } }
+function doseMutagene(c, mo) { /* une dose de mutagene sur le monstre ; les doses coulent toutes les 0,5 s (src 'mutagene') */
+  const V = VISEE_MUTA, par = Math.max(1, statsPerso().deg * V.part), P = mo.mutagene || (mo.mutagene = { L: [], tic: 0 });
+  if (P.L.length >= V.max) { P.L.sort((a, b) => a[1] - b[1]); P.L[0] = [par, V.poison]; } else P.L.push([par, V.poison]); /* (au-dela de 3 doses, la plus ancienne est remplacee : le poison est rafraichi, pas cumule) */
+  if (c.mutagenes) { c.mutagenes.add(mo); return; } c.mutagenes = new Set([mo]);
+  effets.push((dt) => { if (combat !== c || c.fin) { c.mutagenes.forEach((o) => { o.mutagene = null; }); c.mutagenes = null; return true; }
+    c.mutagenes.forEach((o) => { const Q = o.mutagene; if (!Q || o.etat !== 'actif') { o.mutagene = null; c.mutagenes.delete(o); return; }
+      Q.tic += dt; if (Q.tic >= 0.5) { const p = Q.tic; Q.tic = 0; let n = 0; Q.L.forEach((x) => { n += x[0] * Math.min(p, x[1]); x[1] -= p; }); Q.L = Q.L.filter((x) => x[1] > 0.001); if (n > 0) blesser(o, Math.max(1, Math.round(n)), false, 'mutagene'); if (!Q.L.length || o.etat !== 'actif') { o.mutagene = null; c.mutagenes.delete(o); return; } }
+      const y = o.m ? o.m.position.y : 0; if (fxAlea() < dt * (3 + 3 * Q.L.length)) emettre(FX_VIF, 1, { x: o.x + (fxAlea() - 0.5) * 0.6, y: y + (o.haut || 1) * (0.3 + 0.5 * fxAlea()), z: o.z + (fxAlea() - 0.5) * 0.6, v: [0, 1.1, 0], dv: 0.3, vie: [0.4, 0.7], taille: [0.12, 0.03], c: ['#eaffc8', '#7fe33a'], a: 0.9, frein: 0.6 }); }); /* (des bulles vertes, plus nombreuses avec les doses) */
+    if (!c.mutagenes.size) { c.mutagenes = null; return true; } return false; }); }
+let FRAPPE_MUTA = false;
+{ const bM = blesser; blesser = function (mo, n, gros, src) { const r = bM.apply(this, arguments); if (FRAPPE_MUTA && src == null && mo && mo.etat === 'actif' && combat && !combat.fin) { FRAPPE_MUTA = false; doseMutagene(combat, mo); } return r; }; } /* (la fleche de base du Cra : la premiere cible blessee a l'impact prend la dose) */
+{ const eF = effetFrappe; effetFrappe = function (classe, pv, auImpact, feu) { if (classe === 'cra' && combat && !combat.fin && combat.viseeMuta > 0 && typeof auImpact === 'function') { const c0 = combat, f0 = auImpact;
+    auImpact = function () { FRAPPE_MUTA = true; try { return f0.apply(this, arguments); } finally { FRAPPE_MUTA = false; if (combat === c0 && pv) emettre(FX_VIF, 8, { x: pv.x, y: pv.y, z: pv.z, r: 0.12, v: [0, 1.6, 0], dv: 2.4, vie: [0.25, 0.45], taille: [0.13, 0.03], c: ['#eaffc8', '#8cff3a', '#4fae1a'], a: 1, grav: 6, frein: 1 }); } }; } /* (une giclee de mutagene a l'impact) */
+  return eF.call(this, classe, pv, auImpact, feu); }; }
+function viseeMutaCra() {
+  const c = combat, pp = paysanMesh.position, y = solA(pp.x, pp.z), V = VISEE_MUTA; c.viseeMuta = V.duree; son('sort'); gesteSB(['vise_1'], 0.55, { bloque: 0 });
+  chiffre(V.nom, new T.Vector3(pp.x, y + 2.1, pp.z), 'butin'); flashLumiere(pp.x, y + 1.6, pp.z, '#8cff3a', 2.6, 6, 0.4);
+  { const h = pointSB('Head', 1.45); emettre(FX_VIF, 20, { x: h.x, y: h.y, z: h.z, r: 0.15, v: [0, 1.2, 0], dv: 3, vie: [0.3, 0.55], taille: [0.16, 0.03], c: ['#ffffff', '#c8ff8a', '#7fe33a'], a: 1, frein: 2 }); } /* (les lunettes s'allument : un eclat vert au visage) */
+  { const R = statsPerso().portee; anneauSolSB(pp.x, y, pp.z, R * 0.55, R, '#4fae1a', 0.9, 0.85, 0.03); onde(pp.x, y + 0.06, pp.z, 1.6, '#7fe33a', 0.35, 0.6); } /* (sa nouvelle portee au sol) */
+  let t = 0; vieFxSB((dt) => { c.viseeMuta -= dt; t += dt; const h = pointSB('Head', 1.45);
+    if (fxAlea() < dt * 14) lueur(new T.Vector3(h.x + (fxAlea() - 0.5) * 0.25, h.y + (fxAlea() - 0.3) * 0.2, h.z + (fxAlea() - 0.5) * 0.25), fxAlea() < 0.5 ? '#8cff3a' : '#c8ff8a', 0.7, 0.3); /* (les verres luisent vert tant que dure la visee) */
+    if (fxAlea() < dt * 6) { const q = paysanMesh.position; emettre(FX_VIF, 1, { x: q.x + (fxAlea() - 0.5) * 0.7, y: q.y + 0.3, z: q.z + (fxAlea() - 0.5) * 0.7, v: [0, 1.8, 0], dv: 0.4, vie: [0.5, 0.8], taille: [0.1, 0.03], c: ['#eaffc8', '#7fe33a'], a: 1, frein: 0.6 }); }
+    return !(c.viseeMuta > 0); }, () => { c.viseeMuta = 0; const q = paysanMesh.position; emettre(FX_LUM, 8, { x: q.x, y: q.y + 1.3, z: q.z, r: 0.3, dv: 0.8, vie: [0.2, 0.35], taille: [0.12, 0.02], c: ['#ffffff', '#8cff3a'], a: 0.8 }); });
+}
+{ const exM = executerLeg; executerLeg = function (emp, pt, compter, tire) { if (viseeIci() && legDe(emp) === 'docteur' && !tire) { const c = combat; if (!c || c.fin || (c[cdLeg(emp)] || 0) > 0 || c.viseeMuta > 0) return;
+    c[cdLeg(emp)] = VISEE_MUTA.recharge; if (compter && c.st) c.st.sorts++; viseeMutaCra(); return; }
+  return exM.apply(this, arguments); }; }
