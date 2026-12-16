@@ -12,7 +12,7 @@ function avancer(maintenant, enDirect) {
     const c = PAR_ID[p.c], d = duree(c);
     if (p.pousse < d) {
       const avant = etape(p);
-      p.pousse = Math.min(d, p.pousse + dt * (p.arrose ? 1 : 0.4) * pousseNuit(c, pn, !!uv && uv(p)) * (p.poudre ? (typeof POUDRE_OS !== 'undefined' ? POUDRE_OS.bonus : 1.5) : 1)); /* (la poudre d'os : +50 % tant que la culture pousse, 29e-combustible.js) */
+      p.pousse = Math.min(d, p.pousse + dt * (p.arrose ? 1 : 0.4) * pousseNuit(c, pn, !!uv && uv(p)) * (p.poudre ? (typeof POUDRE_OS !== 'undefined' ? POUDRE_OS.bonus : 1.5) : typeof ENGRAIS_POUSSE !== 'undefined' && ENGRAIS_POUSSE.part ? 1 + (METEO_T.engrais - 1) * ENGRAIS_POUSSE.part : 1)); /* (le ballon d'engrais de la tour meteo, 29zzzd-tour-meteo.js, 16/12/2026 : +50 % sans s'ajouter a la poudre d'os) */ /* (la poudre d'os : +50 % tant que la culture pousse, 29e-combustible.js) */
       if (p.pousse >= d) p.pretDepuis = maintenant;
       if (etape(p) !== avant) ch.add(p.id);
     }

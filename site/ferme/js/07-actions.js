@@ -41,7 +41,7 @@ const ACTIONS = {
     if (p.type === 'geliere') { if (potsPretsGeliere()) ACTIONS.ramasserPots(); ouvrirGeliere(); return; }
     if (p.type === 'forge') { ouvrirForge(); return; }
     if (p.type === 'atelier') { ouvrirAtelier(); return; }
-    if (p.type === 'atelierTours' && typeof ouvrirAtelierTours === 'function') { ouvrirAtelierTours(); return; } /* (l'atelier des tours, 16/12/2026) */ if (p.type === 'eveil') { ouvrirEveil(); return; } if (p.type === 'concasseur') { ouvrirConcasseur(); return; } /* (les batiments du niveau 100, 18/11/2026) */
+    if (p.type === 'atelierTours' && typeof ouvrirAtelierTours === 'function') { ouvrirAtelierTours(); return; } if (p.type === 'tourMeteo' && typeof ouvrirTourMeteo === 'function') { ouvrirTourMeteo(); return; } /* (l'atelier des tours, 16/12/2026) */ if (p.type === 'eveil') { ouvrirEveil(); return; } if (p.type === 'concasseur') { ouvrirConcasseur(); return; } /* (les batiments du niveau 100, 18/11/2026) */
     if (p.type === 'tourFilet') { ouvrirFeuTour(); return; } /* (la tour a filets : sa reserve de feu, 29e-combustible.js, 20/11/2026) */
     if (p.type === 'niche') { ouvrirGardien(); return; }
     if (p.type === 'cabane') { allerPorteCabane(true); return; } /* (la cabane du pecheur : on va a sa porte et on entre) */
@@ -326,6 +326,7 @@ const ACTIONS = {
     if (BATIS_CASE.includes(id) && caseForge) { /* construit : sur sa case, pres de la grange */
       caseForge.type = id; const u = paysanMesh.userData; if (u.cellule === caseForge || caseIci(paysanMesh.position.x, paysanMesh.position.z) === caseForge) { const v = voisins(caseForge).find((c) => PASSABLE[c.type]); if (v) { const q = posCase(v); paysanMesh.position.set(q.x, q.y, q.z); u.cellule = v; } }
       rendreCase(caseForge.id); construireBatiments(); sauver(); fermerModale(); rendreHaut(); if (id === 'atelier') { toast('L\'atelier est construit, près de ta grange : touche-le pour fabriquer.', 'or'); ouvrirAtelier(); return; }
+      if (id === 'tourMeteo' && typeof ouvrirTourMeteo === 'function') { toast('La tour météo est construite : touche-la pour fabriquer et lancer tes ballons.', 'or'); ouvrirTourMeteo(); return; }
       if (id === 'atelierTours' && typeof ouvrirAtelierTours === 'function') { toast('L\'atelier des tours est construit, près de ta grange : touche-le pour améliorer les tours de ton château.', 'or'); ouvrirAtelierTours('fab'); return; }
       if (id === 'eveil') { toast('Le sanctuaire de l\'éveil est construit, près de ta grange : touche-le pour éveiller tes légendaires.', 'or'); ouvrirEveil(); return; }
       if (id === 'concasseur') { toast('Le concasseur est construit, près de ta grange : touche-le pour broyer tes pièces contre des runes.', 'or'); ouvrirConcasseur(); return; }

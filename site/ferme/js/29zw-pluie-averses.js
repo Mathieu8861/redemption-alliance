@@ -63,7 +63,7 @@ function pluieNaturelle() {
 { const avancerPluie = avancer; avancer = function (maintenant, enDirect) {
     let absence = false;
     try { const dt = borne(maintenant - S_.vu, 0, 10 * 3600e3), b = maintenant - avanceJeu(), a = b - dt, direct = !!enDirect || (typeof combat !== 'undefined' && !!combat && !combat.fin); /* (enDirect faux hors combat : le rattrapage d'une absence, fermeSansToi de 30-boucle.js, pas a pas) */
-      let part = aversesOuvertes() ? partAverses(a, b) : 0; if (direct && pluieVoulue()) part = 1;
+      let part = aversesOuvertes() ? partAverses(a, b) : 0; if (typeof partMeteoForcee === 'function') { part = Math.max(part, partMeteoForcee(a, b, 'pluie')) * (1 - partMeteoForcee(a, b, 'soleil')); } if (direct && pluieVoulue()) part = 1; /* (les ballons de la tour meteo, 29zzzd-tour-meteo.js, 16/12/2026) */
       PLUIE_POUSSE.part = part; absence = !direct && part > 0; } catch (e) { PLUIE_POUSSE.part = 0; }
     const r = avancerPluie.apply(this, arguments);
     if (absence) { try { let n = 0; S_.cases.forEach((p) => { if (p.type === 'champ' && p.c && !p.arrose) { p.arrose = true; n++; try { rendreCase(p.id); } catch (e) { /* (la ferme n'est pas encore dessinee) */ } } });
@@ -74,7 +74,7 @@ const AVERSE_J = { on: false, t: 0, dit: 0 };
 { const majPluieAverse = majPluie; majPluie = function (dt) { const r = majPluieAverse.apply(this, arguments);
     try { if ((AVERSE_J.t -= dt) <= 0) { AVERSE_J.t = 1;
         const t = heureVraie(), fin = aversesOuvertes() ? averseA(t) : 0;
-        if (fin && !AVERSE_J.on && AVERSE_J.dit !== fin && lieu === 'ferme' && !enAccueil && !(MODE_TEST && ETAT_TEST.pluie)) { AVERSE_J.dit = fin;
+        if (fin && !AVERSE_J.on && AVERSE_J.dit !== fin && lieu === 'ferme' && !enAccueil && !(MODE_TEST && ETAT_TEST.pluie) && !(typeof meteoForcee === 'function' && meteoForcee() === 'soleil')) { AVERSE_J.dit = fin;
           const min = Math.max(1, Math.round((fin - t) / 60000)), lotus = S_.cases.some((p) => p.type === 'champ' && p.c && PAR_ID[p.c] && PAR_ID[p.c].pluie);
           toast('Une averse tombe sur la ferme (encore ' + min + ' min) : elle arrose tes cultures' + (lotus ? ' et ton Lotus pousse 30 % plus vite' : '') + '.', 'or');
           if (typeof PLUIE_ARROSE !== 'undefined') PLUIE_ARROSE.vu = true; }

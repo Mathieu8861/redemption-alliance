@@ -6,7 +6,7 @@
      l'enclos au-dessus du 1er, +10 % sur toutes les laines ; chaque niveau de la voliere, +10 % sur les plumes (prix, 04-etat.js) ;
    - « et la geliere » : ses niveaux +50 % (6 750, 13 500, 22 500, 37 500 et 375 000 au lieu de 4 500, 9 000, 15 000, 25 000 et 250 000), +10 % par niveau sur la revente des Gelees ;
    - « et les tours egalement » : +50 % sur la construction (900, 1 800, 3 000 et 4 500) et sur leurs niveaux 2 a 5 (900, 2 250, 4 500 et 7 500). */
-const ENCLOS_VOLIERE_AP = { enclos: [600, 1800, 4500, 14000], enclos6: 30000, voliere: [750, 2250, 5250, 10500], geliere: [6750, 13500, 22500, 37500, 375000], tours: [900, 1800, 3000, 4500], toursNiv: [900, 2250, 4500, 7500], terrains: { T0: 1000, T1: 3000, T2: 7000, T3: 15000, T4: 25000, T5: 45000, T6: 70000, T7: 110000, T8: 160000 }, revente: 0.10 };
+const ENCLOS_VOLIERE_AP = { enclos: [600, 1800, 4500, 14000], enclos6: 30000, voliere: [750, 2250, 5250, 10500], geliere: [6750, 13500, 22500, 37500, 375000], tours: [900, 1800, 3000, 4500], toursNiv: [900, 2250, 9000, 18000], terrains: { T0: 1000, T1: 3000, T2: 7000, T3: 15000, T4: 25000, T5: 45000, T6: 70000, T7: 110000, T8: 160000 }, revente: 0.10 };
 const LAINES_REVENTE = ['laine', 'laine_noire', 'laine_fine', 'laine_soyeuse', 'laine_doree', 'laine_ebene'], PLUMES_REVENTE = ['plume', 'plume_doree'];
 const bonusReventeElevage = (id) => {
   try { if (typeof AP_ICI === 'undefined' || !AP_ICI || !S_ || !S_.amelio) return 1; } catch (e) { return 1; }
