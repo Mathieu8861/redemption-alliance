@@ -23,7 +23,7 @@ const remiseReparation = (n) => (!batsV2() ? 1 : n <= 40 ? 0.4 : n <= 60 ? 0.6 :
 const nomBat = (cle) => NOM_BAT[typeCle(cle)];
 const femBat = (cle) => /^la /.test(nomBat(cle) || ''); /* (la grange, la voliere, la tour, la forgemagie : « Reconstruite, elle repart », 15/12/2026) */
 const Maj = (t) => t[0].toUpperCase() + t.slice(1);
-const pvMaxBat = (cle) => { const t = typeCle(cle); if (t === 'grange') return (batsV2() ? [1000, 1600, 2400, 3600, 5000, 12000] : [500, 900, 1500, 2400, 3600, 12000])[niv('murs')]; if (t === 'tour') return NIV_TOURS.pv[nivTour(caseTour(cle.slice(5)))]; return batsV2() ? 300 + 50 * niveau(S_.xp) : 150 + 25 * niveau(S_.xp); };
+const pvMaxBat = (cle) => { const t = typeCle(cle); if (t === 'grange') return (batsV2() ? [1000, 1600, 2400, 3600, 5000, 12000] : [500, 900, 1500, 2400, 3600, 12000])[niv('murs')]; if (t === 'tour') { const ct = caseTour(cle.slice(5)); return Math.round(NIV_TOURS.pv[nivTour(ct)] * bonusTour(ct, 'pv')); } return batsV2() ? 300 + 50 * niveau(S_.xp) : 150 + 25 * niveau(S_.xp); };
 const etatBat = (cle) => (cle !== 'hdv' && S_.bats && S_.bats[cle]) || null; /* (l'HDV : une ruine d'une ancienne sauvegarde ne compte plus) */
 const degatsBat = (cle) => { const b = etatBat(cle); return b ? Math.min(b.deg || 0, pvMaxBat(cle)) : 0; };
 const enRuine = (cle) => { const b = etatBat(cle); return !!(b && b.ruine); };

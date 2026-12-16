@@ -400,7 +400,7 @@ const ACTIONS = {
       if (cible.type !== 'libre' || (S_.sauvage && S_.sauvage.id === cible.id)) { toast('Il faut une case d\'herbe libre.', 'alerte'); return; }
       const deja = inaccessibles(), avant = avantCases([src, cible]); src.type = 'libre'; cible.type = 'tour'; if (refuserSiBloque(deja, avant)) return;
       if (S_.bats && S_.bats['tour:' + src.id]) { S_.bats['tour:' + cible.id] = S_.bats['tour:' + src.id]; delete S_.bats['tour:' + src.id]; } /* ses degats le suivent */
-      cible.prixPaye = src.prixPaye; delete src.prixPaye; cible.niv = src.niv; delete src.niv; rendreCase(src.id); rendreCase(cible.id); construireTours(); toast('La tour a déménagé.', 'or'); aDeplacer = { tour: cible }; majBandeau(); sauver(); return;
+      cible.prixPaye = src.prixPaye; delete src.prixPaye; cible.niv = src.niv; delete src.niv; if (src.slot != null) { cible.slot = src.slot; delete src.slot; } /* (son emplacement de l'atelier des tours la suit) */ rendreCase(src.id); rendreCase(cible.id); construireTours(); toast('La tour a déménagé.', 'or'); aDeplacer = { tour: cible }; majBandeau(); sauver(); return;
     }
     const type = aDeplacer && aDeplacer.bat; if (!type) return;
     const o = blocBati(type), cote = type === 'grange' && aChateau() ? COTE_CHATEAU : 0, cells = essaiPose(type, cible, cote, cote); /* (le chateau se pose toujours en 5 x 5 : un ancien de 4 x 4 s'agrandit en demenageant) */

@@ -233,10 +233,11 @@ const DEG_ARBALETE = [30, 48, 72, 96, 120, 150]; /* (150 : la baliste d'acier, n
 const NIV_TOURS = { deg: [15, 24, 36, 48, 60, 80], portee: [6.5, 7.5, 8.5, 9.5, 10.5, 11.5], cadence: [1.5, 1.4, 1.3, 1.2, 1.1, 1.0], pv: [300, 550, 900, 1400, 2000, 2000], prix: [600, 1500, 3000, 5000], nivs: [5, 6, 7, 8] };
 const nivTour = (c) => Math.max(1, Math.min(6, (c && c.niv) || 1)) - 1; /* une tour, de 1 a 5 (sa case la porte) ; 6 : une tour du chateau-grange (TOUR_CHATEAU) */
 const caseTour = (id) => S_.cases.find((c) => c.id === id && c.type === 'tour');
-const porteeTour = (c) => NIV_TOURS.portee[nivTour(c)], cadenceTour = (c) => NIV_TOURS.cadence[nivTour(c)];
+let bonusTour = (c, k) => (k === 'por' ? 0 : 1); /* (16/12/2026 : l'atelier des tours, ses rangs par emplacement, 29zzzb-atelier-tours.js) */
+const porteeTour = (c) => NIV_TOURS.portee[nivTour(c)] + bonusTour(c, 'por'), cadenceTour = (c) => NIV_TOURS.cadence[nivTour(c)] / bonusTour(c, 'cad');
 /* LE CHATEAU-GRANGE (02/11/2026) : la grange niveau 6 (amelio.qg = 5) ; ses 4 tours d'angle comptent comme les 4 tours de la ferme, on n'en rebatit pas */
 const aChateau = () => !!(S_ && S_.amelio && S_.amelio.qg >= 5), TOUR_CHATEAU = { niv: 6 };
-const degatsTour = (c) => NIV_TOURS.deg[nivTour(c)], nbTours = () => S_.cases.filter((c) => c.type === 'tour').length + (aChateau() ? TOURS_MAX : 0);
+const degatsTour = (c) => Math.round(NIV_TOURS.deg[nivTour(c)] * bonusTour(c, 'deg')), nbTours = () => S_.cases.filter((c) => c.type === 'tour').length + (aChateau() ? TOURS_MAX : 0);
 const forceVoleur = () => Math.max(0, Math.min(49, S_.vague.num - 1)), pvVoleur = () => 20 + 7 * forceVoleur(); /* VSA suit ta progression jusqu'a la vague 50 */
 /* « quand ta voliere a Tofus est pleine, reduis de 40 % le taux d'apparition des Tofus » (Mathieu, 13/10/2026) : les Tofus des champs et les sauvages */
 const peutCapturer = (dore) => S_.filets > 0 && (S_.tofus < capaciteVoliere() || (!!dore && (S_.tofusDores || 0) < S_.tofus)); /* (un Tofu dore prend la place d'un Tofu normal quand la voliere est pleine, 07/11/2026) */ /* (voliere pleine : on chasse, sans fenetre) */
