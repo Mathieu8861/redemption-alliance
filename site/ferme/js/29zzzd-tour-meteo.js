@@ -4,7 +4,7 @@
      alimentera le chateau niveau 7 (a venir) ;
    - le ballon nuageux : il fait pleuvoir 30 min sur la ferme (la pluie arrose les cultures, le Lotus pousse plus vite) ;
    - le ballon soleil : il chasse la pluie, beau temps pendant 30 min (une averse qui tombe pendant ce temps ne mouille rien) ;
-   - le ballon d'engrais : poudre d'os, poisson et avoine, toutes les cultures poussent 50 % plus vite pendant 30 min (la poudre d'os d'un champ ne s'y ajoute pas).
+   - le ballon d'engrais : 10 Os de Chafer (« 10 os de chafer pour le ballon d'engrais », Mathieu, 16/12 au soir), poisson et avoine, toutes les cultures poussent 50 % plus vite pendant 30 min (la poudre d'os d'un champ ne s'y ajoute pas).
    Les ballons se fabriquent et se lancent dans la tour. Un ballon nuageux arrete le soleil, et l'inverse. Les durees sont en vraies minutes. */
 const METEO_T = {
   bati: { kamas: 1500000, niv: 100, res: [['tourbe', 20], ['plume_kanniboul', 10], ['ecaille_tortue', 10], ['ecorce_abraknyde', 10], ['soie_arakne', 10]] },
@@ -12,7 +12,7 @@ const METEO_T = {
   ballons: [
     { id: 'pluie', nom: 'Ballon nuageux', picto: 'eau', couleur: '#8fb8e8', kamas: 25000, il: [['g', 'tourbe', 5], ['g', 'plume', 20]], desc: 'Il fait pleuvoir 30 min sur ta ferme : la pluie arrose tes cultures et ton Lotus pousse plus vite.' },
     { id: 'soleil', nom: 'Ballon soleil', picto: 'etoile', couleur: '#f2c53d', kamas: 25000, il: [['g', 'tourbe', 5], ['g', 'ecaille_drag', 10]], desc: 'Il chasse la pluie : beau temps pendant 30 min, même si une averse arrive.' },
-    { id: 'engrais', nom: 'Ballon d\'engrais', picto: 'pousse', couleur: '#9bc45a', kamas: 15000, il: [['p', 'poudreOs', 4, ['g', 'os_chafer', 2]], ['f', 'poisson', 2], ['g', 'avoine', 20]], desc: 'Poudre d\'os, poisson et avoine : toutes tes cultures poussent 50 % plus vite pendant 30 min.' }]
+    { id: 'engrais', nom: 'Ballon d\'engrais', picto: 'pousse', couleur: '#9bc45a', kamas: 15000, il: [['g', 'os_chafer', 10], ['f', 'poisson', 2], ['g', 'avoine', 20]], desc: 'Os de Chafer moulus, poisson et avoine : toutes tes cultures poussent 50 % plus vite pendant 30 min.' }]
 };
 const meteoIci = () => { try { return typeof AP_ICI !== 'undefined' && AP_ICI && !!S_ && !!S_.perso; } catch (e) { return false; } };
 const tourMeteoBatie = () => meteoIci() && (MODE_TEST || niv('tourMeteo') > 0);
