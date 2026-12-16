@@ -50,16 +50,50 @@ const volVieLabo = () => { if (!combat) return 0; if (combat.volLabo == null) co
    rafales de 3 cawottes toutes les 2 s sur le monstre le plus proche (5 cases autour d'elle), chacune 40 % de tes degats (12 en tout, 4,8 fois tes degats). Recharge 14 s.
    En plus : tes invocations (le Bouftou de l'Osamodas, le Dragonnet, la Bouture, la tourelle) font +15 %. Les tirs de la tourelle sont ceux d'une invocation (SRC_DEG
    « Tourelle a cawottes ») : ni degats fixes ni vol de vie. Portees en bandeau au niveau des yeux (plus bas, 26/11/2026) ; icone obj-leg-docteur ================= */
-const TOURELLE_DOC = { duree: 8, periode: 2, rafale: 3, ecart: 0.18, portee: 10, part: 0.4, vitesse: 24, invoc: 0.15 }, SOURCES_INVOC = new Set(['Bouftou invoqué', 'Bouture', 'Dragonnet', 'Tourelle à cawottes']);
+const TOURELLE_DOC = { duree: 8, periode: 2, rafale: 3, ecart: 0.18, portee: 10, part: 0.4, partNeuve: 0.6, vitesse: 24, invoc: 0.15 }, SOURCES_INVOC = new Set(['Bouftou invoqué', 'Bouture', 'Dragonnet', 'Tourelle à cawottes']);
 LEGENDAIRES.push({ cle: 'docteur', boss: 'wabbenstein', nom: 'Lunettes du Docteur', rang: PANOS.findIndex((P) => P.id === 'ecorce'), chance: 0.25, coffre: 'dans le coffre du labo : 1 %', /* (coffre, 03/12/2026 : elles ne tombent plus sur le Docteur, elles sont dans le coffre du labo a 1 %, 29zzi ; butin, 21-combat.js, saute un legendaire « coffre ») */
   pouvoir: 'Sort Tourelle à cawottes (touche 3) : tu poses une tourelle là où tu vises (jusqu\'à 5 cases de toi) ; pendant 8 s, elle tire des rafales de 3 cawottes sur le monstre le plus proche (5 cases autour d\'elle), chacune 40 % de tes dégâts. Recharge 14 s. Et tes invocations (le Bouftou de l\'Osamodas, le Dragonnet, la Bouture, la tourelle) font 15 % de dégâts en plus.' });
 { const L = LEGENDAIRES[LEGENDAIRES.length - 1], k = L.rang; OBJETS['leg-docteur'] = { id: 'leg-docteur', pano: k, leg: 'docteur', emp: 'coiffe', nom: L.nom, niv: 100, icone: 'obj-leg-docteur', pouvoir: L.pouvoir, stats: { vita: 2 * VALEURS.vita[k], sagesse: 2 * VALEURS.sagesse[k], puissance: VALEURS.puissance[k] } }; }
+const tourelleNeuveIci = () => { try { return typeof AP_ICI !== 'undefined' && AP_ICI && !!S_ && !!S_.perso; } catch (e) { return false; } }; /* (16/12/2026 : la tourelle refaite et ses cawottes a 60 %, sur le compte de Mathieu d'abord, AP_ICI) */
+const partTourelleDoc = () => (tourelleNeuveIci() ? TOURELLE_DOC.partNeuve : TOURELLE_DOC.part);
 SORTS_LEG.docteur = { nom: 'Tourelle à cawottes', teinte: '#f08a24', recharge: 14, portee: TOURELLE_DOC.portee, zone: 1.2 };
 const lunettesPortees = () => { if (!combat) return false; if (combat.lunettesDoc == null) combat.lunettesDoc = legDe('coiffe') === 'docteur'; return combat.lunettesDoc; };
 /* +15 % aux invocations */
 { const blesserInvocDoc = blesser; blesser = function (mo, n, gros, src) { if (src == null && typeof SRC_DEG === 'string' && SOURCES_INVOC.has(SRC_DEG) && lunettesPortees()) n = Math.round(n * (1 + TOURELLE_DOC.invoc * mxLegPorte('docteur'))); return blesserInvocDoc.call(this, mo, n, gros, src); }; }
+/* la tourelle (refaite le 16/12/2026, « faut juste la refaire bien propre, la elle est moche », Mathieu) : une petite machine du labo du Docteur, en cuivre et
+   en acier, sur un trepied a patins ; une tete ronde d'acier cerclee de cuivre, l'oeil vert du labo au-dessus du canon, deux oreilles de Wabbit en tole, un barillet
+   de cawottes sur le cote (il tourne d'un cran a chaque tir), un reservoir de mutagene vert dans le dos, un voyant qui clignote ; le canon a une bouche evasee
+   d'ou depasse la cawotte chargee. La bouche reste a (0 ; 0,02 ; 1,1) dans la tete, la ou partent les tirs */
+function maillageTourelleDoc() { if (!tourelleNeuveIci()) return maillageTourelleDocAncien();
+  const g = new T.Group(), tete = new T.Group(), CU = '#c07a3a', AC = '#9aa4ae', FO = '#4c535b', lum = (c) => new T.MeshBasicMaterial({ color: c });
+  const pl = (geo, c, p, r, s) => { const m = maille(geo, c); if (p) m.position.set(p[0], p[1], p[2]); if (r) m.rotation.set(r[0], r[1], r[2]); if (s) m.scale.set(s[0], s[1], s[2]); return m; };
+  /* le trepied : trois pieds d'acier evases, un patin de cuivre au bout de chacun, le moyeu de cuivre rive */
+  for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2 + Math.PI / 6, P = new T.Group(); P.rotation.y = a; g.add(P);
+    P.add(pl(new T.CylinderGeometry(0.055, 0.07, 0.72, 7), FO, [0, 0.3, 0.3], [-0.85, 0, 0]), pl(new T.CylinderGeometry(0.13, 0.15, 0.07, 10), CU, [0, 0.035, 0.56])); }
+  g.add(pl(new T.CylinderGeometry(0.27, 0.32, 0.2, 14), CU, [0, 0.58, 0]), pl(new T.CylinderGeometry(0.12, 0.14, 0.28, 10), FO, [0, 0.8, 0]));
+  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; g.add(pl(new T.IcosahedronGeometry(0.035, 0), '#f0c27a', [Math.cos(a) * 0.29, 0.62, Math.sin(a) * 0.29])); } /* (les rivets) */
+  /* la tete */
+  tete.add(pl(new T.IcosahedronGeometry(0.36, 2), AC, [0, 0, 0], null, [1, 0.86, 1.04]), pl(new T.TorusGeometry(0.355, 0.045, 6, 22), CU, [0, -0.02, 0], [Math.PI / 2, 0, 0]));
+  tete.add(pl(new T.CylinderGeometry(0.09, 0.11, 0.66, 12), FO, [0, 0.02, 0.56], [Math.PI / 2, 0, 0]), pl(new T.CylinderGeometry(0.16, 0.1, 0.16, 12), CU, [0, 0.02, 0.92], [Math.PI / 2, 0, 0])); /* (le canon et sa bouche evasee) */
+  tete.add(pl(new T.ConeGeometry(0.075, 0.22, 8), '#ee7a26', [0, 0.02, 1.05], [Math.PI / 2, 0, 0])); /* (la cawotte chargee) */
+  const oeil = new T.Group(); oeil.position.set(0, 0.2, 0.27); oeil.rotation.x = -0.35; tete.add(oeil); /* (l'oeil du labo, au-dessus du canon) */
+  oeil.add(pl(new T.CylinderGeometry(0.12, 0.12, 0.07, 14), FO, [0, 0, 0], [Math.PI / 2, 0, 0]));
+  const verre = new T.Mesh(new T.CircleGeometry(0.085, 16), lum('#8cff3a')); verre.position.z = 0.04; oeil.add(verre); const reflet = new T.Mesh(new T.CircleGeometry(0.025, 8), lum('#f4ffe0')); reflet.position.set(-0.03, 0.03, 0.045); oeil.add(reflet);
+  [-1, 1].forEach((s) => { const O = new T.Group(); O.position.set(s * 0.15, 0.24, -0.06); O.rotation.z = -s * 0.28; tete.add(O); /* (les oreilles de Wabbit, en tole) */
+    O.add(pl(new T.IcosahedronGeometry(0.1, 1), AC, [0, 0.2, 0], null, [0.55, 2.1, 0.3]), pl(new T.IcosahedronGeometry(0.06, 1), '#e89a92', [0, 0.2, 0.025], null, [0.5, 1.9, 0.25])); O.userData.s = s; tete.userData['oreille' + (s > 0 ? 'D' : 'G')] = O; });
+  const barillet = new T.Group(); barillet.position.set(0.39, -0.02, 0.06); tete.add(barillet); /* (le barillet de cawottes, sur le cote droit) */
+  barillet.add(pl(new T.CylinderGeometry(0.15, 0.15, 0.2, 9), CU, [0, 0, 0], [0, 0, Math.PI / 2]), pl(new T.CylinderGeometry(0.06, 0.06, 0.24, 8), FO, [0, 0, 0], [0, 0, Math.PI / 2]));
+  for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2; barillet.add(pl(new T.ConeGeometry(0.045, 0.14, 6), '#ee7a26', [0.11, Math.cos(a) * 0.09, Math.sin(a) * 0.09], [0, 0, -Math.PI / 2])); } /* (les pointes des cawottes) */
+  /* le reservoir de mutagene, dans le dos : un verre clair, le liquide vert qui luit, deux bouchons de cuivre */
+  const liquide = new T.Mesh(new T.CylinderGeometry(0.1, 0.1, 0.3, 12), lum('#7fe33a')); liquide.position.set(0, 0.06, -0.4); tete.add(liquide);
+  const vitre = new T.Mesh(new T.CylinderGeometry(0.125, 0.125, 0.36, 14), new T.MeshBasicMaterial({ color: '#dff6ff', transparent: true, opacity: 0.28, depthWrite: false })); vitre.position.copy(liquide.position); tete.add(vitre);
+  tete.add(pl(new T.CylinderGeometry(0.14, 0.14, 0.05, 12), CU, [0, 0.25, -0.4]), pl(new T.CylinderGeometry(0.14, 0.14, 0.05, 12), CU, [0, -0.13, -0.4]));
+  const voyant = new T.Mesh(new T.IcosahedronGeometry(0.045, 1), lum('#ff5a3a')); voyant.position.set(0, 0.33, -0.1); tete.add(voyant);
+  tete.position.y = 1.08; g.add(tete); g.traverse((o) => { o.raycast = () => {}; if (o.isMesh && !o.material.transparent) o.castShadow = true; });
+  return { g, tete, barillet, verre, voyant, liquide };
+}
 /* la tourelle : un socle de cuivre, un pied, une tete d'acier qui pivote, un canon, une cawotte chargee et un voyant vert */
-function maillageTourelleDoc() {
+function maillageTourelleDocAncien() {
   const g = new T.Group(), tete = new T.Group(), mk = (geo, c, p, r) => { const m = new T.Mesh(geo, mat(c)); if (p) m.position.set(p[0], p[1], p[2]); if (r) m.rotation.set(r[0], r[1], r[2]); m.castShadow = true; return m; };
   g.add(mk(new T.CylinderGeometry(0.5, 0.6, 0.22, 16), '#b87333', [0, 0.11, 0]), mk(new T.CylinderGeometry(0.16, 0.22, 0.55, 12), '#6e4a2a', [0, 0.48, 0]));
   for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; g.add(mk(new T.SphereGeometry(0.06, 6, 4), '#e0b070', [Math.cos(a) * 0.48, 0.23, Math.sin(a) * 0.48])); } /* (les rivets) */
@@ -71,11 +105,12 @@ function finTourelleDoc(c, T0) { const t = c && c.tourelleDoc; if (!t || (T0 && 
 function tirTourelleDoc(t, cib, c0) {
   const st = statsPerso(), de = new T.Vector3(0, 0.02, 1.1).applyMatrix4(t.M.tete.matrixWorld), vers = new T.Vector3(cib.x, cib.m.position.y + (cib.haut || 1) * 0.5, cib.z);
   const g = typeof cawotteTir === 'function' ? cawotteTir() : new T.Mesh(new T.ConeGeometry(0.14, 0.62, 8), mat('#ee7a26')); g.position.copy(de); g.lookAt(vers); scene.add(g);
-  emettre(FX_LUM, 2, { x: de.x, y: de.y, z: de.z, vie: [0.08, 0.12], taille: [0.8, 0.3], c: ['#fff1a8', '#ff9a2e'], a: 0.9 }); t.recul = 0.12;
+  emettre(FX_LUM, 2, { x: de.x, y: de.y, z: de.z, vie: [0.08, 0.12], taille: [0.8, 0.3], c: ['#fff1a8', '#ff9a2e'], a: 0.9 }); t.recul = 0.12; t.cran = (t.cran || 0) + Math.PI * 2 / 3; t.oeil = 1; /* (le barillet tourne d'un cran, l'oeil s'allume) */
+  emettre(FX_FUM, 2, { x: de.x, y: de.y, z: de.z, r: 0.05, v: [0, 0.5, 0], vie: [0.3, 0.5], taille: [0.15, 0.45], c: ['#d8d0c8', '#9a9088'], a: 0.45, frein: 2 });
   const D = Math.max(0.5, de.distanceTo(vers)), duree = D / TOURELLE_DOC.vitesse; let u = 0, rot = 0;
   effets.push((dt) => { if (combat !== c0 || c0.fin) { jeter(g); return true; } u += dt / duree; rot += dt * 18; g.position.lerpVectors(de, vers, Math.min(1, u)); g.lookAt(vers); g.rotateZ(rot);
     if (u < 1) return false; jeter(g); pouf(vers.x, vers.y, vers.z, 0.9, '#ee7a26'); emettre(FX_VIF, 6, { x: vers.x, y: vers.y, z: vers.z, r: 0.1, dv: 3, haut: true, vie: [0.25, 0.4], taille: [0.1, 0.04], c: ['#ee7a26', '#5fae3a'], grav: 9, frein: 1.5 });
-    if (cib.etat === 'actif') { const p0 = SRC_DEG; SRC_DEG = 'Tourelle à cawottes'; try { blesser(cib, Math.max(1, Math.round(st.deg * TOURELLE_DOC.part * (classeDe() === 'osa' && typeof galvaDegOsa === 'function' ? galvaDegOsa() : 1)))); } finally { SRC_DEG = p0; } } return true; }); /* (la Galvanisation de l'Osamodas vaut pour toutes ses invocations, 02/12/2026) */
+    if (cib.etat === 'actif') { const p0 = SRC_DEG; SRC_DEG = 'Tourelle à cawottes'; try { blesser(cib, Math.max(1, Math.round(st.deg * partTourelleDoc() * (classeDe() === 'osa' && typeof galvaDegOsa === 'function' ? galvaDegOsa() : 1)))); } finally { SRC_DEG = p0; } } return true; }); /* (la Galvanisation de l'Osamodas vaut pour toutes ses invocations, 02/12/2026) */
 }
 function tourelleDocteur(pt) {
   const c0 = combat; finTourelleDoc(c0); const q = pointSort(pt, TOURELLE_DOC.portee), x = q.x, z = q.z, y = solA(x, z), pp = paysanMesh.position, M = maillageTourelleDoc();
@@ -86,6 +121,10 @@ function tourelleDocteur(pt) {
   effets.push((dt) => { if (combat !== c0 || c0.fin || c0.tourelleDoc !== t) { finTourelleDoc(c0, t); return true; } t.vie -= dt; if (t.vie <= 0) { finTourelleDoc(c0, t); return true; }
     t.nait = Math.min(1, t.nait + dt / 0.3); const k = 1 - Math.pow(1 - t.nait, 3), fin = Math.min(1, t.vie / 0.3); M.g.scale.setScalar(Math.max(0.05, k * fin));
     const cib = plusProcheMonstre(t, TOURELLE_DOC.portee); if (cib) { const a = Math.atan2(cib.x - t.x, cib.z - t.z) - M.g.rotation.y; M.tete.rotation.y += (Math.atan2(Math.sin(a), Math.cos(a)) - M.tete.rotation.y) * Math.min(1, dt * 12); }
+    t.ph = (t.ph || 0) + dt; t.oeil = Math.max(0, (t.oeil || 0) - dt * 5); if (M.barillet) M.barillet.rotation.x += ((t.cran || 0) - M.barillet.rotation.x) * Math.min(1, dt * 18);
+    if (M.verre) M.verre.material.color.setRGB(0.55 + 0.45 * t.oeil, 1, 0.23 + 0.6 * t.oeil); if (M.voyant) M.voyant.visible = Math.sin(t.ph * 7) > -0.2; /* (l'oeil flamboie au tir, le voyant clignote) */
+    ['oreilleG', 'oreilleD'].forEach((k) => { const O = M.tete.userData[k]; if (O) O.rotation.z = -O.userData.s * (0.28 + 0.08 * Math.sin(t.ph * 5 + O.userData.s) + 0.25 * t.recul / 0.12); }); /* (les oreilles frissonnent et partent en arriere au recul) */
+    if (M.liquide && fxAlea() < dt * 5) { const q = new T.Vector3(0, -0.05, -0.4).applyMatrix4(M.tete.matrixWorld); emettre(FX_LUM, 1, { x: q.x, y: q.y, z: q.z, r: 0.04, v: [0, 0.6, 0], vie: [0.3, 0.5], taille: [0.06, 0.02], c: ['#eaffc8', '#7fe33a'], a: 0.9 }); } /* (des bulles dans le mutagene) */
     t.recul = Math.max(0, t.recul - dt); M.tete.position.x = -Math.sin(M.tete.rotation.y) * t.recul * 0.8; M.tete.position.z = -Math.cos(M.tete.rotation.y) * t.recul * 0.8; /* (le recul, le long du canon) */
     t.cd -= dt; if (cib && t.cd <= 0 && t.nait >= 1) { tirTourelleDoc(t, cib, c0); t.n++; t.cd = t.n % TOURELLE_DOC.rafale ? TOURELLE_DOC.ecart : TOURELLE_DOC.periode - TOURELLE_DOC.ecart * (TOURELLE_DOC.rafale - 1); }
     return false; });

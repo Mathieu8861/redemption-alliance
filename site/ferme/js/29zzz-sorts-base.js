@@ -1345,3 +1345,148 @@ function viseeMutaCra() {
     c[cdLeg(emp)] = VISEE_MUTA.recharge; if (compter && c.st) c.st.sorts++; viseeMutaCra(); return; }
   return exM.apply(this, arguments); }; }
 { const nD = noterDegats; noterDegats = function (src, n, nom) { return nD.call(this, src, n, nom || (src === 'mutagene' ? 'Mutagène du Docteur' : src === 'volee' ? 'Volée empoisonnée' : nom)); }; } /* (16/12/2026, « ca compte bien comme un poison ? », Mathieu : le mutagene et le poison de la Volee ont leur ligne dans le bilan ; la Volee double aussi le mutagene, plus haut) */
+
+/* ---------- LES LEGENDAIRES DE L'OSAMODAS (compte de Mathieu) ----------
+   (16/12/2026, au formulaire, Mathieu : le Bwork de garde pour le Casque du Bworker, les Crocs venimeux pour le Fouet du Koulosse, les Porcelets de boue pour le
+   Fouet du Dragon Cochon ; « laisse lui la tourelle, faut juste la refaire bien propre » pour les Lunettes du Docteur, 29zh-objets-labo.js). Leurs coups sont ceux
+   d'invocations (SRC_DEG a leur nom) : les +15 % des Lunettes, la Galvanisation et la Force du nombre comptent ; ils nourrissent la Force du nombre */
+const osaLegIci = () => { try { return typeof AP_ICI !== 'undefined' && AP_ICI && !!S_ && !!S_.perso && classeDe() === 'osa'; } catch (e) { return false; } };
+const BWORK_GARDE = { nom: 'Bwork de garde', teinte: '#c08a4a', recharge: 16, portee: 10, zone: 1.4, duree: 10, pv: 0.7, armure: 0.5, part: 0.6, allonge: 2.2, ouv: 1.2, cadence: 1.1, taille: 0.85, vitesse: 3 }; /* (allonge : la portee de son coup de hache, 1,1 case ; ouv : la demi-ouverture de l'arc devant lui, 70 degres) */
+const CROCS_VENIN = { nom: 'Crocs venimeux', teinte: '#79b54a', recharge: 15, instant: true, duree: 8 };
+const PORCELETS = { nom: 'Porcelets de boue', teinte: '#8e6640', recharge: 14, portee: 10, zone: 1.4, n: 3, part: 1, rayon: 1 * S, lent: 2, lentV: 0.6, vitesse: 7.5, vie: 3.5 };
+['Bwork de garde', 'Porcelets de boue'].forEach((n) => SOURCES_INVOC.add(n)); /* (les +15 % des Lunettes du Docteur) */
+const SOURCES_CROCS = new Set(['Bouftou invoqué', 'Bouture', 'Dragonnet', 'Tourelle à cawottes', 'Craqueboule', 'Bwork de garde', 'Porcelets de boue', 'Rappel', 'Sort légendaire : Têtes de l\'Ancestral']);
+/* les sorts et leurs textes */
+{ const L = SORTS_LEG.bworker; if (L) Object.defineProperty(L, 'parClasse', { get: () => (hacheBoomIci() ? { iop: HACHE_BOOM } : fendoirIci() ? { cra: Object.assign({ ligne: true, largeur: 2 * FENDOIR.demiLarge }, FENDOIR) } : osaLegIci() ? { osa: BWORK_GARDE } : undefined), enumerable: true, configurable: true }); }
+{ const L = SORTS_LEG.koulosse; if (L) Object.defineProperty(L, 'parClasse', { get: () => (contagionIci() ? { iop: Object.assign({ portee: porteeMono() }, CONTAGION) } : voleeIci() ? { cra: Object.assign({ portee: statsPerso().portee, ligne: true, largeur: 1.2 }, VOLEE_POISON) } : osaLegIci() ? { osa: CROCS_VENIN } : undefined), enumerable: true, configurable: true }); }
+{ const L = SORTS_LEG.dcochon; if (L) Object.defineProperty(L, 'parClasse', { get: () => (bourbierIci() ? { iop: BOURBIER } : osaLegIci() ? { osa: PORCELETS } : undefined), enumerable: true, configurable: true }); }
+const texteOsaLeg = (o, lire, t) => { const a = lire.call(o) || '', i = a.indexOf('. Et '); return osaLegIci() ? (i >= 0 ? t.replace(/\.$/, '') + a.slice(i) : t) : a; }; /* (le passif de la piece reste au bout) */
+{ const o = OBJETS['leg-bworker']; if (o) { const d = Object.getOwnPropertyDescriptor(o, 'pouvoir'), lire = d && d.get ? d.get : () => d && d.value;
+  Object.defineProperty(o, 'pouvoir', { get: () => texteOsaLeg(o, lire, 'Sort Bwork de garde (touche 3) : un Bwork à massue te rejoint là où tu vises (jusqu\'à 5 cases de toi) et se bat ' + BWORK_GARDE.duree + ' s. Il a ' + Math.round(BWORK_GARDE.pv * 100) + ' % de ta vie et son armure lui fait encaisser ' + Math.round(BWORK_GARDE.armure * 100) + ' % des coups ; les monstres au contact à moins de 3 cases de lui le frappent au lieu de toi (pas les boss, ni les demi-boss, ni les tireurs). Sa massue balaie un arc devant lui : ' + String(BWORK_GARDE.part).replace('.', ',') + ' fois tes dégâts à chaque monstre touché. Recharge ' + BWORK_GARDE.recharge + ' s.'), enumerable: true, configurable: true }); } }
+Object.keys(OBJETS).forEach((id) => { const o = OBJETS[id]; if (!o || !/-fouet$/.test(id) || (o.leg !== 'koulosse' && o.leg !== 'dcochon')) return; const d = Object.getOwnPropertyDescriptor(o, 'pouvoir'), lire = d && d.get ? d.get : () => d && d.value;
+  const t = o.leg === 'koulosse' ? 'Sort Crocs venimeux (touche 4) : pendant ' + CROCS_VENIN.duree + ' s, chaque coup de tes invocations empoisonne le monstre touché (le poison du Koulosse : 3 % de sa vie par seconde pendant 4 s, 200 au moins, 550 au plus). Recharge ' + CROCS_VENIN.recharge + ' s.'
+    : 'Sort Porcelets de boue (touche 4) : ' + PORCELETS.n + ' porcelets de boue jaillissent là où tu vises (jusqu\'à 5 cases de toi) et foncent chacun sur un monstre ; ils éclatent à son contact : ' + PORCELETS.part + ' fois tes dégâts aux monstres à 1 case, ralentis de ' + Math.round((1 - PORCELETS.lentV) * 100) + ' % pendant ' + PORCELETS.lent + ' s. Tant qu\'ils courent, chacun compte dans ta Force du nombre. Recharge ' + PORCELETS.recharge + ' s.';
+  Object.defineProperty(o, 'pouvoir', { get: () => texteOsaLeg(o, lire, t), enumerable: true, configurable: true }); });
+
+/* --- le Bwork de garde : il prend la case de la Bouture (combat.bouture, garde: true) pour que les monstres le frappent (21-combat.js, surBo) ; la vraie
+   Bouture passe avant lui : s'il y en a une, il se bat sans attirer, et reprend la case quand elle s'en va --- */
+const VEC_GARDE = new T.Vector3();
+function finBworkGarde(c, abattu) { const g = c && c.bworkGarde; if (!g) return; c.bworkGarde = null; if (c.bouture === g) c.bouture = null; if (g.barre) g.barre.remove();
+  if (g.m) { const p = g.m.position; pouf(p.x, p.y + 0.6, p.z, 2.2, abattu ? '#6b4528' : '#c08a4a'); poussiere(p.x, p.y, p.z, 8, 1.1, '#9a7650'); jeter(g.m); } }
+function bworkGardeOsa(pt) {
+  const c0 = combat, B = BWORK_GARDE; finBworkGarde(c0, false); const q = pointSort(pt, B.portee), x = q.x, z = q.z, y = hauteurSol(x, z, caseIci(x, z)), pp = paysanMesh.position, st = statsPerso(), pv = Math.round(st.pvMax * B.pv * mxc());
+  const g = c0.bworkGarde = { garde: true, x, z, ry: Math.atan2(pp.x - x, pp.z - z), vie: B.duree * mxc(), pv, pvMax: pv, cd: 0.7, chute: 0.3, m: null, frappe: 0, eclat: 0, posee: false }; if (!c0.bouture) c0.bouture = g;
+  const barre = document.createElement('div'); barre.className = 'pv-monstre allie'; barre.innerHTML = '<i></i>'; $('combat-zone').appendChild(barre); g.barre = barre;
+  cercleInvocation(x, y, z); chiffre(B.nom, new T.Vector3(x, y + 3.2, z), 'gros'); son('sort');
+  const poserBw = () => { if (combat !== c0 || c0.bworkGarde !== g || !MODELES['bwork-v2']) return; const m = cloner('bwork-v2'); m.traverse((o) => { o.raycast = () => {}; });
+    const anneau = new T.Mesh(new T.RingGeometry(0.75, 0.95, 32), new T.MeshBasicMaterial({ color: '#56d27a', transparent: true, opacity: 0.9, side: T.DoubleSide, depthWrite: false })); anneau.rotation.x = -Math.PI / 2; anneau.position.y = 0.06; m.add(anneau);
+    g.echelle = m.scale.x * B.taille; m.scale.setScalar(g.echelle); poser(m, x, y + 6, z, g.ry); g.m = m; };
+  if (MODELES['bwork-v2']) poserBw(); else chargerSquelettes(['bwork-v2']).then(poserBw);
+  if (!c0.bworkGardeVu) { c0.bworkGardeVu = true; toast('Le Bwork de garde attire les coups des monstres autour de lui pendant ' + B.duree + ' s.', 'or'); }
+}
+function arcBworkGarde(g) { /* le coup de hache : un arc devant lui, chaque monstre dedans */
+  const c = combat, B = BWORK_GARDE, st = statsPerso(), y = solA(g.x, g.z); let n = 0;
+  c.monstres.slice().forEach((o) => { if (o.etat !== 'actif') return; const dx = o.x - g.x, dz = o.z - g.z, d = Math.hypot(dx, dz); if (d > B.allonge + 0.35 * (o.d.ombre || 1)) return;
+    let e = Math.atan2(dx, dz) - g.ry; e = Math.atan2(Math.sin(e), Math.cos(e)); if (d > 0.6 && Math.abs(e) > B.ouv) return;
+    blesser(o, Math.max(1, Math.round(st.deg * B.part * galvaDegOsa()))); n++; if (o.m) etoileImpact(new T.Vector3(o.x, o.m.position.y + (o.haut || 1) * 0.5, o.z), 0.75, '#e8c08a'); });
+  { const geo = new T.RingGeometry(0.5, B.allonge, 24, 1, -B.ouv, 2 * B.ouv), m = new T.Mesh(geo, fxMat('#fff1d0', 0.75)); m.rotation.x = -Math.PI / 2; m.rotation.z = g.ry - Math.PI / 2; m.position.set(g.x, y + 0.35, g.z); m.renderOrder = 3; scene.add(m);
+    fxVie(m, 0.22, (k) => { m.material.opacity = 0.75 * (1 - k); m.scale.setScalar(0.8 + 0.25 * k); }); } /* (la trace blanche du coup, en eventail devant lui) */
+  if (n) { poussiere(g.x + Math.sin(g.ry) * 1.2, y, g.z + Math.cos(g.ry) * 1.2, 5, 0.7, '#9a7650'); }
+}
+function majBworkGarde(dt) {
+  const c = combat, g = c && c.bworkGarde; if (!g) return; if (!c.bouture) c.bouture = g; const B = BWORK_GARDE;
+  g.vie -= dt; if (g.vie <= 0) { finBworkGarde(c, false); return; } if (!g.m) return; const m = g.m, an = m.userData.anim;
+  if (g.barre) { g.barre.firstChild.style.width = Math.max(0, Math.min(100, 100 * g.pv / g.pvMax)).toFixed(0) + '%'; versEcran(VEC_GARDE.set(g.x, m.position.y + 2.7 * B.taille, g.z), g.barre); }
+  let haut = 0; if (g.chute > 0) { g.chute -= dt; haut = Math.pow(Math.max(0, g.chute) / 0.3, 2) * 6; if (g.chute <= 0) { const y = solA(g.x, g.z); secousse(0.14, 0.25); onde(g.x, y + 0.05, g.z, 2.4, '#c08a4a', 0.4, 0.8); poussiere(g.x, y, g.z, 12, 1.6, '#9a7650'); mottes(g.x, y, g.z, 8, 0.8); if (typeof cratere === 'function') cratere(g.x, y, g.z, 0.9, 1.2); g.posee = true; } } /* (il tombe du ciel et atterrit lourdement) */
+  g.cd -= dt; if (g.frappe > 0) g.frappe -= dt; let v = 0; const cib = g.posee ? plusProcheMonstre(g) : null;
+  if (cib) { const d = Math.hypot(cib.x - g.x, cib.z - g.z);
+    if (d > B.allonge - 0.3 + 0.3 * (cib.d.ombre || 1)) { if (!(g.frappe > 0)) { const w = prochainPas(g, cib.x, cib.z, dt), dx = w.x - g.x, dz = w.z - g.z, L = Math.hypot(dx, dz) || 1; v = vitInvocOsa(B.vitesse); g.x += dx / L * Math.min(L, v * dt); g.z += dz / L * Math.min(L, v * dt); tourner(g, Math.atan2(dx, dz), dt); } }
+    else { tourner(g, Math.atan2(cib.x - g.x, cib.z - g.z), dt); if (g.cd <= 0) { g.cd = B.cadence / galvaCadOsa(); g.frappe = 0.55; if (an) { const a = jouerAnim(an, piocher(an, 'coup'), 0.08); if (a) a.timeScale = 1.3; }
+      const c0 = c; setTimeout(() => { if (combat !== c0 || c0.fin || c0.bworkGarde !== g) return; arcBworkGarde(g); }, 300); } } }
+  if (an) { if (!(g.frappe > 0)) { const fam = v > 0.1 ? 'marche' : 'repos'; if (an.fam !== fam) jouerAnim(an, piocher(an, fam), 0.2); if (fam === 'marche' && an.A[an.cour]) an.A[an.cour].timeScale = Math.min(2.4, 1.1 * v / 2.6); }
+    an.mixer.update(dt); } const choc = Math.max(0, g.eclat) / 0.16; g.eclat = Math.max(0, g.eclat - dt); /* (un coup recu : il se tasse un instant, sans changer de couleur) */
+  m.position.set(g.x, hauteurSol(g.x, g.z, caseIci(g.x, g.z)) + haut, g.z); m.rotation.y = g.ry; m.scale.setScalar(g.echelle * (1 - 0.05 * choc) * Math.min(1, g.vie / 0.3 + 0.0001));
+}
+{ const fB = finBouture; finBouture = function (c, abattu) { if (c && c.bouture && c.bouture.garde) { finBworkGarde(c, abattu); return; } return fB.apply(this, arguments); }; }
+{ const bB = blesserBouture; blesserBouture = function (bo, dg) { if (!bo || !bo.garde) return bB.apply(this, arguments); if (bo.pv <= 0) return; const n = Math.max(1, Math.round(dg * BWORK_GARDE.armure)); bo.pv -= n; bo.eclat = 0.16;
+    if (bo.m) chiffre('-' + fmt(n), new T.Vector3(bo.x, bo.m.position.y + 2.4 * BWORK_GARDE.taille, bo.z)); if (bo.pv <= 0) finBworkGarde(combat, true); }; }
+{ const bO = boutureOsa; boutureOsa = function () { const c = combat; if (c && c.bouture && c.bouture.garde) c.bouture = null; return bO.apply(this, arguments); }; } /* (la vraie Bouture prend la case, le Bwork reste) */
+{ const mB = majBouture; majBouture = function (dt) { const c = combat; if (!(c && c.bouture && c.bouture.garde)) mB.apply(this, arguments);
+    if (c && c.bworkGarde) { const p = SRC_DEG; SRC_DEG = 'Bwork de garde'; try { majBworkGarde(dt); } finally { SRC_DEG = p; } } }; }
+INVOCS_NOMBRE.push((c) => c.bworkGarde && c.bworkGarde.m && c.bouture !== c.bworkGarde); /* (dans la case de la Bouture, il compte deja) */
+
+/* --- les Crocs venimeux : pendant 8 s, chaque coup d'une invocation empoisonne (le poison de la Fumee du Koulosse, empoisonnerFumee, 21-combat.js) --- */
+function invocsVisibles(c) { const L = invocsEchange(c).map((iv) => ({ x: iv.x, z: iv.z, y: iv.m.position.y, h: 1.2 }));
+  if (c.bworkGarde && c.bworkGarde.m && c.bouture !== c.bworkGarde) L.push({ x: c.bworkGarde.x, z: c.bworkGarde.z, y: c.bworkGarde.m.position.y, h: 2 });
+  if (c.tourelleDoc && c.tourelleDoc.M) L.push({ x: c.tourelleDoc.x, z: c.tourelleDoc.z, y: c.tourelleDoc.M.g.position.y, h: 1.2 });
+  (c.porcelets || []).forEach((p) => { if (p.m && !p.fini) L.push({ x: p.x, z: p.z, y: p.m.position.y, h: 0.6 }); }); return L; }
+function crocsVenimeux() {
+  const c = combat, pp = paysanMesh.position, y = solA(pp.x, pp.z), C = CROCS_VENIN; c.crocsVenin = C.duree * mxc(); c.crocsM = mxc(); son('sort'); gesteSB(['invocation_1'], 0.55, { bloque: 0 });
+  chiffre(C.nom, new T.Vector3(pp.x, y + 2.1, pp.z), 'butin'); onde(pp.x, y + 0.05, pp.z, 2.4, '#79b54a', 0.45, 0.8); flashLumiere(pp.x, y + 1.3, pp.z, '#8fd84e', 2.4, 6, 0.35);
+  emettre(FX_FUM, 10, { x: pp.x, y: y + 0.8, z: pp.z, r: 0.5, v: [0, 0.6, 0], dv: 0.8, vie: [0.6, 1], taille: [0.4, 1.2], c: ['#9fe06a', '#5f9a32'], a: 0.5, frein: 1.5 });
+  const de = new T.Vector3(pp.x, y + 1.2, pp.z); invocsVisibles(c).forEach((q) => { const Li = lienSB('#eaffc8', '#5fae2a', 0.14, 16), B = new T.Vector3(q.x, q.y + q.h * 0.6, q.z); let t = 0; /* (un filet vert file vers chaque invocation) */
+    vieFxSB((dt) => { t += dt; Li.maj(de, B, 0.5, 0.1, t, Math.max(0, 1 - t / 0.45)); if (t > 0.2 && !Li.ok) { Li.ok = true; emettre(FX_FUM, 5, { x: B.x, y: B.y, z: B.z, r: 0.3, v: [0, 0.5, 0], vie: [0.5, 0.8], taille: [0.3, 0.8], c: ['#9fe06a', '#5f9a32'], a: 0.55, frein: 1.5 }); } return t >= 0.45; }, () => Li.fin()); });
+  vieFxSB((dt) => { c.crocsVenin -= dt; if (fxAlea() < dt * 14) invocsVisibles(c).forEach((q) => { emettre(FX_FUM, 1, { x: q.x + (fxAlea() - 0.5) * 0.8, y: q.y + q.h * (0.3 + fxAlea() * 0.6), z: q.z + (fxAlea() - 0.5) * 0.8, v: [0, 0.5, 0], vie: [0.7, 1.1], taille: [0.45, 1.1], c: ['#8fe04a', '#4f9a22'], a: 0.65, frein: 1.5 }); if (fxAlea() < 0.6) emettre(FX_VIF, 1, { x: q.x + (fxAlea() - 0.5) * 0.6, y: q.y + q.h * 0.8, z: q.z + (fxAlea() - 0.5) * 0.6, r: 0.03, dv: 0.3, vie: [0.4, 0.6], taille: [0.1, 0.03], c: ['#d8ff9a', '#6fd02a'], grav: 6 }); lueur(new T.Vector3(q.x + (fxAlea() - 0.5) * 0.6, q.y + q.h * (0.4 + fxAlea() * 0.5), q.z + (fxAlea() - 0.5) * 0.6), '#8fe04a', 0.9, 0.4); });
+    return !(c.crocsVenin > 0); }, () => { c.crocsVenin = 0; }); /* (un nuage vert flotte sur elles tant que durent les crocs) */
+}
+{ const bC = blesser; blesser = function (mo, n, gros, src) { const c = combat, k = !!(mo && src == null && n > 0 && c && !c.fin && c.crocsVenin > 0 && mo.etat === 'actif' && typeof SRC_DEG === 'string' && SOURCES_CROCS.has(SRC_DEG)), r = bC.apply(this, arguments);
+    if (k && mo.etat === 'actif') { const M = c.crocsM || 1; if (mo.fumee) { mo.fumee.t = Math.max(mo.fumee.t, FUMEE_LEG.duree * M); mo.fumee.m = Math.max(mo.fumee.m || 1, M); } else empoisonnerFumee(mo, M);
+      if (mo.m) emettre(FX_VIF, 4, { x: mo.x, y: mo.m.position.y + (mo.haut || 1) * 0.6, z: mo.z, r: 0.15, dv: 1.6, vie: [0.25, 0.4], taille: [0.1, 0.03], c: ['#c8ff8a', '#6fae3a'], grav: 5, frein: 1.2 }); } /* (une giclee de venin a la morsure) */
+    return r; }; }
+{ const mCR = majCopiesRappel; majCopiesRappel = function () { const p = SRC_DEG; SRC_DEG = 'Rappel'; try { return mCR.apply(this, arguments); } finally { SRC_DEG = p; } }; } /* (les copies du Rappel : leurs coups ont un nom, et empoisonnent aussi) */
+
+/* --- les Porcelets de boue : trois petits cochons de boue, fabriques ici (formes simples, contour du jeu) ; ils foncent chacun sur un monstre et eclatent en boue --- */
+function porceletBoue() {
+  const g = new T.Group(), C = new T.Group(); g.add(C); const R = '#f0a49c', RF = '#d98078', BO = '#6a4524', pl = (geo, c, p, r, s) => { const m = maille(geo, c); if (p) m.position.set(p[0], p[1], p[2]); if (r) m.rotation.set(r[0], r[1], r[2]); if (s) m.scale.set(s[0], s[1], s[2]); return m; };
+  C.add(pl(new T.IcosahedronGeometry(0.38, 2), R, [0, 0.42, 0], null, [1, 0.88, 1.18]), pl(new T.IcosahedronGeometry(0.27, 2), R, [0, 0.55, 0.42])); /* (le corps rond, la grosse tete) */
+  C.add(pl(new T.CylinderGeometry(0.13, 0.14, 0.12, 12), RF, [0, 0.5, 0.68], [Math.PI / 2, 0, 0])); [-1, 1].forEach((s) => { C.add(pl(new T.IcosahedronGeometry(0.025, 0), '#5a2a26', [s * 0.045, 0.51, 0.745]), pl(new T.IcosahedronGeometry(0.038, 1), '#2a1a14', [s * 0.11, 0.64, 0.62]), pl(new T.ConeGeometry(0.09, 0.17, 4), RF, [s * 0.16, 0.8, 0.38], [-0.4, 0, -s * 0.5])); }); /* (le groin, les yeux, les oreilles) */
+  const P = []; [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => { const p = new T.Group(); p.position.set(sx * 0.19, 0.22, sz * 0.24); C.add(p); p.add(pl(new T.CylinderGeometry(0.075, 0.065, 0.2, 7), R, [0, -0.08, 0]), pl(new T.CylinderGeometry(0.075, 0.075, 0.08, 7), BO, [0, -0.17, 0])); p.userData.ph = sx * sz > 0 ? 0 : Math.PI; P.push(p); }); /* (les pattes, chaussettes de boue) */
+  C.add(pl(new T.TorusGeometry(0.06, 0.022, 5, 10, 4.5), RF, [0, 0.52, -0.46], [0, Math.PI / 2, 0]));
+  [[0.1, 0.72, -0.1, 0.16], [-0.16, 0.66, 0.08, 0.13], [0.2, 0.52, 0.2, 0.11], [-0.12, 0.6, -0.3, 0.12], [0.02, 0.73, 0.32, 0.1], [0.24, 0.4, -0.2, 0.1]].forEach(([x, y, z, r], i) => { C.add(pl(new T.IcosahedronGeometry(r, 1), i % 2 ? BO : '#7a5230', [x, y, z], null, [1, 0.45, 1])); }); /* (des plaques de boue sur le dos) */
+  g.userData.C = C; g.userData.P = P; g.traverse((o) => { o.raycast = () => {}; if (o.isMesh) o.castShadow = true; }); g.scale.setScalar(0.95); return g;
+}
+function boomPorcelet(c0, p) {
+  if (p.fini) return; p.fini = true; const P = PORCELETS, x = p.x, z = p.z, y = solA(x, z), st = statsPerso(), M = p.M; jeter(p.m); p.m = null;
+  const s0 = SRC_DEG; SRC_DEG = 'Porcelets de boue'; try { c0.monstres.slice().forEach((o) => { if (o.etat !== 'actif' || Math.hypot(o.x - x, o.z - z) > P.rayon + 0.3 * (o.d.ombre || 1)) return;
+    blesser(o, Math.max(1, Math.round(st.deg * P.part * galvaDegOsa()))); if (o.etat !== 'actif') return; o.porcLent = P.lent * M; o.mucus = Math.max(o.mucus || 0, 0.1); o.mucusV = Math.min(o.mucusV || 1, P.lentV);
+    if (!o.porcLentFx) { o.porcLentFx = true; const c1 = c0; effets.push((dt) => { if (combat !== c1 || c1.fin || o.etat !== 'actif') { o.porcLentFx = false; return true; } o.porcLent -= dt; if (o.porcLent <= 0) { o.porcLentFx = false; o.mucus = 0; o.mucusV = 1; return true; } o.mucus = Math.max(o.mucus || 0, 0.1); if (fxAlea() < dt * 4 && o.m) mottes(o.x, solA(o.x, o.z), o.z, 1, 0.3); return false; }); } }); } finally { SRC_DEG = s0; } /* (ralenti : le mucus du jeu, tenu tant que dure la boue) */
+  secousse(0.06, 0.15); onde(x, y + 0.05, z, P.rayon + 0.3, '#8e6640', 0.35, 0.8); mottes(x, y + 0.2, z, 10, 1.1); poussiere(x, y, z, 5, 0.8, '#9a7650');
+  for (let i = 0; i < 12; i++) { const a = fxAlea() * Math.PI * 2, v = 2 + fxAlea() * 3, b = new T.Mesh(GEO_BOULE_BOUE, MATS_BOUE[i % 4]), s = 0.08 + fxAlea() * 0.08; b.scale.setScalar(s); b.position.set(x, y + 0.4, z); scene.add(b); let vy = 3 + fxAlea() * 3, t = 0;
+    effets.push((dt) => { t += dt; vy -= 16 * dt; b.position.x += Math.sin(a) * v * dt; b.position.z += Math.cos(a) * v * dt; b.position.y += vy * dt; const ys = solA(b.position.x, b.position.z); if (b.position.y <= ys + 0.03 || t > 1.2) { b.position.y = ys + 0.03; b.scale.set(s * 1.8, s * 0.25, s * 1.8); fxVie(b, 1.2, (k) => { b.scale.set(s * 1.8 * (1 - k), s * 0.25, s * 1.8 * (1 - k)); }); return true; } return false; }); } /* (des paquets de boue qui retombent en galettes) */
+  { const f = new T.Mesh(new T.CircleGeometry(P.rayon, 28), new T.MeshBasicMaterial({ color: '#5e3c1f', transparent: true, opacity: 0.8, depthWrite: false })); f.rotation.x = -Math.PI / 2; f.position.set(x, y + 0.05, z); f.renderOrder = 2; scene.add(f); fxVie(f, P.lent * M, (k) => { f.material.opacity = 0.8 * Math.min(1, (1 - k) * 4); f.scale.setScalar(Math.min(1, k * 12)); }); } /* (la flaque qui reste le temps de la boue) */
+}
+function porceletsBoue(pt) {
+  const c0 = combat, P = PORCELETS, q = pointSort(pt, P.portee), x = q.x, z = q.z, y = solA(x, z), M = mxc(), pp = paysanMesh.position, dir = Math.atan2(x - pp.x, z - pp.z); son('sort');
+  onde(x, y + 0.05, z, 1.4, '#8e6640', 0.35, 0.8); mottes(x, y, z, 12, 1.0); poussiere(x, y, z, 6, 1, '#9a7650'); chiffre(P.nom, new T.Vector3(x, y + 1.8, z), 'gros');
+  const L = c0.porcelets = (c0.porcelets || []).filter((p) => !p.fini);
+  for (let i = 0; i < P.n; i++) { const a = dir + (i - 1) * 0.7, m = porceletBoue(), p = { x: x + Math.sin(a) * 0.5, z: z + Math.cos(a) * 0.5, ry: a, vie: P.vie, M, m, ph: i * 1.3, saut: 0.35 + i * 0.08, cible: null, fini: false }; poser(m, p.x, y, p.z, a); L.push(p); }
+}
+function majPorcelets(dt) {
+  const c = combat; if (!c || !c.porcelets || !c.porcelets.length) return; const P = PORCELETS, pris = new Set();
+  c.porcelets.forEach((p) => { if (p.fini) return; if (p.cible && p.cible.etat === 'actif') pris.add(p.cible.id); });
+  c.porcelets.forEach((p) => { if (p.fini) return; p.vie -= dt; if (p.vie <= 0) { boomPorcelet(c, p); return; }
+    if (!p.cible || p.cible.etat !== 'actif') { const A = monstresActifs().filter((o) => !(o.fume > 0)).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)); p.cible = A.find((o) => !pris.has(o.id)) || A[0] || null; if (p.cible) pris.add(p.cible.id); } /* (chacun le sien, tant qu'il y a assez de monstres) */
+    const y0 = solA(p.x, p.z); let v = 0;
+    if (p.saut > 0) { p.saut -= dt; } /* (ils sortent de la boue en sautant) */
+    else if (p.cible) { const o = p.cible, d = Math.hypot(o.x - p.x, o.z - p.z); if (d <= 0.7 + 0.35 * (o.d.ombre || 1)) { boomPorcelet(c, p); return; }
+      const w = ligneLibre({ x: p.x, z: p.z }, { x: o.x, z: o.z }) ? { x: o.x, z: o.z } : prochainPas(p, o.x, o.z, dt), dx = w.x - p.x, dz = w.z - p.z, Lw = Math.hypot(dx, dz) || 1; v = P.vitesse; p.x += dx / Lw * Math.min(Lw, v * dt); p.z += dz / Lw * Math.min(Lw, v * dt); tourner(p, Math.atan2(dx, dz), dt); }
+    else { v = P.vitesse * 0.6; p.x += Math.sin(p.ry) * v * dt; p.z += Math.cos(p.ry) * v * dt; }
+    p.ph += dt * (v > 0 ? 18 : 6); const m = p.m, U = m.userData, hop = p.saut > 0 ? Math.sin((1 - p.saut / 0.4) * Math.PI) * 0.7 : Math.abs(Math.sin(p.ph)) * 0.12;
+    m.position.set(p.x, solA(p.x, p.z) + Math.max(0, hop), p.z); m.rotation.y = p.ry; U.C.rotation.x = v > 0 ? 0.12 : 0; U.C.rotation.z = Math.sin(p.ph) * 0.08;
+    U.P.forEach((q) => { q.rotation.x = v > 0 ? Math.sin(p.ph + q.userData.ph) * 0.7 : 0; });
+    if (v > 0 && fxAlea() < dt * 10) mottes(p.x, y0, p.z, 1, 0.3); });
+  c.porcelets = c.porcelets.filter((p) => !p.fini);
+}
+for (let i = 0; i < PORCELETS.n; i++) INVOCS_NOMBRE.push((c) => !!(c.porcelets && c.porcelets.filter((p) => !p.fini && p.m)[i])); /* (chacun compte tant qu'il court) */
+{ const mB2 = majBouture; majBouture = function (dt) { const r = mB2.apply(this, arguments); const p = SRC_DEG; SRC_DEG = 'Porcelets de boue'; try { majPorcelets(dt); } finally { SRC_DEG = p; } return r; }; }
+{ const nCo = nettoyerCombat; nettoyerCombat = function (c) { try { if (c) { if (c.bworkGarde) { if (c.bouture === c.bworkGarde) c.bouture = null; const g = c.bworkGarde; c.bworkGarde = null; if (g.barre) g.barre.remove(); if (g.m) jeter(g.m); }
+      (c.porcelets || []).forEach((p) => { if (p.m) jeter(p.m); p.fini = true; }); c.porcelets = []; c.crocsVenin = 0; } } catch (e) { /* rien */ } return nCo.apply(this, arguments); }; }
+/* les trois sorts, aux touches des pieces */
+{ const exO2 = executerLeg; executerLeg = function (emp, pt, compter, tire) { const k = osaLegIci() && !tire ? legDe(emp) : null;
+    if (k === 'bworker' || k === 'koulosse' || k === 'dcochon') { const c = combat; if (!c || c.fin || (c[cdLeg(emp)] || 0) > 0) return; const pp = paysanMesh.position, cible = pt || { x: pp.x, z: pp.z };
+      if (k !== 'koulosse' && Math.hypot(cible.x - pp.x, cible.z - pp.z) > 0.05) paysanMesh.userData.angle = Math.atan2(cible.x - pp.x, cible.z - pp.z);
+      if (k === 'bworker') { c[cdLeg(emp)] = BWORK_GARDE.recharge; bworkGardeOsa(cible); } else if (k === 'koulosse') { c[cdLeg(emp)] = CROCS_VENIN.recharge; crocsVenimeux(); } else { c[cdLeg(emp)] = PORCELETS.recharge; porceletsBoue(cible); }
+      if (compter && c.st) c.st.sorts++; return; }
+  return exO2.apply(this, arguments); }; }
+{ const o = OBJETS['leg-docteur']; if (o) { const d = Object.getOwnPropertyDescriptor(o, 'pouvoir'), lire = d && d.get ? d.get : () => d && d.value;
+  Object.defineProperty(o, 'pouvoir', { get: () => { const t = lire.call(o); return tourelleNeuveIci() && typeof t === 'string' ? t.replace('chacune 40 % de tes dégâts', 'chacune ' + Math.round(TOURELLE_DOC.partNeuve * 100) + ' % de tes dégâts') : t; }, enumerable: true, configurable: true }); } } /* (la Tourelle a 60 %, sur le compte de Mathieu) */
