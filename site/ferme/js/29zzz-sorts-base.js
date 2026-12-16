@@ -389,7 +389,7 @@ function sautReculCra() {
 /* Oeil de lynx (60) : pendant 5 s, il tire 30 % plus vite et 2 cases plus loin
    L'effet : un grand oeil de lynx s'ouvre au-dessus de lui (pupille fendue) et plonge dans sa tete ; sa nouvelle portee s'allume au sol ; pendant 5 s, ses yeux
    brillent vert et laissent un filet de lumiere, une mire verte tourne a ses pieds, et ses fleches filent avec une trainee verte (traineeJuicy, plus bas) */
-const LYNX_CRA = { cadence: 1.3, portee: 2 * S, duree: 5, recharge: 18 };
+const LYNX_CRA = { cadence: 1.15, portee: 1 * S, duree: 8, recharge: 18 }; /* (16/12/2026, « +1 PO / +15 % de vitesse d'attaque, mais pendant 8 secondes au lieu de 5 », Mathieu ; avant : +30 %, 2 cases, 5 s) */
 const lynxCadence = () => (combat && !combat.fin && combat.lynx > 0 ? LYNX_CRA.cadence : 1) * viseeCadence(), lynxPortee = () => (combat && !combat.fin && combat.lynx > 0 ? LYNX_CRA.portee : 0) + viseePortee(); /* (viseeCadence, viseePortee : la Visee mutagene du Cra, plus bas, 16/12/2026) */
 function oeilLynxCra() {
   const c = combat, pp = paysanMesh.position, y = solA(pp.x, pp.z); c.lynx = LYNX_CRA.duree; son('sort'); gesteSB(['vise_1'], 0.55, { bloque: 0 });
@@ -771,7 +771,7 @@ const SORTS_BASE = {
   cra: {
     30: { icone: 'sortbase-cra-30', nom: 'Saut de recul', niv: 30, recharge: RECUL_CRA.recharge, teinte: '#9fe07a', desc: 'Il tire une flèche sur le monstre le plus proche (' + String(RECUL_CRA.mult).replace('.', ',') + ' fois ses dégâts) et bondit de 2 cases en arrière, pour garder ses distances.',
       lancer: () => sautReculCra() },
-    60: { icone: 'sortbase-cra-60', nom: 'Œil de lynx', niv: 60, recharge: LYNX_CRA.recharge, teinte: '#c8ff8a', desc: 'Pendant ' + LYNX_CRA.duree + ' s, il tire ' + Math.round((LYNX_CRA.cadence - 1) * 100) + ' % plus vite et 2 cases plus loin.',
+    60: { icone: 'sortbase-cra-60', nom: 'Œil de lynx', niv: 60, recharge: LYNX_CRA.recharge, teinte: '#c8ff8a', desc: 'Pendant ' + LYNX_CRA.duree + ' s, il tire ' + Math.round((LYNX_CRA.cadence - 1) * 100) + ' % plus vite et ' + (LYNX_CRA.portee / S) + ' case' + (LYNX_CRA.portee / S > 1 ? 's' : '') + ' plus loin.',
       lancer: () => oeilLynxCra() },
     90: { icone: 'sortbase-cra-90', nom: 'Flèche explosive', niv: 90, recharge: EXPLOSIVE_CRA.recharge, teinte: '#ff8a2e', desc: 'Elle vise d\'elle-même le plus gros groupe de monstres à portée (' + EXPLOSIVE_CRA.portee / S + ' cases de plus que tes flèches) et explose : ' + String(EXPLOSIVE_CRA.mult).replace('.', ',') + ' fois tes dégâts sur le monstre touché, et ' + EXPLOSIVE_CRA.autour + ' fois à ceux qui l\'entourent (' + String(EXPLOSIVE_CRA.rayon / S).replace('.', ',') + ' case).',
       visee: () => ({ rayon: 0.75, portee: statsPerso().portee + EXPLOSIVE_CRA.portee }), lancer: (pt) => flecheExplosiveCra(pt) } },
