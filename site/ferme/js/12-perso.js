@@ -851,8 +851,9 @@ function majTours(dt, s) {
     if (S_.fleches <= 0) { if (!majTours.vide) { majTours.vide = true; toast('Tes tours de défense n\'ont plus de flèches : achète-en à l\'HDV.', 'alerte'); } return; }
     majTours.vide = false; S_.fleches--; g.userData.cd = cadenceTour(ct); son('arc', null, -6); /* (les tours : l'arc, plus bas que celui du perso) */
     const de = new T.Vector3(); g.userData.pointe.getWorldPosition(de); const vers = cible.clone(); vers.y += mo ? 0.5 : 0.8;
-    const fl = boite(0.035, 0.035, 0.5, '#d9c08a'); scene.add(fl); fl.position.copy(de); fl.lookAt(vers); let u = 0;
-    effets.push((dt2) => { u += dt2 / 0.3; fl.position.lerpVectors(de, vers, Math.min(1, u)); if (u >= 1) { jeter(fl); if (mo) { if (typeof toucheTour === 'function') toucheTour(mo, ct); else blesser(mo, degatsTour(ct), false, 'def'); } else blesserVoleur(degatsTour(ct), 'Une tour de défense fait fuir le voleur de VSA !'); return true; } });
+    const ch = mo && typeof tirCharge === 'function' ? tirCharge(ct) : null; /* (la fleche chargee de la specialisation du chateau, 29zzzb-atelier-tours.js) */
+    const fl = ch ? boite(0.07, 0.07, 0.7, ch.couleur) : boite(0.035, 0.035, 0.5, '#d9c08a'); scene.add(fl); fl.position.copy(de); fl.lookAt(vers); let u = 0;
+    effets.push((dt2) => { u += dt2 / 0.3; fl.position.lerpVectors(de, vers, Math.min(1, u)); if (ch && Math.random() < 0.5) pouf(fl.position.x, fl.position.y, fl.position.z, 1, ch.couleur); if (u >= 1) { jeter(fl); if (mo) { if (typeof toucheTour === 'function') toucheTour(mo, ct, ch, pos); else blesser(mo, degatsTour(ct), false, 'def'); } else blesserVoleur(degatsTour(ct), 'Une tour de défense fait fuir le voleur de VSA !'); return true; } });
   });
 }
 function artTour() {

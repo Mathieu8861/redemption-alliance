@@ -71,7 +71,7 @@ const RELACHE_POTS = 5, AGE_RELACHE = 6 * 60 * MIN; /* (24 h puis 6 h le 17/11/2
 /* (17/11/2026, « fais en sorte qu'on puisse vendre une Gelée Royale aussi », Mathieu) : la Royale se vend comme les quatre Gelées qui la font par la fusion
    (Bleue, Menthe, Fraise, Citron), la moitié de leurs prix : fusionner puis vendre ne rapporte pas plus que vendre les quatre */
 const PRIX_ROYALE = GELEES_HDV.reduce((t, c) => t + GELEES[c].prix, 0);
-const prixReventeGelee = (g) => g.c === 'royale' ? Math.round(PRIX_ROYALE * 0.5 * NERF_KAMAS) : GELEES[g.c] && GELEES[g.c].prix ? Math.round(GELEES[g.c].prix * 0.5 * NERF_KAMAS) : 0;
+const prixReventeGelee = (g) => Math.round((g.c === 'royale' ? Math.round(PRIX_ROYALE * 0.5 * NERF_KAMAS) : GELEES[g.c] && GELEES[g.c].prix ? Math.round(GELEES[g.c].prix * 0.5 * NERF_KAMAS) : 0) * (typeof bonusReventeGeliere === 'function' ? bonusReventeGeliere() : 1)); /* (bonusReventeGeliere : +10 % par niveau de la Geliere, 29zzzc-enclos-voliere.js, 16/12/2026) */
 const peutRelacher = (g) => g.nee && g.arrivee && Date.now() - g.arrivee < AGE_RELACHE ? g.nom + ' est trop jeune : encore ' + dureeLisible(g.arrivee + AGE_RELACHE - Date.now()) + ' avant de pouvoir la vendre.' : '';
 function geleesFusion() {
   const L = (S_.gelees || []).filter(geleeFusionnable), rang = (g) => ({ faim: 0, pret: 1, prod: 2 })[etatGelee(g)];
