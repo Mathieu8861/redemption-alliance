@@ -64,9 +64,13 @@ let chargeAtelierTours = null;
 function assurerAtelierTours() {
   if (chargeAtelierTours) return chargeAtelierTours;
   chargeAtelierTours = chargerGlb('assets/modeles/jeu/atelier-tours.glb?v=' + VERSION_MODELES).then((G) => { versToon(G, { normales: 0.012, sansContour: SC_BATI }); const k = ECH_TOUR * 1.25;
-    const base = gabaritEchelle(G, 'AtelierTours', k, new T.Vector3(0, 0, 0)), sol = base.userData.solY || 0, n = G.getObjectByName('AtelierToursRouage');
-    if (n) { const axe = new T.Vector3(0.88, 0, -0.05), y0 = new T.Box3().setFromObject(n).getCenter(new T.Vector3()).y, c = gabaritEchelle(G, 'AtelierToursRouage', k, new T.Vector3(axe.x, 0, axe.z)), w = new T.Group(); w.name = 'engrenageAT';
-      const yb = new T.Box3().setFromObject(n).min.y; c.position.y += (yb - y0) * k; w.position.set(axe.x * k, (y0 - sol) * k, axe.z * k); w.add(c); base.add(w); }
+    const base = gabaritEchelle(G, 'AtelierTours', k, new T.Vector3(0, 0, 0)), sol = base.userData.solY || 0;
+    /* une piece qui tourne autour de l'axe x : le grand rouage du pignon et son axe, et (17/12/2026, « l'engrenage tourne dans le vide, il est relie a rien »,
+       Mathieu) la meule du bout de l'etabli, entrainee par la courroie de l'axe */
+    const tournante = (nomG, nomJ, axe) => { const n = G.getObjectByName(nomG); if (!n) return;
+      const y0 = new T.Box3().setFromObject(n).getCenter(new T.Vector3()).y, c = gabaritEchelle(G, nomG, k, new T.Vector3(axe.x, 0, axe.z)), w = new T.Group(); w.name = nomJ;
+      const yb = new T.Box3().setFromObject(n).min.y; c.position.y += (yb - y0) * k; w.position.set(axe.x * k, (y0 - sol) * k, axe.z * k); w.add(c); base.add(w); };
+    tournante('AtelierToursRouage', 'engrenageAT', new T.Vector3(0.88, 0, -0.05)); tournante('AtelierToursMeule', 'meuleAT', new T.Vector3(0.52, 0, -0.05));
     MODELES.atelierTours = base; construireBatiments(); }).catch((e) => { console.warn('atelier des tours', e); chargeAtelierTours = null; });
   return chargeAtelierTours;
 }
@@ -75,7 +79,8 @@ function poserAtelierToursBati(pose) { /* (construireBatiments, 11-ferme-3d.js) 
   if (!MODELES.atelierTours) { assurerAtelierTours(); return; }
   const m = pose('atelierTours', b.x, b.y, b.z, b.c0.id, rotDe('atelierTours')); poserAtelierToursBati.m = m; ancres.atelierTours = new T.Vector3(b.x, b.y + (MODELES.atelierTours.userData.hauteur || 2.4) + 0.4, b.z);
 }
-effets.push((dt) => { const m = poserAtelierToursBati.m; if (m && m.parent && GRAPH.decor !== false) { const e = m.userData.eng || (m.userData.eng = m.getObjectByName('engrenageAT')); if (e) e.rotation.x += dt * 0.6; } return false; });
+effets.push((dt) => { const m = poserAtelierToursBati.m; if (m && m.parent && GRAPH.decor !== false) { const e = m.userData.eng || (m.userData.eng = m.getObjectByName('engrenageAT')); if (e) e.rotation.x += dt * 0.6;
+  const u = m.userData.meule || (m.userData.meule = m.getObjectByName('meuleAT')); if (u) u.rotation.x += dt * 0.6 * 0.1 / 0.06; /* (la courroie : poulie de 0,1 sur l'axe, de 0,06 sur la meule) */ } return false; });
 /* le batiment dans les listes du jeu (sur le compte de Mathieu seulement) */
 if (typeof AP_ICI !== 'undefined' && AP_ICI) {
   AMELIOS.push({ id: 'atelierTours', nom: 'L\'atelier des tours', desc: 'L\'établi des tours de ton château : tu y fabriques les engrenages et les flèches spéciales, tu y choisis la spécialisation du château et tu montes les rangs de ses 4 tours. Il demande le château. Il prend une case d\'herbe libre, près de la grange.', couts: [AT2.bati.kamas], niv: AT2.bati.niv });
