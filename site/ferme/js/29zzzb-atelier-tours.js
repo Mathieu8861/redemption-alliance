@@ -113,14 +113,14 @@ function ouvrirAtelierTours(onglet) {
     else {
       const sp = A.spe ? AT2.spes.find((x) => x.id === A.spe) : null, N = A.speNiv, suiv = N < 5 ? AT2.speNivs[N] : null;
       const quoi = (k) => k <= 4 ? (k === 1 ? '1 tour spécialisée' : k === 4 ? 'les 4 tours spécialisées' : k + ' tours spécialisées') : 'l\'ulti de l\'arbalète, une fois par vague';
-      const niveauTxt = sp ? '<div class="art">' + ico('at-spe-' + sp.id) + '<div><b>' + sp.nom + ', niveau ' + N + ' sur 5</b> ' + crans(N, 5, quoi(N)) + '<div class="desc">' + (suiv ? 'Niveau ' + (N + 1) + ' : ' + quoi(N + 1) + '. ' + fmt(suiv.kamas) + ' kamas et ' + ligneRes(suiv.res) + '.' : 'Niveau maximum.') + '</div></div><div class="act">' +
+      const niveauTxt = sp ? '<div class="art">' + ico('at-spe-' + sp.id + '-v2') + '<div><b>' + sp.nom + ', niveau ' + N + ' sur 5</b> ' + crans(N, 5, quoi(N)) + '<div class="desc">' + (suiv ? 'Niveau ' + (N + 1) + ' : ' + quoi(N + 1) + '. ' + fmt(suiv.kamas) + ' kamas et ' + ligneRes(suiv.res) + '.' : 'Niveau maximum.') + '</div></div><div class="act">' +
         (!suiv ? '<span class="gr-aide">Max</span>' : nv < suiv.niv && !MODE_TEST ? '<span class="gr-aide">' + picto('cadenas', GRIS_PICTO) + 'Niveau ' + suiv.niv + '</span>' : '<button class="btn kamas" data-at2-speniv' + ((!MODE_TEST && S_.kamas < suiv.kamas) || manqueRes(suiv.res).length ? ' disabled' : '') + '>Niveau ' + (N + 1) + ' · ' + fmt(suiv.kamas) + ' ' + KAMA + '</button>') + '</div></div>' : '';
       const p1 = AT2.speNivs[0];
       const cartes = AT2.spes.map((x) => { const a = A.speAch.includes(x.id), sienne = A.spe === x.id;
         const bt = sienne ? '<span class="gr-aide">✓ Choisie</span>' : nv < p1.niv && !MODE_TEST ? '<span class="gr-aide">' + picto('cadenas', GRIS_PICTO) + 'Niveau ' + p1.niv + '</span>'
           : a ? '<button class="btn" data-at2-spe="' + x.id + '"' + (combat ? ' disabled' : '') + '>Prendre</button>'
           : '<button class="btn kamas" data-at2-spe="' + x.id + '"' + ((!MODE_TEST && S_.kamas < p1.kamas) || manqueRes(p1.res).length ? ' disabled' : '') + '>' + (A.spe ? 'Acheter' : 'Choisir') + ' · ' + fmt(p1.kamas) + ' ' + KAMA + '</button>';
-        return '<div class="art">' + ico('at-spe-' + x.id) + '<div><b>' + x.nom + '</b><div class="desc">' + x.tir + ' Ulti de l\'arbalète, <b>' + x.ulti + '</b> : ' + x.ultiTxt + '</div></div><div class="act">' + bt + '</div></div>'; }).join('');
+        return '<div class="art">' + ico('at-spe-' + x.id + '-v2') + '<div><b>' + x.nom + '</b><div class="desc">' + x.tir + ' Ulti de l\'arbalète, <b>' + x.ulti + '</b> : ' + x.ultiTxt + '</div></div><div class="act">' + bt + '</div></div>'; }).join('');
       corps = '<p class="hdv-aide">Une seule pour le château. Elle a 5 niveaux : 1, 2, 3 puis 4 tours spécialisées (une flèche chargée sur ' + AT2.chargee + '), puis l\'ulti de l\'arbalète. Une nouvelle spécialisation coûte ' + fmt(p1.kamas) + ' kamas et ' + ligneRes(p1.res) + ' ; tu reprends gratuitement celles déjà achetées, hors vague, et tu gardes ton niveau.</p>' + niveauTxt + '<div class="hdv-section">Les spécialisations</div>' + cartes;
     }
   } else {
@@ -134,7 +134,7 @@ function ouvrirAtelierTours(onglet) {
         AT2.lignes.map((L) => { const r = R[L.k] || 0, fini = r >= L.max, rr = r + 1, pk = AT2.prix(rr), pe = AT2.engrs(rr), nr = AT2.niv(rr), ordre = prec && (prec[L.k] || 0) < rr;
           const act = fini ? '<span class="gr-aide">Rang max</span>' : nv < nr && !MODE_TEST ? '<span class="gr-aide">' + picto('cadenas', GRIS_PICTO) + 'Niveau ' + nr + '</span>' : ordre && !MODE_TEST ? '<span class="gr-aide">Tour ' + s + ' d\'abord</span>'
             : '<button class="btn kamas" data-at2-rang="' + s + '|' + L.k + '"' + (!MODE_TEST && (S_.kamas < pk || A.engr < pe) ? ' disabled' : '') + '>Rang ' + rr + ' · ' + fmt(pk) + ' ' + KAMA + ' · ' + pe + ' engr.</button>';
-          return '<div class="art">' + ico('at-rang-' + { deg: 'degats', cad: 'cadence', por: 'portee' }[L.k]) + '<div><b>' + L.nom + '</b> ' + crans(r, L.max, 'rang ' + r + ' sur ' + L.max) + '<div class="desc">' + L.desc + ' ' + (fini ? 'Maintenant : <b>' + valeur(L.k, r) + '</b>.' : (r ? '<s>' + valeur(L.k, r) + '</s> → ' : 'Au rang 1 : ') + '<b>' + valeur(L.k, rr) + '</b>.') + '</div></div><div class="act">' + act + '</div></div>'; }).join('');
+          return '<div class="art">' + ico('at-rang-' + { deg: 'degats', cad: 'cadence', por: 'portee' }[L.k] + '-v2') + '<div><b>' + L.nom + '</b> ' + crans(r, L.max, 'rang ' + r + ' sur ' + L.max) + '<div class="desc">' + L.desc + ' ' + (fini ? 'Maintenant : <b>' + valeur(L.k, r) + '</b>.' : (r ? '<s>' + valeur(L.k, r) + '</s> → ' : 'Au rang 1 : ') + '<b>' + valeur(L.k, rr) + '</b>.') + '</div></div><div class="act">' + act + '</div></div>'; }).join('');
     }
   }
   ouvrirModale('atelier-tours', entete('L\'atelier des tours') + onglets + stock + corps);
@@ -201,5 +201,5 @@ function lancerUltiArb() {
     b.innerHTML = '<span class="rond" id="arb-ulti-rond"><img class="trois-d" id="arb-ulti-img" src="assets/icones/arbalete.png?v=' + VERSION_MODELES + '" alt=""><span>Arbalète</span></span><small id="arb-ulti-etat">prêt</small>';
     b.addEventListener('click', (e) => { e.stopPropagation(); lancerUltiArb(); }); z.appendChild(b); };
   coller(); setInterval(() => { if (!atToursIci()) return; coller(); const b = $('b-arb-ulti'); if (!b) return; const vis = ultiArbPret(); b.hidden = !vis; if (!vis) return;
-    const A = at2(), sp = speAt(), fait = combat.ultiArb, sans = A.fsp <= 0 && !MODE_TEST, r = $('arb-ulti-rond'); r.style.setProperty('--teinte', sp.couleur); r.style.setProperty('--cd', fait || sans ? '100%' : '0%'); r.querySelector('span').textContent = sp.ulti; { const im = $('arb-ulti-img'), src = 'assets/icones/at-spe-' + sp.id + '.png?v=' + VERSION_MODELES; if (im && im.getAttribute('src') !== src) im.setAttribute('src', src); }
+    const A = at2(), sp = speAt(), fait = combat.ultiArb, sans = A.fsp <= 0 && !MODE_TEST, r = $('arb-ulti-rond'); r.style.setProperty('--teinte', sp.couleur); r.style.setProperty('--cd', fait || sans ? '100%' : '0%'); r.querySelector('span').textContent = sp.ulti; { const im = $('arb-ulti-img'), src = 'assets/icones/at-spe-' + sp.id + '-v2.png?v=' + VERSION_MODELES; if (im && im.getAttribute('src') !== src) im.setAttribute('src', src); }
     $('arb-ulti-etat').textContent = fait ? 'fait' : sans ? 'sans flèche' : 'prêt (' + A.fsp + ')'; }, 300); }
