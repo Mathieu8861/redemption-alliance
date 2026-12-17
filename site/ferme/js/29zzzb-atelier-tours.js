@@ -106,7 +106,7 @@ function ouvrirAtelierTours(onglet) {
     const faisF = (I) => MODE_TEST || (G[I[0]] || 0) >= I[1] || (I[2] && (G[I[2][0]] || 0) >= I[2][1]), peutF = AT2.fleche.il.every(faisF);
     corps = '<div class="art">' + ico('engrenage') + '<div><b>Engrenage</b><div class="desc">La pièce des rangs des tours. ' + fmt(AT2.engr.kamas) + ' kamas, et ' + ligneRes(AT2.engr.res) + '.</div></div><div class="act">' +
         '<button class="btn discret" data-at2-engr="5"' + (peutE(5) ? '' : ' disabled') + '>×5</button><button class="btn kamas" data-at2-engr="1"' + (peutE(1) ? '' : ' disabled') + '>Fabriquer</button></div></div>' +
-      '<div class="art">' + ico('fleche-speciale') + '<div><b>Flèche spéciale</b><div class="desc">Pour l\'ulti de l\'arbalète (spécialisation niveau 5), une par ulti. ' +
+      '<div class="art">' + ico('fleche-speciale-v2') /* (17/12/2026 : refaite, « la fleche est affreuse », Mathieu ; nouveau nom contre le cache) */ + '<div><b>Flèche spéciale</b><div class="desc">Pour l\'ulti de l\'arbalète (spécialisation niveau 5), une par ulti. ' +
         AT2.fleche.il.map((I) => fmt(I[1]) + ' ' + nomRessources(I[0], I[1]) + ' (' + fmt(G[I[0]] || 0) + ')' + (I[2] ? ' ou ' + fmt(I[2][1]) + ' ' + nomRessources(I[2][0], I[2][1]) + ' (' + fmt(G[I[2][0]] || 0) + ')' : '')).join(', ') + '.</div></div><div class="act"><button class="btn kamas" data-at2-fleche' + (peutF ? '' : ' disabled') + '>Fabriquer</button></div></div>';
   } else if (v === 'spe') {
     if (!chat) corps = '<p class="hdv-aide">La spécialisation se choisit avec le château.</p>';
