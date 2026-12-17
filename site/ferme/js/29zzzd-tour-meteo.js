@@ -118,12 +118,17 @@ function ouvrirTourMeteo() {
   if (!meteoIci()) return; if (!tourMeteoBatie()) { toast('Construis d\'abord la tour météo (HDV, Construire, niveau ' + METEO_T.bati.niv + ').'); return; }
   const M = etatMeteo(), t = heureVraie(), k = Math.min(1, M.energie / METEO_T.energieMax);
   const encours = ['pluie', 'soleil', 'engrais'].map((m) => { const e = meteoEnCours(m, t); return e ? (m === 'pluie' ? 'il pleut' : m === 'soleil' ? 'beau temps' : 'engrais') + ' jusqu\'à ' + heureLisible(e[2]) : null; }).filter(Boolean);
-  const energie = '<div class="art"><span class="pic">' + picto('charge', '#ffd84a') + '</span><div><b>Le paratonnerre</b><div class="desc">Il stocke l\'électricité sous la pluie (averses et ballons nuageux), même quand tu n\'es pas là. Elle alimentera le château niveau 7, bientôt.</div>' +
-    '<div style="margin-top:6px;height:10px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden"><div style="height:100%;width:' + Math.round(k * 100) + '%;background:linear-gradient(90deg,#4aa8ff,#9fe0ff)"></div></div>' +
-    '<div class="desc">' + fmt(Math.floor(M.energie)) + ' / ' + fmt(METEO_T.energieMax) + ' d\'énergie</div></div></div>';
-  const ballons = METEO_T.ballons.map((B) => { const cout = fmt(B.kamas) + ' kamas, ' + B.il.map((it) => fmt(it[2]) + ' ' + nomTM(it) + ' (' + fmt(stockTM(it)) + ')' + (it[3] ? ' ou ' + fmt(it[3][2]) + ' ' + nomTM(it[3]) + ' (' + fmt(stockTM(it[3])) + ')' : '')).join(', ');
-    return '<div class="art">' + ico('ballon-' + B.id + '-v2') + '<div><b>' + B.nom + '</b> <span class="gr-aide">' + fmt(M.b[B.id]) + ' en réserve</span><div class="desc">' + B.desc + ' Fabrication : ' + cout + '.</div></div><div class="act">' +
-      '<button class="btn" data-tm-fab="' + B.id + '"' + (peutBallon(B) ? '' : ' disabled') + '>Fabriquer</button><button class="btn kamas" data-tm-lancer="' + B.id + '"' + (MODE_TEST || M.b[B.id] > 0 ? '' : ' disabled') + '>Lancer</button></div></div>'; }).join('');
+  /* (17/12/2026, « faut les faire dans le nouveau comme l'atelier », Mathieu : les cartes de l'atelier, carteFab, 29zzzb ; un cout de la grange, de la poudre
+     d'os ou du tonneau a poissons est une case avec son image et le stock) */
+  const energie = carteFab({ pic: '<span style="display:grid;place-items:center;transform:scale(2.4)">' + picto('charge', '#ffd84a') + '</span>', nom: 'Le paratonnerre', reserve: fmt(Math.floor(M.energie)) + ' / ' + fmt(METEO_T.energieMax) + ' d\'énergie',
+    desc: 'Il stocke l\'électricité sous la pluie (averses et ballons nuageux), même quand tu n\'es pas là. Elle alimentera le château niveau 7, bientôt.',
+    milieu: '<div style="margin-top:10px;height:10px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden"><div style="height:100%;width:' + Math.round(k * 100) + '%;background:linear-gradient(90deg,#4aa8ff,#9fe0ff)"></div></div>' });
+  const icoTM = (it) => (it[0] === 'g' ? it[1] : it[0] === 'p' ? 'poudre-os' : 'poisson-goujon');
+  const caseTM = (it, etat) => caseFab(icoTM(it), it[2], nomTM(it), stockTM(it), etat != null ? etat : !MODE_TEST && stockTM(it) < it[2] ? 'manque' : '');
+  const ballons = METEO_T.ballons.map((B) => carteFab({ ico: 'ballon-' + B.id + '-v2', nom: B.nom, reserve: fmt(M.b[B.id]) + ' en réserve', desc: B.desc,
+    cases: [caseKamasFab(B.kamas)].concat(B.il.filter((it) => !it[3]).map((it) => caseTM(it))),
+    choix: B.il.filter((it) => it[3]).map((it) => { const a = stockTM(it) >= it[2], b = stockTM(it[3]) >= it[3][2], et = (ok) => (MODE_TEST || ok ? '' : a || b ? 'terne' : 'manque'); return [caseTM(it, et(a)), caseTM(it[3], et(b))]; }),
+    boutons: '<button class="btn discret" data-tm-lancer="' + B.id + '"' + (MODE_TEST || M.b[B.id] > 0 ? '' : ' disabled') + '>Lancer</button><button class="btn kamas" data-tm-fab="' + B.id + '"' + (peutBallon(B) ? '' : ' disabled') + '>Fabriquer</button>' })).join('');
   ouvrirModale('tour-meteo', entete('La tour météo') + '<p class="hdv-aide">' + (encours.length ? 'En ce moment : ' + encours.join(', ') + '.' : 'Aucun ballon en cours.') + ' Un ballon dure 30 min ; un deuxième du même genre ajoute 30 min. Le nuageux arrête le soleil, et l\'inverse.' + (MODE_TEST ? ' Mode test : tout est libre.' : '') + '</p>' +
     energie + '<div class="hdv-section">Les ballons</div>' + ballons);
 }

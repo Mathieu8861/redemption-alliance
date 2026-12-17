@@ -93,6 +93,20 @@ const ligneRes = (res) => res.map(([id, q]) => '<span style="' + (manqueRes([[id
 { const amAv = ACTIONS.amelio; ACTIONS.amelio = function (id) { if (id !== 'atelierTours') return amAv.apply(this, arguments);
   if (niv(id) === 0 && !MODE_TEST) { if (!aChateau()) { toast('Il faut d\'abord le château.', 'alerte'); return; } if (manqueRes(AT2.bati.res).length) { toast('Il te manque des ressources dans ta grange.', 'alerte'); return; } }
   const n0 = niv(id), r = amAv.apply(this, arguments); if (n0 === 0 && niv(id) > 0 && !MODE_TEST) { AT2.bati.res.forEach(([rid, q]) => { S_.grange[rid] -= q; }); rendreGrange(); sauver(); } return r; }; }
+/* ---------- LES CARTES DE FABRICATION AU STYLE DE L'ATELIER (17/12/2026, « les nouveaux batiments / nouvelles recettes / créations, tu les as fait dans
+   l'ancien style, faut les faire dans le nouveau comme l'atelier d'aujourd'hui », Mathieu) : la carte d'une recette de l'atelier (ouvrirAtelier, 03-equipements.js,
+   classes .atl) : image, nom, ce qu'on a en reserve et l'explication en grand ; « Il te faut » : une case par cout (image, nombre, nom, le stock en vert ou en
+   rouge) ; « au choix » : chaque « l'un ou l'autre » dans son cadre en pointilles ; les boutons en bas a droite. Pour l'atelier des tours, les ballons de la tour
+   meteo (29zzzd) et les filets lestes (29zzze). Avant : des lignes de texte « 2 Laines de Bouftou (6) · 2 Os de Chafer (115) ». ---------- */
+const imgFab = (n) => '<img src="assets/icones/' + n + '.png?v=' + VERSION_MODELES + '" alt="">';
+const caseFab = (ic, k, nom, stock, etat) => '<span class="atl-ing' + (etat ? ' ' + etat : '') + '">' + imgFab(ic) + '<span><b>' + fmt(k) + '</b> ' + nom + '</span><i>' + fmt(Math.floor(stock)) + ' en stock</i></span>';
+const caseKamasFab = (k) => caseFab('kama', k, 'kamas', S_.kamas, !MODE_TEST && S_.kamas < k ? 'manque' : '');
+const caseResFab = (id, q, etat) => { const n = (S_.grange || {})[id] || 0; return caseFab(id, q, nomRessources(id, q), n, etat != null ? etat : !MODE_TEST && n < q ? 'manque' : ''); };
+const choixResFab = ([id, q, ou]) => { const G = S_.grange || {}, a = (G[id] || 0) >= q, b = (G[ou[0]] || 0) >= ou[1], et = (ok) => (MODE_TEST || ok ? '' : a || b ? 'terne' : 'manque'); return [caseResFab(id, q, et(a)), caseResFab(ou[0], ou[1], et(b))]; };
+const carteFab = (o) => '<div class="atl"><div class="atl-tete"><span class="atl-ico">' + (o.pic || imgFab(o.ico)) + '</span><div><h3>' + o.nom + (o.reserve != null ? ' <small>' + o.reserve + '</small>' : '') + '</h3>' + (o.desc ? '<p>' + o.desc + '</p>' : '') + '</div></div>' + (o.milieu || '') +
+  (o.cases && o.cases.length ? '<div class="atl-titre">' + (o.titre || 'Il te faut') + '</div><div class="atl-ings">' + o.cases.join('') + '</div>' : '') +
+  (o.choix && o.choix.length ? '<div class="atl-titre">' + (o.cases && o.cases.length ? 'Et, au choix' : 'Au choix') + ' : l\'un ou l\'autre</div>' + o.choix.map(([a, b]) => '<div class="atl-choix">' + a + '<em>ou</em>' + b + '</div>').join('') : '') +
+  (o.boutons ? '<div class="atl-bas">' + o.boutons + '</div>' : '') + '</div>';
 /* ---------- la fenetre de l'atelier ---------- */
 const ongletAt = { v: 'fab', tour: 0 };
 function ouvrirAtelierTours(onglet) {
@@ -104,24 +118,31 @@ function ouvrirAtelierTours(onglet) {
   if (v === 'fab') {
     const peutE = (k) => MODE_TEST || (S_.kamas >= AT2.engr.kamas * k && AT2.engr.res.every(([id, q]) => (G[id] || 0) >= q * k));
     const faisF = (I) => MODE_TEST || (G[I[0]] || 0) >= I[1] || (I[2] && (G[I[2][0]] || 0) >= I[2][1]), peutF = AT2.fleche.il.every(faisF);
-    corps = '<div class="art">' + ico('engrenage') + '<div><b>Engrenage</b><div class="desc">La pièce des rangs des tours. ' + fmt(AT2.engr.kamas) + ' kamas, et ' + ligneRes(AT2.engr.res) + '.</div></div><div class="act">' +
-        '<button class="btn discret" data-at2-engr="5"' + (peutE(5) ? '' : ' disabled') + '>×5</button><button class="btn kamas" data-at2-engr="1"' + (peutE(1) ? '' : ' disabled') + '>Fabriquer</button></div></div>' +
-      '<div class="art">' + ico('fleche-speciale-v2') /* (17/12/2026 : refaite, « la fleche est affreuse », Mathieu ; nouveau nom contre le cache) */ + '<div><b>Flèche spéciale</b><div class="desc">Pour l\'ulti de l\'arbalète (spécialisation niveau 5), une par ulti. ' +
-        AT2.fleche.il.map((I) => fmt(I[1]) + ' ' + nomRessources(I[0], I[1]) + ' (' + fmt(G[I[0]] || 0) + ')' + (I[2] ? ' ou ' + fmt(I[2][1]) + ' ' + nomRessources(I[2][0], I[2][1]) + ' (' + fmt(G[I[2][0]] || 0) + ')' : '')).join(', ') + '.</div></div><div class="act"><button class="btn kamas" data-at2-fleche' + (peutF ? '' : ' disabled') + '>Fabriquer</button></div></div>';
+    const reserve = (n) => fmt(n) + ' en réserve';
+    corps = carteFab({ ico: 'engrenage', nom: 'Engrenage', reserve: reserve(A.engr), desc: 'La pièce des rangs des tours : chaque rang en demande quelques-uns (onglet Rangs des tours).',
+        cases: [caseKamasFab(AT2.engr.kamas)].concat(AT2.engr.res.map(([id, q]) => caseResFab(id, q))),
+        boutons: (peutE(5) ? '<button class="btn discret" data-at2-engr="5">×5</button>' : '') + '<button class="btn kamas" data-at2-engr="1"' + (peutE(1) ? '' : ' disabled') + '>Fabriquer</button>' }) +
+      carteFab({ ico: 'fleche-speciale-v2' /* (17/12/2026 : refaite, « la fleche est affreuse », Mathieu ; nouveau nom contre le cache) */, nom: 'Flèche spéciale', reserve: reserve(A.fsp), desc: 'Pour l\'ulti de l\'arbalète (spécialisation niveau 5) : une flèche par ulti.',
+        cases: AT2.fleche.il.filter((I) => !I[2]).map(([id, q]) => caseResFab(id, q)), choix: AT2.fleche.il.filter((I) => I[2]).map(choixResFab),
+        boutons: '<button class="btn kamas" data-at2-fleche' + (peutF ? '' : ' disabled') + '>Fabriquer</button>' });
   } else if (v === 'spe') {
     if (!chat) corps = '<p class="hdv-aide">La spécialisation se choisit avec le château.</p>';
     else {
       const sp = A.spe ? AT2.spes.find((x) => x.id === A.spe) : null, N = A.speNiv, suiv = N < 5 ? AT2.speNivs[N] : null;
       const quoi = (k) => k <= 4 ? (k === 1 ? '1 tour spécialisée' : k === 4 ? 'les 4 tours spécialisées' : k + ' tours spécialisées') : 'l\'ulti de l\'arbalète, une fois par vague';
-      const niveauTxt = sp ? '<div class="art">' + ico('at-spe-' + sp.id + '-v2') + '<div><b>' + sp.nom + ', niveau ' + N + ' sur 5</b> ' + crans(N, 5, quoi(N)) + '<div class="desc">' + (suiv ? 'Niveau ' + (N + 1) + ' : ' + quoi(N + 1) + '. ' + fmt(suiv.kamas) + ' kamas et ' + ligneRes(suiv.res) + '.' : 'Niveau maximum.') + '</div></div><div class="act">' +
-        (!suiv ? '<span class="gr-aide">Max</span>' : nv < suiv.niv && !MODE_TEST ? '<span class="gr-aide">' + picto('cadenas', GRIS_PICTO) + 'Niveau ' + suiv.niv + '</span>' : '<button class="btn kamas" data-at2-speniv' + ((!MODE_TEST && S_.kamas < suiv.kamas) || manqueRes(suiv.res).length ? ' disabled' : '') + '>Niveau ' + (N + 1) + ' · ' + fmt(suiv.kamas) + ' ' + KAMA + '</button>') + '</div></div>' : '';
+      const coutsFab = (kamas, res) => [caseKamasFab(kamas)].concat(res.map(([id, q]) => caseResFab(id, q)));
+      const niveauTxt = sp ? carteFab({ ico: 'at-spe-' + sp.id + '-v2', nom: sp.nom, reserve: 'niveau ' + N + ' sur 5', desc: 'En ce moment : ' + quoi(N) + '.' + (suiv ? ' Au niveau ' + (N + 1) + ' : ' + quoi(N + 1) + '.' : ''),
+        titre: 'Pour le niveau ' + (N + 1), cases: suiv ? coutsFab(suiv.kamas, suiv.res) : [],
+        boutons: !suiv ? '<span class="gr-aide">Niveau maximum</span>' : nv < suiv.niv && !MODE_TEST ? '<span class="gr-aide">' + picto('cadenas', GRIS_PICTO) + 'Niveau ' + suiv.niv + '</span>'
+          : '<button class="btn kamas" data-at2-speniv' + ((!MODE_TEST && S_.kamas < suiv.kamas) || manqueRes(suiv.res).length ? ' disabled' : '') + '>Passer au niveau ' + (N + 1) + '</button>' }) : '';
       const p1 = AT2.speNivs[0];
+      const prix = '<div class="atl"><div class="atl-titre" style="margin-top:0">Une nouvelle spécialisation</div><div class="atl-ings">' + coutsFab(p1.kamas, p1.res).join('') + '</div></div>';
       const cartes = AT2.spes.map((x) => { const a = A.speAch.includes(x.id), sienne = A.spe === x.id;
         const bt = sienne ? '<span class="gr-aide">✓ Choisie</span>' : nv < p1.niv && !MODE_TEST ? '<span class="gr-aide">' + picto('cadenas', GRIS_PICTO) + 'Niveau ' + p1.niv + '</span>'
-          : a ? '<button class="btn" data-at2-spe="' + x.id + '"' + (combat ? ' disabled' : '') + '>Prendre</button>'
-          : '<button class="btn kamas" data-at2-spe="' + x.id + '"' + ((!MODE_TEST && S_.kamas < p1.kamas) || manqueRes(p1.res).length ? ' disabled' : '') + '>' + (A.spe ? 'Acheter' : 'Choisir') + ' · ' + fmt(p1.kamas) + ' ' + KAMA + '</button>';
-        return '<div class="art">' + ico('at-spe-' + x.id + '-v2') + '<div><b>' + x.nom + '</b><div class="desc">' + x.tir + ' Ulti de l\'arbalète, <b>' + x.ulti + '</b> : ' + x.ultiTxt + '</div></div><div class="act">' + bt + '</div></div>'; }).join('');
-      corps = '<p class="hdv-aide">Une seule pour le château. Elle a 5 niveaux : 1, 2, 3 puis 4 tours spécialisées (une flèche chargée sur ' + AT2.chargee + '), puis l\'ulti de l\'arbalète. Une nouvelle spécialisation coûte ' + fmt(p1.kamas) + ' kamas et ' + ligneRes(p1.res) + ' ; tu reprends gratuitement celles déjà achetées, hors vague, et tu gardes ton niveau.</p>' + niveauTxt + '<div class="hdv-section">Les spécialisations</div>' + cartes;
+          : a ? '<button class="btn kamas" data-at2-spe="' + x.id + '"' + (combat ? ' disabled' : '') + '>Reprendre</button>'
+          : '<button class="btn kamas" data-at2-spe="' + x.id + '"' + ((!MODE_TEST && S_.kamas < p1.kamas) || manqueRes(p1.res).length ? ' disabled' : '') + '>' + (A.spe ? 'Acheter' : 'Choisir') + '</button>';
+        return carteFab({ ico: 'at-spe-' + x.id + '-v2', nom: x.nom, reserve: a && !sienne ? 'déjà achetée' : null, desc: x.tir + ' Ulti de l\'arbalète, <b>' + x.ulti + '</b> : ' + x.ultiTxt, boutons: bt }); }).join('');
+      corps = '<p class="hdv-aide">Une seule pour le château. Elle a 5 niveaux : 1, 2, 3 puis 4 tours spécialisées (une flèche chargée sur ' + AT2.chargee + '), puis l\'ulti de l\'arbalète. Tu reprends gratuitement celles déjà achetées, hors vague, et tu gardes ton niveau.</p>' + niveauTxt + '<div class="hdv-section">Les spécialisations</div>' + prix + cartes;
     }
   } else {
     if (!chat) corps = '<p class="hdv-aide">Les rangs se montent sur les 4 tours du château.</p>';
@@ -132,12 +153,14 @@ function ouvrirAtelierTours(onglet) {
         return k === 'deg' ? fmt(Math.round(NIV_TOURS.deg[5] * b)) + ' dégâts' : k === 'cad' ? 'un tir toutes les ' + virgule(Math.round(NIV_TOURS.cadence[5] / b * 100) / 100) + ' s' : enCases(NIV_TOURS.portee[5] + b) + ' cases'; };
       corps = '<p class="hdv-aide">Dans l\'ordre : une tour ne dépasse jamais celle d\'avant sur une ligne. Chaque rang coûte des kamas et des engrenages (' + fmt(A.engr) + ' en réserve).</p>' + tours +
         AT2.lignes.map((L) => { const r = R[L.k] || 0, fini = r >= L.max, rr = r + 1, pk = AT2.prix(rr), pe = AT2.engrs(rr), nr = AT2.niv(rr), ordre = prec && (prec[L.k] || 0) < rr;
-          const act = fini ? '<span class="gr-aide">Rang max</span>' : nv < nr && !MODE_TEST ? '<span class="gr-aide">' + picto('cadenas', GRIS_PICTO) + 'Niveau ' + nr + '</span>' : ordre && !MODE_TEST ? '<span class="gr-aide">Tour ' + s + ' d\'abord</span>'
-            : '<button class="btn kamas" data-at2-rang="' + s + '|' + L.k + '"' + (!MODE_TEST && (S_.kamas < pk || A.engr < pe) ? ' disabled' : '') + '>Rang ' + rr + ' · ' + fmt(pk) + ' ' + KAMA + ' · ' + pe + ' engr.</button>';
-          return '<div class="art">' + ico('at-rang-' + { deg: 'degats', cad: 'cadence', por: 'portee' }[L.k] + '-v2') + '<div><b>' + L.nom + '</b> ' + crans(r, L.max, 'rang ' + r + ' sur ' + L.max) + '<div class="desc">' + L.desc + ' ' + (fini ? 'Maintenant : <b>' + valeur(L.k, r) + '</b>.' : (r ? '<s>' + valeur(L.k, r) + '</s> → ' : 'Au rang 1 : ') + '<b>' + valeur(L.k, rr) + '</b>.') + '</div></div><div class="act">' + act + '</div></div>'; }).join('');
+          const act = fini ? '<span class="gr-aide">Rang maximum</span>' : nv < nr && !MODE_TEST ? '<span class="gr-aide">' + picto('cadenas', GRIS_PICTO) + 'Niveau ' + nr + '</span>' : ordre && !MODE_TEST ? '<span class="gr-aide">Tour ' + s + ' d\'abord</span>'
+            : '<button class="btn kamas" data-at2-rang="' + s + '|' + L.k + '"' + (!MODE_TEST && (S_.kamas < pk || A.engr < pe) ? ' disabled' : '') + '>Rang ' + rr + '</button>';
+          return carteFab({ ico: 'at-rang-' + { deg: 'degats', cad: 'cadence', por: 'portee' }[L.k] + '-v2', nom: L.nom, reserve: 'rang ' + r + ' sur ' + L.max,
+            desc: L.desc + ' ' + (fini ? 'Maintenant : <b>' + valeur(L.k, r) + '</b>.' : (r ? '<s>' + valeur(L.k, r) + '</s> → ' : 'Au rang 1 : ') + '<b>' + valeur(L.k, rr) + '</b>.'),
+            titre: 'Pour le rang ' + rr, cases: fini ? [] : [caseKamasFab(pk), caseFab('engrenage', pe, pe > 1 ? 'engrenages' : 'engrenage', A.engr, !MODE_TEST && A.engr < pe ? 'manque' : '')], boutons: act }); }).join('');
     }
   }
-  ouvrirModale('atelier-tours', entete('L\'atelier des tours') + onglets + stock + corps);
+  ouvrirModale('atelier-tours', entete('L\'atelier des tours') + onglets + (v === 'fab' ? (MODE_TEST ? '<p class="hdv-aide">Mode test : tout est libre.</p>' : '') : stock) + corps);
 }
 const payerAt2 = (kamas, res) => { if (MODE_TEST) return true; if (S_.kamas < kamas) { toast('Il manque ' + fmt(kamas - S_.kamas) + ' kamas.'); return false; } if (manqueRes(res).length) { toast('Il te manque des ressources dans ta grange.'); return false; } S_.kamas -= kamas; res.forEach(([id, q]) => { S_.grange[id] -= q; }); return true; };
 function fabriquerEngrenages(k) { const A = at2(); if (!payerAt2(AT2.engr.kamas * k, AT2.engr.res.map(([id, q]) => [id, q * k]))) return; A.engr += k; son('niveau'); toast('+' + k + ' engrenage' + (k > 1 ? 's' : '') + ' : ' + fmt(A.engr) + ' en réserve.', 'or'); }
