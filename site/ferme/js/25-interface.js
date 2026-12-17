@@ -894,7 +894,7 @@ document.addEventListener('click', (e) => {
   else if (b.dataset.fpPanoN) { persoPanoN = +b.dataset.fpPanoN; ouvrirPerso(); } /* (le nombre de pieces de la fiche d'une panoplie, 25/11/2026) */
   else if (b.dataset.fpPano != null) { persoPano = b.dataset.fpPano === '' ? null : +b.dataset.fpPano; ouvrirPerso(); }
   else if (b.dataset.fpSel) ouvrirPerso(b.dataset.fpSel);
-  else if (b.dataset.fpSlot) { const k = S_.equip[b.dataset.fpSlot]; persoFiltre = 'tout'; persoEmp = b.dataset.fpSlot; ouvrirPerso(k || b.dataset.fpSlot); }
+  else if (b.dataset.fpSlot) { const k = S_.equip[b.dataset.fpSlot], e = b.dataset.fpSlot; persoFiltre = (typeof AP_ICI !== 'undefined' && AP_ICI) && Object.keys(S_.sac).some((x) => S_.sac[x] > 0 && obj(x) && obj(x).emp === e) ? e : 'tout'; /* (17/12/2026, « quand on cliquait sur un item dans notre stuff avant dans l'inventaire ça mettait directement la cellule de tri sur l'item en question », Mathieu : le tri du sac du 13/12 defaisait le rangement par emplacement ; la case touchee met le filtre du sac sur son emplacement, s'il y en a dans le sac ; compte de Mathieu jusqu'a la sortie du 18/12, AP_ICI) */ persoEmp = e; ouvrirPerso(k || e); }
   else if (b.dataset.fpFiltre) { persoFiltre = b.dataset.fpFiltre; persoEmp = null; ouvrirPerso(); }
   else if (b.dataset.fpOnglet) { persoOnglet = b.dataset.fpOnglet; ouvrirPerso(); }
   else if (b.hasAttribute('data-ma-ferme')) { ouvrirPerso(); persoOnglet = 'ferme'; ouvrirPerso(); }
