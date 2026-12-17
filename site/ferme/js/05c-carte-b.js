@@ -61,12 +61,15 @@ function socleCarteB(classe, c2) {
 }
 /* le portrait a la hauteur commune (appele a chaque portrait pose, par lnTaillePortrait) */
 function carteBTaille(im, h) {
-  const he = im.closest('.heros'), cl = he && he.dataset.cl, sc = im.closest('.scene'); if (!h || !sc) return;
+  const he = im.closest('.heros'), cl = he && he.dataset.cl, sc = im.closest('.scene'); if (!h || !sc) return; im.dataset.cbH = h; /* (gardee pour le recalcul quand la fenetre change de taille, plus bas) */
   /* (14/12/2026 : la carte plus basse sur PC, css) : la place se lit sur la carte, entre le bas du niveau et la ligne des pieds, au lieu de chiffres fixes */
   const niv = he && he.querySelector('.niv'), pieds = parseFloat(getComputedStyle(im).bottom) || CARTE_B.pieds, hautLib = niv && niv.offsetHeight ? niv.offsetTop + niv.offsetHeight + 6 : 116;
   const dispo = sc.clientHeight - pieds - hautLib, cible = Math.min(CARTE_B.hauteur, dispo > 60 ? dispo : CARTE_B.hauteur);
   im.style.scale = (cible / h * (CARTE_B.echelle[cl] || 1)).toFixed(3); im.style.translate = ((CARTE_B.decalage[cl] || 0)) + 'px 0';
 }
+/* (17/12/2026, « verifie la carte B en responsive », Mathieu) : la carte change de hauteur avec la fenetre (410 px, 320 px sur un portable) ; sans recalcul, une
+   fenetre agrandie ou un ecran tourne laissait le perso a son ancienne taille, la tete sous le nom et le niveau. On le remet a la place libre apres chaque changement. */
+{ let t = 0; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { document.querySelectorAll('#accueil-carte .carte-b .perso[data-cb-h]').forEach((im) => { try { carteBTaille(im, +im.dataset.cbH); } catch (e) { /* rien */ } }); }, 150); }); }
 function carteBHabiller() {
   const carte = document.getElementById('accueil-carte'), grille = carte && carte.querySelector('.heros-grille'); if (!grille || !carteBOk()) return;
   grille.classList.add('carte-b');
