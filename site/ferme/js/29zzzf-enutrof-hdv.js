@@ -48,3 +48,21 @@
   }
   charger().catch((e) => console.error('enutrof hdv', e));
 })();
+/* L'ETAL DE L'HDV REFAIT (17/12/2026, « refais l'etal de l'HDV » puis « mets des ressources qui existent vraiment en jeu, potion, laine, cereale », Mathieu) :
+   le meme etal en 5 niveaux (blender/etal-niveaux-v2.py, assets/modeles/jeu/etal-niveaux-v2.glb), garni des vraies ressources du jeu. Sur le compte de
+   Mathieu seulement (AP_ICI) : les modeles hdv1 a hdv5 sont remplaces une fois l'ancien etal charge, a la meme echelle (Etal1 sur 3 cases de large). */
+(() => {
+  if (typeof AP_ICI === 'undefined' || !AP_ICI) return;
+  const att = (ms) => new Promise((r) => setTimeout(r, ms));
+  (async () => {
+    for (let k = 0; k < 900 && !(typeof MODELES !== 'undefined' && MODELES.hdv5 && typeof chargeur !== 'undefined' && typeof gabaritEchelle === 'function'); k++) await att(200);
+    if (!MODELES.hdv5) return;
+    const gl = await new Promise((ok, ko) => chargeur.load('assets/modeles/jeu/etal-niveaux-v2.glb?v=' + VERSION_MODELES, ok, undefined, ko)), sc = gl.scene;
+    versToon(sc, { normales: 0.01, sansContour: SC_BATI });
+    const o = sc.getObjectByName('Etal1').clone(true); o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); o.updateMatrixWorld(true);
+    const b = new T.Box3().setFromObject(o), d = new T.Vector3(); b.getSize(d); const k = 3.0 / Math.max(d.x, d.z), c = b.getCenter(new T.Vector3());   /* (comme kDe, 09-modeles.js) */
+    for (let n = 1; n <= 5; n++) MODELES['hdv' + n] = gabaritEchelle(sc, 'Etal' + n, k, c);
+    MODELES.hdv = MODELES.hdv1; window.ETAL_V2 = true;
+    if (typeof construireBatiments === 'function') construireBatiments();
+  })().catch((e) => console.error('etal v2', e));
+})();
