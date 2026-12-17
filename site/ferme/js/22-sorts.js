@@ -976,7 +976,7 @@ function majBarreBoss(mo) {
   if (el._e !== etat) { el._e = etat; $('boss-etat').textContent = inf ? '' : etat; if (inf) majCombatHud(); } /* (l’île : son état s’écrit dans le titre, titreIle) */
 }
 /* le titre d’un essai sur l’île des boss ; à la vie sans fin (les paliers de l’alliance) : le nom du boss, puis son état (« vie sans fin », « protégé à 24 % », « sous sa carapace ») */
-function titreIle(c) { const B = MONSTRES[c.arene.boss], nom = B.nom + ' colossal' + (B.fem ? 'e' : ''); if (!c.arene.infini) return 'Île des boss : ' + nom;
+function titreIle(c) { const B = MONSTRES[c.arene.boss], nom = (B.nomIle || B.nom) + ' colossal' + (B.fem ? 'e' : ''); if (!c.arene.infini) return 'Île des boss : ' + nom;
   const el = $('boss-barre'), e = el && el._mo && el._mo.infini && el._e ? el._e : 'vie sans fin'; return (innerWidth < 600 ? '' : 'Île des boss : ') + nom + ' · ' + e; }
 function majCombatHud() {
   const c = combat; if (!c) return;

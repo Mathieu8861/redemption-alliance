@@ -176,8 +176,9 @@
     const COUL = { laine: L, laineOmbre: clair ? teinte(L, -0.1) : teinte(L, 0.2), laineTrait: clair ? teinte(L, -0.17) : teinte(L, -0.45), corne: CO, corneTrait: teinte(CO, -0.4), corneReflet: teinte(CO, 0.45),
       patte: o.patte || '#55524f', patteTrait: o.patte ? teinte(o.patte, -0.4) : '#353331', bande: BA, blanc: '#ffffff', pupille: '#1d1d21', reflet: '#efe6cf', oeilTrait: '#1d1d21' };
     /* la laine par bandes (le Boufcoul du Koulosse, 14/12/2026 : rouge a l'arriere, jaune au milieu, vert sur la tete) : o.bandes = [arriere, milieu, avant] */
-    const lain = (p) => !o.bandes ? COUL.laine : (p.z > 0.62 || (p.z > 0.3 && p.y > CY + 0.55)) ? o.bandes[2] : p.z > -0.5 ? o.bandes[1] : o.bandes[0];
-    const traitL = (c) => !o.bandes ? COUL.laineTrait : teinte(c, -0.4), ombreL = (c) => !o.bandes ? COUL.laineOmbre : teinte(c, -0.16);
+    const BLANC_N = '#f8f5ee'; /* (le Bouftou Royal de Noel, 17/12/2026 : rouge, le bas de la laine et la queue en fourrure blanche, comme un habit de Pere Noel) */
+    const lain = (p) => o.noel ? (p.y < CY - 0.3 || p.z < -R * 0.9 && p.y > CY + 0.25 ? BLANC_N : COUL.laine) : !o.bandes ? COUL.laine : (p.z > 0.62 || (p.z > 0.3 && p.y > CY + 0.55)) ? o.bandes[2] : p.z > -0.5 ? o.bandes[1] : o.bandes[0];
+    const traitL = (c) => o.noel ? teinte(c, c === BLANC_N ? -0.3 : -0.45) : !o.bandes ? COUL.laineTrait : teinte(c, -0.4), ombreL = (c) => o.noel ? teinte(c, -0.14) : !o.bandes ? COUL.laineOmbre : teinte(c, -0.16);
     const grad = new T.DataTexture(new Uint8Array([150, 150, 150, 200, 200, 200, 240, 240, 240]), 3, 1, T.RGBFormat); grad.minFilter = grad.magFilter = T.NearestFilter; grad.needsUpdate = true;
     const mats = {}, matDe = (c) => mats[c] || (mats[c] = new T.MeshToonMaterial({ color: c, gradientMap: grad }));
     const traits = {}, traitDe = (c) => traits[c] || (traits[c] = new T.MeshBasicMaterial({ color: c, side: T.BackSide }));
@@ -204,12 +205,12 @@
     /* la grosse touffe de queue, en haut a l'arriere (on la voit par-dessus la tete de face, en grand de dos) */
     const Q = new T.Vector3(0, CY + 0.62, -R * 0.98);
     [[0, 0, 0, 0.56], [0.36, -0.12, -0.08, 0.38], [-0.36, -0.1, -0.06, 0.38], [0.18, 0.36, 0.06, 0.36], [-0.2, 0.34, 0.04, 0.34], [0, 0.1, -0.36, 0.38], [0, 0.5, -0.12, 0.3]].forEach(([x, y, z, r]) => {
-      const p = Q.clone().add(new T.Vector3(x, y, z)); festons.push({ p, d: p.clone().sub(Q.clone().add(new T.Vector3(0, -0.1, 0.25))).normalize(), r }); pose(sph(r, lain(p), traitL(lain(p)), 0.05), p.x, p.y, p.z, 1, 1, 1, g);
+      const p = Q.clone().add(new T.Vector3(x, y, z)), cq = o.noel ? BLANC_N : lain(p); festons.push({ p, d: p.clone().sub(Q.clone().add(new T.Vector3(0, -0.1, 0.25))).normalize(), r, c: cq }); pose(sph(r, cq, traitL(cq), 0.05), p.x, p.y, p.z, 1, 1, 1, g);
     });
     /* les boucles dessinees sur la laine (les petits traits en croissant du dessin), posees a plat sur la surface d'un feston sur deux */
     const arc = new T.TorusGeometry(0.15, 0.024, 6, 18, Math.PI * 1.05);
     festons.forEach((f, i) => {
-      if (i % 2 || f.d.y < -0.55) return; const m = new T.Mesh(arc, matDe(ombreL(lain(f.p)))); const n = f.d.clone().normalize();
+      if (i % 2 || f.d.y < -0.55) return; const m = new T.Mesh(arc, matDe(ombreL(f.c || lain(f.p)))); const n = f.d.clone().normalize();
       m.position.copy(f.p).addScaledVector(n, f.r * 0.93); m.lookAt(m.position.clone().add(n)); m.rotateZ(Math.PI * 0.15 + (i % 5) * 0.5); g.add(m);
     });
 
@@ -242,23 +243,53 @@
       /* le reflet clair le long du dessus de la corne */
       const rp = [0.35, 0.5, 0.62, 0.74].map((t) => courbe.getPointAt(t).add(new T.Vector3(0, 0, 0.14 - 0.1 * t)));
       const ref = new T.TubeGeometry(new T.CatmullRomCurve3(rp), 12, 0.03, 6, false); k.add(new T.Mesh(ref, matDe(COUL.corneReflet)));
-      if (o.royal) for (let t = 0.12; t < 0.9; t += 0.11) { if ([0.23, 0.45, 0.67].some((u) => Math.abs(t - u) < 0.05)) continue; const q = courbe.getPointAt(t), tg = courbe.getTangentAt(t), an = new T.Mesh(new T.TorusGeometry(ray(t) * 1.02, 0.028, 6, 18), matDe(COUL.corneTrait)); an.position.copy(q); an.lookAt(q.clone().add(tg)); k.add(an); } /* (les stries du Royal) */
+      if (o.royal) for (let t = 0.12; t < 0.9; t += 0.11) { if ([0.23, 0.45, 0.67].some((u) => Math.abs(t - u) < 0.05)) continue; const q = courbe.getPointAt(t), tg = courbe.getTangentAt(t), an = new T.Mesh(new T.TorusGeometry(ray(t) * (o.noel ? 1.0 : 1.02), o.noel ? 0.06 : 0.028, 6, 18), matDe(o.noel ? '#d42a2c' : COUL.corneTrait)); an.position.copy(q); an.lookAt(q.clone().add(tg)); if (o.noel) an.scale.z = 1.6; k.add(an); } /* (les stries du Royal ; rouges et larges en sucre d'orge sur le Royal de Noel) */
       if (o.royal) [0.23, 0.45, 0.67].forEach((t) => { const q = courbe.getPointAt(t), tg = courbe.getTangentAt(t), r0 = ray(t) * 1.1, b = piece(new T.CylinderGeometry(r0, r0, 0.11, 22), '#c38a1a', '#5e3f0a', 0.05);
         b.position.copy(q); b.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), tg); k.add(b);
         [-1, 1].forEach((e) => { const l = new T.Mesh(new T.TorusGeometry(r0 * 1.02, 0.018, 6, 22), matDe('#e9b23a')); l.position.copy(q).addScaledVector(tg, e * 0.05); l.lookAt(l.position.clone().add(tg)); k.add(l); }); }); /* (14/12/2026, « des bagues en metal dore autour des cornes, un peu comme notre osa et comme la bordure de ses sabots », puis « plus fonce, dorees », Mathieu) */
       const d = o.royal ? new T.Vector3(s * 0.8, 0.5, 0.2).normalize() : new T.Vector3(s * 0.92, 0.24, 0.22).normalize(), base = d.clone().multiplyScalar(R * 1.12).add(C); /* (14/12, « c'est des cornes pas des defenses », Mathieu : sur le cote de la tete, derriere l'oeil, elles montent) */
       k.position.copy(base); k.rotation.y = s > 0 ? -0.25 : Math.PI + 0.25; if (s < 0) k.scale.z = -1; g.add(k);
     };
+    /* LE BONNET DE PERE NOEL (17/12/2026, « a la place de la couronne on lui met un chapeau de Noel », Mathieu) : un cone de feutre rouge qui retombe en arriere
+       sur le cote, une bordure de fourrure blanche et un pompon au bout, a la place de la couronne */
+    function bonnetNoel() {
+      const RO = '#d42a2c', ROT = '#5e1012', b = new T.Group(); b.position.set(0, CY + R * 1.12 + 0.12, 0.05); b.rotation.x = -0.12; b.rotation.z = 0.1; g.add(b);
+      const pts = [[0, 0, 0], [0, 0.45, -0.02], [0.02, 0.85, -0.12], [0.12, 1.12, -0.36], [0.3, 1.2, -0.66], [0.46, 1.06, -0.9]].map(([x, y, z]) => new T.Vector3(x, y, z));
+      const courbe = new T.CatmullRomCurve3(pts), NS = 36, NR = 20, geo = new T.TubeGeometry(courbe, NS, 1, NR, false), P = geo.attributes.position, c0 = new T.Vector3(), v = new T.Vector3();
+      const ray = (t) => 0.62 * Math.pow(1 - t, 1.25) + 0.06;
+      for (let i = 0; i <= NS; i++) { const t = i / NS; courbe.getPointAt(t, c0); for (let j = 0; j <= NR; j++) { const q = i * (NR + 1) + j; v.fromBufferAttribute(P, q).sub(c0).multiplyScalar(ray(t)).add(c0); P.setXYZ(q, v.x, v.y, v.z); } }
+      geo.computeVertexNormals(); b.add(new T.Mesh(geo, matDe(RO)));
+      const geoT = geo.clone(), PT = geoT.attributes.position, N = geo.attributes.normal; for (let q = 0; q < PT.count; q++) PT.setXYZ(q, PT.getX(q) + N.getX(q) * 0.04, PT.getY(q) + N.getY(q) * 0.04, PT.getZ(q) + N.getZ(q) * 0.04);
+      b.add(new T.Mesh(geoT, traitDe(ROT)));
+      const pli = new T.TubeGeometry(new T.CatmullRomCurve3([0.3, 0.5, 0.65, 0.8].map((t) => courbe.getPointAt(t).add(new T.Vector3(-0.06, 0.12, 0.1)))), 10, 0.035, 6, false); b.add(new T.Mesh(pli, matDe(teinte(RO, 0.28)))); /* (un reflet clair sur le pli) */
+      const fur = piece(new T.TorusGeometry(0.6, 0.2, 12, 30), BLANC_N, '#a9a399', 0.05); fur.rotation.x = Math.PI / 2; fur.position.y = 0.02; fur.scale.set(1, 1, 0.9); b.add(fur); /* (la bordure de fourrure) */
+      for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; pose(sph(0.15, BLANC_N, null), Math.sin(a) * 0.62, 0.03 + (i % 2) * 0.05, Math.cos(a) * 0.62, 1, 0.8, 1, b); } /* (la fourrure en bosses) */
+      const bout = courbe.getPointAt(1); pose(sph(0.24, BLANC_N, '#a9a399', 0.08), bout.x + 0.04, bout.y - 0.1, bout.z - 0.06, 1, 1, 1, b); /* (le pompon) */
+      [[0.1, 0.06, 0.12], [-0.1, 0.02, 0.1], [0.02, -0.08, 0.16]].forEach(([x, y, z]) => pose(sph(0.12, BLANC_N, null), bout.x + 0.04 + x, bout.y - 0.1 + y, bout.z - 0.06 + z, 1, 1, 1, b));
+    }
+    /* LA MOUSTACHE BLANCHE (17/12/2026, « une belle moustache blanche devant ») : deux grosses meches bouclees sous les yeux, qui partent du milieu et remontent en
+       s'enroulant vers les joues ; pas de museau sur ce Bouftou, elle est posee sur la laine de face */
+    function moustacheNoel() {
+      const BL = '#ffffff', BLT = '#7d776e', m = new T.Group(); m.position.set(0, CY - 0.44, R * 1.62); g.add(m);
+      pose(sph(0.22, BL, BLT, 0.1), 0, 0.02, 0.06, 1.2, 0.9, 0.9, m); /* (le milieu, sous le nez qu'il n'a pas) */
+      [-1, 1].forEach((s) => {
+        const pts = [[0.12, 0, 0.04], [0.32, -0.05, 0.0], [0.5, 0.02, -0.08], [0.62, 0.15, -0.18], [0.61, 0.27, -0.24], [0.51, 0.31, -0.22]];
+        pts.forEach(([x, y, z], i) => { const r = 0.24 - i * 0.028; pose(sph(r, BL, BLT, 0.1), s * x, y, z, 1.15, 0.92, 0.9, m); });
+        [[0.28, -0.13, 0.06], [0.46, -0.1, -0.02]].forEach(([x, y, z]) => pose(sph(0.13, teinte(BL, -0.08), null), s * x, y, z, 1, 0.7, 0.8, m)); /* (le dessous des meches, un peu plus gris) */
+        const arcM = new T.Mesh(new T.TorusGeometry(0.12, 0.022, 6, 14, Math.PI), matDe(teinte(BL, -0.18))); arcM.position.set(s * 0.36, 0.02, 0.22); arcM.rotation.z = s > 0 ? 0.4 : Math.PI - 0.4; m.add(arcM); /* (une boucle dessinee) */
+      });
+    }
     corne(1); corne(-1);
     if (o.royal) {
       /* LE BOUFTOU ROYAL (14/12/2026, « faudra refaire le bouftou royal apres aussi », Mathieu) : le nouveau Bouftou avec ce qui faisait le Royal, ses grandes
          cornes de belier enroulees et striees, ses sourcils fronces, sa couronne rouge et or posee sur une guirlande de feuilles */
       g.children.filter((x) => x.userData.sourcil).forEach((oe) => {
-        const avant = new T.Vector3(0, 0, 1).applyQuaternion(oe.quaternion.clone().invert()); const sc = cyl(0.07, 0.07, 0.5, '#5e4630', '#3a2b1f', 0.06);
+        const avant = new T.Vector3(0, 0, 1).applyQuaternion(oe.quaternion.clone().invert()); const sc = o.noel ? cyl(0.075, 0.075, 0.48, '#f8f5ee', '#8f897f', 0.08) : cyl(0.07, 0.07, 0.5, '#5e4630', '#3a2b1f', 0.06);
         sc.position.set(0, 0.36, 0.08); sc.rotation.z = Math.PI / 2 + (avant.x > 0 ? -0.45 : 0.45); oe.add(sc); });
       /* la couronne (14/12/2026, « faut travailler un peu plus la couronne », Mathieu) : un bandeau d'or a deux bourrelets, serti de pierres rouges et bleues
          (une grosse devant), six fleurons d'or a gemme rouge et perle au bout, des perles entre eux, une calotte de velours rouge et un globe a croix au sommet,
          le tout sur une guirlande de feuilles a deux verts */
+      if (o.noel) bonnetNoel(); else {
       const OR = '#f2bd3a', ORC = '#ffe08a', ORT = '#8a5f16', ROUGE = '#c8302a', ROUGET = '#5e1410', BLEU = '#2f6fd0', PERLE = '#fff6e0', cour = new T.Group();
       cour.position.set(0, CY + R * 1.12 + 0.2, 0.1); cour.scale.setScalar(1.2); cour.rotation.x = -0.12; cour.rotation.z = 0.08; g.add(cour);
       const RB = 0.45, bande = new T.CylinderGeometry(RB, RB * 0.94, 0.26, 32, 1, true); cour.add(new T.Mesh(bande, new T.MeshToonMaterial({ color: OR, side: T.DoubleSide }))); const tb = new T.Mesh(bande, traitDe(ORT)); tb.scale.set(1.05, 1.08, 1.05); cour.add(tb);
@@ -276,7 +307,8 @@
         const gros = i === 0, rg = gros ? 0.075 : 0.05; pose(piece(new T.TorusGeometry(rg * 1.05, 0.016, 6, 16), ORC, ORT, 0.1), 0, 0, 0.012, 1, 1, 1, gp);
         pose(sph(rg, i % 2 ? BLEU : ROUGE, i % 2 ? '#123a78' : ROUGET, 0.1), 0, 0, 0.012, 1, 1.15, 0.5, gp); } /* (les pierres serties du bandeau, une grosse rouge devant) */
       for (let i = 0; i < 12; i++) { const a = (i + 0.5) / 12 * Math.PI * 2, f = pose(sph(0.13, i % 2 ? '#7cc243' : '#5aa233', '#3f6e1e', 0.06), Math.sin(a) * 0.52, -0.15, Math.cos(a) * 0.52, 1.6, 0.4, 0.75, cour); f.rotation.y = a; f.rotation.x = 0.35; } /* (la guirlande) */
-      velours.renderOrder = 0;
+      velours.renderOrder = 0; }
+      if (o.noel) moustacheNoel();
     }
 
     /* les pattes : courtes et larges, grises, une bande bleue en bas (ordre : avant gauche, avant droite, arriere gauche, arriere droite) */
@@ -298,5 +330,6 @@
   window.bouftouNuageIci = nuageIci;
   window.OPTIONS_BOUFCOUL = { bandes: ['#e0322c', '#f6c62e', '#8fd34a'], cornes: '#9a6a3a', patte: '#5c4049', bande: '#3e2a36' }; /* (le Boufcoul du Koulosse, 14/12/2026 : ses couleurs d'avant) */
   window.OPTIONS_ROYAL = { royal: true, laine: '#f3e4bf', cornes: '#8e9cb8', bande: '#c38a1a' }; /* (la bande des sabots de l'or des bagues, « de la meme couleur aussi », Mathieu) */ /* (le Bouftou Royal, 14/12/2026) */
-  window.creerBouftou = function (T, maille, o) { o = o || {}; return !o.ancien && nuageIci() ? nuage(T, maille, o) : o.bebe ? bebe(T, maille, o) : retouche(T, maille, o); };
+  window.OPTIONS_ROYAL_NOEL = { royal: true, noel: true, laine: '#d42a2c', cornes: '#f6f1e8', bande: '#f8f5ee', patte: '#2b2427' }; /* (le Bouftou Royal de Noel, boss de l'ile de la semaine du 19/12/2026 : bottes noires a fourrure blanche) */
+  window.creerBouftou = function (T, maille, o) { o = o || {}; return !o.ancien && (o.noel || nuageIci()) ? nuage(T, maille, o) : o.bebe ? bebe(T, maille, o) : retouche(T, maille, o); };
 })();

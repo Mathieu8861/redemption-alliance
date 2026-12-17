@@ -143,7 +143,7 @@ function lnTuilesSemaine() {
     try { const fin = lnFinSemaineIle(d.getTime()); if (fin) { sous = 'Prochain boss dans <b class="ln-rebours" data-fin="' + fin + '">' + lnRebours(fin - d.getTime()) + '</b>'; lnLancerRebours(); } } catch (err) { /* le texte general */ }
     /* (05/12/2026, « mets un timer au lieu de dire 7 jours », Mathieu : un compte a rebours a la seconde jusqu'au prochain boss ; avant, « Encore 7 jours pour le boss de la semaine ») */
     /* (05/12/2026, « sur le launcher ce serait bien qu'on voie le boss de la semaine aussi », Mathieu : son portrait et son nom, a la place de l'image de l'ile) */
-    let ico = 'ile-boss', titre = 'Île des boss'; try { const t = bossDuJour(semaineIleBoss(d.getTime())), B = MONSTRES[t]; if (B) { ico = B.iconeIle || B.icone || ico; titre = 'Île des boss : ' + B.nom; } } catch (err) { /* l'ile */ }
+    let ico = 'ile-boss', titre = 'Île des boss'; try { const t = bossDuJour(semaineIleBoss(d.getTime())), B = MONSTRES[t]; if (B) { ico = B.iconeIle || B.icone || ico; titre = 'Île des boss : ' + (B.nomIle || B.nom); } } catch (err) { /* l'ile */ }
     T.push([ico, titre, sous, 'boss']); }
   if (d.getMonth() === 11 && d.getDate() <= 24) T.push(['calendrier-avent', 'Calendrier de l’Avent', 'La case ' + d.getDate() + ' est à ouvrir aujourd’hui']);
   else T.push(['arene', 'L’Arène', 'Une entrée par jour : jusqu’où tiendras-tu ?']);

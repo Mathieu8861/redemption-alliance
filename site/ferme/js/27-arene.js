@@ -470,7 +470,7 @@ function recompensesIle(t, vaincu, rang, frappe, inf, total) { /* les trois cart
     : '<p class="ig-note">Chaque coffre peut aussi cacher une pièce rare ★ : plus tu finis haut au classement, plus tu as de chances.</p>'); /* (la roue et ses jetons : avec le palier 11, 29n) */
 }
 function teteIleVaincue(t, cle, liste, rang, frappe) { /* le haut de la fiche : le boss en gris sous le tampon, le titre en grand, la suite, ton essai */
-  const B = MONSTRES[t], nom = B.nom + ' colossal' + (B.fem ? 'e' : ''), e = B.fem ? 'e' : '';
+  const B = MONSTRES[t], nom = (B.nomIle || B.nom) + ' colossal' + (B.fem ? 'e' : ''), e = B.fem ? 'e' : '';
   const moi = '<div class="puces arene-puces">' + (frappe ? '<span class="puce bonne">ton meilleur essai : ' + fmt(meilleurCompte(cle) || (rang >= 0 ? +liste[rang].degats : 0)) + ' dégâts</span>' : '<span class="puce mauvaise">tu ne l\'as pas frappé' + e + '</span>') +
     (rang >= 0 ? '<span class="puce">' + rangTxt(rang) + ' sur ' + liste.length + '</span>' : '') + '</div>';
   return '<div class="ibv-a"><div class="ibv-img"><img src="assets/icones/' + (B.iconeIle || B.icone) + '.png?v=' + VERSION_MODELES + '" alt=""><span class="ibv-tampon">Vaincu' + e + '</span></div><div><div class="ibv-titre">' + nom + ' est tombé' + e + ' !</div>' +
@@ -490,7 +490,7 @@ function ouvrirIleBoss() { /* la fiche de l'ile : le boss du jour, tes essais, l
       '<div class="act-bas"><small>' + fin + '</small><button class="btn discret" data-montgolfiere="carte">La carte des vents</button>' + (aReclamer.length ? '<button class="btn kamas" data-montgolfiere="reclamerIleBoss">Ouvrir le coffre de la semaine</button>' : '') + (!aReclamer.length && etatIleBoss().dernierCoffre ? '<button class="btn discret" data-montgolfiere="revoirCoffreIle">Mon dernier coffre</button>' : '') + '<button class="btn kamas" disabled>Partir</button></div>');
     if (!ouvrirIleBoss.relu && !MODE_TEST) classementIleBoss(cle).then((r) => { if (!r || modaleOuverte !== 'ileboss') return; ileBossTotal = r.total; ileBossListe = r.joueurs; ouvrirIleBoss.relu = true; try { ouvrirIleBoss(); } finally { ouvrirIleBoss.relu = false; } });
     return; }
-  ouvrirModale('ileboss', entete('L\'Île des boss') + '<div class="arene-tete"><img src="assets/icones/' + (B.iconeIle || B.icone) + '.png' + v + '" alt=""><div><b>' + B.nom + ' colossal' + (B.fem ? 'e' : '') + ' est là</b><p>Toute la semaine, jusqu\'à ' + finSemaineIle() + ' à 23 h 59 : un nouveau boss chaque samedi' + (inf ? '. <b>Sa vie est sans fin</b> : chacun tape tant qu\'il tient, et les dégâts de toute l\'alliance s\'additionnent pour franchir des paliers.' : ', avec une vie neuve. Toute l\'alliance tape sur la même vie.') + '</p></div></div>' +
+  ouvrirModale('ileboss', entete('L\'Île des boss') + '<div class="arene-tete"><img src="assets/icones/' + (B.iconeIle || B.icone) + '.png' + v + '" alt=""><div><b>' + (B.nomIle || B.nom) + ' colossal' + (B.fem ? 'e' : '') + ' est là</b><p>Toute la semaine, jusqu\'à ' + finSemaineIle() + ' à 23 h 59 : un nouveau boss chaque samedi' + (inf ? '. <b>Sa vie est sans fin</b> : chacun tape tant qu\'il tient, et les dégâts de toute l\'alliance s\'additionnent pour franchir des paliers.' : ', avec une vie neuve. Toute l\'alliance tape sur la même vie.') + '</p></div></div>' +
     '<div class="puces arene-puces"><span class="puce ' + (l >= NIV_ILE_BOSS ? 'bonne' : 'mauvaise') + '">ouvert dès le niveau ' + NIV_ILE_BOSS + '</span><span class="puce">boss niveau ' + niveauIle() + ' pour tous</span>' + '<span class="puce ' + (reste ? 'bonne' : 'mauvaise') + '">' + (reste === Infinity ? 'essais sans limite' : reste + ' essai' + (reste > 1 ? 's' : '') + ' sur ' + essaisMax(cle) + ' cette semaine') + '</span><span class="puce">ton meilleur : ' + fmt(meilleurCompte(cle)) + '</span>' + '<span class="puce">gratuit</span></div>' +
     (inf ? '<div class="hdv-section">Les paliers de l\'alliance</div>' + jaugeIleHtml(totP) : '<div class="hdv-section">La vie du boss, pour toute l\'alliance</div><div class="ib-barre"><i style="width:' + (100 - pc).toFixed(1) + '%"></i><span>' + (total != null ? fmt(Math.max(0, pvIleBoss(t) - total)) + ' / ' + fmt(pvIleBoss(t)) + ' PV' : MODE_TEST ? 'Mode test : boss au choix, essais libres, rien ne compte pour l\'alliance' : 'Connecte-toi pour voir la vie commune') + '</span></div>') +
     '<ul class="arene-regles"><li><b>' + (ILE_ESSAIS_LIBRES ? 'Essais sans limite' : ESSAIS_ILE_BOSS + ' essais par semaine' + (ESSAIS_BONUS_ILE[cle] ? ' (+' + ESSAIS_BONUS_ILE[cle] + ' offerts cette semaine)' : '')) + ', seul le meilleur compte</b> : tes dégâts sur le boss pendant ton meilleur essai s\'ajoutent à ceux de l\'alliance. Les essais sont par compte, toutes tes parties confondues.</li>' +
@@ -523,7 +523,7 @@ async function partirIleBoss() {
   }
   const p = new T.Vector3(2.2, 0, 3.0).applyAxisAngle(new T.Vector3(0, 1, 0), ROT_ILE_BOSS).add(ILE_BOSS), u = paysanMesh.userData; paysanMesh.position.set(p.x, 0, p.z); u.y = 0; u.angle = Math.atan2(ILE_BOSS.x - p.x, ILE_BOSS.z - p.z); paysanMesh.rotation.set(0, u.angle, 0); u.charge = false;
   if (ileBossTotal == null) classementIleBoss(cle).then((r) => { if (r) { ileBossTotal = r.total; ileBossListe = r.joueurs; } });
-  toast('L\'île des boss ! ' + MONSTRES[bossDuJour(cle)].nom + ' sort de l\'arche-crâne...', 'alerte');
+  toast('L\'île des boss ! ' + (MONSTRES[bossDuJour(cle)].nomIle || MONSTRES[bossDuJour(cle)].nom) + ' sort de l\'arche-crâne...', 'alerte');
   setTimeout(() => { if (lieu === 'ile' && !combat && !VOYAGE.retour) lancerIleBoss(); }, 1800); /* (pas pendant un retour a la ferme, 03/12/2026 : VOYAGE, 28-voyage.js) */
 }
 function lancerIleBoss() {
@@ -534,7 +534,7 @@ function lancerIleBoss() {
   { const repas = appliquerRepas(); if (repas.length) setTimeout(() => toast('Repas avant l\'essai : ' + texteRepas(repas) + '.', 'or'), 2600); }
   ouvrirHudCombat();
   const g = new T.Vector3(-6.4, 0, -6.4).applyAxisAngle(new T.Vector3(0, 1, 0), ROT_ILE_BOSS).add(ILE_BOSS); apparaitre(t, { x: g.x, z: g.z }); { const b = combat.monstres[combat.monstres.length - 1]; if (b && b.type === t && b.etat === 'grimpe') b.t = 0; } /* (il sort de l'arche-crane, tout de suite : plus d'attente au hasard jusqu'a 0,8 s avant qu'il monte, 20/11/2026) */
-  son('vague'); toast(MONSTRES[t].nom + ' colossal' + (MONSTRES[t].fem ? 'e' : '') + ' ! Tape le plus fort possible : il enrage toutes les ' + ENRAGE_ILE.periode + ' s.', 'alerte'); majCombatHud();
+  son('vague'); toast((MONSTRES[t].nomIle || MONSTRES[t].nom) + ' colossal' + (MONSTRES[t].fem ? 'e' : '') + ' ! Tape le plus fort possible : il enrage toutes les ' + ENRAGE_ILE.periode + ' s.', 'alerte'); majCombatHud();
 }
 function finIleBoss(abandon, tombe) {
   const c = combat; if (!c || c.fin || c.genre !== 'ile') return;
