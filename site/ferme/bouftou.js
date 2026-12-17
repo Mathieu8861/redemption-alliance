@@ -177,8 +177,8 @@
       patte: o.patte || '#55524f', patteTrait: o.patte ? teinte(o.patte, -0.4) : '#353331', bande: BA, blanc: '#ffffff', pupille: '#1d1d21', reflet: '#efe6cf', oeilTrait: '#1d1d21' };
     /* la laine par bandes (le Boufcoul du Koulosse, 14/12/2026 : rouge a l'arriere, jaune au milieu, vert sur la tete) : o.bandes = [arriere, milieu, avant] */
     const BLANC_N = '#f8f5ee'; /* (le Bouftou Royal de Noel, 17/12/2026 : rouge, le bas de la laine et la queue en fourrure blanche, comme un habit de Pere Noel) */
-    const lain = (p) => o.noel ? (p.y < CY - 0.3 || p.z < -R * 0.9 && p.y > CY + 0.25 ? BLANC_N : COUL.laine) : !o.bandes ? COUL.laine : (p.z > 0.62 || (p.z > 0.3 && p.y > CY + 0.55)) ? o.bandes[2] : p.z > -0.5 ? o.bandes[1] : o.bandes[0];
-    const traitL = (c) => o.noel ? teinte(c, c === BLANC_N ? -0.3 : -0.45) : !o.bandes ? COUL.laineTrait : teinte(c, -0.4), ombreL = (c) => o.noel ? teinte(c, -0.14) : !o.bandes ? COUL.laineOmbre : teinte(c, -0.16);
+    const lain = (p) => o.noel ? COUL.laine : !o.bandes ? COUL.laine : (p.z > 0.62 || (p.z > 0.3 && p.y > CY + 0.55)) ? o.bandes[2] : p.z > -0.5 ? o.bandes[1] : o.bandes[0];
+    const traitL = (c) => o.noel ? COUL.laineTrait : !o.bandes ? COUL.laineTrait : teinte(c, -0.4), ombreL = (c) => o.noel ? COUL.laineOmbre : !o.bandes ? COUL.laineOmbre : teinte(c, -0.16);
     const grad = new T.DataTexture(new Uint8Array([150, 150, 150, 200, 200, 200, 240, 240, 240]), 3, 1, T.RGBFormat); grad.minFilter = grad.magFilter = T.NearestFilter; grad.needsUpdate = true;
     const mats = {}, matDe = (c) => mats[c] || (mats[c] = new T.MeshToonMaterial({ color: c, gradientMap: grad }));
     const traits = {}, traitDe = (c) => traits[c] || (traits[c] = new T.MeshBasicMaterial({ color: c, side: T.BackSide }));
@@ -205,7 +205,7 @@
     /* la grosse touffe de queue, en haut a l'arriere (on la voit par-dessus la tete de face, en grand de dos) */
     const Q = new T.Vector3(0, CY + 0.62, -R * 0.98);
     [[0, 0, 0, 0.56], [0.36, -0.12, -0.08, 0.38], [-0.36, -0.1, -0.06, 0.38], [0.18, 0.36, 0.06, 0.36], [-0.2, 0.34, 0.04, 0.34], [0, 0.1, -0.36, 0.38], [0, 0.5, -0.12, 0.3]].forEach(([x, y, z, r]) => {
-      const p = Q.clone().add(new T.Vector3(x, y, z)), cq = o.noel ? BLANC_N : lain(p); festons.push({ p, d: p.clone().sub(Q.clone().add(new T.Vector3(0, -0.1, 0.25))).normalize(), r, c: cq }); pose(sph(r, cq, traitL(cq), 0.05), p.x, p.y, p.z, 1, 1, 1, g);
+      const p = Q.clone().add(new T.Vector3(x, y, z)), cq = lain(p); festons.push({ p, d: p.clone().sub(Q.clone().add(new T.Vector3(0, -0.1, 0.25))).normalize(), r, c: cq }); pose(sph(r, cq, traitL(cq), 0.05), p.x, p.y, p.z, 1, 1, 1, g);
     });
     /* les boucles dessinees sur la laine (les petits traits en croissant du dessin), posees a plat sur la surface d'un feston sur deux */
     const arc = new T.TorusGeometry(0.15, 0.024, 6, 18, Math.PI * 1.05);
@@ -252,31 +252,49 @@
     };
     /* LE BONNET DE PERE NOEL (17/12/2026, « a la place de la couronne on lui met un chapeau de Noel », Mathieu) : un cone de feutre rouge qui retombe en arriere
        sur le cote, une bordure de fourrure blanche et un pompon au bout, a la place de la couronne */
-    function bonnetNoel() {
-      const RO = '#d42a2c', ROT = '#5e1012', b = new T.Group(); b.position.set(0, CY + R * 1.12 + 0.12, 0.05); b.rotation.x = -0.12; b.rotation.z = 0.1; g.add(b);
-      const pts = [[0, 0, 0], [0, 0.45, -0.02], [0.02, 0.85, -0.12], [0.12, 1.12, -0.36], [0.3, 1.2, -0.66], [0.46, 1.06, -0.9]].map(([x, y, z]) => new T.Vector3(x, y, z));
-      const courbe = new T.CatmullRomCurve3(pts), NS = 36, NR = 20, geo = new T.TubeGeometry(courbe, NS, 1, NR, false), P = geo.attributes.position, c0 = new T.Vector3(), v = new T.Vector3();
-      const ray = (t) => 0.62 * Math.pow(1 - t, 1.25) + 0.06;
-      for (let i = 0; i <= NS; i++) { const t = i / NS; courbe.getPointAt(t, c0); for (let j = 0; j <= NR; j++) { const q = i * (NR + 1) + j; v.fromBufferAttribute(P, q).sub(c0).multiplyScalar(ray(t)).add(c0); P.setXYZ(q, v.x, v.y, v.z); } }
-      geo.computeVertexNormals(); b.add(new T.Mesh(geo, matDe(RO)));
-      const geoT = geo.clone(), PT = geoT.attributes.position, N = geo.attributes.normal; for (let q = 0; q < PT.count; q++) PT.setXYZ(q, PT.getX(q) + N.getX(q) * 0.04, PT.getY(q) + N.getY(q) * 0.04, PT.getZ(q) + N.getZ(q) * 0.04);
-      b.add(new T.Mesh(geoT, traitDe(ROT)));
-      const pli = new T.TubeGeometry(new T.CatmullRomCurve3([0.3, 0.5, 0.65, 0.8].map((t) => courbe.getPointAt(t).add(new T.Vector3(-0.06, 0.12, 0.1)))), 10, 0.035, 6, false); b.add(new T.Mesh(pli, matDe(teinte(RO, 0.28)))); /* (un reflet clair sur le pli) */
-      const fur = piece(new T.TorusGeometry(0.6, 0.2, 12, 30), BLANC_N, '#a9a399', 0.05); fur.rotation.x = Math.PI / 2; fur.position.y = 0.02; fur.scale.set(1, 1, 0.9); b.add(fur); /* (la bordure de fourrure) */
-      for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; pose(sph(0.15, BLANC_N, null), Math.sin(a) * 0.62, 0.03 + (i % 2) * 0.05, Math.cos(a) * 0.62, 1, 0.8, 1, b); } /* (la fourrure en bosses) */
-      const bout = courbe.getPointAt(1); pose(sph(0.24, BLANC_N, '#a9a399', 0.08), bout.x + 0.04, bout.y - 0.1, bout.z - 0.06, 1, 1, 1, b); /* (le pompon) */
-      [[0.1, 0.06, 0.12], [-0.1, 0.02, 0.1], [0.02, -0.08, 0.16]].forEach(([x, y, z]) => pose(sph(0.12, BLANC_N, null), bout.x + 0.04 + x, bout.y - 0.1 + y, bout.z - 0.06 + z, 1, 1, 1, b));
+    /* un tube a rayon variable le long d'une courbe, avec son trait (le bonnet, la moustache du Royal de Noel) ; ry : aplati en hauteur */
+    function tubeVar(pts, ray, c, trait, ep, parent, ry, bouts, opt) {
+      const courbe = new T.CatmullRomCurve3(pts.map(([x, y, z]) => new T.Vector3(x, y, z))), NS = 48, NR = 16, geo = new T.TubeGeometry(courbe, NS, 1, NR, false), P = geo.attributes.position, c0 = new T.Vector3(), v = new T.Vector3();
+      for (let i = 0; i <= NS; i++) { const t = i / NS; courbe.getPointAt(t, c0); for (let j = 0; j <= NR; j++) { const q = i * (NR + 1) + j; v.fromBufferAttribute(P, q).sub(c0).multiplyScalar(ray(t) * (opt && opt.cotes ? 1 + opt.cotes[1] * Math.cos(j / NR * Math.PI * 2 * opt.cotes[0]) : 1)); v.y *= ry || 1; v.add(c0); P.setXYZ(q, v.x, v.y, v.z); } }
+      geo.computeVertexNormals(); const m = new T.Mesh(geo, opt && opt.map ? new T.MeshToonMaterial({ color: '#ffffff', gradientMap: grad, map: opt.map }) : matDe(c)); parent.add(m);
+      if (trait) { const gt = geo.clone(), PT = gt.attributes.position, N = geo.attributes.normal; for (let q = 0; q < PT.count; q++) PT.setXYZ(q, PT.getX(q) + N.getX(q) * ep, PT.getY(q) + N.getY(q) * ep, PT.getZ(q) + N.getZ(q) * ep); parent.add(new T.Mesh(gt, traitDe(trait))); }
+      (bouts || [0, 1]).forEach((t) => { const r = ray(t); if (r < 0.004) return; const b = sph(r, c, trait, ep / Math.max(r, 0.02)); courbe.getPointAt(t, c0); pose(b, c0.x, c0.y, c0.z, 1, ry || 1, 1, parent); }); /* (les deux bouts fermes) */
+      return courbe;
     }
-    /* LA MOUSTACHE BLANCHE (17/12/2026, « une belle moustache blanche devant ») : deux grosses meches bouclees sous les yeux, qui partent du milieu et remontent en
-       s'enroulant vers les joues ; pas de museau sur ce Bouftou, elle est posee sur la laine de face */
+    /* LE BONNET DE PERE NOEL (17/12/2026, refait le meme jour, « refait mieux son bonnet », Mathieu) : un bonnet souple qui monte, se plie et retombe sur le cote,
+       deux plis sombres dans le creux, un reflet sur le dessus, un revers de fourrure en bosses comme la laine et un gros pompon touffu au bout */
+    /* la laine tricotee du bonnet (17/12/2026) : des mailles en V en colonnes, un peu plus claires sur le fond, de petites irregularites ; une image repetee */
+    function tricotNoel(c) {
+      const cle = '__tricot2' + c; if (window[cle]) return window[cle];
+      const W = 64, cv = document.createElement('canvas'); cv.width = cv.height = W; const x = cv.getContext('2d'), base = new T.Color(c);
+      x.fillStyle = '#' + base.clone().multiplyScalar(0.78).getHexString(); x.fillRect(0, 0, W, W);
+      const cl = (k) => '#' + base.clone().lerp(new T.Color(k > 0 ? '#ffffff' : '#000000'), Math.abs(k)).getHexString();
+      for (let col = 0; col < 2; col++) for (let row = 0; row < 4; row++) { const cy = col * 32 + 16, cx = row * 16 + 8, k = ((col * 3 + row * 5) % 4) * 0.025; /* (x : le long du bonnet, y : autour ; les V montent en colonnes) */
+        [-1, 1].forEach((s2) => { x.save(); x.translate(cx, cy + s2 * 6); x.rotate(-s2 * 0.55); x.fillStyle = cl(0.05 + k); x.beginPath(); x.ellipse(0, 0, 9.5, 6.5, 0, 0, Math.PI * 2); x.fill(); x.fillStyle = cl(0.16 + k); x.beginPath(); x.ellipse(-2.5, -1.2, 5, 2.6, 0, 0, Math.PI * 2); x.fill(); x.restore(); }); }
+      const tx = new T.CanvasTexture(cv); tx.wrapS = tx.wrapT = T.RepeatWrapping; tx.repeat.set(6, 8); tx.encoding = T.sRGBEncoding; tx.anisotropy = 4; return (window[cle] = tx);
+    }
+    function bonnetNoel() {
+      const RO = '#d42a2c', ROT = '#5a0f12', b = new T.Group(); b.position.set(0, CY + R * 1.1 + 0.1, 0.02); b.rotation.x = -0.1; b.rotation.z = 0.06; g.add(b);
+      const pts = [[0, 0, 0], [0.0, 0.32, -0.02], [0.04, 0.62, -0.06], [0.16, 0.86, -0.12], [0.36, 0.98, -0.16], [0.58, 0.92, -0.2], [0.74, 0.72, -0.22], [0.82, 0.48, -0.2]];
+      const ray = (t) => 0.64 * Math.pow(1 - t, 1.05) * (1 + 0.1 * Math.sin(Math.min(1, t * 2.2) * Math.PI)) + 0.05;
+      const courbe = tubeVar(pts, ray, RO, ROT, 0.04, b, 1, [1], { map: tricotNoel(RO), cotes: [16, 0.025] }); /* (pas de bout ferme a la base : le revers la cache ; en tricot, « il fait un peu plastique », Mathieu : mailles et cotes, plus de reflet brillant) */
+      const fur = piece(new T.TorusGeometry(0.62, 0.17, 12, 32), BLANC_N, '#a9a399', 0.06); fur.rotation.x = Math.PI / 2; fur.position.y = 0.04; b.add(fur); /* (le revers de fourrure) */
+      for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2, k = 0.9 + 0.25 * ((i * 7) % 5) / 4; pose(sph(0.15 * k, BLANC_N, '#a9a399', 0.12), Math.sin(a) * 0.66, 0.02 + (i % 3) * 0.04, Math.cos(a) * 0.66, 1, 0.85, 1, b); } /* (les bosses du revers, comme la laine) */
+      const bout = courbe.getPointAt(1), pom = new T.Group(); pom.position.set(bout.x + 0.02, bout.y - 0.14, bout.z); b.add(pom);
+      pose(sph(0.2, BLANC_N, '#a9a399', 0.1), 0, 0, 0, 1, 1, 1, pom);
+      [[0.13, 0.06, 0.06], [-0.12, 0.05, 0.08], [0.02, -0.13, 0.08], [0.06, 0.12, -0.1], [-0.08, -0.06, -0.12], [0.12, -0.07, -0.06]].forEach(([x, y, z]) => pose(sph(0.12, BLANC_N, '#a9a399', 0.14), x, y, z, 1, 1, 1, pom)); /* (le pompon touffu) */
+    }
+    /* LA MOUSTACHE TOUFFUE (17/12/2026, refaite le meme jour sur la photo de Mathieu, « celle-ci meme pour etre precis, la couleur a voir ») : deux gros lobes
+       epais qui tombent de part et d'autre du milieu, puis remontent en pointes larges recourbees vers le haut ; des meches claires et sombres dessus ;
+       pas de museau sur ce Bouftou, elle est posee sur la laine ; o.moustache pour essayer une autre couleur */
     function moustacheNoel() {
-      const BL = '#ffffff', BLT = '#7d776e', m = new T.Group(); m.position.set(0, CY - 0.44, R * 1.62); g.add(m);
-      pose(sph(0.22, BL, BLT, 0.1), 0, 0.02, 0.06, 1.2, 0.9, 0.9, m); /* (le milieu, sous le nez qu'il n'a pas) */
+      const BL = o.moustache || '#ffffff', BLT = teinte(BL, -0.5), m = new T.Group(); m.position.set(0, CY - 0.36, R * 1.5); m.scale.setScalar(1.08); g.add(m);
+      const ray = (t) => 0.045 + 0.17 * (t < 0.3 ? 0.85 + 0.15 * t / 0.3 : Math.pow(1 - (t - 0.3) / 0.7, 1.15));
       [-1, 1].forEach((s) => {
-        const pts = [[0.12, 0, 0.04], [0.32, -0.05, 0.0], [0.5, 0.02, -0.08], [0.62, 0.15, -0.18], [0.61, 0.27, -0.24], [0.51, 0.31, -0.22]];
-        pts.forEach(([x, y, z], i) => { const r = 0.24 - i * 0.028; pose(sph(r, BL, BLT, 0.1), s * x, y, z, 1.15, 0.92, 0.9, m); });
-        [[0.28, -0.13, 0.06], [0.46, -0.1, -0.02]].forEach(([x, y, z]) => pose(sph(0.13, teinte(BL, -0.08), null), s * x, y, z, 1, 0.7, 0.8, m)); /* (le dessous des meches, un peu plus gris) */
-        const arcM = new T.Mesh(new T.TorusGeometry(0.12, 0.022, 6, 14, Math.PI), matDe(teinte(BL, -0.18))); arcM.position.set(s * 0.36, 0.02, 0.22); arcM.rotation.z = s > 0 ? 0.4 : Math.PI - 0.4; m.add(arcM); /* (une boucle dessinee) */
+        const P = [[0, 0.02, 0.07], [0.13, -0.06, 0.06], [0.28, -0.1, 0.02], [0.42, -0.07, -0.05], [0.53, 0.02, -0.11], [0.6, 0.15, -0.16], [0.6, 0.27, -0.19], [0.55, 0.34, -0.2]].map(([x, y, z]) => [s * x, y, z]);
+        const courbe = tubeVar(P, ray, BL, BLT, 0.025, m, 0.95);
+        [-0.55, -0.3, -0.05, 0.2, 0.45, 0.65].forEach((dy, k) => { const q = [0.03, 0.14, 0.26, 0.38, 0.5, 0.62, 0.74, 0.84].map((t) => { const c = courbe.getPointAt(t), r = ray(t); return c.add(new T.Vector3(0, dy * r * 0.95, r * 0.9 * Math.sqrt(1 - dy * dy * 0.5))); });
+          m.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(q), 18, 0.013, 5, false), matDe(teinte(BL, k % 2 ? -0.24 : -0.12)))); }); /* (les meches) */
       });
     }
     corne(1); corne(-1);
@@ -330,6 +348,6 @@
   window.bouftouNuageIci = nuageIci;
   window.OPTIONS_BOUFCOUL = { bandes: ['#e0322c', '#f6c62e', '#8fd34a'], cornes: '#9a6a3a', patte: '#5c4049', bande: '#3e2a36' }; /* (le Boufcoul du Koulosse, 14/12/2026 : ses couleurs d'avant) */
   window.OPTIONS_ROYAL = { royal: true, laine: '#f3e4bf', cornes: '#8e9cb8', bande: '#c38a1a' }; /* (la bande des sabots de l'or des bagues, « de la meme couleur aussi », Mathieu) */ /* (le Bouftou Royal, 14/12/2026) */
-  window.OPTIONS_ROYAL_NOEL = { royal: true, noel: true, laine: '#d42a2c', cornes: '#f6f1e8', bande: '#f8f5ee', patte: '#2b2427' }; /* (le Bouftou Royal de Noel, boss de l'ile de la semaine du 19/12/2026 : bottes noires a fourrure blanche) */
+  window.OPTIONS_ROYAL_NOEL = { royal: true, noel: true, laine: '#f3e4bf', cornes: '#f6f1e8', bande: '#f8f5ee', patte: '#c8282a' }; /* (le Bouftou Royal de Noel, boss de l'ile de la semaine du 19/12/2026 : bottes noires a fourrure blanche ; laine remise en blanc comme le Royal, « le rouge est mal proportionne », Mathieu, 17/12 ; bottes rouges a revers blanc, « les traits noirs de ses sabots mets-les en rouge ») */
   window.creerBouftou = function (T, maille, o) { o = o || {}; return !o.ancien && (o.noel || nuageIci()) ? nuage(T, maille, o) : o.bebe ? bebe(T, maille, o) : retouche(T, maille, o); };
 })();
