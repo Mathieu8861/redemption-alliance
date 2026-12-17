@@ -2488,3 +2488,26 @@ button.arn-etat.enc-tout { font: inherit; color: inherit; cursor: pointer; borde
 #bandeau-test .bt-extra { display: contents; } #bandeau-test .btn.mini { width: 100%; white-space: normal; line-height: 1.15; padding-top: 5px; padding-bottom: 5px; }
 @media (max-height: 640px) { #bandeau-test, body:has(.hud.en-combat.doigt) #bandeau-test { transform: translateY(-50%) scale(.82); } }
 @media (max-height: 470px) { #bandeau-test, body:has(.hud.en-combat.doigt) #bandeau-test { transform: translateY(-50%) scale(.66); } }
+/* (17/12/2026, « les textes en format mobile page gardien est bizarre », Mathieu) : les etiquettes du gardien (morsure, cadence, Bond, repas) n'avaient pas
+   le style des etiquettes (il n'existait que dans .art) : texte brut colle bout a bout. Meme style que partout. Compte de Mathieu d'abord (html.ap-ici). */
+html.ap-ici .ulti-carte .puces { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+html.ap-ici .ulti-carte .puce { background: #313338; border-radius: 99px; padding: 1px 7px; font-size: .68rem; font-weight: 700; line-height: 1.35; color: #a9adb5; }
+/* (17/12/2026, « verifie aussi les autres fenetres en responsive », Mathieu) : au telephone (480 px et moins), les lignes « icone, texte, bouton » des fenetres
+   (pots, sorts, gardien, carnet, defis, enclos, montgolfiere...) gardaient le bouton a droite et ecrasaient le texte sur 50 a 90 px (un mot par ligne).
+   Le bouton passe sous le texte, cale a droite, et le texte prend toute la largeur. Sur le compte de Mathieu d'abord (html.ap-ici), pour tous avec la 1.6.0. */
+@media (max-width: 480px) {
+  html.ap-ici .art:has(> .pic), html.ap-ici .art.gel:has(> .pic), html.ap-ici .ulti-carte { grid-template-columns: auto minmax(0, 1fr); row-gap: 6px; }
+  html.ap-ici .art:has(> .pic) > :nth-child(n+3), html.ap-ici .ulti-carte > :nth-child(n+3) { grid-column: 2; justify-self: end; }
+  html.ap-ici .art.gel:has(> .pic) > .act { justify-self: stretch; }
+}
+/* (17/12/2026, meme verification, les plus petits telephones, 400 px et moins) : les categories de l'HDV depassaient de la fenetre (une barre de defilement
+   en bas), la colonne des gains d'une amelioration tombait a 70 px, l'image de l'ile des boss et de l'Arene ecrasait leur texte a cote (un mot par ligne),
+   et les gains de la vague passaient sur 5 lignes. Compte de Mathieu d'abord (html.ap-ici). */
+@media (max-width: 400px) {
+  html.ap-ici .hdv-cats:not(.q4):not(.q5):not(.q6) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  html.ap-ici .hdv-cats button { min-width: 0; gap: 4px; font-size: .76rem; } html.ap-ici .hdv-cats:not(.q5):not(.q6) button { flex-direction: column; gap: 1px; }
+  html.ap-ici .amel > .a-gains { grid-template-columns: 22px minmax(0, 1fr); row-gap: 2px; } html.ap-ici .a-gains dd { grid-column: 2; text-align: left; white-space: normal; margin-bottom: 4px; }
+  html.ap-ici .arene-tete { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; gap: 6px; } html.ap-ici .arene-tete img { width: 120px; }
+  html.ap-ici .vg-pied { flex-wrap: wrap; } html.ap-ici .vg-gain { flex: 1 1 120px; } html.ap-ici .vg-pied .btn { flex: 1 1 auto; }
+  html.ap-ici .vg-onglets { gap: 4px; } html.ap-ici .vg-onglets button { font-size: .78rem; padding: 7px 3px; }
+}
