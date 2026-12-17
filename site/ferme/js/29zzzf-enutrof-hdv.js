@@ -1,0 +1,45 @@
+/* L'ENUTROF FEMME A L'ETAL DE L'HDV (17/12/2026, « oui, mets-la a l'HDV », Mathieu) : la marchande de l'HDV refaite, une vieille Enutrof (dessins dans
+   maquettes/persos-style/marchand/, 3D Tripo, squelette enuF de blender/monstre-anime.py). Sur le compte de Mathieu seulement (AP_ICI) : les joueurs gardent
+   l'ancien marchand. L'ancien marchand reste a sa place (sa position, son regard qui tourne, 30-boucle.js ; cache quand l'HDV est en ruine, 13-batiments-pv.js)
+   mais invisible : l'Enutrof se cale sur lui a chaque image et joue son attente.
+   Ses pieces a part (blender/enutrof-pieces.py, assets/modeles/jeu/enutrof-pieces.glb) sont dans le repere du modele en pose de repos : chacune est accrochee
+   a son os par l'inverse de liaison de cet os (coffre et pelle rangee au haut du dos, chignon et lunettes a la tete). La pelle en main ne sert qu'aux coups. */
+(() => {
+  if (typeof AP_ICI === 'undefined' || !AP_ICI) return;
+  const NOM = 'enuF', URL_GLB = 'assets/modeles/jeu/enutrof-femme.glb', URL_P = 'assets/modeles/jeu/enutrof-pieces.glb', HAUT = 1.3;
+  const R = { ombre: { value: new T.Vector3(0.8, 0.79, 0.82) }, dir: RENDU_B.dir, cle: 'enutrof', lisse: [-0.12, 0.32], contour: '#3b2a1c', ep: 0.0045 };
+  const OS_PIECES = { coffre: 'Spine2', pelledos: 'Spine2', chignon: 'Head', lunettes: 'Head' };
+  const E = window.ENUTROF_HDV = { G: null, an: null, suivi: null, echelle: 1, decal: Math.PI };   /* (decal : un demi-tour, son modele regarde a l'oppose de l'ancien marchand) */
+  const att = (ms) => new Promise((r) => setTimeout(r, ms));
+  const os_ = (G, n) => G.getObjectByName('mixamorig' + n) || G.getObjectByName('mixamorig:' + n);
+  const toon = (couleur, map, skin) => matiereB(new T.MeshToonMaterial({ color: couleur, map: map || null, gradientMap: grad, skinning: !!skin, side: T.DoubleSide }), R);
+  async function charger() {
+    for (let k = 0; k < 600 && !(typeof chargerSquelette === 'function' && typeof scene !== 'undefined' && typeof MODELES !== 'undefined'); k++) await att(200);
+    await chargerSquelette(NOM, URL_GLB, HAUT); if (!MODELES[NOM]) return;
+    const G = clonerSquelette(NOM), an = G.userData.anim; let peau = null;
+    G.traverse((x) => { x.raycast = () => {};
+      if (x.isSkinnedMesh && x.name === 'contour') { x.visible = false; return; }
+      if (x.isSkinnedMesh) { const map = x.material.map || null; if (map) { map.encoding = T.LinearEncoding; map.needsUpdate = true; } x.material = toon(map ? '#ffffff' : '#888888', map, true); x.castShadow = true; if (!peau) peau = x; } });
+    const gl = await new Promise((ok, ko) => chargeur.load(URL_P + '?v=' + VERSION_MODELES, ok, undefined, ko)); gl.scene.updateMatrixWorld(true);
+    const sk = peau.skeleton;
+    for (const [n, o] of Object.entries(OS_PIECES)) {
+      const src = gl.scene.getObjectByName(n), b = os_(G, o), i = b ? sk.bones.indexOf(b) : -1; if (!src || i < 0) { console.warn('enutrof : piece ou os manquant', n, o); continue; }
+      const p = src.clone(true); p.traverse((x) => { if (x.isMesh) { x.material = toon(x.material.color ? x.material.color.clone() : '#888888'); x.castShadow = true; x.raycast = () => {}; } });
+      new T.Matrix4().copy(sk.boneInverses[i]).multiply(src.matrixWorld).decompose(p.position, p.quaternion, p.scale);   /* (sa place dans le repere de l'os, en pose de liaison) */
+      p.name = 'piece-' + n; b.add(p);
+    }
+    jouerAnim(an, 'repos_1', 0); const a = an.A.repos_1; if (a) { a.setLoop(T.LoopRepeat, Infinity); a.clampWhenFinished = false; }
+    E.G = G; E.an = an; let t0 = performance.now();
+    (function image() {
+      requestAnimationFrame(image);
+      const now = performance.now(), dt = Math.min(0.1, (now - t0) / 1000); t0 = now;
+      const m = typeof marchandMesh !== 'undefined' ? marchandMesh : null;
+      if (!m || !m.parent) { G.visible = false; return; }
+      if (m !== E.suivi) { E.suivi = m; m.traverse((x) => { if (x !== m && (x.isMesh || x.isSprite)) x.visible = false; }); if (G.parent !== scene) scene.add(G); }   /* (un nouvel etal, construireBatiments : l'ancien marchand redevient invisible) */
+      G.visible = m.visible; if (!G.visible) return;
+      m.getWorldPosition(G.position); G.rotation.y = m.rotation.y + E.decal; G.scale.setScalar(E.echelle);
+      an.mixer.update(dt);
+    })();
+  }
+  charger().catch((e) => console.error('enutrof hdv', e));
+})();
