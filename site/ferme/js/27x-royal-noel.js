@@ -14,7 +14,7 @@
      . la TEMPETE DE NEIGE : toutes les 15 s, la neige tombe fort pendant 5 s, l'ecran blanchit sur les bords et des plaques de glace apparaissent autour de toi
        (dedans, -30 % de vitesse, comme la vase).
    Tous les Bouftous Royaux (vagues, revanches) appellent desormais des Bouftous au lieu des Tofus : sur le compte de Mathieu d'abord (AP_ICI), avec la 1.6 pour tous. */
-const NOEL_POUR_TOUS = false; /* (true sur son oui : le boss de la semaine du samedi 19/12/2026 pour tous ; avant, dans son mode test, en choisissant le Bouftou Royal) */
+const NOEL_POUR_TOUS = true; /* (17/12/2026 au soir, « elle part avec le bouftou royal colossal », Mathieu : le Bouftou Royal de Noel, en colosse, et son ile enneigee, pour tous la semaine du samedi 19/12/2026 ; avant le 19, rien ne change, la cle de la semaine en cours n'est pas SEMAINE_NOEL) */
 const SEMAINE_NOEL = '2026-12-18';
 const NOEL_KIT = { neige: { periode: 3.2, n: 3, ecart: 0.35, vol: 0.75, R: 1.15, x: 0.45, lent: 0.3, lentT: 2, min: 5, portee: 17 },
   tempete: { periode: 15, duree: 5, plaques: 7, R: [1.6, 2.4], dist: 7, tenue: 8 } };
