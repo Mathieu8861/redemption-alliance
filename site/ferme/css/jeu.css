@@ -2527,3 +2527,24 @@ html.ap-ici .ulti-carte .puce { background: #313338; border-radius: 99px; paddin
    la place aux boutons de droite. Compte de Mathieu d'abord (html.ap-ici). */
 @media (max-width: 360px) { html.ap-ici #hud.en-combat.doigt .combat-perso .pvb { width: min(150px, calc(100vw - 240px)); } }
 @media (orientation: landscape) { html.ap-ici #hud.en-combat.doigt:not(.dg-c) .combat-haut { max-width: calc(100vw - 400px); } } /* (#hud : les regles des dispositions A, B et C sont plus precises qu'une classe) */
+/* (17/12/2026, ile des boss a 320 px a la souris : avec 4 sorts, le premier mordait de 12 px sur le portrait.) Sorts un peu plus petits sous 360 px,
+   et une 2e rangee s'il en reste trop. Compte de Mathieu d'abord (html.ap-ici). */
+@media (max-width: 360px) {
+  html.ap-ici { --taille-sort: clamp(40px, calc((100vw - 170px) / 4), 62px); }
+  html.ap-ici #hud:not(.doigt) .combat-sorts { max-width: calc(100vw - 140px); flex-wrap: wrap-reverse; justify-content: flex-start; row-gap: 6px; }
+}
+/* (17/12/2026, ile des boss a 320 px : le titre « Ile des boss : Koulosse colossal - vie sans fin » restait sur une ligne, la barre tombait a 4 px et « Fuir »
+   sortait de l'ecran ; « Palier 1 : ... degats » etait coupe.) Le titre passe a la ligne quand il manque de place, la barre garde 40 px, et la ligne des paliers
+   renvoie ses chiffres dessous si besoin. Sans effet quand tout tient. Compte de Mathieu d'abord (html.ap-ici). */
+html.ap-ici #hud.en-combat:not(.dg-c) .combat-haut { grid-template-columns: minmax(0, max-content) minmax(40px, 1fr) auto; }
+html.ap-ici #hud.en-combat:not(.dg-c) #combat-titre { white-space: normal; min-width: 0; line-height: 1.15; }
+html.ap-ici #hud.en-combat:not(.dg-c) .boss-barre { flex-wrap: wrap; row-gap: 2px; } html.ap-ici #hud.en-combat:not(.dg-c) .boss-barre .bb { flex: 1 1 60px; } html.ap-ici #hud.en-combat:not(.dg-c) .boss-barre small { margin-left: auto; }
+/* (17/12/2026, « verifie aussi le labo », Mathieu : au doigt, le bouton des potions du labo s'ajoute dans le cadre de la barre de vie, qui s'allongeait
+   et passait sous le bouton « Signaler un bug » (375 et 320 px).) La barre de vie se raccourcit quand ce bouton est la. Compte de Mathieu d'abord (html.ap-ici). */
+html.ap-ici #hud.en-combat.doigt .combat-perso:has(> .pot-labo:not([hidden])) .pvb { width: max(60px, min(100px, calc(100vw - 255px))); } /* (100 px au plus : couche, la barre du labo commence a 212 px du bord) */
+/* (17/12/2026, labo a la souris sous 720 px : le bouton des potions du labo, dans le cadre de la barre de vie, passait sous les sorts (375 et 320 px).)
+   Barre de vie plus courte, et les sorts montent sur une 2e rangee plutot que de le recouvrir. Compte de Mathieu d'abord (html.ap-ici). */
+@media (max-width: 720px) {
+  html.ap-ici #hud.en-combat:not(.doigt) .combat-perso:has(> .pot-labo:not([hidden])) .pvb { width: 60px; }
+  html.ap-ici #hud.en-combat:has(.pot-labo:not([hidden])):not(.doigt) .combat-sorts { max-width: calc(100vw - 190px); flex-wrap: wrap-reverse; justify-content: flex-start; row-gap: 6px; }
+}
