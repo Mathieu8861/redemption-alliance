@@ -8,8 +8,11 @@
   if (typeof AP_ICI === 'undefined' || !AP_ICI) return;
   const NOM = 'enuF', URL_GLB = 'assets/modeles/jeu/enutrof-femme.glb', URL_P = 'assets/modeles/jeu/enutrof-pieces.glb', HAUT = 1.3;
   const R = { ombre: { value: new T.Vector3(0.8, 0.79, 0.82) }, dir: RENDU_B.dir, cle: 'enutrof', lisse: [-0.12, 0.32], contour: '#3b2a1c', ep: 0.0045 };
-  const OS_PIECES = { coffre: 'Spine2', pelledos: 'Spine2', chignon: 'Head', lunettes: 'Head' };
-  const E = window.ENUTROF_HDV = { G: null, an: null, suivi: null, echelle: 1, decal: Math.PI };   /* (decal : un demi-tour, son modele regarde a l'oppose de l'ancien marchand) */
+  const OS_PIECES = { coffre: 'Spine2', pelledos: 'Spine2', chignon: 'Head', lunettes: 'Head', bonnet: 'Head' };
+  /* LA TENUE DE NOEL (17/12/2026, « fait lui une tenue de noel », Mathieu) : en decembre, la tunique rouge (assets/modeles/jeu/enutrof-femme-noel.jpg,
+     blender/enutrof-noel-texture.py) et le bonnet a revers de fourrure ; le chignon se range dessous. ?noel=0 ou ?noel=1 pour forcer en local. */
+  const NOEL = (() => { const f = /[?&]noel=([01])/.exec(location.search); return f ? f[1] === '1' : new Date().getMonth() === 11; })();
+  const E = window.ENUTROF_HDV = { G: null, an: null, suivi: null, echelle: 1, decal: 0.8, place: [-0.25, 0.8] };   /* (17/12, « elle est tournee du mauvais cote », Mathieu : decal, un quart de tour de plus que l'ancien marchand, elle fait face aux visiteurs ; place : un pas de cote dans le repere de l'etal, hors des bras de la charrette des HDV 4 et 5) */
   const att = (ms) => new Promise((r) => setTimeout(r, ms));
   const os_ = (G, n) => G.getObjectByName('mixamorig' + n) || G.getObjectByName('mixamorig:' + n);
   const toon = (couleur, map, skin) => matiereB(new T.MeshToonMaterial({ color: couleur, map: map || null, gradientMap: grad, skinning: !!skin, side: T.DoubleSide }), R);
@@ -20,13 +23,14 @@
     G.traverse((x) => { x.raycast = () => {};
       if (x.isSkinnedMesh && x.name === 'contour') { x.visible = false; return; }
       if (x.isSkinnedMesh) { const map = x.material.map || null; if (map) { map.encoding = T.LinearEncoding; map.needsUpdate = true; } x.material = toon(map ? '#ffffff' : '#888888', map, true); x.castShadow = true; if (!peau) peau = x; } });
+    if (NOEL && peau) new T.TextureLoader().load('assets/modeles/jeu/enutrof-femme-noel.jpg?v=' + VERSION_MODELES, (t) => { const m0 = peau.material.map; t.flipY = false; t.encoding = T.LinearEncoding; if (m0) { t.wrapS = m0.wrapS; t.wrapT = m0.wrapT; } peau.material.map = t; peau.material.needsUpdate = true; });
     const gl = await new Promise((ok, ko) => chargeur.load(URL_P + '?v=' + VERSION_MODELES, ok, undefined, ko)); gl.scene.updateMatrixWorld(true);
     const sk = peau.skeleton;
     for (const [n, o] of Object.entries(OS_PIECES)) {
       const src = gl.scene.getObjectByName(n), b = os_(G, o), i = b ? sk.bones.indexOf(b) : -1; if (!src || i < 0) { console.warn('enutrof : piece ou os manquant', n, o); continue; }
       const p = src.clone(true); p.traverse((x) => { if (x.isMesh) { x.material = toon(x.material.color ? x.material.color.clone() : '#888888'); x.castShadow = true; x.raycast = () => {}; } });
       new T.Matrix4().copy(sk.boneInverses[i]).multiply(src.matrixWorld).decompose(p.position, p.quaternion, p.scale);   /* (sa place dans le repere de l'os, en pose de liaison) */
-      p.name = 'piece-' + n; b.add(p);
+      p.name = 'piece-' + n; b.add(p); if (n === 'bonnet') p.visible = NOEL; if (n === 'chignon') p.visible = !NOEL;
     }
     jouerAnim(an, 'repos_1', 0); const a = an.A.repos_1; if (a) { a.setLoop(T.LoopRepeat, Infinity); a.clampWhenFinished = false; }
     E.G = G; E.an = an; let t0 = performance.now();
@@ -37,7 +41,7 @@
       if (!m || !m.parent) { G.visible = false; return; }
       if (m !== E.suivi) { E.suivi = m; m.traverse((x) => { if (x !== m && (x.isMesh || x.isSprite)) x.visible = false; }); if (G.parent !== scene) scene.add(G); }   /* (un nouvel etal, construireBatiments : l'ancien marchand redevient invisible) */
       G.visible = m.visible; if (!G.visible) return;
-      m.getWorldPosition(G.position); G.rotation.y = m.rotation.y + E.decal; G.scale.setScalar(E.echelle);
+      m.getWorldPosition(G.position); { const a = (m.userData.ry0 || -0.5) + 0.5, [dx, dz] = tourne(E.place[0], E.place[1], a); G.position.x += dx; G.position.z += dz; } G.rotation.y = m.rotation.y + E.decal; G.scale.setScalar(E.echelle);
       an.mixer.update(dt);
     })();
   }
