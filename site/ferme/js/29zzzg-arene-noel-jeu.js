@@ -1,0 +1,91 @@
+'use strict';
+/* L'ARENE DE NOEL, LE JEU (18/12/2026, ARENE-NOEL.md ; par Discord, Mathieu : « on gagne des cadeaux de Noel qui lootent des trucs comme des coffres classiques
+   au donjon, parfois des trucs bien, des fois moins bien, full aleatoire, tu peux gagner 1 000 kamas comme une legendaire », « faut vraiment une liste longue de
+   trucs qu'on peut drop », « on peut le faire 1 fois par jour ») :
+   - l'entree : dans la fenetre de l'Arene, un bloc « Arene de Noel », des le niveau 80, une fois par jour, sans ticket ; la carte enneigee (28g-arene-noel.js) ;
+   - les vagues : celles de l'Arene classique (un boss toutes les 5 vagues, une carte de bonus toutes les 5 vagues), sur la grande carte ;
+   - les cadeaux : un monstre en lache un 3 fois sur 100, un demi-boss 1 fois sur 4, un boss toujours ; chaque cadeau va dans le sac (Perso, Coffres) et
+     s'ouvre quand on veut, avec un seul lot tire dans CADEAU_NOEL (des petits lots aux jackpots).
+   Etape 2 : en solo, sur le compte de Mathieu (NOEL_ICI) et dans le mode test. Le jeu a plusieurs vient ensuite (etape 3). */
+const NOEL_SORTIE = false; /* (l'interrupteur de la sortie pour tous) */
+const NOEL_ICI = NOEL_SORTIE || (() => { try { return AP_COMPTES.includes(localStorage.getItem(AP_CLE)); } catch (e) { return false; } })();
+const noelOuvert = () => NOEL_ICI || (typeof MODE_TEST !== 'undefined' && !!MODE_TEST);
+const NOEL_JEU = { niv: 80, chance: { monstre: 0.03, demi: 0.25, boss: 1 } };
+const etatNoel = () => { S_.areneNoel = S_.areneNoel || { record: 0, parties: 0, cadeaux: 0 }; const j = jourJeu(); if (S_.areneNoel.jour !== j) Object.assign(S_.areneNoel, { jour: j, faite: false }); return S_.areneNoel; };
+
+/* ---------- ce qu'il y a dans un cadeau : [poids sur 1000, rang, le lot] ---------- */
+const CULTURES_NOEL = ['ble', 'orge', 'avoine', 'lin', 'seigle', 'riz', 'malt', 'chanvre', 'mais', 'millet', 'houblon', 'quisnoa'];
+const RARES_NOEL = ['plume_doree', 'soie_arakne', 'ecorce_abraknyde', 'dent_bwork', 'os_chafer', 'ecaille_drag', 'ecaille_tortue', 'eclat_craq', 'couenne', 'plume_kanniboul', 'poil_wabbit', 'kaliptus'];
+const POTS_NOEL = ['grand', 'menthe', 'fraise', 'citron', 'royale'];
+const hasardN = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), unDe = (L) => L[Math.floor(Math.random() * L.length)];
+const kamasN = (n) => { S_.kamas += n; return { ico: 'kama', n, t: 'kamas', son: 'kamas' }; };
+const resN = (L, a, b) => { const G = S_.grange = S_.grange || {}, id = unDe(L.filter((x) => PAR_ID[x])), n = hasardN(a, b); G[id] = (G[id] || 0) + n; return { ico: id, n, t: nomRessources(id, n) }; };
+const CADEAU_NOEL = [
+  /* les petits lots (58 %) */
+  [150, 'normal', () => kamasN(hasardN(10, 50) * 100)],
+  [80, 'normal', () => kamasN(hasardN(10, 25) * 1000)],
+  [80, 'normal', () => resN(CULTURES_NOEL, 10, 20)],
+  [90, 'normal', () => resN(RARES_NOEL, 3, 8)],
+  [70, 'normal', () => { const t = unDe(POTS_NOEL.filter((x) => POTS[x])), n = hasardN(3, 5); S_.pots = S_.pots || {}; S_.pots[t] = (S_.pots[t] || 0) + n; return { ico: 'pot-' + t, n, t: (n > 1 ? POTS[t].court : POTS[t].nom).toLowerCase() }; }],
+  [50, 'normal', () => { const d = hasardN(0, 2); if (d === 0) { S_.pieges = (S_.pieges || 0) + 3; return { ico: 'deco-piege_dents', n: 3, t: 'pièges à dents' }; }
+    if (d === 1) { S_.acier = (S_.acier || 0) + 20; return { ico: 'carreaux-acier', n: 20, t: 'carreaux d\'acier' }; } S_.boucliers = (S_.boucliers || 0) + 1; return { ico: 'bouclier-ecailles', n: 1, t: 'bouclier de carapace' }; }],
+  [30, 'normal', () => { if (Math.random() < 0.5) { S_.charbon = (S_.charbon || 0) + 10; return { ico: 'charbon-bois', n: 10, t: 'charbons de bois' }; } S_.poudreOs = (S_.poudreOs || 0) + 10; return { ico: 'poudre-os', n: 10, t: 'poudres d\'os' }; }],
+  [30, 'normal', () => resN(['brassard_vsa'], 1, 1)],
+  /* les lots moyens (32 %) */
+  [60, 'rare', () => kamasN(hasardN(50, 100) * 1000)],
+  [70, 'rare', () => { const n = hasardN(1, 3); runes().forge = (runes().forge || 0) + n; return { ico: 'rune-forge', n, t: n > 1 ? 'runes de forgemagie' : 'rune de forgemagie', son: 'quete' }; }],
+  [40, 'rare', () => { runes().cristal = (runes().cristal || 0) + 1; return { ico: 'rune-cristal', n: 1, t: 'cristal runique', son: 'quete' }; }],
+  [30, 'rare', () => { rangerCoffre('bon', { k: 'xp', pct: 50 }, true); return { ico: 'bon-xp', n: 1, t: 'bon +50 % d\'XP (24 h), dans ton sac' }; }],
+  [30, 'rare', () => { rangerCoffre('bon', { k: 'pros', pct: 50 }, true); return { ico: 'bon-prospection', n: 1, t: 'bon +50 % de Prospection (24 h), dans ton sac' }; }],
+  [50, 'rare', () => { const id = tirerPiece(panoAuHasard(palierCourant()), 1), k = donnerObjet(id); return { ico: iconeObjet(k), t: OBJETS[id].nom }; }],
+  [40, 'rare', () => resN(RARES_NOEL, 15, 25)],
+  /* les gros lots (9 %) */
+  [25, 'epique', () => kamasN(250000)],
+  [20, 'epique', () => { runes().parfaite = (runes().parfaite || 0) + 1; return { ico: 'rune-parfaite', n: 1, t: 'RUNE PARFAITE', brille: true, son: 'niveau' }; }],
+  [25, 'epique', () => calPieceRare()],
+  [10, 'epique', () => { const c = Object.keys(SPHERES_RUNIQUES || {}).filter((x) => !reliquesDe().includes(x)); if (!c.length) { S_.jetonsLeg = jetonsLeg() + 1; return { ico: 'jeton-legendaire', n: 1, t: 'jeton légendaire (la roue du Casino)', brille: true }; }
+    const s = unDe(c); S_.reliques = reliquesDe().concat(s); return { ico: 'relique-' + s, t: '✦ ' + SPHERES_RUNIQUES[s].nom, brille: true, son: 'niveau' }; }],
+  [10, 'epique', () => { S_.jetonsLeg = jetonsLeg() + 1; return { ico: 'jeton-legendaire', n: 1, t: 'jeton légendaire (la roue du Casino)', brille: true }; }],
+  /* les jackpots (1 %) */
+  [6, 'legendaire', () => kamasN(1000000)],
+  [4, 'legendaire', () => { const L = legendairesRoue(); if (!L.length) return kamasN(1000000); const id = unDe(L), k = donnerObjet(id); compter('legendaires'); return { ico: iconeObjet(k), t: '✦ ' + OBJETS[id].nom, brille: true, son: 'niveau' }; }]]; /* (le Bonnet de Noel, a venir : ses 0,2 % sont dans le million pour le moment) */
+function tirerCadeauNoel() { const tot = CADEAU_NOEL.reduce((s, x) => s + x[0], 0); let r = Math.random() * tot; for (const L of CADEAU_NOEL) { r -= L[0]; if (r < 0) return L; } return CADEAU_NOEL[0]; }
+COFFRES_SAC.noel = { titre: () => 'Cadeau de Noël', rar: () => 'epique', image: () => 'coffre-epique',
+  ouvrir: (d, fin) => { const L = tirerCadeauNoel(); let carte; try { carte = L[2](); } catch (e) { console.warn('cadeau', e); carte = kamasN(5000); }
+    const n = etatNoel(); n.ouverts = (n.ouverts || 0) + 1; sauver(); rendreHaut(); try { rendreGrange(); } catch (e) { /* rien */ }
+    montrerCoffre(L[1] === 'normal' ? 'rare' : L[1], 'Cadeau de Noël', 'Arène de Noël', [carte], fin); } }; /* (le lot ne s'annonce pas avant l'ouverture : la surprise) */
+
+/* ---------- les cadeaux qui tombent des monstres, dans l'Arene de Noel ---------- */
+{ const butinNoel = butin; butin = function (mo) { const r = butinNoel.apply(this, arguments);
+  try { const c = combat; if (c && c.arene && c.arene.noel && mo && !mo.invoque && !mo.renfort) { const ch = mo.d.boss ? NOEL_JEU.chance.boss : mo.d.demi ? NOEL_JEU.chance.demi : NOEL_JEU.chance.monstre;
+    if (Math.random() < ch) { rangerCoffre('noel', {}, true); c.arene.cadeaux = (c.arene.cadeaux || 0) + 1; etatNoel().cadeaux++; chiffre('🎁 Cadeau !', new T.Vector3(mo.x, mo.m.position.y + (mo.haut || 1) + 0.6, mo.z), 'butin'); try { son('quete'); } catch (e) { /* rien */ } } } } catch (e) { console.warn('cadeau de Noël', e); }
+  return r; }; }
+
+/* ---------- l'entree ---------- */
+let noelEnCours = false;
+function raisonNoel() { const n = etatNoel(); return niveau(S_.xp) < NOEL_JEU.niv ? 'Il faut le niveau ' + NOEL_JEU.niv + '.' : n.faite && !MODE_TEST ? 'Déjà faite aujourd\'hui : reviens demain.' : ''; }
+async function partirAreneNoel() {
+  if (!noelOuvert()) return; const raison = raisonNoel(); if (raison) { toast(raison, 'alerte'); return; }
+  if (!peutPartir('arene')) return;
+  const n = etatNoel(); n.faite = true; sauver();
+  ARENE_CARTE.force = 'noel'; ARENE_CARTE.ici = 'noel'; noelEnCours = true;
+  areneSuite = true; fermerModale(); areneSuite = false;
+  if (lieu !== 'arene') { if (!(await allerSur('arene'))) { n.faite = false; noelEnCours = false; ARENE_CARTE.force = null; sauver(); toast('Le ballon n\'a pas pu décoller, réessaie : ton entrée du jour t\'est rendue.', 'alerte'); return; } }
+  else { await chargerArene(); montrerIles(); }
+  portesDeLaCarte(); placerDepartArene();
+  toast('🎄 Bienvenue dans l\'Arène de Noël ! Tiens le plus longtemps possible : les monstres lâchent des cadeaux.', 'or');
+  setTimeout(() => { if (lieu === 'arene' && !combat && !VOYAGE.retour) lancerArene(); }, 1600);
+}
+{ const lancerAreneN = lancerArene; lancerArene = function () { const r = lancerAreneN.apply(this, arguments); if (noelEnCours && combat && combat.arene) { combat.arene.noel = true; combat.arene.cadeaux = 0; const n = etatNoel(); combat.arene.record = n.record || 0; combat.arene.recordSem = 0; } noelEnCours = false; return r; }; }
+/* la fin : le record de Noel a part de celui de l'Arene classique, la carte du jour rendue au tirage, les cadeaux dans le bilan */
+{ const finAreneN = finArene; finArene = function (abandon) { const c = combat, noel = !!(c && c.arene && c.arene.noel && !c.fin), A = noel ? c.arene : null, a = noel ? etatArene() : null, sauve = a ? { record: a.record, sem: Object.assign({}, a.semaines), parties: a.parties } : null;
+  const r = finAreneN.apply(this, arguments);
+  if (noel) { const n = etatNoel(); n.parties = (n.parties || 0) + 1; if (A.tenues > (n.record || 0)) n.record = A.tenues; Object.assign(a, { record: sauve.record, semaines: sauve.sem, parties: sauve.parties }); ARENE_CARTE.force = null; sauver(); /* (le record de l'Arene classique reste a lui) */
+    const bil = document.querySelector('#carte .arene-bilan'); if (bil) bil.insertAdjacentHTML('afterend', '<div class="noel-bilan">🎁 <b>' + (A.cadeaux || 0) + ' cadeau' + ((A.cadeaux || 0) > 1 ? 'x' : '') + ' de Noël</b> dans ton sac (Perso, Coffres) : ouvre-les quand tu veux.</div>');
+    const rej = document.querySelector('#carte [data-montgolfiere="arene"]'); if (rej) rej.remove(); }
+  return r; }; }
+/* le bloc dans la fenetre de l'Arene */
+{ const ouvrirAreneN = ouvrirArene; ouvrirArene = function () { const r = ouvrirAreneN.apply(this, arguments); try { if (!noelOuvert() || modaleOuverte !== 'arene') return r; const n = etatNoel(), raison = raisonNoel(), tete = document.querySelector('#carte .arene-tete'); if (!tete) return r;
+  tete.insertAdjacentHTML('beforebegin', '<div class="noel-bloc"><div><b>🎄 L\'Arène de Noël</b><p>La grande arène enneigée, dès le niveau ' + NOEL_JEU.niv + ', une fois par jour, sans ticket. Les monstres lâchent des cadeaux : de 1 000 kamas à une pièce légendaire.' + (n.record ? ' Ton record : vague ' + n.record + '.' : '') + '</p>' + (raison ? '<small>' + raison + '</small>' : '') + '</div><button class="btn kamas" data-noel-partir' + (raison ? ' disabled' : '') + '>Entrer</button></div>'); } catch (e) { console.warn('Arène de Noël', e); } return r; }; }
+document.addEventListener('click', (e) => { if (e.target.closest('[data-noel-partir]')) partirAreneNoel(); });
+{ const st = document.createElement('style'); st.textContent = '.noel-bloc{display:flex;align-items:center;gap:14px;margin:0 0 12px;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,rgba(194,48,58,.28),rgba(47,138,78,.28));border:2px solid #e8b84a}.noel-bloc>div{flex:1}.noel-bloc p{margin:4px 0 0;font-size:.92em;opacity:.92}.noel-bloc small{display:block;margin-top:4px;color:#ffd27a}.noel-bilan{margin:8px 0;padding:10px 12px;border-radius:12px;background:rgba(232,184,74,.16);border:1px solid #e8b84a;text-align:center}'; document.head.appendChild(st); }
