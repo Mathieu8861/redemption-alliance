@@ -908,7 +908,7 @@ function mangerEntracte(id) {
 }
 function tempsSuivant() {
   const c = combat; if (!c || !c.entracte || !c.phases.length) return; if (c.arene && c.arene.choix) prendreBonusArene(c.arene.choix[0]); /* (le bouton attend le choix ; les bots de test prennent le premier) */
-  c.entracte = false; c.entracteLeger = false; if (modaleOuverte === 'entracte') fermerModale();
+  c.entracte = false; c.entracteLeger = false; c.entracteFerme = false; if (modaleOuverte === 'entracte') fermerModale();
   if (c.arene) { appliquerVagueArene(c, c.phases.shift()); return; }
   const p = c.phases.shift(); c.file = p.f; c.total += p.f.length; c.attente = 1.5; c.bords = null; c.horde = false; c.sansHorde = true; /* (06/11/2026 : chaque temps arrive d'un bloc, la horde ne vaut que pour le premier ; sa troupe, pas plus nombreuse, garde sa pleine force) */ son('vague'); toast((c.phases.length ? 'Deuxième temps' : 'Dernier temps') + ' : ' + p.nom + ' arrivent !', 'alerte');
 }
@@ -3593,11 +3593,14 @@ function mortLourde(mo, dt) {
     secousse(0.12, 0.25); eclatsRoche(cx, M.sol + 0.5, cz, 9, 0.6); poussiere(cx, M.sol, cz, 12, M.h * 0.5, '#b8ab98'); } /* (discret : quelques eclats) */
 }
 /* son corps ne se clique plus (un clic dessus deplace le perso), et il garde le numero de la vague ou il est tombe */
-function corpsInerte(mo) { mo.m.traverse((o) => { o.raycast = () => {}; }); mo.vagueMort = combat && combat.arene ? combat.arene.k : null;
+function corpsInerte(mo) { mo.m.traverse((o) => { o.raycast = () => {}; }); mo.vagueMort = combat && combat.arene ? combat.arene.k : null; mo.tempsMort = combat && !combat.arene && combat.phases ? combat.phases.length : null; /* (le temps ou il est tombe, dans une vague en plusieurs temps, 17/12/2026) */
   [mo.halo, mo.epinesC, mo.bulleB, mo.anneauG, mo.bulleP, mo.flamme, mo.givre].forEach((o) => { if (o) o.visible = false; }); } /* (ce qui flottait sur lui s'eteint : la bulle d'os du Chafer restait sur son corps couche, 01/11/2026) */
-/* a l'Arene, la vague suivante arrive : son corps se dissipe dans un nuage de poussiere et de ce qui montait de lui */
+/* a l'Arene, la vague suivante arrive : son corps se dissipe dans un nuage de poussiere et de ce qui montait de lui ; (17/12/2026, « la Mere Crapustule reste
+   etalee morte sur le terrain, la Tortue (demi-boss aussi), a corriger », Mathieu) de meme dans une vague en plusieurs temps : le demi-boss tombe au premier temps,
+   son corps se dissipe quand le temps suivant arrive (le Machefange, Moon), au lieu de rester couche pendant tout le combat du boss */
 function finCorps(mo, M) {
-  if (!combat || !combat.arene || combat.arene.k === mo.vagueMort || !mo.m.parent) return false;
+  const C = combat; if (!C || !mo.m.parent) return false;
+  const suite = C.arene ? C.arene.k !== mo.vagueMort : (typeof AP_ICI !== 'undefined' && AP_ICI) /* (sur le compte de Mathieu jusqu'a la sortie du 18/12, AP_ICI) */ && mo.tempsMort != null && !C.entracte && (C.phases ? C.phases.length : 0) !== mo.tempsMort; if (!suite) return false;
   const b = new T.Box3().setFromObject(mo.m), q = b.getCenter(new T.Vector3()), r = Math.max(1, b.getSize(new T.Vector3()).length() * 0.3);
   poussiere(q.x, M.sol, q.z, 20, r, '#d8c6a0'); /* (juste de la poussiere) */
   jeter(mo.m); return true;
