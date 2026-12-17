@@ -11,6 +11,7 @@
   const OS_PIECES = { coffre: 'Spine2', pelledos: 'Spine2', chignon: 'Head', lunettes: 'Head', bonnet: 'Head' };
   /* LA TENUE DE NOEL (17/12/2026, « fait lui une tenue de noel », Mathieu) : en decembre, la tunique rouge (assets/modeles/jeu/enutrof-femme-noel.jpg,
      blender/enutrof-noel-texture.py) et le bonnet a revers de fourrure ; le chignon se range dessous. ?noel=0 ou ?noel=1 pour forcer en local. */
+  const COUL_PIECES = { rouge_noel: '#bc2133', rouge_noel_ombre: '#93182a', fourrure: '#f6f1e9' };   /* (17/12, « pas le meme rouge entre la tenue et le bonnet », Mathieu : le rouge et le blanc de la tunique, tels quels ; le glb les donne en lineaire, plus sombres) */
   const NOEL = (() => { const f = /[?&]noel=([01])/.exec(location.search); return f ? f[1] === '1' : new Date().getMonth() === 11; })();
   const E = window.ENUTROF_HDV = { G: null, an: null, suivi: null, echelle: 1, decal: 0.8, place: [-0.25, 0.8] };   /* (17/12, « elle est tournee du mauvais cote », Mathieu : decal, un quart de tour de plus que l'ancien marchand, elle fait face aux visiteurs ; place : un pas de cote dans le repere de l'etal, hors des bras de la charrette des HDV 4 et 5) */
   const att = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -28,7 +29,7 @@
     const sk = peau.skeleton;
     for (const [n, o] of Object.entries(OS_PIECES)) {
       const src = gl.scene.getObjectByName(n), b = os_(G, o), i = b ? sk.bones.indexOf(b) : -1; if (!src || i < 0) { console.warn('enutrof : piece ou os manquant', n, o); continue; }
-      const p = src.clone(true); p.traverse((x) => { if (x.isMesh) { x.material = toon(x.material.color ? x.material.color.clone() : '#888888'); x.castShadow = true; x.raycast = () => {}; } });
+      const p = src.clone(true); p.traverse((x) => { if (x.isMesh) { x.material = toon(COUL_PIECES[x.material.name] || (x.material.color ? x.material.color.clone() : '#888888')); x.castShadow = true; x.raycast = () => {}; } });
       new T.Matrix4().copy(sk.boneInverses[i]).multiply(src.matrixWorld).decompose(p.position, p.quaternion, p.scale);   /* (sa place dans le repere de l'os, en pose de liaison) */
       p.name = 'piece-' + n; b.add(p); if (n === 'bonnet') p.visible = NOEL; if (n === 'chignon') p.visible = !NOEL;
     }
