@@ -16,7 +16,7 @@
    Seulement dans le labo lance a plusieurs (MULTI.role), donc seulement pour ceux qui voient les Contacts. Le labo seul ne change pas. */
 const MULTI_C = { morts: [], tick: 0, seq: 0, ids: new WeakMap(), etats: new Map(), reflets: new Map(), dg: [], coups: [], touches: [], terre: {}, cible: null, rejeu: false, applique: false, tEtat: 0, nEtat: 0, octets: 0, auteur: null, chefPerdu: 0, vu: {}, env: {}, rec: {}, sEvt: 0, sVu: {}, defaite: false, zones: [], sorts: [], tCoups: 0 };
 const MC_PAS = { pres: 35, complet: 20, etat: 50, aggro: 3000, choix: 1000, terre: 10, perdu: 4000, glisse: 6 };
-const multiCombat = () => !!(MULTI.role && typeof lieu !== 'undefined' && lieu === 'donjon' && combat && combat.genre === 'donjon' && !combat.fin && MULTI.canal);
+const multiCombat = () => !!(MULTI.role && typeof lieu !== 'undefined' && lieuGroupe() && combat && (combat.genre === 'donjon' || !!(combat.arene && combat.arene.noel)) && !combat.fin && MULTI.canal);
 const chefMulti = () => multiCombat() && MULTI.role === 'chef';
 const inviteMulti = () => multiCombat() && MULTI.role === 'invite';
 const ST_NATIF = window.setTimeout.bind(window); /* (avant l'habillage plus bas) */
@@ -309,14 +309,14 @@ function majProxies(ctx) { /* les monstres du combat fantome : une copie de chaq
   ctx.fc.monstres = L; ctx.fc.n = c.n;
 }
 function armerAvatar(A) { /* l'arme en main, comme le perso en combat (epeeEnMain, fouetEnMain, arcEnMain, 12-perso.js) */
-  if (!A.habille || A.arme || !(typeof lieu !== 'undefined' && lieu === 'donjon')) return; A.arme = true;
+  if (!A.habille || A.arme || !lieuGroupe()) return; A.arme = true;
   try { if (A.classe === 'iop') epeeEnMain(A.g, true); else if (A.classe === 'osa') fouetEnMain(A.g, true); else arcEnMain(A.g, true); } catch (e) { /* rien */ }
 }
 /* chaque image (boucleAvatars, 29zr) : ses gestes, son arc, et ce que ses sorts ont pose (Bouftou, Dragonnet, Bouture, Cawotte geante) */
 function pasRejeuAvatar(A, dt) {
   if (!A.habille) return; if (!A.arme) armerAvatar(A);
   let ctx = ctxAvatar(A); if (!ctx) return;
-  const reel = combat && !combat.fin && combat !== ctx.fc && typeof lieu !== 'undefined' && lieu === 'donjon' ? combat : null;
+  const reel = combat && !combat.fin && combat !== ctx.fc && lieuGroupe() ? combat : null;
   if (ctx.reel !== reel) { if (ctx.reel !== undefined) { finRejeuAvatar(A); ctx = ctxAvatar(A); if (!ctx) return; } ctx.reel = reel; ctx.fc.fin = !reel; } /* (un nouveau combat, une relance, la fin du labo : un combat fantome neuf) */
   if (reel) majProxies(ctx);
   tempsSortsFantome(ctx.fc, dt);
@@ -508,7 +508,7 @@ function envoyerMesure(final) {
 }
 function boucleMesure(t) { if (!MESURE_L.on) { MESURE_L.boucle = false; return; } if (MESURE_L.prec) MESURE_L.ft.push(t - MESURE_L.prec); MESURE_L.prec = t; requestAnimationFrame(boucleMesure); }
 setInterval(() => { try {
-  const actif = !!MULTI.role && typeof lieu !== 'undefined' && lieu === 'donjon' && !!combat && !document.hidden;
+  const actif = !!MULTI.role && lieuGroupe() && !!combat && !document.hidden;
   if (actif && !MESURE_L.on) { MESURE_L.on = true; MESURE_L.premiere = false; MESURE_L.prec = 0; MESURE_L.tDebut = performance.now(); MESURE_L.env0 = Object.assign({}, MULTI_C.env); MESURE_L.rec0 = Object.assign({}, MULTI_C.rec); if (!MESURE_L.boucle) { MESURE_L.boucle = true; requestAnimationFrame(boucleMesure); } }
   else if (!actif && MESURE_L.on) { MESURE_L.on = false; envoyerMesure(true); }
   else if (actif && performance.now() - MESURE_L.tDebut > (MESURE_L.premiere ? 60000 : 10000)) envoyerMesure(false); /* (06/12/2026 : la première dès 10 s, puis chaque minute. Le jeu de Dino, chef, est mort dans la première minute : aucune trace) */

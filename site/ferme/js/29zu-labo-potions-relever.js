@@ -82,7 +82,7 @@ function releverMoi(par) {
 const RELEVER_SEUL = { max: 1 }; /* (se relever seul : une fois par partie du labo, 29/11/2026, Mathieu) */
 aTerreMulti = function () {
   const c = combat; if (!c || MULTI_C.terre[MULTI.moi]) return; MULTI_C.terre[MULTI.moi] = true; c.pv = 1; c.invincible = RELEVER.auto + 1; chemin = []; arrivee = null; REL.t[MULTI.moi] = 0;
-  const E0 = donjonEtat, seulOk = !(E0 && (E0.releveSeul || 0) >= RELEVER_SEUL.max); /* (29/11/2026 : se relever seul, une fois par partie du labo) */
+  const E0 = donjonEtat || (combat && combat.arene && combat.arene.noel ? combat.arene : null), seulOk = !(E0 && (E0.releveSeul || 0) >= RELEVER_SEUL.max); /* (29/11/2026 : se relever seul, une fois par partie du labo) */
   evtMulti({ k: 'terre', id: MULTI.moi }); toast(seulOk ? 'À terre ! Un allié peut te relever en restant 3 s près de toi, sinon tu te relèves seul dans ' + RELEVER.auto + ' s s\'il en reste un debout (une seule fois par partie).' : 'À terre ! Tu t\'es déjà relevé seul pendant cette partie : seul un allié peut te relever, en restant 3 s près de toi.', 'alerte');
   paysanMesh.rotation.z = Math.PI / 2.2; const c0 = combat; let t = 0;
   effets.push((dt) => { t += dt; if (combat !== c0 || c0.fin) { paysanMesh.rotation.z = 0; return true; } if (!MULTI_C.terre[MULTI.moi]) return true; /* (releve par un allie) */
@@ -200,7 +200,7 @@ function recevoirCle(P) {
    la pause d'un joueur (bouton, touche P, barre espace, manette) met tout le groupe en pause, avec un message qui dit qui ; « Reprendre », chez n'importe qui,
    relance pour tous. Les pauses sans ecran (la question d'une porte, une lecon de Pepito) restent a chacun ---------- */
 const PAUSE_M = { recu: false };
-const multiLabo = () => !!MULTI.role && !!MULTI.canal && typeof lieu !== 'undefined' && lieu === 'donjon' && !!combat && combat.genre === 'donjon';
+const multiLabo = () => !!MULTI.role && !!MULTI.canal && typeof lieu !== 'undefined' && lieuGroupe() && !!combat && (combat.genre === 'donjon' || !!(combat.arene && combat.arene.noel));
 { const mpM = mettrePause; mettrePause = function (oui, sansEcran) { const avant = enPause, r = mpM.apply(this, arguments);
     try { if (!sansEcran && !PAUSE_M.recu && enPause !== avant && multiLabo()) MULTI.canal.send({ type: 'broadcast', event: 'pause', payload: { oui: enPause, n: pseudoMulti(), j: MULTI.moi } }).catch(() => {}); } catch (e) { /* rien */ }
     return r; }; }

@@ -13,7 +13,8 @@
 const MULTI = { sb: null, canal: null, groupe: null, moi: null, pret: false, presents: {}, etatEnvoye: '', avatars: new Map(), essai: false, dernier: null, tEnvoi: 0, nEnvoi: 0, nRecu: 0, boucle: false, depart: 0 };
 const MULTI_PAS = { envoi: 100, battement: 2000, perdu: 8000, saut: 8 }; /* (envoi : 10 par seconde au plus ; battement : a l'arret ; perdu : plus de nouvelles ; saut : au-dela, il se pose d'un coup) */
 const multiOk = () => typeof contactsVisibles === 'function' && contactsVisibles() && !!window.supabase;
-const etatMulti = () => (typeof lieu !== 'undefined' && lieu === 'donjon' ? 'donjon' : combat ? 'combat' : typeof lieu !== 'undefined' && lieu === 'ferme' ? 'ferme' : 'ailleurs');
+const lieuGroupe = () => typeof lieu !== 'undefined' && (lieu === 'donjon' || (lieu === 'arene' && MULTI.genre === 'arene')); /* (le lieu ou joue le groupe : le labo, ou l'Arene de Noel, 18/12/2026, 29zzzh) */
+const etatMulti = () => (lieuGroupe() ? 'donjon' : combat ? 'combat' : typeof lieu !== 'undefined' && lieu === 'ferme' ? 'ferme' : 'ailleurs');
 const pseudoMulti = () => (CONTACTS.data && CONTACTS.data.moi && CONTACTS.data.moi.pseudo) || (S_ && S_.perso && S_.perso.nom) || 'Joueur';
 function clientTempsReel() { if (!MULTI.sb) MULTI.sb = window.supabase.createClient(SB_URL, SB_CLE, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'ferme-temps-reel' }, realtime: { params: { eventsPerSecond: 20 } } }); return MULTI.sb; }
 function fermerCanalMulti() {
@@ -54,7 +55,7 @@ function reconnecterCanalMulti() {
 function verifierCanalMulti() {
   const ch = MULTI.canal; if (!ch || !MULTI.groupe || MULTI.recoT) return; const st = ch.state;
   if (st && st !== 'joined') { MULTI.horsLigne = (MULTI.horsLigne || 0) + 1; if (MULTI.horsLigne >= (st === 'joining' ? 10 : 3)) { MULTI.coupures = (MULTI.coupures || 0) + 1; reconnecterCanalMulti(); } return; } MULTI.horsLigne = 0;
-  if (typeof inviteMulti === 'function' && inviteMulti() && lieu === 'donjon' && combat && !combat.fin && typeof MULTI_C !== 'undefined' && MULTI_C.tEtatRecu && performance.now() - MULTI_C.tEtatRecu > 5000) { MULTI.silences = (MULTI.silences || 0) + 1; reconnecterCanalMulti(); }
+  if (typeof inviteMulti === 'function' && inviteMulti() && lieuGroupe() && combat && !combat.fin && typeof MULTI_C !== 'undefined' && MULTI_C.tEtatRecu && performance.now() - MULTI_C.tEtatRecu > 5000) { MULTI.silences = (MULTI.silences || 0) + 1; reconnecterCanalMulti(); }
 }
 setInterval(() => { try { verifierCanalMulti(); } catch (e) { /* rien */ } }, 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { try { MULTI.horsLigne = 2; verifierCanalMulti(); } catch (e) { /* rien */ } } });
@@ -95,7 +96,7 @@ function lancerLaboMulti() {
 /* ---- les positions ---- */
 /* (sa position a envoyer, ou null si rien n'a change ; en combat partage, elle part dans le message du combat, 29zs : un seul message par joueur et par dixieme de seconde) */
 function posMulti() {
-  if (!MULTI.canal || !MULTI.pret || lieu !== 'donjon' || !paysanMesh) return null;
+  if (!MULTI.canal || !MULTI.pret || !lieuGroupe() || !paysanMesh) return null;
   const p = paysanMesh.position, a = paysanMesh.userData.angle != null ? paysanMesh.userData.angle : paysanMesh.rotation.y, d = MULTI.dernier, now = performance.now();
   const bouge = !d || Math.hypot(p.x - d.x, p.z - d.z) > 0.02 || Math.abs(p.y - d.y) > 0.05, tourne = !d || Math.abs(a - d.a) > 0.05, m = bouge ? 1 : 0;
   const v = combat && combat.pvMax ? Math.round(100 * combat.pv / combat.pvMax) : 100, tr = typeof MULTI_C !== 'undefined' && MULTI_C.terre[MULTI.moi] ? 1 : 0; /* (sa vie en %, et a terre : la barre au-dessus de sa tete chez les autres, deuxieme temps) */
@@ -111,7 +112,7 @@ setInterval(() => {
 const AV_LISSE = { seg: 1800, ext: 500, glisse: 13 }; /* (les autres joueurs : segments jusqu'a 1,8 s et 13 cases, lancee de 0,5 s, 30/11/2026) */
 function recevoirPos(P) {
   if (!P || !P.id || P.id === MULTI.moi) return; MULTI.nRecu++;
-  if (lieu !== 'donjon') return; let A = MULTI.avatars.get(P.id); if (!A) { A = creerAvatar(P); if (!A) return; MULTI.avatars.set(P.id, A); }
+  if (!lieuGroupe()) return; let A = MULTI.avatars.get(P.id); if (!A) { A = creerAvatar(P); if (!A) return; MULTI.avatars.set(P.id, A); }
   { const now = performance.now(); /* LES AUTRES JOUEURS LISSES (30/11/2026, « nos deplacements, meme sur mon PC, on se tp un petit peu », Mathieu) : a 5, un invite n'envoie sa
        position que toutes les 250 ms, un telephone bien plus irregulierement (jusqu'a 2 a 3 s mesures le 30/11) ; l'avatar courait vers la derniere position puis
        s'arretait, et se posait d'un coup au-dela de 8. Comme les monstres (posReflet, 29zs) : chaque joueur est montre la ou il etait il y a un instant, entre deux
@@ -146,7 +147,7 @@ function viderAvatars() { [...MULTI.avatars.keys()].forEach(retirerAvatar); }
 let tAvatars = 0;
 function boucleAvatars(t) {
   const dt = Math.min(0.1, tAvatars ? (t - tAvatars) / 1000 : 0.016); tAvatars = t;
-  if (lieu !== 'donjon') viderAvatars();
+  if (!lieuGroupe()) viderAvatars();
   const now = performance.now();
   MULTI.avatars.forEach((A, id) => {
     if (now - A.vu > MULTI_PAS.perdu && !MULTI.presents[id]) { retirerAvatar(id); return; }
@@ -186,7 +187,7 @@ async function habillerAvatar(A, id) {
   try {
     const e = { perso: { classe: t.classe, sexe: t.sexe === 'f' ? 'f' : 'm', look: t.look || '' }, equip: {} }; ['coiffe', 'cape', 'arme'].forEach((k) => { if (t[k] && objBrut(t[k])) e.equip[k] = t[k]; });
     await assurerLook(modeleDe(e.perso.classe, e.perso.look, e.perso.sexe)); if (e.equip.coiffe || e.equip.cape || e.equip.arme) { await assurerVisuels(); await assurerTardifsDe(e.equip); }
-    if (MULTI.avatars.get(id) !== A || lieu !== 'donjon') return;
+    if (MULTI.avatars.get(id) !== A || !lieuGroupe()) return;
     const S0 = S_; let g; S_ = e; try { g = paysan(0, 0, 0, e.perso.classe); } finally { S_ = S0; }
     if (!g.parent) scene.add(g); g.position.copy(A.g.position); g.rotation.order = 'YXZ'; g.rotation.set(0, A.g.rotation.y, 0); g.traverse((o) => { o.raycast = () => {}; });
     try { if (typeof fusionnerPerso === 'function' && !/[?&]sansfusion=1/.test(location.search)) { g.updateMatrixWorld(true); fusionnerPerso(g); } } catch (err) { /* rien : il reste en pieces */ } /* (soude comme le sien, 29r-perf.js : 300 pieces sinon, a chaque image) */
@@ -195,7 +196,7 @@ async function habillerAvatar(A, id) {
   } catch (err) { console.warn('tenue avatar', err); } finally { A.enCours = false; }
 }
 /* (28/11/2026, « pourquoi je vois pas le stuff de Madazezette ») : si sa tenue n'etait pas encore lue quand son perso est apparu, on la redemande et on l'habille des qu'elle arrive */
-setInterval(() => { try { if (typeof lieu === 'undefined' || lieu !== 'donjon' || !MULTI.avatars.size || typeof TENUES === 'undefined') return; let manque = false;
+setInterval(() => { try { if (typeof lieu === 'undefined' || !lieuGroupe() || !MULTI.avatars.size || typeof TENUES === 'undefined') return; let manque = false;
   MULTI.avatars.forEach((A, id) => { if (A.habille) return; if (TENUES.de[id]) habillerAvatar(A, id); else manque = true; });
   if (manque && !TENUES.charge && horlogeJeu.reel() - (TENUES.redemande || 0) > 20000) { TENUES.redemande = horlogeJeu.reel(); TENUES.lu = 0; TENUES.ids = ''; majTenues(); } } catch (e) { /* rien */ } }, 2000);
 /* LE DEPART SANS ATTENTE (28/11/2026, « ca vient de le faire, mais pourquoi ca a mis autant de temps », Mathieu) : au depart, le jeu telechargeait les mutants et
