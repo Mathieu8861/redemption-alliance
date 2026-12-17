@@ -29,7 +29,7 @@
     const sk = peau.skeleton;
     for (const [n, o] of Object.entries(OS_PIECES)) {
       const src = gl.scene.getObjectByName(n), b = os_(G, o), i = b ? sk.bones.indexOf(b) : -1; if (!src || i < 0) { console.warn('enutrof : piece ou os manquant', n, o); continue; }
-      const p = src.clone(true); p.traverse((x) => { if (x.isMesh) { x.material = toon(COUL_PIECES[x.material.name] || (x.material.color ? x.material.color.clone() : '#888888')); x.castShadow = true; x.raycast = () => {}; } });
+      const p = src.clone(true); p.traverse((x) => { if (x.isMesh) { x.material = toon(COUL_PIECES[x.material.name] || (x.material.color ? x.material.color.clone().convertLinearToSRGB() : '#888888'));   /* (17/12 : le glb donne les couleurs en lineaire, le jeu les affiche telles quelles ; repassees en sRGB, celles choisies dans Blender) */ x.castShadow = true; x.raycast = () => {}; } });
       new T.Matrix4().copy(sk.boneInverses[i]).multiply(src.matrixWorld).decompose(p.position, p.quaternion, p.scale);   /* (sa place dans le repere de l'os, en pose de liaison) */
       p.name = 'piece-' + n; b.add(p); if (n === 'bonnet') p.visible = NOEL; if (n === 'chignon') p.visible = !NOEL;
     }
