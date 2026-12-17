@@ -2511,3 +2511,19 @@ html.ap-ici .ulti-carte .puce { background: #313338; border-radius: 99px; paddin
   html.ap-ici .vg-pied { flex-wrap: wrap; } html.ap-ici .vg-gain { flex: 1 1 120px; } html.ap-ici .vg-pied .btn { flex: 1 1 auto; }
   html.ap-ici .vg-onglets { gap: 4px; } html.ap-ici .vg-onglets button { font-size: .78rem; padding: 7px 3px; }
 }
+/* (17/12/2026, « verifie aussi le casino », Mathieu) : au telephone, la rangee des mises (blackjack, machine a sous, course) depassait de 25 px a droite, la
+   jauge des pertes du jour sortait de la fenetre : elle passe sur sa propre ligne, sur toute la largeur. Compte de Mathieu d'abord (html.ap-ici). */
+@media (max-width: 480px) {
+  html.ap-ici .cas-mise { flex-wrap: wrap; row-gap: 6px; } html.ap-ici .cas-mise > span:last-child { flex: 1 1 100%; } html.ap-ici .cas-mise .cas-jauge { width: 100%; }
+}
+/* (17/12/2026, « verifie aussi les ecrans de combat », Mathieu) : a la souris, de 721 a 1 199 px de large, les sorts restaient centres et le premier recouvrait
+   le portrait du perso et sa barre de vie (vu a 768 px avec 4 sorts). Ils se calent a droite, plus serres, et montent sur une 2e rangee s'ils manquent de place,
+   sans jamais passer sur le portrait. Compte de Mathieu d'abord (html.ap-ici). */
+@media (pointer: fine) and (min-width: 721px) and (max-width: 1199px) {
+  html.ap-ici .combat-sorts { left: auto; right: 12px; transform: none; gap: 12px; flex-wrap: wrap-reverse; justify-content: flex-end; max-width: calc(100vw - 300px); }
+}
+/* (17/12/2026, meme verification, au doigt) : a 320 px la barre de vie du portrait passait sous le bouton « Signaler un bug », et telephone couche
+   (844 x 390) le bouton « Fuir » de la barre de vague touchait ce meme bouton. Barre de vie raccourcie sur les plus petits ecrans, barre de vague qui laisse
+   la place aux boutons de droite. Compte de Mathieu d'abord (html.ap-ici). */
+@media (max-width: 360px) { html.ap-ici #hud.en-combat.doigt .combat-perso .pvb { width: min(150px, calc(100vw - 240px)); } }
+@media (orientation: landscape) { html.ap-ici #hud.en-combat.doigt:not(.dg-c) .combat-haut { max-width: calc(100vw - 400px); } } /* (#hud : les regles des dispositions A, B et C sont plus precises qu'une classe) */
