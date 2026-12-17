@@ -11,12 +11,12 @@
 const PIEGE = { degats: 0.15, bloque: 2, boss: { degats: 0.03, bloque: 1 }, parVague: 3, rayon: 0.9 };
 RECETTES_DEV_ATELIER.push({ id: 'piege_dents', nom: 'Piège à dents', donne: 3, kamas: 50000, deco: 'piege_dents', il: [['dent_bwork', 20], ['os_chafer', 10]], ico: 'deco-piege_dents',
   desc: 'Trois pièges à poser sur ta ferme (ils vont dans tes décorations). En vague, le premier monstre qui passe dessus perd 15 % de sa vie et reste étourdi 2 s (un boss : 3 % de sa vie et 1 s). Trois pièges au plus se déclenchent par vague, puis ils se réarment. Les monstres volants passent au-dessus.' });
-let piegeCharge = null;
+let piegeCharge = null, piegeGab = null;
 function chargerPiege() {
   if (piegeCharge) return piegeCharge;
   return (piegeCharge = chargerGlb('assets/modeles/jeu/piege-dents.glb?v=' + VERSION_MODELES).then((sc) => {
     versToon(sc, { normales: 0.01, sansContour: new Set(['dent', 'maillon', 'brin', 'signe']) });
-    MODELES.deco_piege_dents = gabaritEchelle(sc, 'Deco_piege_dents', 1); MODELES.deco_piege_dents_ferme = gabaritEchelle(sc, 'Deco_piege_dents_ferme', 1);
+    MODELES.deco_piege_dents = gabaritEchelle(sc, 'Deco_piege_dents', 1); MODELES.deco_piege_dents_ferme = gabaritEchelle(sc, 'Deco_piege_dents_ferme', 1); piegeGab = { a: MODELES.deco_piege_dents, f: MODELES.deco_piege_dents_ferme }; /* (17/12/2026 : gardes a part, le chargement des decorations remplacait MODELES.deco_piege_dents par un groupe vide, deco.glb n'ayant pas ce piege) */
     if (S_ && S_.cases.some((c) => c.type === 'deco' && c.deco === 'piege_dents')) construireDecos();
   }).catch(() => { piegeCharge = null; }));
 }
@@ -76,10 +76,10 @@ function migrerPieges() { /* les pieges des decorations reviennent dans le stock
 /* les pieges poses sur la ferme, armes */
 let piegesMesh = [], piegesSig = '';
 function construirePiegesPoses() {
-  piegesMesh.forEach((m) => scene.remove(m)); piegesMesh = []; piegesSig = sigPieges(); if (!PIEGE_POSE() || !S_ || !MODELES.deco_piege_dents) return;
-  (S_.piegesPoses || []).forEach((p) => { const m = MODELES.deco_piege_dents.clone(true); m.position.set(p.x, 0, p.z); m.rotation.y = p.r || 0; m.traverse((q) => { q.raycast = () => {}; }); scene.add(m); piegesMesh.push(m); });
+  piegesMesh.forEach((m) => scene.remove(m)); piegesMesh = []; piegesSig = sigPieges(); if (!PIEGE_POSE() || !S_ || !piegeGab) return;
+  (S_.piegesPoses || []).forEach((p) => { const m = piegeGab.a.clone(true); m.position.set(p.x, 0, p.z); m.rotation.y = p.r || 0; m.traverse((q) => { q.raycast = () => {}; }); scene.add(m); piegesMesh.push(m); });
 }
-const sigPieges = () => (S_ ? (S_.piegesPoses || []).map((p) => p.x + ',' + p.z).join(';') : '') + '|' + !!MODELES.deco_piege_dents;
+const sigPieges = () => (S_ ? (S_.piegesPoses || []).map((p) => p.x + ',' + p.z).join(';') : '') + '|' + !!piegeGab;
 /* en vague : le monstre qui marche dessus est pris (jusqu'a sa mort ; un boss 2 s) */
 let piegesTenus = [];
 function lacherTenus() { piegesTenus.forEach((t) => { if (t.m) scene.remove(t.m); if (t.mo) { t.mo.piegeT = 0; t.mo.piegeTenu = false; } }); piegesTenus = []; }
@@ -93,7 +93,7 @@ function piegesTick() {
   for (let i = L.length - 1; i >= 0; i--) { const p = L[i];
     const mo = c.monstres.find((o) => o.etat === 'actif' && o.m && !o.d.vol && !o.plonge && !(o.piegeT > 0) && Math.hypot(o.x - p.x, o.z - p.z) < PIEGE2.rayon); if (!mo) continue;
     L.splice(i, 1); pris = true; const boss = !!(mo.d.boss || mo.d.demi), R = boss ? PIEGE2.boss : PIEGE2, pos = mo.m.position.clone(); pos.y += (mo.haut || 1) * 0.9;
-    const f = MODELES.deco_piege_dents_ferme ? MODELES.deco_piege_dents_ferme.clone(true) : null; if (f) { f.position.set(p.x, 0, p.z); f.rotation.y = p.r || 0; f.traverse((q) => { q.raycast = () => {}; }); scene.add(f); }
+    const f = piegeGab ? piegeGab.f.clone(true) : null; if (f) { f.position.set(p.x, 0, p.z); f.rotation.y = p.r || 0; f.traverse((q) => { q.raycast = () => {}; }); scene.add(f); }
     if (boss) { mo.piegeT = Math.max(mo.piegeT || 0, R.bloque); mo.bloqueT = Math.max(mo.bloqueT || 0, R.bloque); if (f) setTimeout(() => scene.remove(f), R.bloque * 1000); } /* (il casse le piege) */
     else { mo.piegeT = Infinity; mo.piegeTenu = true; mo.geste = null; mo.x = p.x; mo.z = p.z; piegesTenus.push({ mo, x: p.x, z: p.z, m: f }); }
     blesser(mo, Math.max(1, Math.round(mo.pvMax * R.degats)), true, 'def'); chiffre('Piège !', pos); try { son('touche'); } catch (e) { /* (sans le son) */ }
