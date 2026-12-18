@@ -108,7 +108,16 @@ function blocNoelGroupe() {
   const [ok, raison] = departNoelPossible();
   return '<div class="noel-groupe"><button class="btn kamas" data-noel-groupe' + (ok ? '' : ' disabled') + '>Lancer avec mon groupe (' + (g.membres || []).length + ')</button>' + (ok ? '' : '<small>' + raison + '</small>') + '</div>';
 }
-{ const oaM = ouvrirArene; ouvrirArene = function () { const r = oaM.apply(this, arguments); try { const b = document.querySelector('#carte .noel-bloc'); if (b) { const h = blocNoelGroupe(); if (h) b.insertAdjacentHTML('afterend', h); } } catch (e) { /* rien */ } return r; }; }
+/* la case « A plusieurs » du bloc de la fenetre de l'Arene : toujours un bouton, avec ce qui manque dessous */
+function voieNoelMulti() {
+  const g = typeof monGroupe === 'function' ? monGroupe() : null, n = g ? (g.membres || []).length : 0;
+  if (!g || n < 2) return '<button class="btn" data-noel-contacts>Former un groupe</button>';
+  if (!suisChef()) return '<small>Tu es dans un groupe : c\'est ton chef qui lance.</small>';
+  const [ok, raison] = typeof multiOk === 'function' && multiOk() ? departNoelPossible() : [false, 'Connexion au groupe…'];
+  return (ok ? '' : '<small>' + raison + '</small>') + '<button class="btn kamas" data-noel-groupe' + (ok ? '' : ' disabled') + '>Lancer avec mon groupe (' + n + ')</button>';
+}
+{ const oaM = ouvrirArene; ouvrirArene = function () { const r = oaM.apply(this, arguments); try { const v = document.querySelector('#carte .noel-multi'); if (v) v.insertAdjacentHTML('beforeend', voieNoelMulti()); } catch (e) { /* rien */ } return r; }; }
+document.addEventListener('click', (e) => { const b = e.target && e.target.closest ? e.target.closest('[data-noel-contacts]') : null; if (b) { e.stopPropagation(); ouvrirContacts('groupe'); } }, true);
 { const vgN = vueGroupe; vueGroupe = function () { const h = vgN.apply(this, arguments); try { if (!noelOuvert()) return h; const b = blocNoelGroupe(); if (!b) return h;
     return h + '<div class="hdv-section">🎄 L\'Arène de Noël à plusieurs</div><p class="hdv-aide">Dès le niveau ' + NOEL_JEU.niv + ', de 2 à 5 joueurs : les vagues de l\'Arène sur la grande carte enneigée, une carte de bonus toutes les 5 vagues pour chacun, et des cadeaux pour chacun. Un allié qui reste 3 s près de toi te relève.</p>' + b; } catch (e) { return h; } }; }
 document.addEventListener('click', (e) => { const b = e.target && e.target.closest ? e.target.closest('[data-noel-groupe]') : null; if (b) { e.stopPropagation(); lancerNoelGroupe(); } }, true);
