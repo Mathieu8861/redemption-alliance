@@ -526,7 +526,7 @@ async function construireIleWabbits() {
   if (g.userData.passerelle) g.userData.passerelle.traverse((q) => { if (q.isMesh) delete q.raycast; }); /* (la mer, le sol, la passerelle et le sol des salles restent cliquables : on y va) */
   g.traverse((o) => { if (o.isMesh && o.parent && /^flore_/.test(o.parent.name) && o.material && o.material.side !== T.BackSide) o.castShadow = true; });
   grilleCh('sol'); grilleCh('solG'); /* (les grilles des chemins de l'ile, calculees pendant le chargement) */
-  scene.add(g); effets.push(vieIleLabo); return g;
+  scene.add(g); if (!effets.includes(vieIleLabo)) effets.push(vieIleLabo); /* (18/12/2026, « j'ai commence a bug au labo apres la 3e partie », Mathieu : une copie de plus a chaque entree, qui partagent la meme horloge, donc etincelles, spores et arcs multiplies et animations accelerees ; une seule copie maintenant) */ return g;
 }
 /* ---------- LES SALLES (blender/ile-labo-salles.py) : leurs meubles sont des obstacles (les pieces « bloc » du modele : un cylindre par meuble, lu puis
    retire), les reperes « repere_bobine » (le haut d'une bobine qui crepite) et « repere_bulles » (une cuve qui bouillonne) ; les verres « verre » sont
