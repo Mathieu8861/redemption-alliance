@@ -28,7 +28,7 @@ function ecranConnexion2(carte) {
   const champ = (id, label, type, auto, max) => '<label for="' + id + '">' + label + '</label><input id="' + id + '"' + (type ? ' type="' + type + '"' : '') + ' autocomplete="' + auto + '" maxlength="' + max + '">';
   const VUES = {
     accueil: () => ruban('Bienvenue, fermier') + '<p class="ln-accroche">Une île dans le ciel d’Incarnam, rien qu’à toi. Fais-la grandir, équipe ton héros et tiens bon quand les monstres débarquent.</p>' +
-      '<ul class="ln-atouts"><li>Cultive, élève tes bêtes et vends à l’HDV</li><li>3 classes : Iop, Cra, Osamodas</li><li>Des vagues de monstres, des boss, une Arène</li><li>Gratuit, dans ton navigateur : PC, téléphone, manette</li></ul>' +
+      '<ul class="ln-atouts"><li>Cultive, élève tes bêtes et vends à l’HDV</li><li>4 classes : Iop, Cra, Osamodas, Roublard</li><li>Des vagues de monstres, des boss, une Arène</li><li>Gratuit, dans ton navigateur : PC, téléphone, manette</li></ul>' +
       '<button class="discord" data-cx-discord>Se connecter avec Discord</button><div class="ln-ou"><span>ou avec un compte de jeu</span></div>' +
       '<div class="ln-deux"><button class="btn" data-ln="entrer">J’ai déjà un compte</button><button class="btn kamas" data-ln="creer">Créer un compte</button></div>',
     entrer: (msg) => retour('accueil') + ruban('Ton compte de jeu') + '<div class="bloc">' + champ('cx-pseudo', 'Ton identifiant', '', 'username', 30) + champ('cx-mdp', 'Ton mot de passe', 'password', 'current-password', 72) +
