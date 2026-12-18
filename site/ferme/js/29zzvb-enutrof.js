@@ -110,13 +110,13 @@ function lancerKamas(pv, auImpact) {
 
 /* ---------- la grande pelle d'or spectrale (le sort et l'ulti mono) : la pelle de l'Enutrof, agrandie, en lumiere d'or ---------- */
 function pelleSpectrale(taille, haut) {   /* (haut : la lame en l'air, le manche en bas ; sinon la pelle tombe lame en avant) */
-  const I = enuI(), src = I && I.pelleSrc && I.pelleSrc(), g = new T.Group(), matC = new T.MeshToonMaterial({ color: '#ffd84a', emissive: '#ffb000', emissiveIntensity: 0.55, gradientMap: grad, transparent: true, opacity: 0.92 }), matB = new T.MeshBasicMaterial({ color: '#7a4300', transparent: true, opacity: 0.9, side: T.BackSide });   /* (de l'or plein cerne de brun, comme le reste du jeu : une lumiere additive disparaissait sur les sols clairs de l'Arene) */
+  const I = enuI(), src = I && I.pelleSrc && I.pelleSrc(), g = new T.Group(), matC = new T.MeshToonMaterial({ color: '#ffd84a', emissive: '#ffb000', emissiveIntensity: 0.55, gradientMap: grad, transparent: true, opacity: 0.92 }), matB = new T.MeshBasicMaterial({ color: '#7a4300', transparent: true, opacity: 0.9, side: T.BackSide }); const matH = new T.MeshBasicMaterial({ color: '#ffc83a', transparent: true, opacity: 0.35, depthWrite: false, blending: T.AdditiveBlending, side: T.BackSide });   /* (le halo : une aura d'or autour de la pelle, visible sur les sols sombres) */   /* (de l'or plein cerne de brun, comme le reste du jeu : une lumiere additive disparaissait sur les sols clairs de l'Arene) */
   if (src) { const s = src.clone(true); s.position.set(0, 0, 0); s.quaternion.identity(); s.scale.setScalar(1); s.updateMatrixWorld(true);
     const b0 = new T.Box3().setFromObject(s), t0 = b0.getSize(new T.Vector3()), k = taille / Math.max(t0.x, t0.y, t0.z);
-    const L = []; s.traverse((x) => { if (x.isMesh) L.push(x); }); L.forEach((x) => { partager(x.geometry); x.material = matC; const e = new T.Mesh(x.geometry, matB); e.scale.setScalar(1.06); x.add(e); });   /* (la liste d'abord : un halo ajoute pendant le parcours serait parcouru a son tour ; partager : la forme est celle de sa vraie pelle, jeter ne doit pas la detruire) */
+    const L = []; s.traverse((x) => { if (x.isMesh) L.push(x); }); L.forEach((x) => { partager(x.geometry); x.material = matC; const e = new T.Mesh(x.geometry, matB); e.scale.setScalar(1.06); x.add(e); const h = new T.Mesh(x.geometry, matH); h.scale.setScalar(1.3); x.add(h); });   /* (la liste d'abord : un halo ajoute pendant le parcours serait parcouru a son tour ; partager : la forme est celle de sa vraie pelle, jeter ne doit pas la detruire) */
     const L2 = 1.9; s.scale.set(k * L2, k, k * L2); s.position.set(-(b0.min.x + b0.max.x) / 2 * k * L2, -b0.min.y * k, -(b0.min.z + b0.max.z) / 2 * k * L2); if (haut) { s.rotation.x = Math.PI; s.position.y = b0.max.y * k; s.position.z = -s.position.z; } g.add(s); }   /* (L2 : une pelle trapue, deux fois plus large que la vraie : de loin, une fine pelle se perdait dans la melee) */
   else { const manche = new T.Mesh(new T.CylinderGeometry(0.05, 0.05, 1, 8), matC), lame = new T.Mesh(new T.BoxGeometry(0.4, 0.5, 0.05), matC); manche.position.y = 0.75; lame.position.y = 0.25; g.add(manche, lame); g.scale.setScalar(taille); }
-  g.userData.mats = [matC, matB]; g.traverse((x) => { x.raycast = () => {}; x.renderOrder = 6; }); return g;
+  g.userData.mats = [matC, matB, matH]; g.traverse((x) => { x.raycast = () => {}; x.renderOrder = 6; }); return g;
 }
 /* ---------- le sort : la Pelle tellurique ---------- */
 function pelleTellurique(pt) {
@@ -135,7 +135,7 @@ function pelleTellurique(pt) {
     flashLumiere(x, y + 1.5, z, ENU_OR, 3, 8, 0.4); if (typeof arretImage === 'function') arretImage(0.05);
     let t = 0; effets.push((dt) => { t += dt; const k = t / 1.1, mo = g.userData.mats;
       const mont = t < 0.14 ? t / 0.14 : 1, e = 1 - Math.pow(1 - mont, 3); g.position.y = y - 3.2 + 2.9 * e + (t > 0.14 ? Math.sin((t - 0.14) * 3) * 0.08 : 0); g.rotation.y = a0 + t * 0.6;
-      mo[0].opacity = 0.92 * (k < 0.6 ? 1 : Math.max(0, 1 - (k - 0.6) / 0.4)); mo[1].opacity = 0.9 * (k < 0.6 ? 1 : Math.max(0, 1 - (k - 0.6) / 0.4));
+      mo[0].opacity = 0.92 * (k < 0.6 ? 1 : Math.max(0, 1 - (k - 0.6) / 0.4)); mo[1].opacity = 0.9 * (k < 0.6 ? 1 : Math.max(0, 1 - (k - 0.6) / 0.4)); mo[2].opacity = (0.3 + 0.15 * Math.sin(t * 18)) * (k < 0.6 ? 1 : Math.max(0, 1 - (k - 0.6) / 0.4));
       if (t < 0.6 && fxAlea() < 0.6) emettre(FX_LUM, 2, { x: x + (fxAlea() - 0.5), y: g.position.y + fxEntre(0.5, 2.5), z: z + (fxAlea() - 0.5), v: [0, 1.2, 0], vie: [0.3, 0.5], taille: [0.24, 0.03], c: [ENU_OR3, ENU_OR], a: 0.85 });
       if (k >= 1) { jeter(g); return true; } return false; });
   }, 120);
@@ -167,7 +167,7 @@ const ULTIS_ENU = {
         if (k >= 1) { frappe = true; if (combat === c0 && c0 && !c0.fin && c.etat === 'actif') { const st = statsPerso(); avecTouche({ mult: 1, k: 0.4, t: 3 }, () => blesser(c, Math.round(st.deg * U.part), true)); }
           const p = new T.Vector3(c.x, y + 0.2, c.z); secousse(0.45, 0.4); solFendu(c.x, y, c.z, 2.2, false); mottes(c.x, y, c.z, 14, 1.5); onde(c.x, y, c.z, 3.2, ENU_OR, 0.5, 1); onde(c.x, y, c.z, 1.6, '#ffffff', 0.3, 0.9);
           giclePieces(p, 16, 1.5, 1.1); flashLumiere(c.x, y + 1, c.z, ENU_OR, 5, 10, 0.5); eclatOr(new T.Vector3(c.x, y + (c.haut || 1) * 0.5, c.z), true); if (typeof arretImage === 'function') arretImage(0.08); son('boum'); } return false; }
-      const k = (t - 0.22) / 0.7; mo[0].opacity = 0.92 * Math.min(1, 1.6 * (1 - k)); mo[1].opacity = 0.9 * Math.min(1, 1.6 * (1 - k)); g.position.y = y - 0.6 * Math.max(0, k - 0.4); if (k >= 1) { jeter(g); return true; } return false; }); } };
+      const k = (t - 0.22) / 0.7; mo[0].opacity = 0.92 * Math.min(1, 1.6 * (1 - k)); mo[1].opacity = 0.9 * Math.min(1, 1.6 * (1 - k)); mo[2].opacity = 0.35 * Math.min(1, 1.6 * (1 - k)); g.position.y = y - 0.6 * Math.max(0, k - 0.4); if (k >= 1) { jeter(g); return true; } return false; }); } };
 { const exE = executerUlti; executerUlti = function (id, c, pt) {
   if (classeDe() !== 'enu' || !combat || !ULTIS_ENU[id]) return exE.apply(this, arguments);
   const pp = paysanMesh.position, u = paysanMesh.userData, q = c ? { x: c.x, z: c.z } : pt || { x: pp.x, z: pp.z };

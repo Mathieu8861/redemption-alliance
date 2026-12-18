@@ -123,6 +123,7 @@ window.__suivi = window.__suivi || ((G, P) => {   /* (le suivi doux du perso, co
         const pc = src.clone(true); pc.traverse((x) => { if (x.isMesh) { const nm = String(x.material.name || '').replace(/\.\d+$/, ''), col = COUL_PIECES[nm] ? new T.Color(COUL_PIECES[nm]) : (x.material.color ? x.material.color.clone().convertLinearToSRGB() : new T.Color('#888888'));
           x.material = toon(col); x.userData.mat0 = nm; x.userData.col0 = col.clone(); x.castShadow = true; x.raycast = () => {}; } });
         new T.Matrix4().copy(sk.boneInverses[i]).multiply(src.matrixWorld).decompose(pc.position, pc.quaternion, pc.scale);
+        if (n === 'pelle') { const dy = window.ENU_PELLE_Y != null ? window.ENU_PELLE_Y : -0.33; pc.position.add(new T.Vector3(0, dy, 0).multiply(pc.scale).applyQuaternion(pc.quaternion)); }   /* (en combat, la main en haut du manche et la lame au bout, comme une hache : a l'HDV elle la tient par le milieu pour s'appuyer dessus) */
         pc.name = 'piece-' + n; b.add(pc); P_[n] = pc;
       }
       /* le bout de la lame : le point le plus bas de la pelle tenue (la lame pend sous le poing) */
