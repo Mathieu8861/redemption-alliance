@@ -220,7 +220,7 @@ function detailCombat(c) {
     const A = typeof paysanMesh !== 'undefined' && paysanMesh && paysanMesh.userData.attaque; if (s1 && A && A.surFrappe && !A.surFrappe.srcDeg) { const g = avecSource(s1, A.surFrappe); g.srcDeg = s1; A.surFrappe = g; } } }; /* (le coup part au bout de l'elan, plus tard : sa source le suit) */
   const push0 = effets.push; effets.push = function (...fs) { const s0 = SRC_DEG; return push0.apply(this, s0 ? fs.map((f) => (typeof f === 'function' ? avecSource(s0, f) : f)) : fs); };
   const st0 = window.setTimeout; window.setTimeout = function (f, ...r) { const s0 = SRC_DEG; return st0.call(window, s0 && typeof f === 'function' ? avecSource(s0, f) : f, ...r); };
-  const NOMS_SORT = { cra: 'Fl\u00e8che per\u00e7ante', iop: 'Bond du Iop', osa: 'Invocation du Bouftou' };
+  const NOMS_SORT = { cra: 'Fl\u00e8che per\u00e7ante', iop: 'Bond du Iop', osa: 'Invocation du Bouftou', enu: 'Pelle tellurique', roub: 'Tir en \u00e9ventail' };
   majPerso = avecSource('Coups automatiques', majPerso);
   BOUTONS_SORT.sort.tirer = avecSource(() => NOMS_SORT[classeDe()] || 'Sort de classe', BOUTONS_SORT.sort.tirer);
   executerUlti = avecSource((id) => 'Ulti : ' + (ULTIS[id] ? nomUlti(id) : id), executerUlti);

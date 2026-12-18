@@ -42,7 +42,7 @@ function vieFxSB(f, fin) { const c0 = combat; effets.push((dt) => { const r = co
 function plusTardSB(d, f) { let t = 0; effets.push((dt) => { t += dt; if (t < d) return false; f(); return true; }); }
 
 /* ---- le geste du perso refait : un geste de son squelette, joue une fois, puis il reprend ce qu'il faisait ---- */
-const SQ_SB = [() => window.IOP2, () => window.CRA2, () => window.OSA2, () => window.RATON2], GESTES_SB = new Set();
+const SQ_SB = [() => window.IOP2, () => window.CRA2, () => window.OSA2, () => window.RATON2, () => window.ENU2], GESTES_SB = new Set();
 function squeletteSB() { if (!moiSB()) return null; for (const f of SQ_SB) { const G = f(); if (G && G.parent && G.visible && G.userData && G.userData.anim) return G; } return null; }
 function osSB(nom) { const G = squeletteSB(); if (!G) return null; const c = G.userData.osSB || (G.userData.osSB = {}); if (!(nom in c)) c[nom] = G.getObjectByName('mixamorig' + nom) || G.getObjectByName('mixamorig:' + nom) || null; return c[nom]; }
 function pointSB(nom, dy, v) { const q = v || new T.Vector3(), o = osSB(nom); if (o) return o.getWorldPosition(q); const p = paysanMesh.position; return q.set(p.x, p.y + (dy == null ? 1 : dy), p.z); }

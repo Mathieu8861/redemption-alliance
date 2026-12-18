@@ -75,7 +75,7 @@ function carteBHabiller() {
   grille.classList.add('carte-b');
   grille.querySelectorAll('.heros:not(.vide)').forEach((he) => {
     if (he.dataset.carteB) return; he.dataset.carteB = '1';
-    const fond = he.querySelector('.scene .fond'), m = fond && /fond-heros-(iop|cra|osa|roub)/.exec(fond.style.backgroundImage || ''), cl = m ? m[1] : 'iop';
+    const fond = he.querySelector('.scene .fond'), m = fond && /fond-heros-(iop|cra|osa|roub|enu)/.exec(fond.style.backgroundImage || ''), cl = m ? m[1] : 'iop';
     he.dataset.cl = cl; const c2 = (COUL_CLASSE[cl] || COUL_CLASSE.iop)[1], sc = he.querySelector('.scene');
     sc.insertAdjacentHTML('beforeend', '<span class="halo-b"></span>' + socleCarteB(cl, c2));
     const niv = he.querySelector('.niv'); if (niv) { const n = (niv.textContent || '').replace(/\D+/g, ''); niv.innerHTML = 'NIVEAU ' + n; }

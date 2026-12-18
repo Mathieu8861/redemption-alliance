@@ -1,0 +1,150 @@
+/* L'ENUTROF JOUABLE (18/12/2026, Mathieu par Discord : « commence à réaliser des animations de sort et d'attaque, de déplacement etc sur l'enutrof femme »,
+   « oublie pas d'adapter les items au perso aussi ») : la vieille Enutrof de l'HDV (blender/monstre-anime.py, squelette enuF, assets/modeles/essais/persos/
+   enuF-anime.glb) joue a la place du perso de la classe Enutrof (js/29zzvb-enutrof.js), sur le modele du Roublard (essai-raton.js) :
+   - le perso du jeu travaille, invisible ; l'Enutrof se cale sur lui et joue attente, marche (lente, a petits pas), course, saut, mort ;
+   - ses gestes de combat : coup de pelle de haut en bas ou en travers (de pres), revers de pelle qui lance les kamas (de loin), moulinet au ras du sol
+     (son sort, la Pelle tellurique), combinaison (ses ultis) ; chaque geste est cale pour que son coup tombe a l'instant ou le jeu compte les degats ;
+   - ses pieces (blender/enutrof-pieces.py, assets/modeles/jeu/enutrof-pieces.glb) : le coffre au dos (range sous une cape), la pelle au dos hors combat,
+     en main en combat (aux couleurs de la panoplie de l'arme portee), le chignon (range sous une coiffe), les lunettes ;
+   - coiffes et capes ajustees sur elle (coiffes-enuF*.glb, capes-enuF.glb ; traces/perso-v2/coiffes-enuF.sh et capes-enuF.sh). */
+window.__suivi = window.__suivi || ((G, P) => {   /* (le suivi doux du perso, comme essai-raton.js : pas d'a-coup quand le jeu le recale) */
+  const S = window.__suiviEtat = window.__suiviEtat || { p: null, r: 0, t: performance.now() }, now = performance.now(), dt = Math.min(0.1, (now - S.t) / 1000); S.t = now;
+  if (!S.p || S.p.distanceTo(P.position) > 1.5) { S.p = P.position.clone(); S.r = P.rotation.y; }
+  else { S.p.lerp(P.position, 1 - Math.exp(-dt * 22)); let dr = P.rotation.y - S.r; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); S.r += dr * (1 - Math.exp(-dt * 16)); }
+  G.position.copy(S.p); G.rotation.y = S.r; });
+(() => {
+  const URL_GLB = 'assets/modeles/essais/persos/enuF-anime.glb', URL_P = 'assets/modeles/jeu/enutrof-pieces.glb', HAUT = 1.35, CLE = 'enuFperso';   /* (CLE : pas « enuF », que l'HDV charge deja depuis un autre fichier, sans les gestes de combat) */
+  const R = { ombre: { value: new T.Vector3(0.8, 0.79, 0.82) }, dir: RENDU_B.dir, cle: 'enutrof', lisse: [-0.12, 0.32], contour: '#3b2a1c', ep: 0.0045 };
+  const OS_PIECES = { coffre: 'Spine2', pelledos: 'Spine2', chignon: 'Head', lunettes: 'Head', pelle: 'RightHand' };
+  const COUL_PIECES = { rouge_noel: '#bc2133', rouge_noel_ombre: '#93182a', fourrure: '#f6f1e9' };
+  const SANS_CHIGNON = () => true;   /* (toute coiffe range le chignon dessous : il sort du crane, aucune coiffe ne le laisse passer proprement) */
+  const att = (ms) => new Promise((r) => setTimeout(r, ms));
+  const script = (src) => new Promise((ok) => { const s = document.createElement('script'); s.src = src + '?v=' + Date.now(); s.onload = ok; s.onerror = ok; document.head.appendChild(s); });
+  let SCRIPTS = null;
+  const chargerScripts = () => SCRIPTS || (SCRIPTS = (async () => { if (!window.lisserNormales) await script('traces/perso-v2/normales-lissees.js'); if (!window.capesSquelette) await script('traces/perso-v2/capes-squelette.js'); if (!window.coiffesSquelette) await script('traces/perso-v2/coiffes-squelette.js'); })());
+  let PIECES = null;
+  const chargerPieces = () => PIECES || (PIECES = new Promise((ok, ko) => chargeur.load(URL_P + '?v=' + VERSION_MODELES, (gl) => { gl.scene.updateMatrixWorld(true); ok(gl); }, undefined, ko)).catch((e) => { PIECES = null; throw e; }));
+  const toon = (couleur, map, skin) => matiereB(new T.MeshToonMaterial({ color: couleur, map: map || null, gradientMap: grad, skinning: !!skin, side: T.DoubleSide }), R);
+  /* la couleur de la lame de la pelle, d'apres l'arme portee (la couleur de l'arc de la meme panoplie, blender/pelles-enutrof.py) */
+  const COUL_PELLE = { ancestral: '#708047', boufcoul: '#cd8943', bouftou: '#cba646', bwork: '#a43053', chafer: '#d2442d', chene: '#d8ab3a', corail: '#e87051', crachopaud: '#4a81b4', craqueleur: '#65cacb', croquevase: '#dc3c2f', dcochon: '#b59e43', dragoeuf: '#c19f2c', dragoncochon: '#f3bf8e', ecorce: '#7aba3f', kanniboul: '#cbae56', koulosse: '#dd5b3a', moon: '#d13c31', tortue: '#2b53a0', wabbit: '#d1893d', wawabbit: '#d2ac30' };
+  const LEG_PELLE = { wa: 'wawabbit', koulosse: 'koulosse', moon: 'moon', corail: 'corail', dcochon: 'dcochon', chene: 'chene', ancestral: 'ancestral' };
+  const themePelle = (arme) => { const b = String(arme || '').split('~')[0].replace(/-rare$/, ''); let m = /^arme-pelle-(.+)$/.exec(b); if (m && COUL_PELLE[m[1]]) return m[1]; m = /^leg-(.+)-pelle$/.exec(b); if (m && LEG_PELLE[m[1]]) return 'leg:' + LEG_PELLE[m[1]]; return ''; };
+  window.themePelleEnu = themePelle; window.COUL_PELLE_ENU = COUL_PELLE;
+
+  /* o : { local, cible() le perso suivi, etat() sa partie, enu() la classe Enutrof, enCombat(), aTerre(), cibleCombat() } */
+  async function creerEnutrof(o) {
+    let G = null, an = null, etat = null, p0 = null, vit = 0, tAvant = performance.now(), attaqueVue = null, enCombat = false, occupeJusque = 0, dp = 0, fini = false, coups = 0, dernierCoup = 0, theme = null;
+    const P_ = {}, I = { local: !!o.local, G: null, P_ };
+    function jouer(nom, fondu, vitesse, boucle) {
+      if (etat === nom && boucle) return null;
+      etat = nom; const a = jouerAnim(an, nom, fondu == null ? 0.2 : fondu); if (!a) return null;
+      if (boucle) { a.setLoop(T.LoopRepeat, Infinity); a.clampWhenFinished = false; } else { a.setLoop(T.LoopOnce, 1); a.clampWhenFinished = true; }
+      if (vitesse) a.timeScale = vitesse; return a;
+    }
+    const duree = (nom) => (an.A[nom] ? an.A[nom].getClip().duration : 1);
+    /* un geste joue d'un coup : vitesse, et ou il commence (frac : la part du geste deja passee, pour que le coup tombe tout de suite) */
+    function geste(nom, vitesse, frac, fondu) { if (!an || !an.A[nom]) return; etat = null; const a = jouer(nom, fondu == null ? 0.06 : fondu, vitesse); if (!a) return; a.time = duree(nom) * (frac || 0);
+      occupeJusque = performance.now() + duree(nom) * (1 - (frac || 0)) / vitesse * 1000 * 0.9; dernierCoup = performance.now(); }
+    /* LES GESTES DE COMBAT (le coup tombe 0,18 s apres le debut de l'attaque, 12-perso.js : le geste commence a la bonne image pour tomber pile) */
+    const IMPACT = { coup_1: 0.44, coup_2: 0.42, tir_1: 0.43, lancer_1: 0.5, frappe_1: 0.3 };   /* (la part du geste ou la pelle frappe, ou lance, mesuree image par image) */
+    function gesteCoup(nom, vitesse, dans) { const v = vitesse || 1.5, d = dans == null ? 0.18 : dans, f = Math.max(0, (IMPACT[nom] || 0.4) - d * v / duree(nom)); geste(nom, v, f); }
+    I.coup = () => { coups++; gesteCoup(coups % 2 ? 'coup_1' : 'coup_2', 1.55); };
+    I.lancer = () => gesteCoup('tir_1', 1.6);
+    I.sort = () => gesteCoup('lancer_1', 1.35, 0.3);
+    I.ulti = () => gesteCoup('frappe_1', 1.4, 0.25);
+    const avecEtat = (f) => { if (o.local) return f(); const s0 = S_; S_ = o.etat(); try { return f(); } finally { S_ = s0; } };
+    /* le bout de la pelle en main, dans le monde (d'ou partent les kamas) */
+    I.pointe = () => { const p = P_.pelle; if (!G) return null; if (p && p.visible && p.userData.bout) { G.updateMatrixWorld(true); return p.localToWorld(p.userData.bout.clone()); }
+      const c = o.cible(); return c ? c.position.clone().add(new T.Vector3(0, 0.9, 0)) : null; };
+    I.pelleSrc = () => PIECES_SRC.pelle || null;
+    const PIECES_SRC = {};
+    function majPelle() { const e = o.etat(), th = themePelle(e && e.equip && e.equip.arme); if (th === theme || !P_.pelle) return; theme = th;
+      const leg = th.startsWith('leg:'), c = th ? COUL_PELLE[leg ? th.slice(4) : th] : null;
+      P_.pelle.traverse((x) => { if (!x.isMesh || !x.userData.mat0) return; const n = x.userData.mat0; let col = x.userData.col0;
+        if (c && n === 'laiton') col = new T.Color(c); else if (c && n === 'laiton_fonce') col = new T.Color(c).multiplyScalar(0.72); else if (leg && n === 'bois') col = new T.Color('#3a2416'); else if (leg && n === 'bois_clair') col = new T.Color('#5a3a22');
+        x.material.color.copy(col); });
+      if (P_.pelledos) P_.pelledos.traverse((x) => { if (!x.isMesh || !x.userData.mat0) return; const n = x.userData.mat0; let col = x.userData.col0;
+        if (c && n === 'laiton') col = new T.Color(c); else if (c && n === 'laiton_fonce') col = new T.Color(c).multiplyScalar(0.72); x.material.color.copy(col); }); }
+    function image() {
+      if (fini) return; requestAnimationFrame(image);
+      const now = performance.now(), dt = Math.min(0.1, (now - tAvant) / 1000); tAvant = now;
+      const P = o.cible(); if (!G || !P) return;
+      if (P.userData.raton !== I) P.userData.raton = I;   /* (meme champ que le Roublard : le perso du jeu sait qui joue a sa place, 29zzw ne le cache pas) */
+      avecEtat(() => { if (window.capesSquelette) try { capesSquelette.maj(G); } catch (e) { console.warn('cape', e); } if (window.coiffesSquelette) try { coiffesSquelette.maj(G); } catch (e) { console.warn('coiffe', e); } });
+      if (!o.enu()) { if (G.visible) { G.visible = false; P.visible = true; } return; }
+      if (!G.visible) G.visible = true;
+      if (P.visible) P.visible = false;
+      if (G.parent !== scene) scene.add(G);
+      const p = P.position; if (!p0) p0 = p.clone(); const d = Math.hypot(p.x - p0.x, p.z - p0.z); p0.copy(p);
+      if (d > 1e-4) dp = now; const arret = now - dp > 130, cibleV = arret ? 0 : (dt > 0 ? d / dt : 0); vit += (cibleV - vit) * Math.min(1, dt * (cibleV < vit ? 16 : 2.5)); if (arret) vit = 0;
+      if (o.local && window.ENU_FIGE) return;
+      if (o.local && window.__suivi) window.__suivi(G, P); else { G.position.copy(p); G.rotation.y = P.rotation.y; }
+      if (!o.local && o.aTerre()) G.position.y -= 0.25;
+      const u = P.userData, e = o.etat() || {}, eq = e.equip || {};
+      /* les pieces : le coffre sous une cape, le chignon sous une coiffe, la pelle en main en combat (et 6 s apres un coup), au dos sinon */
+      enCombat = o.enCombat(); majPelle();
+      const coiffe = G.userData.coiffeVoulue || (window.apparatCoiffe && o.local ? apparatCoiffe() : '');
+      if (P_.chignon) P_.chignon.visible = !(coiffe && SANS_CHIGNON(coiffe));
+      if (P_.coffre) P_.coffre.visible = !eq.cape;
+      const enMain = enCombat || now - dernierCoup < 6000 || !!(o.local && typeof arene !== 'undefined' && arene && arene.active);
+      if (P_.pelle) P_.pelle.visible = enMain; if (P_.pelledos) P_.pelledos.visible = !enMain && !eq.cape;
+      if (o.aTerre()) {
+        if (etat !== 'mort_1') { etat = null; jouer('mort_1', 0.15, 1); etat = 'mort_1'; }
+        occupeJusque = 0; an.mixer.update(dt); return; }
+      const a = u.attaque || null;
+      if (u.enVol) { if (etat !== 'bond_1') { etat = null; jouer('bond_1', 0.08, 1.25); } occupeJusque = now + 120; }
+      else if (a && a !== attaqueVue) { attaqueVue = a; dernierCoup = now; if (a.enuGeste) a.enuGeste(I); else if (o.enu()) { const c = o.cibleCombat(), dd = c ? Math.hypot(c.x - p.x, c.z - p.z) : 99; (dd <= (typeof ENU !== 'undefined' ? ENU.melee + 0.6 : 3.6) ? I.coup : I.lancer)(); } }
+      if (now < occupeJusque) { an.mixer.update(dt); if (window.capesSquelette) capesSquelette.ressorts(G, dt); return; }
+      /* LA MARCHE (« elle est lente ») : la marche de base ralentie, a petits pas ; elle ne court qu'au-dela de 3,6 */
+      if (etat && /^(marche|course)/.test(etat) ? vit > 0.25 : vit > 0.5) {
+        const court = (etat === 'course_1' || etat === 'courseH_1') ? vit > 3.2 : vit > 3.9;
+        if (court) jouer(enCombat ? 'course_1' : 'courseH_1', 0.2, Math.max(0.7, vit / 5.6), true);
+        else jouer(enCombat ? 'marche_1' : 'marcheH_1', 0.2, Math.max(0.6, vit / 2.0), true);
+        if (an.A[etat]) an.A[etat].timeScale = /^course/.test(etat) ? Math.max(0.7, vit / 5.6) : Math.max(0.6, vit / 2.0);
+      } else jouer(enCombat ? 'repos_1' : 'reposH_1', 0.15, 1, true);
+      an.mixer.update(dt); if (window.capesSquelette) capesSquelette.ressorts(G, dt);
+    }
+    I.fin = () => { fini = true; const P = o.cible(); if (P && P.userData.raton === I) P.userData.raton = null; if (G && G.parent) G.parent.remove(G); };
+    await chargerSquelette(CLE, URL_GLB, HAUT); if (fini) return I; G = clonerSquelette(CLE); an = G.userData.anim; I.G = G;
+    await chargerScripts();
+    let peau = null;
+    G.traverse((x) => { if (!x.isMesh) return; x.raycast = () => {};
+      if (x.isSkinnedMesh && x.name === 'contour') { x.visible = false; return; }
+      if (x.isSkinnedMesh) { if (window.lisserNormales && !x.geometry.userData.lisseEnu) { lisserNormales(x.geometry, 0.022, 0.09, 0.6); x.geometry.userData.lisseEnu = true; }
+        const map = x.material.map || null; if (map) { map.encoding = T.LinearEncoding; map.needsUpdate = true; } x.material = toon(map ? '#ffffff' : '#888888', map, true); x.castShadow = true; if (!peau) peau = x; } });
+    G.traverse((x) => { x.raycast = () => {}; });
+    jouer('reposH_1', 0, 1, true); an.mixer.update(0); G.updateMatrixWorld(true);
+    /* les pieces, accrochees a leurs os par l'inverse de liaison (comme a l'HDV, 29zzzf) */
+    try { const gl = await chargerPieces(), sk = peau.skeleton;
+      const os_ = (n) => G.getObjectByName('mixamorig' + n) || G.getObjectByName('mixamorig:' + n);
+      for (const [n, b0] of Object.entries(OS_PIECES)) {
+        const src = gl.scene.getObjectByName(n), b = os_(b0), i = b ? sk.bones.indexOf(b) : -1; if (!src || i < 0) { console.warn('enutrof : piece ou os manquant', n, b0); continue; }
+        PIECES_SRC[n] = src;
+        const pc = src.clone(true); pc.traverse((x) => { if (x.isMesh) { const nm = String(x.material.name || '').replace(/\.\d+$/, ''), col = COUL_PIECES[nm] ? new T.Color(COUL_PIECES[nm]) : (x.material.color ? x.material.color.clone().convertLinearToSRGB() : new T.Color('#888888'));
+          x.material = toon(col); x.userData.mat0 = nm; x.userData.col0 = col.clone(); x.castShadow = true; x.raycast = () => {}; } });
+        new T.Matrix4().copy(sk.boneInverses[i]).multiply(src.matrixWorld).decompose(pc.position, pc.quaternion, pc.scale);
+        pc.name = 'piece-' + n; b.add(pc); P_[n] = pc;
+      }
+      /* le bout de la lame : le point le plus bas de la pelle tenue (la lame pend sous le poing) */
+      if (P_.pelle) { let lo = null; P_.pelle.updateMatrixWorld(true); const inv = new T.Matrix4().copy(P_.pelle.matrixWorld).invert(), v = new T.Vector3();
+        P_.pelle.traverse((x) => { if (!x.isMesh) return; const A = x.geometry.attributes.position; for (let k = 0; k < A.count; k += 3) { v.fromBufferAttribute(A, k).applyMatrix4(x.matrixWorld); if (!lo || v.y < lo.y) lo = v.clone(); } });
+        if (lo) P_.pelle.userData.bout = lo.applyMatrix4(inv); P_.pelle.visible = false; }
+    } catch (e) { console.warn('enutrof : pieces', e); }
+    G.userData.nomSq = 'enuF'; G.userData.raton = I;   /* (nomSq : ses coiffes et ses capes, coiffes-enuF*.glb, capes-enuF.glb) */
+    I.pose = (nom, f) => { const a = an.A[nom]; if (!a) return 'absent ' + nom; an.mixer.stopAllAction(); a.reset(); a.play(); a.time = a.getClip().duration * f; an.mixer.update(0); G.updateMatrixWorld(true); return nom; };
+    I.clips = () => Object.keys(an.A).map((k) => k + ':' + an.A[k].getClip().duration.toFixed(2));
+    if (fini) return I; requestAnimationFrame(image); return I;
+  }
+  window.creerEnutrof = creerEnutrof;
+
+  /* l'Enutrof du joueur (la classe Enutrof) */
+  if (window.__enuLocalLance) return; window.__enuLocalLance = true;
+  (async () => {
+    for (let k = 0; k < 600 && !(typeof paysanMesh !== 'undefined' && paysanMesh && typeof chargerSquelette === 'function' && typeof scene !== 'undefined'); k++) await att(200);
+    while (!(typeof classeDe === 'function' && classeDe() === 'enu')) await att(500);
+    const I = await creerEnutrof({ local: true, cible: () => (typeof paysanMesh !== 'undefined' ? paysanMesh : null), etat: () => (typeof S_ !== 'undefined' ? S_ : null),
+      enu: () => typeof classeDe === 'function' && classeDe() === 'enu', enCombat: () => { const c = typeof combat !== 'undefined' ? combat : null; return !!(c && !c.fin); },
+      aTerre: () => !!(window.persoAuSol && typeof paysanMesh !== 'undefined' && persoAuSol(paysanMesh)), cibleCombat: () => (typeof combat !== 'undefined' && combat ? combat.cible : null) });
+    window.ENU_I = I; window.ENU2 = I.G;
+  })().catch((e) => console.error('essai enutrof', e));
+})();

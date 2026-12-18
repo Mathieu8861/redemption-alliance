@@ -34,6 +34,7 @@ if (cc2Actif()) Object.values(OBJETS).forEach((o) => { const P = o && !o.leg && 
   if (o.arme && o.niv === P.niv + 9) o.niv = P.niv + ARME_REFONTE; else if (!o.arme && DECALAGE_REFONTE[o.emp] != null && o.niv === P.niv + DECALAGE[o.emp]) o.niv = P.niv + DECALAGE_REFONTE[o.emp]; });
 function cc2Portrait(id, sexe) {
   if (id === 'roub') return 'assets/icones/' + (sexe === 'f' ? 'heros-feminin-roub' : 'heros-roub') + '.png?v=' + VERSION_MODELES;
+  if (id === 'enu') return 'assets/icones/heros-feminin-enu.png?v=' + VERSION_MODELES;   /* (l'Enutrof, une femme seulement, 18/12/2026) */
   return 'assets/icones/classe2-' + id + '-' + (sexe === 'f' ? 'f' : 'm') + '.webp?v=' + VERSION_MODELES;
 }
 /* les jauges : la vie a 5 crans (de 70 % de la plus haute a la plus haute), la portee en cases (5 au plus) */
@@ -51,6 +52,7 @@ const FORCES_CLASSES = {
   cra: ['Il tape de très loin : les monstres ont du mal à l’atteindre.', 'Fragile : il ne se régénère pas, et chaque coup reçu fait très mal. Garde tes distances.'],
   osa: ['Polyvalent : bon presque partout, il se bat avec ses invocations.', 'Un jeu parfois plus lent : il faut le temps de poser ses invocations.'],
   iop: ['Le plus solide, et il se soigne en frappant.', 'Il doit aller au contact (ou passer par ses sorts) pour taper et se soigner : il encaisse beaucoup, même les tirs de loin. Soigne tes déplacements et tes sorts, et sers-toi de tes bâtiments, surtout au début : plus tu montes, plus ça devient facile.'],
+  enu: ['Elle ralentit tout ce qu\'elle touche : les monstres n\'arrivent jamais en même temps.', 'Elle est lente : reste au milieu, frappe de près à la pelle, lance ses kamas de loin.'],
   roub: ['De gros dégâts en zone : ses balles explosent sur les groupes.', 'Ses tirs sont lents : place bien ses sorts et ses tirs, ne tire jamais au hasard.'] };
 const cc2Forces = (c) => { const F = FORCES_CLASSES[c.id]; return F ? '<span class="cc2-ff"><span class="cc2-force"><small>Sa force</small>' + F[0] + '</span><span class="cc2-faib"><small>Sa faiblesse</small>' + F[1] + '</span></span>' : ''; };
 function cc2Scene(c, sexe) {
