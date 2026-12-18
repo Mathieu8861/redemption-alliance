@@ -87,17 +87,23 @@ if (typeof AP_ICI !== 'undefined' && AP_ICI) {
   BATIS_CASE.push('atelierTours'); BATIS.atelierTours = 'l\'atelier des tours'; NOM_BAT.atelierTours = 'l\'atelier des tours'; ICO_BAT.atelierTours = 'atelier-tours'; PERTE_RUINE.atelierTours = 'Plus d\'améliorations des tours.'; BATS_PV_V2.push('atelierTours');
   ICONES.atelierTours = 'atelier-tours'; CONSTRUCTIONS.push('atelierTours'); { const C = CATS_AMELIO.find((x) => x[0] === 'defense'); if (C) C[4].push('atelierTours'); }
 }
-const manqueRes = (res) => res.filter(([id, q]) => !MODE_TEST && ((S_.grange || {})[id] || 0) < q);
-const ligneRes = (res) => res.map(([id, q]) => '<span style="' + (manqueRes([[id, q]]).length ? 'color:var(--rouge)' : '') + '">' + fmt(q) + ' ' + nomRessources(id, q) + ' (' + fmt((S_.grange || {})[id] || 0) + ')</span>').join(' · ');
+/* (18/12/2026, « laisse la possibilite d'utiliser d'autres types de laine au cas ou », Mathieu : la laine demandee se paie avec n'importe quelle laine, la plus
+   commune d'abord ; et « attention aux explications trop longues avec toutes les ressources listees comme ca » : la carte ne liste plus que ce qui manque) */
+const LAINES_AT2 = ['laine', 'laine_noire', 'laine_fine', 'laine_soyeuse', 'laine_doree', 'laine_ebene'];
+const stockAt2 = (id) => { const G = S_.grange || {}; return id === 'laine' ? LAINES_AT2.reduce((t, l) => t + (G[l] || 0), 0) : (G[id] || 0); };
+const nomAt2 = (id, q) => (id === 'laine' ? (q > 1 ? 'Laines' : 'Laine') + ' (au choix)' : nomRessources(id, q));
+const prendreAt2 = (id, q) => { if (id !== 'laine') { S_.grange[id] -= q; return; } LAINES_AT2.forEach((l) => { const n = Math.min(q, S_.grange[l] || 0); if (n > 0) { S_.grange[l] -= n; q -= n; } }); };
+const manqueRes = (res) => res.filter(([id, q]) => !MODE_TEST && stockAt2(id) < q);
+const ligneRes = (res) => { const m = manqueRes(res); return m.length ? 'Il te manque : <span style="color:var(--rouge)">' + m.map(([id, q]) => fmt(q - stockAt2(id)) + ' ' + nomAt2(id, q - stockAt2(id))).join(', ') + '</span>' : 'Tes ressources sont dans ta grange ✓'; };
 { const etatAv = etatAmelio; etatAmelio = function (id) { if (id === 'atelierTours' && niv(id) === 0 && (!aChateau() || niveau(S_.xp) < AT2.bati.niv) && !MODE_TEST) return { e: 'bloque' }; const r = etatAv.apply(this, arguments); if (id === 'atelierTours' && r.e === 'dispo' && manqueRes(AT2.bati.res).length) r.ok = false; return r; }; }
 { const artAv = artAmelio; artAmelio = function (a) { let h = artAv.apply(this, arguments); if (a.id !== 'atelierTours' || niv(a.id)) return h;
-  const res = '<p class="a-desc">Il te faut aussi : ' + ligneRes(AT2.bati.res) + '.</p>';
+  const res = '<p class="a-desc">Et 10 ressources de chaque palier, du 1 au 8 (laine au choix). ' + ligneRes(AT2.bati.res) + '</p>';
   if (!aChateau() && !MODE_TEST) h = h.replace(/<div class="a-achat">[\s\S]*<\/div><\/div>$/, '<div class="a-achat"><span class="a-etat">' + picto('cadenas', GRIS_PICTO) + 'Le château d\'abord</span></div></div>');
   else if (manqueRes(AT2.bati.res).length) h = h.replace(/(<button class="btn kamas" data-amelio="atelierTours")/, '$1 disabled');
   return h.replace('<div class="a-achat">', res + '<div class="a-achat">'); }; }
 { const amAv = ACTIONS.amelio; ACTIONS.amelio = function (id) { if (id !== 'atelierTours') return amAv.apply(this, arguments);
   if (niv(id) === 0 && !MODE_TEST) { if (!aChateau()) { toast('Il faut d\'abord le château.', 'alerte'); return; } if (manqueRes(AT2.bati.res).length) { toast('Il te manque des ressources dans ta grange.', 'alerte'); return; } }
-  const n0 = niv(id), r = amAv.apply(this, arguments); if (n0 === 0 && niv(id) > 0 && !MODE_TEST) { AT2.bati.res.forEach(([rid, q]) => { S_.grange[rid] -= q; }); rendreGrange(); sauver(); } return r; }; }
+  const n0 = niv(id), r = amAv.apply(this, arguments); if (n0 === 0 && niv(id) > 0 && !MODE_TEST) { AT2.bati.res.forEach(([rid, q]) => prendreAt2(rid, q)); rendreGrange(); sauver(); } return r; }; }
 /* ---------- LES CARTES DE FABRICATION AU STYLE DE L'ATELIER (17/12/2026, « les nouveaux batiments / nouvelles recettes / créations, tu les as fait dans
    l'ancien style, faut les faire dans le nouveau comme l'atelier d'aujourd'hui », Mathieu) : la carte d'une recette de l'atelier (ouvrirAtelier, 03-equipements.js,
    classes .atl) : image, nom, ce qu'on a en reserve et l'explication en grand ; « Il te faut » : une case par cout (image, nombre, nom, le stock en vert ou en
@@ -106,7 +112,7 @@ const ligneRes = (res) => res.map(([id, q]) => '<span style="' + (manqueRes([[id
 const imgFab = (n) => '<img src="assets/icones/' + n + '.png?v=' + VERSION_MODELES + '" alt="">';
 const caseFab = (ic, k, nom, stock, etat) => '<span class="atl-ing' + (etat ? ' ' + etat : '') + '">' + imgFab(ic) + '<span><b>' + fmt(k) + '</b> ' + nom + '</span><i>' + fmt(Math.floor(stock)) + ' en stock</i></span>';
 const caseKamasFab = (k) => caseFab('kama', k, 'kamas', S_.kamas, !MODE_TEST && S_.kamas < k ? 'manque' : '');
-const caseResFab = (id, q, etat) => { const n = (S_.grange || {})[id] || 0; return caseFab(id, q, nomRessources(id, q), n, etat != null ? etat : !MODE_TEST && n < q ? 'manque' : ''); };
+const caseResFab = (id, q, etat) => { const n = stockAt2(id); return caseFab(id, q, nomAt2(id, q), n, etat != null ? etat : !MODE_TEST && n < q ? 'manque' : ''); };
 const choixResFab = ([id, q, ou]) => { const G = S_.grange || {}, a = (G[id] || 0) >= q, b = (G[ou[0]] || 0) >= ou[1], et = (ok) => (MODE_TEST || ok ? '' : a || b ? 'terne' : 'manque'); return [caseResFab(id, q, et(a)), caseResFab(ou[0], ou[1], et(b))]; };
 const carteFab = (o) => '<div class="atl"><div class="atl-tete"><span class="atl-ico">' + (o.pic || imgFab(o.ico)) + '</span><div><h3>' + o.nom + (o.reserve != null ? ' <small>' + o.reserve + '</small>' : '') + '</h3>' + (o.desc ? '<p>' + o.desc + '</p>' : '') + '</div></div>' + (o.milieu || '') +
   (o.cases && o.cases.length ? '<div class="atl-titre">' + (o.titre || 'Il te faut') + '</div><div class="atl-ings">' + o.cases.join('') + '</div>' : '') +
@@ -121,7 +127,7 @@ function ouvrirAtelierTours(onglet) {
   const stock = '<p class="hdv-aide">En réserve : <b>' + fmt(A.engr) + '</b> engrenage' + (A.engr > 1 ? 's' : '') + ', <b>' + fmt(A.fsp) + '</b> flèche' + (A.fsp > 1 ? 's' : '') + ' spéciale' + (A.fsp > 1 ? 's' : '') + '.' + (MODE_TEST ? ' Mode test : tout est libre.' : '') + '</p>';
   let corps = '';
   if (v === 'fab') {
-    const peutE = (k) => MODE_TEST || (S_.kamas >= AT2.engr.kamas * k && AT2.engr.res.every(([id, q]) => (G[id] || 0) >= q * k));
+    const peutE = (k) => MODE_TEST || (S_.kamas >= AT2.engr.kamas * k && AT2.engr.res.every(([id, q]) => stockAt2(id) >= q * k));
     const faisF = (I) => MODE_TEST || (G[I[0]] || 0) >= I[1] || (I[2] && (G[I[2][0]] || 0) >= I[2][1]), peutF = AT2.fleche.il.every(faisF);
     const reserve = (n) => fmt(n) + ' en réserve';
     corps = carteFab({ ico: 'engrenage', nom: 'Engrenage', reserve: reserve(A.engr), desc: 'La pièce des rangs des tours : chaque rang en demande quelques-uns (onglet Rangs des tours).',
@@ -167,7 +173,7 @@ function ouvrirAtelierTours(onglet) {
   }
   ouvrirModale('atelier-tours', entete('L\'atelier des tours') + onglets + (v === 'fab' ? (MODE_TEST ? '<p class="hdv-aide">Mode test : tout est libre.</p>' : '') : stock) + corps);
 }
-const payerAt2 = (kamas, res) => { if (MODE_TEST) return true; if (S_.kamas < kamas) { toast('Il manque ' + fmt(kamas - S_.kamas) + ' kamas.'); return false; } if (manqueRes(res).length) { toast('Il te manque des ressources dans ta grange.'); return false; } S_.kamas -= kamas; res.forEach(([id, q]) => { S_.grange[id] -= q; }); return true; };
+const payerAt2 = (kamas, res) => { if (MODE_TEST) return true; if (S_.kamas < kamas) { toast('Il manque ' + fmt(kamas - S_.kamas) + ' kamas.'); return false; } if (manqueRes(res).length) { toast('Il te manque des ressources dans ta grange.'); return false; } S_.kamas -= kamas; res.forEach(([id, q]) => prendreAt2(id, q)); return true; };
 function fabriquerEngrenages(k) { const A = at2(); if (!payerAt2(AT2.engr.kamas * k, AT2.engr.res.map(([id, q]) => [id, q * k]))) return; A.engr += k; son('niveau'); toast('+' + k + ' engrenage' + (k > 1 ? 's' : '') + ' : ' + fmt(A.engr) + ' en réserve.', 'or'); }
 function fabriquerFlecheSpe() { const A = at2(), G = S_.grange;
   if (!MODE_TEST) { const choix = AT2.fleche.il.map((I) => (G[I[0]] || 0) >= I[1] ? [I[0], I[1]] : I[2] && (G[I[2][0]] || 0) >= I[2][1] ? [I[2][0], I[2][1]] : null); if (choix.some((x) => !x)) { toast('Il te manque des ressources dans ta grange.'); return; } choix.forEach(([id, q]) => { G[id] -= q; }); }

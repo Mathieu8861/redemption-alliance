@@ -82,7 +82,7 @@ const ligneResTM = (res) => res.map(([id, q]) => '<span style="' + (manqueResTM(
 { const etatAv = etatAmelio; etatAmelio = function (id) { if (id === 'tourMeteo' && niv(id) === 0 && niveau(S_.xp) < METEO_T.bati.niv && !MODE_TEST) return { e: 'bloque' }; const r = etatAv.apply(this, arguments); if (id === 'tourMeteo' && r.e === 'dispo' && manqueResTM(METEO_T.bati.res).length) r.ok = false; return r; }; }
 { const artAv = artAmelio; artAmelio = function (a) { let h = artAv.apply(this, arguments); if (a.id !== 'tourMeteo' || niv(a.id)) return h;
   if (manqueResTM(METEO_T.bati.res).length) h = h.replace(/(<button class="btn kamas" data-amelio="tourMeteo")/, '$1 disabled');
-  return h.replace('<div class="a-achat">', '<p class="a-desc">Il te faut aussi : ' + ligneResTM(METEO_T.bati.res) + '.</p><div class="a-achat">'); }; }
+  return h.replace('<div class="a-achat">', '<p class="a-desc">Et des ressources des paliers 9 à 13. ' + (manqueResTM(METEO_T.bati.res).length ? 'Il te manque : <span style="color:var(--rouge)">' + manqueResTM(METEO_T.bati.res).map(([id, q]) => { const r = q - ((S_.grange || {})[id] || 0); return fmt(r) + ' ' + nomRessources(id, r); }).join(', ') + '</span>' : 'Tes ressources sont dans ta grange ✓') + '</p><div class="a-achat">'); }; }
 { const amAv = ACTIONS.amelio; ACTIONS.amelio = function (id) { if (id !== 'tourMeteo') return amAv.apply(this, arguments);
   if (niv(id) === 0 && !MODE_TEST && manqueResTM(METEO_T.bati.res).length) { toast('Il te manque des ressources dans ta grange.', 'alerte'); return; }
   const n0 = niv(id), r = amAv.apply(this, arguments); if (n0 === 0 && niv(id) > 0 && !MODE_TEST) { METEO_T.bati.res.forEach(([rid, q]) => { S_.grange[rid] -= q; }); rendreGrange(); sauver(); } return r; }; }
