@@ -50,21 +50,58 @@ const CADEAU_NOEL = [
   [6, 'legendaire', () => kamasN(1000000)],
   [4, 'legendaire', () => { const L = legendairesRoue(); if (!L.length) return kamasN(1000000); const id = unDe(L), k = donnerObjet(id); compter('legendaires'); return { ico: iconeObjet(k), t: '✦ ' + OBJETS[id].nom, brille: true, son: 'niveau' }; }]]; /* (le Bonnet de Noel, a venir : ses 0,2 % sont dans le million pour le moment) */
 function tirerCadeauNoel() { const tot = CADEAU_NOEL.reduce((s, x) => s + x[0], 0); let r = Math.random() * tot; for (const L of CADEAU_NOEL) { r -= L[0]; if (r < 0) return L; } return CADEAU_NOEL[0]; }
-COFFRES_SAC.noel = { titre: () => 'Cadeau de Noël', rar: () => 'epique', image: () => 'coffre-epique',
+COFFRES_SAC.noel = { titre: () => 'Cadeau de Noël', rar: () => 'epique', image: () => 'cadeau-noel',
   ouvrir: (d, fin) => { const L = tirerCadeauNoel(); let carte; try { carte = L[2](); } catch (e) { console.warn('cadeau', e); carte = kamasN(5000); }
     const n = etatNoel(); n.ouverts = (n.ouverts || 0) + 1; sauver(); rendreHaut(); try { rendreGrange(); } catch (e) { /* rien */ }
-    montrerCoffre(L[1] === 'normal' ? 'rare' : L[1], 'Cadeau de Noël', 'Arène de Noël', [carte], fin); } }; /* (le lot ne s'annonce pas avant l'ouverture : la surprise) */
+    montrerPaquetNoel(L[1] === 'normal' ? 'rare' : L[1], [carte], fin); } }; /* (le lot ne s'annonce pas avant l'ouverture : la surprise) */
+
+/* ---------- le paquet cadeau en 3D (18/12/2026, « faut faire l'apparence du cadeau », Mathieu) ----------
+   papier rouge a pois dores, ruban dore en croix, gros noeud et etiquette (blender/paquet-noel.py) ; il remplace le coffre a l'ouverture (le couvercle saute au
+   lieu de pivoter, le fond garde la couleur du rang du lot) et dans le sac (assets/icones/cadeau-noel.png) ; un petit paquet saute du monstre qui en lache un. */
+const PAQUET_NOEL = { p: null, src: null, V: '20261218a', mats: null };
+function chargerPaquetNoel() { if (!PAQUET_NOEL.p) PAQUET_NOEL.p = chargerGlb('assets/modeles/jeu/paquet-noel.glb?v=' + PAQUET_NOEL.V).then((sc) => (PAQUET_NOEL.src = sc)).catch((e) => { PAQUET_NOEL.p = null; throw e; }); return PAQUET_NOEL.p; }
+function paquetNoelMesh() { /* -> une copie du paquet, en toon, aux couleurs du dessin ; null tant qu'il n'est pas charge */
+  const src = PAQUET_NOEL.src; if (!src) return null;
+  if (!PAQUET_NOEL.mats) { const C = { papier: '#d42a3c', papier_fonce: '#a81b2c', ruban: '#ffcf4a', ruban_fonce: '#e0a420', etiquette: '#f6ecd2', ficelle: '#3d8a3a' }; PAQUET_NOEL.mats = {}; Object.keys(C).forEach((k) => { PAQUET_NOEL.mats[k] = mat(C[k]); }); }
+  const s = src.clone(true); s.traverse((m) => { if (!m.isMesh) return; const n = String(m.material && m.material.name || '').replace(/\.\d+$/, ''); m.material = PAQUET_NOEL.mats[n] || PAQUET_NOEL.mats.papier; m.castShadow = true; });
+  return s; }
+function paquetNoelBase(rar) { /* -> { g, ch, lum, L, P, H, R, couleur, niv, anim, ia } comme les coffres (29zg) */
+  const s = paquetNoelMesh(); if (!s) return null; const g = new T.Group();
+  const b0 = new T.Box3().setFromObject(s), t0 = b0.getSize(new T.Vector3()), k = 0.92 / t0.x; s.scale.setScalar(k); s.position.set(-(b0.min.x + b0.max.x) / 2 * k, -b0.min.y * k, -(b0.min.z + b0.max.z) / 2 * k); g.add(s); g.updateMatrixWorld(true);
+  const ch = s.getObjectByName('couvercle'); if (!ch) return null;
+  const H = ch.getWorldPosition(new T.Vector3()).y, L = t0.x * k, P = t0.z * k, couleur = new T.Color('#ffd25a'), y0 = ch.position.y, z0 = ch.position.z;
+  const lum = new T.PointLight(couleur, 0.2, 2); lum.position.set(0, H + 0.2, 0.1); g.add(lum);
+  let tA = 0; const anim = (dt) => { tA += dt; /* l'animation des coffres fait pivoter le couvercle ; le paquet, lui, le fait sauter (un peu de bascule et de vrille) */
+    const a = Math.min(0, ch.rotation.x), q = Math.min(1, -a / 1.9), dz = a > -0.4 ? -a * 0.4 : 0.16 + q * 0.5;
+    ch.rotation.set(-0.55 * q, 0, 0.35 * q * Math.sin(tA * 1.3)); ch.position.y = y0 + (a > -0.4 ? -a * 0.5 : 0.2 + q * 1.35); ch.position.z = z0 + dz; };
+  return { g, ch, lum, L, P, H, R: 0.1, couleur, niv: { legendaire: 3, epique: 2 }[rar] || 1, anim, ia: true, paquet: true };
+}
+function montrerPaquetNoel(rar, cartes, fin) {
+  const go = () => { const base = paquetNoelBase(rar), ok = base && typeof ouvertureMobile === 'function' && ouvertureMobile({ rar, base, titre: 'Cadeau de Noël', sousTitre: 'Arène de Noël', cartes, fin: () => { if (fin) fin(); } });
+    if (!ok) montrerCoffre(rar, 'Cadeau de Noël', 'Arène de Noël', cartes, fin); };
+  if (PAQUET_NOEL.src) go(); else apresChargement(chargerPaquetNoel(), go);
+}
+{ const oiN = omIndice; omIndice = function () { const r = oiN.apply(this, arguments); try { if (OM.etat && OM.etat.B && OM.etat.B.paquet) { const el = OM.el.querySelector('.om-indice'); if (el) el.innerHTML = el.innerHTML.replace('le coffre', 'le cadeau'); } } catch (e) { /* rien */ } return r; }; } /* (« Clique sur le cadeau ») */
+{ const pcN = prechargerCoffres; prechargerCoffres = function (L) { try { if (L && L.some((c) => c.type === 'noel')) chargerPaquetNoel().catch(() => {}); } catch (e) { /* rien */ } return pcN.apply(this, arguments); }; }
+function paquetSaute(x, y, z) { /* un petit paquet jaillit du monstre, tourne, rebondit et file vers le sac */
+  const m = paquetNoelMesh(); if (!m || typeof scene === 'undefined') return; const k = 0.42; m.scale.setScalar(k); m.position.set(x, y, z); scene.add(m);
+  const t0 = performance.now(), vx = (Math.random() - 0.5) * 1.2, vz = (Math.random() - 0.5) * 1.2;
+  const pas = () => { const t = (performance.now() - t0) / 1000; if (t > 1.4 || !m.parent) { if (m.parent) m.parent.remove(m); return; }
+    const h = t < 0.9 ? 2.6 * t - 2.9 * t * t : 0; m.position.set(x + vx * Math.min(t, 0.9), y + Math.max(0, h) + (t > 0.9 ? (t - 0.9) * 6 : 0), z + vz * Math.min(t, 0.9));
+    m.rotation.y = t * 7; m.scale.setScalar(k * (t < 0.12 ? t / 0.12 : t > 0.9 ? Math.max(0.01, 1 - (t - 0.9) / 0.5) : 1 + 0.08 * Math.sin(t * 20))); requestAnimationFrame(pas); };
+  requestAnimationFrame(pas);
+}
 
 /* ---------- les cadeaux qui tombent des monstres, dans l'Arene de Noel ---------- */
 { const butinNoel = butin; butin = function (mo) { const r = butinNoel.apply(this, arguments);
   try { const c = combat; if (c && c.arene && c.arene.noel && mo && !mo.invoque && !mo.renfort) { const ch = mo.d.boss ? NOEL_JEU.chance.boss : mo.d.demi ? NOEL_JEU.chance.demi : NOEL_JEU.chance.monstre;
-    if (Math.random() < ch) { rangerCoffre('noel', {}, true); c.arene.cadeaux = (c.arene.cadeaux || 0) + 1; etatNoel().cadeaux++; chiffre('🎁 Cadeau !', new T.Vector3(mo.x, mo.m.position.y + (mo.haut || 1) + 0.6, mo.z), 'butin'); try { son('quete'); } catch (e) { /* rien */ } } } } catch (e) { console.warn('cadeau de Noël', e); }
+    if (Math.random() < ch) { rangerCoffre('noel', {}, true); c.arene.cadeaux = (c.arene.cadeaux || 0) + 1; etatNoel().cadeaux++; chiffre('🎁 Cadeau !', new T.Vector3(mo.x, mo.m.position.y + (mo.haut || 1) + 0.6, mo.z), 'butin'); try { paquetSaute(mo.x, mo.m.position.y + (mo.haut || 1) * 0.6, mo.z); } catch (e) { /* rien */ } try { son('quete'); } catch (e) { /* rien */ } } } } catch (e) { console.warn('cadeau de Noël', e); }
   return r; }; }
 
 /* ---------- l'entree ---------- */
 let noelEnCours = false;
 function raisonNoel() { const n = etatNoel(); return niveau(S_.xp) < NOEL_JEU.niv ? 'Il faut le niveau ' + NOEL_JEU.niv + '.' : n.faite && !MODE_TEST ? 'Déjà faite aujourd\'hui : reviens demain.' : ''; }
-async function partirAreneNoel() {
+async function partirAreneNoel() { try { chargerPaquetNoel().catch(() => {}); } catch (e) { /* rien */ }
   if (!noelOuvert()) return; const raison = raisonNoel(); if (raison) { toast(raison, 'alerte'); return; }
   if (!peutPartir('arene')) return;
   const n = etatNoel(); n.faite = true; sauver();
