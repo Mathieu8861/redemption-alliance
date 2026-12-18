@@ -129,3 +129,10 @@ document.addEventListener('click', (e) => { const b = e.target && e.target.close
     return h + '<div class="hdv-section">🎄 L\'Arène de Noël à plusieurs</div><p class="hdv-aide">Dès le niveau ' + NOEL_JEU.niv + ', de 2 à 5 joueurs : les vagues de l\'Arène sur la grande carte enneigée, une carte de bonus toutes les 5 vagues pour chacun, et des cadeaux pour chacun. Un allié qui reste 3 s près de toi te relève.</p>' + b; } catch (e) { return h; } }; }
 document.addEventListener('click', (e) => { const b = e.target && e.target.closest ? e.target.closest('[data-noel-groupe]') : null; if (b) { e.stopPropagation(); lancerNoelGroupe(); } }, true);
 { const st = document.createElement('style'); st.textContent = '.noel-groupe{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:-4px 0 12px}.noel-groupe small{color:#ffd27a}'; document.head.appendChild(st); }
+
+/* L'ENTREE DU 18/12 RENDUE (« Oui, rends-la », Mathieu, 18/12/2026 au soir) : la premiere Arene de Noel a quatre (Rorschach, Yannick, Madazezette, kazz) n'a jamais
+   lance sa premiere vague (record a 0) ; leur entree du jour leur revient une fois, par le jeu (une ecriture en base serait ecrasee par une partie ouverte) */
+const NOEL_RENDU = { jour: 'Fri Dec 18 2026', cle: 'rendu1812', comptes: ['9a67160a-0234-46dc-aeb3-f52e3d03408b', 'ca553f90-eebd-4776-8832-92f7dfa86e3f', '0bcec130-844c-4a2f-b9f0-1dc63d358e3c', '17a011ab-0ce8-42dc-9663-f6c431cb4dea'] };
+setInterval(() => { try { if (!S_ || !S_.perso || combat || !enLigneSv.compte /* (le compte n'est rempli qu'en ligne) */ || !NOEL_RENDU.comptes.includes(enLigneSv.compte)) return;
+  const n = S_.areneNoel; if (!n || n.jour !== NOEL_RENDU.jour || !n.faite || n[NOEL_RENDU.cle] || (n.record || 0) > 0) return;
+  n.faite = false; n[NOEL_RENDU.cle] = true; sauver(); toast('🎄 Ton entrée de l\'Arène de Noël t\'est rendue : la partie à plusieurs n\'avait pas démarré.', 'or'); } catch (e) { /* rien */ } }, 3000);
