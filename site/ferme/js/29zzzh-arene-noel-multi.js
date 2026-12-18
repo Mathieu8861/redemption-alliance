@@ -10,7 +10,7 @@
    - a terre : un allie qui reste 3 s pres de toi te releve (29zu), sinon une seule fois tout seul ; tout le groupe a terre : fin de la partie pour tous ;
    - les cadeaux : chaque monstre abattu par le groupe compte pour chacun, chacun tire son cadeau (29zu, section 12) ; un joueur qui a deja fait son Arene de Noel
      du jour peut venir aider, sans cadeaux. */
-const NOEL_M = { vie: 0.8, attente: 30, attente1: 60, prets: {}, applique: false };
+const NOEL_M = { vie: 0.8, attente: 30, attente1: 40, prets: {}, applique: false };
 const noelGroupe = () => typeof MULTI !== 'undefined' && MULTI.genre === 'arene' && !!MULTI.role;
 const combatNoel = () => !!(combat && combat.arene && combat.arene.noel);
 
@@ -75,6 +75,13 @@ const invitesNoel = (k) => (k <= 1 ? (NOEL_M.membres || []).filter((id) => id !=
 const tousPretsNoel = (k) => invitesNoel(k).every((id) => (NOEL_M.prets[id] || 0) >= k || MULTI_C.terre[id]);
 setInterval(() => { try { const c = combat; if (!c || c.fin || !c.attenteGroupe || !chefMulti()) return; const A = c.attenteGroupe, lim = A.p.k <= 1 ? NOEL_M.attente1 : NOEL_M.attente;
   if (!tousPretsNoel(A.p.k) && horlogeJeu.reel() - A.t0 < lim * 1000) return; delete c.attenteGroupe; NOEL_M.lache = true; try { appliquerVagueArene(c, A.p); } finally { NOEL_M.lache = false; } } catch (e) { console.warn('Arène de Noël, vague', e); } }, 250);
+/* (18/12/2026, premier soir de l'Arene de Noel a 4, « les monstres n'ont jamais spawn », Mathieu : le « pret » d'un invite arrive avant que le chef soit en combat,
+   il se perdait, et le chef attendait sans rien dire. L'invite redit ou il en est toutes les 2 s ; le chef voit qui il attend et dans combien de temps ca part) */
+setInterval(() => { try { const c = combat; if (!c || c.fin || !inviteMulti() || !combatNoel() || !(c.arene.k >= 1)) return;
+  envoyerMulti('evt', { k: 'np', n: c.arene.k, id: MULTI.moi, s: String(MULTI.moi || '').slice(0, 6) + ':r' + (++MULTI_C.sEvt) }); } catch (e) { /* rien */ } }, 2000);
+setInterval(() => { try { const c = combat; if (!c || c.fin || !c.attenteGroupe || !chefMulti()) return; const A = c.attenteGroupe, lim = A.p.k <= 1 ? NOEL_M.attente1 : NOEL_M.attente;
+  const reste = Math.max(0, Math.ceil(lim - (horlogeJeu.reel() - A.t0) / 1000)), qui = invitesNoel(A.p.k).filter((id) => !((NOEL_M.prets[id] || 0) >= A.p.k || MULTI_C.terre[id])).map((id) => (MULTI.presents[id] || {}).pseudo || 'un joueur');
+  if (qui.length) toast('Vague ' + A.p.k + ' : on attend ' + qui.join(', ') + ' (au plus ' + reste + ' s).', 'or'); } catch (e) { /* rien */ } }, 5000);
 /* la vie des monstres selon le nombre de joueurs, chez le chef */
 { const apN = apparaitre; apparaitre = function (type, pres) { const c = combat, n0 = c && c.monstres ? c.monstres.length : 0, r = apN.apply(this, arguments);
     try { if (c && c === combat && c.arene && c.arene.noel && chefMulti() && c.monstres.length > n0 && !(pres && pres.refletM)) { const k = 1 + NOEL_M.vie * Math.max(0, (MULTI.nDepart || 1) - 1);
@@ -86,7 +93,7 @@ setInterval(() => { try { const c = combat; if (!c || c.fin || !c.attenteGroupe 
     const dup = !!(P && P.s && MULTI_C.sVu[P.s]);
     if (P && !dup && P.k === 'fin' && inviteMulti() && combatNoel()) { if (P.s) MULTI_C.sVu[P.s] = 1; finNoelRecue(P.f ? 'Ton chef a quitté l\'Arène de Noël : fin de la partie.' : 'Fin de la partie.'); return; }
     const r = reN.apply(this, arguments); if (dup || !P) return r;
-    try { if (P.k === 'np' && chefMulti() && P.id) NOEL_M.prets[P.id] = Math.max(NOEL_M.prets[P.id] || 0, +P.n || 0);
+    try { if (P.k === 'np' && MULTI.role === 'chef' && noelGroupe() && P.id) /* (pas chefMulti : un invite arrive parfois dans l'arene avant le chef, son « pret » tombait alors avant le combat du chef et se perdait, 18/12) */ NOEL_M.prets[P.id] = Math.max(NOEL_M.prets[P.id] || 0, +P.n || 0);
       else if (P.k === 'nt' && inviteMulti() && combatNoel()) { const c = combat; c.arene.k = +P.n || c.arene.k; NOEL_M.applique = true; try { vagueAreneTenue(c); } finally { NOEL_M.applique = false; } }
       else if (P.k === 'nfin' && inviteMulti() && combatNoel()) finNoelRecue(P.d ? 'Tout le groupe est à terre : fin de la partie.' : 'Ton chef a quitté l\'Arène de Noël : fin de la partie.'); } catch (e) { console.warn('Arène de Noël, événement', e); }
     return r; }; }
