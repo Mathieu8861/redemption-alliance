@@ -270,11 +270,16 @@ function pressionIop(pt) {
 /* Provocation (60) : il crie ; les monstres a 3 cases sont attires d'une case vers lui, et il prend 20 % de degats en moins pendant 3 s
    L'effet : il rugit (son geste rugir) ; un mur d'onde rouge et trois ondes partent jusqu'a 3 cases, des anneaux sonores sortent de sa tete, l'ecran rougeoit, la
    camera encaisse ; chaque monstre attire est relie a lui par un lien rouge qui le tire ; pendant 3 s, un sceau rouge tourne a ses pieds et des braises montent */
-const PROVOC_IOP = { portee: 3 * S, attire: S, duree: 3, recus: 0.2, recharge: 14 };
+/* (18/12/2026, Mathieu : « provocation rajoute 1 s de plus sur le taunt des ennemis, y'a marque 3 s mais ca dure 0,5 s en vrai », puis « il faut que ca reduise de
+   40 % les degats qu'il subit » : les monstres attires le prennent vraiment pour cible pendant 4 s (ni ceux qui cassent les batiments ni les grignoteurs ne s'en
+   detournent), puis reprennent ce qu'ils faisaient ; -40 % de degats recus pendant 3 s au lieu de -20 %) */
+const PROVOC_IOP = { portee: 3 * S, attire: S, duree: 3, recus: 0.4, recharge: 14, cible: 4 };
 function provocationIop() {
   const c = combat, pp = paysanMesh.position, P = PROVOC_IOP, y = solA(pp.x, pp.z); gesteSB('rugir_1', 1.0, { bloque: 0.4, tour: true });
   const liens = [];
-  monstresActifs().forEach((o) => { const dx = pp.x - o.x, dz = pp.z - o.z, d = Math.hypot(dx, dz); if (d > P.portee) return; const hautO = () => (o.m ? new T.Vector3(o.x, o.m.position.y + (o.haut || 1.4) + 0.35, o.z) : null); etiquetteSB('!', hautO(), { c: '#ff3a22', taille: 3.1, rot: 0, vie: 1.0, suivre: hautO, l1: 'rgba(255,70,30,.95)', l2: 'rgba(160,20,10,.7)' });
+  monstresActifs().forEach((o) => { const dx = pp.x - o.x, dz = pp.z - o.z, d = Math.hypot(dx, dz); if (d > P.portee) return; const hautO = () => (o.m ? new T.Vector3(o.x, o.m.position.y + (o.haut || 1.4) + 0.35, o.z) : null); etiquetteSB('!', hautO(), { c: '#ff3a22', taille: 3.1, rot: 0, vie: o.d.boss ? 1.0 : P.cible, suivre: hautO, l1: 'rgba(255,70,30,.95)', l2: 'rgba(160,20,10,.7)' });
+    if (!o.d.boss) { if (typeof estCasseur === 'function') estCasseur(o); /* (tire au sort avant, sinon le rendre a « undefined » le retirerait au sort) */ const c0 = combat, av = o.provocAv || { aggro: o.aggro, casseur: o.casseur }, jeton = {}; o.provocAv = av; o.provocJ = jeton; o.aggro = true; o.casseur = false;
+      plusTardSB(P.cible, () => { if (combat !== c0 || o.provocJ !== jeton) return; o.provocAv = null; o.provocJ = null; if (o.etat === 'actif') { o.aggro = av.aggro; o.casseur = av.casseur; } }); }
     if (d > 1.4) { const pas = Math.min(P.attire, d - 1.2); if (glisserMonstre(o, o.x + dx / d * pas, o.z + dz / d * pas, 0.3)) liens.push([o, lienSB('#fff0e0', '#d8281a', 0.24)]); } });
   c.provoc = P.duree;
   murOndeSB(pp.x, y, pp.z, 0.6, P.portee, 2.2, 0.7, '#ff4a2a', '#ffb07a', 0.55, 0.75); onde(pp.x, y + 0.05, pp.z, P.portee, '#e2413a', 0.5, 0.85, true);
@@ -764,7 +769,7 @@ const SORTS_BASE = {
   iop: {
     30: { icone: 'sortbase-iop-30', nom: 'Pression', niv: 30, recharge: PRESSION_IOP.recharge, teinte: '#ffb04a', desc: 'Un grand coup d\'épée en arc devant lui : ' + PRESSION_IOP.mult + ' fois ses dégâts à tous les monstres du cône, repoussés d\'une case (pas les boss). Il récupère ' + Math.round(PRESSION_IOP.vol * 100) + ' % des dégâts infligés, ' + Math.round(PRESSION_IOP.volMax * 100) + ' % de sa vie au plus par coup.',
       visee: () => ({ cone: true, ouv: PRESSION_IOP.ouv, portee: PRESSION_IOP.portee, texte: 'Vise : le coup part vers la souris.' }), lancer: (pt) => pressionIop(pt) },
-    60: { icone: 'sortbase-iop-60', nom: 'Provocation', niv: 60, recharge: PROVOC_IOP.recharge, teinte: '#e2413a', desc: 'Il crie : les monstres à 3 cases sont attirés d\'une case vers lui (pas les boss), et il prend ' + Math.round(PROVOC_IOP.recus * 100) + ' % de dégâts en moins pendant ' + PROVOC_IOP.duree + ' s.',
+    60: { icone: 'sortbase-iop-60', nom: 'Provocation', niv: 60, recharge: PROVOC_IOP.recharge, teinte: '#e2413a', desc: 'Il crie : les monstres à 3 cases (pas les boss) sont attirés d\'une case vers lui et le prennent pour cible pendant ' + PROVOC_IOP.cible + ' s ; il prend ' + Math.round(PROVOC_IOP.recus * 100) + ' % de dégâts en moins pendant ' + PROVOC_IOP.duree + ' s.',
       lancer: () => provocationIop() },
     90: { icone: 'sortbase-iop-90', nom: 'Concentration', niv: 90, recharge: CONCENTRATION_IOP.recharge, teinte: '#ffe08a', desc: 'Son prochain coup d\'épée fait ' + CONCENTRATION_IOP.mult + ' fois ses dégâts sur ce seul monstre (dans les ' + CONCENTRATION_IOP.duree + ' s). Bon contre les boss.',
       lancer: () => concentrationIopLancer() } },
