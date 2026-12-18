@@ -19,11 +19,11 @@ window.coiffesSquelette = (() => {
   const chargerUn = (nom, suf) => Promise.all([chargerGlb(nom, suf), chargerDon(nom, suf)]).then(([sc, d]) => (sc && d ? { sc, d } : null));
   /* (12/12/2026, mode test : les coiffes neuves (-v2) d'abord, puis les anciennes recalees sur le perso refait (-v3), puis le fichier de base ; un plan
      de banc qui fixe window.__COIFFES_SUFFIXE ne charge que ce fichier-la) */
-  const SOURCES = ['-v2', '-v3', '-v4', ''];   /* (-v4, 12/12/2026 : les deux coiffes du labo, viseur du drone et lunettes du Docteur) */
+  const SOURCES = ['-v2', '-v3', '-v4', '-v5', ''];   /* (-v5, 18/12/2026 : le Bonnet de Noel, premier apparat, blender/bonnet-noel.py) */   /* (-v4, 12/12/2026 : les deux coiffes du labo, viseur du drone et lunettes du Docteur) */
   const NEUVES = { bouftou: 'v2bouftou', bwork: 'v2bwork', craqueleur: 'v2craqueleur', dragoeuf: 'v2dragoeuf', boufcoul: 'v2boufcoul', dragoncochon: 'v2porsalu', chafer: 'chafervisiere', wabbit: 'wabbitoreilles' };   /* (12/12 : le crane a visiere d'os et les oreilles de Wabbit remplacent les anciennes coiffes) */
   const NEUVES_PERSO = { osa: { craqueleur: 'v2craqheaume' } };
   async function trouver(nom, cle) {
-    const sufs = window.__COIFFES_SUFFIXE != null ? [window.__COIFFES_SUFFIXE] : SOURCES, dons = await Promise.all(sufs.map((x) => chargerDon(nom, x)));
+    const sufs = window.__COIFFES_SUFFIXE != null ? [window.__COIFFES_SUFFIXE] : SOURCES.filter((x) => x !== '-v5' || cle === 'bonnetnoel'),   /* (le fichier du bonnet n'est lu que pour lui) */ dons = await Promise.all(sufs.map((x) => chargerDon(nom, x)));
     const cles = [((NEUVES_PERSO[nom] || {})[cle]) || NEUVES[cle], cle].filter(Boolean);
     for (const k of cles) for (let i = 0; i < sufs.length; i++) { const d = dons[i], C = d && d.coiffes && d.coiffes[k]; if (!C) continue;   /* (le fichier 3D n'est charge que s'il a cette coiffe) */
       const sc = await chargerGlb(nom, sufs[i]), o = sc && sc.getObjectByName('coiffe_' + k); if (o) return { sc, d, src: o, C, k }; }
@@ -192,7 +192,7 @@ window.coiffesSquelette = (() => {
   }
   /* a chaque image : la coiffe portee suit l'equipement (S_.equip.coiffe) */
   function maj(G) {
-    if (!G || typeof S_ === 'undefined' || !S_) return; const cle = cleEquip(S_.equip && S_.equip.coiffe);
+    if (!G || typeof S_ === 'undefined' || !S_) return; const cle = (typeof window.apparatCoiffe === 'function' && window.apparatCoiffe()) || cleEquip(S_.equip && S_.equip.coiffe);   /* (l'apparat porte par-dessus la coiffe : on voit lui, la coiffe garde ses stats, 29zzzi, 18/12/2026) */
     if (G.userData.coiffeVoulue === cle) return; G.userData.coiffeVoulue = cle;
     porter(G, G.userData.nomSq, cle).then((r) => { G.userData.coiffeInfo = r; }).catch((e) => console.warn('coiffe', e));
   }
