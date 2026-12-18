@@ -38,7 +38,7 @@ if (typeof AP_ICI !== 'undefined' && AP_ICI) {
   Object.assign(STATS_CLASSE.osa, { pv: (l) => 65 + 15 * l, deg: (l) => Math.round(8 + 2 * l), portee: 3.5 * S });
   if (STATS_CLASSE.roub) STATS_CLASSE.roub.pv = (l) => 77 + 15 * l;   /* (STATS_CLASSE.roub : pose par 29zzv-roublard.js, avant ce fichier) */
   /* ---------- les icones toon (en ligne seulement : sur le PC, assets/icones/ a deja les nouvelles) ---------- */
-  if (!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) {
+  if (!SORTIE_160 && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) {   /* (a la sortie de la 1.6.0, les nouvelles sont a la place des anciennes sur le site, outils/copier_vers_site.py : plus d'echange, 16/12/2026) */
     const vers = (u) => (!u || u.indexOf('assets/icones/') < 0 ? u : u.replace(/assets\/icones\/([\w-]+\.(?:png|jpg))/g, (m, f) => (AP_ICONES.has(f) ? 'assets/icones/toon/' + f : m)));
     const d = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');   /* (img.src = ... : la bonne image des le depart) */
     if (d && d.set) Object.defineProperty(HTMLImageElement.prototype, 'src', { configurable: true, enumerable: d.enumerable, get() { return d.get.call(this); }, set(v) { d.set.call(this, vers(String(v))); } });
@@ -53,6 +53,27 @@ if (typeof AP_ICI !== 'undefined' && AP_ICI) {
   const FICH = { cra: ['essai-squelette.js', 'cra2', ['craElfe', 'craElfeF']], iop: ['essai-iop.js', 'iop2', ['iop', 'iopF']], osa: ['essai-osa.js', 'osa2', ['osa', 'osaF']] };
   const js = (f) => new Promise((ok) => { const s = document.createElement('script'); s.src = 'traces/perso-v2/' + f + '?v=' + Date.now(); s.onload = ok; s.onerror = ok; document.head.appendChild(s); });
   let charge = null, G = null;
+  /* LES COEQUIPIERS DU LABO EN PERSO REFAIT (16/12/2026, « a la sortie tout devra etre comme sur ma partie admin », Mathieu) : a la sortie de la 1.6.0, un
+     coequipier Iop, Cra ou Osamodas est un perso refait (FABRIQUES_REFAITS, traces/perso-v2/essai-*.js), comme le Roublard est un raton (29zzv) : il suit son
+     avatar (29zr), qui reste cache et porte sa place et ses gestes rejoues (29zs) ; sa coiffe et sa cape sont celles de sa tenue (TENUES), ses couleurs aussi
+     quand ferme_tenues les donne. Charge en meme temps que l'avatar ; s'il ne vient pas, l'ancien avatar se remontre plutot que personne. */
+  if (SORTIE_160 && typeof creerAvatar === 'function' && typeof retirerAvatar === 'function') {
+    const FAB = {}, fabriqueDe = (cl) => FAB[cl] || (FAB[cl] = (window.FABRIQUES_REFAITS && window.FABRIQUES_REFAITS[cl]) ? Promise.resolve(window.FABRIQUES_REFAITS[cl])
+      : new Promise((ok) => { const s = document.createElement('script'); s.src = 'traces/perso-v2/' + FICH[cl][0] + '?v=' + Date.now(); s.dataset.fabrique = '1'; s.onload = s.onerror = () => ok((window.FABRIQUES_REFAITS || {})[cl] || null); document.head.appendChild(s); }));
+    const tenueCoeq = (A) => { const t = (typeof TENUES !== 'undefined' && TENUES.de[A.id]) || {};
+      return { perso: { classe: A.classe, sexe: t.sexe === 'f' ? 'f' : 'm', look: t.look || '', couleurs: t.couleurs || null }, equip: { coiffe: t.coiffe || null, cape: t.cape || null, arme: t.arme || null }, jets: {}, eveils: {} }; };
+    const refaitAvatar = async (A) => { if (A.refait || A.refaitEnCours) return; A.refaitEnCours = true;
+      try { const fab = await fabriqueDe(A.classe); if (!fab) throw new Error('fabrique ' + A.classe); if (MULTI.avatars.get(A.id) !== A) return;
+        for (let k = 0; k < 15 && !(typeof TENUES !== 'undefined' && TENUES.de[A.id]); k++) await new Promise((r) => setTimeout(r, 200));   /* (sa tenue dit homme ou femme) */
+        const t = (typeof TENUES !== 'undefined' && TENUES.de[A.id]) || null;
+        const I = await fab({ local: false, femme: !!(t && t.sexe === 'f'), cible: () => A.g, etat: () => tenueCoeq(A), couleurs: () => (t && t.couleurs) || null,
+          enCombat: () => !!(typeof combat !== 'undefined' && combat && !combat.fin && typeof lieu !== 'undefined' && lieu === 'donjon'), aTerre: () => !!(A.cible && A.cible.tr) });
+        if (MULTI.avatars.get(A.id) !== A) { I.fin(); return; } A.refait = I;
+      } catch (e) { console.warn('coequipier refait', e); if (A.g) A.g.visible = true; } finally { A.refaitEnCours = false; } };
+    const ca0 = creerAvatar; creerAvatar = function (P) { const A = ca0.apply(this, arguments); if (A && FICH[A.classe]) { A.g.visible = false; refaitAvatar(A); } return A; };
+    const ra0 = retirerAvatar; retirerAvatar = function (id) { const A = MULTI.avatars.get(id); try { if (A && A.refait) { A.refait.fin(); A.refait = null; } } catch (e) { /* rien */ } return ra0.apply(this, arguments); };
+    if (typeof habillerAvatar === 'function') { const ha0 = habillerAvatar; habillerAvatar = async function (A) { const r = await ha0.apply(this, arguments); if (A && FICH[A.classe] && A.g && (A.refait || A.refaitEnCours)) A.g.visible = false; return r; }; }   /* (sa tenue habillee a l'ancienne arrive apres : elle reste cachee) */
+  }
   if (!/[?&](iop2|osa2|cra2|rat2)=/i.test(location.search)) {   /* (avec ces reglages dans l'adresse, 30-boucle.js charge deja les pages d'essai) */
     /* (14/12/2026, « j'ai pas l'affichage des nouveaux persos sur les cartes launcher », Mathieu) : essai-commun.js arrive des l'accueil, ses cartes « Tes parties »
        montrent le perso refait de chaque partie deja jouee avec lui (sa photo est prise apres 6 s sur la ferme, gardee dans ce navigateur, ferme-portraits-refaits) */
@@ -110,13 +131,34 @@ if (typeof AP_ICI !== 'undefined' && AP_ICI) {
   { const ct = () => { if (typeof changerClasseTest !== 'function' || changerClasseTest.__ap) return; const c0 = changerClasseTest;
       changerClasseTest = function (cl) { if (apVoulu && cl !== apVoulu) return; return c0.apply(this, arguments); }; changerClasseTest.__ap = true; };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ct); else ct(); }
-  /* ce qui part chez les autres joueurs (l'apercu de la ferme et du perso) : toujours l'ancien perso, rien des avant-premieres */
-  if (typeof imageFerme === 'function') { const iF0 = imageFerme; imageFerme = function () {
+  /* ce qui part chez les autres joueurs (l'apercu de la ferme et du perso) : toujours l'ancien perso, rien des avant-premieres ; a la sortie de la 1.6.0
+     (SORTIE_160, 16/12/2026), le perso refait, le nouveau Bouftou et le portrait refait partent tels quels */
+  if (!SORTIE_160 && typeof imageFerme === 'function') { const iF0 = imageFerme; imageFerme = function () {
     const caches = []; try { if (typeof scene !== 'undefined') scene.traverse((o) => { if (o.userData && o.userData.nomSq && o.visible) { o.visible = false; caches.push(o); } }); } catch (e) { /* rien */ }
     const pv = typeof paysanMesh !== 'undefined' && paysanMesh ? paysanMesh.visible : null; if (caches.length && pv === false) paysanMesh.visible = true; if (typeof bouftousMesh !== 'undefined' && window.bouftouNuageIci && window.bouftouNuageIci()) bouftousMesh.forEach((m) => { if (m && m.visible) { m.visible = false; caches.push(m); } }); /* (14/12/2026 : le nouveau Bouftou ne part pas chez les autres, l'enclos est vide sur l'apercu) */
     window.__apApercu = true; try { return iF0.apply(this, arguments); } finally { window.__apApercu = false; caches.forEach((o) => { o.visible = true; }); if (pv !== null) paysanMesh.visible = pv; } }; }
-  if (typeof imagePerso === 'function' && typeof portraitPerso === 'function') { const ip0 = imagePerso, ppAvant = portraitPerso; imagePerso = function () {
+  if (!SORTIE_160 && typeof imagePerso === 'function' && typeof portraitPerso === 'function') { const ip0 = imagePerso, ppAvant = portraitPerso; imagePerso = function () {
     const pp = portraitPerso; portraitPerso = ppAvant; try { return ip0.apply(this, arguments); } finally { portraitPerso = pp; } }; }   /* (portraitPerso est lu avant la premiere attente) */
+  /* LA TETE REFAITE CHEZ LES AMIS ET LE GROUPE (16/12/2026, « a la sortie tout devra etre comme sur ma partie admin », Mathieu) : la petite tete des contacts
+     (29zq) est dessinee par le jeu de celui qui regarde, avec l'ancien perso. Le perso refait ne se dessine pas comme ca (3 a 4 Mo de modele par joueur) :
+     chacun envoie la photo de sa propre tete refaite (teteRefaiteEssai, 96 px) avec l'apercu des 10 minutes, et la cle de sa tenue (DAMOCLES/sql/100,
+     ferme_apercu_tete) ; ferme_tenues la renvoie a ses amis. Envoyee des maintenant depuis le compte de Mathieu, affichee a tous a la sortie (SORTIE_160) ;
+     avant, rien ne change. Tenue changee depuis la photo, ou pas encore de photo : l'icone de la classe, jamais l'ancien perso. */
+  const tete96 = (src) => new Promise((ok) => { if (!src) { ok(null); return; } const im = new Image(); im.onerror = () => ok(null);
+    im.onload = () => { const c = document.createElement('canvas'); c.width = c.height = 96; c.getContext('2d').drawImage(im, 0, 0, 96, 96); const w = c.toDataURL('image/webp', 0.82); ok(/^data:image\/webp/.test(w) ? w : c.toDataURL('image/png')); }; im.src = src; });
+  const cleTenueMoi = () => { if (typeof cleTenue !== 'function' || typeof S_ === 'undefined' || !S_ || !S_.perso) return null; const q = S_.equip || {};
+    return cleTenue({ classe: S_.perso.classe, sexe: S_.perso.sexe, look: S_.perso.look, coiffe: q.coiffe, cape: q.cape, arme: q.arme }); };
+  const teteSv = { cle: '', coupe: false };
+  const envoyerTeteRefaite = async () => { if (!AP_ICI || teteSv.coupe || typeof window.teteRefaiteEssai !== 'function') return; const cle = cleTenueMoi(); if (!cle || cle === teteSv.cle) return;
+    const src = await tete96(window.teteRefaiteEssai()); if (!src) return;
+    try { const jeton = jetonInvite(), jwt = jeton ? null : await jetonSite(), r = await rpc('ferme_apercu_tete', { p_jeton: jeton, p_tete: src, p_cle: cle }, jwt);
+      if (r && r.ok && r.pris) teteSv.cle = cle; else if (r && r.erreur === 'image') teteSv.coupe = true; } catch (e) { if (/HTTP 404/.test(String(e))) teteSv.coupe = true; } }; /* (404 : sql/100 pas encore passe, plus d'essai jusqu'au prochain chargement) */
+  if (typeof envoyerApercu === 'function') { const ea0 = envoyerApercu; envoyerApercu = async function () { const r = await ea0.apply(this, arguments); try { await envoyerTeteRefaite(); } catch (e) { /* rien */ } return r; }; }
+  /* lu par dessinerTetes (29zq) : undefined = comme avant (l'ancien perso dessine) ; sinon la tete a montrer, ou null pour l'icone de la classe */
+  window.teteRefaitePour = async (t, k) => { if (!SORTIE_160 || !t) return undefined;
+    if (t.tete && t.tete_cle === k) return t.tete;
+    if (!('tete' in t) && k === cleTenueMoi() && typeof window.teteRefaiteEssai === 'function') return tete96(window.teteRefaiteEssai());   /* (la sienne : prise sur place) */
+    return null; };
   /* ---------- L'ECRAN DE CHARGEMENT TIENT JUSQU'AU PERSO REFAIT (14/12/2026, « quand on arrive, des fois ca montre encore les anciens skin, les chargements
      semblent lents, a la limite on augmente le temps de chargement pour rentrer dans la game pour que ca charge tout bien proprement », Mathieu) : le perso
      refait (et le raton du Roublard) ne se charge qu'une fois la partie lancee ; l'ancien perso se voyait le temps d'arriver, puis sa coiffe et sa cape.

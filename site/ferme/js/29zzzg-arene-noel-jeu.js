@@ -7,7 +7,7 @@
    - les cadeaux : un monstre en lache un 3 fois sur 100, un demi-boss 1 fois sur 4, un boss toujours ; chaque cadeau va dans le sac (Perso, Coffres) et
      s'ouvre quand on veut, avec un seul lot tire dans CADEAU_NOEL (des petits lots aux jackpots).
    Etape 2 : en solo, sur le compte de Mathieu (NOEL_ICI) et dans le mode test. Le jeu a plusieurs vient ensuite (etape 3). */
-const NOEL_SORTIE = false; /* (l'interrupteur de la sortie pour tous) */
+const NOEL_SORTIE = true; /* (l'interrupteur de la sortie pour tous) */
 const NOEL_ICI = NOEL_SORTIE || (() => { try { return AP_COMPTES.includes(localStorage.getItem(AP_CLE)); } catch (e) { return false; } })();
 const noelOuvert = () => NOEL_ICI || (typeof MODE_TEST !== 'undefined' && !!MODE_TEST);
 const NOEL_JEU = { niv: 80, chance: { monstre: 0.03, demi: 0.25, boss: 1 } };

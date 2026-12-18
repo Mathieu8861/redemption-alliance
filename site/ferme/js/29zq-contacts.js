@@ -59,7 +59,8 @@ async function dessinerTetes() {
   TENUES.enCours = true; const { k, t } = TENUES.file.shift();
   try {
     const e = { perso: { classe: t.classe, sexe: t.sexe === 'f' ? 'f' : 'm', look: t.look || '' }, equip: {} }; ['coiffe', 'cape', 'arme'].forEach((s) => { if (t[s] && objBrut(t[s])) e.equip[s] = t[s]; });
-    const src = await teteDuPortrait(await portraitDePartie(e)); TENUES.img[k] = src || null;
+    const rf = typeof window.teteRefaitePour === 'function' ? await window.teteRefaitePour(t, k) : undefined; /* (le perso refait a la sortie de la 1.6.0 : la photo de sa tete, 29zzw, 16/12/2026) */
+    const src = rf !== undefined ? rf : await teteDuPortrait(await portraitDePartie(e)); TENUES.img[k] = src || null;
     if (src) document.querySelectorAll('[data-tete]').forEach((sp) => { if (sp.dataset.tete !== k) return; sp.classList.add('tete-j'); const im = sp.querySelector('img'); if (im) im.src = src; });
   } catch (err) { TENUES.img[k] = null; console.warn('tete', err); }
   finally { TENUES.enCours = false; if (TENUES.file.length) setTimeout(dessinerTetes, 60); }
@@ -74,7 +75,7 @@ function majTenues() { /* la tenue des amis et des membres du groupe, relue tout
   const ids = [...new Set((g ? (g.membres || []).map((m) => m.id) : []).concat(((CONTACTS.data && CONTACTS.data.amis) || []).map((j) => j.id)))].filter((id) => id && id !== moi).slice(0, 30), sig = ids.join(',');
   if (!ids.length || (sig === TENUES.ids && horlogeJeu.reel() - TENUES.lu < 180000)) return;
   TENUES.charge = true;
-  appelContacts('ferme_tenues', { p_ids: ids }).then((r) => { if (!r || !r.ok) return; const avant = JSON.stringify(TENUES.de); (r.tenues || []).forEach((t) => { TENUES.de[t.id] = t; }); TENUES.ids = sig; TENUES.lu = horlogeJeu.reel();
+  appelContacts('ferme_tenues', { p_ids: ids }).then((r) => { if (!r || !r.ok) return; const avant = JSON.stringify(TENUES.de); (r.tenues || []).forEach((t) => { const t0 = TENUES.de[t.id]; if (t0 && t0.tete !== t.tete) delete TENUES.img[cleTenue(t)]; TENUES.de[t.id] = t; }); /* (une nouvelle photo de sa tete refaite : redessinee, 16/12/2026) */ TENUES.ids = sig; TENUES.lu = horlogeJeu.reel();
       if (JSON.stringify(TENUES.de) !== avant) { cadreSig = ''; try { majCadreGroupe(); } catch (e) { /* rien */ } redessinerContacts(); } })
     .catch((e) => { if (/HTTP 404/.test(String(e))) TENUES.coupe = true; }).finally(() => { TENUES.charge = false; }); /* (la base n'a pas encore la fonction : l'icone de la classe reste) */
 }

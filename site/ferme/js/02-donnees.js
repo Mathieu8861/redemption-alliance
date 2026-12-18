@@ -30,7 +30,7 @@ const AP_CLE = 'ferme-avant-premiere-compte';
    INTERRUPTEUR. SORTIE_160 = true ouvre a tous ce qui n'est que sur le compte de Mathieu (AP_ICI : persos refaits, icones toon, cartes des classes, Roublard, couleurs,
    4e partie, chiffres des classes, nouveau Bouftou ; cc2Actif : sorts des niveaux 30, 60 et 90, remises en lot, pieces plus tot, retouches du 15/12) et ce qui n'est
    qu'aux admins (carte B des parties, fiche du perso A). Detail : SORTIE-1-6-0.md. Pour l'essayer en local comme un joueur : ?sortie160=1 dans l'adresse (localhost seulement). */
-const SORTIE_160 = false || (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]sortie160=1/.test(location.search));
+const SORTIE_160 = true || (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]sortie160=1/.test(location.search));
 const AP_ICI = SORTIE_160 || (() => { try { return AP_COMPTES.includes(localStorage.getItem(AP_CLE)); } catch (e) { return false; } })();
 const apControlerCompte = (compte) => { if (!compte || SORTIE_160) return false; const veut = AP_COMPTES.includes(compte); if (veut === AP_ICI) return false;
   try { if (veut) localStorage.setItem(AP_CLE, compte); else localStorage.removeItem(AP_CLE); if (AP_COMPTES.includes(localStorage.getItem(AP_CLE)) !== veut) return false; } catch (e) { return false; }

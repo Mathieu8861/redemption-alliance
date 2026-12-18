@@ -12,7 +12,14 @@ window.__suivi = window.__suivi || ((G, P) => { /* (10/12/2026, « il sautille s
    fleche, grande visee pendant le Tir percant, marche en visant. Rien n'est sauvegarde, rien ne part en ligne. La corde suit la main et la fleche
    encochee est visible (corde-arc.js) ; la cape et la coiffe portees sont celles de l equipement (capes-squelette.js, coiffes-squelette.js). */
 (() => {
-  const FEMME = /[?&]cra2=f/i.test(window.ESSAI_Q || location.search), NOM = FEMME ? 'craElfeF' : 'craElfe'; /* (?cra2=f : la Cra femme, 06/12/2026) */
+  /* LA FABRIQUE (16/12/2026, « a la sortie tout devra etre comme sur ma partie admin », Mathieu : les coequipiers du labo a plusieurs en perso refait) : ce fichier
+     fait un perso refait qui suit un perso du jeu : le sien (opt.local, comme avant, rien ne change) ou l'avatar d'un coequipier (29zr, branche dans 29zzw a la
+     sortie de la 1.6.0, comme le raton du Roublard, essai-raton.js). Charge avec data-fabrique, il ne fait que ranger sa fabrique dans FABRIQUES_REFAITS.
+     opt : { local, femme, cible() le perso suivi, etat() sa tenue (perso, equip), couleurs(), enCombat(), aTerre() }. Le perso d'un coequipier n'a pas
+     userData.anim (les recherches du sien, 29zzw, 29zzx, essai-commun.js, l'ignorent) et porte userData.coequipier. */
+  const SEUL = !!(document.currentScript && document.currentScript.dataset && document.currentScript.dataset.fabrique);
+  const fabrique = (opt) => {
+  const FEMME = opt.local ? /[?&]cra2=f/i.test(window.ESSAI_Q || location.search) : !!opt.femme, NOM = FEMME ? 'craElfeF' : 'craElfe'; /* (?cra2=f : la Cra femme, 06/12/2026) */
   const URL_GLB = 'assets/modeles/essais/persos/' + NOM + '-anime.glb';
   const R = { ombre: { value: new T.Vector3(0.8, 0.79, 0.82) }, dir: RENDU_B.dir, cle: 'cra-elfe', lisse: [-0.12, 0.32], contour: '#3b2a1c', ep: 0.0045 };
   const att = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -23,20 +30,21 @@ window.__suivi = window.__suivi || ((G, P) => { /* (10/12/2026, « il sautille s
     if (boucle) { a.setLoop(T.LoopRepeat, Infinity); a.clampWhenFinished = false; }
     if (vitesse) a.timeScale = vitesse;
   }
+  let fini = false, dp = 0; const avecEtat = (f) => { if (opt.local) return f(); const s0 = S_; S_ = opt.etat(); try { return f(); } finally { S_ = s0; } };   /* (la coiffe et la cape d'un coequipier : sa tenue a lui) */
   function image() {
-    requestAnimationFrame(image);
+    if (fini) return; requestAnimationFrame(image);
     const now = performance.now(), dt = Math.min(0.1, (now - tAvant) / 1000); tAvant = now;
-    const P = typeof paysanMesh !== 'undefined' && paysanMesh; if (!G || !P) return; if (window.capesSquelette) try { capesSquelette.maj(G); } catch (e) { console.warn('cape', e); } if (window.coiffesSquelette) try { coiffesSquelette.maj(G); } catch (e) { console.warn('coiffe', e); } /* (la coiffe portee, ajustee une fois dans Blender, 08/12/2026 : coiffes-squelette.js) */ /* (la cape portee, faite une fois dans Blender, 07/12/2026 : capes-squelette.js) */
+    const P = opt.local ? (typeof paysanMesh !== 'undefined' && paysanMesh) : opt.cible(); if (!G || !P) return; avecEtat(() => { if (window.capesSquelette) try { capesSquelette.maj(G); } catch (e) { console.warn('cape', e); } if (window.coiffesSquelette) try { coiffesSquelette.maj(G); } catch (e) { console.warn('coiffe', e); } }); /* (la coiffe portee, ajustee une fois dans Blender, 08/12/2026 : coiffes-squelette.js) */ /* (la cape portee, faite une fois dans Blender, 07/12/2026 : capes-squelette.js) */
     if (P.visible) P.visible = false; /* (le perso du jeu travaille, invisible) */
     if (G.parent !== scene) scene.add(G);
     const p = P.position; if (!p0) p0 = p.clone(); const d = Math.hypot(p.x - p0.x, p.z - p0.z); p0.copy(p);
-    if (d > 1e-4) window.__dp = now; const arret = now - (window.__dp || 0) > 130, cibleV = arret ? 0 : (dt > 0 ? d / dt : 0); vit += (cibleV - vit) * Math.min(1, dt * (cibleV < vit ? 16 : 2.5)); if (arret) vit = 0; /* (10/12/2026, « quand il s'arrete il continue les pieds en ralenti environ 1 s » : la vitesse retombait doucement, la foulee ralentissait ; apres 0,13 s sans avancer, vitesse nulle d'un coup, et la vitesse baisse vite si elle baisse) */ /* (sa vitesse, lissee ; plus fort depuis le 06/12/2026 : le jeu ne deplace pas le perso a chaque image) */
-    G.position.copy(p); G.rotation.y = P.rotation.y;
-    if (!rendu.__cra2) { const r0 = rendu.render.bind(rendu); rendu.__cra2 = true; rendu.render = (s_, c_) => { const P2 = typeof paysanMesh !== 'undefined' && paysanMesh; if (G && P2 && G.parent) { window.__suivi(G, P2); G.updateMatrixWorld(true); } return r0(s_, c_); }; }  /* (06/12/2026, comme pour le Iop : recale juste avant chaque rendu, il etait dessine une image en retard sur la camera, d'ou une course saccadee) */
-    const u = P.userData, c = typeof combat !== 'undefined' ? combat : null, combatActif = !!(c && !c.fin);
-    if (!combatActif && S_ && S_.perso && classeDe() !== 'cra' && typeof changerClasseTest === 'function') { try { changerClasseTest('cra'); } catch (e) { /* rien */ } } /* (apres un essai du Iop, la ferme d'essai redevient Cra) */
-    const cible = combatActif && c.cible && c.cible.etat === 'actif';
-    if (window.persoAuSol && persoAuSol(P)) { /* (a terre : il tombe et reste au sol, 12/12/2026) */
+    if (d > 1e-4) { dp = now; if (opt.local) window.__dp = now; } const arret = now - (opt.local ? (window.__dp || 0) : dp) > 130, cibleV = arret ? 0 : (dt > 0 ? d / dt : 0); vit += (cibleV - vit) * Math.min(1, dt * (cibleV < vit ? 16 : 2.5)); if (arret) vit = 0; /* (10/12/2026, « quand il s'arrete il continue les pieds en ralenti environ 1 s » : la vitesse retombait doucement, la foulee ralentissait ; apres 0,13 s sans avancer, vitesse nulle d'un coup, et la vitesse baisse vite si elle baisse) */ /* (sa vitesse, lissee ; plus fort depuis le 06/12/2026 : le jeu ne deplace pas le perso a chaque image) */
+    G.position.copy(p); G.rotation.y = P.rotation.y; if (!opt.local && opt.aTerre()) G.position.y -= 0.25;   /* (un coequipier a terre : son avatar est souleve et couche, 29zr) */
+    if (opt.local && !rendu.__cra2) { const r0 = rendu.render.bind(rendu); rendu.__cra2 = true; rendu.render = (s_, c_) => { const P2 = typeof paysanMesh !== 'undefined' && paysanMesh; if (G && P2 && G.parent) { window.__suivi(G, P2); G.updateMatrixWorld(true); } return r0(s_, c_); }; }  /* (06/12/2026, comme pour le Iop : recale juste avant chaque rendu, il etait dessine une image en retard sur la camera, d'ou une course saccadee) */
+    const u = P.userData, c = typeof combat !== 'undefined' ? combat : null, combatActif = opt.local ? !!(c && !c.fin) : !!opt.enCombat();
+    if (opt.local && !combatActif && S_ && S_.perso && classeDe() !== 'cra' && typeof changerClasseTest === 'function') { try { changerClasseTest('cra'); } catch (e) { /* rien */ } } /* (apres un essai du Iop, la ferme d'essai redevient Cra) */
+    const cible = opt.local ? (combatActif && c.cible && c.cible.etat === 'actif') : false;   /* (un coequipier : pas de visee sur la cible de celui qui regarde) */
+    if (opt.local ? (window.persoAuSol && persoAuSol(P)) : opt.aTerre()) { /* (a terre : il tombe et reste au sol, 12/12/2026) */
       if (etat !== 'mort_1') { etat = null; jouer('mort_1', 0.15, 1); const am = an.A.mort_1; if (am) { am.setLoop(T.LoopOnce, 1); am.clampWhenFinished = true; } etat = 'mort_1'; }
       sortiJusque = 0; an.mixer.update(dt); if (JAM) JAM.relais(null, null); if (window.capesSquelette) capesSquelette.ressorts(G, dt); corde(); return; }
     if (combatActif && !enCombat) { enCombat = true; sortiJusque = now + 900; jouer('sortir_1', 0.15, 1.4); }
@@ -58,10 +66,11 @@ window.__suivi = window.__suivi || ((G, P) => { /* (10/12/2026, « il sautille s
     an.mixer.update(dt); if (JAM && viseEnMarche) JAM.maj(dt, loco, locoV, true); if (window.capesSquelette) capesSquelette.ressorts(G, dt); corde();
   }
   const corde = () => { if (window.cordeArc) cordeArc.maj(G, /^(tir|vise)/.test(etat || '')); };
-  (async () => {
+  return (async () => {
+    const COULEURS = opt.local ? ((typeof S_ !== 'undefined' && S_ && S_.perso && S_.perso.couleurs) || null) : (opt.couleurs ? opt.couleurs() : null);   /* (les couleurs choisies a la creation : les siennes, ou celles du coequipier) */
     for (let k = 0; k < 600 && !(typeof paysanMesh !== 'undefined' && paysanMesh && typeof chargerSquelette === 'function' && typeof scene !== 'undefined'); k++) await att(200);
-    const brut = await new Promise((ok, ko) => chargeur.load(URL_GLB + '?v=' + VERSION_MODELES, ok, undefined, ko)), COUL = {};   /* (16/12/2026, le temps de chargement : la meme adresse que chargerSquelette juste apres, le navigateur ne le telecharge plus qu'une fois et le garde) */
-    brut.scene.traverse((o) => { if (o.isMesh && o.material && !o.material.map && o.material.color) COUL[o.name] = o.material.color.clone().convertLinearToSRGB(); });
+    const COULS = (window.__coulsRefaits = window.__coulsRefaits || {}), COUL = COULS[NOM] || (COULS[NOM] = {}); if (!COUL.__lu) { const brut = await new Promise((ok, ko) => chargeur.load(URL_GLB + '?v=' + VERSION_MODELES, ok, undefined, ko));   /* (16/12/2026, le temps de chargement : la meme adresse que chargerSquelette juste apres, le navigateur ne le telecharge plus qu'une fois et le garde) */
+    brut.scene.traverse((o) => { if (o.isMesh && o.material && !o.material.map && o.material.color) COUL[o.name] = o.material.color.clone().convertLinearToSRGB(); }); COUL.__lu = true; }   /* (lues une fois par modele : un coequipier de meme classe ne relit pas le fichier) */
     await chargerSquelette(NOM, URL_GLB, FEMME ? 1.6 : 1.68); G = clonerSquelette(NOM); an = G.userData.anim;
     const v = new T.Vector3(), statiques = [];
     G.traverse((o) => { if (!o.isMesh) return;
@@ -70,18 +79,21 @@ window.__suivi = window.__suivi || ((G, P) => { /* (10/12/2026, « il sautille s
       else if (o.name !== 'contour-b') statiques.push(o); });
     statiques.forEach((o) => { const col = o.material.color ? o.material.color.clone().convertLinearToSRGB() : new T.Color('#888'); o.material = matiereB(new T.MeshToonMaterial({ color: col, gradientMap: grad, side: T.DoubleSide }), R); if (window.PERSO_SANS_CONTOUR !== false) return; const k = new T.Mesh(o.geometry, contourB(R.ep / o.getWorldScale(v).x / 0.5, false, R.contour)); k.name = 'contour-b'; o.add(k); });
     G.traverse((o) => { o.raycast = () => {}; });
-    if (window.couleursPerso && typeof S_ !== 'undefined' && S_ && S_.perso && S_.perso.couleurs) couleursPerso.habiller(G, NOM, S_.perso.couleurs);   /* (les couleurs choisies a la creation, 29zzx-couleurs-perso.js, 14/12/2026) */ /* (on clique a travers lui, comme sur le perso) */
-    await new Promise((ok) => { const s2 = document.createElement('script'); s2.src = 'traces/perso-v2/corde-arc.js?v=' + Date.now(); s2.onload = ok; s2.onerror = ok; document.head.appendChild(s2); });
+    if (window.couleursPerso && COULEURS) couleursPerso.habiller(G, NOM, COULEURS);   /* (les couleurs choisies a la creation, 29zzx-couleurs-perso.js, 14/12/2026) */ /* (on clique a travers lui, comme sur le perso) */
+    if (opt.local || !window.cordeArc) await new Promise((ok) => { const s2 = document.createElement('script'); s2.src = 'traces/perso-v2/corde-arc.js?v=' + Date.now(); s2.onload = ok; s2.onerror = ok; document.head.appendChild(s2); });
     if (window.cordeArc) cordeArc.preparer(G, scene); /* (la corde qui suit la main et la fleche encochee) */
-    await new Promise((ok) => { const s3 = document.createElement('script'); s3.src = 'traces/perso-v2/capes-squelette.js?v=' + Date.now(); s3.onload = ok; s3.onerror = ok; document.head.appendChild(s3); });
-    await new Promise((ok) => { const s4 = document.createElement('script'); s4.src = 'traces/perso-v2/coiffes-squelette.js?v=' + Date.now(); s4.onload = ok; s4.onerror = ok; document.head.appendChild(s4); }); /* (la coiffe des persos a squelette, 08/12/2026) */ /* (la cape des persos a squelette, 06/12/2026) */
-    await new Promise((ok) => { const s5 = document.createElement('script'); s5.src = 'traces/perso-v2/jambes-en-marche.js?v=' + Date.now(); s5.onload = ok; s5.onerror = ok; document.head.appendChild(s5); }); JAM = window.jambesEnMarche ? jambesEnMarche(G, an) : null; G.userData.jam = JAM; /* (les jambes marchent pendant un tir, 12/12/2026) */
+    if (opt.local || !window.capesSquelette) await new Promise((ok) => { const s3 = document.createElement('script'); s3.src = 'traces/perso-v2/capes-squelette.js?v=' + Date.now(); s3.onload = ok; s3.onerror = ok; document.head.appendChild(s3); });
+    if (opt.local || !window.coiffesSquelette) await new Promise((ok) => { const s4 = document.createElement('script'); s4.src = 'traces/perso-v2/coiffes-squelette.js?v=' + Date.now(); s4.onload = ok; s4.onerror = ok; document.head.appendChild(s4); }); /* (la coiffe des persos a squelette, 08/12/2026) */ /* (la cape des persos a squelette, 06/12/2026) */
+    if (opt.local || !window.jambesEnMarche) await new Promise((ok) => { const s5 = document.createElement('script'); s5.src = 'traces/perso-v2/jambes-en-marche.js?v=' + Date.now(); s5.onload = ok; s5.onerror = ok; document.head.appendChild(s5); }); JAM = window.jambesEnMarche ? jambesEnMarche(G, an) : null; G.userData.jam = JAM; /* (les jambes marchent pendant un tir, 12/12/2026) */
     /* L'ATTENTE DROITE (14/12/2026, « le Cra faudrait le redresser, il est tout le temps dos courbe ; a l'arret, dans le profil, le launcher, qu'il soit droit
        comme les autres », Mathieu) : il n'a que sa garde d'archer (repos_1) ; l'attente hors combat du Iop (de la Iopette pour la Cra), reposH_1, rejouee sur son
        squelette (memes os, rotations seules : outils/extraire-anim-glb.py), sert a l'arret hors combat et aux photos (fiche, cartes « Tes parties ») */
     try { const rq = await fetch('assets/modeles/essais/persos/' + NOM + '-reposH.json?v=20261214a'); if (rq.ok) { const clip = T.AnimationClip.parse(await rq.json());
       if (!G.userData.clips.some((c) => c.name === 'reposH_1')) G.userData.clips.push(clip); an.A.reposH_1 = an.mixer.clipAction(G.userData.clips.find((c) => c.name === 'reposH_1')); } } catch (e) { /* rien : sa garde d'archer */ }
-    G.userData.nomSq = NOM; window.CRA2 = G; jouer(an.A.reposH_1 ? 'reposH_1' : 'repos_1', 0, 1, true); requestAnimationFrame(image);
-    if (!window.ESSAI_Q) try { toast('Essai : le Cra elfe a squelette joue a ta place (rien n est sauvegarde).'); } catch (e) { /* rien */ }
-  })().catch((e) => console.error('essai squelette', e));
+    G.userData.nomSq = NOM; if (opt.local) window.CRA2 = G; else { G.userData.coequipier = true; G.userData.anim = null; } jouer(an.A.reposH_1 ? 'reposH_1' : 'repos_1', 0, 1, true); requestAnimationFrame(image);
+    if (opt.local && !window.ESSAI_Q) try { toast('Essai : le Cra elfe a squelette joue a ta place (rien n est sauvegarde).'); } catch (e) { /* rien */ }
+    return { G, fin: () => { fini = true; if (G && G.parent) G.parent.remove(G); const C = G && G.userData.corde; if (C) { C.brins.forEach((k) => { if (k.parent) k.parent.remove(k); }); if (C.F.parent) C.F.parent.remove(C.F); } } };   /* (un coequipier qui s'en va : son perso quitte la scene, la corde et la fleche du Cra aussi ; les formes sont partagees, rien n'est libere) */
+  })(); };
+  window.FABRIQUES_REFAITS = window.FABRIQUES_REFAITS || {}; window.FABRIQUES_REFAITS.cra = fabrique;
+  if (!SEUL) fabrique({ local: true }).catch((e) => console.error('essai squelette', e));
 })();
