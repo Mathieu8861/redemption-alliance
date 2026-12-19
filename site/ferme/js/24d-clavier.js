@@ -76,6 +76,7 @@ function clvMaj() {
     return;
   }
   clv.vise = null; if (dg.joy && dg.joy.id === 'clavier') dg.joy = null;
+  if (lieu === 'casino' && typeof casinoClavier === 'function') { if (mnEtat.marche) mnStopMarche(); mnCadreVu(false); casinoClavier(d); return; }   /* (19/12/2026 : le Casino au clavier, 29-casino-jeux.js) */
   if (lieu === 'casino' || lieu === 'cabane' || (typeof peche !== 'undefined' && peche && peche.etat !== 'marche')) { if (mnEtat.marche) mnStopMarche(); mnCadreVu(false); return; }
   if (d) { mnMarcher(d.x, d.y); clv.cadreT = performance.now(); } else if (mnEtat.marche) mnStopMarche();
   mnCadreVu(performance.now() - clv.cadreT < CLV_CADRE ? mnCaseVisee() : null);
@@ -92,6 +93,7 @@ function clvBas(code, e) { /* une touche enfoncee, ou un bouton de souris lie (2
   if (!clvOn() || e.ctrlKey || e.metaKey || e.altKey || clvDansChamp(e) || mnEtat.capture) return;
   { const d = tchDep(code); if (d) { clv.k[d] = true; clv.kc[code] = d; return; } }
   if (tchEst('agir', code, 'clavier') && !e.repeat) { /* F, hors combat : agir sur la case devant le perso (le premier appui montre le cadre) */
+    if (lieu === 'casino' && !enPause && !enAccueil && !mnCouche() && typeof agirCasino === 'function') { agirCasino(); return; }   /* (19/12/2026 : ouvrir le jeu le plus proche) */
     if ((combat && !combat.fin) || enPause || enAccueil || !paysanMesh || !S_ || !S_.perso || lieu === 'casino' || lieu === 'cabane' || (typeof peche !== 'undefined' && peche && peche.etat !== 'marche') || mnCouche()) return;
     const vu = performance.now() - clv.cadreT < CLV_CADRE; clv.cadreT = performance.now(); if (vu) mnAgir();
   }

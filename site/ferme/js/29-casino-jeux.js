@@ -58,6 +58,7 @@ function majCasino(dt) {
   majCourse(dt);
   const u = paysanMesh.userData, P = paysanMesh.position, sol = (x, z) => (casinoBureau ? BUREAU_CASINO.y : casinoDedans ? SALLE_CASINO.y : CASINO.y + hauteurCasino(x - CASINO.x, z - CASINO.z));
   if (u.angle !== undefined) { let d = u.angle - paysanMesh.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); paysanMesh.rotation.y += d * Math.min(1, dt * 10); }
+  if (!casinoMarche && casinoPas && performance.now() - casinoPas.t < 150 && !course) { if (pasCasino(dt)) P.y = sol(P.x, P.z) + (1 - Math.cos(u.pas * 2)) * 0.012 * (u.ampl || 0); else P.y += (sol(P.x, P.z) - P.y) * Math.min(1, dt * 12); return; }   /* (le clavier, plus bas) */
   if (!casinoMarche) { animerPas(u, dt, 0); P.y += (sol(P.x, P.z) - P.y) * Math.min(1, dt * 12); return; }
   const m = casinoMarche, q = m.pts[m.i], tx = m.O.x + q[0], tz = m.O.z + q[1], dx = tx - P.x, dz = tz - P.z, d = Math.hypot(dx, dz), v = vitesse() * dt;
   if (d > 0.001) u.angle = Math.atan2(dx, dz);
@@ -463,3 +464,22 @@ function actionCasino(b) {
   else if (a.startsWith('pk:')) actionPoker(a.slice(3)); else if (a.startsWith('patron:')) actionPatron(a.slice(7)); /* (le poker et la porte du patron, 29b-casino-patron.js) */
 }
 
+
+/* LE CASINO AU CLAVIER (19/12/2026, « sur l'ile du casino on peut pas se deplacer avec les deplacements que la personne a, comme le ZQSD », puis « Gladiios doit faire
+   les deplacements a la souris alors qu'il est en ZQSD », Mathieu) : sur l'ile, dans le palais et dans le bureau du patron, les touches de marche du joueur
+   (24d-clavier.js) le font marcher droit devant, avec les memes obstacles que les clics (libreCasino, libreSalle, libreBureau) ; il glisse le long d'un
+   obstacle plutot que de s'arreter net. La touche « agir » ouvre le jeu, le comptoir ou la porte le plus proche (a 2,2 de lui au plus). La souris marche toujours. */
+let casinoPas = null;
+function casinoClavier(d) { if (!d) { casinoPas = null; return; }
+  const a = angleCam, drx = Math.sin(a), drz = -Math.cos(a), avx = -Math.cos(a), avz = -Math.sin(a), n = Math.hypot(d.x, d.y) || 1, vx = d.x / n, vy = d.y / n;
+  casinoPas = { x: drx * vx - avx * vy, z: drz * vx - avz * vy, t: performance.now() }; if (casinoMarche) casinoMarche = null; }
+const libreLieuCasino = (x, z) => (casinoBureau ? libreBureau(x, z) : casinoDedans ? libreSalle(x, z) : libreCasino(x, z));
+function pasCasino(dt) { const u = paysanMesh.userData, P = paysanMesh.position, O = origineCasino(), v = vitesse() * dt, ici = libreLieuCasino(P.x - O.x, P.z - O.z);
+  u.angle = Math.atan2(casinoPas.x, casinoPas.z);
+  for (const r of [0, 0.6, -0.6, 1.1, -1.1]) { const cs = Math.cos(r), sn = Math.sin(r), dx = casinoPas.x * cs - casinoPas.z * sn, dz = casinoPas.x * sn + casinoPas.z * cs, k = r === 0 ? 1 : Math.cos(r), nx = P.x + dx * v * k, nz = P.z + dz * v * k;
+    if (libreLieuCasino(nx - O.x, nz - O.z) || !ici) { P.x = nx; P.z = nz; u.pas = (u.pas || 0) + v * k * 4.6; animerPas(u, dt, 1); return true; } }   /* (!ici : coince dans le decor, il peut en sortir) */
+  animerPas(u, dt, 0); return false; }
+function agirCasino() { if (course || casinoBureau) return false; const O = origineCasino(), px = paysanMesh.position.x - O.x, pz = paysanMesh.position.z - O.z, L = [];
+  if (casinoDedans) { Object.entries(SALLE_PLACES).forEach(([j, q]) => L.push([q[0], q[1], () => { const u = paysanMesh.userData; u.angle = Math.atan2(q[2] - q[0], q[3] - q[1]); ouvrirJeuSalle(j); }])); MACHINES_SALLE.forEach((z) => L.push([-10.7, z, () => { paysanMesh.userData.angle = -Math.PI / 2; ouvrirJeuSalle('machine'); }])); }
+  else { Object.entries(SPOTS).forEach(([j, q]) => { if (j !== 'tribune') L.push([q[0], q[1], () => { paysanMesh.userData.angle = Math.atan2(q[2] - q[0], q[3] - q[1]); ouvrirJeu(j); }]); }); if (Math.hypot(px, pz) < 7.2) L.push([px, pz, () => ouvrirJeu('fontaine')]); }
+  let b = null, bd = 2.2; L.forEach((e) => { const d = Math.hypot(e[0] - px, e[1] - pz); if (d < bd) { bd = d; b = e; } }); if (!b) return false; casinoPas = null; casinoMarche = null; b[2](); return true; }
