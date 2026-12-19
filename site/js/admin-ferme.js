@@ -155,7 +155,18 @@
         + '.fb-info span img{width:18px;height:18px;object-fit:contain;}'
         + '.fb-info b{font-family:var(--font-title);font-weight:700;color:var(--color-text-primary);}'
         + '.fb-info b.or{color:var(--color-warning);}'
-        + '.fb-note{font-size:.8rem;color:var(--color-text-muted);margin:-4px 0 14px;}';
+        + '.fb-note{font-size:.8rem;color:var(--color-text-muted);margin:-4px 0 14px;}'
+        /* le volet deplie d'une vague (19/12/2026, « ameliore la lisibilite ici stp », Mathieu) */
+        + '.fb-qui-grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px;}'
+        + '.fb-qui-bloc{background:rgba(0,0,0,.18);border-radius:12px;padding:10px 12px;}'
+        + '.fb-qui-titre{font-weight:800;font-size:.85rem;margin-bottom:8px;}'
+        + '.fb-puces{display:flex;flex-wrap:wrap;gap:6px;}'
+        + '.fb-puce{display:inline-flex;align-items:center;gap:6px;padding:3px 8px 3px 4px;border-radius:999px;background:rgba(255,255,255,.06);font-size:.8rem;white-space:nowrap;}'
+        + '.fb-cl{display:inline-block;padding:1px 7px;border-radius:999px;font-size:.68rem;font-weight:800;color:#fff;}'
+        + '.fb-def{color:#e74c3c;font-size:.74rem;font-weight:700;}'
+        + '.fb-votes{width:100%;border-collapse:collapse;font-size:.8rem;}'
+        + '.fb-votes th{text-align:left;font-size:.66rem;text-transform:uppercase;letter-spacing:.06em;opacity:.65;padding:3px 6px;position:sticky;top:0;background:#241d31;}'
+        + '.fb-votes td{padding:4px 6px;border-top:1px solid rgba(255,255,255,.06);white-space:nowrap;}';
 
     function kpi(ico, titre, valeur, sous, classe) {
         return '<div class="fb-kpi' + (classe ? ' ' + classe : '') + '"><img src="' + ICO + ico + '" alt="">'
@@ -472,8 +483,8 @@
     function persosVagues(joueurs) { /* chaque perso (la partie active et les parties rangees) : { nom, classe, vague, defaites, journal } */
         var L = [];
         joueurs.forEach(function (j) {
-            L.push({ nom: j.nom, classe: j.classe, vague: Number(j.vague) || 1, defaites: j.defaites || {}, journal: j.journal || [] });
-            (j.parties || []).forEach(function (p) { L.push({ nom: j.nom + ' (' + (CLASSES[p.classe] || p.classe || '?') + ')', classe: p.classe, vague: Number(p.vague) || 1, defaites: p.defaites || {}, journal: p.journal || [] }); });
+            L.push({ nom: j.nom, base: j.nom, classe: j.classe, vague: Number(j.vague) || 1, defaites: j.defaites || {}, journal: j.journal || [] });
+            (j.parties || []).forEach(function (p) { L.push({ nom: j.nom + ' (' + (CLASSES[p.classe] || p.classe || '?') + ')', base: j.nom, classe: p.classe, vague: Number(p.vague) || 1, defaites: p.defaites || {}, journal: p.journal || [] }); });
         });
         return L;
     }
@@ -482,7 +493,7 @@
         persos.forEach(function (p) {
             var num = Math.min(101, p.vague);
             for (var n = 1; n <= Math.min(100, num); n++) {
-                var s = get(n), d = Number(p.defaites[n]) || 0; s.arrives++; s.defaites += d; s.essais += d; s.qui.push({ nom: p.nom, classe: p.classe, passe: n < num, d: d });
+                var s = get(n), d = Number(p.defaites[n]) || 0; s.arrives++; s.defaites += d; s.essais += d; s.qui.push({ nom: p.nom, base: p.base, classe: p.classe, passe: n < num, d: d });
                 if (n < num) { s.passes++; s.victoires++; s.essais++; } else if (d > 0) s.bloques++;
             }
             p.journal.forEach(function (e) {
@@ -524,11 +535,23 @@
                 + '<td style="min-width:120px;"><div style="display:flex;align-items:center;gap:6px;"><div style="flex:1;height:8px;border-radius:4px;background:var(--color-bg-input);overflow:hidden;"><div style="height:100%;width:' + (t == null ? 0 : Math.round(100 * t)) + '%;background:' + coul + ';"></div></div><b style="color:' + coul + ';min-width:38px;text-align:right;">' + pc(t) + '</b></div></td>'
                 + '<td style="white-space:nowrap;">' + (function () { var m = noteDe(s), v = nvPar[s.n]; return m == null ? '' : '<b style="color:' + nvCouleur(m) + ';">' + String(Math.round(m * 10) / 10).replace('.', ',') + '</b> <span class="text-muted" style="font-size:.75rem;">(' + v.nb + ' note' + (+v.nb > 1 ? 's' : '') + ')</span>'; })() + '</td>' + '<td>' + (s.bloques || '') + '</td><td style="white-space:nowrap;">' + (s.jV + s.jD ? s.jV + ' / ' + s.jD + (tm ? ' <span class="text-muted" style="font-size:.75rem;">(' + Math.floor(tm / 60) + ' min ' + (tm % 60) + ' s)</span>' : '') : '') + '</td><td>' + (mal ? esc(mal) : '') + '</td></tr>';
             if (ouv) {
-                var nomQ = function (q) { return esc(q.nom) + (q.nom.indexOf('(') < 0 ? ' <span class="text-muted">(' + esc(CLASSES[q.classe] || q.classe || '?') + ')</span>' : '') + (q.d ? ' <span style="color:#e74c3c;font-size:.78rem;">' + q.d + ' défaite' + (q.d > 1 ? 's' : '') + '</span>' : ''); };
-                var pas = s.qui.filter(function (q) { return q.passe; }).sort(function (a, b) { return a.d - b.d; }), blo = s.qui.filter(function (q) { return !q.passe; }).sort(function (a, b) { return b.d - a.d; });
-                html += '<tr class="fb-qui"><td colspan="' + cols.length + '" style="background:rgba(255,255,255,.03);font-size:.85rem;padding:8px 14px;">'
-                    + '<div><b style="color:#2ecc71;">Passée par ' + pas.length + '</b> : ' + (pas.length ? pas.map(nomQ).join(' · ') : 'personne') + '</div>'
-                    + (blo.length ? '<div style="margin-top:4px;"><b style="color:#f39c12;">Encore dessus : ' + blo.length + '</b> : ' + blo.map(nomQ).join(' · ') + '</div>' : '') + '</td></tr>';
+                var CL_N = { iop: 'Iop', cra: 'Cra', osa: 'Osamodas', roub: 'Roublard', enu: 'Enutrof' }, CL_C = { iop: '#d9443c', cra: '#27a85a', osa: '#8e44ad', roub: '#3d7fd0', enu: '#c9921f' };
+                var pilCl = function (c) { return '<span class="fb-cl" style="background:' + (CL_C[c] || '#666') + ';">' + esc(CL_N[c] || c || '?') + '</span>'; };
+                var puce = function (q) { return '<span class="fb-puce">' + pilCl(q.classe) + '<b>' + esc(q.base || q.nom) + '</b>' + (q.d ? '<span class="fb-def">' + q.d + ' déf.</span>' : '') + '</span>'; };
+                var pas = s.qui.filter(function (q) { return q.passe; }).sort(function (a, b) { return a.d - b.d || String(a.base).localeCompare(String(b.base)); }), blo = s.qui.filter(function (q) { return !q.passe; }).sort(function (a, b) { return b.d - a.d; });
+                var votes = (notesVagues.notes || []).filter(function (v) { return +v.vague === s.n && (vf.classe === 'toutes' || v.cl === vf.classe); });
+                var issueTx = function (v) { return v.issue === 'gagne' ? '<span style="color:#2ecc71;">gagnée</span>' : v.issue === 'fuite' ? '<span style="color:#f39c12;">abandonnée</span>' : '<span style="color:#e74c3c;">perdue</span>'; };
+                var dateTx = function (d) { return d ? new Date(d).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(' ', ' à ') : ''; };
+                var moyV = votes.length ? votes.reduce(function (t, v) { return t + (+v.note || 0); }, 0) / votes.length : null;
+                html += '<tr class="fb-qui"><td colspan="' + cols.length + '" style="background:rgba(255,255,255,.03);padding:12px 14px;"><div class="fb-qui-grille">'
+                    + '<div class="fb-qui-bloc"><div class="fb-qui-titre" style="color:#2ecc71;">Passée par ' + pas.length + '</div><div class="fb-puces">' + (pas.length ? pas.map(puce).join('') : '<span class="text-muted">personne</span>') + '</div>'
+                    + (blo.length ? '<div class="fb-qui-titre" style="color:#f39c12;margin-top:12px;">Encore dessus : ' + blo.length + '</div><div class="fb-puces">' + blo.map(puce).join('') + '</div>' : '') + '</div>'
+                    + '<div class="fb-qui-bloc"><div class="fb-qui-titre">Notes des joueurs : ' + votes.length + (moyV != null ? ', moyenne <b style="color:' + nvCouleur(moyV) + ';">' + String(Math.round(moyV * 10) / 10).replace('.', ',') + '</b> / 10' : '') + '</div>'
+                    + (votes.length ? '<div style="max-height:260px;overflow:auto;"><table class="fb-votes"><thead><tr><th>Joueur</th><th>Classe</th><th>Note</th><th>Issue</th><th>Date</th></tr></thead><tbody>'
+                        + votes.map(function (v) { return '<tr><td><b>' + esc(v.pseudo || 'Sans compte') + '</b>' + (v.com ? ' <span title="a laissé un commentaire" style="opacity:.7;">💬</span>' : '') + '</td><td>' + pilCl(v.cl) + (v.niv ? ' <span class="text-muted">niv. ' + esc(v.niv) + '</span>' : '') + '</td>'
+                            + '<td><b style="color:' + nvCouleur(+v.note) + ';">' + esc(v.note) + '</b></td><td>' + issueTx(v) + (v.revanche ? ' <span class="text-muted">(revanche)</span>' : v.refaite ? ' <span class="text-muted">(refaite)</span>' : '') + '</td><td class="text-muted">' + dateTx(v.cree_le) + '</td></tr>'; }).join('')
+                        + '</tbody></table></div>' : '<span class="text-muted" style="font-size:.82rem;">' + (s.n <= 10 ? 'Pas de note sur les vagues 1 à 10.' : 'Aucune note pour l\'instant.') + '</span>') + '</div>'
+                    + '</div></td></tr>';
             }
         });
         html += '</tbody></table></div><p class="text-muted" style="font-size:.78rem;margin-top:8px;">Réussite = victoires / essais. Une vague passée compte une victoire (les revanches de boss ne comptent pas), un essai = ses défaites + la victoire. « Récentes » vient du journal des 50 dernières vagues de chaque perso, tenu depuis le 17/11/2026 (durée moyenne d\'une victoire entre parenthèses). « Note » : la moyenne des notes de difficulté données par les joueurs à la fin de la vague (1 trop facile, 5 correcte, 10 impossible), toutes classes, à partir de la 11. Touche une ligne pour voir qui l\'a passée et qui est encore dessus, avec leurs défaites sur cette vague.</p>';
