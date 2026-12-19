@@ -11,7 +11,7 @@
     'use strict';
 
     var ICO = 'ferme/assets/icones/';
-    var CLASSES = { iop: 'Iop', cra: 'Cra', osa: 'Osamodas' };
+    var CLASSES = { iop: 'Iop', cra: 'Cra', osa: 'Osamodas', roub: 'Roublard' }; /* (Roublard ajoute le 19/12/2026, sorti avec la 1.6.0) */
     var GARDIENS = { chat: ['Newton', 'newton'], chien: ['Masdog', 'masdog'] };
     var MODES = [
         ['tous', 'Tout le monde qui a le lien', 'Un compte Discord du site (validé ou non), ou un pseudo et un mot de passe créés dans le jeu.'],
@@ -183,7 +183,7 @@
                 + '<div class="fb-ligne__droite">' + kamas(j.kamas) + ' kamas<br><span class="text-muted">' + duree(j.temps_jeu) + ' de jeu</span></div></div>';
         });
         html += '</section><section class="fb-bloc"><h3>Classes jouées<small>la partie en cours de chacun</small></h3>';
-        var cl = ['iop', 'cra', 'osa'], couleurs = { iop: 'linear-gradient(90deg,#e84444,#ff8a3d)', cra: 'linear-gradient(90deg,#27ae60,#9be15d)', osa: 'linear-gradient(90deg,#8e44ad,#c08cf0)' };
+        var cl = ['iop', 'cra', 'osa', 'roub'], couleurs = { iop: 'linear-gradient(90deg,#e84444,#ff8a3d)', cra: 'linear-gradient(90deg,#27ae60,#9be15d)', osa: 'linear-gradient(90deg,#8e44ad,#c08cf0)', roub: 'linear-gradient(90deg,#2f6fc4,#6fb6ff)' };
         var nbs = cl.map(function (c) { return joueurs.filter(function (j) { return j.classe === c; }).length; }), max = Math.max.apply(null, nbs.concat([1])), tot = nbs.reduce(function (a, b) { return a + b; }, 0) || 1;
         cl.forEach(function (c, k) {
             html += '<div class="fb-classe"><img src="' + ICO + c + '.png" alt=""><div class="fb-classe__nom">' + CLASSES[c] + '</div><div class="fb-classe__barre"><i style="width:' + Math.round(100 * nbs[k] / max) + '%;background:' + couleurs[c] + ';"></i></div>'
