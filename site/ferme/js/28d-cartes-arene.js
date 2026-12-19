@@ -97,17 +97,30 @@ let EXPLOSION_EN_COURS = false;
     const p = paysanMesh.position; pouf(p.x, p.y + 0.6, p.z, 2.4, '#ffd04a'); flashLumiere(p.x, p.y + 1.5, p.z, '#ffd04a', 4, 8, 0.5); auPerso('Dernier souffle !'); souffleVisible(p); toast('Dernier souffle : tu te relèves avec ' + Math.round(CARTES_P11.souffle * 100) + ' % de ta vie !', 'or'); majCombatHud(); return; }
   return at0.apply(this, arguments); }; }
 /* la boucle de la partie : lancee a chaque vague (une seule par partie) ; le bouclier se remplit a chaque vague, la Frenesie repart de zero, l'Entree fracassante s'arme */
-function bouclierVisuel(c) { if (c.bouclierM || !paysanMesh) return; const m = new T.Mesh(new T.SphereGeometry(1.05, 20, 14), new T.MeshBasicMaterial({ color: '#7fc0f0', transparent: true, opacity: 0.22, depthWrite: false })); m.position.y = 0.95; m.raycast = () => {}; paysanMesh.add(m); c.bouclierM = m;
-  const fil = new T.Mesh(new T.IcosahedronGeometry(1.09, 1), new T.MeshBasicMaterial({ color: '#1e8be0', wireframe: true, transparent: true, opacity: 0.55, depthWrite: false })); fil.raycast = () => {}; m.add(fil); m.userData.fil = fil; } /* (28/11/2026 : la bulle bleu pale se perdait sur le sable ; un maillage bleu franc par-dessus) */
+function bouclierVisuel(c) { if (c.bouclierM || !paysanMesh) return; /* (19/12/2026, « avoir un bouclier bleu autour de soi, un peu comme la relique des Marees », Mathieu :
+     la bulle de la Sphere des Marees (meshBulle, 29p) en bleu, posee dans la scene et suivie a chaque image ; avant, une sphere accrochee a paysanMesh, que le perso refait cache) */
+  const g = typeof meshBulle === 'function' ? meshBulle() : new T.Mesh(new T.SphereGeometry(1, 20, 14), new T.MeshBasicMaterial({ color: '#4aa8ff', transparent: true, opacity: 0.25, depthWrite: false }));
+  if (g.userData.mat) g.userData.mat.uniforms.uC.value.set('#3f9bff'); g.traverse((o) => { o.raycast = () => {}; }); scene.add(g); c.bouclierM = g; }
+/* le bouclier sur les barres de vie (19/12/2026, « le petit trait bleu dans notre barre de vie qui represente les 15 % de nos PV en bouclier », Mathieu) : un trait bleu,
+   de la largeur du bouclier qui reste, a la suite de la vie (colle au bout de la barre quand la vie est pleine), dans la barre du portrait en combat, celle du bas et celle au-dessus du perso */
+function barreBouclier(barre, f, sh) { if (!barre) return; let b = barre.querySelector(':scope > .vie-bouclier');
+  if (!(sh > 0)) { if (b) b.hidden = true; return; } if (!b) { b = document.createElement('b'); b.className = 'vie-bouclier'; barre.insertBefore(b, barre.querySelector(':scope > em')); }
+  const w = Math.min(100, 100 * sh), l = Math.max(0, Math.min(100 * f, 100 - w)); b.hidden = false; b.style.left = l.toFixed(1) + '%'; b.style.width = w.toFixed(1) + '%'; }
+function majBouclierCarte(c, dt, fini) { const sh = fini ? 0 : Math.max(0, c.bouclierCarte || 0) / (c.pvMax || 1), f = Math.max(0, c.pv) / (c.pvMax || 1);
+  const v = document.getElementById('vie'), cp = document.getElementById('combat-pv'); barreBouclier(v && v.parentNode, f, sh); barreBouclier(cp && cp.parentNode, f, sh); barreBouclier(typeof majCombatHud !== 'undefined' && majCombatHud.barrePerso, f, sh);
+  const g = c.bouclierM; if (!g) return; if (fini) { g.parent && g.parent.remove(g); c.bouclierM = null; return; }
+  g.visible = sh > 0 && !!paysanMesh; if (!g.visible) return; c.bouclierFlash = Math.max(0, (c.bouclierFlash || 0) - dt); const fl = c.bouclierFlash / 0.25, t = performance.now() / 1000, P = paysanMesh.position, h = paysanMesh.userData.hanche || 0.5, s0 = 1.08 * (1 + 0.15 * fl);
+  g.position.set(P.x, P.y + h + 0.35, P.z); g.scale.set(s0 * (1 + 0.03 * Math.sin(t * 3.3)), s0 * (1.05 + 0.03 * Math.sin(t * 2.7 + 1)), s0 * (1 + 0.03 * Math.sin(t * 3.1 + 2)));
+  if (g.userData.mat) g.userData.mat.uniforms.uA.value = 1 + 0.6 * fl; }
 { const av0 = appliquerVagueArene; appliquerVagueArene = function (c, p) { const r = av0.apply(this, arguments); if (!c || !cartesArenePct()) return r;
   const kB = nbC('bouclier'); if (kB) { c.bouclierCarte = Math.round(c.pvMax * CARTES_P11.bouclier * kB); bouclierVisuel(c); }
   /* (la Frenesie ne repart plus a zero a chaque vague : elle se garde jusqu'a la fin de la partie, 40 % au plus ; « garde les 40 % de degats jusqu'a la fin », Mathieu, 28/11/2026) */ if (nbC('ouverture')) { const O = LEG_CARTES.ouverture; c.ouvertureDebut = performance.now() + O.attente * 1000; c.ouvertureJusque = c.ouvertureDebut + O.duree * 1000; setTimeout(() => { if (combat === c && !c.fin) { auPerso('Dégâts ×2 !'); flashLumiere(paysanMesh.position.x, 1.5, paysanMesh.position.z, '#ff7a2e', 3, 7, 0.4); } }, O.attente * 1000); }
-  if (!c.carteTick) { c.carteTick = true; effets.push((dt) => { if (combat !== c || c.fin) { if (c.bouclierM) { c.bouclierM.parent && c.bouclierM.parent.remove(c.bouclierM); c.bouclierM = null; } nettoyerAnimCartes(c); return true; } tickCartes(c, dt); return false; }); }
+  if (!c.carteTick) { c.carteTick = true; effets.push((dt) => { if (combat !== c || c.fin) { majBouclierCarte(c, 0, true); nettoyerAnimCartes(c); return true; } majBouclierCarte(c, dt); tickCartes(c, dt); return false; }); }
   return r; }; }
 function tickCartes(c, dt) {
   if (enPause || c.entracte) return;
   const kU = nbC('ulti'); if (kU && c.cdUlti > 0) c.cdUlti = Math.max(0, c.cdUlti - dt * CARTES_P11.ulti * kU); /* (Ulti charge : en plus de la recharge normale) */
-  if (c.bouclierM) { c.bouclierM.visible = c.bouclierCarte > 0; c.bouclierFlash = Math.max(0, (c.bouclierFlash || 0) - dt); const fl = c.bouclierFlash / 0.25; c.bouclierM.material.opacity = 0.2 + 0.08 * Math.sin(performance.now() / 300) + 0.3 * fl; const fil = c.bouclierM.userData.fil; if (fil) { fil.material.opacity = 0.5 + 0.15 * Math.sin(performance.now() / 220) + 0.4 * fl; fil.rotation.y += dt * 0.6; } }
+  /* (la bulle du bouclier et son trait bleu : majBouclierCarte, a chaque image, plus haut) */
   const pp = paysanMesh.position;
   if (nbC('ombre')) { const O = LEG_CARTES.ombre; c.ombreCycle = (c.ombreCycle || 0) + dt; if (c.ombreCycle >= O.periode) { c.ombreCycle = 0; c.ombreT = O.duree; auPerso('Voile d\'ombre'); pouf(pp.x, pp.y + 0.8, pp.z, 1.8, '#5a3a9e'); }
     if (c.ombreT > 0) { c.ombreT -= dt; paysanMesh.visible = Math.floor(performance.now() / 90) % 3 !== 0; if (Math.random() < 0.5) emettre(FX_FUM, 1, { x: pp.x, y: pp.y + 0.6, z: pp.z, r: 0.5, v: [0, 0.6, 0], vie: [0.5, 0.8], taille: [0.4, 1.0], c: ['#3a1f6e', '#6b3fb8'], a: 0.35, frein: 1 }); if (c.ombreT <= 0) paysanMesh.visible = true; } }
