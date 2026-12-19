@@ -16,7 +16,8 @@ const sortToucheLecon = () => !leconTouches() ? '' : tutoClavier()
 const SORT_LECON = {
   iop: () => `le <em>Bond du Iop</em> : tu vises où il saute, il frappe trois fois plus fort en retombant et se soigne un peu à chaque monstre touché.`,
   cra: () => `la <em>Flèche perçante</em> : elle traverse toute une ligne de monstres. Elle se recharge en 20 s.`,
-  osa: () => `l'<em>Invocation</em> : tu vises où poser un Bouftou, qui retombe sur les monstres puis se bat pour toi.`
+  osa: () => `l'<em>Invocation</em> : tu vises où poser un Bouftou, qui retombe sur les monstres puis se bat pour toi.`,
+  roub: () => `le <em>Tir en éventail</em> : ${ROUB.eventail.balles} balles dans un cône devant lui, chacune touche le premier monstre sur sa ligne. Il se recharge en ${ROUB.eventail.recharge} s.` /* (19/12/2026 : le Roublard avait le texte du Iop) */
 };
 const premiereRare = () => [...Object.keys(S_.sac || {}), ...Object.values(S_.equip || {})].find((k) => { const o = k && obj(k); return !!(o && o.rare); }); /* (la premiere piece rare du sac ou portee : la lecon « Une piece rare ») */
 const LECONS = [ /* (les dernieres, « premiere fois », 22/10/2026 : en bas de la liste) */
@@ -30,7 +31,7 @@ const LECONS = [ /* (les dernieres, « premiere fois », 22/10/2026 : en bas de 
   { id: 'cultures', titre: 'Quoi planter ?', ico: 'orge', resume: 'Les cultures, leur temps de pousse, leur prix.', quand: () => niveau(S_.xp) >= 5,
     pages: [() => `Tu débloques de nouvelles cultures en montant de niveau : l'<em>Orge</em> au niveau 5, puis la Cawotte, l'Avoine, la Fraise, le Houblon... Leurs graines s'achètent à l'<em>HDV</em>, onglet Acheter.`,
       () => `Chaque culture a son <em>temps de pousse</em>, son prix et son XP : le Blé pousse en ${dureeLisible(PAR_ID.ble.temps * MIN)}, l'Orge en ${dureeLisible(PAR_ID.orge.temps * MIN)}, l'Avoine en ${dureeLisible(PAR_ID.avoine.temps * MIN)}. Les longues rapportent plus par récolte, les courtes s'enchaînent.`,
-      () => `Quand tu fermes le jeu ou que tu le mets <em>en pause</em>, ta ferme continue sans toi, à son rythme de vraie ferme : vingt fois plus lentement que quand tu joues, 10 h au plus. Les cultures poussent, les Bouftous font leur laine, la vague se prépare. Les monstres, les voleurs et les simus VSA, eux, attendent ton retour. Une Fraise plantée le soir est mûre au réveil.`] },
+      () => `Quand tu fermes le jeu ou que tu le mets <em>en pause</em>, ta ferme continue sans toi, mais ${Math.round(1 / VITESSE_ABSENCE)} fois moins vite que quand tu joues, sans limite de durée. Les cultures poussent, les Bouftous font leur laine, la vague se prépare. Les monstres, les voleurs et les simus VSA, eux, attendent ton retour. Une nuit de 8 h compte pour environ ${Math.round(480 * VITESSE_ABSENCE)} min de jeu : une Fraise plantée le soir est mûre au réveil.`] },
   { id: 'agrandir', titre: 'Agrandir la ferme', ico: 'pelle', resume: 'Labourer, acheter des terrains, Aménager.', quand: () => niveau(S_.xp) >= 3,
     pages: [() => `Pour planter plus, ${toucherQ('une case d\'herbe libre')} et <em>laboure</em> une parcelle. Tu as un quota de parcelles : il grandit avec les terrains.`,
       () => `Les <em>pancartes</em> au bord de l'île montrent les terrains à vendre : chacun ajoute des cases et des parcelles à labourer.`,
@@ -55,7 +56,7 @@ const LECONS = [ /* (les dernieres, « premiere fois », 22/10/2026 : en bas de 
       () => `Sur son toit, l'<em>arbalète</em> (à construire : HDV, onglet Construire) tire seule sur les voleurs et les monstres. La grange montre ses carreaux chargés et tes flèches en réserve. Dès son niveau 3, elle se recharge toute seule.`,
       () => `Les voleurs de VSA se renforcent à chaque vague gagnée : la grange te dit combien de PV ils ont. Si elle tombe en ruine, l'arbalète ne tire plus et ils emportent deux fois plus.`] },
   { id: 'perso', titre: 'Ta fiche', ico: () => icoClasse(), resume: 'Équipement, sorts, bestiaire, caractéristiques.', fenetre: 'perso', quand: () => true,
-    pages: [() => `Ta <em>fiche</em> a trois onglets : <em>Équipement</em> (tes 6 emplacements, ton arme et ton sac), <em>Sorts</em> (ton attaque, ton sort et ton ulti) et <em>Bestiaire</em> (les monstres de chaque palier et ce qu'ils lâchent).`,
+    pages: [() => `Ta <em>fiche</em> a quatre onglets : <em>Équipement</em> (tes emplacements, ton arme et ton sac), <em>Classe et sorts</em> (ton attaque, ton sort, ton ulti, et le sort à équiper), <em>Ma ferme</em> et <em>Bestiaire</em> (les monstres de chaque palier et ce qu'ils lâchent).`,
       () => `En bas, tes <em>caractéristiques</em> : la Vitalité donne des PV, la Puissance des dégâts, l'Agilité de la vitesse d'attaque, la Sagesse de l'XP, la Prospection du butin. Touche-en une pour le détail.`,
       () => `Pour t'équiper : touche un emplacement, puis une pièce du sac. Une flèche verte, c'est mieux que ce que tu portes. Un seul niveau pour tout : la ferme comme les combats.`] },
   { id: 'amenager', titre: 'Aménager', ico: 'pelle', resume: 'Déplacer, tourner, agrandir l\'enclos.', urgent: true, quand: () => mode === 'choisir',
@@ -73,9 +74,9 @@ const LECONS = [ /* (les dernieres, « premiere fois », 22/10/2026 : en bas de 
     pages: [() => `Bravo ! La vague suivante est <em>prête tout de suite</em> : il suffit d'avoir battu celle d'avant.`,
       () => `Les bâtiments frappés gardent leurs dégâts : ${toucherQ('un bâtiment abîmé')} pour le réparer, ou le bouton <em>Tout réparer</em> en fin de vague. Un bâtiment en ruine ne sert plus à rien tant que tu ne l'as pas reconstruit.`,
       () => `Toutes les 10 vagues, un <em>boss</em> t'attend. Je t'expliquerai le moment venu.`] },
-  { id: 'ulti', titre: 'Ton ulti', ico: 'ulti-zone', resume: 'Gel, Zone ou Coup fatal, pour de bon.', quand: () => niveau(S_.xp) >= NIV_ULTI && !S_.ulti,
-    pages: [() => `Niveau ${NIV_ULTI} : tu peux choisir ton <em>ulti</em>, un coup spécial en plus de ton attaque et de ton sort. Le choix est <em>définitif</em> : on le fait dans la fenêtre Vagues, ou au bouton Ulti pendant un combat.`,
-      () => `<em>Gel</em> : petits dégâts autour de la cible, et les monstres touchés sont ralentis 5 s. <em>Zone</em> : 3 fois tes dégâts à tous les monstres autour. <em>Coup fatal</em> : 5 fois tes dégâts sur un seul, parfait contre les boss. Il se recharge en ${rechargeUlti()} s.${leconTouches() ? ` Sa touche : ${toucheSortLecon('ulti')}.` : ''}`] },
+  { id: 'ulti', titre: 'Ton ulti', ico: 'ulti-zone', resume: 'Ton coup spécial, à choisir au niveau ' + NIV_ULTI + '.', quand: () => niveau(S_.xp) >= NIV_ULTI && !S_.ulti,
+    pages: [() => `Niveau ${NIV_ULTI} : tu peux choisir ton <em>ulti</em>, un coup spécial en plus de ton attaque et de ton sort. Tu le choisis dans ta <em>fiche</em> (Perso, onglet Classe et sorts) ou après une vague gagnée. Choisis bien : tu n'en changes qu'au niveau ${NIV_CHANGE_ULTI}, contre ${fmt(PRIX_CHANGE_ULTI)} kamas qui débloquent tous les autres.`, /* (19/12/2026 : la fenetre Vagues n'a plus l'ulti, et il se change au niveau 90) */
+      () => `Au choix : ${idsUlti().map((id) => '<em>' + nomUlti(id) + '</em> (' + ULTIS[id].genre + ')').join(', ').replace(/, ([^,]*)$/, ' ou $1')}. Touche <em>Voir</em> dans ta fiche pour le détail de chacun. Il se recharge en ${rechargeUlti()} s.${leconTouches() ? ` Sa touche : ${toucheSortLecon('ulti')}.` : ''}`] },
   { id: 'equipement', titre: 'L\'équipement', ico: 'equipement' /* (l'épée du Bouftou, 14/12/2026 : le sac de graines, « on sait même pas ce que c'est », Mathieu) */, resume: 'La fiche Perso, comparer, les panoplies.', quand: () => Object.keys(S_.sac || {}).length > 0,
     pages: [() => `Un monstre t'a laissé une <em>pièce d'équipement</em> ! Ouvre <em>Perso</em> (en bas) : touche une case, puis une pièce du sac pour la comparer. Une flèche verte, c'est mieux que ce que tu portes.`,
       () => `Chaque pièce donne des <em>caractéristiques</em> : Vitalité, Puissance, Agilité... Touche-en une dans la fiche pour savoir à quoi elle sert. Les pièces d'une même <em>panoplie</em> donnent un bonus à 2, 4 et 6 pièces portées.`,
@@ -86,7 +87,7 @@ const LECONS = [ /* (les dernieres, « premiere fois », 22/10/2026 : en bas de 
       () => `Les pièces en trop se revendent à l'HDV (onglet Vendre) ou depuis la grange. Les panoplies sont toutes dans le <em>Bestiaire</em>, onglet Panoplies.`] },
   { id: 'repas', titre: 'Les repas', ico: 'cawotte', resume: 'Manger avant une vague.', quand: () => CULTURES.some((c) => c.mange && (niveau(S_.xp) >= c.niv || (S_.grange[c.id] || 0) > 0)),
     pages: [() => `Avant une vague, ton perso peut <em>manger</em> une récolte de ta grange : la <em>Cawotte</em> donne +20 % de dégâts, la <em>Fraise</em> +30 % de prospection (plus de butin), pendant la vague suivante.`,
-      () => `Ça se passe dans la fenêtre <em>Vagues</em>, partie « Avant la bataille : manger ». Pense-y avant un boss !`] },
+      () => `Ça se passe dans la fenêtre <em>Vagues</em>, colonne Manger. Pense-y avant un boss !`] },
   { id: 'geliere', titre: 'La Gelière', ico: 'geliere', resume: 'Tes Gelées font tes pots de gelée avec tes fruits.', quand: () => niveau(S_.xp) >= NIV_GELIERE && !niv('geliere'),
     pages: [() => `Niveau ${NIV_GELIERE} : tu peux construire la <em>Gelière</em> (HDV, onglet Construire). Elle prend 6 cases d'herbe libres d'un seul tenant (3 sur 2) : fais-lui de la place avec Aménager si besoin.`,
       () => `Achète des <em>Gelées</em> à l'HDV (catégorie Gelées) et nourris-les de tes fruits : chacune te fait un pot de sa couleur : en ${dureeLisible(prodGelee({ c: 'bleue' }))} pour la Bleue, en ${dureeLisible(prodGelee({ c: 'fraise' }))} pour les autres. Bleue : 4 Cawottes. Fraise : 4 Fraises (+40 % de vie). Citron : 3 Fraises et 3 Cawottes (tu cours plus vite).`,
@@ -116,11 +117,11 @@ const LECONS = [ /* (les dernieres, « premiere fois », 22/10/2026 : en bas de 
     pages: [() => `Tu as deux Bouftous adultes : ils peuvent faire un <em>petit</em> ! Ouvre l'<em>enclos</em> : il faut ${COUT_REPRO} Houblon (une culture du niveau 15) et deux adultes reposés.`,
       () => `Le bébé grandit en ${dureeLisible(DUREE_CROISSANCE)} s'il est bien nourri (${dureeLisible(DUREE_CROISSANCE_NOIR)} pour un noir), et les parents se reposent ${dureeLisible(REPOS_REPRO)} avant le suivant. Un Bouftou nourri fait de la <em>laine</em>, qui se vend ${LAINE.prix} kamas pièce.`,
       () => `Parfois naît un <em>Bouftou noir</em> : sa laine se vend environ ${fmt(Math.round(prix(LAINE_NOIRE.id)))} kamas. Le premier naît 1 fois sur 20 ; dès que tu en as un, le suivant 1 fois sur 40 ; mais deux parents noirs ensemble font un petit noir 1 fois sur 2.`] },
-  { id: 'defis', titre: 'Défis du jour', ico: 'coffre', resume: 'Trois défis par jour, le cadeau de connexion.', quand: () => niveau(S_.xp) >= 2,
-    pages: [() => `Chaque jour, <em>3 défis</em> t'attendent (en haut à gauche, bouton Voir) : récolter, vendre, arroser... Chacun rapporte des kamas et de l'XP.`,
+  { id: 'defis', titre: 'Défis du jour', ico: 'coffre', resume: 'Trois défis par jour, le cadeau de connexion.', urgent: true, quand: () => niveau(S_.xp) >= 2 || (() => { const J = jourCourant(); return !!(J && J.defis.some((d) => d.fait >= d.but && !d.reclame)); })(), /* (19/12/2026, « la pop-up des defis arrive un peu tard, les gens voient vite qu'il y a des defis a valider en haut a gauche », Mathieu : passe avant les autres lecons, sans les 40 s d'attente, des le niveau 2 ou des le premier defi reussi) */
+    pages: [() => `Chaque jour, <em>3 défis</em> t'attendent, en haut à gauche : récolter, vendre, arroser... Un défi réussi se <em>réclame</em> dans la fenêtre des défis : des kamas et de l'XP. Les trois réussis ouvrent le <em>coffre du jour</em>.`,
       () => `Et chaque jour où tu reviens, un <em>cadeau</em>, un peu plus gros si tu viens tous les jours d'affilée.`] },
   { id: 'revanche', titre: 'La revanche', ico: 'bouftou-royal', resume: 'Rejouer un boss, sa coiffe légendaire.', quand: () => S_.vague.num > VAGUES_PALIER,
-    pages: [() => `Un boss battu se <em>rejoue une fois par jour</em>, remis à ton niveau : en bas de la fenêtre Vagues. Ses kamas et son XP baissent à chaque victoire, mais son butin reste le même.`,
+    pages: [() => `Un boss battu se <em>rejoue une fois par jour</em>, remis à ton niveau : fenêtre Vagues, onglet « Refaire un boss ». Ses kamas et son XP baissent à chaque victoire, mais son butin reste le même.`,
       () => `Chaque boss a 2 % de chance de lâcher sa <em>coiffe légendaire</em>, avec un pouvoir unique. La Prospection augmente tes chances.`] },
   /* LES PREMIERES FOIS (22/10/2026, « qu'on explique le jeu au fur et a mesure, quand on achete ou gagne notre premier truc ») */
   { id: 'bestiaire', titre: 'Le Bestiaire', ico: 'chafer', resume: 'Les monstres croisés, ce qu\'ils lâchent, les panoplies.', quand: () => lieu === 'ferme' && valeurCompteur('monstres') > 0,
@@ -146,7 +147,7 @@ const LECONS = [ /* (les dernieres, « premiere fois », 22/10/2026 : en bas de 
       () => `Il en tombe une sur 100, un peu plus avec ta <em>Prospection</em>. Elle compte dans sa panoplie comme les autres, se forgemage pareil, et se revend 3 fois plus cher. Garde-la !`] },
   { id: 'legendaire', titre: 'Une pièce légendaire', ico: 'obj-leg-royal', resume: 'Son pouvoir, un sort de plus en combat.', quand: () => valeurCompteur('legendaires') > 0,
     pages: [() => `Une pièce <em>légendaire</em> ! En plus de ses caractéristiques, elle a un <em>pouvoir</em> : portée, elle t'ajoute un sort pendant les combats, sur un bouton à côté des tiens.`,
-      () => `Les légendaires viennent des <em>boss rejoués</em> (la revanche, en bas de la fenêtre Vagues). Une coiffe et une arme légendaires portées ensemble : deux sorts de plus.`] },
+      () => `Les légendaires viennent des <em>boss rejoués</em> (fenêtre Vagues, onglet « Refaire un boss »). Une coiffe et une arme légendaires portées ensemble : deux sorts de plus.`] },
   { id: 'gardien', titre: 'Ton gardien', ico: () => (gardienDe() || {}).ico || 'gardiens', resume: 'Le nourrir, la faim, sa transformation en VSA.', quand: () => lieu === 'ferme' && !!S_.gardien,
     pages: [() => `${gardienDe().nom} garde ta ferme ! Il se promène autour de ${gardienDe().nomMaison} : ${toucherQ('lui')} pour le caresser, ${toucherQ('sa maison')} pour sa fenêtre.`,
       () => `Il mange 1 <em>${gardienDe().proie}</em> toutes les ${gardienDe().heures} h, ${RESERVE_GARDIEN} repas d'avance au plus. <em>Affamé</em>, il reste dans sa maison et ne défend plus rien : pense à le nourrir.`,

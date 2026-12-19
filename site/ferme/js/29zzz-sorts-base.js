@@ -1497,3 +1497,8 @@ for (let i = 0; i < PORCELETS.n; i++) INVOCS_NOMBRE.push((c) => !!(c.porcelets &
   return exO2.apply(this, arguments); }; }
 { const o = OBJETS['leg-docteur']; if (o) { const d = Object.getOwnPropertyDescriptor(o, 'pouvoir'), lire = d && d.get ? d.get : () => d && d.value;
   Object.defineProperty(o, 'pouvoir', { get: () => { const t = lire.call(o); return tourelleNeuveIci() && typeof t === 'string' ? t.replace('chacune 40 % de tes dégâts', 'chacune ' + Math.round(TOURELLE_DOC.partNeuve * 100) + ' % de tes dégâts') : t; }, enumerable: true, configurable: true }); } } /* (la Tourelle a 60 %, sur le compte de Mathieu) */
+
+/* (19/12/2026 : la fenetre de niveau annonce le nouveau sort des niveaux 30, 60 et 90 ; avant, rien ne disait qu'il etait la) */
+{ const nn0 = nouveautesNiveau; nouveautesNiveau = function (avant, apres) { const L = nn0.apply(this, arguments);
+    try { if (sortsBaseActifs()) { const T = SORTS_BASE[classeDe()] || {}; Object.keys(T).map(Number).filter((n) => n > avant && n <= apres).reverse().forEach((n) => L.unshift('Nouveau sort : ' + T[n].nom + ' (fiche, Classe et sorts)')); } } catch (e) { /* rien */ }
+    return L.slice(0, 5); }; }
