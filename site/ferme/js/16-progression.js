@@ -92,9 +92,12 @@ const CADEAUX_PEPITO = {
   pots: { txt: '10 petits pots de gelée', icone: 'pot-petit', aide: 'Ta vie ne remonte pas toute seule entre deux vagues : bois un pot pour te soigner (+25 % de vie), en touchant ta barre de vie ou dans la fenêtre des vagues, colonne Boire.', donner: () => { S_.pots = S_.pots || {}; S_.pots.petit = (S_.pots.petit || 0) + 10; } },
   fleches: { txt: '100 flèches', icone: 'fleches', aide: 'Elles servent à l\'arbalète de ta grange et à tes tours de défense, qui tirent seules sur les monstres et les voleurs. L\'arbalète se construit à l\'HDV, onglet Améliorer.', donner: () => { S_.fleches = (S_.fleches || 0) + 100; } },
   fraises: { txt: '5 Fraises', icone: 'fraise', aide: 'Mange-en une avant de lancer une vague (bouton Vagues, colonne Manger) : +30 % de prospection pendant la vague, donc plus de butin.', donner: () => { S_.grange.fraise = (S_.grange.fraise || 0) + 5; } },
-  panoBouftou: { txt: 'la panoplie du Bouftou', icone: 'obj-bouftou-coiffe', aide: 'Les pièces sont dans ton sac. Ouvre la fiche de ton perso (bouton Perso) et équipe-les : plus tu portes de pièces de la même panoplie, plus son bonus est gros.',
-    donner: () => { const ids = EMPLACEMENTS.map(([e]) => 'bouftou-' + e).filter((id) => OBJETS[id]), L = ids.filter((id) => !possede(id)); L.forEach((id) => donnerObjet(id, 0.5));
-      return !L.length ? null : L.length < ids.length ? L.length + (L.length > 1 ? ' pièces' : ' pièce') + ' de la panoplie du Bouftou (' + (L.length > 1 ? 'celles' : 'celle') + ' qui te manquai' + (L.length > 1 ? 'ent' : 't') + ')' : undefined; } },
+  /* (19/12/2026, « j'ai eu un pop-up "tiens une pano Bouftou", arrive a un mec qui vient de passer le boss Chafer », Mathieu : les objectifs se reclament dans l'ordre, donc un joueur
+     rapide touchait la panoplie du Bouftou bien apres l'avoir depassee. Le cadeau est maintenant la panoplie du DERNIER boss battu, du Bouftou au Bworker au plus (niveau 30) :
+     panoCadeauPepito) */
+  panoBouftou: { get txt() { return 'la panoplie ' + panoCadeauPepito().de; }, get icone() { return 'obj-' + panoCadeauPepito().id + '-coiffe'; }, aide: 'Les pièces sont dans ton sac. Ouvre la fiche de ton perso (bouton Perso) et équipe-les : plus tu portes de pièces de la même panoplie, plus son bonus est gros.',
+    donner: () => { const P = panoCadeauPepito(), ids = EMPLACEMENTS.map(([e]) => P.id + '-' + e).filter((id) => OBJETS[id]), L = ids.filter((id) => !possede(id)); L.forEach((id) => donnerObjet(id, 0.5));
+      return !L.length ? null : L.length < ids.length ? L.length + (L.length > 1 ? ' pièces' : ' pièce') + ' de la panoplie ' + P.de + ' (' + (L.length > 1 ? 'celles' : 'celle') + ' qui te manquai' + (L.length > 1 ? 'ent' : 't') + ')' : undefined; } },
   /* (les cadeaux des objectifs ajoutes le 02/12/2026) */
   cawottes: { txt: '5 Cawottes', icone: 'cawotte', aide: 'Mange-en une avant de lancer une vague (bouton Vagues, colonne Manger) : +20 % de dégâts pendant la vague.', donner: () => { S_.grange.cawotte = (S_.grange.cawotte || 0) + 5; } },
   potsIle: { txt: '10 petits pots de gelée', icone: 'pot-petit', aide: 'Sur l\'Île des boss comme en vague, bois un pot pour te soigner (+25 % de vie) : touche ta barre de vie.', donner: () => { S_.pots = S_.pots || {}; S_.pots.petit = (S_.pots.petit || 0) + 10; } },
@@ -109,6 +112,7 @@ const CADEAUX_PEPITO = {
   repasGardien: { txt: 'trois repas pour ton gardien', icone: 'gardiens', aide: 'Ton gardien est rassasié pour trois repas : nourri, il défend ta ferme contre les voleurs de VSA.',
     donner: () => { const G = gardienDe(); if (!G) return null; S_.gardien.rassasie = Date.now() + RESERVE_GARDIEN * dureeRepasGardien(G); } }
 };
+const panoCadeauPepito = () => { try { return panoDe(Math.min(2, Math.max(0, palierDe(Math.max(1, S_.vague.num)) - 1))); } catch (e) { return panoDe(0); } }; /* (le palier du dernier boss battu : Bouftou, Chafer ou Bworker) */
 const NIV_RATTRAPAGE_PEPITO = 30, OBJ_V1 = ['recoltes:1', 'plantes:3', 'arrosages:3', 'ventes:1', 'achatsGraines:1', 'repas:1', 'laines:2', 'parcelles:1', 'niveau:3', 'tofusChasses:1', 'vagues:1', 'amelios:1', 'recolte_orge:1', 'vagueMax:5', 'terrainsAchetes:1', 'vagueMax:10', 'equipes:1', 'naissances:1', 'vagueMax:20', 'equipes:6', 'vagueMax:30', 'vagueMax:40', 'vagueMax:50'];
 /* (la liste du 02/12/2026 au matin, quand S_.obj etait encore un rang : S_.objV = 2) */
 const OBJ_V2 = ['recoltes:1', 'plantes:3', 'arrosages:3', 'ventes:1', 'achatsGraines:1', 'repas:1', 'laines:2', 'parcelles:1', 'niveau:3', 'tofusChasses:1', 'vagues:1', 'amelios:1', 'vagueMax:3', 'recolte_orge:1', 'vagueMax:5', 'mets:1', 'terrainsAchetes:1', 'vagueMax:10', 'equipes:1', 'naissances:1', 'vagueMax:20', 'equipes:6', 'vagueMax:30', 'vagueMax:40', 'vagueMax:50'];
