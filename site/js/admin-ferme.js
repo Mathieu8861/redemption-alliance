@@ -306,6 +306,36 @@
         if (e.target.id === 'fb-nv') { nvOuvert = e.target.open; try { localStorage.setItem('admin-nv-ouvert', nvOuvert ? '1' : '0'); } catch (er) {} }
     }, true);
     function nvCouleur(m) { if (m == null) return '#7a8088'; return m < 3.5 ? '#3fae5c' : m < 4.5 ? '#8bbf3a' : m <= 6 ? '#d9a62a' : m <= 7.5 ? '#e07b2c' : '#e0533a'; }
+    /* L'HISTORIQUE DES REGLAGES PUBLIES (19/12/2026, « tiens un historique cote back office des modifications qui ont bien ete push », Mathieu) : chaque
+       publication du bestiaire admin du jeu (« Enregistrer pour tous »), avec ce qui a change par rapport a la precedente (sql/103). Une publication part chez
+       les joueurs sans mise a jour du jeu : ils relisent les reglages au lancement et toutes les 5 min, et les posent au combat suivant. */
+    var histoReglages = [], hrOuvert = false;
+    try { hrOuvert = localStorage.getItem('admin-hr-ouvert') === '1'; } catch (e) {}
+    document.addEventListener('toggle', function (e) { if (e.target && e.target.id === 'fb-hr') { hrOuvert = e.target.open; try { localStorage.setItem('admin-hr-ouvert', hrOuvert ? '1' : '0'); } catch (er) {} } }, true);
+    var HR_NOMS = { vitesse: 'Vitesse', portee: 'Portée', degX: 'Dégâts ×', pvX: 'Vie ×', batX: 'Coups sur les bâtiments ×', bondit: 'Bond', cadence: 'Cadence', soigne: 'Soin', assomme: 'Assomme', charge: 'Charge', chargePrepa: 'Charge : temps pour esquiver', boue: 'Boue', seisme: 'Séisme', ralentit: 'Ralentit', ralentitX: 'Ralentit ×' };
+    function hrNom(r) { if (HR_NOMS[r]) return HR_NOMS[r]; var p = r.split('.'), deb = p[0] === 'ile' ? 'Île : ' : p[0] === 'normal' ? '' : ''; if (p[0] === 'ile' || p[0] === 'normal') p.shift(); if (p[0] === 'sortsX') return deb + 'Dégâts du sort ' + p.slice(1).join(' ') + ' ×'; return deb + p.map(function (x) { return HR_NOMS[x] || x; }).join(' › '); }
+    function hrVal(v) { if (v == null) return '<span class="text-muted">celle du jeu</span>'; if (typeof v === 'number') return '<b>' + String(Math.round(v * 10000) / 10000).replace('.', ',') + '</b>'; return '<code style="font-size:.75rem;">' + esc(JSON.stringify(v)) + '</code>'; }
+    function vueHistoReglages() {
+        var H = histoReglages || []; if (!H.length) return '';
+        var noteNom = function (h) { var m = /:\s*(.+)$/.exec(h.note || ''); return m ? m[1] : ''; };
+        var jour = function (d) { return new Date(d).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); }, heure = function (d) { return new Date(d).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); };
+        var h = '<details id="fb-hr"' + (hrOuvert ? ' open' : '') + ' style="margin:14px 0;padding:12px 16px;border-radius:14px;border:2px solid rgba(90,170,255,.45);background:rgba(90,170,255,.05);">'
+            + '<summary style="cursor:pointer;font-weight:800;">Historique des réglages des monstres publiés : ' + H.length + ' publication' + (H.length > 1 ? 's' : '') + ' <span class="text-muted" style="font-weight:400;font-size:.82rem;">· la dernière ' + jour(H[0].maj) + ' à ' + heure(H[0].maj) + '</span></summary>'
+            + '<div class="text-muted" style="font-size:.82rem;margin:6px 0 8px;">Chaque « Enregistrer pour tous » du bestiaire admin du jeu. C\'est en ligne tout de suite, sans mise à jour du jeu : les joueurs relisent les réglages au lancement puis toutes les 5 min, et ils s\'appliquent à leur combat suivant (jamais pendant un combat).</div><div style="max-height:420px;overflow:auto;">';
+        var dernierJour = '';
+        H.forEach(function (x) {
+            var j = jour(x.maj); if (j !== dernierJour) { dernierJour = j; h += '<div style="margin:10px 0 4px;font-size:.75rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;opacity:.7;">' + esc(j) + '</div>'; }
+            var C = x.changements || [], seul = noteNom(x), parM = {};
+            C.forEach(function (c) { (parM[c.m] = parM[c.m] || []).push(c); });
+            var ms = Object.keys(parM);
+            h += '<div style="display:flex;gap:12px;padding:7px 10px;border-radius:10px;background:rgba(0,0,0,.18);margin-bottom:5px;font-size:.84rem;"><span class="text-muted" style="min-width:42px;">' + heure(x.maj) + '</span><div style="flex:1;">'
+                + (ms.length ? ms.map(function (m) { var nom = m === '_vagues' ? 'Vagues' : (ms.length === 1 && seul ? seul : m);
+                    return '<div><b>' + esc(nom) + '</b> : ' + parM[m].map(function (c) { return esc(m === '_vagues' ? 'vague ' + c.r : hrNom(c.r)) + ' ' + hrVal(c.av) + ' → ' + hrVal(c.ap); }).join(' · ') + '</div>'; }).join('')
+                    : '<span class="text-muted">' + (x.premiere ? 'première publication' : 'rien de changé (même réglage republié)') + (seul ? ' : ' + esc(seul) : '') + '</span>')
+                + '</div><span class="text-muted" style="font-size:.78rem;white-space:nowrap;">' + esc(x.qui || '?') + ' <span style="color:#2ecc71;">✓ en ligne</span></span></div>';
+        });
+        return h + '</div></details>';
+    }
     function vueNotesVagues() {
         var V = notesVagues.vagues || [], C = notesVagues.commentaires || [], total = V.reduce(function (t, v) { return t + (+v.nb || 0); }, 0);
         /* Repliable (15/12/2026 : « que le tableau ne prenne pas toute la page », Mathieu) : ferme par defaut, choix garde sur ce navigateur, tableau a hauteur limitee. */
@@ -446,6 +476,7 @@
         html += vueDemandes();
         html += vueSignalements();
         html += vueNotesVagues();
+        html += vueHistoReglages();
 
         /* les chiffres */
         html += '<div class="fb-kpis">';
@@ -652,6 +683,7 @@
         if (r.error || !r.data || !r.data.ok) return r;
         apercusOk = true;
         try { var sg = await window.REN.supabase.rpc('ferme_admin_signalements'); signalements = (sg.data && sg.data.ok && sg.data.signalements) || []; } catch (e) { signalements = []; } /* (les bugs signales, sql/098) */
+        try { var hr = await window.REN.supabase.rpc('ferme_admin_reglages_historique', { p_nb: 120 }); histoReglages = (hr.data && hr.data.ok && hr.data.historique) || []; } catch (e) { histoReglages = []; } /* (l'historique des reglages publies, sql/103) */
         try { var nv = await window.REN.supabase.rpc('ferme_admin_notes_vagues'); notesVagues = (nv.data && nv.data.ok && nv.data) || { vagues: [], commentaires: [] }; } catch (e) { notesVagues = { vagues: [], commentaires: [] }; } /* (les notes des vagues, sql/100) */
         try { var dm = await window.REN.supabase.rpc('ferme_admin_demandes'); demandes = (dm.data && dm.data.ok && dm.data.demandes) || []; } catch (e) { demandes = []; } /* (les mots de passe oublies, sql/096) */
         if ((r.data.joueurs || []).length && r.data.joueurs[0].id === undefined) apercusOk = false; /* (la base n'a pas encore sql/085) */
