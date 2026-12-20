@@ -102,7 +102,7 @@
         + '.fb-classe__nom{width:84px;font-weight:700;font-size:.9rem;}'
         + '.fb-classe__barre{flex:1;height:12px;border-radius:8px;background:var(--color-bg-input);overflow:hidden;}'
         + '.fb-classe__barre i{display:block;height:100%;border-radius:8px;}'
-        + '.fb-classe__n{width:70px;text-align:right;font-family:var(--font-title);font-weight:700;font-size:1.05rem;}'
+        + '.fb-classe__n{min-width:70px;white-space:nowrap;text-align:right;font-family:var(--font-title);font-weight:700;font-size:1.05rem;}'
         + '.fb-classe__n small{font:500 .72rem var(--font-body);color:var(--color-text-muted);margin-left:4px;}'
         + '.fb-podiums{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-bottom:14px;}'
         + '.fb-podium .fb-ligne{padding:6px 4px;}'
@@ -182,12 +182,13 @@
             html += '<div class="fb-ligne">' + avatar(j, 44) + '<div><div class="fb-ligne__nom">' + esc(j.nom) + '</div><div class="fb-ligne__sous">' + esc(nomClasse(j)) + (j.niveau != null ? ' niveau ' + j.niveau : '') + (j.vague != null ? ', vague ' + j.vague : '') + '</div></div>'
                 + '<div class="fb-ligne__droite">' + kamas(j.kamas) + ' kamas<br><span class="text-muted">' + duree(j.temps_jeu) + ' de jeu</span></div></div>';
         });
-        html += '</section><section class="fb-bloc"><h3>Classes jouées<small>la partie en cours de chacun</small></h3>';
+        var tousP = vaguesData ? persosVagues(vaguesData) : null; /* (20/12/2026, « ça prend que en compte le premier perso créé ? et non les autres après ? », Mathieu : tous les persos, parties rangées comprises, lus par ferme_admin_vagues ; en attendant, la partie en cours de chacun) */
+        html += '</section><section class="fb-bloc"><h3>Classes jouées<small>' + (tousP ? 'tous les persos (' + tousP.length + '), parties rangées comprises' : 'la partie en cours de chacun, chargement des autres persos…') + '</small></h3>';
         var cl = ['iop', 'cra', 'osa', 'roub'], couleurs = { iop: 'linear-gradient(90deg,#e84444,#ff8a3d)', cra: 'linear-gradient(90deg,#27ae60,#9be15d)', osa: 'linear-gradient(90deg,#8e44ad,#c08cf0)', roub: 'linear-gradient(90deg,#2f6fc4,#6fb6ff)' };
-        var nbs = cl.map(function (c) { return joueurs.filter(function (j) { return j.classe === c; }).length; }), max = Math.max.apply(null, nbs.concat([1])), tot = nbs.reduce(function (a, b) { return a + b; }, 0) || 1;
+        var enCours = cl.map(function (c) { return joueurs.filter(function (j) { return j.classe === c; }).length; }), nbs = tousP ? cl.map(function (c) { return tousP.filter(function (p) { return p.classe === c; }).length; }) : enCours, max = Math.max.apply(null, nbs.concat([1])), tot = nbs.reduce(function (a, b) { return a + b; }, 0) || 1;
         cl.forEach(function (c, k) {
             html += '<div class="fb-classe"><img src="' + ICO + c + '.png" alt=""><div class="fb-classe__nom">' + CLASSES[c] + '</div><div class="fb-classe__barre"><i style="width:' + Math.round(100 * nbs[k] / max) + '%;background:' + couleurs[c] + ';"></i></div>'
-                + '<div class="fb-classe__n">' + nbs[k] + '<small>' + Math.round(100 * nbs[k] / tot) + ' %</small></div></div>';
+                + '<div class="fb-classe__n"' + (tousP ? ' title="' + enCours[k] + ' en partie en cours"' : '') + '>' + nbs[k] + '<small>' + Math.round(100 * nbs[k] / tot) + ' %' + (tousP ? ' · ' + enCours[k] + ' en cours' : '') + '</small></div></div>';
         });
         var sansPerso = joueurs.filter(function (j) { return !CLASSES[j.classe]; }).length;
         if (sansPerso) html += '<div class="fb-vide" style="padding:0;">' + sansPerso + ' inscrit' + (sansPerso > 1 ? 's' : '') + ' sans perso pour le moment.</div>';
@@ -492,7 +493,7 @@
         html += '</div>';
         container.innerHTML = html;
         brancher(container, data);
-        if (vue === 'vagues' && !vaguesData && !vaguesErr) chargerVagues(container, data);
+        if (vue !== 'cartes' && !vaguesData && !vaguesErr) chargerVagues(container, data); /* (le tableau des vagues et les classes jouees, tous les persos) */
     }
 
     /* LE TABLEAU DES VAGUES (18/11/2026, « un board côté admin avec toutes les vagues, le % de win rate, le nombre de try, le nombre de fois gagné / perdu,
@@ -509,7 +510,7 @@
         vaguesCharge = false;
         if (r.error || !r.data || !r.data.ok) { vaguesErr = r.error ? r.error.message : (r.data && r.data.erreur) || '?'; vaguesData = null; }
         else { vaguesErr = null; vaguesData = r.data.joueurs || []; }
-        if (container.isConnected && vue === 'vagues') rendre(container, data); else if (recherche.trim().length >= 2) majRecherche();
+        if (container.isConnected && vue !== 'cartes') rendre(container, data); else if (recherche.trim().length >= 2) majRecherche();
     }
     function persosVagues(joueurs) { /* chaque perso (la partie active et les parties rangees) : { nom, classe, vague, defaites, journal } */
         var L = [];
