@@ -16,7 +16,7 @@ const ROUB = { actif: (typeof TEST !== 'undefined' && !!TEST) || /^(localhost|12
   agi: 0.5,                                                                         /* (13/12/2026, Mathieu : « dans son passif un malus sur l'agilite : l'agilite des equipements etc. divisee par deux ; gros degats en zone mais moins souvent ») */
   barillet: 6, bombe: { meche: 3, part: 1.25, rayon: 1 * S, declic: 0.6 * S, arme: 0.1 },   /* (17/12/2026 : une mine sous la cible, elle saute des qu'un monstre marche dessus ou au bout de meche s) */                     /* (le passif : apres 6 balles, la bombe au sol) */
   eventail: { balles: 6, ouv: 0.42, portee: 5 * S, ecart: 0.06, part: 0.75, recharge: 12 },   /* (20/12/2026 : 0,75 fois ses degats par balle, 1 avant, « le sort est vraiment tres fort », Mathieu) */
-  ulti: { zone: { meche: 2, rayon: 2.8, part: 3, colleBoss: 1, portee: 5 * S, colle: 1.6 }, gel: { rayon: 3, part: 1, lent: 5 }, mono: { part: 3, brule: 4, partBrule: 0.5 } } };
+  ulti: { zone: { meche: 2, rayon: 2.8, part: 2.5, portee: 5 * S },   /* (20/12/2026, « c'est un peu trop fort que ca colle », Mathieu, au formulaire : « Colle affaiblie » : ralentis de 60 % dans le cercle au lieu de colles, 2,5 fois ses degats au lieu de 3) */ gel: { rayon: 3, part: 1, lent: 5 }, mono: { part: 3, brule: 4, partBrule: 0.5 } } };
 
 function brancherRoublard() {   /* (13/12/2026 : tout le Roublard ; au chargement en local, a l'entree du mode test en ligne sur le compte de Mathieu, plus bas) */
 /* ---------- la classe : ses chiffres, ses textes (STATS_CLASSE.roub n'est pas enumerable : la force de reference de l'ile ne la compte pas, 21-combat.js forceRefIle) ---------- */
@@ -33,7 +33,7 @@ window.passifsRoub = () => [['Gâchette lourde', 'son Agilité compte pour moiti
 /* (19/12/2026, Mathieu : « fais en sorte qu'on la jette sur l'ennemi le plus proche, et qu'un ennemi reste collé pas directement dans la zone globale mais dans un rayon plus petit » :
    portee, le monstre le plus proche a qui on la lance (sinon a ses pieds) ; colle, le rayon de la glu, plus petit que celui de l'explosion) */
 ULTIS.zone.nom.roub = 'Bombe à retardement'; ULTIS.gel.nom.roub = 'Grenade de givre'; ULTIS.mono.nom.roub = 'Balle incendiaire';
-window.DESC_ULTIS_ROUB = { zone: 'Il lance une grosse bombe sur le monstre le plus proche (à ' + Math.round(ROUB.ulti.zone.portee / S) + ' cases au plus, sinon à ses pieds), sans viser : pendant ses ' + ROUB.ulti.zone.meche + ' s de mèche, tout monstre qui passe tout près d\'elle reste collé (à ' + String(ROUB.ulti.zone.colle / S).replace('.', ',') + ' case ; un boss ' + ROUB.ulti.zone.colleBoss + ' s au plus), puis elle explose sur tous à ' + String(ROUB.ulti.zone.rayon / S).replace('.', ',') + ' case, trois fois son attaque.', gel: 'Une grenade de givre là où tu vises : petits dégâts autour, et tous les monstres touchés sont ralentis pendant ' + ROUB.ulti.gel.lent + ' s : ils marchent bien plus lentement et frappent deux fois moins vite.', mono: 'Une balle incendiaire sur un seul monstre : trois fois son attaque à l\'impact, puis il brûle ' + ROUB.ulti.mono.brule + ' s (deux fois son attaque de plus) : de quoi entamer sérieusement un boss.' };
+window.DESC_ULTIS_ROUB = { zone: 'Il lance une grosse bombe sur le monstre le plus proche (à ' + Math.round(ROUB.ulti.zone.portee / S) + ' cases au plus, sinon à ses pieds), sans viser : pendant ses ' + ROUB.ulti.zone.meche + ' s de mèche, les monstres dans son cercle sont ralentis (60 % de vitesse en moins, ils frappent deux fois moins vite), puis elle explose sur tous à ' + String(ROUB.ulti.zone.rayon / S).replace('.', ',') + ' case, ' + String(ROUB.ulti.zone.part).replace('.', ',') + ' fois son attaque.', gel: 'Une grenade de givre là où tu vises : petits dégâts autour, et tous les monstres touchés sont ralentis pendant ' + ROUB.ulti.gel.lent + ' s : ils marchent bien plus lentement et frappent deux fois moins vite.', mono: 'Une balle incendiaire sur un seul monstre : trois fois son attaque à l\'impact, puis il brûle ' + ROUB.ulti.mono.brule + ' s (deux fois son attaque de plus) : de quoi entamer sérieusement un boss.' };
 if (typeof NOMS_SORT !== 'undefined') NOMS_SORT.roub = 'Tir en éventail';
 /* GACHETTE LOURDE (13/12/2026) : l'Agilite du Roublard (equipement, pots, bonus) compte pour moitie ; elle donne la vitesse d'attaque (statsPerso, 21-combat.js) */
 { const caracsR = caracs; caracs = function () { const t = caracsR.apply(this, arguments); try { if (t && classeDe() === 'roub') t.agilite = Math.round((t.agilite || 0) * ROUB.agi); } catch (e) { /* rien */ } return t; }; }
@@ -305,24 +305,23 @@ function mecheCollee(o, duree) { if (!o || !o.m) return; const h = Math.max(0.6,
       for (let i = 0; i < 4; i++) setTimeout(() => { const c = ['#ff3a2a', '#ffd23a', '#3ad1ff', '#b45cff'][i]; emettre(FX_VIF, 26, { x: q.x, y: q.y + i * 0.2, z: q.z, dv: 7, vie: [0.4, 0.8], taille: [0.2, 0.03], c: ['#ffffff', c], grav: 6, frein: 1.2, etire: 0.06 }); emettre(FX_LUM, 1, { x: q.x, y: q.y + i * 0.2, z: q.z, vie: [0.12, 0.16], taille: [1.6, 2.4], c: ['#ffffff', c], a: 0.9 });
         flashLumiere(q.x, q.y, q.z, c, 2.2, 5, 0.12); if (typeof son === 'function' && i % 2 === 0) son('boum'); }, i * 90);
       bouleFeu(q.x, q.y, q.z, 0.45); } }); }
-/* la zone collante de la Bombe a retardement (17/12/2026) : une flaque de glu dans le cercle ; un monstre qui y entre y reste colle jusqu'a l'explosion (bloqueT,
-   comme le Trou piege), la boue a ses pieds (colleBoue, 29zc) ; un boss ou un demi-boss ne l'est que colleBoss s en tout */
-function collerZoneRoub(x, z, R, duree, colleBoss, c0) { const y = sol(x, z), pris = new Map(); let t = 0;
+/* la zone de la Bombe a retardement : une flaque ambree dans le cercle de l'explosion ; un monstre qui y passe est ralenti (17/12/2026 : colle, bloqueT ;
+   20/12/2026 : ralenti seulement, la colle etait trop forte, Mathieu) */
+function collerZoneRoub(x, z, R, duree, c0) { const y = sol(x, z), pris = new Set(); let t = 0;   /* (20/12/2026 : plus de glu, un ralenti tant qu'il est dans le cercle : o.lent, -60 % de vitesse et coups deux fois moins vite, 21-combat.js ; il s'arrete 0,2 s apres la sortie) */
   if (typeof tacheSol === 'function') tacheSol(x, y, z, R, '#6a4a1e', 0.45, duree, '#c98a2e');
   effets.push((dt) => { t += dt; if (combat !== c0 || !c0 || c0.fin || t >= duree) return true;
-    autour(x, z, R).forEach((o) => { const boss = !!(o.d && (o.d.boss || o.d.demi)), deja = pris.get(o), tt = (deja || 0) + (deja == null ? 0 : dt), reste = boss ? Math.min(duree - t, colleBoss - tt) : duree - t;
-      pris.set(o, tt); if (reste <= 0) return; o.bloqueT = Math.max(o.bloqueT || 0, reste + 0.05);
-      if (deja == null) { if (typeof colleBoue === 'function') colleBoue(o, reste); if (typeof chiffre === 'function') { const q = o.m.position.clone(); q.y += (o.haut || 1.2) + 0.4; chiffre('Collé !', q, 'vol'); } } });
+    autour(x, z, R).forEach((o) => { o.lent = Math.max(o.lent || 0, Math.min(0.2, duree - t + 0.05));
+      if (!pris.has(o)) { pris.add(o); if (typeof chiffre === 'function') { const q = o.m.position.clone(); q.y += (o.haut || 1.2) + 0.4; chiffre('Ralenti !', q, 'vol'); } } });
     return false; }); }
 const ULTIS_ROUB = {
   zone(pt) { /* (17/12/2026, « pour placer la bombe c'est chaud, et pour que des monstres restent dedans tendu de fou », Mathieu, au formulaire : « elle tombe au sol
        et colle les monstres qui passent dans la zone d'explosion pendant les 2 s, puis explose » ; « ca la pose pile a l'endroit ou est notre personnage, on va tester ») :
-       plus de visee, il la lache a ses pieds ; pendant la meche, tout monstre qui entre dans le cercle y reste colle (un boss colleBoss s au plus), puis tout saute */
+       19/12 : lancee sur le monstre le plus proche ; 20/12 : les monstres du cercle sont ralentis au lieu d'etre colles (collerZoneRoub), 2,5 fois ses degats */
     const U = ROUB.ulti.zone, st = statsPerso(), pp = paysanMesh.position, x = pt ? pt.x : pp.x, z = pt ? pt.z : pp.z, de = bouche(), y = sol(x, z), n = Math.max(1, Math.round(st.deg * U.part)), c0 = combat;
     son('flingue', undefined, 2, -300); const vol = Math.min(0.55, 0.3 + 0.025 * Math.hypot(x - pp.x, z - pp.z));   /* (19/12/2026 : lancee sur le monstre le plus proche, executerUlti plus bas) */
     lancerCloche(de, new T.Vector3(x, y + 0.3, z), vol, 1.7, '#ffd36a', () => { if (combat !== c0 || !c0 || c0.fin) return; emettre(FX_FUM, 6, { x, y: y + 0.1, z, r: 0.3, plat: true, dv: 1.6, vie: [0.4, 0.7], taille: [0.3, 0.9], c: ['#b8a68a', '#8a7a66'], a: 0.5, frein: 3 });
       bombeAuSol(x, z, U.meche, U.rayon, 1.7, () => autour(x, z, U.rayon).forEach((o) => blesserAvecJuice(o, n, true)), 2.1, (bx, by, bz) => explosionDeZone(bx, by, bz, U.rayon));
-      collerZoneRoub(x, z, U.colle || U.rayon, U.meche, U.colleBoss, c0); }); },
+      collerZoneRoub(x, z, U.rayon, U.meche, c0); }); },
   gel(pt, c) { const U = ROUB.ulti.gel, st = statsPerso(), q = c ? { x: c.x, z: c.z } : pt, de = bouche(), y = sol(q.x, q.z), c0 = combat;
     departCoup(de, axeCanon(de, new T.Vector3(q.x, y, q.z)), { fort: true, gel: true }); son('flingue', undefined, 1, 200);
     lancerCloche(de, new T.Vector3(q.x, y + 0.25, q.z), 0.5, 1.1, '#bfe6ff', () => { if (combat !== c0 || !c0 || c0.fin) return; solGeleRoub(q.x, y, q.z, U.rayon, U.lent);
