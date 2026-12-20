@@ -269,9 +269,23 @@ const rmEtat = (t) => (RM.essai[t] ? 'essai' : RM.publie[t] && Object.keys(RM.pu
 const rmModeVu = (t) => { const M = rmModes(t); return !M.length ? '' : M.includes(RM.mode) ? RM.mode : M[0]; }; /* (l'onglet ouvert : Normal, Difficile, Colossal) */
 function rmFicheJoueur(t, n) { /* sa fiche des joueurs ; l'onglet Difficile la montre avec les sorts du difficile (sans sa fiche « normal ») */
   const v0 = S_.vague.num, vu = rmModeVu(t), dif = vu === 'difficile', col = vu === 'colossal';
-  try { S_.vague.num = n; return rmAvec(t, col ? {} : RM.brouillon || {}, () => { if (col) return rmAvecIle(t, rmIleDe(RM.brouillon), () => ficheMonstre(t)); /* (l'onglet Colossal : sa fiche d'origine et ses sorts de l'ile) */
+  try { S_.vague.num = n; return rmAvec(t, col ? {} : RM.brouillon || {}, () => { if (col) { const nB = vagueDuBoss(t), A = rmIleDe(RM.brouillon); S_.vague.num = nB; return rmAvecIle(t, A, () => rmFicheIle(t, nB, A)); } /* (l'onglet Colossal : sa fiche d'origine et ses sorts de l'ile, a la force de l'ile) */
       const d = MONSTRES[t], N = d.normal; if (dif && N) d.normal = undefined; try { return ficheMonstre(t); } finally { if (dif && N) d.normal = N; } }); }
   catch (e) { return '<p class="bx-verrou">Fiche indisponible : ' + String(e.message || e).slice(0, 80) + '</p>'; } finally { S_.vague.num = v0; }
+}
+/* LES CHIFFRES DE L'ILE DANS LA FICHE COLOSSALE (20/12/2026, « les stats pour le colossal que je modifie, je vois pas ses vrais degats en arene quand je lis les sorts,
+   et meme ses coups », Mathieu) : la fiche les calculait comme en vague. Sur l'ile (regleIleBoss, renforcerIle), ses coups sont ceux de sa vague mis au niveau
+   de l'ile (forceRefIle), fois « Coups : force en plus sur l'ile » (degIle), sans le bonus des coups directs de boss (autoBoss ne joue qu'en vague) ; ses sorts
+   suivent ses coups. La fiche est dessinee avec ce multiplicateur (PLUS_VAGUE de sa vague, le temps de la dessiner) et sans le bonus des coups directs */
+const rmForceIle = (t, nB, A) => forceRefIle(niveauIle()).pv / forceRefIle(niveauRequis(nB)).pv * (rmRenfortIle(t, A).deg || 1);
+function rmFicheIle(t, nB, A) {
+  const d = MONSTRES[t], k = rmForceIle(t, nB, A), P = AUTO_BOSS[palierDe(nB)] || 1, aP = Object.prototype.hasOwnProperty.call(PLUS_VAGUE, nB), vP = PLUS_VAGUE[nB], aX = Object.prototype.hasOwnProperty.call(d, 'autoX'), vX = d.autoX;
+  PLUS_VAGUE[nB] = k / multHautes(nB); d.autoX = 1 / P; /* (multHautes : la fiche la compte, l'ile non) */
+  const vI = A.vitesseIle > 0 ? A.vitesseIle : vitesseBossIle(t, d) || Math.round(vitesseMonstre(d) * vitesseIle(t) * ((renfortIle(t) || {}).vit || 1) * 100) / 100; /* (sa vitesse de marche sur l'ile : la case de l'onglet, sinon celle du jeu) */
+  const ileStats = (h) => h.replace(/(<div class="bx-stat"><small>(?:(?!<\/small>).)*Vie<\/small><b>)[^<]*<\/b>(?: <em>[^<]*<\/em>)?/, '$1∞</b> <em>sans fin sur l’île</em>')
+    .replace(/(<div class="bx-stat"><small>(?:(?!<\/small>).)*Vitesse<\/small><b>)[^<]*<\/b>/, (m, x) => vI > 0 ? x + String(Math.round(vI * 100) / 100).replace('.', ',') + '</b>' : m);
+  try { return '<p class="ba-fiche-titre" style="margin-top:-4px">Ses coups et ses sorts à la force de l’île, au début de l’essai (niveau ' + niveauIle() + ', ×' + String(Math.round(k * 100) / 100).replace('.', ',') + ' sur sa vague) ; il enrage ensuite : +' + Math.round(ENRAGE_ILE.pas * 100) + ' % toutes les ' + ENRAGE_ILE.periode + ' s.</p>' + ileStats(ficheMonstre(t)); }
+  finally { if (aP) PLUS_VAGUE[nB] = vP; else delete PLUS_VAGUE[nB]; if (aX) d.autoX = vX; else delete d.autoX; }
 }
 const rmFicheVue = (t, n) => { const vu = rmModeVu(t); return '<p class="ba-fiche-titre"><b>Sa fiche dans le bestiaire</b>' + (vu === 'colossal' ? ' · avec ses sorts de l’île des boss (sa vie y est sans fin)' : vu === 'difficile' ? ' · avec les sorts du mode difficile (sa vie et son coup en difficile sont à gauche)' : vu ? ' · mode normal, à la vague ' + n : ' · à la vague ' + n) + '</p>' + rmFicheJoueur(t, n); };
 /* (05/12/2026, « je dois changer quel numero pour que ca change les autres ? pas tres clair », Mathieu : n'importe lequel ; la vie et le coup se tapent a la vague vue,
