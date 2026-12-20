@@ -641,7 +641,7 @@ function boucheSB() { const P = paysanMesh, R = P && P.userData && P.userData.ra
   const p = P.position, a = P.rotation.y; return new T.Vector3(p.x + Math.sin(a) * 0.55 + Math.cos(a) * 0.2, p.y + 0.95, p.z + Math.cos(a) * 0.55 - Math.sin(a) * 0.2); }
 /* Rafale (30) : 6 tirs ultra rapides en ligne droite, chacun sur le premier monstre de la ligne (1 fois ses degats)
    L'effet : six balles plus grosses, chacune avec son eclair a la bouche, un traceur net du canon a la cible, une douille ejectee sur le cote, un petit coup de camera */
-const RAFALE_ROUB = { balles: 6, ecart: 0.05, portee: 5 * S, part: 1, recharge: 10 };
+const RAFALE_ROUB = { balles: 6, ecart: 0.05, portee: 5 * S, part: 0.75, recharge: 10 };   /* (20/12/2026 : 0,75 fois ses degats par tir, 1 avant, comme le Tir en eventail, Mathieu) */
 function traceurSB(de, fin) { const F = faisceau(de, fin, [['#fff3b0', '#ff7a1e', 0.22, false], ['#ffffff', '#ffe9a8', 0.07, true]]); let t = 0; F.maj(1, 1, 0);
   effets.push((dt) => { t += dt; F.maj(1 + t * 4, Math.max(0, 1 - t / 0.09), t); if (t >= 0.09) { jeter(F.g); return true; } }); }
 function rafaleRoub(pt) {
@@ -788,7 +788,7 @@ const SORTS_BASE = {
     90: { icone: 'sortbase-osa-90-chafers', nom: 'Garde de Chafers', niv: 90, recharge: CHAFERS_OSA.recharge, teinte: '#d8ccb0', desc: 'Invocation : deux Chafers Fantassins sortent de terre à ses côtés pendant ' + CHAFERS_OSA.duree + ' s et vont chacun au contact d\'un monstre (6 cases autour de lui). Toutes les ' + CHAFERS_OSA.bouclier + ' s, un coup de bouclier sonne leur cible. Ensemble, 10 % de dégâts de moins que le Bouftou, mais leur bouclier sonne ; pas de Meute avec eux.',
       lancer: () => gardeChafers() } },
   roub: {
-    30: { icone: 'sortbase-roub-30', nom: 'Rafale', niv: 30, recharge: RAFALE_ROUB.recharge, teinte: '#ffb04a', desc: RAFALE_ROUB.balles + ' tirs ultra rapides en ligne droite, chacun sur le premier monstre de la ligne (' + RAFALE_ROUB.part + ' fois ses dégâts).',
+    30: { icone: 'sortbase-roub-30', nom: 'Rafale', niv: 30, recharge: RAFALE_ROUB.recharge, teinte: '#ffb04a', desc: RAFALE_ROUB.balles + ' tirs ultra rapides en ligne droite, chacun sur le premier monstre de la ligne (' + String(RAFALE_ROUB.part).replace('.', ',') + ' fois ses dégâts).',
       visee: () => ({ ligne: true, largeur: 0.5, portee: RAFALE_ROUB.portee }), lancer: (pt) => rafaleRoub(pt) },
     60: { icone: 'sortbase-roub-60', nom: 'Semtex', niv: 60, recharge: SEMTEX_ROUB.recharge, teinte: '#ff3b2e', desc: 'Une charge collée au monstre visé, qui explose ' + SEMTEX_ROUB.meche + ' s plus tard : ' + SEMTEX_ROUB.mult + ' fois ses dégâts sur lui et sur tous ceux à 1 case de lui.',
       visee: () => ({ rayon: 0.75, portee: ROUB.portee + S }), lancer: (pt) => semtexRoub(pt) },
@@ -817,7 +817,7 @@ function ouvrirSortsChoix() {
   const act = (id, niv) => '<div class="act">' + (pris === id ? '<span class="sb-equipe">✓ Équipé</span>' : l < niv ? '<span class="cadenas">' + picto('cadenas', '#a3957a') + 'Niveau ' + niv + '</span>' : '<button class="btn kamas" data-prendre-sort="' + id + '">Prendre</button>') + '</div>';
   const carte = (pic, nom, desc, id, niv) => '<div class="art' + (l < niv ? ' verrou' : '') + (pris === id ? ' sb-pris' : '') + '">' + pic + '<div><b>' + nom + (id === 'classe' ? '' : ' <small style="opacity:.7">(niveau ' + niv + ')</small>') + '</b><div class="desc">' + desc + '</div></div>' + act(id, niv) + '</div>';
   ouvrirModale('sorts-choix', entete('Les sorts du ' + cl.nom) + '<p style="font-size:.8rem;font-weight:600;margin:0 0 6px">Un seul sort à la fois, sur ton bouton de sort. Tu en changes quand tu veux, gratuitement, hors combat. Les autres se débloquent aux niveaux 30, 60 et 90.</p><div class="fp-sorts">' +
-    carte(icoSortClasseSB(), sc[0], sc[1] + (E.passifSort && sc[1].indexOf(E.passifSort.slice(0, 30)) < 0 ? ' ' + E.passifSort + '.' : ''), 'classe', 0) +
+    carte(icoSortClasseSB(), sc[0], sc[1] + (E.passifSort && sc[1].indexOf(E.passifSort.slice(0, 30)) < 0 ? ' ' + E.passifSort.charAt(0).toUpperCase() + E.passifSort.slice(1) + '.' : ''), 'classe', 0) +
     RANGS_BASE.map((n) => { const S = L[n]; return S ? carte('<span class="pic img trois-d"><img src="assets/icones/' + S.icone + '.png?v=' + VERSION_MODELES + '" alt=""></span>', S.nom, S.desc + ' Recharge ' + S.recharge + ' s.', String(n), n) : ''; }).join('') + '</div>');
 }
 function prendreSortB(id) {
