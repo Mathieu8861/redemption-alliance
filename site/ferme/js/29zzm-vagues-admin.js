@@ -128,20 +128,49 @@ function rvPhraseGains(n, k) {
     '<li>Avec la Sagesse (+1 % d’XP par point) : ' + sag(50) + ' avec 50 de Sagesse, ' + sag(100) + ' avec 100.</li>' +
     (ici === 'ce combat' ? '<li>Un combat déjà gagné rapporte la moitié.</li>' : '') + '<li>L’XP et les kamas ne dépendent pas des monstres : retoucher la vague ne les change pas.</li></ul></div>';
 }
+/* LES TEMPS DE LA VAGUE ET L'ARRIVEE (21/12/2026, « pourquoi a la vague 100 il me compte pas le demi boss et le boss ? pareil comment on sait a quel moment apparait un
+   monstre dans la vague ? », Mathieu) : les temps apres la horde (PHASES_BOSS, ou ceux d'un combat du palier 11), leur force, et quand les monstres arrivent
+   (majCombat, 23-fin-combat.js : un premier groupe, puis des renforts ; tous d'un coup jusqu'a la vague 40). Ces temps ne se retouchent pas ici. */
+const rvTemps = (n, C) => { try { return !C || C.boss ? (PHASES_BOSS[n] || []).map((p) => ({ nom: p.nom, L: p.L })) : (C.P.tempsCM || []).map((T) => ({ nom: T.nom, L: compoTempsCM(T) })); } catch (e) { return []; } };
+const rvLeChef = (t) => { const x = leNom(MONSTRES[t]); return x.charAt(0).toLowerCase() + x.slice(1); };
+const rvSomme = (L) => L.reduce((s, [, x]) => s + x, 0);
+const rvGroupe = (n, C, L) => { const m = C ? (C.P.horde || HORDE_MARE) : multVague(n); return m > 1 ? Math.ceil(rvSomme(L) / m) : 0; };
+function rvArrivee(n, C, L, G, suite) { /* L : les monstres du temps ; G : le premier groupe de la vague (il vaut pour tous ses temps) ; suite : un temps d'apres la horde */
+  const nb = rvSomme(L), chef = L.find(([t]) => MONSTRES[t].boss), R = n > 9 * VAGUES_PALIER ? [RENFORT_FORET, RYTHME_FORET] : [HORDE_RENFORT, HORDE_RYTHME], attend = chef && nb > 1 ? BOSS_QUAND_IL_RESTE[n] : null, seuls = attend != null ? nb - chef[1] : nb; let t;
+  if (!G || G >= seuls) t = seuls > 1 ? 'les ' + seuls + ' d’un coup' : 'seul';
+  else { const f = Math.ceil((seuls - G) / R[0]); t = '<b>' + G + '</b> au départ, puis <b>' + Math.min(R[0], seuls - G) + '</b> toutes les ' + R[1] + ' s' + (f > 1 ? ' (les derniers ' + f * R[1] + ' s après)' : ' (une seule fois)'); }
+  if (attend != null) t += ' ; ' + rvLeChef(chef[0]) + ' attend qu’il en reste ' + attend + ' ou moins'; else if (chef && nb > 1 && G && G < nb) t += suite ? '' : ' ; ' + rvLeChef(chef[0]) + ' en dernier';
+  return t;
+}
+function rvBlocTemps(n, C, L) { /* a gauche, sous « Ses monstres » : quand ils arrivent, et les temps d'apres avec leurs monstres */
+  const T = rvTemps(n, C), G = rvGroupe(n, C, L);
+  const fixe = ([t, k]) => { const d = MONSTRES[t]; let ch = null; try { ch = C && typeof chiffresCM === 'function' ? chiffresCM(C, t) : chiffresMonstre(t, n); } catch (e) { ch = null; }
+    return '<div class="bv-ligne fixe' + (d.boss ? ' boss' : '') + '"><img src="' + rvIcone(t) + '" alt="" data-bv-fiche="' + t + '" title="Ouvrir sa fiche"><span class="ba-nom" data-bv-fiche="' + t + '" title="Ouvrir sa fiche">' + d.nom + '<small>' + (ch ? fmt(ch.pv) + ' PV · ' + fmt(ch.coup) + ' dégâts · ' : '') + (d.distance ? 'à distance' : 'au contact') + (d.boss ? (d.demi ? ' · demi-boss' : ' · le boss') : '') + '</small></span><span class="bv-pm"><b class="bv-fixe">' + k + '</b></span><span></span></div>'; };
+  return '<div class="ba-bloc bv-temps"><h4>Quand ils arrivent<small>' + (T.length ? 'en ' + (T.length + 1) + ' temps, chacun attend que le précédent soit mort' : 'l’ordre des monstres est tiré au sort') + '</small></h4>' +
+    '<p class="bv-arr">' + (T.length ? '<b class="bv-num">1</b><span><b>La horde</b> (les ' + rvSomme(L) + ' ci-dessus)<br>' : '<span>') + rvArrivee(n, C, L, G, false) + '</span></p>' +
+    T.map((x, i) => '<p class="bv-arr"><b class="bv-num">' + (i + 2) + '</b><span><b>' + x.nom.replace(/^./, (c) => c.toUpperCase()) + '</b> (' + rvSomme(x.L) + ')<br>' + rvArrivee(n, C, x.L, G, true) + '</span></p>' + x.L.slice().sort((a, b) => (MONSTRES[b[0]].boss ? 1 : 0) - (MONSTRES[a[0]].boss ? 1 : 0)).map(fixe).join('')).join('') +
+    (T.length ? '<p class="ba-legende">Ces temps-là ne se modifient pas ici.' + (C ? '' : ' Ton renforcement compte aussi pour la garde, pas pour le boss ni le demi-boss.') + '</p>' : '') + '</div>';
+}
+function rvTableTemps(n, C, f) { /* a droite, au-dessus de la comparaison : la force de chaque temps, la vague entiere */
+  const T = rvTemps(n, C); if (!T.length) return ''; const F = [['La horde', f]].concat(T.map((x) => [x.nom.replace(/^./, (c) => c.toUpperCase()), rvForce(x.L, n, C)])), som = (q) => F.reduce((s, x) => s + x[1][q], 0), fort = F.reduce((a, x) => (x[1].tot > a[1].tot ? x : a));
+  return '<p class="ba-fiche-titre"><b>' + (C ? 'Tout le combat' : 'Toute la vague') + ', temps par temps</b></p><table class="bv-force bv-parts"><thead><tr><th></th><th>Monstres</th><th>Vie</th><th>Dégâts par seconde</th></tr></thead><tbody>' +
+    F.map(([t, x], i) => '<tr><th>' + (i + 1) + '. ' + t + '</th><td>' + fmt(x.nb) + '</td><td>' + fmt(x.vie) + '</td><td>' + fmt(x.tot) + '</td></tr>').join('') +
+    '<tr class="tout"><th>En tout<br><small>les temps ne se battent jamais ensemble</small></th><td><b>' + fmt(som('nb')) + '</b></td><td><b>' + fmt(som('vie')) + '</b></td><td><b>' + fmt(fort[1].tot) + '</b> <small>au plus</small></td></tr></tbody></table>' +
+    '<p class="ba-legende">Pour un boss, c’est un minimum : ses sorts sans recharge fixe et les renforts qu’il appelle ne sont pas comptés.</p>';
+}
 function rvFiche(n, k, L0, L) { /* a droite : la force de la vague (ou du combat), et ses voisines */
   RV_SORTS = {}; const C = rvCombat(n, k), RF = RV_RF; RV_RF = { n, v: -1 }; const f0 = rvForce(L0, n, C); RV_RF = RF; const f = rvForce(L, n, C), pc = (a, b) => (b && a !== b ? ' <span class="ba-pct">' + (a > b ? '+' : '') + Math.round((a / b - 1) * 100) + ' %</span>' : '');
   const V0 = rvVoisine(n, k, -1), V1 = rvVoisine(n, k, 1), av = V0 && rvForceDe(V0[0], V0[1]), ap = V1 && rvForceDe(V1[0], V1[1]), nom = (V) => (V ? rvCle(V[0], V[1]) : '-'), ici = rvCle(n, k), mot = C ? 'Combat' : 'Vague';
   const col = (x) => (x ? fmt(x) : '-');
   const ligne = (t, q) => '<tr><th>' + t + '</th><td>' + col(av && av[q]) + '</td><td>' + col(f0[q]) + '</td><td><b>' + col(f[q]) + '</b>' + pc(f[q], f0[q]) + '</td><td>' + col(ap && ap[q]) + '</td></tr>';
   const temps = C ? (C.boss ? (PHASES_BOSS[n] || []).length : (C.P.tempsCM || []).length) : (PHASES_BOSS[n] || []).length;
-  return '<p class="ba-fiche-titre"><b>La force ' + (C ? 'du combat' : 'de la vague') + '</b> · comparée à ses voisins, tels qu’ils sont enregistrés' + (C ? ' (vie et coups de ce combat)' : '') + '</p>' +
+  return rvTableTemps(n, C, f) + '<p class="ba-fiche-titre"><b>' + (temps ? 'La horde seule' : 'La force ' + (C ? 'du combat' : 'de la vague')) + '</b> · comparée à ses voisins, tels qu’ils sont enregistrés' + (C ? ' (vie et coups de ce combat)' : '') + '</p>' +
     '<table class="bv-force"><thead><tr><th></th><th>' + nom(V0) + '</th><th>' + ici + '<small>d’origine</small></th><th>' + ici + '<small>retouché' + (C ? '' : 'e') + '</small></th><th>' + nom(V1) + '</th></tr></thead><tbody>' +
     ligne('Monstres', 'nb') + ligne('Vie totale', 'vie') + ligne('Coups par seconde<br><small>chaque coup ÷ son temps entre deux coups</small>', 'dps') + ligne('Sorts par seconde<br><small>chaque sort ÷ sa recharge, comme sur sa fiche</small>', 'sorts') + ligne('Poison par seconde<br><small>un poison par monstre, sur la vie d’un perso moyen du niveau</small>', 'poison') + ligne('Total par seconde<br><small>coups, sorts et poison</small>', 'tot') +
     rvLignesGains(n, k, V0, V1) +
     '<tr><th>Renforcement de la vague<br><small>vie et coups de chaque monstre</small></th><td>' + (V0 ? renfortTexte(V0[0]) : '-') + '</td><td>' + '×' + String(Math.round((n % VAGUES_PALIER ? renfortJeu(n) : escorteJeu(n)) * 100) / 100).replace('.', ',') + '</td><td><b>' + renfortTexte(n) + '</b></td><td>' + (V1 ? renfortTexte(V1[0]) : '-') + '</td></tr></tbody></table>' +
     (C && typeof leviersCM === 'function' ? '<div class="ba-regles bv-leviers"><b>Les multiplicateurs de ce combat</b><ul>' + leviersCM(C).map(([q, v, x]) => '<li><b>' + q + ' ' + foisCM(v) + '</b> : ' + x + '</li>').join('') + '</ul>Ils sont déjà comptés dans la vie et les dégâts de chaque monstre, à gauche (les dégâts : ce que reçoit le joueur, avant ses résistances).</div>' : '') + /* (« ajoute le multiplicateur partout », Mathieu, 05/12/2026) */
     rvPhraseGains(n, k) +
-    (temps ? '<p class="ba-legende">' + (C ? 'Ce combat' : 'Cette vague') + ' a aussi ' + temps + ' temps après la horde : ils ne sont pas comptés ici et ne changent pas.</p>' : '') +
     '<div class="ba-regles bv-aide"><b>Comment ça marche</b><ul><li>Les nombres sont ceux de l’écran, horde comprise.</li><li>Un monstre ajouté a la vie et les coups de cette vague, même s’il vient d’un autre palier.</li><li>Les sorts par seconde : chaque sort de sa fiche qui a des dégâts et une recharge, comme s’il le relançait dès qu’il revient ; un sort sans recharge fixe n’y est pas.</li>' +
     '<li>Le boss et les demi-boss ne se retirent pas ; un monstre « pas plus qu’à l’origine » ne monte pas au-dessus de son nombre d’origine.</li>' +
     '<li>« Essayer » l’envoie dans ton mode test, puis « Publier pour tous » (en haut). « Enregistrer pour tous » l’envoie tout de suite à tous les joueurs, à leur prochaine vague, sans passer par le test.</li></ul></div>';
@@ -160,7 +189,7 @@ function rvRendreIci(n, k, cle, C, P, H) {
   const tot0 = L0.reduce((s, [, x]) => s + x, 0), tot = L.reduce((s, [, x]) => s + x, 0), ic = MONSTRES[(L.slice().sort((a, b) => b[1] - a[1])[0] || [P.boss])[0]] || MONSTRES[P.boss];
   const titre = C ? 'Combat ' + cle + ' · ' + C.nom : 'Vague ' + n;
   const edit = rvCombats(n) + '<div class="ba-tete"><img src="assets/icones/' + ic.icone + '.png?v=' + VERSION_MODELES + '" alt=""><div><b>' + titre + '</b> ' + statut + '<small>' + P.nom.replace(/^./, (c) => c.toUpperCase()) + ' · niveau ' + niveauRequis(n) + ' · <b>' + tot + '</b> monstre' + (tot > 1 ? 's' : '') + (tot !== tot0 ? ' (d’origine ' + tot0 + ')' : '') + '</small></div></div>' +
-    rvBlocRenfort(n, C) + '<div class="ba-bloc bv-compo"><h4>Ses monstres<small>− et + : un de moins, un de plus</small></h4>' + types.map((t) => rvLigne(t, k0.get(t) || 0, k1.get(t) || 0, n, C)).join('') + '</div>' + rvAjout(n, new Set(types)) +
+    rvBlocRenfort(n, C) + '<div class="ba-bloc bv-compo"><h4>Ses monstres<small>− et + : un de moins, un de plus</small></h4>' + types.map((t) => rvLigne(t, k0.get(t) || 0, k1.get(t) || 0, n, C)).join('') + '</div>' + rvBlocTemps(n, C, L) + rvAjout(n, new Set(types)) +
     '<div class="ba-actions"><button class="btn" data-bv-origine' + (rvVide(RM.vb) ? ' disabled' : '') + '>D’origine</button><button class="btn" data-bv-essayer' + (sale ? '' : ' disabled') + '>Essayer dans mon mode test</button><button class="btn" data-bv-lancer>Lancer en mode test</button><button class="btn kamas" data-bv-direct' + (direct ? '' : ' disabled') + '>Enregistrer pour tous</button></div>' +
     (sale ? '<p class="ba-note">Pas encore enregistré : « Essayer » l’envoie dans ton mode test, « Enregistrer pour tous » à tous les joueurs.</p>' : e === 'essai' ? '<p class="ba-note">Dans ton mode test. Lance-le pour le voir, puis « Enregistrer pour tous ».</p>' : '');
   const html = '<h2>Bestiaire admin<span class="bx-compte">les vagues 1 à ' + H + ' : ajoute ou retire des monstres</span><button data-fermer aria-label="Fermer">✕</button></h2>' + rmBarre() + rmVuesHtml() +
@@ -175,7 +204,7 @@ const rvRenfortJeu = (n) => (n % VAGUES_PALIER ? renfortJeu(n) : escorteJeu(n));
 function rvBlocRenfort(n, C) { /* le renfort de la vague, reglable (pas une vague de boss : son escorte suit la vague d'avant ; pas un combat du palier 11) */
   if (C) return ''; const fr = (x) => String(Math.round(x * 100) / 100).replace('.', ',');
   const vb = !(n % VAGUES_PALIER), b = rvRenfortJeu(n), v = +RM.vb._renforcement > 0 ? +RM.vb._renforcement : b, chg = +RM.vb._renforcement > 0; /* (11/12/2026 : aussi sur une vague de boss, pour son escorte seulement) */
-  const sous = vb ? 'multiplie la vie et les coups de chaque monstre de l’escorte ; le boss et les demi-boss ne changent pas (ils se règlent dans leur fiche)' : 'multiplie la vie et les coups de chaque monstre ordinaire (ni le boss ni les demi-boss)';
+  const sous = vb ? 'multiplie la vie et les coups de chaque monstre, garde du demi-boss et du boss comprise ; le boss et les demi-boss ne changent pas (ils se règlent dans leur fiche)' : 'multiplie la vie et les coups de chaque monstre ordinaire (ni le boss ni les demi-boss)';
   const jeu = vb ? 'celui du jeu : la vague ' + (n - 1) + ' (×' + fr(renfort(n - 1)) + ') fois ' + fr(ESCORTE[palierDe(n)] || 1) : 'celui du jeu';
   return '<div class="ba-bloc bv-renfort"><h4>Renforcement de la vague<small>' + sous + '</small></h4>' +
     '<label class="ba-ligne' + (chg ? ' change' : '') + '"><span class="ba-nom">Renforcement<small>' + (chg ? 'd’origine ×' + fr(b) : jeu) + '</small></span><span class="ba-val"><input inputmode="decimal" data-bv-renfort value="' + fr(v) + '"><em>×</em></span>' +

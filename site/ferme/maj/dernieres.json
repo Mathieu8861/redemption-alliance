@@ -1,5 +1,12 @@
 [
  {
+  "cle": "2026-12-21",
+  "date": "21 DÉC.",
+  "titre": "Les Kannibouls calmés",
+  "resume": "Vagues 7 à 85 rééquilibrées, Roublard retouché, Casino au clavier et à la manette",
+  "image": "maj/img/carte-kanniboul-sarbak-v2.webp"
+ },
+ {
   "cle": "2026-12-18",
   "date": "18 DÉC.",
   "titre": "Mise à jour 1.6.0 : l'Arène de Noël et tes héros refaits",
@@ -12,12 +19,5 @@
   "titre": "Le Craqueleur Légendaire plus solide",
   "resume": "Ses cristaux bleus ne se tordent plus",
   "image": "maj/img/carte-craq-legendaire.webp"
- },
- {
-  "cle": "2026-12-13",
-  "date": "13 DÉC.",
-  "titre": "Note la difficulté de tes vagues, de 1 à 10",
-  "resume": "Note la difficulté de tes vagues, de 1 à 10",
-  "image": "maj/img/note-vague.webp"
  }
 ]
