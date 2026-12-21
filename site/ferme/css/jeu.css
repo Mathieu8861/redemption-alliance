@@ -2571,6 +2571,15 @@ h2 .gr-valeur:has(> .cc-ogr) { margin-left: 12px; }
 .gr-case.cc-ranger:not([disabled]):hover { border-color: #8fd8ff; } .gr-case.cc-reprendre:not([disabled]):hover { border-color: #7fd66a; }
 .gr-case.cc-ranger:not([disabled]):hover::after, .gr-case.cc-reprendre:not([disabled]):hover::after { position: absolute; top: 2px; left: 5px; font: 800 .8rem/1 var(--f-texte); pointer-events: none; }
 .gr-case.cc-ranger:not([disabled]):hover::after { content: '→'; color: #8fd8ff; } .gr-case.cc-reprendre:not([disabled]):hover::after { content: '←'; color: #7fd66a; }
+/* (21/12/2026, « ameliore le rectangle violet de selection bizarre », Mathieu) : dans le coffre, l'icone perd son propre cadre (dore, violet) ; c'est la case qui
+   luit, comme dans le sac de la fiche du perso (.fp-case.rare / .leg) */
+.cc-grille .pic.leg, .cc-grille .pic.rare, .cc-grille .pic.img { background: none !important; box-shadow: none !important; }
+.cc-grille .gr-case.cc-rare { border-color: #43464e; box-shadow: 0 0 0 2px var(--or), 0 0 9px rgba(242, 182, 48, .75); }
+.cc-grille .gr-case.cc-leg { border-color: #43464e; background: radial-gradient(circle at 50% 40%, #2c2433, #3a3344); box-shadow: 0 0 0 2px #9b6cff, 0 0 9px rgba(155, 108, 255, .75); }
+.cc-filtres { margin: 0 0 6px; } .cc-tri { display: flex; align-items: center; gap: 1px; flex-wrap: wrap; margin: 0 0 10px; padding: 4px 5px; border-radius: 10px; background: #23252a; }
+.cc-tri > span { font: 900 .58rem var(--f-texte); color: #a9adb5; text-transform: uppercase; letter-spacing: .04em; margin: 0 4px 0 2px; }
+.cc-tri button { border: 0; border-radius: 8px; background: none; padding: 3px 7px; font: 800 .7rem var(--f-texte); white-space: nowrap; color: #c9cdd4; cursor: pointer; } .cc-tri button:hover { background: #34363d; } .cc-tri button[aria-pressed="true"] { background: #4a4d56; color: #fff; }
+.cc-tri .fa-sens { margin-left: auto; width: 24px; height: 24px; padding: 0; border-radius: 7px; background: #34363d; font: 900 .85rem/1 var(--f-texte); color: #f2c14e; }
 .cc-vide { margin: 6px 0; font-size: .8rem; font-weight: 700; color: #a9adb5; }
 .cc-carte { padding: 12px 14px; border-radius: 14px; background: rgba(0, 0, 0, .28); border: 2px solid #8a6a2a; } .cc-carte.on { border-color: #4fbf3a; }
 .cc-carte-tete { display: flex; align-items: baseline; gap: 10px; } .cc-carte-tete b { font: 400 1.15rem/1.1 var(--f-titre); color: #fff3cf; } .cc-carte-tete span { margin-left: auto; font-weight: 800; color: #ffd35a; }
