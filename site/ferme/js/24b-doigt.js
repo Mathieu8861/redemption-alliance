@@ -190,7 +190,7 @@ function dgSortir() {
   if (dg.avant) { if (DG_ZOOM[dgReglages.dist]) { zoom = dg.avant.zoom; cadrer(); } inclinerCameraVers(dg.avant.elev); dg.avant = null; } dg.zoomJeu = null;
 }
 function dgMaj(dt) {
-  const veut = !!(combat && !combat.fin && paysanMesh && lieu !== 'casino' && lieu !== 'cabane' && doigtActif());
+  const veut = !!(combat && !combat.fin && paysanMesh && lieu !== 'casino' && lieu !== 'cabane' && lieu !== 'dedans' && doigtActif());
   if (veut !== dg.on) { if (veut) dgEntrer(); else dgSortir(); }
   if (!dg.on) return;
   dgMarcher(); dgCamera(dt);

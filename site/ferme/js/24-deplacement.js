@@ -129,7 +129,8 @@ function marcher(dt, s) {
   if (combat && combat.colle > 0) return; /* colle dans la boue du Dragon Cochon, ou menotte par le Don Dorgan : il ne marche plus, il frappe encore (20/10/2026) */
   if (!paysanMesh) return;
   if (lieu === 'casino') { majCasino(dt); return; }
-  if (lieu === 'cabane') { majCabane(dt); return; } /* (dans la cabane du pecheur) */
+  if (lieu === 'cabane') { majCabane(dt); return; }
+  if (lieu === 'dedans') { majDedans(dt); return; } /* (l'interieur de la grange, 14l-grange-dedans.js) */ /* (dans la cabane du pecheur) */
   tenirCanne();
   const u = paysanMesh.userData;
   if (u.angle !== undefined) { let d = u.angle - paysanMesh.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); paysanMesh.rotation.y += d * Math.min(1, dt * 10); } /* il tourne en douceur */
@@ -337,11 +338,12 @@ canvas.addEventListener('pointerup', (e) => {
   if (visee) { const pt = pointSol(e); if (!pt || tirerVisee(pt) !== false) return; } /* (un sort refuse : le clic deplace le perso, 07/11/2026) */ /* « des fois faut cliquer 2 fois » (Mathieu et les testeurs, 12/10/2026) : un clic qui bougeait de quelques pixels passait pour un glisser de la vue ; en visee, la vue ne bouge pas, on lance la ou on relache (au doigt : on glisse pour viser, on leve pour lancer) */
   if (bouge) return;
   if (paysanMesh) paysanMesh.userData.chasse = null; /* (un clic du joueur arrete la poursuite du voleur ; toucher le voleur la relance) */
-  if (!mode && lieu !== 'casino' && lieu !== 'cabane') { const c = cibleEcran(e); if (c === 'voleur') { attaquerVoleur(); return; } if (c !== null) { cibler(c); return; } }
+  if (!mode && lieu !== 'casino' && lieu !== 'cabane' && lieu !== 'dedans') { const c = cibleEcran(e); if (c === 'voleur') { attaquerVoleur(); return; } if (c !== null) { cibler(c); return; } }
   souris.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   ray.setFromCamera(souris, camera);
   if (lieu === 'casino') { clicCasino(ray.intersectObjects([casinoBureau ? bureauCasino : casinoDedans ? salleCasino : ileCasino, paysanMesh].filter(Boolean), true)); return; } /* (seulement l'ile ou le hall : la ferme, cachee, etait testee aussi, 08/11/2026) */
   if (lieu === 'cabane') { clicCabane(ray.intersectObjects([cabaneSalle, paysanMesh].filter(Boolean), true)); return; }
+  if (lieu === 'dedans') { clicDedans(ray.intersectObjects([dedansSalle, paysanMesh].filter(Boolean), true)); return; }
   const hits = ray.intersectObjects(scene.children, true);
   if (agir && !mode && !combat) S_.clicsDroits = (S_.clicsDroits || 0) + 1; /* l'habitude du clic droit se prend : voir rappelClicDroit */
   for (const h of hits) {

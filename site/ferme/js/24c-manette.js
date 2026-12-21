@@ -97,7 +97,7 @@ function mnMaj(dt) {
   const couche = mnCouche();
   if (couche) { if (dg.joy && dg.joy.id === 'manette') dg.joy = null; if (mnEtat.vise) mnLacherVisee(true); mnStopMarche(); mnCurseur(false); mnCadreVu(false); if (dormait) { mnFocus(null); mnEtat.couche = null; return; } mnFenetre(couche, B, appui, lx, ly, ry, dt); return; }
   mnFocus(null); mnEtat.couche = null;
-  const enCombat = !!(combat && !combat.fin && paysanMesh && lieu !== 'casino' && lieu !== 'cabane' && !enPause && !enAccueil);
+  const enCombat = !!(combat && !combat.fin && paysanMesh && lieu !== 'casino' && lieu !== 'cabane' && lieu !== 'dedans' && !enPause && !enAccueil);
   if (!enCombat) { if (dg.joy && dg.joy.id === 'manette') dg.joy = null; if (mnEtat.vise) mnLacherVisee(true); if (dormait) { mnStopMarche(); mnCurseur(false); mnCadreVu(false); mnEtat.hud = false; return; } mnFerme(dt, B, appui, lx, ly, rx, ry); return; }
   mnStopMarche(); mnCurseur(false); mnCadreVu(false); mnEtat.hud = false;
   /* marcher : le joystick du telephone */
@@ -206,6 +206,7 @@ function mnFerme(dt, B, appui, lx, ly, rx, ry) {
     if (appui(1) && !libre) mnCurseur(false);
     mnCamera(dt, rx, ry, appui); return;
   }
+  if (lieu === 'dedans' && typeof dedansClavier === 'function') { mnStopMarche(); mnCadreVu(false); dedansClavier(Math.hypot(lx, ly) >= 0.22 ? { x: lx, y: ly } : null); if (appui(0)) agirDedans(); mnCamera(dt, rx, ry, appui); return; } /* (l'interieur de la grange, comme le Casino, 21/12/2026) */
   if (lieu === 'casino' && typeof casinoClavier === 'function') { /* (19/12/2026, « fais pareil pour la manette au casino », Mathieu : le stick gauche fait marcher, A ouvre le jeu ou la porte le plus proche, X le curseur, 29-casino-jeux.js) */
     mnStopMarche(); mnCadreVu(false); casinoClavier(Math.hypot(lx, ly) >= 0.22 ? { x: lx, y: ly } : null); if (appui(0)) agirCasino();
     if (appui(3)) { mnEtat.hud = true; mnEtat.hudDepuis = performance.now(); } mnCamera(dt, rx, ry, appui); return; }
