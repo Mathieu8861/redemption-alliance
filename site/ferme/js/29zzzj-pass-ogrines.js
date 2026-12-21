@@ -39,6 +39,7 @@ setInterval(() => { try {
   const N = niveau(S_.xp || 0), Sc = (S_.ogrSucc = S_.ogrSucc || {});
   Object.keys(PASS.gains.succes).map(Number).forEach((L) => { if (N >= L && !Sc[L]) { Sc[L] = true; gagnerOgrines(PASS.gains.succes[L], 'niveau ' + L + ' atteint avec ' + (S_.perso.nom || 'ce perso')); } });
   const J = S_.jour; if (J && J.coffre && J.date) gagnerOgrines(PASS.gains.defis, 'défis du jour faits', 'defis:' + J.date);
+  gagnerOgrines(1000, 'cadeau de Ror', 'don-1000-2026-12-21'); /* (21/12/2026, « donne moi 1000 ogrines », Mathieu ; une seule fois, son compte seulement) */
 } catch (e) { /* rien */ } }, 2000);
 
 /* ---------- le pass ---------- */
