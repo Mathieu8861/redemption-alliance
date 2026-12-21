@@ -33,7 +33,50 @@ function construireSalleDedans() {
   const tex = texCanvas(64, (x, n) => { const r = x.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); r.addColorStop(0, 'rgba(255,236,190,0.95)'); r.addColorStop(0.3, 'rgba(255,190,90,0.5)'); r.addColorStop(1, 'rgba(255,140,30,0)'); x.fillStyle = r; x.fillRect(0, 0, n, n); });
   const halo = (x, y, z, t, ch) => { const s = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); s.raycast = () => {}; s.position.set(x, y, z); s.scale.setScalar(t); s.renderOrder = 6; s.userData = { t, ch: !!ch }; g.add(s); return s; };
   dedansLueurs = [halo(0.6, 2.55, 0.2, 1.8), halo(3.65, 1.22, -1.25, 0.7), halo(-2.6, 2.1, -2.72, 1.1, true), halo(2.0, 2.1, -2.72, 1.1, true)];
+  construirePepito(g);
   g.visible = false; scene.add(g); dedansSalle = g;
+}
+/* PEPITO, derriere son comptoir (21/12/2026, « il ressemble a Pepito quoi, un robot qui adore les pepites », Mathieu) : le Pepito-Tron de l'epouvantail
+   (14-epouvantail.js), en marchand : sans canon, le sac de pepites a gauche, une pepite dans la main droite, ses pepites qui tournent autour de lui */
+let pepitoBout = null;
+function construirePepito(salle) {
+  const or = '#e8b84a', acier = '#9aa6ad', fonce = '#3d434a', rouge = new T.MeshBasicMaterial({ color: '#ff2a2a' });
+  const g = new T.Group(), corps = new T.Group(); g.add(corps);
+  [-1, 1].forEach((sg) => { const cuisse = cyl(0.09, 0.08, 0.45, acier, 10); cuisse.position.set(sg * 0.16, 0.78, 0); corps.add(cuisse); const genou = sphere(0.1, or, 1); genou.position.set(sg * 0.16, 0.55, 0.02); corps.add(genou);
+    const tibia = cyl(0.08, 0.09, 0.42, acier, 10); tibia.position.set(sg * 0.16, 0.33, 0); corps.add(tibia); const pied = boite(0.18, 0.1, 0.3, fonce); pied.position.set(sg * 0.16, 0.12, 0.05); corps.add(pied); });
+  const bassin = boite(0.46, 0.16, 0.3, fonce); bassin.position.y = 1.02; corps.add(bassin);
+  const haut = new T.Group(); corps.add(haut);
+  const torse = sphere(0.36, acier, 2); torse.scale.set(1, 1.05, 0.8); torse.position.y = 1.42; haut.add(torse);
+  const plastron = boite(0.42, 0.34, 0.08, or); plastron.position.set(0, 1.45, 0.26); haut.add(plastron);
+  const coeur = new T.Mesh(new T.CircleGeometry(0.09, 20), rouge); coeur.position.set(0, 1.47, 0.305); haut.add(coeur);
+  const cou = cyl(0.08, 0.1, 0.12, fonce, 10); cou.position.y = 1.82; haut.add(cou);
+  const tete = new T.Group(); tete.position.y = 1.85; haut.add(tete);
+  const crane = sphere(0.24, acier, 2); crane.scale.set(1.05, 0.9, 1); crane.position.y = 0.15; tete.add(crane);
+  const visiere = new T.Mesh(new T.BoxGeometry(0.42, 0.08, 0.1), rouge.clone()); visiere.position.set(0, 0.17, 0.19); tete.add(visiere);
+  const bord = cyl(0.42, 0.44, 0.04, '#d9b24a', 20); bord.position.y = 0.32; bord.rotation.z = 0.12; tete.add(bord);
+  const calotte = cone(0.24, 0.32, '#e8c35a', 14); calotte.position.set(0.02, 0.49, 0); calotte.rotation.z = 0.12; tete.add(calotte);
+  const ruban = cyl(0.2, 0.22, 0.05, '#c83a22', 14); ruban.position.set(0.01, 0.37, 0); ruban.rotation.z = 0.12; tete.add(ruban);
+  const antenne = cyl(0.015, 0.015, 0.32, fonce, 6); antenne.position.set(-0.16, 0.45, -0.05); tete.add(antenne);
+  const voyant = new T.Mesh(new T.SphereGeometry(0.05, 10, 8), new T.MeshBasicMaterial({ color: '#ff4040' })); voyant.position.set(-0.16, 0.63, -0.05); tete.add(voyant);
+  [-1, 1].forEach((sg) => { const ep = sphere(0.15, or, 1); ep.position.set(sg * 0.42, 1.62, 0); haut.add(ep); });
+  const brasG = cyl(0.06, 0.06, 0.45, acier, 8); brasG.position.set(-0.48, 1.36, 0.06); brasG.rotation.z = -0.25; haut.add(brasG);
+  const sac = sphere(0.18, '#a8743f', 1); sac.scale.set(1, 1.1, 1); sac.position.set(-0.56, 1.05, 0.12); haut.add(sac);
+  [[-0.5, 1.22, 0.2], [-0.62, 1.2, 0.16], [-0.56, 1.25, 0.08]].forEach(([x, y, z]) => { const pp = maille(new T.DodecahedronGeometry(0.06, 0), or); pp.position.set(x, y, z); haut.add(pp); });
+  const brasD = new T.Group(); brasD.position.set(0.46, 1.6, 0.04); haut.add(brasD); /* le bras droit, leve : il tend une pepite */
+  const bD = cyl(0.06, 0.06, 0.45, acier, 8); bD.position.set(0, -0.2, 0); brasD.add(bD); brasD.rotation.x = -1.1; brasD.rotation.z = 0.2;
+  const main = sphere(0.08, fonce, 1); main.position.set(0, -0.45, 0); brasD.add(main);
+  const offerte = maille(new T.DodecahedronGeometry(0.09, 0), or); offerte.position.set(0, -0.55, 0.02); brasD.add(offerte);
+  const pepites = new T.Group(); pepites.position.y = 1.5; g.add(pepites);
+  for (let k = 0; k < 5; k++) { const pp = maille(new T.DodecahedronGeometry(0.08, 0), or); const a = k / 5 * Math.PI * 2; pp.position.set(Math.cos(a) * 0.75, Math.sin(a * 2) * 0.12, Math.sin(a) * 0.75); pepites.add(pp); }
+  g.scale.setScalar(1.0); g.position.set(2.95, 0, -1.7); g.rotation.y = -0.3; g.traverse((o) => { o.raycast = () => {}; });
+  salle.add(g); pepitoBout = { g, haut, tete, brasD, pepites, voyant, visiere, offerte, s: 0 };
+}
+function animerPepito(dt) {
+  const P = pepitoBout; if (!P) return; P.s += dt; const s = P.s;
+  P.pepites.rotation.y += dt * 1.3; P.pepites.children.forEach((pp, k) => { pp.rotation.x += dt * 2; pp.rotation.y += dt * (1.5 + k * 0.2); });
+  P.haut.rotation.y = Math.sin(s * 0.7) * 0.12; P.tete.rotation.z = Math.sin(s * 1.3) * 0.06; P.tete.rotation.y = Math.sin(s * 0.5) * 0.25;
+  P.brasD.rotation.x = -1.1 + Math.sin(s * 2.2) * 0.12; P.offerte.rotation.y += dt * 3;
+  P.voyant.visible = (s % 1.2) < 0.7; P.visiere.material.color.setHSL(0, 1, 0.5 + 0.12 * Math.sin(s * 4));
 }
 function habillerSalleDedans() { if (!dedansSalle) return; const c = aChateau(), U = dedansSalle.userData; U.mg.visible = !c; U.mc.visible = c; U.tc.visible = c; dedansLueurs.forEach((l) => { if (l.userData.ch) l.visible = c; }); }
 function barreDedans(on) {
@@ -84,7 +127,7 @@ function agirDedans() { /* F, ou A a la manette : l'endroit le plus proche */
   if (!b) return false; dedansPas = null; allerPlace(b); return true;
 }
 function majDedans(dt) {
-  const u = paysanMesh.userData, P = paysanMesh.position, O = GRANGE_DEDANS;
+  const u = paysanMesh.userData, P = paysanMesh.position, O = GRANGE_DEDANS; animerPepito(dt);
   if (dedansLueurs) { const s = performance.now() / 1000; dedansLueurs.forEach((l, i) => { const v = 0.9 + 0.06 * Math.sin(s * 5.3 + i * 2) + 0.04 * Math.sin(s * 12.7 + i); l.material.opacity = 0.75 * v; l.scale.setScalar(l.userData.t * v); }); }
   if (u.angle !== undefined) { let d = u.angle - paysanMesh.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); paysanMesh.rotation.y += d * Math.min(1, dt * 10); }
   if (dedansPas) { /* le pas au clavier : il glisse le long des meubles */
