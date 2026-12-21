@@ -2550,3 +2550,12 @@ html.ap-ici #hud.en-combat.doigt .combat-perso:has(> .pot-labo:not([hidden])) .p
   html.ap-ici #hud.en-combat:not(.doigt) .combat-perso:has(> .pot-labo:not([hidden])) .pvb { width: 60px; }
   html.ap-ici #hud.en-combat:has(.pot-labo:not([hidden])):not(.doigt) .combat-sorts { max-width: calc(100vw - 190px); flex-wrap: wrap-reverse; justify-content: flex-start; row-gap: 6px; }
 }
+
+/* le pass, les Ogrines et le coffre commun (21/12/2026, js/29zzzj-pass-ogrines.js) */
+.gr-valeur b.cc-ogr { color: #8fd8ff; } .cc-ouvrir { margin-left: auto; }
+.cc-pass { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 4px 0 8px; padding: 10px 12px; border-radius: 12px; background: rgba(0, 0, 0, .3); border: 2px solid #43464e; }
+.cc-pass.on { border-color: #4fbf3a; } .cc-pass b { font: 400 1.05rem/1 var(--f-titre); color: #fff3cf; } .cc-pass span { font-size: .8rem; font-weight: 700; color: #eadfbf; flex: 1; min-width: 160px; }
+.cc-modes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; font-size: .8rem; font-weight: 800; color: #eadfbf; } .cc-modes small { flex-basis: 100%; color: #a9adb5; font-weight: 700; }
+.cc-gains { margin: 4px 0 6px; font-size: .8rem; color: #eadfbf; } .cc-gains summary { cursor: pointer; font-weight: 800; color: #8fd8ff; } .cc-gains ul { margin: 6px 0; padding-left: 18px; line-height: 1.5; }
+.cc-corps .gr-grille + .gr-grille, .cc-corps .gr-grille + .hdv-aide, .cc-corps .hdv-aide + .gr-grille { margin-top: 10px; }
+.gr-case[disabled] { opacity: .55; cursor: default; }

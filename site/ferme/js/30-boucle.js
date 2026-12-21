@@ -132,12 +132,12 @@ const MAX_PARTIES = AP_ICI ? 4 : 3; /* (14/12/2026 au soir, « le 4eme emplaceme
 const sansParties = (e) => { const x = Object.assign({}, e); delete x.parties; delete x.emplacement; return x; };
 function ecrirePartie(etat, lancerApres) { S_ = etat; try { localStorage.setItem(CLE, JSON.stringify(etat)); if (lancerApres) sessionStorage.setItem('ferme-lancer', '1'); } catch (err) { /* rien */ } nuageMarquer(); location.reload(); }
 function prendrePartie(sauve, k) { /* la partie k devient celle en cours, celle en cours est rangee */
-  const actif = sauve.emplacement || 1, autres = Object.assign({}, sauve.parties || {}); autres[actif] = sansParties(sauve); delete autres[actif].boostT;
-  const nv = Object.assign({}, autres[k]); delete autres[k]; nv.parties = autres; nv.emplacement = k; if (sauve.boostT) nv.boostT = sauve.boostT; return nv; /* (le boost du temps est au compte : il suit la partie en cours, 05/12/2026) */
+  const actif = sauve.emplacement || 1, autres = Object.assign({}, sauve.parties || {}); autres[actif] = sansParties(sauve); delete autres[actif].boostT; delete autres[actif].ogr;
+  const nv = Object.assign({}, autres[k]); delete autres[k]; nv.parties = autres; nv.emplacement = k; if (sauve.boostT) nv.boostT = sauve.boostT; if (sauve.ogr) nv.ogr = sauve.ogr; /* (les Ogrines et le coffre commun sont au compte, 21/12/2026) */ return nv; /* (le boost du temps est au compte : il suit la partie en cours, 05/12/2026) */
 }
 function sansPartieActive(sauve) { /* effacer la partie en cours : la premiere des autres prend sa place (null s'il n'y en a pas) */
   const autres = Object.assign({}, sauve.parties || {}), ks = Object.keys(autres).map(Number).filter((k) => autres[k] && autres[k].perso).sort((a, b) => a - b); if (!ks.length) return null;
-  const nv = Object.assign({}, autres[ks[0]]); delete autres[ks[0]]; nv.parties = autres; nv.emplacement = ks[0]; if (sauve.boostT) nv.boostT = sauve.boostT; return nv; /* (le boost du temps reste au compte) */
+  const nv = Object.assign({}, autres[ks[0]]); delete autres[ks[0]]; nv.parties = autres; nv.emplacement = ks[0]; if (sauve.boostT) nv.boostT = sauve.boostT; if (sauve.ogr) nv.ogr = sauve.ogr; /* (les Ogrines et le coffre commun sont au compte, 21/12/2026) */ return nv; /* (le boost du temps reste au compte) */
 }
 /* LES PARTIES MONTRENT LE PERSO HABILLE (23/10/2026, « tu penses y'a moyen que ca affiche ton personnage avec tes equipements etc de visible comme en jeu ? », Mathieu) :
    le portrait de la fiche perso, rendu pour chaque partie (sa classe, son apparence, sa coiffe, sa cape, son arme) ; l'icone de la classe reste le temps du rendu.
@@ -242,7 +242,7 @@ function ouvrirAccueil() {
       if (nom.length < 2) { document.getElementById('perso-nom').focus(); document.getElementById('perso-nom').placeholder = 'Il faut un nom (2 lettres au moins)'; return; }
       if (creer != null && sauve && sauve.perso) { /* une nouvelle partie a cote des autres : celle en cours est rangee */
         const e0 = etatInitial(); e0.perso = { nom, classe, niveau: 1, xp: 0 }; if (classe === 'iop') e0.perso.look = look; if (sexe === 'f') e0.perso.sexe = 'f'; if (window.couleursChoisies) { const cc = window.couleursChoisies(classe, sexe); if (cc) { e0.perso.couleurs = cc; e0.perso.couleursFaites = 1; } }
-        const autres = Object.assign({}, sauve.parties || {}); autres[actif] = sansParties(sauve); delete autres[actif].boostT; delete autres[creer]; e0.parties = autres; e0.emplacement = creer; if (sauve.boostT) e0.boostT = sauve.boostT; /* (le boost du temps reste au compte) */ ecrirePartie(e0, true); return;
+        const autres = Object.assign({}, sauve.parties || {}); autres[actif] = sansParties(sauve); delete autres[actif].boostT; delete autres[actif].ogr; delete autres[creer]; e0.parties = autres; e0.emplacement = creer; if (sauve.boostT) e0.boostT = sauve.boostT; if (sauve.ogr) e0.ogr = sauve.ogr; /* (le boost du temps reste au compte) */ ecrirePartie(e0, true); return;
       }
       const e0 = sauve || etatInitial(); e0.perso = { nom, classe, niveau: 1, xp: 0 }; if (classe === 'iop') e0.perso.look = look; if (sexe === 'f') e0.perso.sexe = 'f'; if (window.couleursChoisies) { const cc = window.couleursChoisies(classe, sexe); if (cc) { e0.perso.couleurs = cc; e0.perso.couleursFaites = 1; } } lancer(e0);
     }
