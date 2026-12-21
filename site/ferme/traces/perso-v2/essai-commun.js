@@ -64,9 +64,21 @@
   const nomDe = (e) => { const c = e && e.perso && e.perso.classe; if (!NOMS[c]) return null; return c === clU0() ? nomU0() : NOMS[c][e.perso.sexe === 'f' ? 1 : 0]; };
   const cleDe = (nom, eq) => nom + '|' + ((eq && eq.coiffe) || '') + '|' + ((eq && eq.cape) || '') + '|' + ((window.POSES_PHOTO || {})[nom] || []).join(':'); /* (la pose aussi : une carte par pose essayee) */
   const lire = () => { try { return JSON.parse(localStorage.getItem(CLE_REF) || '{}') || {}; } catch (e) { return {}; } };
-  const garder = (k, src) => { try { const L = lire(); delete L[k]; L[k] = src; const ks = Object.keys(L); while (ks.length > 12) delete L[ks.shift()]; localStorage.setItem(CLE_REF, JSON.stringify(L)); } catch (e) { /* plus de place : tant pis */ } };
+  const garder = (k, src) => { try { const L = lire(); delete L[k]; L[k] = src; const ks = Object.keys(L); while (ks.length > 16) delete L[ks.shift()]; localStorage.setItem(CLE_REF, JSON.stringify(L)); } catch (e) { /* plus de place : tant pis */ } };
+  /* LA PHOTO DE CHAQUE PARTIE (21/12/2026, « quand je modifie un item dans la fiche perso d'un de mes persos, ca le modifie aussi sur l'autre : la coiffe cochon
+     mise sur le Iop, je l'ai aussi sur le Cra, et la cape », Mathieu) : sa sauvegarde n'avait pas change, c'etait la carte. Sans photo de sa tenue du moment, la
+     carte prenait la derniere photo du meme perso, n'importe laquelle (une Cra prise en mode test dans la partie du Iop, avec ses pieces du Dragon Cochon).
+     Maintenant : la photo de sa tenue ; sinon la derniere prise dans CETTE partie (ferme-portraits-refaits-p) ; sinon, du meme perso, celle qui a le plus de
+     pieces en commun avec sa tenue (coiffe d'abord) ; aucune en commun : vide plutot qu'une tenue qui n'est pas la sienne */
+  const CLE_P = 'ferme-portraits-refaits-p', clePartie = (e) => e.perso.classe + '|' + e.perso.nom;
+  const lireP = () => { try { return JSON.parse(localStorage.getItem(CLE_P) || '{}') || {}; } catch (e) { return {}; } };
+  const baseId = (id) => String(id || '').replace(/~.*$/, '').replace(/-rare$/, '');
   const refaitDe = (e) => { const n = nomDe(e); if (!n) return null; const L = lire(), s = L[cleDe(n, e.equip)]; if (s || !apIci()) return s || null;
-    const ks = Object.keys(L).filter((k) => k.split('|')[0] === n); return ks.length ? L[ks[ks.length - 1]] : null; };   /* (sur son compte : une autre tenue du meme perso plutot que l'ancien) */
+    const kp = lireP()[clePartie(e)]; if (kp && L[kp] && kp.split('|')[0] === n) return L[kp];
+    const eq = e.equip || {}; let best = null, sc0 = 0;
+    Object.keys(L).forEach((k) => { const x = k.split('|'); if (x[0] !== n) return; const sc = (eq.coiffe && baseId(x[1]) === baseId(eq.coiffe) ? 2 : !eq.coiffe && !x[1] ? 2 : 0) + (eq.cape && baseId(x[2]) === baseId(eq.cape) ? 1 : !eq.cape && !x[2] ? 1 : 0);
+      if (sc > 0 && sc >= sc0) { sc0 = sc; best = k; } });
+    return best ? L[best] : null; };
   const ancienPP = portraitPerso, faits = {}; let R = null;
   const persoSq = () => { let G = null, V = null; try { scene.traverse((o) => { if (o.userData && o.userData.nomSq && o.userData.anim) { if (!G) G = o; if (!V && o.visible) V = o; } }); } catch (e) { /* rien */ } return V || G; };   /* (14/12/2026 : plusieurs persos refaits charges dans le mode test du compte de Mathieu, 29zzw : celui qui se voit) */
   /* (14/12/2026, « les anciens faudra plus les voir nulle part du tout, peu importe la raison », Mathieu) : sur son compte (AP_ICI), jamais l'ancien perso en
@@ -141,7 +153,7 @@
     const G = persoSq(); if (!G || !pret(G) || G.userData.nomSq !== nomActuel()) { vuDepuis = 0; return; }
     if (!vuDepuis) vuDepuis = performance.now(); if (performance.now() - vuDepuis < 6000) return;
     const k = cleDe(G.userData.nomSq, S_.equip); if (lire()[k]) return;
-    try { const src = photoCarte(G); if (src) garder(k, src); } catch (e) { console.warn('carte refaite', e); }
+    try { const src = photoCarte(G); if (src) { garder(k, src); if (!(typeof MODE_TEST !== 'undefined' && MODE_TEST) && G.userData.nomSq === nomDe(S_)) { const P = lireP(); P[clePartie(S_)] = k; localStorage.setItem(CLE_P, JSON.stringify(P)); } } } catch (e) { console.warn('carte refaite', e); }   /* (la photo de cette partie, hors mode test : pas une tenue d'essai) */
   }, 2500);
   if (typeof portraitDePartie === 'function') { const ancienPdp = portraitDePartie; portraitDePartie = async function (e) { const s = refaitDe(e); if (s) return s; if (e && e.perso && e.perso.classe === clActuel() && persoSq()) return null; return apIci() && nomDe(e) ? AP_VIDE : ancienPdp.apply(this, arguments); }; } /* (la classe de la page deja en jeu : son ancien modele est retouche par l'essai, le redessiner donne un perso coupe ; on garde l'ancien portrait enregistre) */
   if (typeof lnPortraitGarde === 'function') { const ancienG = lnPortraitGarde; lnPortraitGarde = (e) => { const s = refaitDe(e); return s ? { src: s, exact: true } : apIci() && nomDe(e) ? { src: AP_VIDE, exact: true } : ancienG(e); }; } /* (pas encore de photo refaite : l'ancien portrait garde) */
