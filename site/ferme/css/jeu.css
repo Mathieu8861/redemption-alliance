@@ -2028,11 +2028,13 @@ body.fp-en-glisse, body.fp-en-glisse * { cursor: grabbing !important; user-selec
 #carte.fiche-a .fa-egal, #carte.fiche-a .fa-rien { color: #8d929b; font-weight: 800; }
 #carte.fiche-a .fp-actions .btn { white-space: nowrap; }
 /* le sac : un point orange pour une piece nouvelle, une fleche verte pour une piece meilleure que la tienne */
-#carte.fiche-a .fp-case.nouveau::after { content: ''; top: 4px; left: 4px; width: 9px; height: 9px; border-radius: 50%; background: #ff7a45; border: 2px solid #1b1c20; }
+#carte.fiche-a .fp-case.nouveau::after { content: none; } #carte.fiche-a .fp-case .fp-nb { bottom: auto; top: 1px; }
+.case-jet { font: 800 .64rem/1 var(--f-texte); font-style: normal; padding: 2px 4px; border-radius: 6px; background: #3a3c42; color: #d5d8de; } .case-jet.excellent { background: #2e5a2a; color: #b8f08a; } .case-jet.bon { background: #2a4a5a; color: #9fd8f0; } .case-jet.moyen { background: #4a4430; color: #f0d890; } .case-jet.faible { background: #4a3030; color: #f0aaa0; }
+.fp-case .case-jet, .gr-case .case-jet { position: absolute; inset: auto 2px 2px auto; width: max-content; place-self: end; pointer-events: none; } .gr-case b.cc-nb { bottom: auto; top: 1px; }
 #carte.fiche-a .fp-case .fp-mieux, #carte.fiche-a .fp-slot .fp-mieux { top: auto; bottom: 2px; right: 2px; min-width: 0; width: 17px; height: 17px; padding: 0; border-radius: 50%; border: 2px solid #1b1c20; font-size: 0; }
 #carte.fiche-a .fp-slot .fp-mieux { bottom: auto; top: -6px; right: -6px; width: 20px; height: 20px; }
 #carte.fiche-a .fp-mieux::before { content: '↑'; font: 900 11px/13px var(--f-texte); color: #0e2a10; } #carte.fiche-a .fp-slot .fp-mieux::before { font-size: 12px; line-height: 16px; }
-#carte.fiche-a .fp-slot .fp-n { top: -5px; right: -5px; width: 13px; min-width: 0; height: 13px; padding: 0; font-size: 0; background: #ff7a45; border: 2px solid #1b1c20; }
+#carte.fiche-a .fp-slot .fp-n { display: none; }
 #carte.fiche-a .fp-legende i { display: inline-block; vertical-align: middle; margin-right: 4px; } #carte.fiche-a .fa-pt { width: 9px; height: 9px; border-radius: 50%; background: #ff7a45; }
 #carte.fiche-a .fa-fl { width: 15px; height: 15px; border-radius: 50%; background: var(--vert); color: #0e2a10; font: 900 10px/15px var(--f-texte); font-style: normal; text-align: center; }
 /* le tri du sac (13/12/2026, « une cellule de tri », Mathieu) : une rangee sous les filtres */

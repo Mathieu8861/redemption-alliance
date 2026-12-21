@@ -87,7 +87,7 @@ const prixCoffre = (o) => { const v2 = typeof cc2Actif === 'function' && cc2Acti
 const aLaBoutique = () => { if (typeof lieu !== 'undefined' && lieu === 'dedans' && typeof allerPlace === 'function') { fermerModale(); allerPlace('boutique'); } else ouvrirBoutique(); };
 function ouvrirCoffreCommun() {
   if (!passIci()) return; const o = ogr(), actif = passActif(), jr = passJoursReste(); rangerPassees(); if (ccDemande && !o.coffre.objets.includes(ccDemande)) ccDemande = null;
-  const kase = (attr, icone, n, titre, cls, sens) => '<div class="gr-item"><button class="gr-case cc-' + sens + (cls || '') + '" ' + attr + ' data-info="' + titre.replace(/"/g, '&quot;') + '"' + (actif ? '' : ' disabled') + '>' + icone + (n != null ? '<b>' + fmt(n) + '</b>' : '') + '</button><i class="gr-nom">' + titre + '</i></div>';
+  const kase = (attr, icone, n, titre, cls, sens, jet) => '<div class="gr-item"><button class="gr-case cc-' + sens + (cls || '') + '" ' + attr + ' data-info="' + titre.replace(/"/g, '&quot;') + '"' + (actif ? '' : ' disabled') + '>' + icone + (n != null ? '<b class="cc-nb">×' + fmt(n) + '</b>' : '') + (jet || '') + '</button><i class="gr-nom">' + titre + '</i></div>';
   const grille = (L, vide) => L.length ? '<div class="gr-grille cc-grille">' + L.join('') + '</div>' : '<p class="cc-vide">' + vide + '</p>';
   const C = o.coffre, nomP = (S_.perso && S_.perso.nom) || 'ce perso';
   const nomObj = (p) => (p.leg ? '✦ ' : p.rare ? '★ ' : '') + p.nom.replace(/ ★$/, '') + ' (niv. ' + p.niv + ')';
@@ -106,8 +106,8 @@ function ouvrirCoffreCommun() {
     const cle = { conseil: () => 0, nom: () => 0, niveau: (e) => e.o.niv, rarete: (e) => rar(e.o) * 1000 + e.o.niv, jet: (e) => e.jet(), type: (e) => -EMP.indexOf(e.o.emp) * 1000 + e.o.niv, prix: (e) => e.prix() }[t.m] || (() => 0);
     const trier = (A) => A.sort((a, b) => { let d = 0; if (t.m === 'nom') d = String(a.o.nom).localeCompare(String(b.o.nom), 'fr', { sensitivity: 'base' }); else if (t.m !== 'conseil') d = cle(b) - cle(a); if (!d) d = a.rang - b.rang; return t.inv ? -d : d; });
     const lueur = (o) => (o.leg ? ' cc-leg' : o.rare ? ' cc-rare' : '');
-    gauche = trier(L.filter((e) => e.cote === 'sac' && garde(e))).sort((a, b) => dejaPassee(a.k) - dejaPassee(b.k)).map((e) => kase('data-cc-obj="' + e.k + '"', icoObjet(e.k), S_.sac[e.k] > 1 ? S_.sac[e.k] : null, dejaPassee(e.k) ? nomObj(e.o) + ' : déjà passée par le coffre, elle reste à ce perso' : nomObj(e.o), lueur(e.o) + (dejaPassee(e.k) ? ' cc-passee' : ''), 'ranger'));
-    droite = trier(L.filter((e) => e.cote === 'coffre' && garde(e))).map((e) => kase('data-cc-pris="' + e.i + '"', icoCoffre(e.it), null, nomObj(e.o) + (e.it.de ? ', rangée par ' + e.it.de : ''), lueur(e.o) + (e.it === ccDemande ? ' choisie' : ''), 'reprendre'));
+    gauche = trier(L.filter((e) => e.cote === 'sac' && garde(e))).sort((a, b) => dejaPassee(a.k) - dejaPassee(b.k)).map((e) => kase('data-cc-obj="' + e.k + '"', icoObjet(e.k), S_.sac[e.k] > 1 ? S_.sac[e.k] : null, dejaPassee(e.k) ? nomObj(e.o) + ' : déjà passée par le coffre, elle reste à ce perso' : nomObj(e.o), lueur(e.o) + (dejaPassee(e.k) ? ' cc-passee' : ''), 'ranger', pastilleJet(e.jet(), cristauxDe(e.k).p)));
+    droite = trier(L.filter((e) => e.cote === 'coffre' && garde(e))).map((e) => kase('data-cc-pris="' + e.i + '"', icoCoffre(e.it), null, nomObj(e.o) + (e.it.de ? ', rangée par ' + e.it.de : ''), lueur(e.o) + (e.it === ccDemande ? ' choisie' : ''), 'reprendre', pastilleJet(e.jet(), e.it.cristaux && e.it.cristaux.p)));
     const nb = (f) => L.filter((x) => (f === 'tout' ? true : FR[f] ? FR[f](x.o) : x.o.emp === f)).length;
     filtresObj = '<div class="fp-filtres cc-filtres">' + [['tout', 'Tout']].concat(presents.map((e) => [e, PLURIELS_EMP[e] || NOMS_EMP[e] || e]), rarete)
       .map(([f, n]) => '<button type="button" data-cc-filtre="' + f + '" aria-pressed="' + (filtreCoffre === f) + '">' + n + ' <small>' + nb(f) + '</small></button>').join('') + '</div>' +
@@ -115,7 +115,7 @@ function ouvrirCoffreCommun() {
       '<button type="button" class="fa-sens" data-cc-sens aria-label="Inverser l’ordre" title="Inverser l’ordre">' + (t.inv ? '↑' : '↓') + '</button></div>';
   }
   const D = ccDemande && objCoffre(ccDemande), qte = D ? '<div class="cc-ferme cc-demande"><span>Prendre <b>' + nomObj(D) + '</b> avec ' + nomP + ' ? <b>C’est un aller simple</b> : elle ne pourra plus revenir au coffre.</span><button class="btn kamas" data-cc-oui>Prendre</button><button class="btn discret" data-cc-non>Annuler</button></div>'
-    : '<p class="cc-aide">Une pièce garde son jet, son éveil et ses cristaux. Tu t’es trompé ? Le perso qui l’a rangée peut la reprendre et la ranger de nouveau.</p>';
+    : '<p class="cc-aide">Le chiffre, c’est le jet : 100 % est le maximum de la pièce. Elle le garde, avec son éveil et ses cristaux. Tu t’es trompé ? Le perso qui l’a rangée peut la reprendre et la ranger de nouveau.</p>';
   const tete = actif ? '<span class="cc-pastille on">Pass : encore ' + jr + ' jour' + (jr > 1 ? 's' : '') + '</span>' : '<span class="cc-pastille">Coffre fermé</span>';
   const corps = (actif ? qte : '<div class="cc-ferme"><span>Le coffre est fermé : tu vois ce qu\'il contient, mais pour ranger ou prendre une pièce, il te faut le pass. Pépito le vend à sa boutique.</span><button class="btn kamas" data-cc-boutique>Aller à la boutique</button></div>') + filtresObj +
     '<div class="cc-deux"><section class="cc-col"><h3>Sac de ' + nomP + '<small>Touche pour ranger au coffre</small></h3>' + grille(gauche, 'Aucune pièce dans ton sac.') + '</section>' +

@@ -3,7 +3,7 @@
    « l'achat du pass etc ca doit etre dans la boutique. on pourrait tout mettre a l'interieur du chateau / de la grange, en mode on peut rentrer dedans »,
    « comme au casino » (Mathieu) ; au formulaire : la grange de tous les niveaux (un 2e perso demarre avec une petite grange), qui devient une salle de chateau
    au niveau 6 ; dedans, le coffre commun, la boutique tenue par Pepito et les reserves de la grange ; le bouton Grange de la barre du bas ouvre toujours sa fenetre.
-   - Deux salles, chacune son modele, charge au premier besoin (SALLES_DEDANS) : la grange (blender/grange-interieur.py, 8 x 6) et la grande salle du chateau
+   - Chaque salle a son modele, charge au premier besoin (SALLES_DEDANS) : cinq granges, une par niveau (blender/granges-interieurs.py), et la grande salle du chateau
      (blender/chateau-interieur.py, 18 x 14 ; 22/12/2026, « pas tres grand pour un chateau », Mathieu : c'etait la grange aux murs de pierre). Dans la grande
      salle, la camera suit le perso (suivi).
    - Une piece a part, posee loin de la ferme (lieu = 'dedans'), comme la cabane du pecheur (14g-cabane.js) : on y marche au clic, au clavier et a la manette,
@@ -15,24 +15,37 @@ let dedansSalle = null, dedansMarche = null, dedansPas = null, dedansAvant = nul
 const DEDANS_CHARGE = {}, DEDANS_POSEES = {};
 /* une salle : X, Z ses demi-dimensions ; boites [x0, x1, z0, z1] et ronds [x, z, r], ce qui gene la marche ; places, ou l'on se tient pour agir [x, z, regarder x,
    regarder z, action] ; zone, ce qu'on touche ; feux [x, y, z, taille] ; lueurs [x, y, z, taille] ; haut, la hauteur du sol */
+const motsDuFeu = () => toast(['Le feu crépite. On est mieux ici qu\'une nuit de vague.', 'Une bûche s\'effondre dans une gerbe d\'étincelles.', 'Il fait bon, ici.'][Math.floor(Math.random() * 3)]);
 const SALLES_DEDANS = {
-  grange: { fichier: 'grange-interieur.glb', v: 3, groupes: ['GrangeInterieur', 'MursGrange'], X: 4, Z: 3, porte: 0.7, depart: 2.35, zoom: [1.15, 1.9], vue: [0.2, 0.1], pepito: [2.95, -1.7, -0.3], ombre: 12,
-    boites: [[-1.2, 1.2, -3, -1.45], [1.15, 4, -3, -0.62], [-4, -3.3, -2.7, -1.1], [-4, -3.3, -0.7, 0.9], [-2.65, -2.45, -2.95, -2.75], [-2.65, -2.45, 0.35, 0.55], [-2.5, -2.2, 0.05, 0.85],
-      [-3.25, -2.45, 1.05, 1.85], [-2.55, -1.85, 1.5, 2.2], [-3.85, -3.15, 1.2, 1.9], [-3.85, -2.15, 2.1, 2.8], [-2.2, -1.1, -2.9, -2.25], [-3.25, -2.65, -1.45, -0.45]], ronds: [],
-    places: { coffre: [0, -1.05, 0, -3, () => ouvrirCoffreCommun()], boutique: [2.75, -0.2, 2.75, -2, () => ouvrirBoutique()], reserves: [-2.95, -0.05, -4, -0.05, () => ouvrirGrange()], porte: [0, 2.45, 0, 3.4, () => sortirDedans()] },
-    zone: (x, z) => (z > 2.3 && Math.abs(x) < 1.1 ? 'porte' : x > -1.3 && x < 1.3 && z < -1.3 ? 'coffre' : x > 1.4 && z < -0.5 ? 'boutique' : x < -2.0 ? 'reserves' : null),
-    feux: [], lueurs: [[0.6, 2.55, 0.2, 1.8], [3.65, 1.22, -1.25, 0.7]], haut: () => 0 },
   chateau: { fichier: 'chateau-interieur.glb', v: 3, groupes: ['ChateauInterieur'], X: 9, Z: 7, porte: 1.0, depart: 5.9, zoom: [1.25, 1.2], vue: [0, 0], suivi: [3.6, 2.6], pepito: [7.1, -4.75, 0], ombre: 15,
     boites: [[-2.0, 2.0, -7, -5.0], [3.95, 4.95, -7, -5.75], [-4.95, -3.95, -7, -5.75], [5.2, 9, -7, -3.1], [-9, -4.7, -7, -5.0], [-8.8, -7.85, -5, -2.9], [-9, -7.2, -1.7, 1.7], [-9, -8.35, 3.2, 6.0], [3.1, 8.1, 0.85, 3.75]],
     ronds: [[-2.55, -5.2, 0.3], [2.55, -5.2, 0.3], [-3.55, -6.35, 0.5], [3.55, -6.35, 0.5], [-5.25, -4.75, 0.45], [-5.85, -1.15, 0.5], [-6.25, 2.0, 0.5], [-5.3, 3.9, 1.05], [-6.75, 4.0, 0.35], [-5.1, 5.35, 0.35], [-2.1, 4.9, 0.5], [2.1, 4.9, 0.5]],
     places: { coffre: [0, -4.5, 0, -7, () => ouvrirCoffreCommun()], boutique: [7.0, -2.55, 7.0, -5, () => ouvrirBoutique()], reserves: [-6.7, -4.35, -7, -7, () => ouvrirGrange()], porte: [0, 6.35, 0, 8, () => sortirDedans()],
-      cheminee: [-6.7, 0, -9, 0, () => toast(['Le feu crépite. On est mieux ici qu\'une nuit de vague.', 'Une bûche s\'effondre dans une gerbe d\'étincelles.', 'Le blason de ta ferme veille au-dessus du feu.'][Math.floor(Math.random() * 3)])] },
+      cheminee: [-6.7, 0, -9, 0, motsDuFeu] },
     zone: (x, z) => (z > 6.2 && Math.abs(x) < 1.9 ? 'porte' : Math.abs(x) < 2.1 && z < -4.9 ? 'coffre' : x > 5.0 && z < -3.05 ? 'boutique' : x < -4.6 && z < -4.4 ? 'reserves' : x < -7.1 && Math.abs(z) < 1.8 ? 'cheminee' : null),
     feux: [[-8.42, 0.3, 0.0, 1.15], [-8.38, 0.28, -0.42, 0.8], [-8.38, 0.28, 0.42, 0.85], [-2.1, 1.14, 4.9, 0.85], [2.1, 1.14, 4.9, 0.85]],
     lueurs: [[-8.1, 0.8, 0, 3.6], [-2.1, 1.5, 4.9, 2.0], [2.1, 1.5, 4.9, 2.0], [-2.55, 2.25, -5.2, 1.5], [2.55, 2.25, -5.2, 1.5], [0, 4.1, 0.9, 3.0], [-1.55, 1.56, 7.15, 0.9], [1.55, 1.56, 7.15, 0.9], [4.65, 1.4, 2.3, 0.7], [6.55, 1.4, 2.3, 0.7]],
     haut: (x, z) => (Math.abs(x) < 3.35 && z < -4.45 ? 0.34 : Math.abs(x) < 3.75 && z < -3.85 ? 0.16 : 0) } };
-let dedansC = SALLES_DEDANS.grange; /* (la salle ou l'on est) */
-const salleVoulue = () => (aChateau() ? 'chateau' : 'grange');
+/* LES CINQ GRANGES (22/12/2026, « fais un interieur different pour chaque niveau de grange », Mathieu) : une salle par niveau, qui grandit (blender/granges-interieurs.py :
+   la remise en planches, la grange a foyer, la grange de pierre, la grange fortifiee, le QG). Ses mesures viennent du script (outils/granges_interieurs_js.py) :
+   boites[0] le coffre, [1] la boutique, [2] les reserves */
+const INT_GRANGES = {
+/* <interieurs> */
+  1: {X:3.0,Z:2.5,boites:[[-0.7,0.7,-2.5,-1.16],[1.2,3.0,-2.5,-0.35],[-3.0,-0.85,-2.5,-1.88],[-3.0,-2.05,0.45,2.5],[1.0,2.7,1.03,1.67]],ronds:[[0.95,1.95,0.2]],feux:[],lueurs:[[1.0,2.05,-2.2,1.8],[-2.75,1.75,0.2,1.8]],marches:[],pepito:[2.06,-1.47,-0.1],porte:0.68,places:{coffre:[0,-0.74],boutique:[1.96,0.25],reserves:[-1.79,-1.11]}},
+  2: {X:3.7,Z:2.9,boites:[[-0.83,0.83,-2.9,-1.27],[1.5,3.7,-2.9,-0.55],[-3.7,-0.98,-2.9,-2.28],[-3.7,-3.05,-0.54,0.84],[-2.45,-1.85,2.08,2.9],[-3.7,-2.85,1.14,2.49],[1.1,2.4,1.02,1.88]],ronds:[[-3.24,0.93,0.22],[1.2,0.65,0.24],[2.2,0.62,0.24],[1.75,2.25,0.24]],feux:[[-3.44,0.2,0.15,0.59],[-3.42,0.2,0.32,0.38]],lueurs:[[-3.27,0.6,0.15,1.61],[1.75,0.98,1.65,0.6],[0.75,2.3,-2.6,1.84]],marches:[],pepito:[2.67,-1.67,-0.1],foyer:[-2.6,0.15],porte:0.73,places:{coffre:[0,-0.85],boutique:[2.46,0.05],reserves:[-2.06,-1.51]}},
+  3: {X:4.4,Z:3.4,boites:[[-1.29,1.29,-3.4,-1.52],[1.8,4.4,-3.4,-0.95],[-4.4,-1.36,-3.4,-2.78],[-4.4,-3.58,-0.77,0.97],[-3.15,-2.55,2.58,3.4],[-4.4,-3.55,1.29,2.64],[1.7,3.8,1.15,2.05]],ronds:[[2.75,2.55,0.24]],feux:[[-4.07,0.2,0.1,0.74],[-4.05,0.2,0.32,0.48]],lueurs:[[-3.85,0.6,0.1,2.03],[1.45,2.4,-3.08,1.86],[2.95,1.15,1.4,1.76]],marches:[],pepito:[3.17,-2.07,-0.1],foyer:[-3.13,0.1],porte:0.78,places:{coffre:[0,-1.1],boutique:[2.97,-0.35],reserves:[-2.59,-2.01]}},
+  4: {X:5.2,Z:4.0,boites:[[-1.36,1.36,-4.0,-1.93],[2.1,5.2,-4.0,-1.4],[-5.2,-1.43,-4.0,-3.38],[-5.2,-4.25,-1.01,1.01],[-5.2,-3.6,2.45,4.0]],ronds:[[3.05,1.75,0.95],[3.05,0.5,0.32],[2.95,3.05,0.32],[4.35,1.75,0.32]],feux:[[-4.82,0.2,0.0,0.85],[-4.79,0.2,0.25,0.56]],lueurs:[[-0.95,1.35,4.12,1.82],[0.95,1.35,4.12,1.82],[-4.57,0.6,0.0,2.34],[2.5,1.15,1.4,0.7],[1.75,2.6,-3.66,1.9],[-1.75,2.9,-3.66,1.9]],marches:[],pepito:[3.72,-2.52,-0.1],foyer:[-3.8,0.0],porte:0.83,places:{coffre:[0,-1.51],boutique:[3.52,-0.8],reserves:[-3.03,-2.61]}},
+  5: {X:6.2,Z:4.8,boites:[[-1.48,1.48,-4.8,-2.84],[2.7,6.2,-4.8,-1.95],[-6.2,-2.3,-4.8,-4.18],[-6.2,-5.1,-1.08,1.28],[2.25,5.65,1.08,2.32],[-6.2,-5.05,3.55,4.8],[-6.2,-5.6,1.9,3.6]],ronds:[[-1.95,-2.77,0.25],[1.95,-2.77,0.25],[2.95,0.7,0.32],[2.95,2.7,0.32],[3.95,0.7,0.32],[3.95,2.7,0.32],[4.95,0.7,0.32],[4.95,2.7,0.32],[-4.3,1.55,0.52]],feux:[[-5.76,0.2,0.1,1.0],[-5.73,0.2,0.39,0.65]],lueurs:[[-1.0,1.45,4.92,1.82],[1.0,1.45,4.92,1.82],[-1.95,1.95,-2.77,1.3],[1.95,1.95,-2.77,1.3],[-5.46,0.6,0.1,2.73],[3.2,1.2,1.7,0.7],[4.7,1.2,1.7,0.7],[0,3.35,1.0,2.4]],marches:[[2.1,-2.220999999999999,0.16],[1.8,-2.5909999999999993,0.32]],pepito:[4.51,-3.07,-0.1],foyer:[-4.65,0.1],porte:0.88,places:{coffre:[0,-2.42],boutique:[4.32,-1.35],reserves:[-3.96,-3.41]}},
+/* </interieurs> */
+};
+Object.keys(INT_GRANGES).forEach((n) => { const G = INT_GRANGES[n], b = G.boites, dans = (q, x, z) => x > q[0] - 0.1 && x < q[1] + 0.1 && z < q[3] + 0.12, p = G.places, zm = Math.min(2.3, 26.6 / (2 * G.X + 2 * G.Z));
+  SALLES_DEDANS['grange' + n] = { fichier: 'grange-dedans-' + n + '.glb', v: 2, groupes: ['Grange' + n], X: G.X, Z: G.Z, porte: G.porte, depart: G.Z - 0.65, zoom: [zm * 0.62, zm], vue: [0.15, 0], pepito: G.pepito, ombre: G.X + G.Z + 4, boites: b, ronds: G.ronds,
+    places: Object.assign({ coffre: [p.coffre[0], p.coffre[1], 0, -G.Z, () => ouvrirCoffreCommun()], boutique: [p.boutique[0], p.boutique[1], p.boutique[0], -G.Z, () => ouvrirBoutique()], reserves: [p.reserves[0], p.reserves[1], p.reserves[0], -G.Z, () => ouvrirGrange()], porte: [0, G.Z - 0.55, 0, G.Z + 1, () => sortirDedans()] },
+      G.foyer ? { cheminee: [G.foyer[0], G.foyer[1], -G.X, G.foyer[1], motsDuFeu] } : {}),
+    zone: (x, z) => (z > G.Z - 0.65 && Math.abs(x) < G.porte + 0.45 ? 'porte' : dans(b[0], x, z) ? 'coffre' : dans(b[1], x, z) ? 'boutique' : dans(b[2], x, z) ? 'reserves' : G.foyer && x < G.foyer[0] - 0.4 && Math.abs(z - G.foyer[1]) < 1.15 ? 'cheminee' : null),
+    feux: G.feux, lueurs: G.lueurs, haut: (x, z) => G.marches.reduce((h, [a, c, y]) => (Math.abs(x) < a && z < c ? Math.max(h, y) : h), 0) }; });
+let dedansC = SALLES_DEDANS.grange1; /* (la salle ou l'on est) */
+const salleVoulue = () => (aChateau() ? 'chateau' : 'grange' + Math.max(1, Math.min(5, niv('qg') + 1)));
 function assurerDedans(nom) {
   const C = SALLES_DEDANS[nom], m = 'dedans-' + nom; if (MODELES[m]) return Promise.resolve(); if (DEDANS_CHARGE[nom]) return DEDANS_CHARGE[nom];
   DEDANS_CHARGE[nom] = chargerGlb('assets/modeles/jeu/' + C.fichier + '?v=' + VERSION_MODELES + '-' + C.v).then((G) => {

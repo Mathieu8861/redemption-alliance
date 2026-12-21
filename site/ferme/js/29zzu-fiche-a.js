@@ -3,7 +3,7 @@
    - a gauche, le perso centre dans sa vitrine (le decor de sa classe, le socle de pierre et le cercle de la carte B, 05c-carte-b.js), ses 8 cases alignees,
      4 a gauche (coiffe, cape, amulette, anneau) et 4 a droite (ceinture, bottes, arme, relique), les caracteristiques dessous en pastilles ;
    - au milieu, la piece choisie : une seule liste, ce qu'elle donne et l'ecart avec la piece portee sur la meme ligne ;
-   - a droite, le sac : un point orange (nouvelle) et une fleche verte (mieux que la tienne) au lieu des « N » et « Up » sur chaque case.
+   - a droite, le sac : le jet de chaque piece sur sa case (22/12/2026 ; avant, un point orange et une fleche verte que Mathieu ne comprenait pas).
    La fiche est dessinee par ouvrirPerso (25-interface.js) ; ce module la remet en place juste apres. A L'ESSAI : le compte de Mathieu et le jeu sur son PC
    seulement (estAdmin), comme la carte B ; les joueurs gardent la fiche d'avant. */
 const ficheAOk = () => SORTIE_160 || (typeof estAdmin === 'function' && estAdmin()); /* (SORTIE_160 : pour tous a la 1.6.0, 02-donnees.js) */
@@ -42,7 +42,7 @@ function ficheAPoser() {
   ficheAPoser.sel = persoSel;
   ficheATrier(carte);
   /* la legende du sac, aux nouvelles marques */
-  const lg = carte.querySelector('.fp-legende'); if (lg && !lg.dataset.a) { lg.dataset.a = '1'; lg.innerHTML = '<span><i class="fa-pt"></i>nouvelle</span><span><i class="fa-fl">↑</i>mieux que la tienne</span><span class="r">rare ★</span><span class="l">légendaire ✦</span>'; }
+  const lg = carte.querySelector('.fp-legende'); if (lg && !lg.dataset.a) { lg.dataset.a = '1'; lg.innerHTML = '<span><i class="case-jet excellent">92%</i>le jet : 100 % = le maximum de la pièce</span><span><i class="fa-fl">↑</i>tu as mieux dans ton sac</span><span class="r">rare ★</span><span class="l">légendaire ✦</span>'; }
 }
 /* LE TRI DU SAC (13/12/2026, « rajoute une cellule de tri pour les items aussi, dans la fiche perso, qu'on puisse trier comme on veut », Mathieu) : une rangee
    sous les filtres, sept facons de trier et le sens (fleche) ; le choix est garde dans ce navigateur. « Conseille » garde l'ordre du jeu (nouvelles pieces,
