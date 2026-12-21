@@ -85,8 +85,14 @@ function avancer(maintenant, enDirect) {
 }
 const valeurGrange = () => VENDABLES.reduce((t, v) => t + (S_.grange[v.id] || 0) * prix(v.id), 0);
 function etape(p) { if (!p.c) return 'vide'; const d = duree(PAR_ID[p.c]); const r = p.pousse / d; return r >= 1 ? 'mur' : r >= 0.45 ? 'pousse' : 'graine'; }
-const xpReel = (n, sag) => n > 0 ? Math.max(1, Math.round(n * NERF_XP * (1 + (sag ? caracs().sagesse : 0) / 100))) : n; /* (sag : un gain de combat. 23/11/2026, « il faudrait que la Sagesse n'influe pas sur la ferme, que ce soit que sur les combats », Mathieu : vagues, revanches, simus VSA, Arene et ile des boss ; plus sur les recoltes, l'elevage, les Tofus, les defis ni la peche) */ /* ce que rapporte vraiment n points, la baisse de 10 % et la Sagesse comprises (le chiffre a afficher) */
-function xpParRecolte(c) { return c.xp * NERF_XP; } /* l'XP d'une recolte : celle de la culture, fixe (16/10/2026 : plus de baisse selon le niveau ni de plafond) */
+/* LE RATTRAPAGE DES PERSOS SUIVANTS (21/12/2026, « quand tu crees un 2e personnage, que tu aies une facilite a le monter », Mathieu, +50 % retenu) : un perso qui a
+   au moins RATTRAPAGE.ecart niveaux de moins que le meilleur autre perso du compte gagne RATTRAPAGE.bonus d'XP de plus, partout (combats et ferme) ; ca s'arrete tout seul */
+const RATTRAPAGE = { ecart: 5, bonus: 0.5 };
+const meilleurAutrePerso = () => { try { return typeof partiesIle === 'function' && S_ ? Math.max(0, ...partiesIle().filter((e) => e !== S_).map((e) => niveau(e.xp || 0))) : 0; } catch (e) { return 0; } };
+const enRattrapage = () => !!S_ && meilleurAutrePerso() - niveau(S_.xp || 0) >= RATTRAPAGE.ecart;
+const multRattrapage = () => (enRattrapage() ? 1 + RATTRAPAGE.bonus : 1);
+const xpReel = (n, sag) => n > 0 ? Math.max(1, Math.round(n * NERF_XP * multRattrapage() * (1 + (sag ? caracs().sagesse : 0) / 100))) : n; /* (sag : un gain de combat. 23/11/2026, « il faudrait que la Sagesse n'influe pas sur la ferme, que ce soit que sur les combats », Mathieu : vagues, revanches, simus VSA, Arene et ile des boss ; plus sur les recoltes, l'elevage, les Tofus, les defis ni la peche) */ /* ce que rapporte vraiment n points, la baisse de 10 % et la Sagesse comprises (le chiffre a afficher) */
+function xpParRecolte(c) { return c.xp * NERF_XP * multRattrapage(); } /* l'XP d'une recolte : celle de la culture, fixe (16/10/2026 : plus de baisse selon le niveau ni de plafond) */
 const xpRecolteReel = (c) => { /* ce que rapporte vraiment une recolte, Sagesse comprise ; la fraction se tire au sort (1,4 XP : 2 quatre fois sur dix, 1 sinon) */
   const x = xpParRecolte(c); return Math.floor(x) + (Math.random() < x - Math.floor(x) ? 1 : 0); };
 function gagnerXp(n, exact, sag) { /* toute l'XP du jeu passe par ici (exact : deja calcule, une recolte) */
