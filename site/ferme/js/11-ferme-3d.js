@@ -242,7 +242,7 @@ function assurerDecos() {
   if (MODELES.deco_rocher) return Promise.resolve(); if (decosCharge) return decosCharge;
   decosCharge = chargerGlb('assets/modeles/jeu/deco.glb?v=' + VERSION_MODELES).then((G) => {
     versToon(G, { echelle: 0.012, souple: SOUPLE_ILE, sansContour: SC_ILE, douce: true, centre: true }); /* (au style de l'ile, faites avec les memes outils) */
-    Object.keys(DECOS).filter((k) => !DECOS[k].bottes).concat(['cloture_poteau']).forEach((k) => { MODELES['deco_' + k] = gabaritEchelle(G, 'Deco_' + ((DECOS[k] || {}).copie || k), 1);
+    Object.keys(DECOS).filter((k) => !DECOS[k].bottes && !DECOS[k].succes).concat(['cloture_poteau']).forEach((k) => { MODELES['deco_' + k] = gabaritEchelle(G, 'Deco_' + ((DECOS[k] || {}).copie || k), 1);
       if (DECOS[k] && DECOS[k].verre) MODELES['deco_' + k].traverse((o) => { if (o.isMesh && o.material && o.material.isMeshBasicMaterial) { o.material = o.material.clone(); o.material.color.set(DECOS[k].verre); } }); }); /* (copie et verre : un modele d'attente, celui d'une autre decoration au verre reteinte ; la lanterne UV, 11/11/2026) */ /* (le poteau d'un coin de cloture : pas a vendre) */
     modeleFoin();
     if (S_ && S_.perso) construireDecos();
@@ -427,7 +427,7 @@ function ouvrirDecos() {
 }
 /* la categorie Deco de l'HDV : ce qui s'achete a ton niveau, puis ce qui se debloque */
 function corpsDecoHdv() {
-  const nv = niveau(S_.xp), ks = Object.keys(DECOS).filter((k) => !(DECOS[k].uv && !nuitDebloquee())) /* (la lanterne UV ne se montre pas avant le jour et la nuit du palier 10 : en version dev pour l'instant) */, stock = ks.reduce((t, k) => t + nbDecos(k), 0), posees = (k) => (DECOS[k].bord ? Object.keys(S_.clotures || {}).length : DECOS[k].sol ? S_.cases.filter((c) => c.pave === k).length : S_.cases.filter((c) => c.type === 'deco' && c.deco === k).length);
+  const nv = niveau(S_.xp), ks = Object.keys(DECOS).filter((k) => !DECOS[k].succes && !(DECOS[k].uv && !nuitDebloquee())) /* (la lanterne UV ne se montre pas avant le jour et la nuit du palier 10 : en version dev pour l'instant) */, stock = ks.reduce((t, k) => t + nbDecos(k), 0), posees = (k) => (DECOS[k].bord ? Object.keys(S_.clotures || {}).length : DECOS[k].sol ? S_.cases.filter((c) => c.pave === k).length : S_.cases.filter((c) => c.type === 'deco' && c.deco === k).length);
   return '<p class="hdv-aide">Des décorations pour ta ferme, juste pour le plaisir des yeux : une case chacune. Elles vont dans tes décorations, tu les poses où tu veux. La route pavée est un sol, comme l\'herbe : on pose ce qu\'on veut dessus ; la petite clôture se pose sur le bord d\'une case, pour séparer tes champs.</p>' +
     '<div class="deco-pied deco-tete"><button class="btn discret" data-mes-decos>Mes décorations' + (stock ? ' (' + stock + ')' : '') + '</button></div>' +
     ks.filter((k) => nv >= DECOS[k].niv).map((k) => { const D = DECOS[k], n = nbDecos(k), po = posees(k);

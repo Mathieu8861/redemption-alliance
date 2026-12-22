@@ -10,7 +10,9 @@ window.capesSquelette = (() => {
   const R0 = { ombre: { value: new T.Vector3(0.8, 0.79, 0.82) }, dir: RENDU_B.dir, cle: 'cape-sq', lisse: [-0.12, 0.32], contour: '#3b2a1c', ep: 0.0045 };
   /* les os de cape, une fois par perso : copies a leur place de repos, sous l'os de meme parent */
   function grefferOs(G, src) {
-    if (G.userData.osCape) return G.userData.osCape; const os = {}; const L = []; src.traverse((b) => { if (b.isBone && /^cape_/.test(b.name)) L.push(b); });
+    if (G.userData.osCape && (G.userData.osCapeSrc === src || !G.userData.osCapeSrc)) return G.userData.osCape;
+    if (G.userData.osCape) { src.traverse((b) => { const nb = b.isBone && G.userData.osCape[b.name]; if (nb) { nb.position.copy(b.position); nb.quaternion.copy(b.quaternion); nb.scale.copy(b.scale); nb.userData.repos = b.quaternion.clone(); } }); G.userData.osCapeSrc = src; G.updateMatrixWorld(true); return G.userData.osCape; }   /* (22/12/2026 : une cape d'apparat vient d'un autre fichier, ses os prennent leur place a elle) */
+    G.userData.osCapeSrc = src; const os = {}; const L = []; src.traverse((b) => { if (b.isBone && /^cape_/.test(b.name)) L.push(b); });
     L.forEach((b) => { const nb = new T.Bone(); nb.name = b.name; nb.position.copy(b.position); nb.quaternion.copy(b.quaternion); nb.scale.copy(b.scale); nb.userData.repos = b.quaternion.clone(); os[b.name] = nb; });
     L.forEach((b) => { const p = os[b.parent.name] || G.getObjectByName(b.parent.name); if (p) p.add(os[b.name]); });
     G.updateMatrixWorld(true); return (G.userData.osCape = os);
@@ -85,7 +87,7 @@ window.capesSquelette = (() => {
   const COUL_CAPES = window.COUL_CAPES || (window.COUL_CAPES = { a_bouftou: '#ead8c1', d_bouftou: '#d3bea3' });
   async function porter(G, nomPerso, pano, R) {
     retirer(G); sansCol(G, false); if (!pano) { if (CS()) CS().dosPoser(G); return null; }
-    const src = await charger(nomPerso), racine = src.getObjectByName('cape_' + pano); if (!racine) { if (CS()) CS().dosPoser(G); return { absente: pano }; }
+    const src = await charger(nomPerso + (/^cape[a-z]/.test(pano) ? '-app' : '')), racine = src.getObjectByName('cape_' + pano); if (!racine) { if (CS()) CS().dosPoser(G); return { absente: pano }; }
     grefferOs(G, src); R = R || R0;
     const objets = [], v = new T.Vector3();
     racine.traverse((sm) => { if (!sm.isSkinnedMesh) return;
@@ -104,7 +106,7 @@ window.capesSquelette = (() => {
   }
   /* a chaque image : la cape portee suit l'equipement (S_.equip.cape, « bouftou-cape » -> « bouftou ») */
   function maj(G) {
-    if (!G || typeof S_ === 'undefined' || !S_) return; const id = S_.equip && S_.equip.cape, pano = id ? String(id).replace(/-cape.*$/, '') : '';
+    if (!G || typeof S_ === 'undefined' || !S_) return; const id = S_.equip && S_.equip.cape, pano = (typeof window.apparatCape === 'function' && window.apparatCape()) || (id ? String(id).replace(/-cape.*$/, '') : '');   /* (l'apparat de cape, par-dessus la cape portee, 29zzzo) */
     if (G.userData.capeVoulue === pano) return; G.userData.capeVoulue = pano;
     porter(G, G.userData.nomSq, pano).then((r) => { G.userData.capeInfo = r; }).catch((e) => console.warn('cape', e));
   }

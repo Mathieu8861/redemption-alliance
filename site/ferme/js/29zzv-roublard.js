@@ -549,7 +549,7 @@ if (typeof appliquerAllie === 'function') { const aa0 = appliquerAllie; applique
   try { (P && P.st || []).forEach(([u, f, v]) => { if (f !== 'marqueRoub' || !(v > 0)) return; const mo = monstreUid(u); if (mo && mo.etat === 'actif') marquerRoub(mo, v); }); } catch (e) { /* rien */ }
   return r; }; }
 /* le raton d'un coequipier : cree avec son avatar, retire avec lui */
-const tenueDe = (A) => { const t = (typeof TENUES !== 'undefined' && TENUES.de[A.id]) || {}; return { perso: { classe: 'roub', sexe: t.sexe === 'f' ? 'f' : 'm', look: t.look || '' }, equip: { coiffe: t.coiffe || null, cape: t.cape || null, arme: t.arme || null }, jets: {}, eveils: {} }; };
+const tenueDe = (A) => { const t = (typeof TENUES !== 'undefined' && TENUES.de[A.id]) || {}; return Object.assign({ perso: { classe: 'roub', sexe: t.sexe === 'f' ? 'f' : 'm', look: t.look || '' }, equip: { coiffe: t.coiffe || null, cape: t.cape || null, arme: t.arme || null }, jets: {}, eveils: {} }, typeof skinsCoeq === 'function' ? skinsCoeq(A.id) : {}); };
 async function ratonAvatar(A) {
   if (A.raton || A.ratonEnCours) return; A.ratonEnCours = true;
   try { await chargerEssaiRaton(); if (!window.creerRaton || !MULTI.avatars.has(A.id) || MULTI.avatars.get(A.id) !== A) return;

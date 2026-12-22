@@ -61,7 +61,7 @@ if (typeof AP_ICI !== 'undefined' && AP_ICI) {
     const FAB = {}, fabriqueDe = (cl) => FAB[cl] || (FAB[cl] = (window.FABRIQUES_REFAITS && window.FABRIQUES_REFAITS[cl]) ? Promise.resolve(window.FABRIQUES_REFAITS[cl])
       : new Promise((ok) => { const s = document.createElement('script'); s.src = 'traces/perso-v2/' + FICH[cl][0] + '?v=' + Date.now(); s.dataset.fabrique = '1'; s.onload = s.onerror = () => ok((window.FABRIQUES_REFAITS || {})[cl] || null); document.head.appendChild(s); }));
     const tenueCoeq = (A) => { const t = (typeof TENUES !== 'undefined' && TENUES.de[A.id]) || {};
-      return { perso: { classe: A.classe, sexe: t.sexe === 'f' ? 'f' : 'm', look: t.look || '', couleurs: t.couleurs || null }, equip: { coiffe: t.coiffe || null, cape: t.cape || null, arme: t.arme || null }, jets: {}, eveils: {} }; };
+      return Object.assign({ perso: { classe: A.classe, sexe: t.sexe === 'f' ? 'f' : 'm', look: t.look || '', couleurs: t.couleurs || null }, equip: { coiffe: t.coiffe || null, cape: t.cape || null, arme: t.arme || null }, jets: {}, eveils: {} }, typeof skinsCoeq === 'function' ? skinsCoeq(A.id) : {}); }; /* (skinsCoeq : ses skins, 29zzzq, 22/12/2026) */
     const refaitAvatar = async (A) => { if (A.refait || A.refaitEnCours) return; A.refaitEnCours = true;
       try { const fab = await fabriqueDe(A.classe); if (!fab) throw new Error('fabrique ' + A.classe); if (MULTI.avatars.get(A.id) !== A) return;
         for (let k = 0; k < 15 && !(typeof TENUES !== 'undefined' && TENUES.de[A.id]); k++) await new Promise((r) => setTimeout(r, 200));   /* (sa tenue dit homme ou femme) */

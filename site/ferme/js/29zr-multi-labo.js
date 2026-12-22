@@ -60,9 +60,9 @@ function verifierCanalMulti() {
 setInterval(() => { try { verifierCanalMulti(); } catch (e) { /* rien */ } }, 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { try { MULTI.horsLigne = 2; verifierCanalMulti(); } catch (e) { /* rien */ } } });
 function suivrePresence(force) {
-  if (!MULTI.canal || !MULTI.pret) return; const e = etatMulti(), cl = (S_ && S_.perso && S_.perso.classe) || 'iop', cle = e + '|' + cl + '|' + pseudoMulti();
+  if (!MULTI.canal || !MULTI.pret) return; const e = etatMulti(), cl = (S_ && S_.perso && S_.perso.classe) || 'iop', ca = typeof carteMulti === 'function' ? carteMulti() : {}, cle = e + '|' + cl + '|' + pseudoMulti() + JSON.stringify(ca); /* (ca : son niveau, son titre, son score et ses skins, 29zzzq, 22/12/2026) */
   if (!force && cle === MULTI.etatEnvoye) return; MULTI.etatEnvoye = cle;
-  try { MULTI.canal.track({ id: MULTI.moi, pseudo: pseudoMulti(), classe: cl, etat: e }); } catch (e2) { /* rien */ }
+  try { MULTI.canal.track(Object.assign(ca, { id: MULTI.moi, pseudo: pseudoMulti(), classe: cl, etat: e })); } catch (e2) { /* rien */ }
 }
 /* ---- le depart ---- */
 function departPossible() { /* [ok, raison] : tous les membres connectes au canal, sur leur ferme, et prets (le chef lance : il n'a pas besoin de se dire pret) */

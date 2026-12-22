@@ -122,6 +122,7 @@
     const LS = 300, HS = 360, M = 0.06, k = Math.min(LS * (1 - 2 * M) / r.width, HS * (1 - 2 * M) / r.height);
     const s = document.createElement('canvas'); s.width = LS; s.height = HS; const cs = s.getContext('2d'); cs.imageSmoothingQuality = 'high';
     cs.drawImage(r, (LS - r.width * k) / 2, (HS - r.height * k) / 2, r.width * k, r.height * k); return s.toDataURL('image/png'); };
+  window.photoPersoRefait = (G) => ficheDe(G);   /* (la photo d'un coequipier, sur l'ecran de depart a plusieurs, js/29zzzq, 22/12/2026) */
   window.ficheRefaiteEssai = (pz) => { const G = persoSq(); return G ? ficheDe(G, pz) : null; }; /* (pour les planches de poses) */
   /* Le rond en haut de la fiche (14/12/2026, « que notre image du perso dans le rond en haut soit mieux cadree, pour tous les persos », Mathieu) :
      la tete du perso refait vue de face, coiffe comprise, 256 x 256 */

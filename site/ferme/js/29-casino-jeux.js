@@ -204,7 +204,7 @@ function commanderCocktail(i) {
   if (!barman) { toast('Minou te sert « ' + C[0] + ' ». Offert par la maison !', 'or'); return; }
   if (barman.sert) return; barman.sert = true; barman.shake = 1.5; direSalle(barman.tete, hasard(MIAOU), 2000);
   setTimeout(() => { barman.sert = false; if (lieu !== 'casino' || !casinoDedans) return; poserCocktail(C[2]); direSalle(barman.tete, autreLigne(MIAOU, barman.tete.userData.parole.dit), 2600);
-    toast('Minou pose devant toi « ' + C[0] + ' ». Tu n\'as pas compris un mot de ce qu\'il a dit, mais c\'est délicieux.', 'or'); compter('cocktails'); }, 1600);
+    toast('Minou pose devant toi « ' + C[0] + ' ». Tu n\'as pas compris un mot de ce qu\'il a dit, mais c\'est délicieux.', 'or'); compter('cocktails'); if (typeof noteSucces === 'function') noteSucces('cocktails', i); }, 1600);
 }
 function poserCocktail(coul) { /* la coupe glisse sur le comptoir devant toi, puis disparait au bout d'un moment */
   if (!salleCasino) return; const v = new T.Group(), a = (o, y, x) => { o.position.set(x || 0, y, 0); v.add(o); return o; }, verre = '#d8ecff';
@@ -326,7 +326,7 @@ function bjRegler() {
   const net = gain - mises, titre = net > 0 ? (seul && natJ(b.mains[0]) && !natC ? 'Blackjack !' : 'Gagné !') : net === 0 ? 'Égalité' : 'Perdu...';
   const detail = (seul ? Maj(L[0][1]) : L.map(([r, t], k) => 'Main ' + (k + 1) + ' ' + r + ' (' + t + ')').join(' · ')) + (b.assurance ? (natC ? ' · Assurance payée 2 pour 1' : ' · Assurance perdue') : '');
   const html = titre + '<small>' + detail + (net > 0 ? ' : +' + fmt(net) + ' kamas (' + fmt(gain) + ' rendus)' : net < 0 && gain > 0 ? ' : ' + fmt(gain) + ' kamas rendus' : '') + '.</small>';
-  payer(gain); if (modaleOuverte === 'blackjack') ouvrirBlackjack({ gain: gain > mises ? gain : 0, html }); else toast('Blackjack : ' + titre.replace('...', '') + (net ? ' (' + (net > 0 ? '+' : '') + fmt(net) + ' kamas)' : '') + '.', net > 0 ? 'or' : '');
+  payer(gain); if (gain > mises && typeof noteSucces === 'function') noteSucces('jeux', 'blackjack'); if (modaleOuverte === 'blackjack') ouvrirBlackjack({ gain: gain > mises ? gain : 0, html }); else toast('Blackjack : ' + titre.replace('...', '') + (net ? ' (' + (net > 0 ? '+' : '') + fmt(net) + ' kamas)' : '') + '.', net > 0 ? 'or' : '');
 }
 
 /* le pied commun des jeux : la mise, la mise maximale, la jauge des pertes du jour */
@@ -357,7 +357,7 @@ function tirerMachine() {
   miser(m); const c = etatCasino(); c.jackpot += Math.round(m * 0.05);
   const r = [tirerSymbole(), tirerSymbole(), tirerSymbole()], n = {}; r.forEach((x) => { n[x] = (n[x] || 0) + 1; });
   let gain = 0, html;
-  if (n.couronne === 3) { gain = Math.max(m * 50, Math.round(c.jackpot * Math.min(1, m / miseMax()))); c.jackpot = Math.max(5000, c.jackpot - gain); html = 'JACKPOT !<small>3 Jackpots : +' + fmt(gain - m) + ' kamas (' + fmt(gain) + ' rendus)</small>'; }
+  if (n.couronne === 3) { if (typeof noteSucces === 'function') noteSucces('x63'); gain = Math.max(m * 50, Math.round(c.jackpot * Math.min(1, m / miseMax()))); c.jackpot = Math.max(5000, c.jackpot - gain); html = 'JACKPOT !<small>3 Jackpots : +' + fmt(gain - m) + ' kamas (' + fmt(gain) + ' rendus)</small>'; }
   else { const t = Object.keys(n).find((k) => n[k] === 3), d = Object.keys(n).find((k) => n[k] === 2);
     if (t) { gain = m * PAIE[t]; html = 'Gagné !<small>3 ' + SYMBOLES.find((s) => s[0] === t)[3] + ' : +' + fmt(gain - m) + ' kamas (' + fmt(gain) + ' rendus)</small>'; }
     else if (d) { gain = m; html = 'Presque...<small>2 identiques : ta mise est rendue</small>'; }
@@ -396,7 +396,7 @@ function lancerBille() {
   const html = '<span style="color:' + coulNum(n) + '">' + n + '</span><small>' + (n === 0 ? 'Le zéro vert' : (ROUGES.has(n) ? 'Rouge' : 'Noir') + ', ' + (n % 2 ? 'impair' : 'pair')) + (gain ? ' : ' + fmt(gain) + ' kamas rendus pour ' + fmt(tot) + ' misés, ' + (gain > tot ? '+' + fmt(gain - tot) + ' !' : gain === tot ? 'ni gagné ni perdu' : '−' + fmt(tot - gain)) : ' : perdu') + '</small>';
   ouvrirRoulette({ gain: 0, html: 'La bille roule...<small>&nbsp;</small>' }); son('plouf');
   const roue = $('cas-roue'); if (roue) { roue.style.transform = 'rotate(' + (casinoRoue + 360 * 5) + 'deg)'; requestAnimationFrame(() => { roue.style.transform = 'rotate(' + casinoRoue + 'deg)'; }); }
-  setTimeout(() => { casinoTourne = false; payer(gain); if (modaleOuverte === 'roulette') ouvrirRoulette({ gain, html }); else toast('Roulette : ' + n + (gain ? ', ' + (gain >= tot ? '+' : '−') + fmt(Math.abs(gain - tot)) + ' kamas' : ', perdu'), gain > tot ? 'or' : ''); }, 3400);
+  setTimeout(() => { casinoTourne = false; payer(gain); if (gain > tot && typeof noteSucces === 'function') noteSucces('jeux', 'roulette'); if (modaleOuverte === 'roulette') ouvrirRoulette({ gain, html }); else toast('Roulette : ' + n + (gain ? ', ' + (gain >= tot ? '+' : '−') + fmt(Math.abs(gain - tot)) + ' kamas' : ', perdu'), gain > tot ? 'or' : ''); }, 3400);
 }
 
 /* ---------- la course de Dragodindes ---------- */
@@ -435,7 +435,7 @@ function majCourse(dt) {
   });
   if (c.t >= c.fin) {
     const d = DRAGOS[c.gagnant], gagne = c.choix === c.gagnant, gain = gagne ? Math.round(c.mise * DRAGOS[c.choix].cote) : 0;
-    c.meshes.forEach((g) => scene.remove(g)); course = null; payer(gain); compter('courses');
+    c.meshes.forEach((g) => scene.remove(g)); course = null; payer(gain); compter('courses'); if (gagne && typeof noteSucces === 'function') { noteSucces('courses'); noteSucces('jeux', 'course'); }
     zoom = c.zoom || 1; cadrer(); VISEE.set(paysanMesh.position.x, 0.6, paysanMesh.position.z); placerCamera();
     ouvrirCourse({ gain, html: (gagne ? 'Gagné !' : 'Perdu...') + '<small>' + d.nom + ' gagne la course' + (gagne ? ' : +' + fmt(gain - c.mise) + ' kamas (' + fmt(gain) + ' rendus)' : ', ta ' + DRAGOS[c.choix].nom + ' n\'a pas suffi') + '</small>' });
   }

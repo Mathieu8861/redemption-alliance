@@ -1,0 +1,133 @@
+'use strict';
+/* LES DECOS D'INTERIEUR EN POSE LIBRE (22/12/2026, Mathieu par Discord : « on rajoute des deco d'interieur pour la grange / le chateau ? on retire quelques trucs et on rajoute
+   des decors qu'on peut acheter / debloquer avec des succes », « Pose libre »). Sur son seul compte (dedansIci).
+   - les modeles : blender/decos-succes*.py, deux fichiers (decos-succes-dedans.glb, et -dehors.glb pour celles de la ferme, qui passent par DECOS, 11-ferme-3d.js) ;
+   - chacun a d'office le mobilier de base de son niveau de grange (INT_BASE), deja pose (INT_DEFAUT) la ou il etait dans les modeles d'avant ; le reste se gagne (succes,
+     S_.decosSuc) ou s'achete chez Pepito (INT_BOUTIQUE : kamas ou pepites d'or) ;
+   - S_.interieur = { grange3: [[id, x, z, r]...] } : une disposition par salle (r : huitiemes de tour) ; le stock = ce qu'on a moins ce qui est pose dans CETTE salle ;
+   - au sol : l'encombrement (INT_TAILLES) ne mord ni les meubles, ni les autres, ni le passage (porte, coffre, boutique, reserves : le chemin est verifie) ; un tapis se pose sous tout ;
+     au mur : le mur du fond ou de gauche, le plus proche du doigt ; un lustre au plafond, au-dessus de n'importe quoi. */
+const INT_MUR = new Set([1, 9, 10, 11, 12, 13, 16, 26, 29, 41, 43, 48, 51, 58, 64, 65, 66, 71, 75, 81, 87, 105].map((n) => 'd' + n).concat(['banniere_orange', 'banniere_bleue', 'banniere_verte', 'lanterne_mur']));
+const INT_PLAFOND = new Set(['d38', 'lustre']), INT_TAPIS = new Set(['d3', 'd36', 'tapis_orange', 'tapis_rouge', 'tapis_bleu', 'tapis_rond']);
+const intGenre = (id) => (INT_MUR.has(id) ? 'mur' : INT_PLAFOND.has(id) ? 'plafond' : INT_TAPIS.has(id) ? 'tapis' : 'sol');
+/* la boutique : [nom, kamas, pepites d'or] */
+const INT_BOUTIQUE = { tapis_orange: ['Tapis orange', 15000], tapis_bleu: ['Tapis bleu', 15000], tapis_rouge: ['Grand tapis rouge', 25000], tapis_rond: ['Tapis rond', 12000], table: ['Table', 10000], chaise: ['Chaise orange', 4000], chaise_bleue: ['Chaise bleue', 4000], fauteuil: ['Fauteuil rouge', 20000],
+  banniere_orange: ['Bannière orange', 12000], banniere_bleue: ['Bannière bleue', 12000], banniere_verte: ['Bannière verte', 12000], lanterne_mur: ['Lanterne murale', 15000], plante: ['Plante verte', 5000], tonneau_deco: ['Tonneau', 4000], foin_deco: ['Botte de foin', 2000], table_carte: ['Table de la carte', 30000], table_banquet: ['Table de banquet', 40000], colonne: ['Colonne', 35000],
+  candelabre: ['Candélabre', 0, 20], vasque: ['Vasque de feu', 0, 30], lustre: ['Lustre', 0, 40], armure: ['Armure', 0, 60], tresor: ['Table au trésor', 0, 100] };
+const intNom = (id) => (INT_BOUTIQUE[id] ? INT_BOUTIQUE[id][0] : SUC_PAR[+id.slice(1)] ? (+id.slice(1) >= 9 && +id.slice(1) <= 19 ? SUC_PAR[+id.slice(1)].nom + ' : ' + SUC_PAR[+id.slice(1)].deco.toLowerCase() : SUC_PAR[+id.slice(1)].deco) : id);
+const intIcone = (id) => 'assets/icones/' + (/^d\d+$/.test(id) ? 'suc-' + id.slice(1) : 'int-' + id) + '.webp?v=' + VERSION_MODELES;
+/* ce que chacun a d'office, selon le niveau de sa grange (1 a 6) */
+const INT_BASE = [{ plante: 1 }, { table: 1, chaise: 2, tapis_rond: 1 }, { tapis_orange: 1, banniere_orange: 1 }, { table_carte: 1, chaise: 1, banniere_orange: 2 }, { table_banquet: 1, chaise_bleue: 6, fauteuil: 1 }, { banniere_bleue: 4, vasque: 2, fauteuil: 1, armure: 2, lustre: 1 }];
+const intBase = () => { const B = {}, n = Math.min(6, niv('qg') + 1); for (let i = 0; i < n; i++) Object.entries(INT_BASE[i]).forEach(([k, v]) => { B[k] = (B[k] || 0) + v; }); return B; };
+const INT_DEFAUT = {
+  grange1: [],
+  grange2: [['tapis_rond', 0.1, 0.75, 0], ['table', 1.8, 1.45, 0], ['chaise', 1.8, 0.75, 0], ['chaise', 1.8, 2.15, 4], ['plante', 3.2, 2.4, 0]],
+  grange3: [['tapis_orange', 0.05, 0.75, 0], ['banniere_orange', 0, -9, 0], ['table', 2.75, 1.6, 0], ['chaise', 2.75, 0.9, 0], ['chaise', 2.75, 2.35, 4], ['plante', 3.95, 2.95, 0]],
+  grange4: [['tapis_orange', 0, 0.9, 0], ['banniere_orange', 0, -9, 0], ['banniere_orange', -9, -2.35, 0], ['banniere_orange', -9, 1.75, 0], ['table_carte', 3.05, 1.75, 0], ['chaise', 3.05, 0.5, 0], ['chaise', 3.0, 3.05, 4], ['chaise', 4.4, 1.75, 6], ['plante', 4.75, 3.55, 0]],
+  grange5: [['tapis_orange', 0, 0.9, 0], ['banniere_orange', 0, -9, 0], ['banniere_orange', -9, -2.6, 0], ['banniere_orange', -9, 1.75, 0], ['table_banquet', 3.95, 1.7, 0], ['chaise_bleue', 3.0, 0.75, 0], ['chaise_bleue', 3.95, 0.75, 0], ['chaise_bleue', 4.9, 0.75, 0], ['chaise_bleue', 3.0, 2.65, 4], ['chaise_bleue', 3.95, 2.65, 4], ['chaise_bleue', 4.9, 2.65, 4], ['fauteuil', -4.1, 1.85, 6], ['plante', 5.7, 4.3, 0]],
+  chateau: [['banniere_bleue', -4.45, -9, 0], ['banniere_bleue', 4.45, -9, 0], ['banniere_bleue', -9, -2.6, 0], ['banniere_bleue', -9, 2.6, 0], ['vasque', -2.1, 4.9, 0], ['vasque', 2.1, 4.9, 0], ['armure', -4.1, -4.45, 0], ['armure', 4.1, -4.45, 0], ['lustre', 0, 0.9, 0], ['table_banquet', 5.6, 2.3, 0], ['chaise_bleue', 4.65, 1.35, 0], ['chaise_bleue', 5.6, 1.35, 0], ['chaise_bleue', 6.55, 1.35, 0], ['chaise_bleue', 4.65, 3.25, 4], ['chaise_bleue', 5.6, 3.25, 4], ['chaise_bleue', 6.55, 3.25, 4],
+    ['table_carte', -5.3, 4.1, 0], ['chaise', -5.3, 5.4, 4], ['chaise', -6.65, 4.1, 2], ['fauteuil', -5.6, -1.4, 7], ['fauteuil', -6.0, 2.0, 5], ['plante', 8.4, 6.4, 0]] };
+/* les lueurs et les flammes : [hauteur, taille] */
+const INT_LUEUR = { candelabre: [1.85, 1.3], lanterne_mur: [1.7, 1.1], lustre: [2.7, 2.6], d38: [2.6, 2.6], d45: [1.0, 0.9], d91: [1.05, 1.2], d92: [1.0, 1.3], d88: [1.1, 0.9], d37: [1.2, 1.3], d34: [1.3, 1.2], d55: [1.2, 1.4], d70: [0.7, 1.0], d74: [1.6, 1.2], vasque: [1.5, 1.9], d5: [0.25, 1.0], d60: [0.5, 0.9], d100: [1.2, 1.4] }, INT_FEU = { vasque: [1.14, 0.85] };
+
+/* ---------- ce qu'on a, ce qui est pose ---------- */
+const salleInt = () => Object.keys(SALLES_DEDANS).find((k) => SALLES_DEDANS[k] === dedansC) || salleVoulue();
+const posees = () => { S_.interieur = S_.interieur || {}; const s = salleInt(); if (!S_.interieur[s]) S_.interieur[s] = (INT_DEFAUT[s] || []).map((a) => calerInt(a.slice())); return S_.interieur[s]; };
+const possedees = () => { const B = intBase(); Object.entries(S_.decosSuc || {}).forEach(([k, v]) => { if (!dehorsSuc(k)) B[k] = (B[k] || 0) + v; }); Object.entries(S_.decosInt || {}).forEach(([k, v]) => { B[k] = (B[k] || 0) + v; }); return B; };
+const dehorsSuc = (id) => /^d\d+$/.test(id) && !!(SUC_PAR[+id.slice(1)] || {}).dehors;
+const stockInt = () => { const B = possedees(); posees().forEach(([id]) => { B[id] = (B[id] || 0) - 1; }); Object.keys(B).forEach((k) => { if (B[k] <= 0) delete B[k]; }); return B; };
+/* une deco murale colle a son mur : le fond (r 0) ou la gauche (r 2), celui dont on est le plus pres */
+function calerInt(a) { const C = dedansC; if (intGenre(a[0]) !== 'mur') return a; const l = (INT_TAILLES[a[0]] || [1])[0] / 2, nord = a[2] + C.Z <= a[1] + C.X;
+  if (nord) { a[1] = borne(a[1], -C.X + l + 0.05, C.X - l - 0.05); a[2] = -C.Z; a[3] = 0; } else { a[1] = -C.X; a[2] = borne(a[2], -C.Z + l + 0.05, C.Z - l - 0.05); a[3] = 2; } return a; }
+function boiteInt([id, x, z, r]) { const [w, , d] = INT_TAILLES[id] || [0.6, 1, 0.6], q = r * Math.PI / 4, c = Math.abs(Math.cos(q)), s = Math.abs(Math.sin(q)), k = r % 2 ? 0.82 : 1, a = (w * c + d * s) / 2 * k, b = (w * s + d * c) / 2 * k; return [x - a, x + a, z - b, z + b]; }
+const croise = (A, B, m) => A[0] < B[1] - m && A[1] > B[0] + m && A[2] < B[3] - m && A[3] > B[2] + m;
+let INT_BOITES = []; /* (les boites des decos posees au sol, pour la marche ; libreDedans les lit) */
+const intGene = (x, z, m) => INT_BOITES.some(([x0, x1, z0, z1]) => x > x0 - m && x < x1 + m && z > z0 - m && z < z1 + m);
+/* pourquoi on ne peut pas la poser la ('' : on peut) ; sauf : son rang, si elle est deja posee */
+function refusInt(a, sauf) {
+  const C = dedansC, G = intGenre(a[0]), B = boiteInt(a), L = posees().filter((x, i) => i !== sauf);
+  if (G === 'mur') { const l = (INT_TAILLES[a[0]] || [1])[0] / 2, axe = a[3] === 0 ? 1 : 2, c = a[axe], b = C.boites;
+    if (L.some((x) => intGenre(x[0]) === 'mur' && x[3] === a[3] && Math.abs(x[axe] - c) < l + (INT_TAILLES[x[0]] || [1])[0] / 2 - 0.05)) return 'Il y a déjà quelque chose à cet endroit du mur.';
+    const M = a[3] === 0 ? (dedansC === SALLES_DEDANS.chateau ? [[5.3, 9], [-9, -5.2]] : [[b[1][0], b[1][1]], [b[2][0], b[2][1]]]) : C.places.cheminee ? [[C.places.cheminee[1] - 1.15, C.places.cheminee[1] + 1.15]] : []; return M.some(([p, q]) => c + l > p + 0.12 && c - l < q - 0.12) ? 'Un meuble prend déjà cette place.' : ''; }
+  if (B[0] < -C.X + 0.02 || B[1] > C.X - 0.02 || B[2] < -C.Z + 0.02 || B[3] > C.Z - 0.02) return 'Trop près du bord.'; if (G === 'plafond') return L.some((x) => intGenre(x[0]) === 'plafond' && croise(B, boiteInt(x), 0)) ? 'Deux lustres ne tiennent pas là.' : '';
+  if (G === 'tapis') return C.boites.some((b) => croise(B, b, 0.12)) ? 'Un meuble gêne.' : L.some((x) => intGenre(x[0]) === 'tapis' && croise(B, boiteInt(x), 0.1)) ? 'Il y a déjà un tapis.' : '';
+  if (C.boites.some((b) => croise(B, b, 0.03)) || C.ronds.some(([x, z, r]) => croise(B, [x - r, x + r, z - r, z + r], 0.05))) return 'Un meuble gêne.'; if (L.some((x) => intGenre(x[0]) === 'sol' && croise(B, boiteInt(x), 0.03))) return 'Une autre déco gêne.';
+  const garde = INT_BOITES, L2 = L.concat([a]); INT_BOITES = L2.filter((x) => intGenre(x[0]) === 'sol').map(boiteInt); C.grille = null; let ok = true;
+  try { const g = grilleDe({ pas: 0.3, min: -9.6, n: 65, libre: null, allee: null }, libreDedans, null), P0 = [0, C.depart]; ok = Object.values(C.places).every((q) => { if (!libreDedans(q[0], q[1], 0.2)) return false; const c = cheminSur(g, libreDedans, null, P0[0], P0[1], q[0], q[1]); return !!c && c.length > 0; }); } catch (e) { ok = true; }
+  INT_BOITES = garde; C.grille = null; return ok ? '' : 'Ça bloquerait le passage.';
+}
+
+/* ---------- les modeles, la scene ---------- */
+let intCharge = null; const MODELES_INT = {};
+function assurerInt() { if (intCharge) return intCharge;
+  intCharge = chargerGlb('assets/modeles/jeu/decos-succes-dedans.glb?v=' + VERSION_MODELES + '-1').then((G) => { versToon(G, { normales: 0.012, sansContour: SC_BATI }); G.traverse((o) => { const m = /^(D|B)([a-z0-9_]+)$/.exec(o.name || ''); if (m) MODELES_INT[m[1] === 'D' ? 'd' + m[2] : m[2]] = o; }); }).catch((e) => { intCharge = null; throw e; }); return intCharge; }
+const PRETS_INT = {}; const modeleInt = (id) => { if (PRETS_INT[id]) return PRETS_INT[id]; const o = MODELES_INT[id]; if (!o) return null; const g = o.clone(true), env = new T.Group(); g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.scale.set(1, 1, 1); env.add(g); return (PRETS_INT[id] = fusionner(env)); };
+let intGroupe = null, intFeux = [], intHalos = [];
+function montrerInt() { /* tout ce qui est pose dans la salle */
+  if (!dedansSalle) return; if (intGroupe && intGroupe.parent) intGroupe.parent.remove(intGroupe); intHalos.forEach((s) => s.material.dispose()); intFeux.forEach((m) => m.material.dispose()); intFeux = []; intHalos = []; intGroupe = new T.Group(); dedansSalle.add(intGroupe); const L = posees(), C = dedansC;
+  L.forEach((a, i) => { const M = modeleInt(a[0]); if (!M) return; const m = M.clone(true), G = intGenre(a[0]), H = C.H || 5.2; m.traverse((o) => { o.userData.intI = i; });
+    const y = G === 'mur' ? Math.max(0, (H - 3.1) * 0.45) : G === 'plafond' ? Math.max(-0.4, H - 4.75) : C.haut(a[1], a[2]); m.position.set(a[1] + (G === 'mur' && a[3] === 2 ? 0.09 : 0), y, a[2] + (G === 'mur' && a[3] === 0 ? 0.09 : 0)); m.rotation.y = a[3] * Math.PI / 4; if (i === DECO.sel) { const t = INT_TAILLES[a[0]] || [1, 1, 1]; const an = new T.Mesh(new T.RingGeometry(Math.max(t[0], t[2]) * 0.62, Math.max(t[0], t[2]) * 0.62 + 0.07, 40), new T.MeshBasicMaterial({ color: '#ffd35a', transparent: true, opacity: 0.9, side: T.DoubleSide, depthWrite: false })); an.raycast = () => {}; if (G === 'mur') an.position.set(0, t[1] / 2 + (['d1', 'd26', 'd105'].includes(a[0]) ? 0.9 : 1.0), 0.2); else { an.rotation.x = -Math.PI / 2; an.position.y = 0.08; } an.renderOrder = 7; m.add(an); }
+    intGroupe.add(m); const lu = INT_LUEUR[a[0]]; if (lu) { const s = new T.Sprite(new T.SpriteMaterial({ map: texLueurInt(), transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0.7 })); s.raycast = () => {}; s.position.set(m.position.x + (G === 'mur' && a[3] === 2 ? 0.3 : 0), y + lu[0], m.position.z + (G === 'mur' && a[3] === 0 ? 0.3 : 0)); s.scale.setScalar(lu[1]); s.userData.t = lu[1]; s.renderOrder = 6; intGroupe.add(s); intHalos.push(s); }
+    const fe = INT_FEU[a[0]]; if (fe) { const f = new T.Mesh(GEO_PLAN, new T.ShaderMaterial({ uniforms: { uT: { value: 0 }, uS: { value: i * 1.7 } }, vertexShader: FEU_VS, fragmentShader: FEU_FS, transparent: true, depthWrite: false, side: T.DoubleSide })); f.raycast = () => {}; f.scale.set(fe[1] * 0.85, fe[1], 1); f.position.set(a[1], y + fe[0] + fe[1] * 0.42, a[2]); f.renderOrder = 6; intGroupe.add(f); intFeux.push(f); } });
+  INT_BOITES = L.filter((a) => intGenre(a[0]) === 'sol').map(boiteInt); C.grille = null; if (rendu.shadowMap) rendu.shadowMap.needsUpdate = true;
+}
+let texLI = null; const texLueurInt = () => (texLI = texLI || texCanvas(64, (x, n) => { const r = x.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); r.addColorStop(0, 'rgba(255,232,190,0.8)'); r.addColorStop(0.3, 'rgba(255,190,90,0.4)'); r.addColorStop(1, 'rgba(255,140,30,0)'); x.fillStyle = r; x.fillRect(0, 0, n, n); }));
+{ const as0 = assurerDedans; assurerDedans = function () { return Promise.all([as0.apply(this, arguments), assurerInt().catch(() => {})]); }; }
+{ const ps0 = poserSalleDedans; poserSalleDedans = function () { const r = ps0.apply(this, arguments); try { DECO.sel = -1; montrerInt(); } catch (e) { console.warn('interieur', e); } return r; }; }
+{ const md0 = majDedans; majDedans = function (dt) { const r = md0.apply(this, arguments); const s = performance.now() / 1000; intFeux.forEach((m) => { m.material.uniforms.uT.value = s; m.quaternion.copy(camera.quaternion); }); intHalos.forEach((h, i) => { h.scale.setScalar(h.userData.t * (0.92 + 0.05 * Math.sin(s * 5.1 + i * 2) + 0.03 * Math.sin(s * 11.3 + i))); }); return r; }; }
+
+/* ---------- le mode Decorer ---------- */
+var DECO = { on: false, sel: -1, filtre: 'tout' };
+function modeDecorer(on) { DECO.on = on; DECO.sel = -1; dedansMarche = null; dedansPas = null; fermerModale(); if ($('dedans-sortir')) $('dedans-sortir').hidden = on; if ($('dedans-deco')) $('dedans-deco').hidden = on || lieu !== 'dedans'; montrerInt(); panneauDeco(); if (!on) sauver(); }
+function panneauDeco() {
+  let p = $('deco-int'); if (!p) { p = document.createElement('div'); p.id = 'deco-int'; document.body.appendChild(p); } p.hidden = !DECO.on; if (!DECO.on) return; const S0 = stockInt(), L = posees(), a = L[DECO.sel], y = p.querySelector('.di-liste') ? p.querySelector('.di-liste').scrollLeft : 0;
+  const F = { tout: ['Tout', () => true], sol: ['Au sol', (id) => intGenre(id) === 'sol'], mur: ['Au mur', (id) => intGenre(id) === 'mur'], autre: ['Tapis et lustres', (id) => /tapis|plafond/.test(intGenre(id))] }, ids = Object.keys(S0).filter((id) => MODELES_INT[id] && F[DECO.filtre][1](id));
+  p.innerHTML = '<div class="di-haut"><b>' + (a ? intNom(a[0]) : 'Décorer') + '</b><span>' + (a ? 'Touche un autre endroit pour la déplacer.' : 'Touche une déco posée, ou choisis-en une ici.') + '</span>' + (a ? (intGenre(a[0]) === 'mur' ? '' : '<button class="btn" data-di="tourner">Tourner</button>') + '<button class="btn discret" data-di="ranger">Ranger</button>' : '') + '<button class="btn kamas" data-di="fini">Terminé</button></div>' +
+    '<div class="di-filtres">' + Object.entries(F).map(([k, [n]]) => '<button type="button" data-di-filtre="' + k + '" aria-pressed="' + (k === DECO.filtre) + '">' + n + '</button>').join('') + '<button type="button" data-di="base">Tout remettre comme au début</button></div>' +
+    '<div class="di-liste">' + (ids.length ? ids.map((id) => '<button type="button" data-di-poser="' + id + '" title="' + intNom(id) + '"><img src="' + intIcone(id) + '" alt="">' + (S0[id] > 1 ? '<b>×' + S0[id] + '</b>' : '') + '<small>' + intNom(id) + '</small></button>').join('') : '<p>Rien à poser ici. Gagne des décos avec les succès (Perso, onglet Succès), ou achètes-en chez Pépito.</p>') + '</div>';
+  p.querySelector('.di-liste').scrollLeft = y;
+}
+/* une deco prise dans la liste arrive au premier endroit libre, en partant du milieu de l'ecran */
+function sortirInt(id) { const C = dedansC, G = intGenre(id), L = [], O = GRANGE_DEDANS, cx = borne(VISEE.x - O.x, -C.X + 0.6, C.X - 0.6), cz = borne(VISEE.z - O.z, -C.Z + 0.6, C.Z - 0.6);
+  if (G === 'mur') { for (let x = -C.X + 0.3; x < C.X; x += 0.35) L.push([x, -C.Z]); for (let z = -C.Z + 0.6; z < C.Z; z += 0.35) L.push([-C.X, z]); } else for (let x = -C.X + 0.4; x < C.X; x += 0.4) for (let z = -C.Z + 0.4; z < C.Z; z += 0.4) L.push([x, z]);
+  L.sort((p, q) => Math.hypot(p[0] - cx, p[1] - cz) - Math.hypot(q[0] - cx, q[1] - cz)); for (const [x, z] of L) { const a = calerInt([id, +x.toFixed(2), +z.toFixed(2), 0]); if (!refusInt(a, -1)) { posees().push(a); DECO.sel = posees().length - 1; son('planter'); montrerInt(); panneauDeco(); return true; } }
+  toast('Plus de place pour ça ici : range quelque chose.', 'alerte'); return false; }
+function clicDeco(hits) {
+  const O = GRANGE_DEDANS, L = posees(), h = hits.find((x) => x.object.userData && x.object.userData.intI != null), i = h ? h.object.userData.intI : -1, a = L[DECO.sel];
+  if (i >= 0 && i !== DECO.sel && !(a && intGenre(L[i][0]) === 'tapis')) { DECO.sel = i; son('clic'); montrerInt(); panneauDeco(); return; } if (!a) { if (i >= 0) { DECO.sel = i; montrerInt(); panneauDeco(); } return; }
+  const R = ray.ray, C = dedansC, sur = (axe, v) => { const d = R.direction[axe]; if (Math.abs(d) < 1e-5) return null; const t = (v - R.origin[axe]) / d; return t > 0 ? new T.Vector3().copy(R.origin).addScaledVector(R.direction, t) : null; }; let x, z;
+  if (intGenre(a[0]) === 'mur') { const N = sur('z', O.z - C.Z), W = sur('x', O.x - C.X), H = C.H || 5.2, okN = N && N.y > 0 && N.y < H + 0.5 && Math.abs(N.x - O.x) < C.X, okW = W && W.y > 0 && W.y < H + 0.5 && Math.abs(W.z - O.z) < C.Z; if (okN) { x = N.x - O.x; z = -C.Z; } else if (okW) { x = -C.X; z = W.z - O.z; } else { toast('Celle-là se pend au mur : touche un mur.'); return; } }
+  else { const p = sur('y', O.y); if (!p) return; x = p.x - O.x; z = p.z - O.z; }
+  const b = calerInt([a[0], +x.toFixed(2), +z.toFixed(2), a[3]]), non = refusInt(b, DECO.sel); if (non) { toast(non, 'alerte'); son('gelee'); return; } L[DECO.sel] = b; son('planter'); montrerInt(); panneauDeco();
+}
+{ const cd0 = clicDedans; clicDedans = function (hits) { if (DECO.on) { clicDeco(hits); return; } return cd0.apply(this, arguments); }; }
+{ const dc0 = dedansClavier; dedansClavier = function (d) { if (DECO.on) d = null; return dc0.call(this, d); }; }
+{ const ag0 = agirDedans; agirDedans = function () { if (DECO.on) return false; return ag0.apply(this, arguments); }; }
+{ const so0 = sortirDedans; sortirDedans = async function () { if (DECO.on) modeDecorer(false); return so0.apply(this, arguments); }; }
+{ const ba0 = barreDedans; barreDedans = function (on) { const r = ba0.apply(this, arguments); let b = $('dedans-deco'); if (!b) { b = document.createElement('button'); b.id = 'dedans-deco'; b.className = 'btn kamas'; b.textContent = 'Décorer'; b.addEventListener('click', () => { if (lieu === 'dedans') modeDecorer(true); }); document.body.appendChild(b); } b.hidden = !on; return r; }; }
+document.addEventListener('click', (e) => {
+  const b = e.target.closest && e.target.closest('[data-di],[data-di-filtre],[data-di-poser]'); if (!b || !DECO.on) return; e.stopPropagation(); const D = b.dataset, L = posees(), a = L[DECO.sel];
+  if (D.diFiltre) { DECO.filtre = D.diFiltre; panneauDeco(); return; } if (D.diPoser) { sortirInt(D.diPoser); return; }
+  if (D.di === 'fini') { modeDecorer(false); return; } if (D.di === 'base') { S_.interieur[salleInt()] = null; DECO.sel = -1; posees(); montrerInt(); panneauDeco(); son('planter'); toast('La salle est remise comme au début ; tes autres décos t\'attendent dans la liste.', 'or'); return; }
+  if (!a) return; if (D.di === 'ranger') { L.splice(DECO.sel, 1); DECO.sel = -1; son('planter'); montrerInt(); panneauDeco(); return; }
+  if (D.di === 'tourner') { for (let k = 1; k <= 8; k++) { const c = [a[0], a[1], a[2], (a[3] + k) % 8]; if (!refusInt(c, DECO.sel)) { L[DECO.sel] = c; son('clic'); montrerInt(); return; } } toast('Pas la place de la tourner ici.', 'alerte'); } });
+
+/* ---------- celles de la ferme : des decorations comme les autres (Mes decorations, Amenager) ---------- */
+const INT_PR = { les: [2, 74, 93], la: [20, 21, 25, 40, 42, 52, 60, 68, 73, 76, 79, 85, 86, 90, 113, 109] };
+Object.values(SUC_PAR).filter((I) => I.dehors).forEach((I) => { DECOS['suc_' + I.n] = { nom: I.deco === 'Sa statue' ? 'Statue du Poisson-Chaton' : I.deco, prix: 0, niv: 1, pr: INT_PR.les.includes(I.n) ? 'les' : INT_PR.la.includes(I.n) ? 'la' : 'le', succes: I.n }; });
+let dehorsCharge = null; const decosDehorsLa = () => !!S_ && (Object.keys(S_.decos || {}).some((k) => /^suc_/.test(k) && S_.decos[k] > 0) || (S_.cases || []).some((c) => c.type === 'deco' && /^suc_/.test(c.deco || '')));
+function assurerDehors() { if (dehorsCharge || !decosDehorsLa()) return dehorsCharge; dehorsCharge = chargerGlb('assets/modeles/jeu/decos-succes-dehors.glb?v=' + VERSION_MODELES + '-1').then((G) => { versToon(G, { echelle: 0.012, souple: SOUPLE_ILE, sansContour: SC_ILE, douce: true, centre: true }); Object.keys(DECOS).filter((k) => DECOS[k].succes).forEach((k) => { if (G.getObjectByName('D' + DECOS[k].succes)) MODELES['deco_' + k] = gabaritEchelle(G, 'D' + DECOS[k].succes, 1); }); if (S_ && S_.perso) construireDecos(); }).catch((e) => { dehorsCharge = null; console.warn('decos dehors', e); }); return dehorsCharge; }
+{ const ad0 = assurerDecos; assurerDecos = function () { assurerDehors(); return ad0.apply(this, arguments); }; }
+/* un succes reclame range sa deco de la ferme dans « Mes decorations » */
+{ const pr0 = prendreSucces; prendreSucces = function (n) { const r = pr0.apply(this, arguments); if (r && SUC_PAR[n].dehors) { S_.decos = S_.decos || {}; S_.decos['suc_' + n] = (S_.decos['suc_' + n] || 0) + 1; assurerDehors(); } return r; }; }
+
+/* ---------- la boutique de Pepito : les decos ---------- */
+var BOUT = { onglet: 'pass' };
+const ONGLETS_BOUT = [['pass', 'Pass et pépites'], ['decos', 'Décos']];
+const CORPS_BOUT = { decos: () => '<p class="hdv-aide">Des meubles pour ta grange. Ils arrivent dans ta liste de décos : dedans, touche <b>Décorer</b>.</p><div class="bt-grille">' + Object.entries(INT_BOUTIQUE).map(([id, [nom, k, p]]) => { const n = possedees()[id] || 0, ok = p ? ogr().n >= p : S_.kamas >= k; return '<div class="bt-carte"><img src="' + intIcone(id) + '" alt=""><b>' + nom + '</b><small>' + (n ? 'tu en as ' + n : '&nbsp;') + '</small><button class="btn kamas mini" data-bt-deco="' + id + '"' + (ok ? '' : ' disabled') + '>' + (p ? p + ' ◆' : fmt(k) + ' ' + KAMA) + '</button></div>'; }).join('') + '</div>' };
+{ const ob0 = ouvrirBoutique; ouvrirBoutique = function () { const c0 = $('carte'), y = modaleOuverte === 'boutique' && c0 ? c0.scrollTop : 0, r = ob0.apply(this, arguments); if (!passIci() || modaleOuverte !== 'boutique') return r; const c = $('carte'), P = c.querySelector('.cc-pepito'); if (!P) return r;
+    P.insertAdjacentHTML('afterend', '<div class="vg-onglets bt-onglets">' + ONGLETS_BOUT.map(([k, n]) => '<button type="button" class="' + (BOUT.onglet === k ? 'on' : '') + '" data-bt-onglet="' + k + '">' + n + '</button>').join('') + '</div>'); if (CORPS_BOUT[BOUT.onglet]) { const O = c.querySelector('.bt-onglets'); while (O.nextElementSibling) O.nextElementSibling.remove(); O.insertAdjacentHTML('afterend', CORPS_BOUT[BOUT.onglet]()); } c.classList.add('grange'); c.scrollTop = y; return r; }; }
+/* payer Pepito : k kamas ou p pepites d'or */
+function payerPepito(k, p, quoi) { const o = ogr(); if (p) { if (o.n < p) { toast('Il te manque ' + (p - o.n) + ' pépites d\'or.', 'alerte'); return false; } o.n -= p; o.journal.unshift({ t: secReel(), n: -p, pourquoi: quoi }); o.journal.length = Math.min(o.journal.length, 20); return true; } if (S_.kamas < k) { toast('Il te manque ' + fmt(k - S_.kamas) + ' kamas.', 'alerte'); return false; } S_.kamas -= k; return true; }
+document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-bt-onglet],[data-bt-deco]'); if (!b || !passIci()) return; e.stopPropagation(); if (b.dataset.btOnglet) { BOUT.onglet = b.dataset.btOnglet; ouvrirBoutique(); $('carte').scrollTop = 0; return; }
+  const id = b.dataset.btDeco, I = INT_BOUTIQUE[id]; if (!I || !payerPepito(I[1], I[2], I[0].toLowerCase())) return; (S_.decosInt = S_.decosInt || {})[id] = (S_.decosInt[id] || 0) + 1; son('kamas'); sauver(); rendreHaut(); toast(I[0] + ' : dans ta liste de décos. Touche Décorer pour la poser.', 'or'); ouvrirBoutique(); });
