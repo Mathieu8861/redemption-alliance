@@ -69,7 +69,7 @@ function habillerSalle(G, lot) {
 }
 function assurerDedans(nom) {
   const C = SALLES_DEDANS[nom], m = 'dedans-' + nom; if (MODELES[m]) return Promise.resolve(); if (DEDANS_CHARGE[nom]) return DEDANS_CHARGE[nom];
-  DEDANS_CHARGE[nom] = Promise.all((C.lots || LOTS_SALLE).map((l) => chargerGlb('assets/modeles/jeu/salles/' + nom + '-' + l + '.glb?v=' + VERSION_SALLES).then((G) => habillerSalle(G, l)))).then((L) => {
+  DEDANS_CHARGE[nom] = Promise.all((C.lots || LOTS_SALLE).map((l) => chargerGlb('assets/modeles/jeu/salles/' + nom + '-' + l + '.glb?v=' + VERSION_SALLES).then((G) => habillerSalle(G, l))).concat(assurerPepito('marchand'))).then((L) => { L.pop();
     const env = new T.Group(); L.forEach((G) => env.add(G)); MODELES[m] = env;
   }).catch((e) => { DEDANS_CHARGE[nom] = null; throw e; });
   return DEDANS_CHARGE[nom];
@@ -90,6 +90,12 @@ function poserSalleDedans(nom) {
    (14-epouvantail.js), en marchand : sans canon, le sac de pepites a gauche, une pepite dans la main droite, ses pepites qui tournent autour de lui */
 let pepitoBout = null;
 function construirePepito(salle, place) {
+  const X = copiePepito('marchand');
+  if (X) { /* le nouveau marchand (14-epouvantail.js, assurerPepito) */
+    const g = new T.Group(), haut = new T.Group(); haut.add(X.haut, X.tete, X.bras); g.add(X.bas, haut); const offerte = X.pepite.clone(true); offerte.scale.setScalar(1.15); offerte.position.set(0.02, -0.65, 0.05); X.bras.add(offerte);
+    const pepites = rondePepites(X, 5, 0.78, 1.4); g.add(pepites); g.position.set(place[0], 0, place[1]); g.rotation.y = place[2]; g.traverse((o) => { o.raycast = () => {}; }); salle.add(g);
+    pepitoBout = { g, haut, tete: X.tete, brasD: X.bras, pepites, voyant: X.voyant, visiere: X.visiere, offerte, s: 0 }; return;
+  }
   const or = '#e8b84a', acier = '#9aa6ad', fonce = '#3d434a', rouge = new T.MeshBasicMaterial({ color: '#ff2a2a' });
   const g = new T.Group(), corps = new T.Group(); g.add(corps);
   [-1, 1].forEach((sg) => { const cuisse = cyl(0.09, 0.08, 0.45, acier, 10); cuisse.position.set(sg * 0.16, 0.78, 0); corps.add(cuisse); const genou = sphere(0.1, or, 1); genou.position.set(sg * 0.16, 0.55, 0.02); corps.add(genou);

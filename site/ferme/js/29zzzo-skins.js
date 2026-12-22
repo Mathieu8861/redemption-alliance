@@ -10,7 +10,7 @@ const SKINS = {   /* cle : [nom, emplacement, kamas, pepites, 'lot de succes'] *
   capefeu: ['Cape de feu', 'cape', 0, 0, 11], capeplumes: ['Cape de plumes', 'cape', 200000, 0], capepirate: ['Pavillon noir', 'cape', 250000, 0], capegivre: ['Cape de givre', 'cape', 0, 120], capenuit: ['Cape étoilée', 'cape', 0, 150], caperoyale: ['Cape royale', 'cape', 0, 250] };
 Object.entries(SKINS).forEach(([k, [nom, emp]]) => { APPARATS[k] = { nom, emp, ico: 'skin-' + k, webp: true, neuf: true, desc: 'Il se porte par-dessus ta ' + emp + ' : tu gardes ses caractéristiques.' }; });
 const skinsIci = () => { try { return !!passIci(); } catch (e) { return false; } };
-const skinIcone = (k) => 'assets/icones/' + APPARATS[k].ico + (APPARATS[k].webp ? '.webp' : '.png') + '?v=' + VERSION_MODELES;
+const skinIcone = (k) => 'assets/icones/' + APPARATS[k].ico + (APPARATS[k].webp ? '.webp' : '.png') + '?v=20261222b'; /* (leur propre version : icones refaites le 22/12) */
 window.apparatCape = () => { try { return apparatPorte('cape'); } catch (e) { return ''; } };
 /* d'ou il vient, en clair */
 const skinSource = (k) => { const s = SKINS[k]; if (!s) return 'Un cadeau rare de l\'Arène de Noël'; if (s[4] != null) return 'Liste de succès « ' + SUCCES_LISTES[s[4]].nom + ' » complète'; return (s[3] ? s[3] + ' ◆' : fmt(s[2]) + ' ' + KAMA) + ' chez Pépito'; };

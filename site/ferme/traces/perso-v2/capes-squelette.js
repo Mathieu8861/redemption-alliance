@@ -194,7 +194,8 @@ window.capesSquelette = (() => {
        repoussait en arriere, et le bas de la cape sautait de 30 a 40° a chaque image entre les deux (vampire, Ecorce, Bouftou), sans position stable possible.
        L'epee ne retient plus le tissu (comme celle de l'Iop femme depuis le 12/12) : elle est posee sur la cape par les reperes dos_<cape> et dessinee par-dessus
        au pochoir. Le carquois du Cra retient toujours le tissu. RESSORT.objets = true pour remettre l'epee (essais) */
-    const objs = S.objets.filter((o) => o.o.visible && (R_.objets || !/^epee/.test(o.o.name))).map((o) => { const m = new T.Matrix4().multiplyMatrices(_gi, o.par.matrixWorld); return Object.assign({ m, mi: m.clone().invert() }, o); });   /* (l'epee du Iop n'est au dos qu'hors combat) */
+    /* (22/12/2026 : sur une cape de skin, le carquois du Cra ne retient plus le tissu non plus : il l'ecrasait dans la tunique, qui passait au travers ; il reste pose et dessine par-dessus) */
+    const objs = S.objets.filter((o) => o.o.visible && (R_.objets || !/^cape[a-z]/.test(G.userData.capeSq.pano)) && (R_.objets || !/^epee/.test(o.o.name))).map((o) => { const m = new T.Matrix4().multiplyMatrices(_gi, o.par.matrixWorld); return Object.assign({ m, mi: m.clone().invert() }, o); });   /* (l'epee du Iop n'est au dos qu'hors combat) */
     const grav = new T.Vector3(0, -1, 0).applyQuaternion(gqi);   // (la gravite du monde, vue du perso)
     const k60 = R_.pas * 60, garde = Math.pow(1 - R_.trainee, k60), force = R_.pas * k60, rb = R_.rayonBout / echelle, marge = R_.marge / echelle;
     /* le tissu de l'os : tourner l'os pour sortir le point P (de bras de levier depuis la tete) de la penetration pen, le long de n */

@@ -9,6 +9,26 @@ const pepitoTire = (k) => !(S_ && S_.pepito && S_.pepito[k] === false); /* les r
 const EPOU = [null, null, null, { portee: 8 * S, delai: 3 * SEC, cadence: 3.5, deg: 40 }, { portee: 99, delai: 1 * SEC, cadence: 2.2, deg: 60 }, /* (« l'epouvantail tape pas les Tofus » : portee 8 en unites du jeu, soit 4 cases, pour « 8 cases » promises ; le niveau 4 couvre toute l'ile, comme annonce) */ { portee: 99, delai: 0.45 * SEC, cadence: 1.0, deg: 150 }];
 const plumeDuLaser = () => { S_.grange.plume = (S_.grange.plume || 0) + 1; rendreGrange(); }; /* (niveau 5 : chaque Tofu abattu hors vague laisse sa Plume de Tofu, 05/11/2026) */
 const PEPITO_TRON = ['PÉPITO-TRON en ligne. Les Tofus ont été prévenus. Ils n\'ont pas aimé.', 'le laser est offert. oui, offert. ne t\'habitue pas.', 'un Tofu abattu, c\'est une récolte sauvée et une plume pour ta grange. de rien.', 'mode terminator activé. je reviendrai... avec des plumes.', 'j\'ai scanné ta ferme : 0 Tofu, que des plumes.'];
+/* PEPITO REFAIT (22/12/2026, « refait bien Pepito aussi, le robot qui tue les Tofus et celui dans notre grange », Mathieu) : deux modeles cuits comme les decos et les salles
+   (blender/pepito/pepito.py), le Tron a la ferme et le marchand au comptoir. Un noeud par piece qui bouge (bas, haut, tete, bras, pepite), les lueurs rouges a part.
+   PEPITO_NEUF.tous = true : pour tous les joueurs ; sinon sur le seul compte de Mathieu, l'ancien robot reste ailleurs. */
+const PEPITO_NEUF = { tous: false, v: '20261222c' }, PEPITO_CHARGE = {};
+const pepitoNeuf = () => PEPITO_NEUF.tous || (typeof compteTest === 'function' && compteTest());
+function assurerPepito(qui) {
+  if (PEPITO_CHARGE[qui]) return PEPITO_CHARGE[qui]; if (!pepitoNeuf()) return Promise.resolve(null);
+  return (PEPITO_CHARGE[qui] = chargerGlb('assets/modeles/jeu/pepito-' + qui + '.glb?v=' + PEPITO_NEUF.v).then((G) => { const L = [], R = { ombre: { value: new T.Vector3(0.74, 0.74, 0.82) }, dir: RENDU_B.dir, cle: 'pepito', lisse: [-0.12, 0.32] }; G.traverse((m) => { if (m.isMesh) L.push(m); });
+    let mat = null; L.forEach((m) => { if (!m.material.map) { m.material = new T.MeshBasicMaterial({ color: m.name === 'yeux' ? '#ffe3d6' : '#ff2a2a' }); return; }
+      if (!mat) { const t = m.material.map; t.encoding = T.LinearEncoding; t.anisotropy = 4; t.needsUpdate = true; mat = matiereB(new T.MeshToonMaterial({ color: '#ffffff', map: t, gradientMap: grad }), R); }
+      m.material = mat; m.castShadow = true; const k = new T.Mesh(geoContour(m.geometry), contourMat(0.009)); k.userData.ep = 0.009; k.castShadow = false; m.add(k); });
+    return (MODELES['pepito-' + qui] = G); }).catch(() => { delete PEPITO_CHARGE[qui]; return null; }));
+}
+/* une copie prete a animer : { bas, haut, tete, bras, pepite, visiere, coeur, voyant, bout } ; les lueurs ont leur propre matiere */
+function copiePepito(qui) {
+  const G = MODELES['pepito-' + qui]; if (!G || !pepitoNeuf()) return null; const C = G.clone(true), P = {};
+  C.traverse((o) => { if (['bas', 'haut', 'tete', 'bras', 'pepite', 'visiere', 'coeur', 'voyant', 'bout', 'visee', 'noyau'].includes(o.name)) P[o.name] = o; if (o.isMesh && o.material.isMeshBasicMaterial && !o.material.userData.contour) o.material = o.material.clone(); });
+  P.pepite.position.set(0, 0, 0); return P;
+}
+function rondePepites(P, n, R, y) { const G = new T.Group(); G.position.y = y; for (let k = 0; k < n; k++) { const q = P.pepite.clone(true), a = k / n * Math.PI * 2; q.position.set(Math.cos(a) * R, Math.sin(a * 2) * 0.12, Math.sin(a) * R); q.rotation.set(k, k * 2, 0); G.add(q); } return G; }
 let epou = null; /* { g: arme et armure posees sur l'epouvantail, tete, canon, pepites, cd, base } */
 const epouvantailMesh = () => batisMesh.find((m) => { const c = S_.cases.find((x) => x.id === m.userData.cellule); return c && c.type === 'epouvantail'; });
 function equiperEpouvantail() {
@@ -17,7 +37,13 @@ function equiperEpouvantail() {
   const b = new T.Box3().setFromObject(m), H = b.max.y - b.min.y, g = new T.Group(); g.position.set(m.position.x, m.position.y, m.position.z); scene.add(g);
   const tete = new T.Group(); tete.position.y = H * 0.62; g.add(tete); /* la tourelle qui vise, a hauteur d'epaule */
   let canon;
-  if (n >= 5) { /* le PEPITO-TRON : un vrai petit robot a la place de l'epouvantail (il garde son chapeau de paille) */
+  const X = n >= 5 ? copiePepito('tron') : null; if (n >= 5 && !X && pepitoNeuf()) assurerPepito('tron').then((G) => { if (G && S_) equiperEpouvantail(); });
+  if (X) { /* le nouveau : les jambes suivent le quart de tour de l'amenagement, le haut pivote vers la cible */
+    const ry0 = m.rotation.y, up = 0.1; tete.position.y = up; X.bas.position.y = up; X.bas.rotation.y = ry0; g.add(X.bas); tete.add(X.haut, X.tete, X.bras); tete.rotation.y = ry0;
+    canon = X.bras; const bout = new T.Object3D(); bout.position.set(0, -0.11, 0.72); canon.add(bout); canon.userData.bout = bout;
+    const pepites = rondePepites(X, 5, 0.8, 1.4); g.add(pepites); g.scale.setScalar(H / 2.6);
+    epou = { g, tete, canon, pepites, voyant: X.voyant, visiere: X.visiere, coeur: X.coeur, crane: X.tete, noyau: X.noyau, gueule: X.bout, zc: canon.position.z, recul: 0, cd: 1, n, remplace: m, ry0 }; ancres.epouvantail = new T.Vector3(m.position.x, m.position.y + H + 0.35, m.position.z);
+  } else if (n >= 5) { /* le PEPITO-TRON : un vrai petit robot a la place de l'epouvantail (il garde son chapeau de paille) */
     const or = '#e8b84a', acier = '#9aa6ad', fonce = '#3d434a', rouge = new T.MeshBasicMaterial({ color: '#ff2a2a' });
     tete.position.y = 0; /* tout le haut du corps pivote vers la cible */
     const bas = new T.Group(); g.add(bas); /* (05/11/2026 : les jambes suivent le quart de tour de l'amenagement, le haut scanne autour) */
@@ -70,6 +96,7 @@ function majEpouvantail(dt, s) { if (lieu === 'arene' || lieu === 'ile' || (MODE
   const n = niv('epouvantail'), E = EPOU[Math.min(5, n)], pos = epou.g.position; epou.g.visible = !enRuine('epouvantail'); /* (le niveau 6 garde les reglages du 5, plus les voleurs) */
   if (epou.remplace) epou.remplace.visible = false;
   if (epou.pepites && GRAPH.decor !== false) { epou.pepites.rotation.y += dt * 1.6; epou.coeur.material.color.setHSL(0, 1, 0.5 + Math.sin(s * 5) * 0.12); epou.voyant.visible = Math.sin(s * 6) > -0.3; epou.visiere.material.color.setHSL(0, 1, 0.5 + Math.sin(s * 4) * 0.08); }
+  if (epou.crane && GRAPH.decor !== false) { epou.crane.rotation.z = Math.sin(s * 1.3) * 0.05; epou.crane.rotation.x = Math.sin(s * 0.9) * 0.04; epou.recul = Math.max(0, epou.recul - dt * 3.2); epou.canon.position.z = epou.zc - 0.2 * epou.recul * epou.recul; epou.canon.rotation.x = -0.16 * epou.recul; { const ch = 1 - Math.min(1, epou.cd / ((EPOU[Math.min(5, n)] || {}).cadence || 1)); epou.noyau.material.color.setHSL(0.01 + 0.04 * ch * (0.5 + 0.5 * Math.sin(s * 9)), 1, 0.26 + 0.3 * ch); epou.gueule.material.color.setHSL(0.02, 1, epou.recul > 0.5 ? 0.86 : 0.3 + 0.2 * ch); } epou.pepites.children.forEach((q, k) => { q.rotation.x += dt * 1.6; q.rotation.y += dt * (1.2 + k * 0.2); }); } /* (sa tete dodeline ; son canon recule a chaque tir, son coeur d'energie se vide puis se recharge) */
   if (!E || enRuine('epouvantail')) return;
   epou.cd = Math.max(0, epou.cd - dt);
   /* la cible : hors vague, un Tofu qui picore un champ depuis assez longtemps, le Tofu sauvage ; au niveau 6, les voleurs de VSA (ceux des raids
@@ -94,12 +121,14 @@ function majEpouvantail(dt, s) { if (lieu === 'arene' || lieu === 'ile' || (MODE
     const p = cible.champ; if (!p.tofu) return; const nuisible = p.nuisible; p.tofu = 0; p.nuisible = null; p.tofuParti = Date.now(); rendreCase(p.id); gagnerXp(1); p.nuisible = nuisible; /* (le nom du toast, puis on l'oublie) */
     const bete = p.nuisible === 'wabbit' ? 'Wabbit' : 'Tofu'; p.nuisible = null; if (n >= 5 && bete === 'Tofu') plumeDuLaser(); toast(n >= 5 ? 'PÉPITO-TRON : ' + bete + ' neutralisé sur ton ' + PAR_ID[p.c].nom + (bete === 'Tofu' ? '. +1 Plume de Tofu à la grange.' : '.') : 'L\'épouvantail a chassé un ' + bete + ' de ton ' + PAR_ID[p.c].nom + ' !', 'or'); sauver();
   };
+  if (epou.crane) epou.recul = 1;
   if (n >= 5) { /* le laser : un trait rouge instantane qui s'eteint */
     const L = de.distanceTo(vers), rayon = new T.Mesh(new T.CylinderGeometry(0.045, 0.045, L, 6, 1, true), new T.MeshBasicMaterial({ color: '#ff2a2a', transparent: true, opacity: 0.95, depthWrite: false }));
     const coeur = new T.Mesh(new T.CylinderGeometry(0.018, 0.018, L, 6, 1, true), new T.MeshBasicMaterial({ color: '#fff0f0', transparent: true, depthWrite: false })); rayon.add(coeur);
+    if (epou.crane) { rayon.scale.x = rayon.scale.z = 1.5; const halo = new T.Mesh(new T.CylinderGeometry(0.13, 0.13, L, 8, 1, true), new T.MeshBasicMaterial({ color: '#ff5a2a', transparent: true, opacity: 0.35, depthWrite: false, blending: T.AdditiveBlending })); rayon.add(halo); rayon.userData.halo = halo; pouf(de.x, de.y - 0.3, de.z, 1.4, '#ff7a3a'); }
     rayon.position.copy(de).lerp(vers, 0.5); rayon.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), vers.clone().sub(de).normalize()); scene.add(rayon);
     pouf(x, y - 0.6, z, 2, '#ff3a3a'); pouf(x, y - 0.6, z, 1.2, '#f2b630'); touche();
-    let t = 0; effets.push((dt2) => { t += dt2 / 0.25; rayon.material.opacity = 0.95 * (1 - t); coeur.material.opacity = 1 - t; rayon.scale.x = rayon.scale.z = 1 + t; if (t >= 1) { jeter(rayon); return true; } });
+    let t = 0; effets.push((dt2) => { t += dt2 / 0.25; rayon.material.opacity = 0.95 * (1 - t); coeur.material.opacity = 1 - t; if (rayon.userData.halo) rayon.userData.halo.material.opacity = 0.35 * (1 - t); rayon.scale.x = rayon.scale.z = (rayon.userData.halo ? 1.5 : 1) + t; if (t >= 1) { jeter(rayon); return true; } });
     return;
   }
   const fl = boite(0.035, 0.035, 0.5, '#d9c08a'); scene.add(fl); fl.position.copy(de); fl.lookAt(vers); let t = 0;
