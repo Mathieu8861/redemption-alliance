@@ -49,7 +49,7 @@ const salleVoulue = () => (aChateau() ? 'chateau' : 'grange' + Math.max(1, Math.
 /* LES SALLES REFAITES (22/12/2026, « refait l'interieur du chateau etc pour que ce soit carre », Mathieu, « comme les items de deco ») : blender/salles-v2, chaque salle en
    lots (sol, murs, meubles) a la texture cuite (matieres, creux, lumiere du foyer et des fenetres). Rendu B comme les decos ; le sol et les murs recoivent en plus les ombres
    du perso, de Pepito et des meubles ; pas de contour noir sur le sol */
-const VERSION_SALLES = '20261222b', LOTS_SALLE = ['sol', 'murs', 'meubles'];
+const VERSION_SALLES = '20261222c', LOTS_SALLE = ['sol', 'murs', 'meubles'];
 function geoContour(g) { /* (le contour pousse le long d'une normale par POINT, pas par face : sinon il se dechire aux aretes vives et tache les petites pieces en noir) */
   const P = g.attributes.position, N = g.attributes.normal, n = P.count, C = new Map(), S = new Float32Array(n * 3), id = new Int32Array(n), v = new T.Vector3();
   for (let i = 0; i < n; i++) { const c = Math.round(P.getX(i) * 2000) + '_' + Math.round(P.getY(i) * 2000) + '_' + Math.round(P.getZ(i) * 2000); let k = C.get(c); if (k === undefined) { k = i; C.set(c, i); } id[i] = k; S[k * 3] += N.getX(i); S[k * 3 + 1] += N.getY(i); S[k * 3 + 2] += N.getZ(i); }
@@ -58,33 +58,57 @@ function geoContour(g) { /* (le contour pousse le long d'une normale par POINT, 
 }
 function habillerSalle(G, lot) {
   const R = { ombre: { value: lot === 'meubles' ? new T.Vector3(0.8, 0.79, 0.82) : new T.Vector3(0.9, 0.88, 0.9) }, dir: RENDU_B.dir, cle: 'salle-' + (lot === 'meubles' ? 'm' : 's'), lisse: [-0.12, 0.32] }, L = []; G.traverse((m) => { if (m.isMesh) L.push(m); });
+  /* « trait_... » (blender/alleger-interieurs.py, 22/12/2026) : une copie legere du lot, qui ne sert qu'au contour et aux ombres ; le vrai modele n'est dessine qu'une fois */
+  const trait = L.find((m) => /^trait_/.test(m.name || '')); if (trait) { L.splice(L.indexOf(trait), 1); const k = new T.Mesh(geoContour(trait.geometry), contourMat(0.009)); k.userData.ep = 0.009; k.userData.sansLot = true; k.castShadow = true; k.raycast = () => {}; k.position.copy(trait.position); k.quaternion.copy(trait.quaternion); k.scale.copy(trait.scale); trait.parent.add(k); trait.parent.remove(trait); }
   L.forEach((m) => { const n = m.name || '', c = m.material.color;
     if (/^lumiere/.test(n)) { m.material = new T.MeshBasicMaterial({ color: c.clone().convertLinearToSRGB() }); m.castShadow = false; return; }
     if (/^verre/.test(n)) { m.material = new T.MeshToonMaterial({ color: c.clone().convertLinearToSRGB(), gradientMap: grad, transparent: true, opacity: 0.26, depthWrite: false }); m.castShadow = false; m.renderOrder = 4; return; }
     if (!m.material.map) return; m.material.map.encoding = T.LinearEncoding; m.material.map.anisotropy = 4; m.material.map.needsUpdate = true;
-    m.material = matiereB(new T.MeshToonMaterial({ color: '#ffffff', map: m.material.map, gradientMap: grad }), R); m.castShadow = lot === 'meubles'; m.receiveShadow = lot !== 'meubles';
+    m.material = matiereB(new T.MeshToonMaterial({ color: '#ffffff', map: m.material.map, gradientMap: grad }), R); m.castShadow = lot === 'meubles' && !trait; m.userData.ombreSiTrait = !!trait; m.receiveShadow = lot !== 'meubles';
     if (m.receiveShadow) { const av = m.material.onBeforeCompile; m.material.onBeforeCompile = (sh, r) => { av(sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <shadowmap_pars_fragment>', '#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>').replace('+ totalEmissiveRadiance, diffuseColor.a);', '+ totalEmissiveRadiance, diffuseColor.a);\ngl_FragColor.rgb *= mix(vec3(0.62, 0.55, 0.62), vec3(1.0), getShadowMask());'); }; }
-    if (lot !== 'sol') { const k = new T.Mesh(geoContour(m.geometry), contourMat(0.009)); k.userData.ep = 0.009; k.castShadow = false; m.add(k); } });
+    if (lot !== 'sol' && !trait) { const k = new T.Mesh(geoContour(m.geometry), contourMat(0.009)); k.userData.ep = 0.009; k.castShadow = false; m.add(k); } });
   return G;
 }
+const adresseSalle = (nom, l) => 'assets/modeles/jeu/salles/' + nom + '-' + l + '.glb?v=' + VERSION_SALLES;
+/* l'avancee du chargement d'un interieur, pour la petite barre du voile (22/12/2026) */
+const AVANCE_DEDANS = { n: 0, fait: 0 };
+function suivreDedans(p) { AVANCE_DEDANS.n++; const fini = () => { AVANCE_DEDANS.fait++; barreVoile(); }; p.then(fini, fini); return p; }
+function barreVoile(texte) { const v = $('voile'); let b = v.querySelector('.voile-ch'); if (texte === '') { if (b) b.remove(); return; }
+  if (texte && !b) { b = document.createElement('div'); b.className = 'voile-ch'; b.innerHTML = '<b></b><i><u></u></i>'; b.firstChild.textContent = texte; v.appendChild(b); }
+  if (b) b.querySelector('u').style.width = Math.round(100 * AVANCE_DEDANS.fait / Math.max(1, AVANCE_DEDANS.n)) + '%'; }
 function assurerDedans(nom) {
   const C = SALLES_DEDANS[nom], m = 'dedans-' + nom; if (MODELES[m]) return Promise.resolve(); if (DEDANS_CHARGE[nom]) return DEDANS_CHARGE[nom];
-  DEDANS_CHARGE[nom] = Promise.all((C.lots || LOTS_SALLE).map((l) => chargerGlb('assets/modeles/jeu/salles/' + nom + '-' + l + '.glb?v=' + VERSION_SALLES).then((G) => habillerSalle(G, l))).concat(assurerPepito('marchand'))).then((L) => { L.pop();
+  DEDANS_CHARGE[nom] = Promise.all((C.lots || LOTS_SALLE).map((l) => suivreDedans(chargerGlb(adresseSalle(nom, l))).then((G) => habillerSalle(G, l))).concat(assurerPepito('marchand'))).then((L) => { L.pop();
     const env = new T.Group(); L.forEach((G) => env.add(G)); MODELES[m] = env;
   }).catch((e) => { DEDANS_CHARGE[nom] = null; throw e; });
   return DEDANS_CHARGE[nom];
 }
 const libreDedans = (x, z, m = 0.3) => { const C = dedansC; return x > -C.X + m && x < C.X - m && z > -C.Z + m && (z < C.Z - m || (Math.abs(x) < C.porte && z < C.Z - 0.15)) && !C.boites.some(([x0, x1, z0, z1]) => x > x0 - m && x < x1 + m && z > z0 - m && z < z1 + m) && !C.ronds.some(([a, b, r]) => Math.hypot(x - a, z - b) < r + m) && !(typeof intGene === 'function' && intGene(x, z, m)); }; /* (intGene : les decos posees, 29zzzn-decos-interieur.js) */
 const solDedans = () => { const O = GRANGE_DEDANS, P = paysanMesh.position; return O.y + dedansC.haut(P.x - O.x, P.z - O.z); };
+/* LA FERME ET L'INTERIEUR SONT SEPARES (22/12/2026, Mathieu) : la ferme ne charge jamais l'interieur. Une fois le jeu calme, les fichiers de la salle et des decos posees sont
+   seulement telecharges (dans le cache du navigateur, un par un, rien en memoire) : la premiere entree n'attend plus la connexion. Et 25 s apres la sortie, la salle est rendue. */
+const PRECHARGE_DEDANS = { faits: new Set(), enCours: false };
+async function prechargerDedans() {
+  const N = navigator.connection; if (PRECHARGE_DEDANS.enCours || !dedansIci() || (N && (N.saveData || /2g/.test(N.effectiveType || '')))) return; PRECHARGE_DEDANS.enCours = true;
+  try { const nom = salleVoulue(), C = SALLES_DEDANS[nom], L = (C.lots || LOTS_SALLE).map((l) => adresseSalle(nom, l)); if (pepitoNeuf() && !PEPITO_CHARGE.marchand) L.push('assets/modeles/jeu/pepito-marchand.glb?v=' + PEPITO_NEUF.v, ADRESSE_PEPITE); if (typeof adressesInt === 'function') L.push(...adressesInt());
+    for (const u of L) { if (PRECHARGE_DEDANS.faits.has(u)) continue; if (combat || lieu !== 'ferme' || document.hidden) break; const r = await fetch(u, { priority: 'low' }); if (r.ok) { await r.arrayBuffer(); PRECHARGE_DEDANS.faits.add(u); } }
+  } catch (e) { /* (pas grave : l'entree chargera) */ } PRECHARGE_DEDANS.enCours = false; }
+setInterval(() => { if (typeof S_ !== 'undefined' && S_ && S_.perso && !combat && lieu === 'ferme' && !document.hidden) prechargerDedans(); }, 12000);
+function rendreDedans() { clearTimeout(viderDedans.t); viderDedans.t = setTimeout(() => { if (lieu === 'dedans') return; if (lieu === 'ferme' && !combat) viderLieux(); else rendreDedans(); }, 25000); } /* (en plein combat, on attend la fin) */
+function viderDedans() { if (lieu === 'dedans' || entrerGrange.enCours) return false; const N = Object.keys(DEDANS_POSEES); if (!N.length) return false; const L = [];
+  N.forEach((n) => { L.push(DEDANS_POSEES[n]); if (MODELES['dedans-' + n]) L.push(MODELES['dedans-' + n]); delete DEDANS_POSEES[n]; delete MODELES['dedans-' + n]; delete DEDANS_CHARGE[n]; });
+  viderGroupes(L); dedansSalle = null; pepitoBout = null; return true; }
+/* (contours coupes dans les reglages : le vrai modele reprend les ombres, que sa copie legere ne porte plus) */
+function ombresTrait(g) { g.traverse((m) => { if (m.userData.ombreSiTrait) m.castShadow = !GRAPH.contours; }); }
 function poserSalleDedans(nom) {
   if (dedansSalle) dedansSalle.visible = false; dedansC = SALLES_DEDANS[nom];
-  if (DEDANS_POSEES[nom]) { dedansSalle = DEDANS_POSEES[nom]; pepitoBout = dedansSalle.userData.pepito; return; }
+  if (DEDANS_POSEES[nom]) { ombresTrait(DEDANS_POSEES[nom]); dedansSalle = DEDANS_POSEES[nom]; pepitoBout = dedansSalle.userData.pepito; return; }
   const C = dedansC, g = new T.Group(); g.position.copy(GRANGE_DEDANS); g.add(cloner('dedans-' + nom));
   /* les lueurs : des halos chauds qui vacillent, sans vraie lampe (comme la cabane) ; les flammes : le shader des incendies (FEU_FS, 13-batiments-pv.js) */
   const tex = texCanvas(64, (x, n) => { const r = x.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); r.addColorStop(0, 'rgba(255,236,190,0.95)'); r.addColorStop(0.3, 'rgba(255,190,90,0.5)'); r.addColorStop(1, 'rgba(255,140,30,0)'); x.fillStyle = r; x.fillRect(0, 0, n, n); });
   g.userData.lueurs = C.lueurs.map(([x, y, z, t]) => { const s = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); s.raycast = () => {}; s.position.set(x, y, z); s.scale.setScalar(t); s.renderOrder = 6; s.userData = { t }; g.add(s); return s; });
   g.userData.feux = C.feux.map(([x, y, z, h]) => { const m = new T.Mesh(GEO_PLAN, new T.ShaderMaterial({ uniforms: { uT: { value: 0 }, uS: { value: Math.random() * 10 } }, vertexShader: FEU_VS, fragmentShader: FEU_FS, transparent: true, depthWrite: false, side: T.DoubleSide })); m.raycast = () => {}; m.scale.set(h * 0.85, h, 1); m.position.set(x, y + h * 0.42, z); m.renderOrder = 6; g.add(m); return m; });
-  construirePepito(g, C.pepito); g.userData.pepito = pepitoBout; g.visible = false; scene.add(g); DEDANS_POSEES[nom] = dedansSalle = g;
+  construirePepito(g, C.pepito); g.userData.pepito = pepitoBout; g.visible = false; ombresTrait(g); scene.add(g); DEDANS_POSEES[nom] = dedansSalle = g;
 }
 /* PEPITO, derriere son comptoir (21/12/2026, « il ressemble a Pepito quoi, un robot qui adore les pepites », Mathieu) : le Pepito-Tron de l'epouvantail
    (14-epouvantail.js), en marchand : sans canon, le sac de pepites a gauche, une pepite dans la main droite, ses pepites qui tournent autour de lui */
@@ -142,9 +166,9 @@ function barreDedans(on) {
 async function entrerGrange() {
   if (combat || lieu !== 'ferme' || entrerGrange.enCours || !dedansIci()) return; entrerGrange.enCours = true;
   $('voile').classList.add('on'); fermerModale(); chemin = []; arrivee = null; fileActions.length = 0;
-  const nom = salleVoulue();
+  const nom = salleVoulue(); Object.assign(AVANCE_DEDANS, { n: 0, fait: 0 }); const attente = setTimeout(() => barreVoile(aChateau() ? 'On entre dans le château…' : 'On entre dans la grange…'), 750); /* (rien a l'ecran si c'est deja charge) */
   try { await Promise.all([assurerDedans(nom), attendreMs(600)]); } catch (e) { /* (le modele n'a pas pu se charger) */ }
-  entrerGrange.enCours = false;
+  clearTimeout(attente); entrerGrange.enCours = false; setTimeout(() => barreVoile(''), 700);
   if (!MODELES['dedans-' + nom] || combat || lieu !== 'ferme') { $('voile').classList.remove('on'); if (!MODELES['dedans-' + nom]) toast('La porte est coincée (chargement), réessaie.', 'alerte'); return; }
   poserSalleDedans(nom); const C = dedansC;
   const u = paysanMesh.userData; dedansAvant = { x: paysanMesh.position.x, y: u.y || 0, z: paysanMesh.position.z, angle: u.angle, cellule: u.cellule, angleCam, zoom };
@@ -166,7 +190,7 @@ async function sortirDedans() {
   if (A.cellule) u.cellule = A.cellule; u.y = A.y; paysanMesh.position.set(A.x, A.y, A.z); u.angle = A.angle || 0; paysanMesh.rotation.y = u.angle; chemin = []; arrivee = null;
   angleCam = A.angleCam; zoom = A.zoom; dedansAvant = null;
   cadrer(); VISEE.set(A.x, 0.6, A.z); placerCamera(); soleilVers(new T.Vector3(0, 0, 0)); suivreOmbres.r = null; rendu.shadowMap.needsUpdate = true;
-  setTimeout(() => $('voile').classList.remove('on'), 120); sauver();
+  setTimeout(() => $('voile').classList.remove('on'), 120); sauver(); rendreDedans();
 }
 /* marcher au clic : le chemin autour des meubles, sur une grille propre a la salle (cheminSur, 26b-casino-decor.js) */
 function allerDedans(x, z, lx, lz, fn) {

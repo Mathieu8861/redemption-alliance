@@ -19,7 +19,7 @@ const passJoursReste = () => Math.max(0, Math.ceil((((S_.ogr && S_.ogr.fin) || 0
 function gagnerOgrines(n, pourquoi, cle) {
   if (!gainsOgrIci() || !(n > 0)) return false; const o = ogr(); if (cle) { if (o.recus[cle]) return false; o.recus[cle] = true; }
   o.n += n; o.journal.unshift({ t: secReel(), n, pourquoi }); o.journal.length = Math.min(o.journal.length, 20); sauver();
-  toast('◆ +' + n + ' pépites d\'or : ' + pourquoi + '.', 'or'); if (modaleOuverte === 'coffre-commun') ouvrirCoffreCommun(); else if (modaleOuverte === 'boutique') ouvrirBoutique(); return true;
+  toast('+' + n + ' pépites d\'or : ' + pourquoi + '.', 'or'); if (modaleOuverte === 'coffre-commun') ouvrirCoffreCommun(); else if (modaleOuverte === 'boutique') ouvrirBoutique(); return true;
 }
 /* l'ile des boss : appele par reclamerIleBoss (27-arene.js) pour chaque semaine reclamee ; nP : les paliers de l'alliance atteints, rang : ta place (0 = premier) */
 function ogrinesIle(k, nP, rang) {
@@ -46,7 +46,7 @@ setInterval(() => { try {
 function prendrePass() {
   if (!passIci()) return; const o = ogr(); if (o.n < PASS.prix) { toast('Il te faut ' + PASS.prix + ' pépites d\'or pour le pass (tu en as ' + o.n + ').', 'alerte'); return; }
   o.n -= PASS.prix; o.fin = Math.max(o.fin || 0, secReel()) + PASS.jours * 86400; o.journal.unshift({ t: secReel(), n: -PASS.prix, pourquoi: 'pass de ' + PASS.jours + ' jours' }); o.journal.length = Math.min(o.journal.length, 20);
-  sauver(); son('niveau'); toast('◆ Pass acheté : le coffre commun est ouvert pour ' + PASS.jours + ' jours.', 'or'); ouvrirBoutique();
+  sauver(); son('niveau'); toast('Pass acheté : le coffre commun est ouvert pour ' + PASS.jours + ' jours.', 'or'); ouvrirBoutique();
 }
 
 /* ---------- le coffre commun ---------- */
@@ -129,20 +129,20 @@ function ouvrirCoffreCommun() {
 const MOTS_PEPITO = ['Des pépites d\'or contre un pass, et ton coffre s\'ouvre à tous tes persos !', 'Une pépite par-ci, une pépite par-là… elles finissent toutes ici.', 'Tes autres persos te diront merci, crois-moi.', 'Fais tes défis du jour : c\'est la pépite la plus facile.'];
 function ouvrirBoutique() {
   if (!passIci()) return; const o = ogr(), actif = passActif(), G = PASS.gains;
-  const manque = PASS.prix - o.n, bouton = o.n >= PASS.prix ? '<button class="btn kamas" data-cc-pass>' + (actif ? 'Prolonger de ' + PASS.jours + ' jours' : 'Acheter le pass') + ' : ' + PASS.prix + ' ◆</button>'
+  const manque = PASS.prix - o.n, bouton = o.n >= PASS.prix ? '<button class="btn kamas" data-cc-pass>' + (actif ? 'Prolonger de ' + PASS.jours + ' jours' : 'Acheter le pass') + ' : ' + PASS.prix + ' ' + PEPITE + '</button>'
     : '<span class="cc-manque">Il te manque <b>' + fmt(manque) + '</b> pépites d\'or.</span>';
   const fin = actif ? new Date(o.fin * 1000).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
   const mot = MOTS_PEPITO[(ouvrirBoutique.n = ((ouvrirBoutique.n || 0) + 1)) % MOTS_PEPITO.length];
-  ouvrirModale('boutique', '<h2>Boutique de Pépito<span class="gr-valeur"><b class="cc-ogr">◆ ' + fmt(o.n) + '</b> pépites d\'or</span><button data-fermer aria-label="Fermer">✕</button></h2>' +
+  ouvrirModale('boutique', '<h2>Boutique de Pépito<span class="gr-valeur"><b class="cc-ogr">' + PEPITE + ' ' + fmt(o.n) + '</b> pépites d\'or</span><button data-fermer aria-label="Fermer">✕</button></h2>' +
     '<p class="cc-pepito"><b>Pépito :</b> « ' + mot + ' »</p>' +
-    '<div class="cc-carte' + (actif ? ' on' : '') + '"><div class="cc-carte-tete"><b>Pass du coffre commun</b><span>' + PASS.jours + ' jours pour ' + PASS.prix + ' ◆</span></div>' +
+    '<div class="cc-carte' + (actif ? ' on' : '') + '"><div class="cc-carte-tete"><b>Pass du coffre commun</b><span>' + PASS.jours + ' jours pour ' + PASS.prix + ' ' + PEPITE + '</span></div>' +
     '<ul class="cc-liste"><li>Tu ranges des <b>pièces d\'équipement</b> dans un coffre que <b>tous tes persos</b> partagent, et tu les prends avec un autre perso.</li><li>Chaque pièce ne fait le voyage qu\'<b>une fois</b> : une fois prise par un autre perso, elle reste à lui.</li>' +
     '<li>Une pièce garde son jet, son éveil et ses cristaux.</li><li>Quand le pass se termine, rien n\'est perdu : tout reste au coffre jusqu\'au prochain pass.</li></ul>' +
     '<div class="cc-carte-pied"><span class="cc-etat">' + (actif ? 'Actif jusqu\'au ' + fin : 'Pas de pass en cours') + '</span>' + bouton + '</div></div>' +
     '<h3 class="gr-titre">Gagner des pépites d\'or</h3><table class="cc-table"><tbody>' +
     [['Faire les 3 défis du jour', G.defis + ' par jour'], ['Monter un perso au niveau 50, 80 et 100', G.succes[50] + ' à chaque fois'], ['Île des boss : un palier de l\'alliance atteint', G.ilePalier[0] + ' à ' + G.ilePalier[G.ilePalier.length - 1] + ' par semaine'],
-      ['Île des boss : une place sur le podium', G.podium.join(', ') + ' (1re, 2e, 3e place)'], ['Finir le laboratoire (le Docteur battu)', G.labo + ', ' + G.laboMax + ' fois par semaine']].map(([a, b]) => '<tr><td>' + a + '</td><td>◆ ' + b + '</td></tr>').join('') + '</tbody></table>' +
-    (o.journal.length ? '<h3 class="gr-titre">Derniers mouvements</h3><table class="cc-table"><tbody>' + o.journal.slice(0, 8).map((j) => '<tr><td>' + j.pourquoi.charAt(0).toUpperCase() + j.pourquoi.slice(1) + '</td><td class="' + (j.n > 0 ? 'plus' : 'moins') + '">' + (j.n > 0 ? '+' : '') + fmt(j.n) + ' ◆</td></tr>').join('') + '</tbody></table>' : ''));
+      ['Île des boss : une place sur le podium', G.podium.join(', ') + ' (1re, 2e, 3e place)'], ['Finir le laboratoire (le Docteur battu)', G.labo + ', ' + G.laboMax + ' fois par semaine']].map(([a, b]) => '<tr><td>' + a + '</td><td>' + PEPITE + ' ' + b + '</td></tr>').join('') + '</tbody></table>' +
+    (o.journal.length ? '<h3 class="gr-titre">Derniers mouvements</h3><table class="cc-table"><tbody>' + o.journal.slice(0, 8).map((j) => '<tr><td>' + j.pourquoi.charAt(0).toUpperCase() + j.pourquoi.slice(1) + '</td><td class="' + (j.n > 0 ? 'plus' : 'moins') + '">' + (j.n > 0 ? '+' : '') + fmt(j.n) + ' ' + PEPITE + '</td></tr>').join('') + '</tbody></table>' : ''));
 }
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-cc-ouvrir], [data-cc-oui], [data-cc-non], [data-cc-boutique], [data-cc-filtre], [data-cc-tri], [data-cc-sens], [data-cc-pass], [data-cc-obj], [data-cc-pris]'); if (!b || b.disabled) return;
@@ -164,5 +164,5 @@ document.addEventListener('click', (e) => {
 { const ogC = ouvrirGrange; ouvrirGrange = function () {
     const r = ogC.apply(this, arguments); if (!passIci() || modaleOuverte !== 'grange') return r;
     const h = $('carte').querySelector('h2'); if (!h || h.querySelector('[data-cc-ouvrir]')) return r;
-    const bt = document.createElement('button'); bt.className = 'btn ' + (passActif() ? 'kamas' : 'discret') + ' cc-ouvrir'; bt.dataset.ccOuvrir = ''; bt.textContent = '◆ Coffre commun';
+    const bt = document.createElement('button'); bt.className = 'btn ' + (passActif() ? 'kamas' : 'discret') + ' cc-ouvrir'; bt.dataset.ccOuvrir = ''; bt.textContent = 'Coffre commun';
     const f = h.querySelector('[data-fermer]'); h.insertBefore(bt, f); return r; }; }
