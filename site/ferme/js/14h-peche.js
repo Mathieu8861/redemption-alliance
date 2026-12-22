@@ -245,7 +245,7 @@ function vendrePoisson(id, n) {
 }
 function ouvrirPrises() {
   majSuccesPeche(); const P = etatPeche(), total = POISSONS.reduce((t, p) => t + (P.prises[p.id] || 0), 0), especes = POISSONS.filter((p) => P.vues[p.id]).length;
-  ouvrirModale('prises', entete('Le tonneau à poissons') + '<p class="hdv-aide">' + (especes ? total + ' poisson' + (total > 1 ? 's' : '') + ' au tonneau, ' + especes + ' espèce' + (especes > 1 ? 's' : '') + ' pêchée' + (especes > 1 ? 's' : '') + ' sur ' + POISSONS.length + '. Vends-les ici, ou garde tes plus beaux dans l\'aquarium, à droite de la cheminée.' + suiteSuccesPeche() : 'Encore vide : prends une canne au râtelier et va pêcher au bout de la terrasse.') + '</p>' +
+  ouvrirModale('prises', entete('Le tonneau à poissons') + '<p class="hdv-aide">' + (especes ? total + ' poisson' + (total > 1 ? 's' : '') + ' au tonneau, ' + especes + ' espèce' + (especes > 1 ? 's' : '') + ' pêchée' + (especes > 1 ? 's' : '') + ' sur ' + POISSONS.length + '. Vends-les ici, ou garde tes plus beaux dans le grand aquarium du château.' + suiteSuccesPeche() : 'Encore vide : prends une canne au râtelier et va pêcher au bout de la terrasse.') + '</p>' +
     POISSONS.map((p) => { const n = P.prises[p.id] || 0, vu = !!P.vues[p.id], px = prixPoisson(p);
       return '<div class="art">' + (vu ? ico('poisson-' + p.id) : '<span class="pic img" style="filter:grayscale(1) brightness(.4) contrast(1.3)"><img src="assets/icones/poisson-' + p.id + '.png?v=' + VERSION_MODELES + '" alt=""></span>') + '<div><b>' + (vu ? p.nom : '???') + '</b><div class="desc">' + RANGS_PECHE[p.rang].nom + (vu ? ' · ' + fmt(px) + ' kamas pièce' : '') + '</div></div><div class="act">' +
         (n ? '<span class="puce bonne">× ' + n + '</span><button class="btn kamas mini" data-peche="vendre:' + p.id + ':1">Vendre ' + fmt(px) + ' ' + KAMA + '</button>' + (n > 1 ? '<button class="btn discret mini" data-peche="vendre:' + p.id + ':' + n + '">Tout : ' + fmt(px * n) + ' ' + KAMA + '</button>' : '') : '<span class="puce">' + (vu ? 'plus aucun' : 'pas encore pêché') + '</span>') + '</div></div>'; }).join(''));
@@ -264,9 +264,9 @@ function ouvrirAquarium() {
 function actionAquarium(a, k) {
   const P = etatPeche(), A = etatAquarium();
   if (a === 'entrer') { if (!(P.prises[k] > 0) || A.poissons.length >= AQUARIUM.places[A.niv - 1]) return; P.prises[k]--; A.poissons.push(k); son('plouf'); }
-  else if (a === 'sortir') { const id = A.poissons[+k]; if (!id) return; A.poissons.splice(+k, 1); P.prises[id] = (P.prises[id] || 0) + 1; }
+  else if (a === 'sortir') { const i = A.poissons.lastIndexOf(k), id = A.poissons[i]; if (!id) return; A.poissons.splice(i, 1); P.prises[id] = (P.prises[id] || 0) + 1; }
   else if (a === 'agrandir') { const prix = AQUARIUM.prix[A.niv]; if (!AQUARIUM.places[A.niv] || S_.kamas < prix) return; S_.kamas -= prix; A.niv++; son('kamas'); rendreHaut(); toast('L\'aquarium est agrandi : ' + AQUARIUM.places[A.niv - 1] + ' places.', 'or'); }
-  sauver(); majAquarium(); ouvrirAquarium();
+  sauver(); if (lieu === 'dedans') montrerInt(); ouvrirAquarium();
 }
 document.addEventListener('click', (e) => {
   const b = e.target && e.target.closest ? e.target.closest('[data-peche]') : null; if (!b) return; const [a, k, n] = b.dataset.peche.split(':');

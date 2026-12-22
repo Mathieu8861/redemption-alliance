@@ -4292,6 +4292,25 @@ body .haut #b-passe, #b-passe img{width: 36px; height: 36px;}
 .pdc-butin p{margin-top: 8px; font-size: .78rem;}
 .pdc-butin .ec-acheter{margin-top: 8px;}
  }
+.aq-haut{display: flex; align-items: center; gap: 12px; margin: 0 0 12px;}
+.aq-jauge{flex: 1; position: relative; height: 34px; border-radius: 12px; background: #17324a; border: 2px solid #10202f; overflow: hidden;}
+.aq-jauge i{position: absolute; inset: 0 auto 0 0; background: linear-gradient(#6fd3f5, #2f8fd0);}
+.aq-jauge b{position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff; text-shadow: 0 1px 2px #0c2233, 0 0 3px #0c2233;}
+.aq-grille{display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px;}
+.aq-case{display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 6px; border-radius: 14px; background: rgba(0, 0, 0, .22); border: 2px solid rgba(0, 0, 0, .35); text-align: center;}
+.aq-case.dedans{border-color: #5cc4ee;}
+.aq-case strong{font-size: 14px; line-height: 1.15; min-height: 32px; display: flex; align-items: center; text-wrap: balance;}
+.aq-case small{opacity: .85; font-size: 12px;}
+.aq-img{position: relative; width: 100%; height: 66px; border-radius: 10px; background: radial-gradient(circle at 50% 40%, #a6e2fa, #2f86c4 88%); display: flex; align-items: center; justify-content: center;}
+.aq-img .pic, .aq-img img{width: 62px; height: 62px; background: none; border: 0; box-shadow: none;}
+.aq-img b{position: absolute; right: 5px; bottom: 3px; color: #fff; font-size: 18px; text-shadow: 0 0 3px #0c2233, 0 1px 2px #0c2233, 0 0 5px #0c2233;}
+.aq-act{display: flex; gap: 6px; margin-top: 4px;}
+.aq-act .btn{min-width: 44px; min-height: 40px; font-size: 20px; line-height: 1; padding: 4px 10px;}
+@media (max-width: 480px) {
+.aq-haut{flex-direction: column; align-items: stretch;}
+.aq-jauge{flex: none;}
+.aq-grille{grid-template-columns: repeat(2, 1fr);}
+ }
 
 /* LA DA BOIS, les pieces faites a la main (22/12/2026, Mathieu : « j'aime bien la DA fond marron avec plein de couleurs partout »). Ajoute au bout de css/jeu-bois.css par outils/theme/theme-bois.py. */
 :root { --bois0: #2a1a0c; --bois1: #38220f; --bois2: #57341b; --bois3: #6b3e1c; --bois4: #8a5529; --creme: #fff3d6; --papier: #4a2d17; --voile: #4a2d17; --bord: #2a1a0c; --encre: #fff3d6; --fantome: #57341b; --kamas: #ffa733; --or: #ffc23d; --fen1: #c98a3c; --fen2: #8a5529; }

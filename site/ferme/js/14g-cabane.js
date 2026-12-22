@@ -72,7 +72,7 @@ const libreCabane = (x, z, m = 0.3) => x > -3.2 + m && x < 3.2 - m && z > -2.6 +
 function construireSalleCabane() {
   const g = new T.Group(); g.position.copy(CABANE_DEDANS); g.add(cloner('cabaneInterieur'));
   cannesRatelier = [1, 2, 3, 4].map((k) => { const c = cloner('canne' + k); c.position.set(RATELIER_X(k), 0.235, -2.3); c.rotation.x = -0.06; c.traverse((o) => { o.userData.canne = k; }); g.add(c); return c; });
-  allumerSalleCabane(g); g.visible = false; scene.add(g); cabaneSalle = g; majRatelier(); assurerAquarium().then(() => { poserExtrasPeche(); majAquarium(); }).catch(() => {});
+  allumerSalleCabane(g); g.visible = false; scene.add(g); cabaneSalle = g; majRatelier(); assurerAquarium().then(() => { poserExtrasPeche(); poserCoinLecture(); }).catch(() => {});
 }
 /* LE FEU ET LES LAMPES DE LA PIECE (11/11/2026, « anime le feu et la lumiere dans la cabane », Mathieu) : dans l'atre, deux flammes qui dansent (le shader des
    incendies, FEU_FS, 13-batiments-pv.js) et des braises qui montent ; autour, une lueur qui tremble et une flaque de lumiere chaude sur le plancher ; la lanterne
@@ -135,7 +135,7 @@ function allerCabane(x, z, lx, lz, fn) {
   cabaneMarche = { pts: droit([px, pz], [x, z]) ? [[x, z]] : [M, [x, z]], i: 0, vers: lx != null ? [lx, lz] : null, fn };
 }
 function majCabane(dt) {
-  animerSalleCabane(dt); /* (le feu et les lampes) */ animerAquarium(dt);
+  animerSalleCabane(dt); /* (le feu et les lampes) */
   const u = paysanMesh.userData, P = paysanMesh.position, O = CABANE_DEDANS; tenirCanne();
   if (u.angle !== undefined) { let d = u.angle - paysanMesh.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); paysanMesh.rotation.y += d * Math.min(1, dt * 10); }
   if (!cabaneMarche) { animerPas(u, dt, 0); P.y += (O.y - P.y) * Math.min(1, dt * 12); return; }
@@ -152,7 +152,7 @@ function zoneCabane(x, z, y) { /* ce qu'on touche dans la piece */
   if (x < -2.9 && z > 0.2 && z <= 1.3 && y > 1.45 && cabaneSalle && cabaneSalle.userData.trophee) return 'tropheeDore';
   if (x < -2.0 && z > -1.95 && z < 1.1) return 'etabli';
   if (x > 1.55 && z < -1.3) return 'foyer';
-  if (x > 2.05 && z > -1.1 && z < 2.2) return 'aquarium';
+  if (x > 2.05 && z > -1.1 && z < 2.2) return 'coin';
   if (x < -1.2 && z > 1.45) return 'tonneau';
   return null;
 }
@@ -166,7 +166,7 @@ function clicCabane(hits) {
     if (j === 'etabli') { allerCabane(-1.6, 0.4, -3, 0.4, ouvrirEtabliPecheur); return; }
     if (j === 'foyer') { allerCabane(1.9, -0.75, 2.4, -2.1, () => toast('Le feu crépite. De quoi fumer le poisson, un jour.')); return; }
     if (j === 'tonneau') { allerCabane(-1.75, 1.25, -2.6, 2.0, ouvrirPrises); return; }
-    if (j === 'aquarium') { allerCabane(1.65, 0.55, 3.0, 0.55, ouvrirAquarium); return; }
+    if (j === 'coin') { allerCabane(1.65, 0.55, 3.0, 0.55, () => toast('Un bon fauteuil près du feu. Le grand aquarium, lui, est au château.')); return; }
     if (j === 'tropheeDore') { allerCabane(-2.3, 0.75, -3.2, 0.72, () => toast('Ton Poisson-Chaton doré. Une chance sur deux cents, et il est au mur.', 'or')); return; }
     if (j === 'trophee') { allerCabane(-2.4, 1.2, -3.2, 1.9, () => toast('Une belle prise, clouée au mur. Le pêcheur d\'avant devait être fier.')); return; }
     allerCabane(lx, lz, null, null, null); return;
@@ -198,9 +198,9 @@ function tenirCanne() {
    l'agrandir ») : un bac de verre sur son meuble, a droite dans la piece, entre la cheminee et l'entree (blender/aquarium.py : le meuble, le bac, le sable, les
    roches et les algues, en trois tailles). Le jeu y ajoute l'eau, sa surface, des bulles, et les poissons qu'on y a mis : chacun a la forme et la couleur de son
    espece, il va et vient le long du bac, fait demi-tour au bout, ondule. 4 places, puis 8 (100 000 kamas), puis 12 (300 000). */
-const AQUARIUM = { places: [4, 8, 12], prix: [0, 100000, 300000], long: [1.6, 2.3, 3.0], x: 2.67, z: 0.55 }; /* (agrandi le 11/11/2026 au soir, « plus grand et des decors dedans », Mathieu : 0,95 de large, l'eau de 0,5 a 1,34) */
+const AQUARIUM = { places: [8, 16, 24], prix: [0, 100000, 300000], long: [1.6, 2.3, 3.0], x: 2.67, z: 0.55 }; /* (agrandi le 11/11/2026 au soir, « plus grand et des decors dedans », Mathieu : 0,95 de large, l'eau de 0,5 a 1,34) */
 const FORME_POISSON = { carpe: 'poissonRond', lotte: 'poissonRond', chaton: 'poissonChat', 'chaton-dore': 'poissonChat', raie: 'poissonRaie' }, TAILLE_POISSON = [0.4, 0.48, 0.56, 0.54]; /* (leur longueur dans le bac ; plus gros qu'en vrai : a la taille de la piece, on doit les reconnaitre) */
-let aquariumCharge = null, aquariumObj = null, aquariumVie = null;
+let aquariumCharge = null;
 const etatAquarium = () => { const P = etatPeche(); if (!P.aquarium) P.aquarium = { niv: 1, poissons: [] }; return P.aquarium; };
 function assurerAquarium() {
   if (MODELES.aquarium1) return Promise.resolve(); if (aquariumCharge) return aquariumCharge;
@@ -219,27 +219,10 @@ function teinterPoisson(g, teinte, dore) {
     const M = m.material.clone(); M.color.multiply(c); if (dore && M.emissive) { M.emissive.set('#a06a00'); M.emissiveIntensity = 0.55; } m.material = M; mats.push(M); });
   return mats;
 }
-function majAquarium() { /* (re)pose le bac a sa taille et ses poissons : a l'entree, quand on en met ou en retire un, quand on l'agrandit */
-  if (!cabaneSalle || !MODELES.aquarium1) return;
-  if (aquariumObj) { cabaneSalle.remove(aquariumObj); aquariumVie.mats.forEach((m) => m.dispose()); aquariumObj.traverse((o) => { if (o.userData.aquaPropre) { if (o.geometry) o.geometry.dispose(); o.material.dispose(); } }); }
-  const A = etatAquarium(), L = AQUARIUM.long[A.niv - 1], g = new T.Group(), mats = []; g.position.set(AQUARIUM.x, 0, AQUARIUM.z); g.add(cloner('aquarium' + A.niv));
-  const propre = (o) => { o.userData.aquaPropre = true; g.add(o); return o; };
-  const eau = propre(new T.Mesh(new T.BoxGeometry(0.87, 0.84, L - 0.08), new T.MeshBasicMaterial({ color: '#4fc3ee', transparent: true, opacity: 0.34, depthWrite: false }))); eau.position.y = 0.92; eau.renderOrder = 5;
-  const surface = propre(new T.Mesh(new T.PlaneGeometry(0.87, L - 0.08), new T.MeshBasicMaterial({ color: '#e2f9ff', transparent: true, opacity: 0.5, depthWrite: false, side: T.DoubleSide }))); surface.rotation.x = -Math.PI / 2; surface.position.y = 1.335; surface.renderOrder = 5;
-  const rond = texCanvas(32, (x, n) => { x.strokeStyle = 'rgba(255,255,255,.95)'; x.lineWidth = 3; x.beginPath(); x.arc(n / 2, n / 2, n / 2 - 4, 0, 7); x.stroke(); x.fillStyle = 'rgba(255,255,255,.25)'; x.fill(); });
-  const bulles = [0, 1, 2, 3, 4, 5, 6].map((i) => { const b = propre(new T.Sprite(new T.SpriteMaterial({ map: rond, transparent: true, depthWrite: false }))); b.renderOrder = 6; b.raycast = () => {}; b.userData.aquaPropre = true; b.userData.b = { t: i / 7, x: (i % 2 ? 0.26 : -0.2) + (i % 3) * 0.03, z: (i % 2 ? L / 2 - 0.3 : -L / 2 + 0.34) + (i % 3) * 0.04, s: 0.03 + (i % 3) * 0.01 }; return b; }); /* (deux filets de bulles, un a chaque bout) */
-  const nage = A.poissons.map((id, i) => { const p = POISSONS.find((q) => q.id === id); if (!p) return null; const m = cloner(FORME_POISSON[id] || 'poissonFuseau'), t = TAILLE_POISSON[p.rang], raie = id === 'raie';
-    teinterPoisson(m, p.teinte, p.rang === 3).forEach((x) => mats.push(x)); m.scale.setScalar(t); g.add(m); const dir = i % 2 ? 1 : -1;
-    return { m, t, dir, ry: dir > 0 ? -Math.PI / 2 : Math.PI / 2, z: (Math.random() - 0.5) * (L - 0.5), y0: raie ? 0.72 : 0.8 + (i % 4) * 0.115 + Math.random() * 0.04, x0: -0.24 + ((i * 7) % 5) * 0.12, v: (raie ? 0.09 : 0.13) + Math.random() * 0.12, ph: Math.random() * 6.28 }; }).filter(Boolean);
-  cabaneSalle.add(g); aquariumObj = g; aquariumVie = { t: 0, L, nage, bulles, mats, rond }; animerAquarium(0);
-}
-function animerAquarium(dt) {
-  const V = aquariumVie; if (!V) return; V.t += dt;
-  V.nage.forEach((n) => { const lim = Math.max(0.05, V.L / 2 - 0.12 - n.t * 0.55); n.z += n.dir * n.v * dt; if (n.z > lim) { n.z = lim; n.dir = -1; } else if (n.z < -lim) { n.z = -lim; n.dir = 1; }
-    const cible = n.dir > 0 ? -Math.PI / 2 : Math.PI / 2; n.ry += (cible - n.ry) * Math.min(1, dt * 3.2);
-    n.m.rotation.y = n.ry + Math.sin(V.t * (3.5 + n.v * 14) + n.ph) * 0.13; /* (il ondule) */
-    n.m.position.set(n.x0 + Math.sin(V.t * 0.6 + n.ph) * 0.035, n.y0 + Math.sin(V.t * 0.9 + n.ph * 2) * 0.025, n.z); });
-  V.bulles.forEach((b) => { const u = b.userData.b; u.t += dt * 0.42; if (u.t > 1) u.t -= 1; b.position.set(u.x + Math.sin(u.t * 14 + u.s * 90) * 0.014, 0.56 + u.t * 0.76, u.z); b.scale.setScalar(u.s * (0.7 + 0.5 * u.t)); b.material.opacity = u.t > 0.9 ? (1 - u.t) * 10 : 0.85; });
+/* (22/12/2026, « que l'aquarium soit plutot dans le chateau et beaucoup plus grand », Mathieu : le bac est au chateau, 29zzzv-aquarium.js) ; sa place, a droite du feu : un coin pour lire */
+function poserCoinLecture() {
+  const S = cabaneSalle; if (!S || S.userData.coin || typeof chargerDeco2 !== 'function') return; S.userData.coin = true;
+  [['tapis_rond', 2.25, 0.02, 0.75, 0], ['fauteuil', 2.55, 0, 0.8, -Math.PI / 2], ['plante', 2.8, 0, -0.55, 0], ['tonneau_deco', 2.75, 0, 1.85, 0]].forEach(([id, x, y, z, r]) => chargerDeco2(id).then((G) => { if (S !== cabaneSalle) return; const m = G.clone(true); m.position.set(x, y, z); m.rotation.y = r; S.add(m); }).catch(() => {}));
 }
 
 /* LA CANNE DOREE ET LE TROPHEE (les succes de la peche, 14h-peche.js) : la Canne doree est exposee en trophee au-dessus de la cheminee, dressee sur une planche a fond

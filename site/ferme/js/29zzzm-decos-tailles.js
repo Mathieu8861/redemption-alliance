@@ -1,6 +1,7 @@
 'use strict';
 /* L'ENCOMBREMENT DES DECOS [largeur, hauteur, profondeur] : ecrit par outils/succes_js.py */
-const INT_TAILLES = {"d1":[1.32,1.74,0.15],
+const INT_TAILLES = {"aquarium":[5.34,3.3,1.68],
+"d1":[1.32,1.74,0.15],
  "d2":[0.95,1.07,0.82],
  "d3":[1.65,0.09,1.2],
  "d4":[1.16,0.79,0.93],
