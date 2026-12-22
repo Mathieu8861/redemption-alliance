@@ -11,7 +11,7 @@ const INT_MUR = new Set([1, 9, 10, 11, 12, 13, 16, 26, 29, 41, 43, 48, 51, 58, 6
 const INT_PLAFOND = new Set(['d38', 'lustre']), INT_TAPIS = new Set(['d3', 'd36', 'tapis_orange', 'tapis_rouge', 'tapis_bleu', 'tapis_rond']);
 const intGenre = (id) => (INT_MUR.has(id) ? 'mur' : INT_PLAFOND.has(id) ? 'plafond' : INT_TAPIS.has(id) ? 'tapis' : 'sol');
 /* la boutique : [nom, kamas, pepites d'or] */
-const VERSION_DECOS = '20261222d'; /* les modeles et les icones des decos : a changer quand on en refait une, sinon le navigateur garde l'ancienne */
+const VERSION_DECOS = '20261222e'; /* les modeles et les icones des decos : a changer quand on en refait une, sinon le navigateur garde l'ancienne */
 const INT_BOUTIQUE = { tapis_orange: ['Tapis orange', 15000], tapis_bleu: ['Tapis bleu', 15000], tapis_rouge: ['Grand tapis rouge', 25000], tapis_rond: ['Tapis rond', 12000], table: ['Table', 10000], chaise: ['Chaise orange', 4000], chaise_bleue: ['Chaise bleue', 4000], fauteuil: ['Fauteuil rouge', 20000],
   banniere_orange: ['Bannière orange', 12000], banniere_bleue: ['Bannière bleue', 12000], banniere_verte: ['Bannière verte', 12000], lanterne_mur: ['Lanterne murale', 15000], plante: ['Plante verte', 5000], tonneau_deco: ['Tonneau', 4000], foin_deco: ['Botte de foin', 2000], table_carte: ['Table de la carte', 30000], table_banquet: ['Table de banquet', 40000], colonne: ['Colonne', 35000],
   candelabre: ['Candélabre', 0, 20], vasque: ['Vasque de feu', 0, 30], lustre: ['Lustre', 0, 40], armure: ['Armure', 0, 60], tresor: ['Table au trésor', 0, 100] };

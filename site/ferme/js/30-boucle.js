@@ -96,7 +96,7 @@ function mettrePause(oui, sansEcran) { /* (sansEcran : une lecon de Pepito fige 
    suivante repart */
 function erreurBoucle(err) { const m = String(err && err.stack || err).slice(0, 400), L = (window.__erreursBoucle = window.__erreursBoucle || []); if (!L.includes(m) && L.length < 20) { L.push(m); console.error('boucle', err); } }
 function boucle(t) {
-  if (GRAPH.ips === 30) { if (boucle.tr != null && t - boucle.tr < 30) { requestAnimationFrame(boucle); return; } boucle.tr = t; } /* (reglages graphiques : une image sur deux, pour les petits appareils et la batterie) */
+  if (GRAPH.ips === 30) { if (boucle.tr != null && t - boucle.tr < 30) { requestAnimationFrame(boucle); return; } boucle.tr = Math.max(t - 25, (boucle.tr || 0) + 33.3); /* (une image en retard se rattrape sur la suivante : 30 par seconde en moyenne, au lieu de 20 a 25 des qu'une image depassait, 22/12/2026) */ } else if (DOIGT) { if (boucle.tr != null && t - boucle.tr < 14) { requestAnimationFrame(boucle); return; } boucle.tr = Math.max(t - 12, (boucle.tr || 0) + 16.6); } boucle.quand = performance.now(); /* (une tablette a 120 images par seconde s'arrete a 60 : deux fois moins de travail, 22/12/2026) */ /* (reglages graphiques : une image sur deux, pour les petits appareils et la batterie) */
   const s = (t - t0) / 1000;
   if (enAccueil && !reduit) { angleCam = Math.PI / 4 + (t - departAngle) / 1000 * 0.12; placerCamera(); }
   else if (angleVise != null) { const d = angleVise - angleCam; if (Math.abs(d) < 0.002) { angleCam = angleVise; angleVise = null; } else angleCam += d * 0.18; placerCamera(); } /* (le quart de tour au clavier, en douceur) */

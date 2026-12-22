@@ -23,7 +23,7 @@ function mesurerJoueur() {
   const L = {}; Object.keys(MESURE.L).forEach((k) => { const v = MESURE.L[k]; L[k] = [Math.round(v[0]), v[1], v[2], v[3]]; });
   const coupe = (window.__erreursBoucle || []).find((x) => String(x).indexOf('lots') === 0);
   S_.mesure = { v: 1, ver: MESURE.ver, maj: Date.now(), carte: MESURE.carte || (MESURE.carte = carteGraphique()), coeurs: navigator.hardwareConcurrency || 0, mem: navigator.deviceMemory || 0,
-    ecran: innerWidth + 'x' + innerHeight + '@' + (+(window.devicePixelRatio || 1).toFixed(2)), doigt: DOIGT ? 1 : 0, qualite: reglagesGraph.niveau + (reglagesGraph.niveau === 'auto' ? ':' + reglagesGraph.auto : ''),
+    ecran: innerWidth + 'x' + innerHeight + '@' + (+(window.devicePixelRatio || 1).toFixed(2)), doigt: DOIGT ? 1 : 0, qualite: reglagesGraph.niveau + (reglagesGraph.niveau === 'auto' ? ':' + reglagesGraph.auto : ''), G: Object.values(GRAPH).join('/'), leger: typeof FLUIDE !== 'undefined' && FLUIDE.leger ? 1 : 0,
     lots: typeof LOTS !== 'undefined' && LOTS.on ? 1 : 0, teintes: typeof TEINTES_TOUT !== 'undefined' && TEINTES_TOUT ? 1 : 0, coupe: coupe ? String(coupe).slice(0, 160) : '', L,
     D: (() => { const D = {}; Object.keys(DIAG.L).forEach((k) => { const v = DIAG.L[k], o = {}; Object.keys(v).forEach((c) => { o[c] = Math.round(v[c] * 10) / 10; }); D[k] = o; }); return D; })(), /* (le détecteur de gels, plus bas : depuis le chargement de la page) */
     E: (window.__erreursBoucle || []).slice(0, 3).map((x) => String(x).slice(0, 260)), N: DIAG.N, C: DIAG.C,
@@ -52,9 +52,9 @@ function ligneDiag(k) { return DIAG.L[k] || (DIAG.L[k] = { s: 0, g1: 0, max: 0, 
    plus long retard en ms ; gpu100, gpu250 : combien de fois elle a mis plus de 0,1 s et plus de 0,25 s à finir une image (l'écran reste figé pendant ce temps,
    alors que le jeu continue de compter ses images). Rien n'est attendu : la lecture ne bloque jamais. */
 const SONDE_GPU = { q: [], non: false };
-function sondeGpu(d) { if (SONDE_GPU.non) return; const gl = rendu.getContext(); if (!gl || !gl.fenceSync) { SONDE_GPU.non = true; return; } const t = performance.now(), Q = SONDE_GPU.q;
+function sondeGpu(d) { if (SONDE_GPU.non) return; const gl = rendu.getContext(); if (!gl || !gl.fenceSync) { SONDE_GPU.non = true; return; } const t = performance.now(), Q = SONDE_GPU.q; if (DOIGT && t - (SONDE_GPU.t || 0) < 1000) return; SONDE_GPU.t = t; /* (22/12/2026 : au doigt, une fois par seconde ; sur Safari chaque question posee a la carte oblige le jeu a l'attendre) */
   while (Q.length) { const r = Q[0], fini = gl.getSyncParameter(r[0], gl.SYNC_STATUS) === gl.SIGNALED; if (!fini && t - r[1] < 8000) break; gl.deleteSync(r[0]); Q.shift(); const ms = t - r[1]; d.gpuN++; if (ms > d.gpuMax) d.gpuMax = Math.round(ms); if (ms > 100) d.gpu100++; if (ms > 250) d.gpu250++; }
-  if (Q.length < 6) Q.push([gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), t]); }
+  if (Q.length < (DOIGT ? 1 : 6)) Q.push([gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), t]); }
 function diagJoueur() {
   const t = performance.now(), dt = t - (DIAG.t0 || t); DIAG.t0 = t;
   if (typeof S_ === 'undefined' || !S_ || !S_.cases || (typeof MODE_TEST !== 'undefined' && MODE_TEST && !window.__mesureEnTest) || enAccueil || document.hidden || !(dt > 0) || dt > 60000) return;

@@ -16,7 +16,7 @@ const ECH_MOTS = { apptoque: 'Avec ça, même tes Fraises t\'appelleront chef.',
 const ECH_HASARD = ['Celui-là part vite, je dis ça, je dis rien.', 'Très bon choix. Tous mes choix sont très bons.', 'Ta grange va faire des jaloux.', 'Touche avec les yeux… ou achète.'];
 
 /* ---------- la scene en 3D ---------- */
-const VERSION_BOUTIQUE = '20261222b';
+const VERSION_BOUTIQUE = '20261222c';
 const EC3 = { r: null, sc: null, cam: null, can: null, a: 0, t: 0, libre: false, quoi: '', g: null, cadre: null };
 function ec3Pret() {
   if (EC3.r) return; const can = EC3.can = document.createElement('canvas'); can.className = 'ec-canvas'; EC3.r = new T.WebGLRenderer({ canvas: can, alpha: true, antialias: true }); EC3.r.setClearColor(0x000000, 0); EC3.r.outputEncoding = rendu.outputEncoding; EC3.r.toneMapping = rendu.toneMapping; EC3.r.toneMappingExposure = rendu.toneMappingExposure;

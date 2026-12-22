@@ -35,7 +35,7 @@ function dgCreer() {
   dgBrancherJoystick(); dgBrancherCamera();
   return el;
 }
-const dgEncoche = (() => { let p = null; return () => { if (!p) { p = document.createElement('div'); p.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)'; document.body.appendChild(p); } const s = getComputedStyle(p); return { h: parseFloat(s.paddingTop) || 0, d: parseFloat(s.paddingRight) || 0, b: parseFloat(s.paddingBottom) || 0, g: parseFloat(s.paddingLeft) || 0 }; }; })(); /* (l'encoche du telephone couche) */
+const dgEncoche = (() => { let p = null, garde = null, tG = 0; const lire = () => { if (!p) { p = document.createElement('div'); p.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)'; document.body.appendChild(p); } const s = getComputedStyle(p); return { h: parseFloat(s.paddingTop) || 0, d: parseFloat(s.paddingRight) || 0, b: parseFloat(s.paddingBottom) || 0, g: parseFloat(s.paddingLeft) || 0 }; }; addEventListener('resize', () => { garde = null; }); return () => { const t = performance.now(); if (!garde || t - tG > 1000) { garde = lire(); tG = t; } return garde; }; })(); /* (22/12/2026, fluidite : l'encoche ne se relit plus a chaque image) */ /* (l'encoche du telephone couche) */
 const dgBande = () => (dgReglages.disp === 'c' ? 140 : 0);
 function dgCentreJoy() { const e = dgEncoche(); return dgReglages.disp === 'c' ? { x: e.g + 70, y: innerHeight - e.b - 80 } : { x: e.g + 98, y: innerHeight - e.b - 92 }; }
 
@@ -195,7 +195,7 @@ function dgMaj(dt) {
   if (!dg.on) return;
   dgMarcher(); dgCamera(dt);
   if (dgReglages.joy !== 'flottant' && !dg.joy) { const c = dgCentreJoy(); dgPlacerJoy(c.x, c.y); }
-  if ((dg.k = (dg.k + 1) % 2) === 0) { dgFleches(); dgAlertes(); }
+  if ((dg.k = (dg.k + 1) % 2) === 0) { dgFleches(); if (performance.now() - (dg.tAl || 0) > 250) { dg.tAl = performance.now(); dgAlertes(); } } /* (22/12/2026, fluidite : la place des alertes, quatre fois par seconde) */
 }
 function dgAlertes() { /* les alertes : couche, en bas entre les pouces (le CSS) ; debout, juste sous la barre de la vague (elle grandit avec celle du boss) */
   const t = dgId('fil'), h = document.querySelector('#combat .combat-haut'); if (!t) return; const debout = innerHeight > innerWidth, e = dgId('combat-buffs'); let bas = h ? h.getBoundingClientRect().bottom : 50;

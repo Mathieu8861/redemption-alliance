@@ -39,7 +39,7 @@ window.__suivi = window.__suivi || ((G, P) => { /* (10/12/2026, « il sautille s
   let fini = false, dp = 0; const avecEtat = (f) => { if (opt.local) return f(); const s0 = S_; S_ = opt.etat(); try { return f(); } finally { S_ = s0; } };   /* (la coiffe et la cape d'un coequipier : sa tenue a lui) */
   function image() {
     if (fini) return; requestAnimationFrame(image);
-    const now = performance.now(), dt = Math.min(0.1, (now - tAvant) / 1000); tAvant = now;
+    const now = performance.now(); if (persoAttend(tAvant)) return; const dt = Math.min(0.1, (now - tAvant) / 1000); tAvant = now;
     const P = opt.local ? (typeof paysanMesh !== 'undefined' && paysanMesh) : opt.cible(); if (!G || !P) return; avecEtat(() => { if (window.capesSquelette) try { capesSquelette.maj(G); } catch (e) { console.warn('cape', e); } if (window.coiffesSquelette) try { coiffesSquelette.maj(G); } catch (e) { console.warn('coiffe', e); } }); /* (la coiffe portee, ajustee une fois dans Blender, 08/12/2026 : coiffes-squelette.js) */ /* (la cape portee, faite une fois dans Blender, 07/12/2026 : capes-squelette.js) */
     if (P.visible) P.visible = false; /* (le perso du jeu travaille, invisible) */
     if (G.parent !== scene) scene.add(G);

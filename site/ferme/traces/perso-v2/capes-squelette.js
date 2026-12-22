@@ -183,7 +183,7 @@ window.capesSquelette = (() => {
     c1.copy(p1).addScaledVector(d1, s); c2.copy(p2).addScaledVector(d2, t); return s;
   }
   function ressorts(G, dt, opts) {
-    const S = G.userData.capeSq && preparerRessorts(G); if (!S || !(dt > 0)) return; const R_ = Object.assign({}, RESSORT, RESSORT_PERSO[G.userData.nomSq] || {}, opts || {});
+    const S = G.userData.capeSq && preparerRessorts(G); if (!S || !(dt > 0)) return; const R_ = Object.assign({}, RESSORT, RESSORT_PERSO[G.userData.nomSq] || {}, typeof FLUIDE !== 'undefined' && FLUIDE.leger ? { pas: 1 / 60, maxPas: 3, passes: 2 } : {}, opts || {});   /* (22/12/2026 : jeu leger, tablette et telephone : le tissu se calcule quatre fois moins) */
     if (R_.off) return;   /* (methode « rigide » de la comparaison : les os de cape restent au repos) */
     S.acc = Math.min(S.acc + dt, R_.pas * R_.maxPas); if (S.acc < R_.pas) return;
     G.updateMatrixWorld(true); _gi.copy(G.matrixWorld).invert(); G.getWorldQuaternion(_gq); const gqi = _gq.clone().invert(), echelle = G.getWorldScale(_v).x || 1;
@@ -195,7 +195,7 @@ window.capesSquelette = (() => {
        L'epee ne retient plus le tissu (comme celle de l'Iop femme depuis le 12/12) : elle est posee sur la cape par les reperes dos_<cape> et dessinee par-dessus
        au pochoir. Le carquois du Cra retient toujours le tissu. RESSORT.objets = true pour remettre l'epee (essais) */
     /* (22/12/2026 : sur une cape de skin, le carquois du Cra ne retient plus le tissu non plus : il l'ecrasait dans la tunique, qui passait au travers ; il reste pose et dessine par-dessus) */
-    const objs = S.objets.filter((o) => o.o.visible && (R_.objets || !/^cape[a-z]/.test(G.userData.capeSq.pano)) && (R_.objets || !/^epee/.test(o.o.name))).map((o) => { const m = new T.Matrix4().multiplyMatrices(_gi, o.par.matrixWorld); return Object.assign({ m, mi: m.clone().invert() }, o); });   /* (l'epee du Iop n'est au dos qu'hors combat) */
+    const objs = S.objets.filter((o) => o.o.visible && (R_.objets || R_.carquois !== false && !/^cape[a-z]/.test(G.userData.capeSq.pano)) && (R_.objets || !/^epee/.test(o.o.name))).map((o) => { const m = new T.Matrix4().multiplyMatrices(_gi, o.par.matrixWorld); return Object.assign({ m, mi: m.clone().invert() }, o); });   /* (l'epee du Iop n'est au dos qu'hors combat) */
     const grav = new T.Vector3(0, -1, 0).applyQuaternion(gqi);   // (la gravite du monde, vue du perso)
     const k60 = R_.pas * 60, garde = Math.pow(1 - R_.trainee, k60), force = R_.pas * k60, rb = R_.rayonBout / echelle, marge = R_.marge / echelle;
     /* le tissu de l'os : tourner l'os pour sortir le point P (de bras de levier depuis la tete) de la penetration pen, le long de n */

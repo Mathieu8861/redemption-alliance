@@ -29,7 +29,7 @@ function prechaufferVague(types) {
     try { if (typeof matTranche === 'function') [true, false].forEach((pl) => g.add(new T.Mesh(GEO_RUBAN_LARGE, matTranche('#ffffff', '#ffe27a', pl)))); } catch (e) { /* rien */ } }
   if (!g.children.length) return 0;
   const dir = new T.Vector3(); camera.getWorldDirection(dir); g.position.copy(camera.position).addScaledVector(dir, 10); g.children.forEach((o, i) => { o.position.set((i % 6) * 1.5 - 4, 0, Math.floor(i / 6) * 1.5); });
-  scene.add(g); g.updateMatrixWorld(true);
+  scene.add(g); g.updateMatrixWorld(true); if (typeof FLUIDE !== 'undefined' && FLUIDE.preparer) FLUIDE.preparer(g); /* (22/12/2026 : les versions allegees des monstres de la vague, pretes avant le premier) */
   const rt = new T.WebGLRenderTarget(96, 96), avant = rendu.getRenderTarget();
   try { rendu.compile(scene, camera); rendu.setRenderTarget(rt); rendu.render(scene, camera); } catch (e) { /* rien */ } finally { rendu.setRenderTarget(avant); scene.remove(g); rt.dispose(); }
   g.traverse((o) => { const an = o.userData && o.userData.anim; if (an && an.mixer) an.mixer.stopAllAction(); });

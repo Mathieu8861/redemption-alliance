@@ -97,6 +97,7 @@ function mnMaj(dt) {
   const couche = mnCouche();
   if (couche) { if (dg.joy && dg.joy.id === 'manette') dg.joy = null; if (mnEtat.vise) mnLacherVisee(true); mnStopMarche(); mnCurseur(false); mnCadreVu(false); if (dormait) { mnFocus(null); mnEtat.couche = null; return; } mnFenetre(couche, B, appui, lx, ly, ry, dt); return; }
   mnFocus(null); mnEtat.couche = null;
+  if (typeof manettePeche === 'function' && manettePeche(appui, lache)) { mnStopMarche(); mnCurseur(false); mnCadreVu(false); return; } /* (la peche a la manette, 14h-peche.js) */
   const enCombat = !!(combat && !combat.fin && paysanMesh && lieu !== 'casino' && lieu !== 'cabane' && lieu !== 'dedans' && !enPause && !enAccueil);
   if (!enCombat) { if (dg.joy && dg.joy.id === 'manette') dg.joy = null; if (mnEtat.vise) mnLacherVisee(true); if (dormait) { mnStopMarche(); mnCurseur(false); mnCadreVu(false); mnEtat.hud = false; return; } mnFerme(dt, B, appui, lx, ly, rx, ry); return; }
   mnStopMarche(); mnCurseur(false); mnCadreVu(false); mnEtat.hud = false;

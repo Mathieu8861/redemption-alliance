@@ -61,31 +61,106 @@ function majFil(p, mou) {
   const a = pointeCanne(p), b = p.bouchon.position, P = p.fil.geometry.attributes.position, n = P.count;
   for (let i = 0; i < n; i++) { const k = i / (n - 1); P.setXYZ(i, a.x + (b.x - a.x) * k, a.y + (b.y + 0.12 - a.y) * k - mou * 4 * k * (1 - k), a.z + (b.z - a.z) * k); } P.needsUpdate = true;
 }
-/* ----- l'affichage : le message, la jauge, le bouton ----- */
+/* ----- l'affichage (refait le 22/12/2026, « faut vraiment ameliorer toute la partie peche quand on est en train de pecher », Mathieu) -----
+   la colonne d'eau a cote du perso : le poisson monte et descend, on tient le filet dessus (appui : il monte ; relache : il descend) ; a droite, la ligne se remonte ;
+   une espece jamais pechee reste une ombre ; la fiche de la prise dit la taille, le record, l'XP, et propose de relancer. Les reglages de difficulte n'ont pas bouge. */
+const TAILLES_POISSON = { goujon: [8, 16], truite: [22, 58], chaton: [28, 64], brochet: [45, 112], carpe: [30, 84], perche: [16, 46], bar: [34, 86], raie: [48, 140], lotte: [40, 124], 'chaton-dore': [60, 96] };
+const COUL_RANG = ['#9fd8ef', '#7fe08a', '#c79bff', '#ffd34d'], NOM_RANG = ['Commun', 'Peu commun', 'Rare', 'Légendaire'];
+const icoPeche = (n) => 'assets/icones/' + n + '.png?v=' + VERSION_MODELES;
+const appatsPeche = () => { const P = etatPeche(); return '<div class="pf-appats">' + Object.entries(APPATS).map(([k, A]) => '<button type="button" class="' + (P.appat === k ? 'on' : '') + (P.appats[k] > 0 ? '' : ' vide') + '" data-pf="appat:' + k + '" aria-label="' + A.nom + '" title="' + A.nom + '"><img src="' + icoPeche('appat-' + k) + '" alt=""><b>' + fmt(P.appats[k] || 0) + '</b></button>').join('') + '</div>'; };
 function hudPeche() {
   if (pecheHud) return pecheHud;
   const d = document.createElement('div'); d.id = 'peche-hud'; d.hidden = true;
-  d.innerHTML = '<div id="peche-saisie"></div><div class="peche-carte"><div class="peche-msg"></div><div class="peche-jauge" hidden><i class="zone"></i><b class="poisson"></b></div><div class="peche-avance" hidden><i></i></div><button class="btn discret mini">Remonter la ligne</button></div>';
+  d.innerHTML = '<div id="peche-saisie"></div><div class="pf-mot" hidden></div><div class="pf-alerte" hidden>!</div>' +
+    '<div class="pf-duel" hidden><div class="pf-eau"><i class="pf-reflets"></i>' + [12, 34, 58, 79, 46].map((x, k) => '<i class="pf-bulle" style="left:' + x + '%;animation-delay:' + -k * 0.7 + 's"></i>').join('') + '<i class="pf-herbe"></i><div class="pf-nage"><i class="pf-filet"></i><img class="pf-poisson" alt=""></div></div><div class="pf-ligne"><i></i></div></div>' +
+    '<div class="pf-carte" hidden></div><button type="button" class="pf-remonter" data-pf="fin">Remonter la ligne</button>';
   document.body.appendChild(d);
   const s = d.querySelector('#peche-saisie'); s.addEventListener('pointerdown', (e) => { e.preventDefault(); appuiPeche(true); }); ['pointerup', 'pointercancel', 'pointerleave'].forEach((n) => s.addEventListener(n, () => appuiPeche(false)));
-  d.querySelector('button').addEventListener('click', () => { if (peche && peche.etat !== 'prise') finPeche('Tu remontes ta ligne.'); });
-  pecheHud = { d, msg: d.querySelector('.peche-msg'), jauge: d.querySelector('.peche-jauge'), zone: d.querySelector('.zone'), poisson: d.querySelector('.poisson'), avance: d.querySelector('.peche-avance'), barre: d.querySelector('.peche-avance i') };
+  const q = (c) => d.querySelector(c);
+  pecheHud = { d, msg: q('.pf-mot'), alerte: q('.pf-alerte'), duel: q('.pf-duel'), eau: q('.pf-eau'), zone: q('.pf-filet'), poisson: q('.pf-poisson'), barre: q('.pf-ligne i'), carte: q('.pf-carte'), fin: q('.pf-remonter') };
   return pecheHud;
 }
-function direPeche(txt, fort, image) { const H = hudPeche(); H.msg.textContent = txt; H.msg.classList.toggle('fort', !!fort); if (image) { const i = document.createElement('img'); i.className = 'peche-prise'; i.src = 'assets/icones/' + image + '.png?v=' + VERSION_MODELES; i.alt = ''; H.msg.prepend(i); } }
-/* l'appui : pendant la touche, il ferre ; pendant la jauge, tenir pousse la zone verte */
+function direPeche(txt, fort) { const H = hudPeche(); H.msg.hidden = !txt; H.msg.textContent = txt || ''; H.msg.classList.toggle('fort', !!fort); }
+function placerDuel(el) { /* a droite du perso (a gauche si la place manque) ; au telephone, contre le bord droit */
+  const p = mnEcran(paysanMesh.position.x, paysanMesh.position.y + 0.8, paysanMesh.position.z), l = el.offsetWidth, h = el.offsetHeight, W = innerWidth, H = innerHeight; let x = p.x + Math.min(150, W * 0.1); if (x + l > W - 12) x = Math.max(12, W < 700 ? W - 14 - l : p.x - Math.min(150, W * 0.1) - l);
+  if (W < 700 && el === pecheHud.carte) { el.style.left = Math.round((W - l) / 2) + 'px'; el.style.top = Math.round(H - h - 34) + 'px'; return; } /* (au telephone : la fiche en bas, on le voit montrer sa prise) */
+  el.style.left = Math.round(x) + 'px'; el.style.top = Math.round(Math.max(70, Math.min(H - h - 26, p.y - h * 0.55))) + 'px';
+}
+/* l'appui : pendant la touche, il ferre ; pendant le duel, tenir fait monter le filet */
 function appuiPeche(on) {
   const p = peche; if (!p) return; p.tenu = !!on; if (!on) return;
-  if (p.etat === 'touche') { const H = hudPeche(), Z = CANNES_PECHE[p.canne].zone; p.etat = 'combat'; p.t = 0; p.g = 50 - Z / 2; p.gv = 0; p.f = 50; p.fc = 50; p.ft = 0.4; p.p = 0.35; H.jauge.hidden = false; H.avance.hidden = false; son('touche'); direPeche('Garde le poisson dans le vert : reste appuyé pour pousser la zone.'); }
-  else if (p.etat === 'attente' && performance.now() - (appuiPeche.t || 0) > 2500) { appuiPeche.t = performance.now(); direPeche('Pas encore : attends que le bouchon plonge.'); }
+  if (p.etat === 'touche') { const H = hudPeche(), Z = CANNES_PECHE[p.canne].zone, P = etatPeche(), F = p.poisson, vif = p.t < 0.4, connu = !!P.vues[F.id];
+    p.etat = 'combat'; p.t = 0; p.g = 50 - Z / 2; p.gv = 0; p.f = 50; p.fc = 50; p.ft = 0.4; p.p = vif ? 0.45 : 0.35; p.dehors = 0;
+    H.alerte.hidden = true; H.duel.hidden = false; H.duel.className = 'pf-duel r' + F.rang; H.poisson.src = icoPeche('poisson-' + F.id); H.poisson.classList.toggle('ombre', !connu); H.zone.style.height = Z + '%'; placerDuel(H.duel); son('touche'); eclaboussure(p.cx, p.cz, 1.1);
+    direPeche(vif ? 'Bien ferré !' : (P.total || 0) < 3 ? 'Reste appuyé pour monter le filet, relâche pour le descendre' : ''); p.mot = vif ? 1.2 : 5; }
+  else if (p.etat === 'attente' && performance.now() - (appuiPeche.t || 0) > 2500) { appuiPeche.t = performance.now(); direPeche('Pas encore, attends qu\'il plonge'); }
+  else if (p.etat === 'prise' && p.t > 0.7) finPeche(null);
 }
-document.addEventListener('keydown', (e) => { if (!peche || peche.etat === 'marche') return; if (e.code === 'Space') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) appuiPeche(true); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (peche.etat !== 'prise') finPeche('Tu remontes ta ligne.'); } }, true);
+document.addEventListener('keydown', (e) => { if (!peche || peche.etat === 'marche') return; if (e.code === 'Space') { e.preventDefault(); e.stopPropagation(); if (e.repeat) return; if (peche.etat === 'prise') { if (peche.t > 0.7) relancerPeche(); } else appuiPeche(true); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finPeche(null); } }, true);
 document.addEventListener('keyup', (e) => { if (peche && e.code === 'Space') { e.preventDefault(); e.stopPropagation(); appuiPeche(false); } }, true);
-function majBoutonPeche() { /* le bouton « Pecher » : sur la terrasse, une canne en main */
-  const pp = paysanMesh && paysanMesh.position, P = S_ && S_.peche, vu = !!pp && !peche && pontonActif && lieu === 'ferme' && !combat && !mode && !!P && !!P.main && !modaleOuverte && hauteurPonton(pp.x, pp.z) > 0.2, n = vu ? (etatPeche().appats[etatPeche().appat] || 0) : 0, cle = vu ? 'o' + n + etatPeche().appat : 'n';
+function manettePeche(appui, lache) { /* A : ferrer, monter le filet, relancer ; B : ranger la canne (24c-manette.js) */
+  if (!peche || peche.etat === 'marche') return false; if (appui(0)) { if (peche.etat === 'prise') { if (peche.t > 0.7) relancerPeche(); } else appuiPeche(true); } if (lache(0)) appuiPeche(false); if (appui(1)) finPeche(null); return true;
+}
+function relancerPeche() { const p = peche; if (!p || p.etat !== 'prise') return; const P = etatPeche(); if (!(P.appats[P.appat] > 0)) { toast('Plus de ' + APPATS[P.appat].nom + ' : choisis un autre appât, ou achètes-en à l\'établi de la cabane.', 'alerte'); return; } finPeche(null); demarrerPeche({ x: p.cx, z: p.cz }); }
+document.addEventListener('click', (e) => { const b = e.target && e.target.closest ? e.target.closest('[data-pf]') : null; if (!b) return; e.stopPropagation(); const [a, k] = b.dataset.pf.split(':');
+  if (a === 'fin') finPeche(null); else if (a === 'relancer') relancerPeche(); else if (a === 'lancer') demarrerPeche(null);
+  else if (a === 'appat' && APPATS[k]) { etatPeche().appat = k; son('clic'); sauver(); majBoutonPeche.cle = null; const c = b.closest('.pf-appats'); if (c) c.outerHTML = appatsPeche(); if (peche && peche.etat === 'prise') majRelancer(); } });
+function majRelancer() { const b = pecheHud && pecheHud.carte.querySelector('[data-pf="relancer"]'), P = etatPeche(); if (b) b.classList.toggle('vide', !(P.appats[P.appat] > 0)); }
+function majBoutonPeche() { /* sur la terrasse, une canne en main : les appats, et « Pecher » */
+  const pp = paysanMesh && paysanMesh.position, P = S_ && S_.peche, vu = !!pp && !peche && pontonActif && lieu === 'ferme' && !combat && !mode && !!P && !!P.main && !modaleOuverte && hauteurPonton(pp.x, pp.z) > 0.2, cle = vu ? JSON.stringify(etatPeche().appats) + etatPeche().appat : 'n';
   if (majBoutonPeche.cle === cle) return; majBoutonPeche.cle = cle;
-  if (!pecheBouton) { if (!vu) return; pecheBouton = document.createElement('button'); pecheBouton.id = 'peche-bouton'; pecheBouton.className = 'btn kamas'; pecheBouton.addEventListener('click', () => demarrerPeche(null)); document.body.appendChild(pecheBouton); }
-  pecheBouton.hidden = !vu; if (vu) pecheBouton.textContent = 'Pêcher (' + APPATS[etatPeche().appat].nom + ' : ' + n + ')';
+  if (!pecheBouton) { if (!vu) return; pecheBouton = document.createElement('div'); pecheBouton.id = 'peche-bouton'; document.body.appendChild(pecheBouton); }
+  pecheBouton.hidden = !vu; if (vu) pecheBouton.innerHTML = appatsPeche() + '<button type="button" class="pf-go" data-pf="lancer"><img src="' + icoPeche('canne-' + P.main) + '" alt="">Pêcher</button>';
+}
+/* ----- l'ombre du poisson sous l'eau, et la prise qui saute ----- */
+let geoOmbre = null;
+function ombrePoisson(rang) {
+  if (!geoOmbre) { const s = new T.Shape(); s.moveTo(0.5, 0); s.bezierCurveTo(0.42, 0.17, 0.05, 0.2, -0.28, 0.035); s.lineTo(-0.5, 0.17); s.quadraticCurveTo(-0.42, 0, -0.5, -0.17); s.lineTo(-0.28, -0.035); s.bezierCurveTo(0.05, -0.2, 0.42, -0.17, 0.5, 0); geoOmbre = new T.ShapeGeometry(s, 8); geoOmbre.rotateX(-Math.PI / 2); }
+  const m = new T.Mesh(geoOmbre, new T.MeshBasicMaterial({ color: '#0b2733', transparent: true, opacity: 0, depthWrite: false })); m.scale.setScalar([0.75, 1.0, 1.35, 1.2][rang]); m.renderOrder = 3; m.raycast = () => {}; return m;
+}
+function nagerOmbre(p, dt) { /* il tourne autour du bouchon, se rapproche, le touche du nez ; pendant le duel, il tire la ligne */
+  const o = p.ombre; if (!o) return; let x, z, al = 0.42;
+  if (p.etat === 'combat' || p.etat === 'touche') { x = p.bouchon.position.x; z = p.bouchon.position.z; al = 0.55; }
+  else if (p.etat === 'attente') { const r = 0.35 + 1.5 * Math.min(1, Math.max(0, (p.touche - p.t - 0.3) / 2.6)), a = p.ph + p.t * 0.9; x = p.cx + Math.cos(a) * r; z = p.cz + Math.sin(a) * r; if (!dansMare(x, z)) { x = p.cx + Math.cos(a) * 0.4; z = p.cz + Math.sin(a) * 0.4; } al = 0.42 * Math.min(1, p.t); }
+  else { o.material.opacity = 0; return; }
+  const dx = x - o.position.x, dz = z - o.position.z, k = Math.min(1, dt * 5); if (!o.userData.la) { o.position.set(x, 0, z); o.userData.la = 1; } else { o.position.x += dx * k; o.position.z += dz * k; if (Math.hypot(dx, dz) > 0.02) { let e = Math.atan2(-dz, dx) - o.rotation.y; e = Math.atan2(Math.sin(e), Math.cos(e)); o.rotation.y += e * Math.min(1, dt * 7); } }
+  o.position.y = MARE_Y + 0.035; o.material.opacity += (al - o.material.opacity) * Math.min(1, dt * 4); o.scale.z = o.scale.x * (1 + Math.sin(p.t * (p.etat === 'combat' ? 24 : 9)) * 0.12);
+}
+function prisePoisson(p) { const M = typeof AQ_POISSONS !== 'undefined' && AQ_POISSONS[p.poisson.id]; if (!M || p.prise) return; const m = M.clone(true); const lg = [0.8, 1.0, 1.3, 1.25][p.poisson.rang]; m.scale.setScalar(lg / M.userData.long); m.position.copy(p.de); p.prise = m; p.demi = lg * 0.24; p.ik = 0; scene.add(m); }
+/* LES PERSOS REFAITS (22/12/2026) : le perso du jeu travaille invisible, donc sa canne ne se voyait plus. Elle passe dans la main droite du squelette ; en pechant, les deux
+   bras vont a la canne (deux os et un coude, calcules a chaque image apres l'animation), et la prise se montre a deux mains devant lui, face a la camera. */
+const pV = Array.from({ length: 9 }, () => new T.Vector3()), pQ = Array.from({ length: 3 }, () => new T.Quaternion());
+const osPeche = (G, n) => { const C = G.userData.osPeche || (G.userData.osPeche = {}); return C[n] || (C[n] = G.getObjectByName('mixamorig' + n) || G.getObjectByName('mixamorig:' + n)); };
+function viserOs(os, enfant, but, w) { /* tourne un os pour que son enfant regarde le but */
+  const o = os.getWorldPosition(pV[0]), c = enfant.getWorldPosition(pV[1]).sub(o).normalize(), v = pV[2].copy(but).sub(o).normalize(); pQ[0].setFromUnitVectors(c, v).multiply(os.getWorldQuaternion(pQ[1])); os.parent.getWorldQuaternion(pQ[2]).invert(); os.quaternion.slerp(pQ[2].multiply(pQ[0]), w); os.updateMatrixWorld(true);
+}
+function brasVers(G, cote, but, w, dehors) {
+  const A = osPeche(G, cote + 'Arm'), B = osPeche(G, cote + 'ForeArm'), C = osPeche(G, cote + 'Hand'); if (!A || !B || !C) return; const a = A.getWorldPosition(new T.Vector3()), b = B.getWorldPosition(new T.Vector3()), c = C.getWorldPosition(new T.Vector3()), la = a.distanceTo(b), lb = b.distanceTo(c);
+  const d = but.clone().sub(a), l = Math.max(Math.abs(la - lb) + 0.01, Math.min(la + lb - 0.01, d.length())); d.normalize(); const x = (la * la - lb * lb + l * l) / (2 * l), h = Math.sqrt(Math.max(0, la * la - x * x)), pole = dehors.clone().multiplyScalar(0.7).add(new T.Vector3(0, -1, 0)); pole.addScaledVector(d, -pole.dot(d)).normalize();
+  viserOs(A, B, a.clone().addScaledVector(d, x).addScaledVector(pole, h), w); viserOs(B, C, a.clone().addScaledVector(d, l), w);
+}
+function canneRefaite(p, dt) { /* vrai si un perso refait tient la canne */
+  const u = paysanMesh.userData, c = u.canneObj, G = c && typeof persoRefaitLa === 'function' ? persoRefaitLa() : null, main = G && osPeche(G, 'RightHand'), A = G && osPeche(G, 'RightArm'), A2 = G && osPeche(G, 'LeftArm'), F = G && osPeche(G, 'RightForeArm'); if (!main || !A || !A2 || !F) return false;
+  if (c.parent !== main) main.add(c); G.rotation.y = paysanMesh.rotation.y; G.updateMatrixWorld(true);
+  const r = G.rotation.y, av = new T.Vector3(Math.sin(r), 0, Math.cos(r)), dr = new T.Vector3(-Math.cos(r), 0, Math.sin(r)), sd = A.getWorldPosition(new T.Vector3()), sg = A2.getWorldPosition(new T.Vector3()), mil = sd.clone().add(sg).multiplyScalar(0.5), f0 = F.getWorldPosition(new T.Vector3()), L = sd.distanceTo(f0) + f0.distanceTo(main.getWorldPosition(new T.Vector3()));
+  const peches = !!p && p.etat !== 'marche', th = peches ? p.theta : 0.12, dir = new T.Vector3(0, Math.cos(th), 0).addScaledVector(av, Math.sin(th)); if (p) p.ik = Math.min(1, (p.ik || 0) + dt * 4);
+  if (peches) {
+    if (p.prise) { p.mains = mil.clone().addScaledVector(av, L * 0.78).add(new T.Vector3(0, -L * 0.12, 0)); const e = p.demi || 0.3; brasVers(G, 'Right', p.mains.clone().addScaledVector(dr, e).add(new T.Vector3(0, -0.1, 0)), p.ik, dr); brasVers(G, 'Left', p.mains.clone().addScaledVector(dr, -e).add(new T.Vector3(0, -0.1, 0)), p.ik, dr.clone().negate()); }
+    else if (!p.rate) { const t1 = mil.clone().addScaledVector(av, L * 0.72).addScaledVector(dr, L * 0.22).add(new T.Vector3(0, -L * 0.3, 0)); brasVers(G, 'Right', t1, p.ik, dr); brasVers(G, 'Left', t1.clone().addScaledVector(dir, L * 0.36), p.ik, dr.clone().negate()); }
+  }
+  c.visible = !(p && p.prise); const m = main.getWorldPosition(new T.Vector3()), e = main.getWorldScale(new T.Vector3()).x || 1, k = TAILLE_CANNE; m.addScaledVector(m.clone().sub(F.getWorldPosition(new T.Vector3())).normalize(), L * 0.14).addScaledVector(dir, -0.2 * k); /* (la poignee au creux de la main) */
+  c.position.copy(main.worldToLocal(m)); c.scale.set(k * GROS_CANNE / e, k / e, k * GROS_CANNE / e); c.quaternion.copy(main.getWorldQuaternion(new T.Quaternion()).invert()).multiply(new T.Quaternion().setFromEuler(new T.Euler(th, r, 0, 'YXZ'))); c.updateMatrixWorld(true); return true;
+}
+/* la camera vient sur la terrasse le temps de la peche, puis rend la vue d'avant (le cadre seul est recalcule : cadrer() referait toute l'image a chaque pas) */
+let pecheCam = null;
+function cameraPeche(dt) {
+  const p = peche, la = !!p && p.etat !== 'marche'; document.body.classList.toggle('en-peche', la || (!!p && !!pecheCam)); /* (l'interface de la ferme s'efface, jeu.css) */
+  if (la && !pecheCam) pecheCam = { x: VISEE.x, z: VISEE.z, zoom, t: 0 }; const K = pecheCam; if (!K) return;
+  if (p) K.fin = 0; else if (!K.fin) { K.fin = 1; K.t = 0; } if (p && K.t > 1.4) return; K.t += dt; /* (une fois arrivee, la molette et les doigts reprennent la main) */
+  const pp = paysanMesh.position, e = Math.min(1, dt * 5), Z = p ? Math.max(K.zoom, innerWidth < innerHeight ? 1.5 : 2.2) : K.zoom, X = p ? (la ? pp.x * 0.6 + p.cx * 0.4 : VISEE.x) : K.x, Y = p ? (la ? pp.z * 0.6 + p.cz * 0.4 : VISEE.z) : K.z;
+  VISEE.x += (X - VISEE.x) * e; VISEE.z += (Y - VISEE.z) * e; zoom += (Z - zoom) * e; const fini = K.fin && K.t > 0.9; if (fini) { VISEE.x = X; VISEE.z = Y; zoom = Z; pecheCam = null; }
+  if (fini || (p && K.t > 1.4)) cadrer(); else { const a = innerWidth / innerHeight, d = (a < 1 ? 9.6 / a : 11.2) / zoom; camera.left = -d * a; camera.right = d * a; camera.top = d; camera.bottom = -d; camera.updateProjectionMatrix(); }
+  placerCamera();
 }
 /* ----- le deroule ----- */
 function demarrerPeche(pt) {
@@ -103,13 +178,13 @@ function demarrerPeche(pt) {
 function lancerLigne(p) {
   const P = etatPeche(); if (!(P.appats[P.appat] > 0)) { peche = null; return; }
   P.appats[P.appat]--; p.appat = P.appat; p.poisson = tirerPoisson(); p.etat = 'lance'; p.t = 0; p.touche = 2.6 + Math.random() * 4.4; p.tenu = false;
-  p.bouchon = bouchonPeche(p.canne); p.bouchon.visible = false; scene.add(p.bouchon); p.fil = filPeche(); p.fil.visible = false; scene.add(p.fil);
+  p.bouchon = bouchonPeche(p.canne); p.bouchon.visible = false; scene.add(p.bouchon); p.fil = filPeche(); p.fil.visible = false; scene.add(p.fil); p.ph = Math.random() * 6.28; p.ombre = ombrePoisson(p.poisson.rang); scene.add(p.ombre); if (typeof chargerPoissonAq === 'function') chargerPoissonAq(p.poisson.id).catch(() => {}); /* (son modele, pret pour la prise) */
   tenirCanne(); /* (la canne sans son fil enroule : il est a l'eau) */
-  const H = hudPeche(); H.d.hidden = false; H.jauge.hidden = true; H.avance.hidden = true; H.d.querySelector('button').hidden = false; direPeche('Tu lances ta ligne…');
+  const H = hudPeche(); H.d.hidden = false; H.duel.hidden = H.carte.hidden = H.alerte.hidden = true; H.fin.hidden = false; direPeche('');
 }
 function finPeche(msg, muet) {
   const p = peche; peche = null; if (!p) return;
-  [p.bouchon, p.fil, p.prise].forEach((o) => { if (o && o.parent) o.parent.remove(o); });
+  [p.bouchon, p.fil, p.prise, p.ombre].forEach((o) => { if (o && o.parent) o.parent.remove(o); }); if (p.ombre) p.ombre.material.dispose();
   if (pecheHud) pecheHud.d.hidden = true; majBoutonPeche.cle = null; if (paysanMesh) tenirCanne();
   if (msg && !muet) toast(msg); if (p.etat !== 'marche') sauver();
 }
@@ -120,21 +195,32 @@ function jaugePeche(p, dt, R, C) {
   p.ft -= dt; if (p.ft <= 0) { p.ft = (0.35 + Math.random() * 0.8) / R.tire; p.fc = Math.max(5, Math.min(95, p.f + (Math.random() - 0.5) * 2 * (22 + 26 * R.tire))); } /* (il change de cap, d'autant plus souvent et plus loin qu'il est rare) */
   const v = (25 + 40 * R.tire) * dt, e = p.fc - p.f; p.f += Math.abs(e) <= v ? e : Math.sign(e) * v;
   p.dedans = p.f >= p.g && p.f <= p.g + Z; p.p += p.dedans ? dt / R.tenir : -dt / (3.2 / R.tire);
-  H.zone.style.left = p.g + '%'; H.zone.style.width = Z + '%'; H.poisson.style.left = p.f + '%'; H.barre.style.width = Math.max(0, Math.min(100, p.p * 100)) + '%'; H.jauge.classList.toggle('dedans', p.dedans);
-  if (p.p >= 1) prendrePoisson(p); else if (p.p <= 0) finPeche('Le poisson s\'est décroché.');
+  if (!p.dedans) p.dehors += dt;
+  H.zone.style.bottom = p.g + '%'; H.poisson.style.bottom = p.f + '%'; const pente = Math.max(-28, Math.min(28, -(p.fc - p.f) * 1.4)); H.poisson.style.setProperty('--pente', pente.toFixed(0) + 'deg'); H.barre.style.height = Math.max(0, Math.min(100, p.p * 100)) + '%'; H.barre.style.setProperty('--c', p.p < 0.25 ? '#ff6a4d' : p.p < 0.6 ? '#ffc73d' : '#7fe06a'); H.duel.classList.toggle('dedans', p.dedans); H.duel.classList.toggle('danger', p.p < 0.22);
+  if (p.mot > 0 && (p.mot -= dt) <= 0) direPeche('');
+  if (p.p >= 1) prendrePoisson(p); else if (p.p <= 0) raterPoisson(p, 'Il s\'est décroché');
+}
+/* la fiche : la prise, ou le poisson manque ; elle reste jusqu'a ce qu'on relance ou qu'on range la canne */
+function fichePeche(p, html, cl) {
+  const H = hudPeche(); H.duel.hidden = H.alerte.hidden = H.fin.hidden = true; direPeche(''); H.carte.className = 'pf-carte ' + cl;
+  H.carte.innerHTML = html + appatsPeche() + '<div class="pf-boutons"><button type="button" class="pf-go" data-pf="relancer">Relancer</button><button type="button" class="pf-ranger" data-pf="fin">Ranger la canne</button></div>'; H.carte.hidden = false; placerDuel(H.carte); majRelancer(); sauver();
+}
+function raterPoisson(p, mot) {
+  p.etat = 'prise'; p.rate = true; p.t = 0; p.bouchon.visible = p.fil.visible = false; eclaboussure(p.cx, p.cz, 0.7); const connu = !!etatPeche().vues[p.poisson.id];
+  fichePeche(p, '<div class="pf-image"><img class="ombre" src="' + icoPeche('poisson-' + p.poisson.id) + '" alt=""></div><b class="pf-nom">' + mot + '</b><p class="pf-infos"><span>' + (connu ? 'C\'était ' + unPoisson(p.poisson) : 'Un poisson que tu n\'as jamais pêché…') + '</span></p>', 'rate');
 }
 function prendrePoisson(p) {
   const P = etatPeche(), F = p.poisson, neuf = !P.vues[F.id]; P.vues[F.id] = 1; P.prises[F.id] = (P.prises[F.id] || 0) + 1; /* (vues : les especes deja pechees, meme une fois vendues ou mises a l'aquarium) */ P.total = (P.total || 0) + 1;
-  p.etat = 'prise'; p.t = 0; p.de = p.bouchon.position.clone(); p.bouchon.visible = false; p.fil.visible = false; /* (plus de poisson qui saute au-dessus de la tete : « une animation d'un poisson moche, ca sert a rien », Mathieu, 11/11/2026 ; la prise se lit sur la carte, avec son image) */
-  eclaboussure(p.de.x, p.de.z, 1.1); son(F.rang >= 2 ? 'quete' : 'plouf'); const H = hudPeche(); H.jauge.hidden = true; H.avance.hidden = true; H.d.querySelector('button').hidden = true;
-  direPeche((neuf ? 'Nouveau poisson : ' : '') + F.nom + ' !', true, 'poisson-' + F.id);
+  p.etat = 'prise'; p.t = 0; p.de = p.bouchon.position.clone(); p.bouchon.visible = false; p.fil.visible = false; prisePoisson(p);
+  eclaboussure(p.de.x, p.de.z, 1.3); son(F.rang >= 2 || neuf ? 'quete' : 'plouf');
+  const parfait = p.dehors < 0.35, [a, b] = TAILLES_POISSON[F.id], r = Math.pow(Math.random(), 1.6), cm = Math.round(a + (b - a) * Math.min(1, r + (parfait ? 0.12 : 0))), T_ = P.tailles = P.tailles || {}, record = !neuf && cm > (T_[F.id] || 0) && T_[F.id]; if (cm > (T_[F.id] || 0)) T_[F.id] = cm; /* (la taille : pour le plaisir du record, elle ne change ni le prix ni l'XP) */
   gagnerXp(XP_POISSON[F.rang]); const xpPrise = gagnerXp.dernier || 0;
   if (neuf) setTimeout(majSuccesPeche, 1400);
-  toast((neuf ? 'Nouveau poisson ! ' : '') + 'Tu as pêché ' + unPoisson(F) + ' (' + RANGS_PECHE[F.rang].nom + '). ' + (F.fem ? 'Elle' : 'Il') + ' rejoint le tonneau de la cabane.' + (xpPrise ? ' +' + fmt(xpPrise) + ' XP.' : ''), F.rang >= 2 ? 'or' : undefined);
+  setTimeout(() => { if (peche !== p) return; fichePeche(p, '<i class="pf-rayons"></i><span class="pf-ruban">' + (neuf ? 'Nouvelle espèce' : NOM_RANG[F.rang]) + '</span><div class="pf-image"><img src="' + icoPeche('poisson-' + F.id) + '" alt="">' + (parfait ? '<em class="pf-tampon">Parfait</em>' : '') + '</div><b class="pf-nom">' + F.nom + '</b><p class="pf-infos"><span class="' + (record ? 'record' : '') + '">' + cm + ' cm' + (record ? ', record battu' : '') + '</span>' + (xpPrise ? '<span>+' + fmt(xpPrise) + ' XP</span>' : '') + '<span>' + fmt(P.prises[F.id]) + ' au tonneau</span></p>', 'r' + F.rang); }, 650);
 }
 function majPeche(dt) {
-  if (!paysanMesh || !S_) return; majBoutonPeche();
-  const p = peche; if (!p) return;
+  if (!paysanMesh || !S_) return; majBoutonPeche(); if (pecheCam && !peche && (combat || lieu !== 'ferme')) { zoom = pecheCam.zoom; cadrer(); pecheCam = null; document.body.classList.remove('en-peche'); } else if (peche || pecheCam) cameraPeche(dt);
+  const p = peche; if (!p || p.etat === 'marche') { if (paysanMesh.userData.canneObj) canneRefaite(null, dt); if (!p) return; }
   if (combat || lieu !== 'ferme' || !(S_.peche && S_.peche.main)) { finPeche(null, true); return; }
   p.t += dt; const u = paysanMesh.userData, pp = paysanMesh.position;
   if (p.etat === 'marche') { /* il va au bout de la terrasse ; s'il part ailleurs, on laisse tomber */
@@ -147,24 +233,25 @@ function majPeche(dt) {
   if (p.etat === 'lance') { /* la canne part en arriere, puis fouette vers l'avant : le bouchon s'envole en cloche jusqu'a l'eau */
     cible = p.t < 0.4 ? -0.7 : p.t < 0.7 ? 1.35 : 0.9; mou = 0;
     if (p.t >= 0.5) { const a = Math.min(1, (p.t - 0.5) / 0.55), de = pointeCanne(p); b.visible = true; p.fil.visible = true; b.position.set(de.x + (p.cx - de.x) * a, de.y + (MARE_Y - de.y) * a + Math.sin(a * Math.PI) * 1.1, de.z + (p.cz - de.z) * a); }
-    if (p.t >= 1.05) { p.etat = 'attente'; p.t = 0; eclaboussure(p.cx, p.cz, 0.6); son('plouf'); direPeche('Attends que le bouchon plonge…'); }
+    if (p.t >= 1.05) { p.etat = 'attente'; p.t = 0; eclaboussure(p.cx, p.cz, 0.6); son('plouf'); direPeche((etatPeche().total || 0) < 3 ? 'Attends que le bouchon plonge' : ''); }
   } else if (p.etat === 'attente') {
     const reste = p.touche - p.t; let y = MARE_Y + Math.sin(p.t * 2.4) * 0.018; if ((reste < 0.95 && reste > 0.8) || (reste < 0.5 && reste > 0.35)) y -= 0.06; /* (deux petites touches avant la vraie) */
-    b.position.set(p.cx, y, p.cz);
-    if (p.t >= p.touche) { p.etat = 'touche'; p.t = 0; eclaboussure(p.cx, p.cz, 0.9); son('plouf'); direPeche('Ça mord ! Ferre !', true); }
+    b.position.set(p.cx, y, p.cz); const nb = reste < 0.95 ? (reste < 0.5 ? 2 : 1) : 0; if (nb > (p.nb || 0)) { p.nb = nb; onde(p.cx, MARE_Y + 0.03, p.cz, 0.45, '#e9f8ff', 0.6, 0.5); }
+    if (p.t >= p.touche) { p.etat = 'touche'; p.t = 0; eclaboussure(p.cx, p.cz, 0.9); son('plouf'); direPeche('Ferre !', true); const H = hudPeche(), e = mnEcran(pp.x, pp.y + 2.1, pp.z); H.alerte.hidden = false; H.alerte.style.left = e.x + 'px'; H.alerte.style.top = e.y + 'px'; try { if (navigator.vibrate) navigator.vibrate(60); } catch (er) { /* rien */ } }
   } else if (p.etat === 'touche') {
     b.position.set(p.cx, MARE_Y - 0.2 + Math.sin(p.t * 34) * 0.02, p.cz); cible = 1.1; mou = 0;
-    if (p.t > FENETRE_FERRAGE) { finPeche('Trop tard : le poisson a filé avec l\'appât.'); return; }
+    if (p.t > FENETRE_FERRAGE) { raterPoisson(p, 'Trop tard'); return; }
   } else if (p.etat === 'combat') {
     jaugePeche(p, dt, R, C); if (peche !== p) return; if (p.etat !== 'combat') return;
     const k = (p.f - 50) / 50; b.position.set(p.cx + k * 0.9, MARE_Y - 0.12 + Math.sin(p.t * 20) * 0.03, p.cz + Math.sin(p.t * 3) * 0.2); cible = p.dedans ? 0.55 : 0.95; mou = 0;
     if (Math.floor(p.t * 2.5) !== Math.floor((p.t - dt) * 2.5)) onde(b.position.x, MARE_Y + 0.03, b.position.z, 0.5, '#e9f8ff', 0.5, 0.5);
-  } else if (p.etat === 'prise') { /* la prise : une eclaboussure, la carte dit le poisson, et il releve sa canne un instant */
-    cible = 0.2; p.bras = -0.9;
-    if (p.t > 1.8) { finPeche(null); return; }
+  } else if (p.etat === 'prise') { /* la prise saute hors de l'eau et vient dans sa main ; il la montre tant que la fiche est ouverte */
+    cible = 0.2; p.bras = -0.9; if (!p.rate && !p.prise) prisePoisson(p);
+    if (p.prise) { if (typeof AQ_T !== 'undefined') AQ_T.value += dt; const k = Math.min(1, p.t / 0.6), e = k * k * (3 - 2 * k), m = p.prise, M_ = p.mains || new T.Vector3(pp.x, pp.y + 2.05, pp.z), face = Math.PI / 2 - angleCam; m.position.set(p.de.x + (M_.x - p.de.x) * e, p.de.y + (M_.y - p.de.y) * e + Math.sin(k * Math.PI) * 1.1, p.de.z + (M_.z - p.de.z) * e); m.rotation.set(0, face + (1 - e) * 9, k < 1 ? Math.sin(k * 14) * 0.5 : Math.sin(p.t * 9) * 0.05); u.angle = Math.atan2(Math.cos(angleCam), Math.sin(angleCam)); } /* (face a la camera, sa prise en travers) */
   }
+  nagerOmbre(p, dt);
   p.theta += (cible - p.theta) * Math.min(1, dt * 12);
-  if (u.canneObj) u.canneObj.rotation.x = p.theta - p.bras; /* (l'inclinaison de la canne dans le monde : celle du bras, plus la sienne) */
+  if (!canneRefaite(p, dt) && u.canneObj) u.canneObj.rotation.x = p.theta - p.bras; /* (l'inclinaison de la canne dans le monde : celle du bras, plus la sienne) */
   if (p.fil && p.fil.visible) majFil(p, mou);
 }
 /* ----- l'etabli de la cabane : les appats et les cannes ; le tonneau : les prises ----- */

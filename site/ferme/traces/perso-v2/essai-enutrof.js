@@ -132,7 +132,7 @@ window.__suivi = window.__suivi || ((G, P) => {   /* (le suivi doux du perso, co
     I.TEN = TEN; I.tenir = (nom, w) => { TEN.w = w == null ? TEN.w : w; if (/^repos/.test(nom)) TEN.mode = 'canne'; else if (/^(marche|course)/.test(nom)) TEN.mode = 'epaule'; tenirPelle(nom, 9); };
     function image() {
       if (fini) return; requestAnimationFrame(image);
-      const now = performance.now(), dt = Math.min(0.1, (now - tAvant) / 1000); tAvant = now;
+      const now = performance.now(); if (persoAttend(tAvant)) return; const dt = Math.min(0.1, (now - tAvant) / 1000); tAvant = now;
       const P = o.cible(); if (!G || !P) return;
       if (P.userData.raton !== I) P.userData.raton = I;   /* (meme champ que le Roublard : le perso du jeu sait qui joue a sa place, 29zzw ne le cache pas) */
       avecEtat(() => { if (window.capesSquelette) try { capesSquelette.maj(G); } catch (e) { console.warn('cape', e); } if (window.coiffesSquelette) try { coiffesSquelette.maj(G); } catch (e) { console.warn('coiffe', e); } });
