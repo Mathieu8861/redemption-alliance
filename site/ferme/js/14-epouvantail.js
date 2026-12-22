@@ -14,10 +14,10 @@ const PEPITO_TRON = ['PÉPITO-TRON en ligne. Les Tofus ont été prévenus. Ils 
    PEPITO_NEUF.tous = true : pour tous les joueurs ; sinon sur le seul compte de Mathieu, l'ancien robot reste ailleurs. */
 const PEPITO_NEUF = { tous: false, v: '20261222c' }, PEPITO_CHARGE = {};
 const pepitoNeuf = () => PEPITO_NEUF.tous || (typeof compteTest === 'function' && compteTest());
-/* la vraie pepite d'or (22/12/2026, blender/pepite/pepite.py), a la place du petit caillou du modele : dans sa main, et celles qui tournent autour de lui */
-const ADRESSE_PEPITE = 'assets/modeles/jeu/pepite.glb?v=20261222';
+/* la vraie pepite d'or (22/12/2026, blender/pepite/gemme.py), a la place du petit caillou du modele : dans sa main, et celles qui tournent autour de lui */
+const ADRESSE_PEPITE = 'assets/modeles/jeu/pepite.glb?v=20261222b';
 function vraiePepite(G, Q) { const N = G.getObjectByName('pepite'); let q = null; Q.traverse((m) => { if (m.isMesh) q = m; }); if (!N || !q) return; const ici = new T.Box3().setFromObject(N).getSize(new T.Vector3()).length() / N.getWorldScale(new T.Vector3()).x;
-  const H = new T.Group(); H.name = 'pepite'; H.position.copy(N.position); H.quaternion.copy(N.quaternion); H.scale.copy(N.scale); q.material = new T.MeshToonMaterial({ vertexColors: true, gradientMap: grad }); q.material.color.setRGB(1.08, 1.24, 1.3); /* (le meme or que son tas sur le comptoir) */ q.castShadow = true; q.name = 'or'; q.geometry.computeBoundingBox(); q.scale.setScalar(1.35 * ici / q.geometry.boundingBox.getSize(new T.Vector3()).length());
+  const H = new T.Group(); H.name = 'pepite'; H.position.copy(N.position); H.quaternion.copy(N.quaternion); H.scale.copy(N.scale); q.material = new T.MeshToonMaterial({ vertexColors: true, gradientMap: grad }); q.material.color.setRGB(1.12, 1.16, 1.1); q.castShadow = true; q.name = 'or'; q.geometry.computeBoundingBox(); q.scale.setScalar(1.2 * ici / q.geometry.boundingBox.getSize(new T.Vector3()).length());
   const ep = 0.012 / q.scale.x, k = new T.Mesh(geoContour(q.geometry), contourMat(ep)); k.userData.ep = ep; k.castShadow = false; q.add(k); H.add(q); N.parent.add(H); N.parent.remove(N); }
 function assurerPepito(qui) {
   if (PEPITO_CHARGE[qui]) return PEPITO_CHARGE[qui]; if (!pepitoNeuf()) return Promise.resolve(null);

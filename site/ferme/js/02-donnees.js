@@ -99,7 +99,7 @@ CULTURES.forEach((c) => { c.prix = +(c.prix * RENTA_RECOLTES).toFixed(2); });
 const ANCIEN_NIV = { ble: 1, orge: 3, avoine: 5, houblon: 8, cawotte: 9, lin: 11, fraise: 12, seigle: 14 };
 /* la monnaie : une piece de kama dessinee (notre propre motif, pas le logo officiel) a la place du K, qui veut dire mille dans Dofus */
 const KAMA = '<img class="kama" src="assets/icones/kama.png" alt="kamas">';
-const PEPITE = '<img class="kama pepite" src="assets/icones/pepite.webp?v=20261222" alt="pépites d\'or">'; /* (la monnaie de Pepito, blender/pepite/pepite.py) */
+const PEPITE = '<img class="kama pepite" src="assets/icones/pepite.webp?v=20261222b" alt="pépites d\'or">'; /* (la monnaie de Pepito, blender/pepite/gemme.py et icone.py) */
 const LAINE = { id: 'laine', nom: 'Laine de Bouftou', prix: 80, xp: 4 }; /* (80 depuis le 12/10/2026, a la demande de Mathieu) */
 const LAINE_NOIRE = { id: 'laine_noire', nom: 'Laine de Bouftou noir', prix: 300, xp: 25 }; /* le Bouftou noir, tres rare, donne celle-ci */
 const PLUME = { id: 'plume', nom: 'Plume de Tofu', prix: 30, xp: 3 };
