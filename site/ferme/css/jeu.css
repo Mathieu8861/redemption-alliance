@@ -95,7 +95,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .b-pots b { position: absolute; right: -8px; top: -9px; min-width: 19px; padding: 2px 5px; background: var(--kamas); color: #fff; border: 2px solid var(--bord); border-radius: 99px; font: 800 .62rem/1 var(--f-texte); }
 .b-pots.vide img { filter: grayscale(.85) opacity(.55); } .b-pots.vide b { background: #a99a7a; }
 .b-pots.appel { animation: vieBasse 1.6s ease-in-out infinite; } /* (vie basse et des pots en reserve : le bouton appelle) */
-@media (max-width: 720px) { .vie-ligne { left: 0; transform: none; width: calc(100% - 132px); bottom: calc(100% + 6px); } .vie-bas { padding: 2px 8px 2px 5px; } .vie-barre { height: 14px; } .b-pots { width: 40px; } .b-pots img { width: 26px; height: 26px; } } /* (au telephone, les stocks d'eau et de fleches sont deja au-dessus, a droite) */ /* un petit eclat a chaque gain d'experience */
+@media (max-width: 720px) { .vie-ligne { left: 0; transform: none; width: calc(100% - var(--stocks, 132px)); bottom: calc(100% + 6px); } .vie-bas { padding: 2px 8px 2px 5px; } .vie-barre { height: 14px; } .b-pots { width: 40px; } .b-pots img { width: 26px; height: 26px; } } /* (au telephone, les stocks d'eau et de fleches sont deja au-dessus, a droite) */ /* un petit eclat a chaque gain d'experience */
 @keyframes xpEclat { 30% { box-shadow: 0 0 0 4px rgba(242, 182, 48, .7); transform: scale(1.06); } }
 @media (max-width: 720px) { .xp { width: 52px; } .xp em { font-size: .56rem; } }
 /* la barre du bas : un panneau de bois clair, une tuile par action avec l'icone de nos modeles */
@@ -355,7 +355,7 @@ ul.passifs { margin: 3px 0 0; padding-left: 16px; } ul.passifs li { margin: 2px 
 .journal time { font-size: .68rem; font-weight: 800; color: #a9adb5; }
 .journal .fois { background: var(--rouge); color: #fff; border-radius: 99px; font-size: .62rem; padding: 1px 5px; }
 .toast b.fois { position: absolute; right: -8px; top: -9px; background: var(--rouge); color: #fff; border: 2px solid var(--bord); border-radius: 99px; font: 800 .62rem/1 var(--f-texte); padding: 2px 5px; }
-@media (max-width: 720px) { .toasts { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); width: min(100% - 24px, 260px); } .toast { font-size: .68rem; } }
+@media (max-width: 720px) { .toasts { bottom: calc(130px + env(safe-area-inset-bottom, 0px)); width: min(100% - 24px, 260px); } .toast { font-size: .68rem; } }
 /* l'infobulle maison, a la place de celle du navigateur (« quand on laisse sa souris sur les pop-up ca affiche ces messages la, c'est pas tres beau », Mathieu, 11/10/2026) */
 #infobulle { position: fixed; left: 0; top: 0; z-index: 9; max-width: min(260px, calc(100vw - 16px)); background: var(--papier); border: 3px solid var(--bord); border-radius: 12px; padding: 5px 9px; box-shadow: 0 3px 0 var(--bord); font-size: .74rem; line-height: 1.25; pointer-events: none; opacity: 0; transform: translateY(3px); transition: opacity .12s, transform .12s; }
 #infobulle.vue { opacity: 1; transform: none; }

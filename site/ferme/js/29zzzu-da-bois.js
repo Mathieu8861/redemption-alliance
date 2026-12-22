@@ -4,9 +4,9 @@
    bug / parametres / temps a mettre ensemble dans une rubrique ? fais-moi des propales »). Sur le compte de Mathieu seulement (passIci) :
    - la feuille de style css/jeu-bois.css (outils/theme/theme-bois.py : css/jeu.css aux gris devenus bruns, puis css/bois-plus.css) remplace css/jeu.css ;
    - les feuilles que les scripts ajoutent a la page passent par la meme conversion (daConv, la jumelle de brun() dans theme-bois.py) ;
-   - en haut : les compteurs sans leurs mots, et un seul bouton « Menu » (temps, pause, bug, reglages, plein ecran) ; trois propositions, body.hud-a, hud-b, hud-c ;
+   - en haut : les compteurs sans leurs mots, et un seul bouton « Menu » (temps, pause, bug, reglages, plein ecran) ; la barre A, choisie par Mathieu le 22/12 parmi trois ;
    - a gauche : l'objectif de Pepito, les defis du jour, le passe de combat et le calendrier dans une barre qui se plie (#objectif, memes places et memes regles qu'avant). */
-const DA = { on: false, prop: (() => { try { return localStorage.getItem('ferme-hud') || 'a'; } catch (e) { return 'a'; } })() };
+const DA = { on: false, dit: 0 };
 const daVeut = () => { try { return passIci() && localStorage.getItem('ferme-da') !== 'noir'; } catch (e) { return false; } };
 function daBrun(r, g, b) { if ((r === 0 && g === 0 && b === 0) || (r === 255 && g === 255 && b === 255)) return null;
   const M = Math.max(r, g, b) / 255, m = Math.min(r, g, b) / 255, c = M - m, l = (M + m) / 2; let h = 0; if (c) { const R = r / 255, G = g / 255, B = b / 255; h = (M === R ? ((G - B) / c + 6) % 6 : M === G ? (B - R) / c + 2 : (R - G) / c + 4) / 6; }
@@ -18,26 +18,22 @@ const daConv = (t) => t.replace(/#([0-9a-fA-F]{3,8})\b(?![\w-]*\s*[{,.>:])/g, (x
 function daStyles() { document.querySelectorAll('style').forEach((s) => { if (s.dataset.da) return; s.dataset.da = '1'; const t = s.textContent, n = daConv(t); if (n !== t) s.textContent = n; }); }
 function daActiver() {
   if (DA.on) return; DA.on = true; const v = document.querySelector('link[href*="css/jeu.css"]'), n = document.createElement('link'); n.rel = 'stylesheet'; n.href = 'css/jeu-bois.css?v=' + ((v && v.href.split('v=')[1]) || '');
-  n.onload = () => { if (v) v.disabled = true; document.body.classList.add('da-bois'); document.body.classList.remove('hud-a', 'hud-b', 'hud-c'); document.body.classList.add('hud-' + DA.prop); daStyles(); new MutationObserver(daStyles).observe(document.head, { childList: true }); daHaut(); daTour(); rendreHaut(); };
+  n.onload = () => { if (v) v.disabled = true; document.body.classList.add('da-bois', 'hud-a'); daStyles(); new MutationObserver(daStyles).observe(document.head, { childList: true }); daHaut(); daTour(); rendreHaut(); };
   n.onerror = () => { n.remove(); DA.on = false; DA.rate = true; }; if (v) v.after(n); else document.head.appendChild(n);
 }
 /* ---------- en haut : les compteurs et le menu ---------- */
 const DA_SVG = { pause: '<svg viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1.5" fill="currentColor"/><rect x="14" y="4" width="5" height="16" rx="1.5" fill="currentColor"/></svg>', plein: '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>', chev: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>' };
 function daHaut() {
   const h = document.querySelector('.haut'); if (!h) return; const ic = (n) => '<img src="assets/icones/' + n + '.png?v=' + VERSION_MODELES + '" alt="">';
-  let c = h.querySelector('.hd-cpt'); if (!c) { c = document.createElement('div'); c.className = 'hd-cpt'; h.prepend(c); const p = document.createElement('button'); p.type = 'button'; p.className = 'hd-port'; p.innerHTML = '<span><img alt=""></span><b></b>'; p.addEventListener('click', () => $('b-perso').click()); h.prepend(p);
+  let c = h.querySelector('.hd-cpt'); if (!c) { c = document.createElement('div'); c.className = 'hd-cpt'; h.prepend(c);
     const m = document.createElement('div'); m.className = 'hd-menu'; m.innerHTML = '<button type="button" class="hd-bouton" aria-expanded="false" aria-label="Menu">' + ic('hud-engrenage') + '<span>Menu</span><em></em></button><div class="hd-liste" hidden>'
-      + [['b-vitesse', 'Vitesse du temps', ic('hud-sablier'), '#c8ecff', '#3f8fd0'], ['b-pause', 'Pause', DA_SVG.pause, '#ffd257', '#d08a14'], ['b-options', 'Réglages', ic('hud-engrenage'), '#e6d3ff', '#7f55cc'], ['b-plein', 'Plein écran', DA_SVG.plein, '#a5e368', '#46901f'], ['b-bug', 'Signaler un bug', '', '#ffb3a0', '#c43c2c']].map(([id, nom, i, a, b]) => '<button type="button" data-hd="' + id + '"><i style="--c1:' + a + ';--c2:' + b + '">' + i + '</i><span>' + nom + '</span><u></u></button>').join('') + '<div class="hd-essai"><span>Le haut, à l\'essai</span>' + ['a', 'b', 'c'].map((p) => '<button type="button" data-hd-prop="' + p + '">' + p.toUpperCase() + '</button>').join('') + '</div></div>'; h.appendChild(m); }
-  h.querySelectorAll('[data-hd-prop]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.hdProp === DA.prop)));
+      + [['b-vitesse', 'Vitesse du temps', ic('hud-sablier'), '#c8ecff', '#3f8fd0'], ['b-pause', 'Pause', DA_SVG.pause, '#ffd257', '#d08a14'], ['b-options', 'Réglages', ic('hud-engrenage'), '#e6d3ff', '#7f55cc'], ['b-plein', 'Plein écran', DA_SVG.plein, '#a5e368', '#46901f'], ['b-bug', 'Signaler un bug', '', '#ffb3a0', '#c43c2c']].map(([id, nom, i, a, b]) => '<button type="button" data-hd="' + id + '"><i style="--c1:' + a + ';--c2:' + b + '">' + i + '</i><span>' + nom + '</span><u></u></button>').join('') + '</div>'; h.appendChild(m); }
   h.querySelectorAll(':scope > .pastille').forEach((p) => { if (p.querySelector('img.kama') || p.id === 'cases' || p.querySelector('#niv') || p.id === 'b-nuit') c.appendChild(p); });
   const m = h.querySelector('.hd-menu'), v = $('b-vitesse').textContent.replace(/[^x\d,]/g, ''), boost = $('b-vitesse').classList.contains('rapide'), em = m.querySelector('.hd-bouton em'); em.hidden = !boost; em.textContent = v; m.querySelector('[data-hd="b-vitesse"] u').textContent = v; m.querySelector('[data-hd="b-pause"] u').textContent = DOIGT ? '' : 'P'; m.querySelector('[data-hd="b-plein"]').hidden = !DOIGT && $('b-plein').hidden;
   { const b = document.querySelector('#b-bug svg'), i = m.querySelector('[data-hd="b-bug"] i'); if (b && !i.firstChild) i.appendChild(b.cloneNode(true)); m.querySelector('[data-hd="b-bug"]').hidden = !b; }
   { const x = c.querySelector('.xp'); if (x && S_) x.classList.toggle('plein-max', niveau(S_.xp) >= capNiveau()); }
-  if (S_ && S_.perso) { const n = niveau(S_.xp), a = seuil(n), b = seuil(n + 1), p = h.querySelector('.hd-port'); p.style.setProperty('--xp', n >= capNiveau() ? '100%' : (100 * (S_.xp - a) / (b - a)).toFixed(1) + '%'); p.querySelector('b').textContent = n; const s = $('perso-ico').src, i = p.querySelector('img'); if (i.src !== s) i.src = s; }
 }
 document.addEventListener('click', (e) => { const m = document.querySelector('.hd-menu'); if (!m) return; const L = m.querySelector('.hd-liste'), B = m.querySelector('.hd-bouton'), l = e.target.closest && e.target.closest('[data-hd]');
-  const pr = e.target.closest && e.target.closest('[data-hd-prop]'); if (pr) { DA.prop = pr.dataset.hdProp; try { localStorage.setItem('ferme-hud', DA.prop); } catch (x) {} document.body.classList.remove('hud-a', 'hud-b', 'hud-c'); document.body.classList.add('hud-' + DA.prop); daHaut(); placerPanneaux(); return; }
-  if (e.target.closest && e.target.closest('.hd-essai')) return;
   if (e.target.closest && e.target.closest('.hd-bouton')) { son('clic'); L.hidden = !L.hidden; $('vitesse-panneau').hidden = true; } else if (l) { L.hidden = true; e.stopPropagation(); setTimeout(() => $(l.dataset.hd).click(), 0); } else L.hidden = true; B.setAttribute('aria-expanded', String(!L.hidden)); });
 /* ---------- a gauche : la barre qui se plie ---------- */
 const daPlie = () => { try { const v = localStorage.getItem('ferme-barre'); return v ? v === 'plie' : innerWidth <= 720 || innerHeight <= 480; } catch (e) { return false; } };
@@ -64,3 +60,9 @@ const DA_TONS = { hdv: 'orange', graines: 'vert', planter: 'vert', parcelle: 've
 { const om = ouvrirModale; ouvrirModale = function (nom) { const r = om.apply(this, arguments); try { $('carte').dataset.ton = DA_TONS[nom] || ''; } catch (e) {} return r; }; }
 function daTour() { if (!DA.on) { if (!DA.rate && daVeut()) daActiver(); return; } if (!document.body.classList.contains('da-bois') || enAccueil) return; daHaut(); rendreObjectif(); }
 setInterval(() => { try { daTour(); } catch (e) { if (!DA.dit2) { DA.dit2 = 1; console.warn('da bois', e); } } }, 1500);
+/* ---------- les messages au telephone : rien ne s'ouvre tout seul, un point sur le bouton « Messages » (la pile est cachee par bois-plus.css) ---------- */
+{ const nj = noterJournal, bc = basculerChat, b = $('b-journal');
+  noterJournal = function (msg, genre) { const r = nj.apply(this, arguments); if ($('chat').hidden) { b.classList.add('neuf'); if (genre === 'alerte') { b.classList.remove('refus'); void b.offsetWidth; b.classList.add('refus'); } } return r; };
+  basculerChat = function () { const r = bc.apply(this, arguments); if (!$('chat').hidden) b.classList.remove('neuf', 'refus'); return r; }; }
+/* ---------- au telephone, la vie et le bouton des pots s'arretent avant l'eau et les fleches, quelle que soit leur largeur (pour tous) ---------- */
+{ const s = document.querySelector('.stocks'), l = document.querySelector('.vie-ligne'); if (s && l && window.ResizeObserver) new ResizeObserver(() => { const w = s.offsetWidth; if (w) l.style.setProperty('--stocks', (w + 13) + 'px'); }).observe(s); }
