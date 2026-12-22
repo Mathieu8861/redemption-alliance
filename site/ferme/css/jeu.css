@@ -15,7 +15,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .pic.leg { background: radial-gradient(circle at 50% 45%, #592259, #3f2259) !important; box-shadow: 0 0 0 3px #8e44d6, 0 0 12px rgba(160, 80, 230, .55); }
 #hud.au-casino .actions, #hud.au-casino .commis { display: none !important; }
 #hud.en-cabane .actions, #hud.en-cabane .commis { display: none !important; } /* (dans la cabane du pecheur, 14g-cabane.js) */
-#cabane-sortir, #dedans-sortir { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 6; } #cabane-sortir[hidden], #dedans-sortir[hidden] { display: none; }
+#cabane-sortir, #dedans-sortir { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 4; } #cabane-sortir[hidden], #dedans-sortir[hidden] { display: none; }
 /* le jour et la nuit du palier 10 (14i-nuit.js) : la pastille du haut */
 /* le bouton du jour et de la nuit, dans la barre du haut avant « Temps x1 » : un soleil ou une lune, et le temps avant que ca bascule (14i-nuit.js) */
 #b-nuit[hidden] { display: none; } #b-nuit.nuit { background: #1c2547; border-color: #3a4a8c; color: #dfe8ff; box-shadow: 0 4px 0 #111833; }
@@ -2253,7 +2253,7 @@ body.ile-attente #ln-fond { opacity: 1; }
 .bv-force thead th { font-size: .9rem; color: #a9adb5; vertical-align: bottom; } .bv-force thead th small { display: block; font-weight: 600; }
 .bv-force tbody th { text-align: left; color: #c9ccd2; } .bv-force tbody th small { font-size: .78rem; font-weight: 600; color: #a9adb5; } .bv-force td .ba-pct { font-size: .85rem; } .bv-force td { white-space: nowrap; } .bv-force td b { color: #fff; } .bv-force td:nth-child(4) { background: rgba(242, 200, 90, .07); }
 /* DECORER (22/12/2026, js/29zzzn-decos-interieur.js) : le bouton, le panneau du bas, la boutique de Pepito */
-#dedans-deco { position: fixed; left: 50%; bottom: 72px; transform: translateX(-50%); z-index: 6; }
+#dedans-deco { position: fixed; left: 50%; bottom: 72px; transform: translateX(-50%); z-index: 4; }
 #deco-int { position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); width: min(980px, calc(100vw - 16px)); z-index: 7; padding: 10px 12px; border-radius: 18px; background: rgba(27, 28, 32, .95); border: 2px solid #43464e; box-shadow: 0 10px 30px #000a; } #deco-int[hidden], #dedans-deco[hidden] { display: none; }
 .di-haut { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; } .di-haut b { font: 400 1.05rem var(--f-titre); color: #ffd35a; } .di-haut span { flex: 1; min-width: 150px; font: 700 .78rem var(--f-texte); color: #c3c7ce; }
 .di-filtres { display: flex; gap: 6px; margin: 8px 0; overflow-x: auto; } .di-filtres button { flex: none; font: 800 .74rem var(--f-texte); color: #d5d8de; background: #2b2d31; border: 1.5px solid #43464e; border-radius: 99px; padding: 5px 11px; cursor: pointer; } .di-filtres button[aria-pressed="true"] { background: #e8eaed; color: #1d1e22; } .di-filtres button:last-child { margin-left: auto; }
