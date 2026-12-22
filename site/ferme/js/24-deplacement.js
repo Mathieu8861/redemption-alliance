@@ -210,6 +210,7 @@ function actionBulle(ev) {
     const [premier, ...reste] = neufs; fileActions.push(...reste.slice(0, Math.max(0, 40 - fileActions.length))); if (premier) ACTIONS.toucherCase(premier); sauver(); return;
   }
   if (genre === 'case' && (arrivee || chemin.length) && !mode) { if (!fileActions.includes(val) && fileActions.length < 10) { fileActions.push(val); e.classList.add('file'); son('plouf'); } return; } /* il travaille deja : en file */
+  if (genre === 'marchande') { if (window.MARCHANDE) MARCHANDE.ouvrir(); return; } /* (29zzzy-marchande.js) */
   if (genre === 'case') ACTIONS.toucherCase(val); else if (genre === 'bouftou') toucherBouftou(parseInt(val, 10)); else if (genre === 'voleur') attaquerVoleur(); else if (genre === 'grosbras') parlerGrosBras(); else if (genre === 'arbalete') { const g = S_.cases.find((c) => c.type === 'grange'); allerPuis(g, () => ACTIONS.recharger()); }
   sauver();
 }
@@ -345,6 +346,7 @@ canvas.addEventListener('pointerup', (e) => {
   if (lieu === 'cabane') { clicCabane(ray.intersectObjects([cabaneSalle, paysanMesh].filter(Boolean), true)); return; }
   if (lieu === 'dedans') { clicDedans(ray.intersectObjects([dedansSalle, paysanMesh].filter(Boolean), true)); return; }
   const hits = ray.intersectObjects(scene.children, true);
+  if (!mode && !combat && window.MARCHANDE && MARCHANDE.touchee(ray, hits)) { MARCHANDE.ouvrir(); return; } /* (la marchande de l'HDV, 29zzzy : la toucher ouvre ses commandes du jour) */
   if (agir && !mode && !combat) S_.clicsDroits = (S_.clicsDroits || 0) + 1; /* l'habitude du clic droit se prend : voir rappelClicDroit */
   for (const h of hits) {
     { let o = h.object; while (o && o !== paysanMesh) o = o.parent; if (o) continue; } /* le perso ne bloque pas le clic sur la case ou il se tient */

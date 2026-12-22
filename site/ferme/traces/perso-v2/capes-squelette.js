@@ -125,7 +125,15 @@ window.capesSquelette = (() => {
   const RESSORT = { amorti: 0.8, ampObjet: 1, raideur: 3.0, gravite: 0.9, trainee: 0.4, rayonBout: 0.012, pas: 1 / 120, maxPas: 8, passes: 3, avantMax: 0.21, coneMax: 0.7, coteMax: 0.35, suitBassin: 0.35, marge: 0.012, off: !!window.__RESSORT_OFF };   /* (raideur 1,4 puis 2,4 et cone de 40° le 07/12 : la relecture voyait des pans partir en planche a l'horizontale en course) */
   /* (12/12/2026, « la cape Wabbit, je voulais juste que tu la places bien », Mathieu) : sur les deux Cra, la posture d'archer tourne le buste de 45° par
      rapport aux hanches ; la cape suivait le buste et partait en aile sur le cote. Reglages du balancement propres a un perso (window.RESSORT_PERSO pour les essais) */
-  const RESSORT_PERSO = window.RESSORT_PERSO || (window.RESSORT_PERSO = { craElfe: { torsion: 2.0, coneMax: 1.1, jambes: 0.4 }, craElfeF: { torsion: 2.0, coneMax: 1.1, jambes: 0.4 } });   /* (12/12 : torsion et jambes moins larges pour la posture d'archer : plus d'aile) */
+  const RESSORT_PERSO = window.RESSORT_PERSO || (window.RESSORT_PERSO = { craElfe: { torsion: 2.0, coneMax: 1.1, jambes: 0.4 }, craElfeF: { torsion: 2.0, coneMax: 1.1, jambes: 0.4 } });
+  /* (22 et 23/12/2026, Mathieu, sur sa partie seulement pour l'instant) : les capes qui vibrent, s'enfoncent ou partent en aile. Mesure de profil avec et sans le calcul (plans-prof-*.js) :
+     - les Cra : le carquois ecrasait le tissu de toutes les capes dans la tunique, jusqu'a 108 degres d'une image a l'autre (carquois false, il reste pose et dessine par-dessus) ;
+     - le Iop : la capsule du bassin (rayon 0,24, trapu) repoussait le milieu de la cape a 25 degres quand les bords pendaient a 3 (tronc 0,6) ;
+     - le Roublard : la cuisse et la queue la soulevaient sous la plaque de la bombe (jambes 0,4).
+     - les autres : memes reglages (Osa femme 13 degres, Enutrof homme 20, ramenes a 0) ;
+     - bras 0,6 : les gros avant-bras du Iop faisaient trembler le tissu (Ecorce 6,9 degres par image, 0,7 ensuite). */
+  const T_ = { tronc: 0.6, jambes: 0.4 }, RESSORT_ESSAI = window.RESSORT_ESSAI || (window.RESSORT_ESSAI = { craElfe: { carquois: false }, craElfeF: { carquois: false }, iop: Object.assign({ bras: 0.6 }, T_), iopF: Object.assign({ bras: 0.6 }, T_), raton: T_, ratonF: T_, osa: T_, osaF: T_, enuF: T_, enuH: T_ });
+  const surSaPartie = () => { try { return compteTest(); } catch (e) { return false; } };
   const MEMBRES = [['LeftUpLeg', 'LeftLeg'], ['LeftLeg', 'LeftFoot'], ['RightUpLeg', 'RightLeg'], ['RightLeg', 'RightFoot'], ['LeftArm', 'LeftForeArm'], ['LeftForeArm', 'LeftHand'], ['RightArm', 'RightForeArm'], ['RightForeArm', 'RightHand']];
   const TRONC = [['Hips', 'Spine1'], ['Spine1', 'Neck']];   /* (le tronc ne touche que les bouts : ses capsules debordent sur les flancs, le tissu se decollerait) */
   function preparerRessorts(G) {
@@ -183,12 +191,12 @@ window.capesSquelette = (() => {
     c1.copy(p1).addScaledVector(d1, s); c2.copy(p2).addScaledVector(d2, t); return s;
   }
   function ressorts(G, dt, opts) {
-    const S = G.userData.capeSq && preparerRessorts(G); if (!S || !(dt > 0)) return; const R_ = Object.assign({}, RESSORT, RESSORT_PERSO[G.userData.nomSq] || {}, typeof FLUIDE !== 'undefined' && FLUIDE.leger ? { pas: 1 / 60, maxPas: 3, passes: 2 } : {}, opts || {});   /* (22/12/2026 : jeu leger, tablette et telephone : le tissu se calcule quatre fois moins) */
-    if (R_.off) return;   /* (methode « rigide » de la comparaison : les os de cape restent au repos) */
+    const S = G.userData.capeSq && preparerRessorts(G); if (!S || !(dt > 0)) return; const R_ = Object.assign({}, RESSORT, RESSORT_PERSO[G.userData.nomSq] || {}, surSaPartie() ? RESSORT_ESSAI[G.userData.nomSq] || {} : {}, typeof FLUIDE !== 'undefined' && FLUIDE.leger ? { pas: 1 / 60, maxPas: 3, passes: 2 } : {}, opts || {});   /* (22/12/2026 : jeu leger, tablette et telephone : le tissu se calcule quatre fois moins) */
+    if (R_.off) { S.joints.forEach((J) => { J.b.quaternion.copy(J.repos); J.bout = null; }); return; }   /* (methode « rigide » de la comparaison : les os de cape restent au repos) */
     S.acc = Math.min(S.acc + dt, R_.pas * R_.maxPas); if (S.acc < R_.pas) return;
     G.updateMatrixWorld(true); _gi.copy(G.matrixWorld).invert(); G.getWorldQuaternion(_gq); const gqi = _gq.clone().invert(), echelle = G.getWorldScale(_v).x || 1;
     const loc = (obj, out) => obj.getWorldPosition(out).applyMatrix4(_gi);   // (en repere du perso)
-    const caps = S.caps.map((c) => ({ a: loc(c.a, new T.Vector3()), b: loc(c.b, new T.Vector3()), r: c.r / echelle * (/Leg|Foot/.test(c.a.name) && R_.jambes != null ? R_.jambes : 1), tronc: c.tronc, bras: /Arm|Hand/.test(c.a.name), avantBras: /ForeArm/.test(c.a.name) }));   /* (l'avant-bras et la main touchent le tissu : le gant de l'arc passait a travers en course ; le haut du bras non, il soulevait la cape du Iop en aile) */
+    const caps = S.caps.map((c) => ({ a: loc(c.a, new T.Vector3()), b: loc(c.b, new T.Vector3()), r: c.r / echelle * (/Leg|Foot/.test(c.a.name) && R_.jambes != null ? R_.jambes : c.tronc && R_.tronc != null ? R_.tronc : /Arm|Hand/.test(c.a.name) && R_.bras != null ? R_.bras : 1), tronc: c.tronc, bras: /Arm|Hand/.test(c.a.name), avantBras: /ForeArm/.test(c.a.name) }));   /* (l'avant-bras et la main touchent le tissu : le gant de l'arc passait a travers en course ; le haut du bras non, il soulevait la cape du Iop en aile) */
     /* les objets du dos : repere de leur os (en repere du perso) et son inverse */
     /* (13/12/2026, « la cape vampire bouge / vibre toute seule dans le dos sans bouger », Mathieu) : l'epee du dos poussait le tissu vers le corps, la jambe le
        repoussait en arriere, et le bas de la cape sautait de 30 a 40° a chaque image entre les deux (vampire, Ecorce, Bouftou), sans position stable possible.
@@ -228,7 +236,7 @@ window.capesSquelette = (() => {
         const suivant = _c.copy(J.bout).add(_a.copy(J.bout).sub(J.avant).multiplyScalar(garde)).addScaledVector(_rest, R_.raideur * force * longL * 8).addScaledVector(grav, R_.gravite * force * longL * 8);
         _dir.copy(suivant).sub(_h).normalize(); suivant.copy(_h).addScaledVector(_dir, longL);
         /* matrice de l'os pour une direction donnee (en repere du perso) : pour placer ses points temoins */
-        let contreObjet = false;
+        let contreObjet = false, touche = false;
         const ech = b.getWorldScale(_ms).x / echelle, matrice = () => { _mq.setFromUnitVectors(_rest, _md.copy(suivant).sub(_h).normalize()); _mq.multiply(_qp.clone().multiply(J.repos)); return _mo.compose(_h, _mq, _ms.set(ech, ech, ech)); };
         for (let it = 0; it < R_.passes; it++) {
           /* 1. pas de repli vers l'avant au-dela d'avantMax (rad) */
@@ -241,12 +249,12 @@ window.capesSquelette = (() => {
           /* 1 bis. jamais plus de coneMax (rad) de sa direction de repos, de tous cotes (pas de pan a l'horizontale) */
           { _d.copy(suivant).sub(_h).normalize(); const c = _d.dot(_restC); if (c < Math.cos(R_.coneMax)) { const per = _a.copy(_d).addScaledVector(_restC, -c); if (per.lengthSq() > 1e-10) { per.normalize(); _d.copy(_restC).multiplyScalar(Math.cos(R_.coneMax)).addScaledVector(per, Math.sin(R_.coneMax)); suivant.copy(_h).addScaledVector(_d, longL); } } }
           /* 2. les membres et le tronc : l'os entier (segment) */
-          caps.forEach((c) => { const s = prochesSegments(_h, suivant, c.a, c.b, _d, _v); if (s < 0.1) return; const dd = _d.distanceTo(_v), rr = c.r + rb; if (dd < rr && dd > 1e-9) { const n = _n.copy(_d).sub(_v).divideScalar(dd); pousser(suivant, _d.clone(), n, (rr - dd) / s * Math.min(1, s), longL); } });
+          caps.forEach((c) => { const s = prochesSegments(_h, suivant, c.a, c.b, _d, _v); if (s < 0.1) return; const dd = _d.distanceTo(_v), rr = c.r + rb; if (dd < rr && dd > 1e-9) { touche = true; const n = _n.copy(_d).sub(_v).divideScalar(dd); pousser(suivant, _d.clone(), n, (rr - dd) / s * Math.min(1, s), longL); } });
           /* 3. le tissu (points temoins) contre les membres et les objets du dos */
           if (J.temoins.length && R_.temoins !== false) { const M = matrice();
             J.temoins.forEach((t) => { const P = _P.copy(t).applyMatrix4(M);
               caps.forEach((c) => { if (c.tronc || (c.bras && !c.avantBras)) return; const ab = _v.copy(c.b).sub(c.a), tt = Math.min(1, Math.max(0, _a.copy(P).sub(c.a).dot(ab) / Math.max(1e-9, ab.lengthSq()))), Q = _a.copy(c.a).addScaledVector(ab, tt), dd = P.distanceTo(Q), rr = c.r + rb;
-                if (dd < rr && dd > 1e-9) { pousser(suivant, P.clone(), _n.copy(P).sub(Q).divideScalar(dd).clone(), rr - dd, longL); P.copy(t).applyMatrix4(matrice()); } });
+                if (dd < rr && dd > 1e-9) { touche = true; pousser(suivant, P.clone(), _n.copy(P).sub(Q).divideScalar(dd).clone(), rr - dd, longL); P.copy(t).applyMatrix4(matrice()); } });
               objs.forEach((o) => { const pl = _a.copy(P).applyMatrix4(o.mi), h = pl.dot(o.bas), k = Math.floor((h - o.h0) / o.tr); if (k < -1 || k > o.n) return;
                 /* (seulement dans la largeur de l'objet a cette hauteur, plus 3 cm : retenir toute la largeur ecrasait la cape du Iop contre son dos et l'aplatissait
                    en plateau aux hanches, sous la pointe de l'epee) */
@@ -258,7 +266,7 @@ window.capesSquelette = (() => {
            entre deux places (Ecorce, Wabbit, Bouftou, vampire). Quand un objet du dos le retient, il ne fait que 20 % du chemin vers sa nouvelle place, et la poussee de l'objet
            n'est plus amplifiee (bras de levier, ampObjet 1 au lieu de 3) : l'aller-retour s'eteint. Grille d'essais sur les deux Cra : amorti 0 / 0,5 / 0,8 et
            poussee 3 / 1 ; 0,8 et 1 : vampire de 1,6 a 0,01° par image, Ecorce 0,4 a 0,01, Bouftou 0,8 a 0,07, Wabbit 4,6 a 0,4 (RESSORT.amorti 0 et ampObjet 3 : l'ancien) */
-        if (contreObjet && R_.amorti) { suivant.lerp(J.bout, R_.amorti); _dir.copy(suivant).sub(_h).normalize(); suivant.copy(_h).addScaledVector(_dir, longL); }
+        if ((contreObjet && R_.amorti) || (touche && R_.amortiTout)) { suivant.lerp(J.bout, contreObjet ? R_.amorti : R_.amortiTout); _dir.copy(suivant).sub(_h).normalize(); suivant.copy(_h).addScaledVector(_dir, longL); }
         J.avant.copy(J.bout); J.bout.copy(suivant);
         /* la rotation de l'os : celle qui amene sa direction de repos sur la direction simulee */
         _dir.copy(suivant).sub(_h).normalize(); _q.setFromUnitVectors(_rest, _dir); const monde = _q.multiply(_qp.clone().multiply(J.repos)); b.quaternion.copy(_qp.clone().invert().multiply(monde)); b.updateMatrixWorld(true);
