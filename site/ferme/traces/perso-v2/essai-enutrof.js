@@ -14,8 +14,8 @@ window.__suivi = window.__suivi || ((G, P) => {   /* (le suivi doux du perso, co
   G.position.copy(S.p); G.rotation.y = S.r; });
 (() => {
   /* LES DEUX ENUTROF (22/12/2026, l'homme a la barbe pleine, « A, barbe pleine » puis « Oui, lance la 3D », Mathieu) : meme classe, memes gestes, chacun son modele et ses pieces */
-  const ENUS = { f: { url: 'assets/modeles/essais/persos/enuF-anime.glb', pieces: 'assets/modeles/jeu/enutrof-pieces.glb', haut: 1.35, cle: 'enuFperso', sq: 'enuF' },
-    m: { url: 'assets/modeles/essais/persos/enuH-anime.glb', pieces: 'assets/modeles/jeu/enutrof-pieces-h.glb', haut: 1.4, cle: 'enuHperso', sq: 'enuH', vire: 1.5, tete: [0.25, 0.27] } };   /* (CLE : pas « enuF », que l'HDV charge deja depuis un autre fichier, sans les gestes de combat) */
+  const ENUS = { f: { url: 'assets/modeles/essais/persos/enuF-anime.glb', pieces: 'assets/modeles/jeu/enutrof-pieces.glb', haut: 1.35, cle: 'enuFperso', sq: 'enuF', sens: { canne: 1, epaule: 0, coup: 0 }, paume: true },
+    m: { url: 'assets/modeles/essais/persos/enuH-anime.glb', pieces: 'assets/modeles/jeu/enutrof-pieces-h.glb', haut: 1.4, cle: 'enuHperso', sq: 'enuH', vire: -1.64, sens: { canne: 0, epaule: 1, coup: 1 }, tete: [0.25, 0.27] } };   /* (CLE : pas « enuF », que l'HDV charge deja depuis un autre fichier, sans les gestes de combat) */
   const R = { ombre: { value: new T.Vector3(0.8, 0.79, 0.82) }, dir: RENDU_B.dir, cle: 'enutrof', lisse: [-0.12, 0.32], contour: '#3b2a1c', ep: 0.0045 };
   const OS_PIECES = { coffre: 'Spine2', pelledos: 'Spine2', chignon: 'Head', lunettes: 'Head', pelle: 'RightHand' };
   const COUL_PIECES = { rouge_noel: '#bc2133', rouge_noel_ombre: '#93182a', fourrure: '#f6f1e9' };
@@ -81,25 +81,39 @@ window.__suivi = window.__suivi || ((G, P) => {   /* (le suivi doux du perso, co
       const a = posM(A), l1 = posM(F).distanceTo(a), l2 = posM(H).distanceTo(posM(F)), d = cible.clone().sub(a), L = Math.min(d.length(), (l1 + l2) * 0.985); d.normalize();
       const c = Math.max(-1, Math.min(1, (l1 * l1 + L * L - l2 * l2) / (2 * l1 * L))), n = coude.clone().addScaledVector(d, -coude.dot(d)).normalize();
       const e = a.clone().addScaledVector(d, l1 * c).addScaledVector(n, l1 * Math.sqrt(1 - c * c)); versDir(A, F, e.clone().sub(a)); versDir(F, H, a.clone().addScaledVector(d, L).sub(posM(F))); }
-    /* la main tournee pour que le manche suive « axe » (de la lame vers la poignee), le tour du poignet le plus naturel */
-    function mainSur(cote, axe, qLoc) { const H = osB(cote + 'Hand'), F = osB(cote + 'ForeArm'), av = posM(H).sub(posM(F)).normalize(), y = V(0, 1, 0); let best = null, bs = -9;
-      const q0 = new T.Quaternion().setFromUnitVectors(y, axe), inv = qLoc.clone().invert(); for (let k = 0; k < 36; k++) { const q = q0.clone().multiply(new T.Quaternion().setFromAxisAngle(y, k * Math.PI / 18)).multiply(inv), s = V(0, 1, 0).applyQuaternion(q).dot(av); if (s > bs) { bs = s; best = q; } }
+    /* LES BRAS SANS VRILLE (22/12/2026, « les bras sont tout tordus nan », Mathieu : le poignet de la pelle tournait jusqu'a 179 degres sur lui-meme, la main etait
+       a l'envers). LIE : la place d'un os par rapport a son parent sur le modele sculpte. mainSur : la main suit le manche (« axe », de la lame vers la poignee) dans
+       le tour de poignet le plus proche de la main sculptee ; la pelle, elle, se retourne dans le poing (TEN.r, plus bas). adoucir : la vrille qui reste, de l'epaule
+       a la main, est etalee a parts egales sur les trois os (comme outils/torsion-bras.py sur les mouvements) */
+    const LIE_ = {}, lie = (p, e) => LIE_[e] || (LIE_[e] = (() => { const sk = I.peau.skeleton, q = (n) => new T.Quaternion().setFromRotationMatrix(new T.Matrix4().extractRotation(new T.Matrix4().copy(sk.boneInverses[sk.bones.indexOf(osB(n))]).invert())); return q(p).invert().multiply(q(e)); })());
+    const vrille = (p, e) => { const d = lie(p, e).clone().invert().multiply(osB(e).quaternion); let a = 2 * Math.atan2(d.y, d.w); if (a > Math.PI) a -= 2 * Math.PI; if (a < -Math.PI) a += 2 * Math.PI; return a; };
+    const tourY = (a) => new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), a);
+    function adoucir(cote) { const N = ['Shoulder', 'Arm', 'ForeArm', 'Hand'].map((n) => cote + n); if (N.some((n) => !osB(n))) return; const v = [0, 1, 2].map((k) => vrille(N[k], N[k + 1])), part = (v[0] + v[1] + v[2]) / 3;
+      for (let k = 0; k < 2; k++) for (let tour = 0; tour < 2; tour++) { const d = vrille(N[k], N[k + 1]) - part; if (Math.abs(d) > 3.2) break; osB(N[k + 1]).quaternion.multiply(tourY(-d)); osB(N[k + 2]).quaternion.premultiply(tourY(d)); } osB(N[0]).updateMatrixWorld(true); }
+    /* (ou le poing serre le manche, sur la longueur de la pelle : le milieu de la paume, projete sur le manche a sa place d'origine ; la femme seulement, sa pelle est posee plus haut) */
+    function paume(pl, poing) { if (!E.paume) return poing; if (pl.userData.paume == null) { const H = osB('RightHand'), D = ['RightHandIndex1', 'RightHandMiddle1', 'RightHandRing1', 'RightHandPinky1'].map(osB).filter(Boolean); const c = V(0, 0, 0); D.forEach((b) => c.add(b.position)); if (D.length) c.multiplyScalar(1 / D.length);
+      pl.userData.paume = c.sub(pl.userData.pos0).applyQuaternion(pl.userData.q0.clone().invert()).y / pl.scale.y; } return pl.userData.paume; }
+    function mainSur(cote, axe, qLoc) { const H = osB(cote + 'Hand'), neutre = quatM(osB(cote + 'ForeArm')).multiply(lie(cote + 'ForeArm', cote + 'Hand')), y = V(0, 1, 0); let best = null, bs = -9;
+      const q0 = new T.Quaternion().setFromUnitVectors(y, axe), inv = qLoc.clone().invert(); for (let k = 0; k < 72; k++) { const q = q0.clone().multiply(new T.Quaternion().setFromAxisAngle(y, k * Math.PI / 36)).multiply(inv), s = Math.abs(q.dot(neutre)); if (s > bs) { bs = s; best = q; } }
       poserQ(H, best); }
-    const DOIGTS = ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'], TEN = { mode: '', w: 0, g: 0 };
+    const DOIGTS = ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'], TEN = { mode: '', w: 0, g: 0, r: 0 };
     const DEUX_MAINS = { coup_1: 1, coup_2: 1, tir_1: 1, lancer_1: 1, frappe_1: 1 };
     function tenirPelle(nom, dt) { const pl = P_.pelle; if (!pl || !pl.visible || !osB('RightHand') || window.ENU_SANS_TENUE) { TEN.w = TEN.g = 0; return; }
       const mode = /^repos/.test(nom || '') ? 'canne' : /^(marche|course)/.test(nom || '') ? 'epaule' : '', deux = !!DEUX_MAINS[nom], K = Math.min(1, dt * 9);
       if (mode && mode !== TEN.mode) { TEN.mode = mode; if (TEN.w < 0.05) TEN.w = 0; } TEN.w += ((mode ? 1 : 0) - TEN.w) * K; TEN.g += ((deux ? 1 : 0) - TEN.g) * K;
+      /* (la pelle se retourne dans le poing : lame en bas quand il s'appuie dessus, lame du cote du pouce sur l'epaule et pour frapper, comme une hache) */
+      const sens = mode ? E.sens[mode] : deux ? E.sens.coup : null; if (sens != null) TEN.r += (sens - TEN.r) * (deux ? Math.min(1, dt * 22) : K);   /* (E.sens : 1, la pelle retournee par rapport a sa place dans le modele ; la femme et l'homme n'ont pas la main sculptee dans le meme sens) */
+      if (!pl.userData.q0) pl.userData.q0 = pl.quaternion.clone(); pl.quaternion.copy(pl.userData.q0).multiply(new T.Quaternion().setFromAxisAngle(V(0, 0, 1), Math.PI * TEN.r));
       G.updateMatrixWorld(true); const ech = G.getWorldScale(V()).y, qG = quatM(G), oG = posM(G), dansG = (x, y, z) => V(x, y, z).multiplyScalar(ech).applyQuaternion(qG).add(oG), dirG = (x, y, z) => V(x, y, z).normalize().applyQuaternion(qG);
       const poing = pl.userData.poing;
-      /* (l'homme : son poing serre le manche en travers de la paume, 22/12/2026 ; pendant un coup, le poignet tourne pour que la lame parte devant lui) */
-      const vir = (window.ENU_VIRE != null ? window.ENU_VIRE : E.vire || 0) * TEN.g * (1 - TEN.w); if (vir) { const H = osB('RightHand'); H.quaternion.multiply(new T.Quaternion().setFromAxisAngle(V(0, 1, 0), vir)); H.updateMatrixWorld(true); }
+      /* (pendant un coup : le poing de l'homme tient le manche en travers de la paume, le poignet tourne pour que la lame parte devant lui ; avec la pelle retournee, ce tour defait la vrille au lieu de l'ajouter) */
+      const vir = (window.ENU_VIRE != null ? window.ENU_VIRE : E.vire || 0) * TEN.g * (1 - TEN.w); if (vir) { const H = osB('RightHand'); H.quaternion.multiply(tourY(vir)); H.updateMatrixWorld(true); }
       if (TEN.w > 0.02) { const garde = ['RightArm', 'RightForeArm', 'RightHand'].map((n) => [osB(n), osB(n).quaternion.clone()]), t = TENUE_PELLE[TEN.mode], ep = posM(osB('RightArm'));
         const axe = dirG(...t.axe), cible = ep.clone().add(V(...t.main).multiplyScalar(ech).applyQuaternion(qG));
         if (t.sol) cible.y = oG.y + t.sol * ech; brasVers('Right', cible, dirG(...t.coude)); mainSur('Right', axe, pl.quaternion);
         garde.forEach(([b, q]) => { const c = b.quaternion.clone(); b.quaternion.copy(q).slerp(c, TEN.w); }); G.updateMatrixWorld(true); }
       /* le poing glisse le long du manche : pres de la poignee quand la pelle est sur l'epaule, au milieu quand la lame touche le sol */
-      const g0 = pl.userData.pos0, glT = TEN.w > 0.02 ? (TEN.mode === 'canne' ? (() => { const m = posM(osB('RightHand')).y - oG.y; return Math.max(-0.4, Math.min(0.45, pl.userData.bas + m / pl.getWorldScale(V()).y - poing)); })() : TENUE_PELLE.epaule.glisse) * TEN.w : 0, gl = glT + TENUE_PELLE.coup.glisse * TEN.g * (1 - TEN.w);
+      const pR = paume(pl, poing), g0 = pl.userData.pos0.clone().add(V(0, pR, 0).multiply(pl.scale).applyQuaternion(pl.userData.q0)).sub(V(0, pR, 0).multiply(pl.scale).applyQuaternion(pl.quaternion)), glT = TEN.w > 0.02 ? (TEN.mode === 'canne' ? (() => { const m = posM(osB('RightHand')).y - oG.y; return Math.max(-0.4, Math.min(0.45, pl.userData.bas + m / pl.getWorldScale(V()).y - pR)); })() : TENUE_PELLE.epaule.glisse) * TEN.w : 0, gl = glT + TENUE_PELLE.coup.glisse * TEN.g * (1 - TEN.w);
       pl.position.copy(g0).add(V(0, -gl, 0).multiply(pl.scale).applyQuaternion(pl.quaternion)); pl.updateMatrixWorld(true);
       /* (l'homme a une grosse tete : quand le manche ou la main la traversent, la main s'ecarte juste ce qu'il faut ; E.tete : hauteur du centre au-dessus de l'os, rayon) */
       if (E.tete && TEN.g > 0.02 && !window.ENU_SANS_TETE) for (let tour = 0; tour < 3; tour++) { const H = osB('RightHand'), c = V(0, E.tete[0], 0).multiplyScalar(ech).applyQuaternion(quatM(osB('Head'))).add(posM(osB('Head'))), r = E.tete[1] * ech; let pire = 0, sens = null;
@@ -111,9 +125,10 @@ window.__suivi = window.__suivi || ((G, P) => {   /* (le suivi doux du perso, co
         TEN.dd = +(dd / port).toFixed(2); const wg = TEN.g * Math.max(0, Math.min(1, (port * 1.25 - dd) / (port * 0.2)));   /* (hors de portee, le bras gauche garde son geste) */
         if (wg > 0.02) { brasVers('Left', cible.clone().addScaledVector(cible.clone().sub(eg).normalize(), -0.06 * ech), dirG(1, -0.6, -0.3));
           garde.forEach(([b, q]) => { const c = b.quaternion.clone(); b.quaternion.copy(q).slerp(c, wg); });
-          DOIGTS.forEach((d) => { for (let k = 1; k <= 3; k++) { const r = osB('RightHand' + d + k), l = osB('LeftHand' + d + k); if (r && l) l.quaternion.slerp(new T.Quaternion(r.quaternion.x, -r.quaternion.y, -r.quaternion.z, r.quaternion.w), wg); } }); G.updateMatrixWorld(true); } } }
+          DOIGTS.forEach((d) => { for (let k = 1; k <= 3; k++) { const r = osB('RightHand' + d + k), l = osB('LeftHand' + d + k); if (r && l) l.quaternion.slerp(new T.Quaternion(r.quaternion.x, -r.quaternion.y, -r.quaternion.z, r.quaternion.w), wg); } }); G.updateMatrixWorld(true); adoucir('Left'); } }
+      if (TEN.w > 0.02 || TEN.g > 0.02) adoucir('Right'); }
     /* les reglages, dans le repere du perso (x : sa gauche, y : le haut, z : devant), a sa taille ; main : depuis l'epaule droite */
-    const TENUE_PELLE = window.TENUE_PELLE = { canne: { axe: [0.04, 1, -0.1], main: [-0.1, -0.2, 0.27], coude: [-0.8, -0.6, -0.4] }, epaule: { axe: [0.3, -0.8, 0.5], main: [-0.07, -0.16, 0.24], coude: [-0.7, -0.8, -0.2], glisse: 0.3 }, coup: { glisse: 0.4 } };
+    const TENUE_PELLE = window.TENUE_PELLE = { canne: { axe: [0.04, 1, -0.1], main: [-0.1, -0.2, 0.27], coude: [-0.8, -0.6, -0.4] }, epaule: { axe: [0.32, -0.62, 0.72], main: [-0.09, -0.1, 0.2], coude: [-0.5, -1, 0.1], glisse: 0.3 }, coup: { glisse: 0.4 } };
     I.TEN = TEN; I.tenir = (nom, w) => { TEN.w = w == null ? TEN.w : w; if (/^repos/.test(nom)) TEN.mode = 'canne'; else if (/^(marche|course)/.test(nom)) TEN.mode = 'epaule'; tenirPelle(nom, 9); };
     function image() {
       if (fini) return; requestAnimationFrame(image);
@@ -161,7 +176,7 @@ window.__suivi = window.__suivi || ((G, P) => {   /* (le suivi doux du perso, co
     G.traverse((x) => { if (!x.isMesh) return; x.raycast = () => {};
       if (x.isSkinnedMesh && x.name === 'contour') { x.visible = false; return; }
       if (x.isSkinnedMesh) { if (window.lisserNormales && !x.geometry.userData.lisseEnu) { lisserNormales(x.geometry, 0.022, 0.09, 0.6); x.geometry.userData.lisseEnu = true; }
-        const map = x.material.map || null; if (map) { map.encoding = T.LinearEncoding; map.needsUpdate = true; } x.material = toon(map ? '#ffffff' : '#888888', map, true); x.castShadow = true; if (!peau) peau = x; } });
+        const map = x.material.map || null; if (map) { map.encoding = T.LinearEncoding; map.needsUpdate = true; } x.material = toon(map ? '#ffffff' : '#888888', map, true); x.castShadow = true; if (!peau) { peau = x; I.peau = x; } } });
     G.traverse((x) => { x.raycast = () => {}; });
     jouer('reposH_1', 0, 1, true); an.mixer.update(0); G.updateMatrixWorld(true);
     /* les pieces, accrochees a leurs os par l'inverse de liaison (comme a l'HDV, 29zzzf) */
