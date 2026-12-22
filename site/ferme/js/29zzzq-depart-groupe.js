@@ -15,7 +15,7 @@ function carteMulti() { try { if (!skinsIci() || !S_ || !S_.perso) return {}; co
 function skinsCoeq(id) { try { const s = skinsIci() && MULTI.presents[id] && MULTI.presents[id].sk; if (!s) return {}; const a = {}, b = {}; ['coiffe', 'cape'].forEach((e) => { if (s[e] && APPARATS[s[e]] && APPARATS[s[e]].emp === e) { a[e] = s[e]; b[s[e]] = 1; } }); return { apparat: a, apparats: b }; } catch (e) { return {}; } }
 
 /* ---------- la photo d'un joueur : son perso refait, monte le temps d'une image (ses fichiers sont alors deja la pour l'arrivee) ---------- */
-const imageClasse = (c, f) => 'assets/icones/' + (c === 'roub' ? (f ? 'heros-feminin-roub.png' : 'heros-roub.png') : c === 'enu' ? 'heros-feminin-enu.png' : 'classe2-' + ({ iop: 'iop', cra: 'cra', osa: 'osa' }[c] || 'iop') + '-' + (f ? 'f' : 'm') + '.webp');
+const imageClasse = (c, f) => 'assets/icones/' + (c === 'roub' ? (f ? 'heros-feminin-roub.png' : 'heros-roub.png') : c === 'enu' ? (f ? 'heros-feminin-enu.png' : 'heros-enu.png') : 'classe2-' + ({ iop: 'iop', cra: 'cra', osa: 'osa' }[c] || 'iop') + '-' + (f ? 'f' : 'm') + '.webp');
 async function photoJoueur(id, classe) {
   if (id === MULTI.moi) { for (let k = 0; k < 20; k++) { const s = typeof portraitPerso === 'function' ? portraitPerso() : ''; if (s && s.length > 3000) return s; await attDG(250); } return null; }
   if (typeof window.photoPersoRefait !== 'function') return null; const t = tenueDe(id), P = MULTI.presents[id] || {}; if (!t && !P.sk) return null; const c = (t && t.classe) || classe, f = ((t && t.sexe) || P.sx) === 'f', cle = JSON.stringify([t && cleTenue(t), P.sk, c, f]); if (DG.photos[cle]) return DG.photos[cle];

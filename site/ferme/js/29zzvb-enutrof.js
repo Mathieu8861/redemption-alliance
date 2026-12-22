@@ -23,19 +23,19 @@ function brancherEnutrof() {
 /* ---------- la classe : ses chiffres, ses textes (STATS_CLASSE.enu non enumerable : la force de reference de l'ile ne la compte pas) ---------- */
 Object.defineProperty(STATS_CLASSE, 'enu', { value: { pv: (l) => 75 + 15 * l, deg: (l) => Math.round(8 + 2.2 * l), cadence: 0.95, portee: ENU.portee }, enumerable: false, configurable: true });
 Object.defineProperty(ARMES, 'enu', { value: ['pelle', 'Pelle'], enumerable: false, configurable: true });
-CLASSES.push({ id: 'enu', nom: 'Enutrof', ico: '🪙', desc: 'Une vieille chercheuse d\'or. De près, un coup de pelle qui fait mal ; de loin (4 cases), elle lance des kamas. Tout ce qu\'elle touche est ralenti. Sa Pelle tellurique fait jaillir une pelle d\'or de terre.', sort: 'Pelle tellurique', tunique: '#d9a23a',
-  role: 'Contrôle, à mi-distance', niveau: ['Moyen', 'moyen'], rang: 2, lignes: ['Ralentit tout ce qu\'elle touche.', 'De près, un coup de pelle 1,25 fois plus fort.'], sortTxt: 'une pelle d\'or jaillit de terre là où tu vises.', essai: true, femme: true });
+CLASSES.push({ id: 'enu', nom: 'Enutrof', ico: '🪙', desc: 'Vieux chercheur ou vieille chercheuse d\'or. De près, un coup de pelle qui fait mal ; de loin (4 cases), une poignée de kamas. Tout monstre touché est ralenti. Sa Pelle tellurique fait jaillir une pelle d\'or de terre.', sort: 'Pelle tellurique', tunique: '#d9a23a',
+  role: 'Contrôle, à mi-distance', niveau: ['Moyen', 'moyen'], rang: 2, lignes: ['Ralentit tout monstre touché.', 'De près, un coup de pelle 1,25 fois plus fort.'], sortTxt: 'une pelle d\'or jaillit de terre là où tu vises.', essai: true });
 setTimeout(() => { if (typeof COUL_CLASSE !== 'undefined') COUL_CLASSE.enu = ['#b8862a', '#ffe08a']; }, 0);   /* (apres coup : COUL_CLASSE n'existe qu'une fois 30-boucle.js charge) */
-SORTS.enu = [['Pelle et kamas', 'De près (' + String(ENU.melee / S).replace('.', ',') + ' case), un coup de pelle à ' + String(ENU.kMelee).replace('.', ',') + ' fois ses dégâts ; de plus loin (' + Math.round(ENU.portee / S) + ' cases), elle lance une poignée de kamas. Tout monstre touché est ralenti.'],
+SORTS.enu = [['Pelle et kamas', 'De près (' + String(ENU.melee / S).replace('.', ',') + ' case), un coup de pelle à ' + String(ENU.kMelee).replace('.', ',') + ' fois ses dégâts ; de plus loin (' + Math.round(ENU.portee / S) + ' cases), une poignée de kamas. Tout monstre touché est ralenti.'],
   ['Pelle tellurique', 'Tu vises un point (' + Math.round(ENU.sort.portee / S) + ' cases au plus) : une grande pelle d\'or jaillit de terre et frappe tous les monstres autour (' + String(ENU.sort.rayon / S).replace('.', ',') + ' case), ' + ENU.sort.part + ' fois ses dégâts, et les ralentit de moitié pendant ' + ENU.sort.t + ' s.']];
 const pc = (x) => Math.round(x * 100);
-window.enBrefEnu = () => ({ passif: ['Vieux os : elle marche ' + pc(1 - ENU.vitesse) + ' % moins vite que le Iop', 'Poids de l\'or : tout monstre qu\'elle touche est ralenti de ' + pc(1 - ENU.or.k) + ' % pendant ' + ENU.or.t + ' s (sans cumul)', 'Pelle de près : à ' + String(ENU.melee / S).replace('.', ',') + ' case, son coup de pelle fait ' + String(ENU.kMelee).replace('.', ',') + ' fois ses dégâts'],
+window.enBrefEnu = () => ({ passif: ['Vieux os : marche ' + pc(1 - ENU.vitesse) + ' % moins vite que le Iop', 'Poids de l\'or : tout monstre touché est ralenti de ' + pc(1 - ENU.or.k) + ' % pendant ' + ENU.or.t + ' s (sans cumul)', 'Pelle de près : à ' + String(ENU.melee / S).replace('.', ',') + ' case, le coup de pelle fait ' + String(ENU.kMelee).replace('.', ',') + ' fois ses dégâts'],
   sort: 'Pelle tellurique : une pelle d\'or jaillit de terre là où tu vises, ' + ENU.sort.part + ' fois ses dégâts autour, et ralentit de ' + pc(1 - ENU.sort.k) + ' % pendant ' + ENU.sort.t + ' s', passifSort: '' });
-window.passifsEnu = () => [['Vieux os', 'elle marche ' + pc(1 - ENU.vitesse) + ' % moins vite'], ['Poids de l\'or', 'tout monstre touché ralenti de ' + pc(1 - ENU.or.k) + ' % (' + ENU.or.t + ' s)'], ['Pelle', 'de près, ' + String(ENU.kMelee).replace('.', ',') + ' fois ses dégâts']];
+window.passifsEnu = () => [['Vieux os', 'marche ' + pc(1 - ENU.vitesse) + ' % moins vite'], ['Poids de l\'or', 'tout monstre touché ralenti de ' + pc(1 - ENU.or.k) + ' % (' + ENU.or.t + ' s)'], ['Pelle', 'de près, ' + String(ENU.kMelee).replace('.', ',') + ' fois ses dégâts']];
 ULTIS.zone.nom.enu = 'Pluie de kamas'; ULTIS.gel.nom.enu = 'Fièvre de l\'or'; ULTIS.mono.nom.enu = 'Coup de grisou';
 setTimeout(() => { try { if (ULTIS.cri) ULTIS.cri.nom.enu = 'Cri de l\'ours'; } catch (e) { /* rien */ } }, 0);
 window.DESC_ULTIS_ENU = { zone: 'Trois averses de pièces d\'or tombent là où tu vises : chacune frappe tous les monstres de la zone (en tout, trois fois ton attaque) et les ralentit.',
-  gel: 'L\'or se met à briller autour d\'elle : les monstres tout proches prennent ton attaque et restent figés dans l\'or, très ralentis pendant ' + ENU.ulti.gel.lent + ' s.',
+  gel: 'L\'or se met à briller autour de toi : les monstres tout proches prennent ton attaque et restent figés dans l\'or, très ralentis pendant ' + ENU.ulti.gel.lent + ' s.',
   mono: 'Une énorme pelle d\'or s\'abat sur un seul monstre : cinq fois ton attaque.' };
 /* LES PELLES (« adapte les items au perso ») : une pelle par panoplie, aux chiffres de l'arc du Cra de la meme panoplie (meme profil a distance), rares
    comprises ; les legendaires aussi, au pouvoir de l'arc tant que l'Enutrof n'a pas les siens. Leur icone : assets/icones/arme-pelle-<theme>.png
@@ -47,7 +47,7 @@ Object.keys(OBJETS).filter((k) => /^arme-arc-/.test(k) || /^leg-.+-arc$/.test(k)
     nom: o.nom.replace(/^Arc\b/, 'Pelle').replace(/\bArc\b/, 'Pelle'), base: o.base ? o.base.replace(/^arme-arc-/, 'arme-pelle-').replace(/-arc$/, '-pelle') : o.base }); });
 setTimeout(() => { try { if (typeof CLASSES_CONTACT !== 'undefined') CLASSES_CONTACT.enu = 'Enutrof'; if (typeof BUGS_CLASSES !== 'undefined') BUGS_CLASSES.enu = 'Enutrof'; if (typeof COUL_MULTI !== 'undefined') COUL_MULTI.enu = '#ffc23a'; } catch (e) { /* rien */ } }, 0);
 /* son portrait sur l'ecran des parties : la photo faite en jeu (essai-commun.js), sinon son portrait fixe */
-window.portraitEnu = (e) => { const eq = e.equip || {}; try { const L = JSON.parse(localStorage.getItem('ferme-portraits-refaits') || '{}'), k = 'enuF|' + (eq.coiffe || '') + '|' + (eq.cape || '') + '|'; if (L[k]) return L[k]; } catch (er) { /* rien */ } return 'assets/icones/heros-feminin-enu.png'; };
+window.portraitEnu = (e) => { const eq = e.equip || {}; try { const L = JSON.parse(localStorage.getItem('ferme-portraits-refaits') || '{}'), f = !e.perso || e.perso.sexe === 'f', k = (f ? 'enuF|' : 'enuH|') + (eq.coiffe || '') + '|' + (eq.cape || '') + '|'; if (L[k]) return L[k]; } catch (er) { /* rien */ } return 'assets/icones/heros-' + (e.perso && e.perso.sexe !== 'f' ? '' : 'feminin-') + 'enu.png'; };
 
 /* ---------- la boite a outils ---------- */
 const enuI = () => { const P = typeof paysanMesh !== 'undefined' ? paysanMesh : null, I = P && P.userData.raton; return I && I.pointe ? I : null; };
@@ -183,8 +183,7 @@ const chargerEssaiEnu = () => ESSAI_ENU || (ESSAI_ENU = new Promise((ok) => { co
 setInterval(() => { if (typeof classeDe !== 'function' || classeDe() !== 'enu' || window.ENU2 || window.__enuCharge) return; window.__enuCharge = true; chargerEssaiEnu();
   if (!window.__essaiCommun) { window.__essaiCommun = true; const s2 = document.createElement('script'); s2.src = 'traces/perso-v2/essai-commun.js?v=' + Date.now(); document.head.appendChild(s2); } }, 200);
 { const cacher = () => { requestAnimationFrame(cacher); if (window.ENU2 || typeof paysanMesh === 'undefined' || !paysanMesh || typeof classeDe !== 'function') return; try { if (classeDe() === 'enu') { if (paysanMesh.visible) { paysanMesh.visible = false; cacher.fait = true; } } else if (cacher.fait) { paysanMesh.visible = true; cacher.fait = false; } } catch (e) { /* rien */ } }; requestAnimationFrame(cacher); }
-/* une Enutrof est toujours une femme (le modele n'existe qu'en femme) */
-{ const chgT = typeof changerClasseTest === 'function' ? changerClasseTest : null; if (chgT) changerClasseTest = function (cl) { if (cl === 'enu' && S_ && S_.perso) S_.perso.sexe = 'f'; return chgT.apply(this, arguments); }; }
+/* (22/12/2026 : homme ou femme, comme les autres classes ; le sexe du perso du moment, bouton Masculin / Feminin des Options) */
 window.ENU_FX = { coupPelle, lancerKamas, pelleTellurique, ULTIS_ENU, pelleSpectrale, giclePieces, ralentirOr, pieceOr };
 }
 if (ENU.actif) brancherEnutrof();
