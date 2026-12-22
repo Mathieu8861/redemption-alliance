@@ -46,11 +46,31 @@ Object.keys(INT_GRANGES).forEach((n) => { const G = INT_GRANGES[n], b = G.boites
     feux: G.feux, lueurs: G.lueurs, haut: (x, z) => G.marches.reduce((h, [a, c, y]) => (Math.abs(x) < a && z < c ? Math.max(h, y) : h), 0) }; });
 let dedansC = SALLES_DEDANS.grange1; /* (la salle ou l'on est) */
 const salleVoulue = () => (aChateau() ? 'chateau' : 'grange' + Math.max(1, Math.min(5, niv('qg') + 1)));
+/* LES SALLES REFAITES (22/12/2026, « refait l'interieur du chateau etc pour que ce soit carre », Mathieu, « comme les items de deco ») : blender/salles-v2, chaque salle en
+   lots (sol, murs, meubles) a la texture cuite (matieres, creux, lumiere du foyer et des fenetres). Rendu B comme les decos ; le sol et les murs recoivent en plus les ombres
+   du perso, de Pepito et des meubles ; pas de contour noir sur le sol */
+const VERSION_SALLES = '20261222b', LOTS_SALLE = ['sol', 'murs', 'meubles'];
+function geoContour(g) { /* (le contour pousse le long d'une normale par POINT, pas par face : sinon il se dechire aux aretes vives et tache les petites pieces en noir) */
+  const P = g.attributes.position, N = g.attributes.normal, n = P.count, C = new Map(), S = new Float32Array(n * 3), id = new Int32Array(n), v = new T.Vector3();
+  for (let i = 0; i < n; i++) { const c = Math.round(P.getX(i) * 2000) + '_' + Math.round(P.getY(i) * 2000) + '_' + Math.round(P.getZ(i) * 2000); let k = C.get(c); if (k === undefined) { k = i; C.set(c, i); } id[i] = k; S[k * 3] += N.getX(i); S[k * 3 + 1] += N.getY(i); S[k * 3 + 2] += N.getZ(i); }
+  const R = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const k = id[i] * 3; v.set(S[k], S[k + 1], S[k + 2]); if (v.lengthSq() < 1e-6) v.set(N.getX(i), N.getY(i), N.getZ(i)); v.normalize(); R[i * 3] = v.x; R[i * 3 + 1] = v.y; R[i * 3 + 2] = v.z; }
+  const q = new T.BufferGeometry(); q.setAttribute('position', P); q.setAttribute('normal', new T.BufferAttribute(R, 3)); if (g.index) q.setIndex(g.index); return q;
+}
+function habillerSalle(G, lot) {
+  const R = { ombre: { value: lot === 'meubles' ? new T.Vector3(0.8, 0.79, 0.82) : new T.Vector3(0.9, 0.88, 0.9) }, dir: RENDU_B.dir, cle: 'salle-' + (lot === 'meubles' ? 'm' : 's'), lisse: [-0.12, 0.32] }, L = []; G.traverse((m) => { if (m.isMesh) L.push(m); });
+  L.forEach((m) => { const n = m.name || '', c = m.material.color;
+    if (/^lumiere/.test(n)) { m.material = new T.MeshBasicMaterial({ color: c.clone().convertLinearToSRGB() }); m.castShadow = false; return; }
+    if (/^verre/.test(n)) { m.material = new T.MeshToonMaterial({ color: c.clone().convertLinearToSRGB(), gradientMap: grad, transparent: true, opacity: 0.26, depthWrite: false }); m.castShadow = false; m.renderOrder = 4; return; }
+    if (!m.material.map) return; m.material.map.encoding = T.LinearEncoding; m.material.map.anisotropy = 4; m.material.map.needsUpdate = true;
+    m.material = matiereB(new T.MeshToonMaterial({ color: '#ffffff', map: m.material.map, gradientMap: grad }), R); m.castShadow = lot === 'meubles'; m.receiveShadow = lot !== 'meubles';
+    if (m.receiveShadow) { const av = m.material.onBeforeCompile; m.material.onBeforeCompile = (sh, r) => { av(sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <shadowmap_pars_fragment>', '#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>').replace('+ totalEmissiveRadiance, diffuseColor.a);', '+ totalEmissiveRadiance, diffuseColor.a);\ngl_FragColor.rgb *= mix(vec3(0.62, 0.55, 0.62), vec3(1.0), getShadowMask());'); }; }
+    if (lot !== 'sol') { const k = new T.Mesh(geoContour(m.geometry), contourMat(0.009)); k.userData.ep = 0.009; k.castShadow = false; m.add(k); } });
+  return G;
+}
 function assurerDedans(nom) {
   const C = SALLES_DEDANS[nom], m = 'dedans-' + nom; if (MODELES[m]) return Promise.resolve(); if (DEDANS_CHARGE[nom]) return DEDANS_CHARGE[nom];
-  DEDANS_CHARGE[nom] = chargerGlb('assets/modeles/jeu/' + C.fichier + '?v=' + VERSION_MODELES + '-' + C.v).then((G) => {
-    versToon(G, { normales: 0.012, sansContour: SC_BATI });
-    const env = new T.Group(); C.groupes.forEach((q) => { const n = G.getObjectByName(q); if (!n) return; const g = n.clone(true); g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.scale.set(1, 1, 1); env.add(g); }); MODELES[m] = fusionner(env);
+  DEDANS_CHARGE[nom] = Promise.all((C.lots || LOTS_SALLE).map((l) => chargerGlb('assets/modeles/jeu/salles/' + nom + '-' + l + '.glb?v=' + VERSION_SALLES).then((G) => habillerSalle(G, l)))).then((L) => {
+    const env = new T.Group(); L.forEach((G) => env.add(G)); MODELES[m] = env;
   }).catch((e) => { DEDANS_CHARGE[nom] = null; throw e; });
   return DEDANS_CHARGE[nom];
 }

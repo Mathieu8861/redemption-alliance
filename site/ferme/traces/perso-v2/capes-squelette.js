@@ -94,6 +94,7 @@ window.capesSquelette = (() => {
       const bones = sm.skeleton.bones.map((b) => osDe(G, b.name)); if (bones.some((b) => !b)) { console.warn('cape : os manquant', sm.skeleton.bones.filter((b) => !osDe(G, b.name)).map((b) => b.name)); return; }
       const skel = new T.Skeleton(bones, sm.skeleton.boneInverses.map((m) => m.clone()));
       const nomM = (sm.material.name || '').split('.')[0], c0 = COUL_CAPES[nomM] ? new T.Color(COUL_CAPES[nomM]) : sm.material.color ? sm.material.color.clone().convertLinearToSRGB() : new T.Color('#ccc');
+      if (sm.material.map && /^peint_/.test(sm.material.name || '')) sm.material.map.encoding = T.LinearEncoding;   /* (22/12/2026 : les capes de skin a la texture cuite ; ses couleurs sont deja celles de l'ecran, comme les decos) */
       const m = new T.SkinnedMesh(sm.geometry, matiereB(new T.MeshToonMaterial({ color: c0, map: sm.material.map || null, gradientMap: grad, skinning: true, side: T.DoubleSide }), R));
       m.name = 'cape_sq'; m.bind(skel, sm.bindMatrix.clone()); m.frustumCulled = false; m.castShadow = false; m.raycast = () => {};
       const k = new T.SkinnedMesh(sm.geometry, contourB(R.ep / 0.5, true, R.contour)); k.name = 'contour'; k.bind(skel, sm.bindMatrix.clone()); k.frustumCulled = false; k.raycast = () => {}; k.visible = window.PERSO_SANS_CONTOUR === false; /* (pas de contour sur les persos refaits, 07/12/2026) */
