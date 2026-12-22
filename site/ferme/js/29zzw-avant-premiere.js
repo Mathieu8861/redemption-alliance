@@ -126,6 +126,7 @@ if (typeof AP_ICI !== 'undefined' && AP_ICI) {
   requestAnimationFrame(function garde() { requestAnimationFrame(garde); try { garderVue(); } catch (e) { /* rien */ }
     if (typeof rendu !== 'undefined' && rendu && !rendu.__apVue) { const r0 = rendu.render.bind(rendu); rendu.__apVue = true; rendu.render = function (s_, c_) { try { garderVue(); } catch (e) { /* rien */ }
       if (apTient && !apDessin) { const t = performance.now(); if (t - apDernier < 700) return; apDernier = t; } return r0(s_, c_); }; } });   /* (16/12/2026, le temps de chargement sur un petit appareil : tant que l'ecran « On habille ton heros », opaque, cache la ferme, une image toutes les 0,7 s au lieu de 60 ; 3,5 s gagnees sur 11 au processeur d'un telephone. Les dernieres 0,4 s, toutes les images, pour que la tenue posee soit dessinee avant que l'ecran s'efface) */
+  window.apVouloir = (cl) => { apVoulu = cl; };   /* (la Potion de classe, 29zzzs, 22/12/2026 : sans elle, le script du perso d'avant remettait sa classe dans la vraie partie, et l'arme y perdait son jet) */
   let apVoulu = null;   /* (la classe choisie au bouton du mode test : les essai-*.js ne la remettent plus a la leur) */
   document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-test-classe]'); if (b) apVoulu = b.dataset.testClasse; }, true);
   { const ct = () => { if (typeof changerClasseTest !== 'function' || changerClasseTest.__ap) return; const c0 = changerClasseTest;

@@ -46,10 +46,10 @@ async function lancerNoelGroupe() {
     if (!o || !o.groupe) { if (noelGroupe()) return false; return paN.apply(this, arguments); }
     if (!o.invite && raisonNoel()) { toast(raisonNoel(), 'alerte'); return false; }
     if (!peutPartir('arene')) return false;
-    const n = etatNoel(), deja = !!n.faite && !MODE_TEST; n.faite = true; NOEL_M.sansCadeaux = deja; sauver();
+    const n = etatNoel(), deja = noelFaite(n) && !MODE_TEST; if (!deja) n.nb = (n.nb || (n.faite ? 1 : 0)) + 1; n.faite = true; NOEL_M.sansCadeaux = deja; sauver();
     ARENE_CARTE.force = 'noel'; ARENE_CARTE.ici = 'noel'; noelEnCours = true;
     areneSuite = true; try { fermerModale(); } catch (e) { /* rien */ } areneSuite = false;
-    if (lieu !== 'arene') { if (!(await allerSur('arene'))) { if (!deja) n.faite = false; noelEnCours = false; ARENE_CARTE.force = null; sauver(); toast('Le ballon n\'a pas pu décoller, réessaie.', 'alerte'); return false; } }
+    if (lieu !== 'arene') { if (!(await allerSur('arene'))) { if (!deja) { n.nb = Math.max(0, n.nb - 1); n.faite = n.nb > 0; } noelEnCours = false; ARENE_CARTE.force = null; sauver(); toast('Le ballon n\'a pas pu décoller, réessaie.', 'alerte'); return false; } }
     else { await chargerArene(); montrerIles(); }
     portesDeLaCarte(); placerDepartArene();
     toast(deja ? '🎄 Arène de Noël à plusieurs : tu as déjà fait la tienne aujourd\'hui, tu viens aider (sans cadeaux).' : '🎄 Arène de Noël à plusieurs ! Les monstres abattus par le groupe comptent pour chacun.', 'or');

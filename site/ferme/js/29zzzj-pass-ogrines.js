@@ -44,9 +44,9 @@ setInterval(() => { try {
 
 /* ---------- le pass ---------- */
 function prendrePass() {
-  if (!passIci()) return; const o = ogr(); if (o.n < PASS.prix) { toast('Il te faut ' + PASS.prix + ' pépites d\'or pour le pass (tu en as ' + o.n + ').', 'alerte'); return; }
-  o.n -= PASS.prix; o.fin = Math.max(o.fin || 0, secReel()) + PASS.jours * 86400; o.journal.unshift({ t: secReel(), n: -PASS.prix, pourquoi: 'pass de ' + PASS.jours + ' jours' }); o.journal.length = Math.min(o.journal.length, 20);
-  sauver(); son('niveau'); toast('Pass acheté : le coffre commun est ouvert pour ' + PASS.jours + ' jours.', 'or'); ouvrirBoutique();
+  if (!passIci()) return; const o = ogr(); if (o.n < PASS.prix) { toast('Il te faut ' + PASS.prix + ' pépites d\'or pour le Pépipass (tu en as ' + o.n + ').', 'alerte'); return; }
+  o.n -= PASS.prix; o.fin = Math.max(o.fin || 0, secReel()) + PASS.jours * 86400; o.journal.unshift({ t: secReel(), n: -PASS.prix, pourquoi: 'Pépipass, ' + PASS.jours + ' jours' }); o.journal.length = Math.min(o.journal.length, 20);
+  sauver(); son('niveau'); toast('Pépipass actif pour ' + PASS.jours + ' jours : boosts allumés, coffre commun ouvert.', 'or'); ouvrirBoutique();
 }
 
 /* ---------- le coffre commun ---------- */
@@ -116,8 +116,8 @@ function ouvrirCoffreCommun() {
   }
   const D = ccDemande && objCoffre(ccDemande), qte = D ? '<div class="cc-ferme cc-demande"><span>Prendre <b>' + nomObj(D) + '</b> avec ' + nomP + ' ? <b>C’est un aller simple</b> : elle ne pourra plus revenir au coffre.</span><button class="btn kamas" data-cc-oui>Prendre</button><button class="btn discret" data-cc-non>Annuler</button></div>'
     : '<p class="cc-aide">Le chiffre, c’est le jet : 100 % est le maximum de la pièce. Elle le garde, avec son éveil et ses cristaux. Tu t’es trompé ? Le perso qui l’a rangée peut la reprendre et la ranger de nouveau.</p>';
-  const tete = actif ? '<span class="cc-pastille on">Pass : encore ' + jr + ' jour' + (jr > 1 ? 's' : '') + '</span>' : '<span class="cc-pastille">Coffre fermé</span>';
-  const corps = (actif ? qte : '<div class="cc-ferme"><span>Le coffre est fermé : tu vois ce qu\'il contient, mais pour ranger ou prendre une pièce, il te faut le pass. Pépito le vend à sa boutique.</span><button class="btn kamas" data-cc-boutique>Aller à la boutique</button></div>') + filtresObj +
+  const tete = actif ? '<span class="cc-pastille on">Pépipass : encore ' + jr + ' jour' + (jr > 1 ? 's' : '') + '</span>' : '<span class="cc-pastille">Coffre fermé</span>';
+  const corps = (actif ? qte : '<div class="cc-ferme"><span>Le coffre est fermé : tu vois ce qu\'il contient, mais pour ranger ou prendre une pièce, il te faut le Pépipass. Pépito le vend à sa boutique.</span><button class="btn kamas" data-cc-boutique>Aller à la boutique</button></div>') + filtresObj +
     '<div class="cc-deux"><section class="cc-col"><h3>Sac de ' + nomP + '<small>Touche pour ranger au coffre</small></h3>' + grille(gauche, 'Aucune pièce dans ton sac.') + '</section>' +
     '<div class="cc-fleches" aria-hidden="true"><span>→</span><span>←</span></div>' +
     '<section class="cc-col coffre"><h3>Coffre commun<small>Touche pour prendre dans ton sac</small></h3>' + grille(droite, 'Rien ici pour l\'instant. Range quelque chose depuis ton sac, à gauche.') + '</section></div>';
@@ -148,7 +148,7 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-cc-ouvrir], [data-cc-oui], [data-cc-non], [data-cc-boutique], [data-cc-filtre], [data-cc-tri], [data-cc-sens], [data-cc-pass], [data-cc-obj], [data-cc-pris]'); if (!b || b.disabled) return;
   e.stopPropagation(); if (b.hasAttribute('data-cc-ouvrir')) { ccDemande = null; ouvrirCoffreCommun(); return; }
   if (b.hasAttribute('data-cc-non')) { ccDemande = null; ouvrirCoffreCommun(); return; }
-  if (b.hasAttribute('data-cc-boutique')) { BOUT.onglet = 'pass'; aLaBoutique(); return; }
+  if (b.hasAttribute('data-cc-boutique')) { BOUT.onglet = 'passes'; ECH.sel.passes = 'pepipass'; aLaBoutique(); return; }
   if (b.dataset.ccFiltre) { filtreCoffre = b.dataset.ccFiltre; ouvrirCoffreCommun(); return; }
   if (b.dataset.ccTri || b.hasAttribute('data-cc-sens')) { const x = triSacLire(); if (b.dataset.ccTri) x.m = b.dataset.ccTri; else x.inv = !x.inv; try { localStorage.setItem('ferme-tri-sac', JSON.stringify(x)); } catch (err) { /* rien */ } ouvrirCoffreCommun(); return; }
   if (b.hasAttribute('data-cc-pass')) { prendrePass(); return; }

@@ -60,7 +60,7 @@ const ACTIONS = {
   mettreANu(id, confirme) { /* remettre a nu une parcelle plantee : la culture et sa graine sont perdues, la parcelle redevient vide (05/11/2026, Mathieu) */
     const p = S_.cases.find((c) => c.id === id); if (!p || p.type !== 'champ' || !p.c || PAR_ID[p.c].arbre) { fermerModale(); return; }
     const C = PAR_ID[p.c], d = duree(C);
-    if (!confirme) { ouvrirModale('nu', entete('Remettre la parcelle à nu ?') + '<div class="confirme"><div class="gros"><img src="assets/icones/' + p.c + '.png?v=' + VERSION_MODELES + '" alt=""></div><p>' + C.nom + ' : encore ' + dureeLisible((d - p.pousse) / (p.arrose ? 1 : 0.4) / (p.poudre && typeof POUDRE_OS !== 'undefined' ? POUDRE_OS.bonus : 1)) + ' avant la récolte.<br>À nu, la parcelle redevient vide pour planter autre chose : <b>la culture et sa graine sont perdues</b>.</p><div class="boutons"><button class="btn discret" data-fermer>Laisser pousser</button><button class="btn" data-nu-ok="' + p.id + '" style="background:var(--rouge);color:#fff">Remettre à nu</button></div></div>'); return; }
+    if (!confirme) { ouvrirModale('nu', entete('Remettre la parcelle à nu ?') + '<div class="confirme"><div class="gros"><img src="assets/icones/' + p.c + '.png?v=' + VERSION_MODELES + '" alt=""></div><p>' + C.nom + ' : encore ' + dureeLisible(tempsPousse((d - p.pousse) / (p.arrose ? 1 : 0.4) / (p.poudre && typeof POUDRE_OS !== 'undefined' ? POUDRE_OS.bonus : 1))) + ' avant la récolte.<br>À nu, la parcelle redevient vide pour planter autre chose : <b>la culture et sa graine sont perdues</b>.</p><div class="boutons"><button class="btn discret" data-fermer>Laisser pousser</button><button class="btn" data-nu-ok="' + p.id + '" style="background:var(--rouge);color:#fff">Remettre à nu</button></div></div>'); return; }
     Object.assign(p, champVide()); fermerModale(); son('fauchage'); toast('Parcelle remise à nu : tu peux y planter autre chose.'); rendreCase(p.id); rendreCasesBulles(); sauver();
   },
   arracher(id, confirme) { /* arracher un bananier : la case redevient un champ vide (03/11/2026) */
@@ -191,7 +191,7 @@ const ACTIONS = {
     const c = PAR_ID[p.c]; const qte = recolte(p);
     S_.grange[c.id] = (S_.grange[c.id] || 0) + qte; const xpRecolte = xpRecolteReel(c); if (xpRecolte > 0) { const q = posCase(p); if (niveau(S_.xp) < capNiveau()) gainFlottant('+' + xpRecolte + ' XP', q.x, q.y + 1.1, q.z, null, 'gain-xp'); } /* seulement l'XP (la bulle affichait deja la recolte) : celle vraiment gagnee */ son(c.glb === 'cultures3' ? 'cueillette' : 'fauchage'); compter('recoltes'); compter('recolte_' + c.id);
     if (c.arbre) { /* le bananier reste : il repart pour un nouveau regime (03/11/2026) */
-      Object.assign(p, champVide(), { c: c.id, pousse: duree(c) * c.arbre, arrose: true }); toast('+' + qte + ' ' + c.nom + ' à la grange. Le bananier redonnera un régime dans ' + dureeLisible(duree(c) * (1 - c.arbre)) + '.');
+      Object.assign(p, champVide(), { c: c.id, pousse: duree(c) * c.arbre, arrose: true }); toast('+' + qte + ' ' + c.nom + ' à la grange. Le bananier redonnera un régime dans ' + dureeLisible(tempsPousse(duree(c) * (1 - c.arbre))) + '.');
       if (xpRecolte > 0) gagnerXp(xpRecolte, true); rendreCase(p.id); rendreGrange(); rendreHaut(); return; }
     Object.assign(p, champVide());
     const rendue = niv('semences') && Math.random() < 0.25; if (rendue) S_.graines[c.id] = (S_.graines[c.id] || 0) + 1;
@@ -363,7 +363,7 @@ const ACTIONS = {
     const p = S_.cases.find((c) => c.id === id), c = CULTURES.find((x) => x.arbre); if (!p || p.type !== 'libre' || !c || !debloquee(c)) return;
     if (!(S_.graines[c.id] > 0)) { toast('Il te faut une graine ' + de(c.nom) + ' : achète-la à l\'HDV.', 'alerte'); return; }
     if (S_.cases.filter((x) => x.type === 'champ' && x.c === c.id).length >= c.max) { toast('Pas plus de ' + c.max + ' bananiers sur ta ferme : arrache-en un pour en replanter un autre.', 'alerte'); return; }
-    const n0 = parcelles(); ACTIONS.construireParcelle(id); if (parcelles() === n0) return; ACTIONS.planter(p, c.id); toast('Bananier planté : son premier régime dans ' + dureeLisible(duree(c)) + '.', 'or');
+    const n0 = parcelles(); ACTIONS.construireParcelle(id); if (parcelles() === n0) return; ACTIONS.planter(p, c.id); toast('Bananier planté : son premier régime dans ' + dureeLisible(tempsPousse(duree(c))) + '.', 'or');
   },
   deplacerVers(dest) {
     const src = aDeplacer; if (!src) return;

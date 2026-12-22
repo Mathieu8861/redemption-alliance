@@ -183,26 +183,27 @@ function cpTeteFiche(force) {
    une fois pour ceux qui ont deja cree, et apres avoir choisi la couleur a la creation on ne peut plus la changer ; plus tard une boutique », Mathieu) ----------
    Un bouton dans la vitrine de la fiche du perso, tant que S_.perso.couleursFaites n'est pas pose (pose a la creation ou a ce changement). Hors mode test. */
 const CP_ILLIMITE = () => cpActif();   /* (14/12/2026, « remets-moi le fait de pouvoir modifier ma couleur comme je veux », Mathieu : sans limite sur son compte, pour ses essais ; a la sortie pour les joueurs, false : une seule fois) */
-const cpPeutChanger = () => cpActif() && typeof S_ !== 'undefined' && S_ && S_.perso && (CP_ILLIMITE() || !S_.perso.couleursFaites) && !(typeof MODE_TEST !== 'undefined' && MODE_TEST) && COULEURS_PERSO.fiches.includes(cpNom(S_.perso.classe, S_.perso.sexe));
+const cpPeutChanger = () => cpActif() && typeof S_ !== 'undefined' && S_ && S_.perso && (CP.potion || CP_ILLIMITE() || !S_.perso.couleursFaites) && !(typeof MODE_TEST !== 'undefined' && MODE_TEST) && COULEURS_PERSO.fiches.includes(cpNom(S_.perso.classe, S_.perso.sexe));
 function cpBoutonFiche() { if (!cpPeutChanger()) return; document.querySelectorAll('.fp-perso').forEach((v) => { if (v.querySelector('.cp-btn-fiche')) return;
   const b = document.createElement('span'); b.className = 'cp-btn-fiche'; b.setAttribute('role', 'button'); b.textContent = CP_ILLIMITE() ? 'Changer les couleurs' : 'Changer les couleurs (une fois)';
   b.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); cpOuvrirChangement(); }); v.appendChild(b); }); }
 async function cpOuvrirChangement() {
-  if (!cpPeutChanger() || document.querySelector('.cp-calque')) return; const nom = cpNom(S_.perso.classe, S_.perso.sexe), Z = await cpCharger(nom); if (!Z) return;
+  if (!cpPeutChanger() || document.querySelector('.cp-calque')) return; const potion = !!CP.potion; CP.potion = false; /* (une Potion de couleur, 29zzzs : bue seulement a la validation) */ const nom = cpNom(S_.perso.classe, S_.perso.sexe), Z = await cpCharger(nom); if (!Z) return;
   CP.choix[nom] = Object.assign({}, S_.perso.couleurs || {}); CP.zone = null;
   const k = document.createElement('div'); k.className = 'cp-calque';
-  k.innerHTML = '<div class="cp-boite"><p class="cp-gros">Les couleurs de ' + echapper(S_.perso.nom || 'ton perso') + '</p><p class="cp-note">' + (CP_ILLIMITE() ? 'Compte admin : tu peux les changer autant que tu veux.' : 'Gratuit une seule fois : une fois validées, ces couleurs ne pourront plus changer.') + '</p><div class="cp-ici"></div><div class="cp-boutons"><span class="cp-mini cp-ok" role="button" data-cp-v="ok">Valider mes couleurs</span><span class="cp-mini" role="button" data-cp-v="non">Annuler</span></div></div>';
+  k.innerHTML = '<div class="cp-boite"><p class="cp-gros">Les couleurs de ' + echapper(S_.perso.nom || 'ton perso') + '</p><p class="cp-note">' + (potion ? 'La potion est bue seulement quand tu valides.' : CP_ILLIMITE() ? 'Compte admin : tu peux les changer autant que tu veux.' : 'Gratuit une seule fois : une fois validées, ces couleurs ne pourront plus changer.') + '</p><div class="cp-ici"></div><div class="cp-boutons"><span class="cp-mini cp-ok" role="button" data-cp-v="ok">Valider mes couleurs</span><span class="cp-mini" role="button" data-cp-v="non">Annuler</span></div></div>';
   document.body.appendChild(k); const bloc = cpBloc(nom, Z); const t = bloc.querySelector('.cp-titre'); if (t) t.remove(); k.querySelector('.cp-ici').appendChild(bloc); cpApercu(nom, bloc.querySelector('.cp-apercu'));
   k.addEventListener('click', (e) => { const a = e.target.closest('[data-cp-v]'); if (!a) { if (e.target === k) k.remove(); return; } const v = a.dataset.cpV, bas = k.querySelector('.cp-boutons');
     if (v === 'non') { k.remove(); return; }
-    if (v === 'ok' && !CP_ILLIMITE()) { bas.innerHTML = '<span class="cp-note">Sûr ? Tu ne pourras plus les changer.</span><span class="cp-mini cp-ok" role="button" data-cp-v="oui">Oui, je valide</span><span class="cp-mini" role="button" data-cp-v="retour">Non</span>'; return; }
+    if (v === 'ok' && (potion || !CP_ILLIMITE())) { bas.innerHTML = '<span class="cp-note">' + (potion ? 'Sûr ? La potion sera bue.' : 'Sûr ? Tu ne pourras plus les changer.') + '</span><span class="cp-mini cp-ok" role="button" data-cp-v="oui">Oui, je valide</span><span class="cp-mini" role="button" data-cp-v="retour">Non</span>'; return; }
     if (v === 'retour') { bas.innerHTML = '<span class="cp-mini cp-ok" role="button" data-cp-v="ok">Valider mes couleurs</span><span class="cp-mini" role="button" data-cp-v="non">Annuler</span>'; return; }
     if (v === 'oui' || (v === 'ok' && CP_ILLIMITE())) {   /* (sans limite : pas de question) */
+      if (potion) { if (!ppStock('couleur')) { k.remove(); return; } ppBue('couleur'); }
       const c = Object.assign({}, CP.choix[nom] || {}); S_.perso.couleurs = c; S_.perso.couleursFaites = 1; sauver();
       try { const L = JSON.parse(localStorage.getItem('ferme-portraits-refaits') || '{}') || {}; Object.keys(L).forEach((x) => { if (x.split('|')[0] === nom) delete L[x]; }); localStorage.setItem('ferme-portraits-refaits', JSON.stringify(L)); } catch (er) { /* rien */ }   /* (les cartes « Tes parties » reprennent une photo) */
       const ps = []; if (typeof scene !== 'undefined') scene.children.forEach((o) => { if (o.userData && o.userData.nomSq === nom && o.userData.anim) ps.push(couleursPerso.habiller(o, nom, c)); });
       Promise.all(ps).then(() => setTimeout(cpRafraichirFiche, 60));   /* (14/12/2026, « quand on change la couleur il faudrait que ca mette a jour l'image du perso dans la fiche », Mathieu) */
-      k.remove(); if (!CP_ILLIMITE()) document.querySelectorAll('.cp-btn-fiche').forEach((b) => b.remove()); toast('Couleurs enregistrées.', 'or'); } });
+      k.remove(); if (potion && modaleOuverte === 'boutique') ouvrirBoutique(); if (!CP_ILLIMITE()) document.querySelectorAll('.cp-btn-fiche').forEach((b) => b.remove()); toast('Couleurs enregistrées.', 'or'); } });
 }
 document.addEventListener('DOMContentLoaded', () => { const a = document.getElementById('accueil'); if (!a || !cpActif()) return;
   new MutationObserver(() => { cpHabillerCreation(); }).observe(a, { childList: true, subtree: true }); cpHabillerCreation(); });

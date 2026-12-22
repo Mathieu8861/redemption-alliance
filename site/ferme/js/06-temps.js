@@ -1,4 +1,5 @@
 'use strict';
+const tempsPousse = (ms) => ms / (typeof pepiActif === 'function' && pepiActif() ? PEPI.pousse : 1); /* (les durees affichees : le Pepipass, 29zzzs, fait pousser 20 % plus vite) */
 /* ===================== LOGIQUE TEMPS REEL ===================== */
 function avancer(maintenant, enDirect) {
   const dt = borne(maintenant - S_.vu, 0, 10 * 3600e3); /* la ferme vit 10 h sans toi, puis s'arrete */
@@ -7,12 +8,13 @@ function avancer(maintenant, enDirect) {
   const direct = enDirect && dt < 5000 * horlogeJeu.vitesse();
   S_.vu = maintenant; S_.vuReel = Math.round(horlogeJeu.reel() / 1000); /* (vuReel : la vraie heure de ce passage, en secondes pour que les recalages de dates, qui ne touchent que les millisecondes, la laissent tranquille ; 30-boucle.js, reprendreTemps) */ if (!combat) regenVie(dt / horlogeJeu.vitesse()); /* (la vie : en temps reel) */
   const ch = new Set(), pn = partNuit(maintenant - dt, maintenant), uv = pn > 0 ? champsUV() : null; /* (le jour et la nuit du palier 10 : la part de nuit de cet intervalle, les champs sous une lanterne UV ; 14i-nuit.js) */
+  const xPousse = typeof pepiPart === 'function' ? 1 + (PEPI.pousse - 1) * pepiPart() : 1; /* (le Pepipass, 29zzzs) */
   S_.cases.forEach((p) => {
     if (p.type !== 'champ' || !p.c) return;
     const c = PAR_ID[p.c], d = duree(c);
     if (p.pousse < d) {
       const avant = etape(p);
-      p.pousse = Math.min(d, p.pousse + dt * (p.arrose ? 1 : 0.4) * pousseNuit(c, pn, !!uv && uv(p)) * (p.poudre ? (typeof POUDRE_OS !== 'undefined' ? POUDRE_OS.bonus : 1.5) : typeof ENGRAIS_POUSSE !== 'undefined' && ENGRAIS_POUSSE.part ? 1 + (METEO_T.engrais - 1) * ENGRAIS_POUSSE.part : 1)); /* (le ballon d'engrais de la tour meteo, 29zzzd-tour-meteo.js, 16/12/2026 : +50 % sans s'ajouter a la poudre d'os) */ /* (la poudre d'os : +50 % tant que la culture pousse, 29e-combustible.js) */
+      p.pousse = Math.min(d, p.pousse + dt * xPousse * (p.arrose ? 1 : 0.4) * pousseNuit(c, pn, !!uv && uv(p)) * (p.poudre ? (typeof POUDRE_OS !== 'undefined' ? POUDRE_OS.bonus : 1.5) : typeof ENGRAIS_POUSSE !== 'undefined' && ENGRAIS_POUSSE.part ? 1 + (METEO_T.engrais - 1) * ENGRAIS_POUSSE.part : 1)); /* (le ballon d'engrais de la tour meteo, 29zzzd-tour-meteo.js, 16/12/2026 : +50 % sans s'ajouter a la poudre d'os) */ /* (la poudre d'os : +50 % tant que la culture pousse, 29e-combustible.js) */
       if (p.pousse >= d) p.pretDepuis = maintenant;
       if (etape(p) !== avant) ch.add(p.id);
     }
