@@ -148,7 +148,7 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-cc-ouvrir], [data-cc-oui], [data-cc-non], [data-cc-boutique], [data-cc-filtre], [data-cc-tri], [data-cc-sens], [data-cc-pass], [data-cc-obj], [data-cc-pris]'); if (!b || b.disabled) return;
   e.stopPropagation(); if (b.hasAttribute('data-cc-ouvrir')) { ccDemande = null; ouvrirCoffreCommun(); return; }
   if (b.hasAttribute('data-cc-non')) { ccDemande = null; ouvrirCoffreCommun(); return; }
-  if (b.hasAttribute('data-cc-boutique')) { aLaBoutique(); return; }
+  if (b.hasAttribute('data-cc-boutique')) { BOUT.onglet = 'pass'; aLaBoutique(); return; }
   if (b.dataset.ccFiltre) { filtreCoffre = b.dataset.ccFiltre; ouvrirCoffreCommun(); return; }
   if (b.dataset.ccTri || b.hasAttribute('data-cc-sens')) { const x = triSacLire(); if (b.dataset.ccTri) x.m = b.dataset.ccTri; else x.inv = !x.inv; try { localStorage.setItem('ferme-tri-sac', JSON.stringify(x)); } catch (err) { /* rien */ } ouvrirCoffreCommun(); return; }
   if (b.hasAttribute('data-cc-pass')) { prendrePass(); return; }

@@ -117,8 +117,8 @@ function construirePepito(salle, place) {
   const X = copiePepito('marchand');
   if (X) { /* le nouveau marchand (14-epouvantail.js, assurerPepito) */
     const g = new T.Group(), haut = new T.Group(); haut.add(X.haut, X.tete, X.bras); g.add(X.bas, haut); const offerte = X.pepite.clone(true); offerte.scale.setScalar(1.15); offerte.position.set(0.02, -0.65, 0.05); X.bras.add(offerte);
-    const pepites = rondePepites(X, 5, 0.78, 1.4); g.add(pepites); g.position.set(place[0], 0, place[1]); g.rotation.y = place[2]; g.traverse((o) => { o.raycast = () => {}; }); salle.add(g);
-    pepitoBout = { g, haut, tete: X.tete, brasD: X.bras, pepites, voyant: X.voyant, visiere: X.visiere, offerte, s: 0 }; return;
+    g.position.set(place[0], 0, place[1]); g.rotation.y = place[2]; g.traverse((o) => { o.raycast = () => {}; }); salle.add(g);
+    pepitoBout = { g, haut, tete: X.tete, brasD: X.bras, leve: -2.05, voyant: X.voyant, visiere: X.visiere, offerte, s: 0 }; return; /* (22/12/2026, « la pepite dans la main qui traverse le bureau, pas top, et celles qui gravitent, aucun interet », Mathieu : le bras leve, la pepite au-dessus du comptoir, plus d'orbite) */
   }
   const or = '#e8b84a', acier = '#9aa6ad', fonce = '#3d434a', rouge = new T.MeshBasicMaterial({ color: '#ff2a2a' });
   const g = new T.Group(), corps = new T.Group(); g.add(corps);
@@ -153,9 +153,9 @@ function construirePepito(salle, place) {
 }
 function animerPepito(dt) {
   const P = pepitoBout; if (!P) return; P.s += dt; const s = P.s;
-  P.pepites.rotation.y += dt * 1.3; P.pepites.children.forEach((pp, k) => { pp.rotation.x += dt * 2; pp.rotation.y += dt * (1.5 + k * 0.2); });
+  if (P.pepites) P.pepites.rotation.y += dt * 1.3; if (P.pepites) P.pepites.children.forEach((pp, k) => { pp.rotation.x += dt * 2; pp.rotation.y += dt * (1.5 + k * 0.2); });
   P.haut.rotation.y = Math.sin(s * 0.7) * 0.12; P.tete.rotation.z = Math.sin(s * 1.3) * 0.06; P.tete.rotation.y = Math.sin(s * 0.5) * 0.25;
-  P.brasD.rotation.x = -1.1 + Math.sin(s * 2.2) * 0.12; P.offerte.rotation.y += dt * 3;
+  P.brasD.rotation.x = (P.leve || -1.1) + Math.sin(s * 2.2) * 0.12; P.offerte.rotation.y += dt * 3;
   P.voyant.visible = (s % 1.2) < 0.7; P.visiere.material.color.setHSL(0, 1, 0.5 + 0.12 * Math.sin(s * 4));
 }
 function barreDedans(on) {
