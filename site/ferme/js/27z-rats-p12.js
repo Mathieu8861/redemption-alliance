@@ -10,13 +10,13 @@
    'croix' (n lignes qui passent par lui), 'pluie' (n cercles), 'anneau' (un cercle dont le centre est sur) ; ce que le coup fait en plus : repousse, attire, assomme, ralentit,
    colle, saigne, flaque ('cire', 'feu', 'poison') ; saut : il y va lui-meme ; terrier : il y va sous terre ; lance : ce qu'il jette */
 if (P12_LA) {
-const VERSION_RATS = '20261223f';
+const VERSION_RATS = '20261223g';
 /* type -> [fichier, hauteur en jeu, hauteur du modele dans son fichier, longueur de pas par seconde (marche, course) pour une hauteur de 1] */
 const RATS_P12 = { rongemiette: ['rongemiette', 1.55], couverclard: ['couverclard', 1.95], crachenoyau: ['crachenoyau', 2.0], mechecourte: ['mechecourte', 1.95], kamirat: ['kamirat', 1.5], fiolard: ['fiolard', 1.95], siffleronge: ['siffleronge', 2.05],
   gratteFond: ['gratte-fond', 3.5], grappinard: ['grappinard', 2.1], taillegouttiere: ['taillegouttiere', 1.95], lanterneux: ['lanterneux', 2.0], bouillotard: ['bouillotard', 2.6], boulonneur: ['boulonneur', 2.0],
   rouillard: ['rouillard', 2.45], colporat: ['colporat', 2.2], tambourrat: ['tambourrat', 2.15], fouillard: ['fouillard', 1.75], vieilleMoustache: ['vieille-moustache', 1.9], empilerat: ['empilerat', 2.75],
   chauveSuif: ['chauve-suif', 2.5], blattarde: ['blattarde', 1.35],
-  ratasuie: ['ratasuie', 3.9], ratasuieB: ['ratasuie-b', 4.0], ratasuieC: ['ratasuie-c', 3.9], ratacire: ['ratacire', 4.9], ratacireB: ['ratacire-b', 5.0], ratacireC: ['ratacire-c', 4.7] };
+  ratasuie: ['ratasuie-d', 4.1], ratacire: ['ratacire-b', 5.0], ratacireB: ['ratacire-d', 6.0], ratacireC: ['ratacire-e', 5.4], ratacireD: ['ratacire-f', 6.1], ratacireE: ['ratacire-g', 5.0] };
 const NOMS_RATS = new Set(Object.values(RATS_P12).map(([n]) => 'rats-' + n));
 Object.values(RATS_P12).forEach(([n, h]) => { SQUELETTES_A_CHARGER.push(['rats-' + n, 'assets/modeles/jeu/' + n + '-anime.glb?f=' + VERSION_RATS, h]); VITESSE_FAMILLE['rats-' + n] = 1.0;
   ALLURES['rats-' + n] = { marche: 0.55 * h, course: 1.05 * h }; ALLURE_MAX_PAR['rats-' + n] = 2.2; });
@@ -114,7 +114,7 @@ Object.assign(MONSTRES, {
       { nom: 'À table !', pic: 'saut', texte: 'Elle frappe le sol de sa louche : une onde tout autour d’elle.', forme: 'autour', R: 4.0, periode: 7, prepa: 0.85, max: 4.5, x: 1.15, assomme: 0.4, geste: 'sort', fx: 'terre' }] },
 });
 
-/* ---------------- LES DEUX BOSS, TROIS VERSIONS CHACUN (Mathieu choisira) ----------------
+/* ---------------- LES DEUX BOSS (Ratasuie choisi le 23/12 ; Ratacire : cinq allures, Mathieu choisira) ----------------
    Le sombre est rapide et vient de partout ; le pale est un colosse lent qui tient le terrain. Ensemble a la 120 : tant qu'ils sont a moins de 7 l'un de l'autre, ils se
    couvrent (DUO_RATS) ; quand l'un tombe, l'autre entre en fureur. Vie : a deux, 24 % de plus que le Machefange du combat 110.5 (209 827) */
 const DUO_RATS = { ecart: 7, couvre: 0.3, fureurVit: 1.18, fureurCoups: 1.2 };
@@ -123,43 +123,38 @@ const base12S = { element: 'feu', boss: true, rage: true, deg: () => 104, autoX:
 const base12C = { element: 'feu', boss: true, rage: true, deg: () => 138, autoX: 2.0, degSort: 1.7, cadence: 1.5, vitesse: 3.4, portee: 4.0, ombre: 4.4, corps: 2.3, armure: 0.25, stable: true, renforts: ['chauveSuif', 'Chauves-suifs'], troupeMax: 5, rappel: 20, gestes: { renforts: 'rugir' }, couleurSorts: ['#ffc23a', '#fff0b8', '#a86a0c'], frere: 'sombre' };
 const S12 = {
   bond: { nom: 'Bond de suie', pic: 'saut', texte: 'Il disparaît dans un nuage de suie et retombe sur toi.', forme: 'cercle', R: 2.4, periode: 4.6, prepa: 0.7, min: 2.5, max: 16, x: 1.2, saut: 4.2, geste: 'bond', fx: 'suie' },
-  cierges: { nom: 'Pluie de cire', pic: 'lenteur', texte: 'Six coulées de cire brûlante tombent du plafond. Les flaques te ralentissent.', forme: 'pluie', n: 6, ecart: 4.8, R: 1.55, periode: 8, prepa: 1.0, max: 18, x: 0.95, flaque: 'cire', duree: 4.5, geste: 'rugir', fx: 'cire', lance: 'cire' } };
+  cierges: { nom: 'Pluie de cire', pic: 'lenteur', texte: 'Six coulées de cire brûlante tombent du plafond. Les flaques te ralentissent.', forme: 'pluie', n: 6, ecart: 4.8, R: 1.55, periode: 8, prepa: 1.0, max: 18, x: 0.95, flaque: 'cire', duree: 4.5, geste: 'rugir', fx: 'cire', lance: 'cire' },
+  grand: { nom: 'Le grand cierge', pic: 'degats', texte: 'L’énorme bougie s’abat là où tu es, dans une gerbe de cire.', forme: 'cercle', R: 2.8, periode: 4.4, prepa: 0.9, max: 6.8, x: 1.25, assomme: 0.5, geste: 'coup', fx: 'cirefeu' },
+  glas: { nom: 'Glas', pic: 'assomme', texte: 'D’abord tout autour de lui, puis tout le reste : sors, puis reviens.', forme: 'autour', R: 4.6, puis: { R0: 4.6, R: 9.0, dans: 0.75 }, periode: 9, prepa: 1.0, max: 9, x: 1.2, geste: 'sort', fx: 'vent' },
+  coups: { nom: 'Trois coups', pic: 'carreaux', texte: 'Trois ondes partent l’une après l’autre dans ta direction.', forme: 'pas', n: 5, pas: 2.6, R: 1.9, periode: 7, prepa: 0.85, suite: 0.18, max: 14, x: 1.0, geste: 'tir', fx: 'vent' } };
 Object.assign(MONSTRES, {
-  ratasuie: Object.assign({}, base12S, { nom: 'Ratasuie', modele: 'rats-ratasuie', icone: 'rat-ratasuie', pv: () => Math.round(pvBoss(12) * 0.85),
-    desc: 'l\'aîné noir de suie, en armure de forge, un crochet dans chaque main, une roue de fusées dans le dos : rapide, il croise ses crochets sur toi (sors du X), tire son bouquet final en éventail, bondit dans la suie et réapparaît dans ton dos ; il couvre son frère quand ils sont côte à côte, sépare-les ; enragé sous 30 % de vie',
-    sortsR: [{ nom: 'Crochets croisés', pic: 'degats', texte: 'Deux entailles en X là où tu es. Glisse entre les branches.', forme: 'croix', ici: false, n: 2, L: 7, larg: 1.3, periode: 3.6, prepa: 0.65, max: 7, x: 1.0, saigneN: 1, geste: 'coup', fx: 'feu' }, S12.bond,
-      { nom: 'Bouquet final', pic: 'carreaux', texte: 'Cinq fusées partent de son dos en éventail et explosent en chemin.', forme: 'eventail', n: 5, ecart: 0.3, L: 15, larg: 1.05, periode: 6, prepa: 0.75, min: 4, max: 16, x: 0.95, geste: 'tir', fx: 'fete', lance: 'fusee' },
-      { nom: 'Dans ton dos', pic: 'pique', texte: 'Il s’efface et surgit derrière toi, crochets tournants. Éloigne-toi tout de suite.', forme: 'dos', R: 3.0, periode: 9, prepa: 0.7, max: 18, x: 1.3, geste: 'sort', fx: 'suie' }] }),
-  ratasuieB: Object.assign({}, base12S, { nom: 'Ratasuie, le faucheur', modele: 'rats-ratasuie-b', icone: 'rat-ratasuie-b', pv: () => Math.round(pvBoss(12) * 0.85), portee: 3.6,
-    desc: 'la version au manteau : une faux plus haute que lui, une bombe énorme enchaînée dans le dos, tête de mort comprise ; il fauche presque tout autour de lui (passe derrière), sème des bombes qui laissent le sol en feu et tire des traits de braise',
-    sortsR: [{ nom: 'Fauchaison', pic: 'degats', texte: 'La faux balaie presque tout le tour : le seul endroit sûr est dans son dos.', forme: 'cone', R: 5.2, ouv: 2.2, periode: 4.6, prepa: 0.8, max: 5.4, x: 1.15, repousse: 1.6, geste: 'coup', fx: 'feu' }, S12.bond,
-      { nom: 'Semis de bombes', pic: 'rage', texte: 'Cinq bombes tombent autour de toi, explosent et laissent le sol en feu.', forme: 'pluie', n: 5, ecart: 3.4, R: 1.6, periode: 7, prepa: 0.85, max: 16, x: 0.9, flaque: 'feu', duree: 5, geste: 'sort', fx: 'feu', lance: 'bombe' },
-      { nom: 'Traits de braise', pic: 'carreaux', texte: 'Quatre traits partent en croix autour de lui.', forme: 'croix', n: 2, L: 20, larg: 1.3, ici: true, periode: 8.5, prepa: 0.85, max: 11, x: 1.1, geste: 'rugir', fx: 'feu' }] }),
-  ratasuieC: Object.assign({}, base12S, { nom: 'Ratasuie, le maître des poudres', modele: 'rats-ratasuie-c', icone: 'rat-ratasuie-c', pv: () => Math.round(pvBoss(12) * 0.95), vitesse: 4.7, armure: 0.25, portee: 3.4,
-    desc: 'la version artificier : un baril de poudre allumé en guise de marteau, un mortier sur l\'épaule ; il fend le sol en ligne droite, cogne tout autour de lui et fait pleuvoir des barils',
+  /* (23/12/2026, « Ok pour le C, mais je prefere le style du B », Mathieu : le manteau, la capuche et la bombe du faucheur, le baril et le mortier du maitre des poudres) */
+  ratasuie: Object.assign({}, base12S, { nom: 'Ratasuie', modele: 'rats-ratasuie-d', icone: 'rat-ratasuie-d', pv: () => Math.round(pvBoss(12) * 0.9), vitesse: 4.9, armure: 0.2, portee: 3.4,
+    desc: 'l\'aîné noir de suie, la capuche baissée, une bombe énorme enchaînée dans le dos : un baril de poudre allumé en guise de marteau, un mortier sur l\'épaule ; il fend le sol en ligne droite, cogne tout autour de lui (deux ondes de suite), bondit dans la suie et fait pleuvoir des barils ; il couvre son frère quand ils sont côte à côte, sépare-les ; enragé sous 30 % de vie',
     sortsR: [{ nom: 'Sol fendu', pic: 'casse', texte: 'Le baril fend le sol jusqu’à toi et plus loin.', forme: 'eventail', n: 3, ecart: 0.42, L: 12, larg: 1.5, periode: 4.6, prepa: 0.8, max: 12, x: 1.15, geste: 'coup', fx: 'feu' }, S12.bond,
       { nom: 'Coup d’enclume', pic: 'saut', texte: 'Deux ondes de suite autour de lui, la seconde plus large.', forme: 'autour', R: 3.2, puis: { R: 5.4, dans: 0.55 }, periode: 6.5, prepa: 0.75, max: 5.5, x: 1.15, geste: 'sort', fx: 'terre' },
       { nom: 'Pluie de barils', pic: 'rage', texte: 'Son mortier crache six barils de poudre, ils tombent, explosent et laissent le sol en feu.', forme: 'pluie', n: 6, ecart: 3.8, R: 1.5, periode: 8, prepa: 0.95, max: 16, x: 0.9, flaque: 'feu', duree: 4.5, geste: 'rugir', fx: 'feu', lance: 'baril' }] }),
-  ratacire: Object.assign({}, base12C, { nom: 'Ratacire', modele: 'rats-ratacire', icone: 'rat-ratacire', pv: () => Math.round(pvBoss(12) * 1.35),
-    desc: 'le cadet pâle, un colosse couvert de cire, un candélabre de fonte pour massue, armure (-25 %) : lent mais immense, son candélabre balaie en brûlant (sors de l\'éventail), la cire coule du plafond et te ralentit, et quand il s\'embrase, reste loin ou colle-toi à lui ; il couvre son frère quand ils sont côte à côte, sépare-les ; enragé sous 30 % de vie',
-    sortsR: [{ nom: 'Coup de candélabre', pic: 'degats', texte: 'Le candélabre balaie un large éventail de feu devant lui.', forme: 'cone', R: 6.0, ouv: 0.95, periode: 4.6, prepa: 0.95, max: 6.4, x: 1.2, repousse: 2.6, geste: 'coup', fx: 'feu' }, S12.cierges,
-      { nom: 'Embrasement', pic: 'rage', texte: 'Un grand anneau de feu autour de lui. Le cœur est sûr : colle-toi à lui, ou file très loin.', forme: 'anneau', R0: 3.4, R: 8.0, periode: 10, prepa: 1.15, max: 11, x: 1.35, geste: 'sort', fx: 'feu' },
-      { nom: 'Rangée de cierges', pic: 'carreaux', texte: 'Trois rangées de flammes jaillissent du sol, droit devant lui.', forme: 'eventail', n: 3, ecart: 0.5, L: 15, larg: 1.6, periode: 7.5, prepa: 0.95, min: 3, max: 15, x: 1.05, geste: 'tir', fx: 'feu' }] }),
-  ratacireB: Object.assign({}, base12C, { nom: 'Ratacire, le sonneur', modele: 'rats-ratacire-b', icone: 'rat-ratacire-b', pv: () => Math.round(pvBoss(12) * 1.35),
-    desc: 'la version au clocher : une énorme bougie plantée dans une cloche, au bout d\'une masse ; il sonne en anneaux (dedans, puis dehors), son grand cierge t\'assomme et chaque coup fait tomber la cire du plafond',
-    sortsR: [{ nom: 'Le grand cierge', pic: 'degats', texte: 'L’énorme bougie s’abat là où tu es, dans une gerbe de cire.', forme: 'cercle', R: 2.8, periode: 4.4, prepa: 0.9, max: 6.8, x: 1.25, assomme: 0.5, geste: 'coup', fx: 'cirefeu' }, S12.cierges,
-      { nom: 'Glas', pic: 'assomme', texte: 'D’abord tout autour de lui, puis tout le reste : sors, puis reviens.', forme: 'autour', R: 4.6, puis: { R0: 4.6, R: 9.0, dans: 0.75 }, periode: 9, prepa: 1.0, max: 9, x: 1.2, geste: 'sort', fx: 'vent' },
-      { nom: 'Trois coups', pic: 'carreaux', texte: 'Trois ondes partent l’une après l’autre dans ta direction.', forme: 'pas', n: 5, pas: 2.6, R: 1.9, periode: 7, prepa: 0.85, suite: 0.18, max: 14, x: 1.0, geste: 'tir', fx: 'vent' }] }),
-  ratacireC: Object.assign({}, base12C, { nom: 'Ratacire, le roi des cierges', modele: 'rats-ratacire-c', icone: 'rat-ratacire-c', pv: () => Math.round(pvBoss(12) * 1.45), armure: 0.3, vitesse: 3.6, cadence: 1.35,
-    desc: 'la version couronnée : épée longue et bouclier de cire, armure (-30 %) ; il pourfend en longue ligne, charge derrière son bouclier et plante une ronde de cierges autour de toi',
-    sortsR: [{ nom: 'Pourfend', pic: 'degats', texte: 'L’épée s’abat en une longue ligne de feu.', forme: 'ligne', L: 10, larg: 2.2, periode: 3.8, prepa: 0.8, max: 9, x: 1.2, geste: 'coup', fx: 'feu' }, S12.cierges,
-      { nom: 'Ronde de cierges', pic: 'rage', texte: 'Huit cierges s’allument en rond autour de toi, puis explosent. Reste au milieu, ou passe entre deux.', forme: 'ronde', n: 8, rr: 3.6, R: 1.5, periode: 8.5, prepa: 1.05, max: 14, x: 1.1, geste: 'sort', fx: 'feu' },
-      { nom: 'Le mur du roi', pic: 'charge', texte: 'Bouclier en avant, il traverse le terrain et te repousse.', forme: 'ligne', L: 11, larg: 2.6, periode: 9, prepa: 0.95, min: 4, max: 13, x: 1.2, saut: 0.2, repousse: 3, geste: 'rugir', fx: 'terre' }] }),
+  /* le pale : la masse a cloche et sa bougie geante, toujours (« go le ratacire, mais fait moi de nouvelle version en gardant cette arme pour voir ») ; cinq allures, un sort a chacune */
+  ratacire: Object.assign({}, base12C, { nom: 'Ratacire', modele: 'rats-ratacire-b', icone: 'rat-ratacire-b', pv: () => Math.round(pvBoss(12) * 1.35),
+    desc: 'le cadet pâle, un colosse : une énorme bougie plantée dans une cloche, au bout d\'une masse, armure (-25 %) ; son grand cierge t\'assomme, la cire du plafond te ralentit, il sonne en anneaux (dedans, puis dehors) ; il couvre son frère quand ils sont côte à côte, sépare-les ; enragé sous 30 % de vie',
+    sortsR: [S12.grand, S12.cierges, S12.glas, S12.coups] }),
+  ratacireB: Object.assign({}, base12C, { nom: 'Ratacire, le grand éteignoir', modele: 'rats-ratacire-d', icone: 'rat-ratacire-d', pv: () => Math.round(pvBoss(12) * 1.35),
+    desc: 'la version en robe de cloche, un éteignoir fumant sur la tête : quand il souffle toutes les flammes, reste collé à lui ou file très loin',
+    sortsR: [S12.grand, S12.cierges, { nom: 'Extinction', pic: 'rage', texte: 'Un grand anneau de fumée autour de lui. Le cœur est sûr : colle-toi à lui, ou file très loin.', forme: 'anneau', R0: 3.4, R: 8.0, periode: 9.5, prepa: 1.15, max: 11, x: 1.3, geste: 'sort', fx: 'suie' }, S12.coups] }),
+  ratacireC: Object.assign({}, base12C, { nom: 'Ratacire, la ruche', modele: 'rats-ratacire-e', icone: 'rat-ratacire-e', pv: () => Math.round(pvBoss(12) * 1.35),
+    desc: 'la version apiculteur, une ruche de paille sur le dos et du miel plein les épaules : il lâche ses abeilles en éventail (passe entre les bandes) et sonne en anneaux',
+    sortsR: [S12.grand, S12.cierges, S12.glas, { nom: 'L’essaim', pic: 'pique', texte: 'Cinq essaims sortent de la ruche en éventail. Passe entre les bandes.', forme: 'eventail', n: 5, ecart: 0.34, L: 15, larg: 1.15, periode: 6.5, prepa: 0.9, min: 3, max: 15, x: 1.0, geste: 'tir', fx: 'miel', lance: 'abeille' }] }),
+  ratacireD: Object.assign({}, base12C, { nom: 'Ratacire, les grandes orgues', modele: 'rats-ratacire-f', icone: 'rat-ratacire-f', pv: () => Math.round(pvBoss(12) * 1.35),
+    desc: 'la version organiste, un orgue sur le dos et un clavier pour ceinture : sa fugue remplit le terrain de bandes de son qui se croisent',
+    sortsR: [S12.grand, S12.cierges, S12.glas, { nom: 'Fugue', pic: 'assomme', texte: 'Trois longues bandes de son se croisent sur lui. Reste entre deux.', forme: 'croix', n: 3, L: 20, larg: 1.5, ici: true, periode: 7.5, prepa: 1.0, max: 11, x: 1.1, geste: 'rugir', fx: 'vent' }] }),
+  ratacireE: Object.assign({}, base12C, { nom: 'Ratacire, le grand sceau', modele: 'rats-ratacire-g', icone: 'rat-ratacire-g', pv: () => Math.round(pvBoss(12) * 1.35),
+    desc: 'la version au manteau de cire à cacheter, couverte de sceaux et de parchemins : ses cachets tombent en rond autour de toi, puis se referment',
+    sortsR: [S12.grand, S12.cierges, S12.glas, { nom: 'Les huit sceaux', pic: 'lenteur', texte: 'Huit sceaux de cire frappent le sol en rond autour de toi. Reste au milieu, ou passe entre deux.', forme: 'ronde', n: 8, rr: 3.6, R: 1.5, periode: 8, prepa: 1.05, max: 14, x: 1.1, ralentit: 1.2, geste: 'sort', fx: 'cirefeu' }] }),
 });
 const RATS_ORDI = ['rongemiette', 'couverclard', 'crachenoyau', 'mechecourte', 'kamirat', 'fiolard', 'siffleronge', 'grappinard', 'taillegouttiere', 'lanterneux', 'bouillotard', 'boulonneur', 'rouillard', 'colporat', 'tambourrat', 'fouillard', 'vieilleMoustache', 'empilerat', 'chauveSuif', 'blattarde'];
-const RATS_BOSS = ['gratteFond', 'ratasuie', 'ratasuieB', 'ratasuieC', 'ratacire', 'ratacireB', 'ratacireC'];
+const RATS_BOSS = ['gratteFond', 'ratasuie', 'ratacire', 'ratacireB', 'ratacireC', 'ratacireD', 'ratacireE'];
 RATS_ORDI.concat(RATS_BOSS).forEach((t) => { const d = MONSTRES[t]; d.stable = true; if (!d.coupDuree) d.coupDuree = d.cadence; if (!d.boss) { d.degSort = d.degSort || 1.5; if (!d.distance) d.engage = 1.3; } });
-RATS_BOSS.forEach((t) => { KITS_BOSS[t] = { ultime: MONSTRES[t].sortsR.length > 3 ? 'r3' : 'r1', sort: 'r0' }; if (!MONSTRES[t].demi) MONSTRES[t].versionDe = /B$|C$/.test(t) ? t.slice(0, -1) : t; });
+RATS_BOSS.forEach((t) => { KITS_BOSS[t] = { ultime: MONSTRES[t].sortsR.length > 3 ? 'r3' : 'r1', sort: 'r0' }; if (!MONSTRES[t].demi) MONSTRES[t].versionDe = /[B-E]$/.test(t) ? t.slice(0, -1) : t; });
 
 /* ---------------- LES SORTS ---------------- */
 /* ce qu'ils jettent : de petits objets simples, aux couleurs du jeu */
@@ -177,12 +172,13 @@ const LANCES12 = {
   cerise: () => { const g = new T.Group(), b = new T.Mesh(new T.SphereGeometry(0.23, 12, 9), mat('#cf1f33')), q = new T.Mesh(new T.CylinderGeometry(0.03, 0.03, 0.24, 6), mat('#5f8f2e')), e = new T.Mesh(new T.OctahedronGeometry(0.09, 0), new T.MeshBasicMaterial({ color: '#ffe27a' })); q.position.y = 0.32; e.position.y = 0.46; g.add(b, q, e); return g; },
   fusee: () => { const g = new T.Group(), C = [['#2f7fc0', '#ffd23e'], ['#c5263a', '#ffd23e'], ['#7a3fa0', '#ff9a2e']][Math.floor(Math.random() * 3)], b = new T.Mesh(new T.CylinderGeometry(0.13, 0.13, 0.75, 10), mat(C[0])), n = new T.Mesh(new T.CylinderGeometry(0.145, 0.145, 0.14, 10), mat(C[1])), o = new T.Mesh(new T.ConeGeometry(0.2, 0.36, 10), mat(C[1])), f = new T.Mesh(new T.ConeGeometry(0.12, 0.5, 8), new T.MeshBasicMaterial({ color: '#ffb02e' })); [b, n, o, f].forEach((q) => { q.rotation.x = Math.PI / 2; g.add(q); }); o.position.z = 0.55; f.rotation.x = -Math.PI / 2; f.position.z = -0.6; return g; },
   bougie: () => { const g = new T.Group(), b = new T.Mesh(new T.CylinderGeometry(0.13, 0.15, 0.5, 10), mat(['#c8323e', '#2f9a94', '#f2c14e', '#8a5ab0'][Math.floor(Math.random() * 4)])), f = new T.Mesh(new T.ConeGeometry(0.11, 0.32, 8), new T.MeshBasicMaterial({ color: '#ff9d2a' })); f.position.y = 0.43; g.add(b, f); return g; },
+  abeille: () => { const g = new T.Group(); for (let i = 0; i < 5; i++) { const a = i * 2.4, q = new T.Group(), B = (z, r, c) => { const m = new T.Mesh(new T.SphereGeometry(r, 7, 5), mat(c)); m.position.z = z; q.add(m); }; B(0, 0.1, '#ffc62e'); B(-0.09, 0.09, '#3a2616'); B(-0.17, 0.07, '#ffc62e'); B(0.09, 0.07, '#3a2616'); [-1, 1].forEach((s) => { const m = new T.Mesh(new T.SphereGeometry(0.08, 6, 4), new T.MeshBasicMaterial({ color: '#eaf6ff' })); m.scale.set(1.2, 0.25, 0.7); m.position.set(s * 0.1, 0.1, -0.02); q.add(m); }); q.position.set(Math.cos(a) * 0.3, Math.sin(a) * 0.24, (i - 2) * 0.17); g.add(q); } return g; },
   braise: () => new T.Mesh(new T.DodecahedronGeometry(0.28, 0), new T.MeshBasicMaterial({ color: '#ff7a1e' })) };
 /* leurs tirs ordinaires : la casserole du Colporat, le carreau du Boulonneur (memes objets que leurs sorts, en plus petit) */
 Object.assign(TIRS, { poele: { v: 10, arc: 0.8, parD: 0.1 }, fusee: { v: 19, arc: 0.1, parD: 0.01, long: true } });
 { const pj = projectileMonstre; projectileMonstre = function (type, mo) { if (type !== 'poele' && type !== 'fusee') return pj(type, mo); const g = LANCES12[type](); g.scale.setScalar(type === 'poele' ? 0.85 : 0.7); return g; };
   const im = impactTir; impactTir = function (type, p, mo, perso) { if (type === 'poele') { emettre(FX_VIF, 10, { x: p.x, y: p.y, z: p.z, r: 0.1, dv: 4, haut: true, vie: [0.2, 0.4], taille: [0.13, 0.03], c: ['#ffffff', '#ffd27a', FER12], grav: 9, frein: 1 }); etoileImpact(p, 0.8, '#ffe2a0'); return; } return im(type, p, mo, perso); }; }
-const LANCE_TRAINEE = { cire: ['#fff1c0', '#ffd05a'], soupe: ['#fff1c0', '#ffc84a'], cerise: ['#ffd0d4', '#ff5a5a'], fusee: ['#ffe27a', '#6fc4ff'], braise: ['#ffe27a', '#ff5a1e'], dynamite: ['#ffe27a', '#ff9a2e'], bombe: ['#ffe27a', '#ff9a2e'], baril: ['#ffe27a', '#ff7a1e'], bougie: ['#ffe27a', '#ff9d2a'], crochet: ['#ffd27a', '#ff7a2a'], fiole: ['#d8ffb0', '#7ad04a'] };
+const LANCE_TRAINEE = { abeille: ['#ffe27a', '#ffc62e'], cire: ['#fff1c0', '#ffd05a'], soupe: ['#fff1c0', '#ffc84a'], cerise: ['#ffd0d4', '#ff5a5a'], fusee: ['#ffe27a', '#6fc4ff'], braise: ['#ffe27a', '#ff5a1e'], dynamite: ['#ffe27a', '#ff9a2e'], bombe: ['#ffe27a', '#ff9a2e'], baril: ['#ffe27a', '#ff7a1e'], bougie: ['#ffe27a', '#ff9d2a'], crochet: ['#ffd27a', '#ff7a2a'], fiole: ['#d8ffb0', '#7ad04a'] };
 /* en cloche jusqu'au point (haut : du ciel), ou tout droit le long d'une ligne (droit), pour arriver a la fin du cercle */
 function lanceRat(quoi, de, x, y, z, t0, dt0, o) { const M = LANCES12[quoi]; if (!M) return; o = o || {}; const g = M(), c0 = combat, L = Math.hypot(x - de.x, z - de.z); let t = 0; g.visible = false; g.traverse((q) => { q.raycast = () => {}; }); if (o.k) g.scale.setScalar(o.k); scene.add(g);
   const C = LANCE_TRAINEE[quoi];
@@ -201,6 +197,7 @@ function impactRat(fx, x, z, r) { const y = solA(x, z), k = Math.min(1.6, r / 2)
   if (fx === 'suie') { impactFumee(x, z, r * 0.8); pouf(x, y, z, r * 0.9, SUIE12); return; }
   if (fx === 'poison') { pouf(x, y, z, r * 1.1, POIS12); emettre(FX_VIF, 12, { x, y: y + 0.2, z, r: r * 0.4, v: [0, 3.2, 0], dv: 2.2, vie: [0.35, 0.6], taille: [0.17, 0.05], c: ['#d8ffb0', '#7ad04a', '#4a8a2a'], grav: 10 }); return; }
   if (fx === 'vapeur') { emettre(FX_FUM, 14, { x, y: y + 0.4, z, r: r * 0.55, v: [0, 2.4, 0], dv: 1.6, vie: [0.5, 0.9], taille: [0.7, 1.7], c: ['#ffffff', VAP12], a: 0.6 }); return; }
+  if (fx === 'miel') { emettre(FX_VIF, 8, { x, y: y + 0.6, z, r: r * 0.4, dv: 2.6, haut: true, vie: [0.25, 0.5], taille: [0.16, 0.05], c: ['#ffc62e', '#ffe9a0', '#3a2616'], grav: 5, frein: 1.2 }); return; }
   if (fx === 'cire') { pouf(x, y, z, r, CIRE12); emettre(FX_VIF, 9, { x, y: y + 0.2, z, r: r * 0.35, v: [0, 2.8, 0], dv: 2, vie: [0.3, 0.55], taille: [0.18, 0.06], c: ['#fff1c0', '#ffd05a'], grav: 11 }); return; }
   if (fx === 'vent' || fx === 'lumiere') { onde(x, y + 0.08, z, r, fx === 'vent' ? '#8fd8e8' : '#ffe9a8', 0.4, 0.85); emettre(FX_LUM, 12, { x, y: y + 0.5, z, r: r * 0.5, v: [0, 1.4, 0], dv: 1.5, vie: [0.3, 0.6], taille: [0.24, 0.04], c: fx === 'vent' ? ['#ffffff', '#8fd8e8'] : ['#ffffff', '#ffd27a'], a: 0.85 }); return; }
   if (fx === 'fer') { emettre(FX_VIF, 12, { x, y: y + 0.6, z, r: r * 0.3, dv: 4.5, haut: true, vie: [0.2, 0.42], taille: [0.13, 0.03], c: ['#ffffff', '#ffd27a', FER12], grav: 9, frein: 1 }); poussiere(x, y, z, 5, r * 0.4); return; }
@@ -317,7 +314,7 @@ function sortsFicheRats(d, dSort, num, met) { const s = (x) => String(Math.round
 AVANT_PREMIERE.unshift(...RATS_BOSS, ...RATS_ORDI);
 Object.assign(GROUPES_DEV, { ratsNuee: { nom: 'Rats : la nuée', liste: { rongemiette: 5, couverclard: 1, crachenoyau: 2 } }, ratsAtelier: { nom: 'Rats : poudre et vapeur', liste: { kamirat: 4, mechecourte: 1, fouillard: 1, bouillotard: 1, boulonneur: 1 } }, ratsNuit: { nom: 'Rats : la nuit', liste: { taillegouttiere: 2, lanterneux: 1, chauveSuif: 2, grappinard: 1 } },
   ratsCour: { nom: 'Rats : la cour', liste: { rouillard: 2, tambourrat: 1, siffleronge: 1, empilerat: 1 } }, ratsMarche: { nom: 'Rats : le marché', liste: { colporat: 1, fiolard: 1, vieilleMoustache: 1, blattarde: 2 } }, ratsDame: { nom: 'Dame Gratte-Fond (115)', liste: { gratteFond: 1, rongemiette: 3 } },
-  ratsDuoA: { nom: 'Les deux rats, version A', liste: { ratasuie: 1, ratacire: 1 } }, ratsDuoB: { nom: 'Les deux rats, version B', liste: { ratasuieB: 1, ratacireB: 1 } }, ratsDuoC: { nom: 'Les deux rats, version C', liste: { ratasuieC: 1, ratacireC: 1 } } });
+  ratsDuoA: { nom: 'Les deux rats, le sonneur', liste: { ratasuie: 1, ratacire: 1 } }, ratsDuoB: { nom: 'Les deux rats, l’éteignoir', liste: { ratasuie: 1, ratacireB: 1 } }, ratsDuoC: { nom: 'Les deux rats, la ruche', liste: { ratasuie: 1, ratacireC: 1 } }, ratsDuoD: { nom: 'Les deux rats, les orgues', liste: { ratasuie: 1, ratacireD: 1 } }, ratsDuoE: { nom: 'Les deux rats, le grand sceau', liste: { ratasuie: 1, ratacireE: 1 } } });
 AUTO_DEMI.gratteFond = 3.5; /* (ses coups de louche : 280 sans armure a la 115, comme les autres demi-boss ; 80 sans cette ligne) */
 window.RATS12 = { RATS_P12, RATS_ORDI, RATS_BOSS, sortsFicheRats, impactRat, lanceRat, jouerSortRat, DUO_RATS };
 }

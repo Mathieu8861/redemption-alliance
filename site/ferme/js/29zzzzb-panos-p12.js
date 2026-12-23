@@ -10,8 +10,8 @@
    - deux ressources : la Cire de cave et la Suie grasse. */
 if (P12_LA) {
   const P12_COMBAT = { paradeCd: 8, riposteDuree: 6, mecheTous: 8, mecheCases: 1.5 };
-  const COUV = ['rongemiette', 'couverclard', 'colporat', 'lanterneux', 'vieilleMoustache', 'chauveSuif', 'rouillard', 'empilerat', 'siffleronge', 'gratteFond', /* (23/12/2026 : le clan des bougies ; l'autre, celui des explosifs, comme leurs modeles) */ 'ratacire', 'ratacireB', 'ratacireC'],
-    MECH = ['crachenoyau', 'mechecourte', 'kamirat', 'fouillard', 'fiolard', 'boulonneur', 'bouillotard', 'tambourrat', 'grappinard', 'taillegouttiere', 'blattarde', 'ratasuie', 'ratasuieB', 'ratasuieC'];
+  const COUV = ['rongemiette', 'couverclard', 'colporat', 'lanterneux', 'vieilleMoustache', 'chauveSuif', 'rouillard', 'empilerat', 'siffleronge', 'gratteFond', /* (23/12/2026 : le clan des bougies ; l'autre, celui des explosifs, comme leurs modeles) */ 'ratacire', 'ratacireB', 'ratacireC', 'ratacireD', 'ratacireE'],
+    MECH = ['crachenoyau', 'mechecourte', 'kamirat', 'fouillard', 'fiolard', 'boulonneur', 'bouillotard', 'tambourrat', 'grappinard', 'taillegouttiere', 'blattarde', 'ratasuie'];
   /* les ressources, dans la grange et a l'HDV comme la Tourbe (29e-combustible.js) */
   PAR_ID.cire_cave = { id: 'cire_cave', nom: 'Cire de cave', prix: 560, xp: 0 }; PAR_ID.suie_grasse = { id: 'suie_grasse', nom: 'Suie grasse', prix: 560, xp: 0 };
   COUV.forEach((k) => { if (MONSTRES[k]) { MONSTRES[k].pano = 'couverclard'; MONSTRES[k].res = 'cire_cave'; } });

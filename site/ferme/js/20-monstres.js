@@ -14,7 +14,7 @@ const PALIER_FORET = { nom: 'la Forêt des Abraknydes', boss: 'cheneMou', icone:
    avant sa sortie : seul le mode test de l'admin y va (VAGUES_MAX, vaguesOuvertes) ; pour les joueurs, PALIERS et VAGUES_TOTAL ne changent pas */
 const PALIER_MARE = { nom: 'la Saison des pluies', boss: 'crocoBoss', icone: 'croco-sauvage', phase: 2, essai: !SORTIE_P11 }; if (SORTIE_P11) PALIERS.push(PALIER_MARE); /* (la sortie, SORTIE_P11 de 02-donnees.js : le 11e palier des joueurs) */
 /* LE PALIER 12 A L'ESSAI (23/12/2026) : les Sous-sols, vagues 111 a 120, les rats en armes ; range a part comme les deux d'avant (P12_LA, 02-donnees.js) */
-const PALIER_RATS = { nom: 'les Sous-sols', boss: 'ratacire', icone: 'rat-ratacire', phase: 2, essai: !SORTIE_P12_TOUS }; if (SORTIE_P12_TOUS) PALIERS.push(PALIER_RATS);
+const PALIER_RATS = { nom: 'les Sous-sols', boss: 'ratacire', icone: 'rat-ratacire-b', phase: 2, essai: !SORTIE_P12_TOUS }; if (SORTIE_P12_TOUS) PALIERS.push(PALIER_RATS);
 const PALIERS_TOUS = (SORTIE_P11 ? PALIERS : PALIERS.concat([PALIER_MARE])).concat(P12_ICI && !SORTIE_P12_TOUS ? [PALIER_RATS] : []);
 const VAGUES_TOTAL = VAGUES_PALIER * PALIERS.length, VAGUES_MAX = VAGUES_PALIER * PALIERS_TOUS.length, vaguesOuvertes = () => (MODE_TEST ? VAGUES_MAX : VAGUES_TOTAL);
 const palierDe = (n) => Math.min(PALIERS_TOUS.length - 1, Math.floor((n - 1) / VAGUES_PALIER)), vagueCourante = () => Math.min(S_.vague.num, vaguesOuvertes());
