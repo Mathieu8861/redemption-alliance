@@ -10,7 +10,7 @@
    'croix' (n lignes qui passent par lui), 'pluie' (n cercles), 'anneau' (un cercle dont le centre est sur) ; ce que le coup fait en plus : repousse, attire, assomme, ralentit,
    colle, saigne, flaque ('cire', 'feu', 'poison') ; saut : il y va lui-meme ; terrier : il y va sous terre ; lance : ce qu'il jette */
 if (P12_LA) {
-const VERSION_RATS = '20261223k';
+const VERSION_RATS = '20261223l';
 /* type -> [fichier, hauteur en jeu, hauteur du modele dans son fichier, longueur de pas par seconde (marche, course) pour une hauteur de 1] */
 const RATS_P12 = { rongemiette: ['rongemiette', 1.55], couverclard: ['couverclard', 1.95], crachenoyau: ['crachenoyau', 2.0], mechecourte: ['mechecourte', 1.95], kamirat: ['kamirat', 1.5], fiolard: ['fiolard', 1.95], siffleronge: ['siffleronge', 2.05],
   gratteFond: ['gratte-fond', 3.5], grappinard: ['grappinard', 2.1], taillegouttiere: ['taillegouttiere', 1.95], lanterneux: ['lanterneux', 2.0], bouillotard: ['bouillotard', 2.6], boulonneur: ['boulonneur', 2.0],
