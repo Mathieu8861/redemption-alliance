@@ -1,7 +1,7 @@
 'use strict';
 /* LE PALIER 12 : SES DEUX PANOPLIES, SES RESSOURCES (23/12/2026, « commence a faire les items aussi », « plusieurs versions, on choisira ce qu'on prend », Mathieu).
    A L'ESSAI, sur son seul compte (P12_LA, 02-donnees.js) : pour les joueurs, ce fichier ne fait rien.
-   - le Couverclard (tank au contact) tombe sur les rats en ferraille et le rat pale ; la Mechecourte (degats a distance) sur les artificiers et le rat sombre.
+   - le Couverclard (tank au contact) tombe sur les rats a bougies et le rat pale ; la Mechecourte (degats a distance) sur les rats a explosifs et le rat sombre.
      Leurs pieces et leurs bonus : 03-equipements.js. Ici, ce que les bonus font en combat :
        Couverclard : Parade (toutes les 8 s, le premier coup recu est reduit de 60 %), Riposte (apres une Parade, le coup suivant fait +40 %) ;
        Mechecourte : Meche (une attaque de base sur huit explose : 60 % de ses degats sur 1,5 case autour du monstre).
@@ -10,8 +10,8 @@
    - deux ressources : la Cire de cave et la Suie grasse. */
 if (P12_LA) {
   const P12_COMBAT = { paradeCd: 8, riposteDuree: 6, mecheTous: 8, mecheCases: 1.5 };
-  const COUV = ['rongemiette', 'couverclard', 'boulonneur', 'colporat', 'rouillard', 'bouillotard', 'empilerat', 'tambourrat', 'grappinard', 'taillegouttiere', 'gratteFond', 'ratacire', 'ratacireB', 'ratacireC'],
-    MECH = ['crachenoyau', 'mechecourte', 'fouillard', 'fiolard', 'siffleronge', 'lanterneux', 'vieilleMoustache', 'chauveSuif', 'blattarde', 'ratasuie', 'ratasuieB', 'ratasuieC'];
+  const COUV = ['rongemiette', 'couverclard', 'colporat', 'lanterneux', 'vieilleMoustache', 'chauveSuif', 'rouillard', 'empilerat', 'siffleronge', 'gratteFond', /* (23/12/2026 : le clan des bougies ; l'autre, celui des explosifs, comme leurs modeles) */ 'ratacire', 'ratacireB', 'ratacireC'],
+    MECH = ['crachenoyau', 'mechecourte', 'fouillard', 'fiolard', 'boulonneur', 'bouillotard', 'tambourrat', 'grappinard', 'taillegouttiere', 'blattarde', 'ratasuie', 'ratasuieB', 'ratasuieC'];
   /* les ressources, dans la grange et a l'HDV comme la Tourbe (29e-combustible.js) */
   PAR_ID.cire_cave = { id: 'cire_cave', nom: 'Cire de cave', prix: 560, xp: 0 }; PAR_ID.suie_grasse = { id: 'suie_grasse', nom: 'Suie grasse', prix: 560, xp: 0 };
   COUV.forEach((k) => { if (MONSTRES[k]) { MONSTRES[k].pano = 'couverclard'; MONSTRES[k].res = 'cire_cave'; } });
