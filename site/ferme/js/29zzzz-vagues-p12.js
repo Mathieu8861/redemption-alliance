@@ -11,7 +11,7 @@ Object.assign(STYLES_CM, {
   ratsRempart: { nom: 'Le rempart', desc: 'les Couverclards font bouclier, les Crachenoyaux tirent derrière : passe sur le côté',
     L: (n) => [['couverclard', 2], ['crachenoyau', 2], ['rongemiette', 2]].concat(n >= 114 ? [['boulonneur', 1]] : []), P: { horde: 2.65, pv: 0.68, deg: 3.4, vit: 1.2 } },
   ratsPoudriere: { nom: 'La poudrière', desc: 'les Kamirats te foncent dessus pour exploser, le Mèchecourte suit avec son baril : fais-les sauter au milieu des autres',
-    L: (n) => [['kamirat', 3], ['mechecourte', 1], ['rongemiette', 2], ['couverclard', 1]].concat(n >= 115 ? [['fouillard', 1]] : []), P: { horde: 4.49, pv: 1.33, deg: 3.3, vit: 1.2 } },
+    L: (n) => [['kamirat', 4], ['mechecourte', 1], ['rongemiette', 1], ['couverclard', 1]].concat(n >= 115 ? [['fouillard', 1]] : []), P: { horde: 4.95, pv: 1.33, deg: 3.3, vit: 1.2 } },
   ratsTireurs: { nom: 'Les tireurs embusqués', desc: 'des noyaux de près, des carreaux de très loin, et des rats rapides pour t’empêcher de souffler',
     L: () => [['crachenoyau', 2], ['boulonneur', 1], ['rongemiette', 3]], P: { horde: 3.35, pv: 0.87, deg: 3.1, vit: 1.2 } },
   ratsLames: { nom: 'L’embuscade', desc: 'les Taillegouttières tombent des toits, les Rongemiettes te coincent',
@@ -58,10 +58,10 @@ Object.assign(PLAN_CM, {
 Object.assign(MONTEE_CM, { 111: 1.5, 112: 1.515, 113: 1.53, 114: 1.545, 115: 1.561, 116: 1.577, 117: 1.592, 118: 1.608, 119: 1.624, 120: 1.641 });
 Object.assign(LISSAGE_CM.facons, { ratsNuee: 0.85, ratsChamps: 1.05 });
 Object.assign(REGLAGES_CM, { /* (23/12/2026 : combat par combat, d'apres le robot sur les trois persos, lots p12h a p12j ; hordeL = nombre de rats, pvL = leur vie) */
-  '111.1': { hordeL: 1.06, pvL: 1.13 }, '111.5': { hordeL: 1.13, pvL: 1.27 }, '112.1': { hordeL: 1.08, pvL: 1.17 }, '112.5': { hordeL: 1.07, pvL: 1.14 },
+  '111.1': { hordeL: 1.06, pvL: 1.13 }, '111.4': { hordeL: 1.08, pvL: 1.15 }, '111.5': { hordeL: 1.13, pvL: 1.27 }, '112.1': { hordeL: 1.08, pvL: 1.17 }, '112.5': { hordeL: 1.07, pvL: 1.14 },
   '113.2': { hordeL: 0.98, pvL: 0.95 }, '113.4': { hordeL: 1.07, pvL: 1.15 }, '113.5': { hordeL: 1.06, pvL: 1.11 }, '115.1': { hordeL: 0.96, pvL: 0.92 }, '115.4': { hordeL: 1.06, pvL: 1.12 },
   '115.5': { hordeL: 1.24, pvL: 1.50 }, '116.3': { hordeL: 0.99, pvL: 0.97 }, '116.4': { hordeL: 0.95, pvL: 0.91 }, '116.5': { hordeL: 1.11, pvL: 1.22 },
-  '117.4': { hordeL: 0.91, pvL: 0.83 }, '117.5': { hordeL: 0.96, pvL: 0.92 }, '118.2': { hordeL: 1.04, pvL: 1.08 }, '118.3': { hordeL: 1.07, pvL: 1.14 }, '118.4': { hordeL: 0.93, pvL: 0.86 }, '118.5': { hordeL: 1.07, pvL: 1.15 },
+  '117.3': { hordeL: 1.2, pvL: 1.35 }, '117.4': { hordeL: 0.91, pvL: 0.83 }, '117.5': { hordeL: 0.96, pvL: 0.92 }, '118.2': { hordeL: 1.04, pvL: 1.08 }, '118.3': { hordeL: 1.07, pvL: 1.14 }, '118.4': { hordeL: 0.93, pvL: 0.86 }, '118.5': { hordeL: 1.07, pvL: 1.15 },
   '119.2': { hordeL: 1.25, pvL: 1.50 }, '119.3': { hordeL: 1.14, pvL: 1.28 }, '119.4': { hordeL: 1.14, pvL: 1.30 }, '119.5': { hordeL: 0.95, pvL: 0.90 },
   '120.2': { hordeL: 1.25, pvL: 1.55 }, '120.3': { hordeL: 1.28, pvL: 1.52 }, '120.4': { hordeL: 1.33, pvL: 1.72 },
   '120.5': { hordeL: 0.45, pvL: 0.80, chefDeg: 1.5 } /* (les deux boss font le combat, leur troupe l'accompagne) */ });
