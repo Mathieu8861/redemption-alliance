@@ -103,7 +103,7 @@ Object.assign(MONSTRES, {
     chargeNom: 'Roulé dans le tas', chargeTexte: 'Elle rentre la tête et fonce droit devant elle, carapace en avant.',
     desc: 'la monture cuirassée que personne n\'arrive à monter, armure (-35 %) : elle préfère ronger tes bâtiments, frappe-la et elle te prend pour cible' }),
   /* Dame Gratte-Fond, demi-boss des vagues 115 et 120 */
-  gratteFond: { element: 'feu', boss: true, demi: true, fem: true, nom: 'Dame Gratte-Fond', modele: 'rats-gratte-fond', icone: 'rat-gratte-fond', pv: () => pvBoss(12) * 0.62 / 1, deg: () => 74, degSort: 4.6, cadence: 1.5, vitesse: 3.2, portee: 3.0, ombre: 3.6, corps: 1.7, armure: 0.2, rage: true, autoX: 1.0,
+  gratteFond: { element: 'feu', boss: true, demi: true, fem: true, nom: 'Dame Gratte-Fond', modele: 'rats-gratte-fond', icone: 'rat-gratte-fond', pv: () => pvBoss(12) * 0.62 / 1, deg: () => 74, degSort: 9, cadence: 1.5, vitesse: 3.2, portee: 3.0, ombre: 3.6, corps: 1.7, armure: 0.2, rage: true,
     renforts: ['rongemiette', 'Rongemiettes'], galvanise: 9, galvaR: 9, galvaDuree: 4, galvaVit: 1.2, galvaCoups: 1.2, galvaCouleurs: ['#ffb02e', '#fff1c8'], gestes: { galvanise: 'rugir', renforts: 'rugir' }, couleurSorts: ['#ff8a2a', '#ffd9a0', '#b04a12'],
     desc: 'la cuisinière des égouts, armure (-20 %) : sa louche balaie tout devant elle (sors de l\'éventail), elle renverse sa marmite sur tout le terrain (la soupe colle et ralentit), sert à manger à sa brigade, qui frappe plus fort, et appelle des Rongemiettes ; enragée sous 30 % de vie',
     sortsR: [{ nom: 'Grand coup de louche', pic: 'casse', texte: 'La louche balaie un large éventail devant elle et te repousse.', forme: 'cone', R: 4.6, ouv: 1.0, periode: 4.5, prepa: 0.75, max: 5.2, x: 1.0, repousse: 2.4, geste: 'coup', fx: 'fer' },
@@ -115,6 +115,7 @@ Object.assign(MONSTRES, {
    Le sombre est rapide et vient de partout ; le pale est un colosse lent qui tient le terrain. Ensemble a la 120 : tant qu'ils sont a moins de 7 l'un de l'autre, ils se
    couvrent (DUO_RATS) ; quand l'un tombe, l'autre entre en fureur. Vie : a deux, 24 % de plus que le Machefange du combat 110.5 (209 827) */
 const DUO_RATS = { ecart: 7, couvre: 0.3, fureurVit: 1.18, fureurCoups: 1.2 };
+AUTO_DEMI.gratteFond = 6.5; /* (23/12/2026 : ses coups de louche a environ 500, et degSort 9 au lieu de 4,6 pour sa soupe, sans quoi un petit rat frappait trois fois plus fort qu'elle) */
 const base12S = { element: 'feu', boss: true, rage: true, deg: () => 104, autoX: 1.9, degSort: 1.7, cadence: 0.95, vitesse: 5.2, portee: 3.0, ombre: 3.2, corps: 1.6, armure: 0.15, stable: true, renforts: ['taillegouttiere', 'Taillegouttières'], troupeMax: 5, rappel: 18, gestes: { renforts: 'rugir' }, couleurSorts: ['#ff6a2a', '#ffb27a', '#8a2a0c'], frere: 'pale' };
 const base12C = { element: 'feu', boss: true, rage: true, deg: () => 138, autoX: 2.0, degSort: 1.7, cadence: 1.5, vitesse: 3.4, portee: 4.0, ombre: 4.4, corps: 2.3, armure: 0.25, stable: true, renforts: ['chauveSuif', 'Chauves-suifs'], troupeMax: 5, rappel: 20, gestes: { renforts: 'rugir' }, couleurSorts: ['#ffc23a', '#fff0b8', '#a86a0c'], frere: 'sombre' };
 const S12 = {
