@@ -12,20 +12,20 @@ Object.assign(STYLES_CM, {
     L: (n) => [['couverclard', 2], ['crachenoyau', 2], ['rongemiette', 2]].concat(n >= 114 ? [['boulonneur', 1]] : []), P: { horde: 2.65, pv: 0.68, deg: 3.4, vit: 1.2 } },
   ratsPoudriere: { nom: 'La poudrière', desc: 'les Kamirats te foncent dessus pour exploser, le Mèchecourte suit avec son baril : fais-les sauter au milieu des autres',
     L: (n) => [['kamirat', 4], ['mechecourte', 1], ['rongemiette', 1], ['couverclard', 1]].concat(n >= 115 ? [['fouillard', 1]] : []), P: { horde: 4.95, pv: 1.33, deg: 3.3, vit: 1.2 } },
-  ratsTireurs: { nom: 'Les tireurs embusqués', desc: 'des noyaux de près, des carreaux de très loin, et des rats rapides pour t’empêcher de souffler',
-    L: () => [['crachenoyau', 2], ['boulonneur', 1], ['rongemiette', 3]], P: { horde: 3.35, pv: 0.87, deg: 3.1, vit: 1.2 } },
+  ratsTireurs: { nom: 'Les tireurs embusqués', desc: 'des cerises et des boules de feu de près, des carreaux de très loin, et des rats rapides pour t’empêcher de souffler',
+    L: () => [['crachenoyau', 1], ['boutefeu', 1], ['boulonneur', 1], ['rongemiette', 3]], P: { horde: 3.35, pv: 0.87, deg: 3.1, vit: 1.2 } },
   ratsLames: { nom: 'L’embuscade', desc: 'les Taillegouttières tombent des toits, les Rongemiettes te coincent',
     L: (n) => [['taillegouttiere', 3], ['rongemiette', 2]].concat(n >= 116 ? [['lanterneux', 1]] : [['crachenoyau', 1]]), P: { horde: 2.67, pv: 0.70, deg: 3.5, vit: 1.2 } },
-  ratsVapeur: { nom: 'La chaufferie', desc: 'les Bouillotards soufflent leur vapeur, les Fiolards les soignent : casse les fioles d’abord',
-    L: () => [['bouillotard', 2], ['fiolard', 1], ['rongemiette', 3]], P: { horde: 3.81, pv: 1.61, deg: 3.6, vit: 1.2 } },
+  ratsVapeur: { nom: 'La chaufferie', desc: 'les Bouillotards soufflent leur vapeur, les Boutefeux crachent leurs flammes, les Fiolards les soignent : casse les fioles d’abord',
+    L: () => [['bouillotard', 2], ['fiolard', 1], ['boutefeu', 1], ['rongemiette', 2]], P: { horde: 3.81, pv: 1.61, deg: 3.6, vit: 1.2 } },
   ratsFanfare: { nom: 'La fanfare', desc: 'tambour et flûte : la troupe court plus vite et frappe plus fort tant que les musiciens jouent',
     L: (n) => [['tambourrat', 1], ['siffleronge', 1], ['rongemiette', 3], ['couverclard', 1]].concat(n >= 116 ? [['rouillard', 1]] : []), P: { horde: 3.64, pv: 1.02, deg: 3.2, vit: 1.15 } },
   ratsGaleries: { nom: 'Les galeries', desc: 'les Fouillards sortent sous tes pieds et laissent leur dynamite : ne reste jamais sur place',
     L: () => [['fouillard', 3], ['crachenoyau', 1], ['rongemiette', 2]], P: { horde: 2.62, pv: 0.80, deg: 3.5, vit: 1.2 } },
   ratsJoute: { nom: 'La joute', desc: 'les Rouillards chargent en ligne, l’un après l’autre : garde de la place derrière toi',
     L: () => [['rouillard', 3], ['rongemiette', 2], ['boulonneur', 1]], P: { horde: 2.29, pv: 0.70, deg: 3.7, vit: 1.2 } },
-  ratsNuit: { nom: 'La veillée', desc: 'les Chauves-suifs piquent du plafond, les Lanterneux éblouissent',
-    L: () => [['chauveSuif', 2], ['rongemiette', 3], ['lanterneux', 1], ['taillegouttiere', 1]], P: { horde: 2.80, pv: 0.68, deg: 3.3, vit: 1.15 } },
+  ratsNuit: { nom: 'La veillée', desc: 'les Chauves-suifs piquent du plafond, les Lanterneux éblouissent, les Boutefeux crachent dans le noir',
+    L: () => [['chauveSuif', 2], ['rongemiette', 2], ['boutefeu', 1], ['lanterneux', 1], ['taillegouttiere', 1]], P: { horde: 2.80, pv: 0.68, deg: 3.3, vit: 1.15 } },
   ratsCarapaces: { nom: 'Les carapaces', desc: 'des Blattardes qui foncent sur tes bâtiments, menées par un Grappinard',
     L: () => [['blattarde', 4], ['grappinard', 1], ['rongemiette', 2]], P: { horde: 2.74, pv: 0.83, deg: 3.5, vit: 1.2 } },
   ratsMarche: { nom: 'Le marché aux rats', desc: 'le Colporat jette tout son sac, le vieux fait pousser ses champignons, et deux rats se cachent dans chaque manteau',
@@ -37,7 +37,7 @@ Object.assign(STYLES_CM, {
     temps: (n) => debut12(n, [{ nom: 'la brigade', L: [['couverclard', 1], ['kamirat', 2], ['crachenoyau', 1]], horde: 3.26 }, { nom: 'tout l’égout', L: [['bouillotard', 1], ['taillegouttiere', 1], ['rongemiette', 3], ['fiolard', 1]], horde: 3.45 }],
       [{ nom: 'la brigade', L: [['rouillard', 1], ['blattarde', 1], ['kamirat', 2]], horde: 3.26 }, { nom: 'tout l’égout', L: [['bouillotard', 1], ['taillegouttiere', 2], ['chauveSuif', 2], ['tambourrat', 1], ['rongemiette', 1]], horde: 3.45 }]) },
   ratsReleve: { nom: 'La relève', desc: 'la nuée d’abord, puis la garde d’en bas prend la relève',
-    L: () => [['rongemiette', 4], ['chauveSuif', 1], ['crachenoyau', 1]], P: { horde: 2.59, pv: 0.65, deg: 3.4, vit: 1.2 },
+    L: () => [['rongemiette', 4], ['chauveSuif', 1], ['boutefeu', 1]], P: { horde: 2.59, pv: 0.65, deg: 3.4, vit: 1.2 },
     temps: () => [{ nom: 'la garde d’en bas', L: [['rouillard', 2], ['couverclard', 1], ['taillegouttiere', 1], ['siffleronge', 1]], horde: 2.26 }] },
   ratsTout: { nom: 'Tout le monde en bas', desc: 'un peu de chaque rat à la fois',
     L: () => [['rongemiette', 2], ['couverclard', 1], ['bouillotard', 1], ['taillegouttiere', 1], ['rouillard', 1], ['chauveSuif', 1], ['boulonneur', 1], ['tambourrat', 1], ['fiolard', 1]], P: { horde: 2.19, pv: 0.66, deg: 3.4, vit: 1.2 } } });
@@ -60,10 +60,10 @@ Object.assign(LISSAGE_CM.facons, { ratsNuee: 0.85, ratsChamps: 1.05 });
 Object.assign(REGLAGES_CM, { /* (23/12/2026 : combat par combat, d'apres le robot sur les trois persos, lots p12h a p12j ; hordeL = nombre de rats, pvL = leur vie) */
   '111.1': { hordeL: 1.06, pvL: 1.13 }, '111.4': { hordeL: 1.08, pvL: 1.15 }, '111.5': { hordeL: 1.13, pvL: 1.27 }, '112.1': { hordeL: 1.08, pvL: 1.17 }, '112.5': { hordeL: 1.07, pvL: 1.14 },
   '113.2': { hordeL: 0.98, pvL: 0.95 }, '113.4': { hordeL: 1.07, pvL: 1.15 }, '113.5': { hordeL: 1.06, pvL: 1.11 }, '115.1': { hordeL: 0.96, pvL: 0.92 }, '115.4': { hordeL: 1.06, pvL: 1.12 },
-  '115.5': { hordeL: 1.24, pvL: 1.50 }, '116.3': { hordeL: 0.99, pvL: 0.97 }, '116.4': { hordeL: 0.95, pvL: 0.91 }, '116.5': { hordeL: 1.11, pvL: 1.22 },
+  '115.5': { hordeL: 1.12, pvL: 1.22 }, '116.3': { hordeL: 0.99, pvL: 0.97 }, '116.4': { hordeL: 0.95, pvL: 0.91 }, '116.5': { hordeL: 1.11, pvL: 1.22 },
   '117.3': { hordeL: 1.2, pvL: 1.35 }, '117.4': { hordeL: 0.91, pvL: 0.83 }, '117.5': { hordeL: 0.96, pvL: 0.92 }, '118.2': { hordeL: 1.04, pvL: 1.08 }, '118.3': { hordeL: 1.07, pvL: 1.14 }, '118.4': { hordeL: 0.93, pvL: 0.86 }, '118.5': { hordeL: 1.07, pvL: 1.15 },
   '119.2': { hordeL: 1.25, pvL: 1.50 }, '119.3': { hordeL: 1.14, pvL: 1.28 }, '119.4': { hordeL: 1.14, pvL: 1.30 }, '119.5': { hordeL: 0.95, pvL: 0.90 },
   '120.2': { hordeL: 1.25, pvL: 1.55 }, '120.3': { hordeL: 1.28, pvL: 1.52 }, '120.4': { hordeL: 1.33, pvL: 1.72 },
-  '120.5': { hordeL: 0.45, pvL: 0.80, chefDeg: 1.5 } /* (les deux boss font le combat, leur troupe l'accompagne) */ });
+  '120.5': { hordeL: 0.42, pvL: 0.70, chefDeg: 1.5 } /* (les deux boss font le combat, leur troupe l'accompagne) */ });
 Object.assign(MAX_CM, { bouillotard: 5, colporat: 3, lanterneux: 2, vieilleMoustache: 1 });
 }

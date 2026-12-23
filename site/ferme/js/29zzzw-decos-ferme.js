@@ -4,6 +4,11 @@
    Sur le compte de Mathieu d'abord ; DECOS_FERME.tous = true pour les sortir. ?decos=anciennes les remet, pour comparer. */
 const DECOS_FERME = { tous: false, noms: ['rocher', 'gros_rocher', 'champignons', 'fleurs', 'arbre_rond', 'pommier', 'sapin', 'lanterne', 'banc', 'statue_gelee', 'fontaine', 'banniere', 'foin', 'route_pavee', 'cloture', 'cloture_poteau', 'lanterne_sol', 'lanterne_pied', 'lanterne_uv', 'torche'],
   vent: { arbre_rond: [0.035, 2.4], pommier: [0.03, 2.0], sapin: [0.03, 2.0], fleurs: [0.04, 0.6], banniere: [0.02, 1.6] } }; /* (vent : [de combien le haut se balance, sa hauteur]) */
+/* LES PLUS DOUCES (23/12/2026, Mathieu : « je suis pas fan des nouvelles deco exterieur, les arbres, champi, fleurs etc, meme les dalles au sol, refais-moi des variantes plus douces,
+   moins texture, moins gros ») : deux familles pour ces huit-la, blender/decos-ferme/doux.py. 'a' : rond et lisse ; 'b' : encore plus discret ; '' : celles du 22/12. ?decos=a, b ou
+   detail pour comparer ; DOUCEUR[deco] quand il aura choisi au cas par cas */
+const DECOS_DOUCES = ['rocher', 'gros_rocher', 'champignons', 'fleurs', 'arbre_rond', 'pommier', 'sapin', 'route_pavee'], DOUCEUR = {}, dfStyle = (/[?&]decos=(a|b|detail)\b/.exec(location.search) || [0, 'a'])[1];
+const dfVariante = (k) => { const v = DOUCEUR[k] || dfStyle; return DECOS_DOUCES.includes(k) && v !== 'detail' ? k + '_' + v : k; };
 const dfNeufs = {}, dfCharge = {}, dfAnciens = {}, DF_T = { value: 0 };
 let dfAnciennes = /[?&]decos=anciennes/.test(location.search);
 const dfIci = () => !dfAnciennes && (DECOS_FERME.tous || passIci());
@@ -12,7 +17,7 @@ function dfBalancer(mat, [a, h], cle) { const av = mat.onBeforeCompile, c0 = mat
     sh.vertexShader = 'uniform float uDf;\n' + sh.vertexShader.slice(0, L) + 'float dfK = pow(clamp(position.y / ' + h.toFixed(2) + ', 0.0, 1.3), 2.0) * ' + a.toFixed(3) + '; float dfP = uDf * 1.5 + modelMatrix[3].x * 0.7 + modelMatrix[3].z * 0.5;\ntransformed.x += dfK * (sin(dfP) + 0.35 * sin(uDf * 3.7 + position.x * 5.0 + position.z * 4.0)); transformed.z += dfK * 0.6 * cos(dfP * 0.8);\n' + sh.vertexShader.slice(L); };
   mat.customProgramCacheKey = () => c0 + 'df' + cle; return mat; }
 function chargerDecoFerme(k) {
-  return (dfCharge[k] = dfCharge[k] || chargerGlb('assets/modeles/jeu/decos/f-' + k + '.glb?v=' + VERSION_DECOS).then((G) => {
+  return (dfCharge[k] = dfCharge[k] || chargerGlb('assets/modeles/jeu/decos/f-' + dfVariante(k) + '.glb?v=' + VERSION_DECOS).then((G) => {
     if (k === 'route_pavee') habillerSalle(G, 'sol'); else habillerDeco2(G); /* (la route recoit les ombres, comme l'herbe ; pas de contour) */
     const v = DECOS_FERME.vent[k]; if (v) G.traverse((m) => { if (!m.isMesh) return; if (m.material.side === T.BackSide) { const c = contourMat(0.009); m.material = c.clone(); m.material.userData = {}; m.material.onBeforeCompile = c.onBeforeCompile; m.material.customProgramCacheKey = c.customProgramCacheKey; } dfBalancer(m.material, v, k); });
     const e = new T.Group(), b = new T.Box3().setFromObject(G); e.add(G); e.userData.hauteur = b.max.y; e.userData.solY = 0; return (dfNeufs[k] = e);
@@ -28,5 +33,5 @@ function dfAssurer() { if (!dfIci() || !MODELES.deco_rocher) return; const L = [
 { const cd0 = construireDecos; construireDecos = function () { dfPoser(); const r = cd0.apply(this, arguments); dfAssurer(); return r; }; }
 { const al0 = animerLanternes; animerLanternes = function (s) { DF_T.value = s % 3600; return al0.apply(this, arguments); }; }
 /* leurs icones aussi, sur les memes comptes (assets/icones/decof-<deco>.webp) */
-function urlDeco(k) { return 'assets/icones/' + (dfIci() && DECOS_FERME.noms.includes(k) ? 'decof-' + k + '.webp?v=' + VERSION_DECOS : 'deco-' + k + '.png?v=' + VERSION_MODELES); }
+function urlDeco(k) { return 'assets/icones/' + (dfIci() && DECOS_FERME.noms.includes(k) ? 'decof-' + dfVariante(k) + '.webp?v=' + VERSION_DECOS : 'deco-' + k + '.png?v=' + VERSION_MODELES); }
 function icoDeco(k) { return '<span class="pic img"><img src="' + urlDeco(k) + '" alt=""></span>'; }

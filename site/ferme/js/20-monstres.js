@@ -14,7 +14,7 @@ const PALIER_FORET = { nom: 'la Forêt des Abraknydes', boss: 'cheneMou', icone:
    avant sa sortie : seul le mode test de l'admin y va (VAGUES_MAX, vaguesOuvertes) ; pour les joueurs, PALIERS et VAGUES_TOTAL ne changent pas */
 const PALIER_MARE = { nom: 'la Saison des pluies', boss: 'crocoBoss', icone: 'croco-sauvage', phase: 2, essai: !SORTIE_P11 }; if (SORTIE_P11) PALIERS.push(PALIER_MARE); /* (la sortie, SORTIE_P11 de 02-donnees.js : le 11e palier des joueurs) */
 /* LE PALIER 12 A L'ESSAI (23/12/2026) : les Sous-sols, vagues 111 a 120, les rats en armes ; range a part comme les deux d'avant (P12_LA, 02-donnees.js) */
-const PALIER_RATS = { nom: 'les Sous-sols', boss: 'ratacire', icone: 'rat-ratacire-b', phase: 2, essai: !SORTIE_P12_TOUS }; if (SORTIE_P12_TOUS) PALIERS.push(PALIER_RATS);
+const PALIER_RATS = { nom: 'les Sous-sols', boss: 'ratacire', icone: 'rat-baron-ratacire', phase: 2, essai: !SORTIE_P12_TOUS }; if (SORTIE_P12_TOUS) PALIERS.push(PALIER_RATS);
 const PALIERS_TOUS = (SORTIE_P11 ? PALIERS : PALIERS.concat([PALIER_MARE])).concat(P12_ICI && !SORTIE_P12_TOUS ? [PALIER_RATS] : []);
 const VAGUES_TOTAL = VAGUES_PALIER * PALIERS.length, VAGUES_MAX = VAGUES_PALIER * PALIERS_TOUS.length, vaguesOuvertes = () => (MODE_TEST ? VAGUES_MAX : VAGUES_TOTAL);
 const palierDe = (n) => Math.min(PALIERS_TOUS.length - 1, Math.floor((n - 1) / VAGUES_PALIER)), vagueCourante = () => Math.min(S_.vague.num, vaguesOuvertes());
@@ -582,19 +582,19 @@ const COMPO_MARE = [null,
 const COMPO_RATS = [null,
   [['rongemiette', 4], ['couverclard', 1], ['crachenoyau', 2]],
   [['rongemiette', 2], ['kamirat', 2], ['mechecourte', 1], ['crachenoyau', 1], ['couverclard', 1]],
-  [['rongemiette', 3], ['fiolard', 1], ['bouillotard', 1], ['crachenoyau', 2]],
+  [['rongemiette', 3], ['fiolard', 1], ['bouillotard', 1], ['boutefeu', 2]],
   [['taillegouttiere', 2], ['rongemiette', 2], ['tambourrat', 1], ['couverclard', 1], ['boulonneur', 1]],
   [['gratteFond', 1], ['rongemiette', 3], ['fouillard', 1], ['crachenoyau', 1], ['fiolard', 1]],
   [['rouillard', 2], ['blattarde', 2], ['rongemiette', 2], ['lanterneux', 1], ['boulonneur', 1]],
   [['grappinard', 1], ['chauveSuif', 3], ['rouillard', 1], ['kamirat', 2], ['siffleronge', 1]],
   [['empilerat', 2], ['colporat', 1], ['taillegouttiere', 2], ['vieilleMoustache', 1], ['chauveSuif', 1]],
   [['rouillard', 2], ['bouillotard', 1], ['taillegouttiere', 1], ['chauveSuif', 2], ['fiolard', 1], ['tambourrat', 1], ['fouillard', 1]],
-  [['rongemiette', 3], ['rouillard', 2], ['couverclard', 1], ['crachenoyau', 1], ['chauveSuif', 1], ['taillegouttiere', 1]]]; /* (la 120, premier temps : la horde) */
+  [['rongemiette', 3], ['rouillard', 2], ['couverclard', 1], ['boutefeu', 1], ['chauveSuif', 1], ['taillegouttiere', 1]]]; /* (la 120, premier temps : la horde) */
 const BOSS_QUAND_IL_RESTE = { 95: 6, 100: 6, 105: 6, 110: 6, 115: 6, 120: 6 };
 const bossRetenu = (c, t) => !!MONSTRES[t].boss && c.genre === 'vague' && BOSS_QUAND_IL_RESTE[c.n] != null && c.monstres.filter((o) => o.etat !== 'mort' && !o.d.totem).length > BOSS_QUAND_IL_RESTE[c.n]; /* (tout monstre pas encore abattu compte, meme celui qui vient d'arriver) */
 const PHASES_BOSS = { 120: [
   { nom: 'Dame Gratte-Fond et sa brigade', L: [['gratteFond', 1], ['couverclard', 1], ['bouillotard', 1], ['taillegouttiere', 1], ['chauveSuif', 2], ['fiolard', 1]] },
-  { nom: 'Ratasuie et Ratacire, les deux ensemble', L: [['ratasuie', 1], ['ratacire', 1], ['rongemiette', 3]] }], 110: [
+  { nom: 'Ratasuie et le Baron Ratacire, les deux ensemble', L: [['ratasuie', 1], ['ratacire', 1], ['rongemiette', 3]] }], 110: [
   { nom: 'la Mère Crapustule et la garde de la tribu', L: [['mereCrapaude', 1], ['silure', 1], ['brochet', 2], ['crocoVase', 2], ['piranha', 3], ['axolotl', 1]] }, /* (22/11/2026, par Discord : « la Mère Crapaude, on la retrouve au niveau 110 aussi, avant le vrai boss », Mathieu : comme la Tortue Corail a la 90 et l'Ancestral Maudit a la 100) */
   { nom: 'le Mâchefange et sa meute', L: [['crocoBoss', 1], ['crocoVase', 2], ['piranha', 3]] }], /* (03/12/2026, « il faut rajouter des mobs avec lui, s'il est tout seul c'est trop simple », Mathieu, au formulaire « Garde + renforts » : 2 Croquevases et 3 Piranhargnes arrivent avec lui ; seul avant) */ 100: [
   { nom: "l'Ancestral Maudit et sa garde", L: [['ancestralMaudit', 1], ['abrakleur', 2], ['abrakne', 2], ['sombre', 1], ['abraknyde', 1], ['araknotron', 1]] }, /* (sa garde : 4 a distance, 3 au contact, comme celle de la Tortue Corail) */
