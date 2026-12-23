@@ -98,7 +98,7 @@ function recapCombat(c) {
   const l = ligneRecap, def = Math.round(st.def || 0);
   return '<div class="hdv-section">Le combat</div><div class="recap-combat">' + l('vitesse', 'Durée', duree) + l('tofu', 'Monstres abattus', st.tues + ' sur ' + c.total) +
     l('degats', 'Tes dégâts', fmt(Math.max(0, Math.round(st.inflige) - def))) + l('carreaux', 'Dégâts de tes défenses', fmt(def)) + l('puissance', 'Ton plus gros coup', fmt(Math.round(st.max))) +
-    l('vita', 'Dégâts reçus', fmt(Math.round(st.recus)) + ' (' + pv + ' % de PV en fin)') + l('soin', 'Soins reçus', fmt(Math.round(st.soins || 0)) + (st.menthe >= 1 ? ' (dont Menthe ' + fmt(Math.round(st.menthe)) + ')' : '')) + l('etoile', 'Sorts et ultis lancés', st.sorts) + (bats ? l('casse', 'Dégâts sur tes bâtiments', fmt(Math.round(bats))) : '') + '</div>' + detailCombat(c);
+    l('vita', 'Dégâts reçus', fmt(Math.round(st.recus)) + ' (' + pv + ' % de PV en fin)') + l('soin', 'Soins reçus', fmt(Math.round(st.soins || 0)) + (st.menthe >= 1 ? ' (dont Menthe ' + fmt(Math.round(st.menthe)) + ')' : '')) + l('etoile', 'Sorts et ultis lancés', st.sorts) + (bats ? l('casse', 'Dégâts sur tes bâtiments', fmt(Math.round(bats))) : '') + '</div>' + detailCombat(c);
 }
 /* LA MOITIE DU BUTIN PERDUE (12/11/2026 au soir, « quand on perd une vague, on peut reduire le drop ? genre le diviser par deux ? », puis « je te laisse gerer »,
    Mathieu) : le butin tombe pendant le combat ; vague perdue OU fuie (sinon on fuirait juste avant de tomber pour tout garder), on n'en garde que la moitie :

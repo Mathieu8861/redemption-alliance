@@ -3,7 +3,7 @@
    Les deux boss : le Scieur (clan blanc) et l'Assassin (clan noir). « Oui, les deux boss », puis « faut extremement bien gerer les
    mouvements / animations et les sorts. reduit un peu la taille des boss » et « fais en sorte que les coups d'epee puissent etre differents, coup droit, de gauche a droite »
    (Mathieu). Modeles et gestes faits a la main dans Blender (blender/rat-elance.py, rat-assassin.py, puis rat-anime.py : gestes-scieur.py, gestes-assassin.py).
-   Charge seulement sur le compte de Mathieu (P12_LA), joue seulement dans l'Arene dev. Ce que ce fichier ajoute au moteur des rats (27z-rats-p12.js) :
+   Charge seulement sur le compte de Mathieu (P12_LA) ; joues dans les vagues 111 a 120 (29zzzz-vagues-p12.js) et dans l'Arene dev. Ce que ce fichier ajoute au moteur des rats (27z-rats-p12.js) :
    - leur rendu : la lumiere en quatre marches et le trait d'encre du rendu Blender ;
    - l'instant exact de chaque impact, ecrit par le script des gestes : les degats tombent quand la lame arrive, jamais avant ni apres ;
    - la trainee des lames, et des sorts en plusieurs temps (etapes : [S1, S2, ...]) */
@@ -31,7 +31,9 @@ const ELANCES = {
     impacts: { coup_1: 0.4, coup_2: 0.4, coup_3: 0.48, coup_4: 0.48, sort_1: 0.84, rugir_1: 0.5 }, par: { coup_1: [0], coup_2: [1], coup_3: [2], coup_4: [3], sort_1: [2, 3] }, choc: { coup_3: 'sol', coup_4: 'sol' } },
   elVapeurat: { n: 'vapeurat', h: 2.9, h0: 1.66, marche: 0.692, course: 1.559, vif: 1.1, teinte: '#ffb04a', lames: [['mainG', [0.95, 1.05, 0.77], [1.258, 1.491, 1.075]], ['mainD', [-0.93, 0.6, 0.3], [-0.82, 0.375, 0.677]]], impacts: { coup_1: 0.54, coup_2: 0.62, coup_3: 0.52, coup_4: 0.56, sort_1: 0.98, rugir_1: 0.5 }, par: { coup_1: [], coup_2: [], coup_3: [0], coup_4: [], sort_1: [] }, choc: { coup_1: 'piston', coup_2: 'sol', coup_4: 'piston' },
     vie: [['buste', [0.208, 2.03, -0.444], 'fumee', 0.2], ['buste', [-0.208, 2.03, -0.444], 'fumee', 0.26]], jet: { sort_1: [0.94, 1.36] } } };
-const EL_MODELE = {}; Object.entries(ELANCES).forEach(([t, E]) => { E.type = t; E.petit = !/^(scieur|rassassin)$/.test(t); E.modele = 'el-' + E.n; EL_MODELE[E.modele] = E; });
+/* les deux lieutenants de la 115 (23/12/2026) : le Sonneglas et le Vapeurat, en plus grand ; meme fichier, un modele a leur taille */
+ELANCES.elCarillon = Object.assign({}, ELANCES.elSonneglas, { cle: 'carillon', h: 3.6 }); ELANCES.elChaudiere = Object.assign({}, ELANCES.elVapeurat, { cle: 'chaudiere', h: 3.6 });
+const EL_MODELE = {}; Object.entries(ELANCES).forEach(([t, E]) => { E.type = t; E.petit = !/^(scieur|rassassin)$/.test(t); E.modele = 'el-' + (E.cle || E.n); EL_MODELE[E.modele] = E; });
 const elanceDe = (mo) => (mo && mo.d && EL_MODELE[mo.d.modele]) || null;
 Object.values(ELANCES).forEach((E) => { const k = E.h / E.h0; SQUELETTES_A_CHARGER.push([E.modele, 'assets/modeles/jeu/' + (E.petit ? 'rat-' : '') + E.n + '-anime.glb?f=' + VERSION_EL, E.h]); VITESSE_FAMILLE[E.modele] = 1.0; ALLURES[E.modele] = { marche: E.marche * k, course: E.course * k }; ALLURE_MAX_PAR[E.modele] = 2.2; });
 
@@ -198,14 +200,14 @@ Object.assign(MONSTRES, {
     desc: 'le portier du clan blanc, une plaque d’égout pour bouclier et un volant de vanne pour masse : il encaisse (-30 %), couvre les siens, te repousse de sa plaque et la plante pour faire trembler le sol',
     sortsR: [{ nom: 'Mur de fonte', pic: 'saut', texte: 'Il plante sa plaque dans le sol : tout tremble autour de lui.', forme: 'autour', R: 3.7, periode: 7.5, prepa: 0.9, max: 4, x: 1.1, assomme: 0.4, geste: 'sort_1', fx: 'terre' },
       { nom: 'Coup de plaque', pic: 'bouclier', texte: 'Il te charge à l’épaule, la plaque en avant, et te repousse.', forme: 'cone', R: 3.2, ouv: 0.85, periode: 6, prepa: 0.65, max: 3.2, x: 0.85, repousse: 2.6, geste: 'coup_3', fx: 'fer' }] }),
-  elSonneglas: rat(7000, 170, 126, 3.2, { element: 'terre', nom: 'Sonneglas', cadence: 2.0, vitesse: 2.6, portee: 2.9, ombre: 3.1, sansSaut: true, armure: 0.2, unique: true,
+  elSonneglas: rat(7000, 170, 126, 3.2, { element: 'terre', nom: 'Sonneglas', cadence: 2.0, vitesse: 2.6, portee: 2.9, ombre: 3.1, sansSaut: true, armure: 0.2,
     desc: 'le sonneur du clan blanc, une cloche d’église au bout d’un manche : ses coups sont lents et énormes, et quand il sonne le glas, trois ondes partent de lui l’une après l’autre',
     sortsR: [{ nom: 'Le glas', pic: 'assomme', texte: 'Trois coups de cloche, trois ondes : tout près de lui, plus loin, puis plus loin encore. Sors du cercle, puis reviens.', forme: 'autour', R: 2.9, puis: [{ R0: 2.9, R: 5.1, dans: 0.55 }, { R0: 5.1, R: 7.4, dans: 0.55 }], periode: 9.5, prepa: 1.05, apres: 0.5, max: 7.2, x: 0.95, geste: 'sort_1', fx: 'glas' },
       { nom: 'Coup de cloche', pic: 'casse', texte: 'La cloche s’abat là où tu es, et te sonne.', forme: 'cercle', R: 2.0, periode: 6.5, prepa: 0.95, max: 3.8, x: 1.3, assomme: 0.5, geste: 'coup_1', fx: 'glas' }] }),
   /* le clan noir */
-  elKamirat: rat(2000, 49, 92, 2.2, { element: 'feu', nom: 'Kamirat', cadence: 1.1, vitesse: 5.2, portee: 1.2, ombre: 1.0, sansSaut: true, meche: { pres: 1.7, prepa: 0.65, R: 2.0, x: 1.5, allies: 0.1 },
+  elKamirat: rat(3400, 49, 92, 2.2, { element: 'feu', nom: 'Kamirat', cadence: 1.1, vitesse: 5.2, portee: 1.2, ombre: 1.0, sansSaut: true, meche: { pres: 1.7, prepa: 0.65, R: 2.0, x: 2.2, allies: 0.1 },
     desc: 'le plus petit et le plus rapide du clan noir, une ceinture de dynamite autour de la taille et un baril dans le dos : il te fonce dessus pour exploser au contact, et il ne vient jamais seul ; abats-le avant qu’il arrive' }),
-  elPlanerat: rat(2700, 66, 84, 2.1, { element: 'vent', nom: 'Planerat', cadence: 1.5, vitesse: 4.0, portee: 1.8, ombre: 1.5, vol: 0.04, sansSaut: true, saigne: { pct: 0.004, duree: 4, max: 4 },
+  elPlanerat: rat(3200, 66, 84, 2.1, { element: 'vent', nom: 'Planerat', cadence: 1.5, vitesse: 4.0, portee: 1.8, ombre: 1.5, vol: 0.04, sansSaut: true, saigne: { pct: 0.004, duree: 4, max: 4 },
     desc: 'le seul du clan noir qui vole, des ailes de toile, un petit moteur à hélice et deux serpes : il fauche en passant, prend de la hauteur et fond sur toi',
     sortsR: [{ nom: 'Le piqué', pic: 'pique', texte: 'Il monte d’un coup d’aile et plonge sur toi, les deux serpes en avant.', forme: 'cercle', R: 1.8, periode: 5.5, prepa: 0.8, min: 1.5, max: 11, x: 1.2, saut: 1.6, geste: 'sort_1', fx: 'lamepoison' }] }),
   elPestirat: rat(3800, 92, 86, 2, { element: 'poison', nom: 'Docteur Pestirat', cadence: 2.4, vitesse: 2.3, portee: 5.5, ombre: 1.8, distance: true, projectile: 'fiolePeste', soigne: 4.5, soinPct: 0.06, gesteSoin: true, unique: true,
@@ -220,18 +222,27 @@ Object.assign(MONSTRES, {
     desc: 'le chasseur du clan noir, quatre pattes d’acier dans le dos : il marche sur ses lames, les pieds dans le vide, griffe avec les poings, pique avec les pattes et bondit d’un bout à l’autre de la salle',
     sortsR: [{ nom: 'Le bond', pic: 'saut', texte: 'Il se tasse entre ses pattes, bondit et retombe sur toi, les quatre lames plantées.', forme: 'cercle', R: 2.4, periode: 6, prepa: 0.88, min: 2.4, max: 12, x: 1.25, saut: 1.2, geste: 'sort_1', fx: 'lamepoison' },
       { nom: 'Coup de patte', pic: 'pique', texte: 'Une patte de devant se lève très haut et se plante devant lui.', forme: 'ligne', L: 4.2, larg: 1.1, periode: 5, prepa: 0.65, max: 3.8, x: 1.05, colle: 0.5, geste: 'coup_3', fx: 'lamepoison' }] }),
-  elVapeurat: rat(7000, 170, 126, 3.2, { element: 'feu', nom: 'Vapeurat', cadence: 2.0, vitesse: 2.4, portee: 2.8, ombre: 3.3, sansSaut: true, armure: 0.3, unique: true,
+  elVapeurat: rat(7000, 170, 126, 3.2, { element: 'feu', nom: 'Vapeurat', cadence: 2.0, vitesse: 2.4, portee: 2.8, ombre: 3.3, sansSaut: true, armure: 0.3,
     desc: 'le colosse du clan noir, une chaudière dans le dos et un poing de fonte monté sur piston (-30 %) : il écrase, il fouette avec son tisonnier rouge, et quand la pression monte, il lâche tout autour de lui',
     sortsR: [{ nom: 'La pression', pic: 'rage', texte: 'Son foyer s’emballe, il tremble, puis la vapeur s’échappe d’un coup tout autour de lui.', forme: 'autour', R: 4.2, periode: 8, prepa: 1.05, max: 4.4, x: 1.15, repousse: 2.2, geste: 'sort_1', fx: 'vapeur' },
       { nom: 'Poing-piston', pic: 'casse', texte: 'Il arme son poing de fonte, le piston part d’un coup droit devant lui.', forme: 'ligne', L: 5, larg: 1.7, periode: 5.5, prepa: 0.75, max: 4.6, x: 1.25, repousse: 2.6, geste: 'coup_1', fx: 'vapeur' }] }) });
+/* les lieutenants : demi-boss de la 115, de retour a la 120 ; leurs coups ordinaires sont dans AUTO_DEMI */
+const lieutenant = (t, o) => Object.assign({}, MONSTRES[t], { propre: true, boss: true, demi: true, unique: false, rage: true, stable: true, corps: 2.0, ombre: 3.9, portee: 3.3, armure: 0.2, pv: () => Math.round(pvBoss(12) * 0.62), deg: () => 74, degSort: 14, /* (23/12/2026, au robot : un Piquede faisait trois fois plus mal que son lieutenant) */ troupeMax: 4, gestes: { renforts: 'rugir' }, modele: ELANCES[o.cle].modele }, o);
+MONSTRES.elCarillon = lieutenant('elSonneglas', { cle: 'elCarillon', nom: 'Maître Carillon', icone: 'rat-el-sonneglas', vitesse: 3.0, cadence: 1.8, frere: 'pale', renforts: ['elPiquede', 'Piquedés'], rappel: 22, couleurSorts: ['#ffc23a', '#fff0b8', '#a86a0c'],
+  desc: 'le lieutenant du clan blanc, le plus grand des Sonneglas (-20 %) : ses coups de cloche sont énormes, le glas part en trois ondes (sors, puis reviens), et il rappelle ses Piquedés ; enragé sous 30 % de vie',
+  sortsR: MONSTRES.elSonneglas.sortsR.concat({ nom: 'Le balancier', pic: 'casse', texte: 'Sa cloche balaie tout devant lui et te repousse.', forme: 'cone', R: 4.8, ouv: 1.05, periode: 5, prepa: 0.8, max: 5, x: 1.0, repousse: 2.4, geste: 'coup_2', fx: 'glas' }) });
+MONSTRES.elChaudiere = lieutenant('elVapeurat', { cle: 'elChaudiere', nom: 'Maître Chaudière', icone: 'rat-el-vapeurat', vitesse: 2.9, cadence: 1.8, frere: 'sombre', renforts: ['elKamirat', 'Kamirats'], rappel: 24, couleurSorts: ['#ff7a2a', '#ffe0b0', '#7a2a0c'],
+  desc: 'le lieutenant du clan noir, le plus gros des Vapeurats (-20 %) : son poing part comme un piston, son tisonnier fouette devant lui, et quand la pression monte, la vapeur sort de partout ; il appelle des Kamirats ; enragé sous 30 % de vie',
+  sortsR: MONSTRES.elVapeurat.sortsR.concat({ nom: 'Le tisonnier', pic: 'degats', texte: 'Son tisonnier rouge fouette devant lui.', forme: 'cone', R: 4.6, ouv: 1.0, periode: 5.5, prepa: 0.75, max: 4.8, x: 0.95, geste: 'coup_3', fx: 'feu' }) });
+AUTO_DEMI.elCarillon = 10; AUTO_DEMI.elChaudiere = 10;
 const EL_BLANCS = ['elPiquede', 'elBoutefeu', 'elAreteur', 'elFourchard', 'elGrillegout', 'elSonneglas'], EL_NOIRS = ['elKamirat', 'elPlanerat', 'elPestirat', 'elCalibrat', 'elAraignee', 'elVapeurat'];
 EL_BLANCS.concat(EL_NOIRS).forEach((t) => { const d = MONSTRES[t]; d.modele = ELANCES[t].modele; d.icone = 'rat-el-' + ELANCES[t].n; d.stable = true; d.coupDuree = d.cadence; d.degSort = 1.5; if (!d.distance) d.engage = 1.3; });
 /* (le Kamirat : vivant quand sa poudre part, il part avec elle ; abattu avant, il tombe comme un autre) */
 { const gs = gesteSort; gesteSort = function (mo, fam, dans) { const r = gs(mo, fam, dans); if (dans && mo.type === 'elCalibrat' && fam === 'sort_1') { const c0 = combat; let t = 0, n = 0; effets.push((dt) => { t += dt; if (combat !== c0 || mo.etat !== 'actif') return true; if (t >= dans + n * 0.32) { feuCanon(mo); n++; } return n > 2; }); } /* (trois coups, trois eclairs) */
   if (mo.type === 'elKamirat' && dans && mo.mecheT) { const c0 = combat; let t = 0, vif = true; effets.push((dt) => { t += dt; if (combat !== c0) return true; if (t < dans - 0.03) { vif = mo.etat === 'actif'; return !vif; } if (mo.etat !== 'actif') { mo.sauteEl = true; return true; } return t > dans + 0.5; }); } return r; }; }
-const EL_TYPES = ['scieur', 'rassassin'];
-EL_TYPES.forEach((t) => { KITS_BOSS[t] = { ultime: 'r3', sort: 'r0' }; MONSTRES[t].versionDe = t; });
+const EL_TYPES = ['scieur', 'rassassin', 'elCarillon', 'elChaudiere'];
+EL_TYPES.forEach((t) => { KITS_BOSS[t] = { ultime: MONSTRES[t].sortsR.length > 3 ? 'r3' : 'r0', sort: 'r1' }; if (!MONSTRES[t].demi) MONSTRES[t].versionDe = t; });
 AVANT_PREMIERE.unshift(...EL_TYPES, ...EL_BLANCS, ...EL_NOIRS);
-const G1 = { ratsElances: { nom: 'Le Scieur et l’Assassin', liste: { scieur: 1, rassassin: 1 } }, ratsClanBlanc: { nom: 'Le clan blanc', liste: { elPiquede: 2, elBoutefeu: 1, elAreteur: 1, elFourchard: 1, elGrillegout: 1, elSonneglas: 1 } }, ratsClanNoir: { nom: 'Le clan noir', liste: { elKamirat: 3, elPlanerat: 1, elPestirat: 1, elCalibrat: 1, elAraignee: 1, elVapeurat: 1 } } }, G0 = Object.assign({}, GROUPES_DEV); Object.keys(GROUPES_DEV).forEach((k) => delete GROUPES_DEV[k]); Object.assign(GROUPES_DEV, G1, G0); /* (en tete de liste : c'est ce qu'il vient essayer) */
+const G1 = { ratsElances: { nom: 'Le Scieur et l’Assassin', liste: { scieur: 1, rassassin: 1 } }, ratsLieutenants: { nom: 'Les deux lieutenants (115)', liste: { elCarillon: 1, elChaudiere: 1 } }, ratsClanBlanc: { nom: 'Le clan blanc', liste: { elPiquede: 2, elBoutefeu: 1, elAreteur: 1, elFourchard: 1, elGrillegout: 1, elSonneglas: 1 } }, ratsClanNoir: { nom: 'Le clan noir', liste: { elKamirat: 3, elPlanerat: 1, elPestirat: 1, elCalibrat: 1, elAraignee: 1, elVapeurat: 1 } } }, G0 = Object.assign({}, GROUPES_DEV); Object.keys(GROUPES_DEV).forEach((k) => delete GROUPES_DEV[k]); Object.assign(GROUPES_DEV, G1, G0); /* (en tete de liste : c'est ce qu'il vient essayer) */
 window.ELANCES12 = { ELANCES, elanceDe };
 }

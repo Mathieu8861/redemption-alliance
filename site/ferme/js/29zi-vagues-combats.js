@@ -20,7 +20,7 @@ const MONTEE_CM = { 101: 1, 102: 1.06, 103: 1.124, 104: 1.191, 105: 1.262, 106: 
 const cmActif = () => typeof p11Ouvert === 'function' && p11Ouvert();
 const vagueEnCombats = (n) => cmActif() && n > 10 * VAGUES_PALIER && (n <= 11 * VAGUES_PALIER || (n <= 12 * VAGUES_PALIER && p12Ouvert())); /* (et les Sous-sols a l'essai, 23/12/2026 : facons et plan dans 29zzzz-vagues-p12.js) */
 const tableCM = (n) => (n > 11 * VAGUES_PALIER ? COMPO_RATS : COMPO_MARE), rangCM = (n) => (n - 1) % VAGUES_PALIER + 1, finPalierCM = (n) => Math.ceil(n / VAGUES_PALIER) * VAGUES_PALIER; /* (la troupe de base d'une vague, sa place dans son palier, la derniere vague de ce palier) */
-const bossCM = (n) => (n > 11 * VAGUES_PALIER ? (n === finPalierCM(n) ? 'ratacire' : 'gratteFond') : n === finPalierCM(n) ? 'crocoBoss' : 'mereCrapaude'); /* (celui du combat obligatoire) */
+const bossCM = (n) => (n > 11 * VAGUES_PALIER ? (n === finPalierCM(n) ? 'scieur' : 'elCarillon') : n === finPalierCM(n) ? 'crocoBoss' : 'mereCrapaude'); /* (celui du combat obligatoire) */
 const combatCMde = (c) => (c && c.essai101 && c.essai101.P && c.essai101.P.cm) || null;
 const mareOuTribu = (n, a, b) => (n <= 10 * VAGUES_PALIER + 5 ? a : b); /* (101 a 105 : les amphibiens ; 106 a 110 : la tribu de la mare) */
 const sansBossCM = (L) => L.filter(([t]) => !MONSTRES[t].boss).map((x) => x.slice());
@@ -61,8 +61,8 @@ const STYLES_CM = {
   relais: { nom: 'Le relais', desc: 'les amphibiens d\'abord, puis la tribu de la mare prend le relais',
     L: () => [['tetard', 3], ['crapaud', 2], ['fouette', 1], ['triton', 1]], P: { horde: 3.5, pv: 1, deg: 3.4, vit: 1.2, cl: { iop: 0.96, cra: 0.95, osa: 1.1 } },
     temps: (n) => [{ nom: 'la tribu de la mare', L: [['crocoVase', 2], ['piranha', 3]].concat(n >= 107 ? [['brochet', 1], ['libeclair', 1]] : [['piranha', 1]]).concat(n >= 108 ? [['silure', 1]] : []), horde: 3 }] },
-  boss: { boss: true, nom: (n) => (n > 11 * VAGUES_PALIER ? (n === 12 * VAGUES_PALIER ? 'Les deux rats' : 'Dame Gratte-Fond') : n === 11 * VAGUES_PALIER ? 'Le Mâchefange' : 'La Mère Crapustule'),
-    desc: (n) => (n > 11 * VAGUES_PALIER ? (n === 12 * VAGUES_PALIER ? 'la horde, puis Dame Gratte-Fond et sa brigade, puis Ratasuie et le Baron Ratacire en même temps' : 'la cuisinière des égouts et sa troupe : elle arrive quand il ne reste que 6 monstres') : n === 11 * VAGUES_PALIER ? 'la horde, puis la Mère Crapustule et la garde de la tribu, puis le Mâchefange et sa meute' : 'la reine de la mare et sa troupe : elle arrive quand il ne reste que 6 monstres'),
+  boss: { boss: true, nom: (n) => (n > 11 * VAGUES_PALIER ? (n === 12 * VAGUES_PALIER ? 'Les deux chefs' : 'Les deux lieutenants') : n === 11 * VAGUES_PALIER ? 'Le Mâchefange' : 'La Mère Crapustule'),
+    desc: (n) => (n > 11 * VAGUES_PALIER ? (n === 12 * VAGUES_PALIER ? 'la horde, puis Maître Carillon et Maître Chaudière, puis le Scieur et l’Assassin en même temps' : 'Maître Carillon, la cloche du clan blanc, et Maître Chaudière, le colosse du clan noir : ils arrivent quand il ne reste que 6 monstres') : n === 11 * VAGUES_PALIER ? 'la horde, puis la Mère Crapustule et la garde de la tribu, puis le Mâchefange et sa meute' : 'la reine de la mare et sa troupe : elle arrive quand il ne reste que 6 monstres'),
     L: (n) => tableCM(n)[rangCM(n)].map((x) => x.slice()), P: { pv: 1, deg: 3.2, vit: 1.15 } } };
 /* LES 5 COMBATS DE CHAQUE VAGUE : trois facons deja vues et une ou deux nouvelles, les nouveaux monstres avec leur facon */
 const PLAN_CM = {
@@ -181,7 +181,7 @@ function apresCM(cm, gagne, fuite, G) {
   const ng = nbGagnesCM(cm.n), b = kBossCM(cm.n), bossManque = b >= 0 && COMBATS_MARE.bossObligatoire && !(V.g[b] > 0), reste = Math.max(0, COMBATS_MARE.gagner - ng);
   const suite = ouvre ? '<p><b>La vague ' + (cm.n + 1 > vaguesOuvertes() ? '' : (cm.n + 1) + ' est ouverte !') + '</b>' + (cm.n + 1 > vaguesOuvertes() ? '<b>' + PALIERS_TOUS[palierDe(cm.n)].nom.replace(/^./, (c) => c.toUpperCase()) + (cm.n > 11 * VAGUES_PALIER ? ' sont terminés !' : ' est terminée !') + '</b>' : ' Le dernier combat de la ' + cm.n + ' reste à faire quand tu veux.') + '</p>'
     : S_.vague.num > cm.n ? '<p>Vague ' + cm.n + ' déjà validée : ' + ng + ' combat' + (ng > 1 ? 's' : '') + ' gagné' + (ng > 1 ? 's' : '') + ' sur ' + COMBATS_MARE.nb + '.</p>'
-    : '<p>' + ng + ' combat' + (ng > 1 ? 's' : '') + ' gagné' + (ng > 1 ? 's' : '') + ' sur ' + COMBATS_MARE.gagner + ' pour ouvrir la vague ' + (cm.n + 1) + (reste ? ' : encore ' + reste + '.' : '.') + (bossManque ? ' Le combat contre ' + leNom(MONSTRES[bossCM(cm.n)], true) + ' est obligatoire.' : '') + '</p>';
+    : '<p>' + ng + ' combat' + (ng > 1 ? 's' : '') + ' gagné' + (ng > 1 ? 's' : '') + ' sur ' + COMBATS_MARE.gagner + ' pour ouvrir la vague ' + (cm.n + 1) + (reste ? ' : encore ' + reste + '.' : '.') + (bossManque ? (cm.n > 11 * VAGUES_PALIER ? ' Le combat « ' + combatCM(cm.n, b).nom + ' » est obligatoire.' : ' Le combat contre ' + leNom(MONSTRES[bossCM(cm.n)], true) + ' est obligatoire.') : '') + '</p>';
   const bloc = '<div class="cm-bilan"><b>' + cm.num + ' · ' + C.nom + (gagne ? ' : gagné' : fuite ? ' : abandonné' : ' : perdu') + '</b>' + (fois > 1 ? ' <small>(tentative ' + fois + ')</small>' : '') + suite +
     (gagne ? '<p>' + (G.deja ? 'Combat déjà gagné : un quart des gains de la vague.' : 'Première victoire de ce combat : la moitié des gains de la vague.') + '</p>' : '<p>Retente-le quand tu veux, ou choisis un autre combat dans la fenêtre des vagues.</p>') + '</div>';
   const art = carte.querySelector('.art'); if (art) art.insertAdjacentHTML('afterend', bloc); else carte.insertAdjacentHTML('beforeend', bloc);

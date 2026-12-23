@@ -70,7 +70,7 @@ const CARACS = { vita: ['Vitalité', ' PV', picto('vita')], puissance: ['Puissan
   vitDep: ['Vitesse de déplacement', ' % de vitesse de déplacement', picto('vitesse', '#2f9a8a')],
   /* (les bonus des panoplies du palier 12, 23/12/2026) */
   parade: ['Parade', ' % de dégâts en moins sur un coup, toutes les 8 s', picto('bouclier', '#b87a3a')], riposte: ['Riposte', ' % de dégâts sur le coup qui suit une Parade', picto('degats', '#b87a3a')],
-  meche: ['Mèche', ' % des dégâts en explosion, une attaque sur huit', picto('rage', '#e07c0a')] }; /* (les bottes du Croquevase, 25/11/2026 ; 24-deplacement.js, vitDepEquip dans 29l-panos-p11.js) */ /* (les panoplies du palier 10, 08/11/2026) */ /* (les resistances, bonus des panoplies Tortue et Kanniboul completes, 06/11/2026) */
+  meche: ['Venin', ' % des dégâts en nuage de venin, une attaque sur huit', picto('rage', '#3f9e33')] }; /* (les bottes du Croquevase, 25/11/2026 ; 24-deplacement.js, vitDepEquip dans 29l-panos-p11.js) */ /* (les panoplies du palier 10, 08/11/2026) */ /* (les resistances, bonus des panoplies Tortue et Kanniboul completes, 06/11/2026) */
 const PANOS = [{ id: 'bouftou', nom: 'Bouftou', de: 'du Bouftou', niv: 1 }, { id: 'chafer', nom: 'Chafer', de: 'du Chafer', niv: 11 }, { id: 'bwork', nom: 'Bwork', de: 'du Bwork', niv: 21 }, { id: 'craqueleur', nom: 'Craqueleur', de: 'du Craqueleur', niv: 31 }, { id: 'dragoeuf', nom: 'Dragoeuf', de: 'du Dragoeuf', niv: 41 }, { id: 'wabbit', nom: 'Wabbit', de: 'du Wabbit', niv: 51 }, { id: 'boufcoul', nom: 'Boufcoul', de: 'du Boufcoul', niv: 61 }, { id: 'dragoncochon', nom: 'Dragon Cochon', de: 'du Dragon Cochon', niv: 71 },
   { id: 'kanniboul', nom: 'Kanniboul', de: 'du Kanniboul', niv: 81 }, /* (l'ile de Moon, 04/11/2026 : « j'aime bien la A, qu'on drop sur les Kannibouls, et la C sur les Tortues », Mathieu ; blender/equipements-kanniboul.py) */
   /* LES DEUX PANOPLIES DU PALIER 10 (08/11/2026, par Discord : « si jamais on fait 2 panoplies on pourrait faire quoi ? », puis la proposition validee : l'Ecorce, des
@@ -85,11 +85,11 @@ const PANOS = [{ id: 'bouftou', nom: 'Bouftou', de: 'du Bouftou', niv: 1 }, { id
   { id: 'croquevase', nom: 'Croquevase', de: 'du Croquevase', niv: 101, dev: !SORTIE_P11 },
   /* (LES DEUX PANOPLIES DU PALIER 12, 23/12/2026, a l'essai sur le compte de Mathieu, P12_LA, 02-donnees.js : le Couverclard, un tank qui pare et riposte, sur les rats en
      armure ; la Mechecourte (en fin de liste), des degats a distance qui explosent, sur les rats artificiers ; leurs effets : 29zzzzb-panos-p12.js) */
-  ...(P12_LA ? [{ id: 'couverclard', nom: 'Couverclard', de: 'du Couverclard', niv: 111, dev: !SORTIE_P12_TOUS }] : []), /* (ses armes de classe, 22/11/2026 : sur le Mâchefange) */
+  ...(P12_LA ? [{ id: 'couverclard', nom: 'Scieur' /* (« on refait les items du coup aussi », Mathieu, 23/12/2026 : les pieces des deux nouveaux boss ; l'id reste celui des sacs) */, de: 'du Scieur', niv: 111, dev: !SORTIE_P12_TOUS }] : []), /* (ses armes de classe, 22/11/2026 : sur le Mâchefange) */
   /* LES PANOPLIES EN PLUS d'un palier (bis : le palier, et le rang de ses stats) : elles tombent sur leurs monstres (MONSTRES[t].pano), pas d'arme ; toujours EN FIN de liste,
      une panoplie de palier se met avant elles (son indice doit rester celui de son palier) */
   { id: 'tortue', nom: 'Tortue', de: 'de la Tortue', niv: 81, bis: 8 }, { id: 'arakne', nom: 'Arakne', de: 'de l\'Arakne', niv: 91, bis: 9, sansArme: true },
-  { id: 'crachopaud', nom: 'Crachopaud', de: 'du Crachopaud', niv: 101, bis: 10, dev: !SORTIE_P11 }, ...(P12_LA ? [{ id: 'mechecourte', nom: 'Mèchecourte', de: 'du Mèchecourte', niv: 111, bis: 11, dev: !SORTIE_P12_TOUS }] : [])]; /* (sansArme : aucun boss ne la donne, 08/11/2026 ; le Crachopaud a ses armes depuis le 22/11/2026, sur la Mère Crapustule) */
+  { id: 'crachopaud', nom: 'Crachopaud', de: 'du Crachopaud', niv: 101, bis: 10, dev: !SORTIE_P11 }, ...(P12_LA ? [{ id: 'mechecourte', nom: 'Assassin', de: 'de l\'Assassin', niv: 111, bis: 11, dev: !SORTIE_P12_TOUS }] : [])]; /* (sansArme : aucun boss ne la donne, 08/11/2026 ; le Crachopaud a ses armes depuis le 22/11/2026, sur la Mère Crapustule) */
 const rangPano = (k) => (PANOS[k] && PANOS[k].bis != null ? PANOS[k].bis : k); /* le rang des stats d'une panoplie (celui de son palier) */
 /* LE PROFIL D'UNE PANOPLIE (06/11/2026, « la Tortue c'est plus pour les cac, plus de vie, de tankiness ; le Kanniboul pour les distance, moins de vie mais plus de
    degats », Mathieu) : un multiplicateur par caracteristique, sur ses pieces et ses bonus. Les pieces deja tombees sont converties une fois (convertirPanos, 04-etat.js) */
@@ -342,7 +342,7 @@ const PHRASES_BONUS = { resCac: (v) => v + ' % de dégâts en moins au corps à 
   degBonus: (v) => '+' + v + ' de dégâts de base, que ta Puissance augmente (sur tes attaques et tes sorts)', resFixe: (v) => 'chaque coup reçu te fait ' + v + ' de dégâts en moins (jamais plus de la moitié du coup)',
   resPct: (v) => v + ' % de dégâts en moins, au contact et à distance', ruee: (v) => 'Ruée : quand tu abats un monstre, +' + v + ' % de vitesse pendant 3 s',
   parade: (v) => 'Parade : toutes les 8 s, le premier coup que tu reçois te fait ' + v + ' % de dégâts en moins', riposte: (v) => 'Riposte : après une Parade, ton coup suivant fait ' + v + ' % de dégâts en plus',
-  meche: (v) => 'Mèche : une attaque de base sur huit explose et fait ' + v + ' % de ses dégâts aux monstres à moins de 1,5 case' };
+  meche: (v) => 'Venin : une attaque de base sur huit éclate en nuage de venin et fait ' + v + ' % de ses dégâts aux monstres à moins de 1,5 case' };
 /* LES STATS EN DIXIEMES (26/11/2026, le vol de vie des objets du labo, « 0,6 au max », Mathieu) : la stat reste un entier (jets, fourchettes, runes inchanges),
    l'affichage la divise : DIXIEMES[c] = 10 pour une stat en dixiemes de % (29zh-objets-labo.js) */
 const DIXIEMES = {}, vAff = (c, v) => (DIXIEMES[c] ? String(Math.round(v) / DIXIEMES[c]).replace('.', ',') : v);

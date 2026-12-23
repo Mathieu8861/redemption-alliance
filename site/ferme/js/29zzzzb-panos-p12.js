@@ -1,17 +1,17 @@
 'use strict';
 /* LE PALIER 12 : SES DEUX PANOPLIES, SES RESSOURCES (23/12/2026, « commence a faire les items aussi », « plusieurs versions, on choisira ce qu'on prend », Mathieu).
    A L'ESSAI, sur son seul compte (P12_LA, 02-donnees.js) : pour les joueurs, ce fichier ne fait rien.
-   - le Couverclard (tank au contact) tombe sur les rats a bougies et le rat pale ; la Mechecourte (degats a distance) sur les rats a explosifs et le rat sombre.
+   - la panoplie du Scieur (id couverclard, tank au contact) tombe sur les rats clairs ; celle de l'Assassin (id mechecourte, degats a distance) sur les rats sombres.
      Leurs pieces et leurs bonus : 03-equipements.js. Ici, ce que les bonus font en combat :
-       Couverclard : Parade (toutes les 8 s, le premier coup recu est reduit de 60 %), Riposte (apres une Parade, le coup suivant fait +40 %) ;
-       Mechecourte : Meche (une attaque de base sur huit explose : 60 % de ses degats sur 1,5 case autour du monstre).
-   - la coiffe et la cape ont chacune TROIS DESSINS, A, B et C : on choisit dans le mode test (Ton perso) ; lookP12 donne la cle au perso (coiffes-squelette.js,
-     capes-squelette.js) et l'icone suit ;
+       le Scieur : Parade (toutes les 8 s, le premier coup recu est reduit de 60 %), Riposte (apres une Parade, le coup suivant fait +40 %) ;
+       l'Assassin : Venin (cle meche : une attaque de base sur huit eclate en nuage : 60 % de ses degats sur 1,5 case autour du monstre).
+   - lookP12 donne la cle de la coiffe et de la cape au perso (coiffes-squelette.js,
+     capes-squelette.js) ;
    - deux ressources : la Cire de cave et la Suie grasse. */
 if (P12_LA) {
   const P12_COMBAT = { paradeCd: 8, riposteDuree: 6, mecheTous: 8, mecheCases: 1.5 };
-  const COUV = ['rongemiette', 'couverclard', 'colporat', 'lanterneux', 'vieilleMoustache', 'chauveSuif', 'rouillard', 'empilerat', 'siffleronge', 'gratteFond', /* (23/12/2026 : le clan des bougies ; l'autre, celui des explosifs, comme leurs modeles) */ 'ratacire', 'boutefeu'],
-    MECH = ['crachenoyau', 'mechecourte', 'kamirat', 'fouillard', 'fiolard', 'boulonneur', 'bouillotard', 'tambourrat', 'grappinard', 'taillegouttiere', 'blattarde', 'ratasuie'];
+  const COUV = ['rongemiette', 'couverclard', 'colporat', 'lanterneux', 'vieilleMoustache', 'chauveSuif', 'rouillard', 'empilerat', 'siffleronge', 'gratteFond', /* (23/12/2026 : le clan des bougies ; l'autre, celui des explosifs, comme leurs modeles) */ 'ratacire', 'boutefeu', 'scieur', 'elCarillon', 'elPiquede', 'elBoutefeu', 'elAreteur', 'elFourchard', 'elGrillegout', 'elSonneglas'],
+    MECH = ['crachenoyau', 'mechecourte', 'kamirat', 'fouillard', 'fiolard', 'boulonneur', 'bouillotard', 'tambourrat', 'grappinard', 'taillegouttiere', 'blattarde', 'ratasuie', 'rassassin', 'elChaudiere', 'elKamirat', 'elPlanerat', 'elPestirat', 'elCalibrat', 'elAraignee', 'elVapeurat'];
   /* les ressources, dans la grange et a l'HDV comme la Tourbe (29e-combustible.js) */
   PAR_ID.cire_cave = { id: 'cire_cave', nom: 'Cire de cave', prix: 560, xp: 0 }; PAR_ID.suie_grasse = { id: 'suie_grasse', nom: 'Suie grasse', prix: 560, xp: 0 };
   COUV.forEach((k) => { if (MONSTRES[k]) { MONSTRES[k].pano = 'couverclard'; MONSTRES[k].res = 'cire_cave'; } });
@@ -34,9 +34,9 @@ if (P12_LA) {
     if (B.riposte && B.rip > 0 && coupDirectP11()) { B.rip = 0; n = Math.round(n * (1 + B.riposte / 100)); dire12('Riposte !', 2.1); }
     if (B.meche && base && !B.dedans) { B.n++; if (B.n >= P12_COMBAT.mecheTous) { B.n = 0; explose = true; } }
     const x = mo.x, z = mo.z, r = blesserP12.call(this, mo, n, gros, src);
-    if (explose && combat && !combat.fin) { const deg = Math.max(1, Math.round(n * B.meche / 100)), s0 = SRC_DEG; B.dedans = true; SRC_DEG = 'Mèche';
+    if (explose && combat && !combat.fin) { const deg = Math.max(1, Math.round(n * B.meche / 100)), s0 = SRC_DEG; B.dedans = true; SRC_DEG = 'Venin';
       try { combat.monstres.slice().forEach((m) => { if (m !== mo && m.etat === 'actif' && Math.hypot(m.x - x, m.z - z) <= P12_COMBAT.mecheCases * S + (m.r || 0)) blesserP12(m, deg, false); }); } finally { SRC_DEG = s0; B.dedans = false; }
-      const y = solA(x, z); boule(x, y + 0.7, z, 1.1, ['#ffb347', '#ff7a1e'], true); onde(x, y + 0.06, z, P12_COMBAT.mecheCases * S, '#ffb347', 0.35); }
+      const y = solA(x, z); boule(x, y + 0.7, z, 1.1, ['#b6ff7a', '#4fd63a'], true); onde(x, y + 0.06, z, P12_COMBAT.mecheCases * S, '#6fe24a', 0.35); }
     return r;
   };
   const blesserPersoP12 = blesserPerso; blesserPerso = function (n, mo) {
@@ -46,24 +46,19 @@ if (P12_LA) {
     return blesserPersoP12.apply(this, arguments);
   };
   effets.push((dt) => { if (combat && combat.p12b) { const B = combat.p12b; if (B.cd > 0) B.cd -= dt; if (B.rip > 0) B.rip -= dt; } return false; });
-  Object.assign(TUILE_CARAC, { parade: ['bouclier', '#b87a3a'], riposte: ['degats', '#b87a3a'], meche: ['rage', '#e07c0a'] }); SPE_FICHE.push('parade', 'riposte', 'meche');
-  Object.assign(AIDE_STAT_PIECE, { parade: 'Toutes les 8 s, le premier coup que tu reçois est réduit de ce pourcentage.', riposte: 'Après une Parade, ton coup suivant (dans les 6 s) fait ce pourcentage de dégâts en plus.', meche: 'Une attaque de base sur huit explose : ce pourcentage de ses dégâts aux monstres à moins de 1,5 case de ta cible.' });
+  Object.assign(TUILE_CARAC, { parade: ['bouclier', '#b87a3a'], riposte: ['degats', '#b87a3a'], meche: ['rage', '#3f9e33'] }); SPE_FICHE.push('parade', 'riposte', 'meche');
+  Object.assign(AIDE_STAT_PIECE, { parade: 'Toutes les 8 s, le premier coup que tu reçois est réduit de ce pourcentage.', riposte: 'Après une Parade, ton coup suivant (dans les 6 s) fait ce pourcentage de dégâts en plus.', meche: 'Une attaque de base sur huit éclate en nuage de venin : ce pourcentage de ses dégâts aux monstres à moins de 1,5 case de ta cible.' });
 
-  /* ---- les trois dessins de chaque coiffe et de chaque cape ---- */
-  const LOOKS_CLE = 'ferme-p12-dessins-2', LOOKS = (() => { try { return JSON.parse(localStorage.getItem(LOOKS_CLE)) || {}; } catch (e) { return {}; } })(), COURT = { couverclard: 'couv', mechecourte: 'mech' },
-    CHOIX = { 'couverclard-coiffe': 'B', 'couverclard-cape': 'A', 'mechecourte-coiffe': 'B', 'mechecourte-cape': 'B' }, /* (les choix de Mathieu, 23/12/2026 : le chaudron avec la cire pour les rats clairs, la capuche de rat avec le rodeur pour les rats sombres) */
-    ECHANGE = { 'couverclard-cape-A': 'mechecourte', 'mechecourte-cape-A': 'couverclard' }; /* (la cape de cire, dessinee pour le Mechecourte, passe au Couverclard, et la rondache fait le chemin inverse : fichiers et icones gardent leur nom) */
-  const source = (pano, emp, l) => ECHANGE[pano + '-' + emp + '-' + l] || pano;
-  const lettre = (pano, emp) => { const l = LOOKS[pano + '-' + emp]; return 'ABC'.includes(l || '-') ? l : CHOIX[pano + '-' + emp] || 'A'; };
-  window.lookP12 = (pano, emp) => { if (!COURT[pano]) return ''; const l = lettre(pano, emp); return 'p12' + COURT[source(pano, emp, l)] + (emp === 'coiffe' ? l.toLowerCase() : l); };
-  Object.keys(COURT).forEach((pano) => ['coiffe', 'cape'].forEach((emp) => [pano + '-' + emp, pano + '-' + emp + '-rare'].forEach((id) => { if (OBJETS[id]) Object.defineProperty(OBJETS[id], 'icone', { enumerable: true, configurable: true, get: () => 'obj-' + source(pano, emp, lettre(pano, emp)) + '-' + emp + '-' + lettre(pano, emp).toLowerCase() }); })));
-  const DESSINS = { 'couverclard-coiffe': ['Coiffe du Couverclard', ['Le couvercle', 'Le chaudron', 'Le heaume']], 'couverclard-cape': ['Cape du Couverclard', ['La cire', 'La laine à carreaux', 'La livrée']],
-    'mechecourte-coiffe': ['Coiffe du Mèchecourte', ['Le chapeau à bougies', 'La capuche de rat', 'Le bonnet d\'artificier']], 'mechecourte-cape': ['Cape du Mèchecourte', ['La rondache', 'Le rôdeur', 'L\'artificier']] };
-  window.panneauP12 = () => '<div class="hdv-section">Les pièces du palier 12</div><p class="hdv-aide">Les deux panoplies des Sous-sols dans ton sac, au jet moyen. Chaque coiffe et chaque cape a trois dessins : choisis, ton perso change tout de suite.</p>' +
-    '<div class="puces dev-groupes"><button class="btn discret" data-test-p12-sac>Me donner les 12 pièces du palier 12 et leurs armes</button></div>' +
-    Object.entries(DESSINS).map(([k, [nom, titres]]) => { const [pano, emp] = k.split('-'), l = lettre(pano, emp); return '<p class="hdv-aide">' + nom + ' :</p><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:2px 0 10px">' + ['A', 'B', 'C'].map((x, i) => '<button class="btn ' + (l === x ? 'kamas' : 'discret') + '" style="display:grid;justify-items:center;gap:2px;padding:6px 4px;margin:0;white-space:normal" data-test-p12-look="' + k + ':' + x + '"><img src="assets/icones/obj-' + source(pano, emp, x) + '-' + emp + '-' + x.toLowerCase() + '.png" alt="" style="width:84px;height:84px"><span>' + (l === x ? '✓ ' : '') + x + ' : ' + titres[i] + '</span></button>').join('') + '</div>'; }).join('');
+  /* ---- les dessins (23/12/2026, « on refait les items du coup aussi go », Mathieu) : le heaume a crete de scie et la cape a la lame ronde du Scieur, la capuche a
+     l'oreille d'acier et la cape aux couteaux de l'Assassin, dans le style des rats elances ; les essais A, B, C d'avant restent dans blender/skins-v2 ---- */
+  const COURT = { couverclard: 'couv', mechecourte: 'mech' };
+  window.lookP12 = (pano, emp) => COURT[pano] ? 'p12' + COURT[pano] + (emp === 'coiffe' ? 'd' : 'D') : '';
+  /* (les icones portent un nom neuf : le navigateur gardait les anciennes) */
+  const NOM_ICO = { couverclard: 'scieur', mechecourte: 'assassin' };
+  Object.keys(OBJETS).forEach((id) => { const m = id.match(/couverclard|mechecourte/); if (m) OBJETS[id].icone = iconeObjet(id).replace(/-rare$/, '').replace(m[0], NOM_ICO[m[0]]); });
+  window.panneauP12 = () => '<div class="hdv-section">Les pièces du palier 12</div><p class="hdv-aide">Les panoplies du Scieur et de l\'Assassin, au jet moyen, avec leurs armes pour ta classe.</p>' +
+    '<div class="puces dev-groupes"><button class="btn discret" data-test-p12-sac>Me donner les 12 pièces du palier 12 et leurs armes</button></div>';
   document.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-test-p12-look]'); if (b && MODE_TEST) { const [k, l] = b.dataset.testP12Look.split(':'); LOOKS[k] = l; try { localStorage.setItem(LOOKS_CLE, JSON.stringify(LOOKS)); } catch (err) { /* (navigation privee) */ } if (modaleOuverte === 'mode-test') ouvrirModeTest(); return; }
     if (!e.target.closest('[data-test-p12-sac]') || !estAdmin() || !MODE_TEST || combat) return;
     const t = ARMES[classeDe()][0], L = [].concat(...['couverclard', 'mechecourte'].map((p) => EMPLACEMENTS.map(([em]) => p + '-' + em).concat('arme-' + t + '-' + p))).filter((id) => OBJETS[id]);
     L.forEach((id) => { const k = creerObjet(id); S_.jets[k] = Object.assign({}, OBJETS[id].stats); S_.sac[k] = 1; marquerNeuf(k); });

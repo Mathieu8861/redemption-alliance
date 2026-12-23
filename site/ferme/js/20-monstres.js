@@ -14,7 +14,7 @@ const PALIER_FORET = { nom: 'la Forêt des Abraknydes', boss: 'cheneMou', icone:
    avant sa sortie : seul le mode test de l'admin y va (VAGUES_MAX, vaguesOuvertes) ; pour les joueurs, PALIERS et VAGUES_TOTAL ne changent pas */
 const PALIER_MARE = { nom: 'la Saison des pluies', boss: 'crocoBoss', icone: 'croco-sauvage', phase: 2, essai: !SORTIE_P11 }; if (SORTIE_P11) PALIERS.push(PALIER_MARE); /* (la sortie, SORTIE_P11 de 02-donnees.js : le 11e palier des joueurs) */
 /* LE PALIER 12 A L'ESSAI (23/12/2026) : les Sous-sols, vagues 111 a 120, les rats en armes ; range a part comme les deux d'avant (P12_LA, 02-donnees.js) */
-const PALIER_RATS = { nom: 'les Sous-sols', boss: 'ratacire', icone: 'rat-baron-ratacire', phase: 2, essai: !SORTIE_P12_TOUS }; if (SORTIE_P12_TOUS) PALIERS.push(PALIER_RATS);
+const PALIER_RATS = { nom: 'les Sous-sols', boss: 'scieur', icone: 'rat-scieur', phase: 2, essai: !SORTIE_P12_TOUS }; if (SORTIE_P12_TOUS) PALIERS.push(PALIER_RATS);
 const PALIERS_TOUS = (SORTIE_P11 ? PALIERS : PALIERS.concat([PALIER_MARE])).concat(P12_ICI && !SORTIE_P12_TOUS ? [PALIER_RATS] : []);
 const VAGUES_TOTAL = VAGUES_PALIER * PALIERS.length, VAGUES_MAX = VAGUES_PALIER * PALIERS_TOUS.length, vaguesOuvertes = () => (MODE_TEST ? VAGUES_MAX : VAGUES_TOTAL);
 const palierDe = (n) => Math.min(PALIERS_TOUS.length - 1, Math.floor((n - 1) / VAGUES_PALIER)), vagueCourante = () => Math.min(S_.vague.num, vaguesOuvertes());
@@ -343,7 +343,7 @@ const COMPO_FIXE = { 86: { tortueBleue: 6, tortueVerte: 4, tortueJaune: 6 }, 87:
 /* (06/11/2026, vagues 86 a 89 : « c'est du full cac ? pareil, equilibre : 60/65 % de cac et le reste de distance », Mathieu) : au moins 35 % de tireurs sur ces vagues ;
    le manque est pris au groupe au contact le plus nombreux et donne au groupe de tireurs le moins nombreux (pour garder la variete) */
 const PART_TIREURS_MIN = 0.35, VAGUES_PLANCHER_TIREURS = [86, 89];
-function plancherTireurs(n, L) {
+function plancherTireurs(n, L) { if (n > 11 * VAGUES_PALIER) return L; /* (les rats, 23/12/2026 : chaque combat du palier 12 a sa propre troupe ; le plancher changeait la nuee de Piquedes en armee de Boutefeux et la poudriere en batterie de Calibrats) */
   if ((n < VAGUES_PLANCHER_TIREURS[0] || n > VAGUES_PLANCHER_TIREURS[1]) && n <= 9 * VAGUES_PALIER) return L; /* (9 paliers en dur, 12/11/2026 : la condition disait VAGUES_TOTAL, qui valait 90 tant que la foret etait fermee ; a son ouverture, les vagues 91 a 100 perdaient leur plancher de tireurs) */ /* (le palier 10 aussi, 91 a 100, 08/11/2026 : 13 % de tireurs a la 91 sans lui) */
   const mob = L.filter(([t]) => !MONSTRES[t].boss), tot = mob.reduce((a, [, k]) => a + k, 0), loin = mob.filter(([t]) => MONSTRES[t].distance).reduce((a, [, k]) => a + k, 0);
   let manque = Math.ceil(tot * PART_TIREURS_MIN) - loin;
@@ -578,23 +578,23 @@ const COMPO_MARE = [null,
   [['crocoVase', 2], ['piranha', 2], ['brochet', 2], ['silure', 1], ['triton', 1], ['fouette', 1], ['libeclair', 2]],
   [['crocoVase', 3], ['piranha', 3], ['brochet', 2], ['silure', 1], ['crapaud', 2], ['libeclair', 2]],
   [['piranha', 3], ['crocoVase', 2], ['tetard', 3], ['crapaud', 2], ['brochet', 1], ['libeclair', 2]]]; /* (la 110, premier temps : la horde) */ /* (Libeclair dans les vagues 107 a 110, 22/11/2026) */
-/* LES SOUS-SOLS (23/12/2026, palier 12) : un nouveau venu ou deux par vague, comme a la mare ; la 115, Dame Gratte-Fond ; la 120, les deux freres ennemis ensemble */
+/* LES SOUS-SOLS (23/12/2026, palier 12) : un nouveau venu ou deux par vague, comme a la mare ; la 115, les deux lieutenants ; la 120, les deux chefs de clan ensemble (les douze rats elances depuis le 23/12 au soir) */
 const COMPO_RATS = [null,
-  [['rongemiette', 4], ['couverclard', 1], ['crachenoyau', 2]],
-  [['rongemiette', 2], ['kamirat', 2], ['mechecourte', 1], ['crachenoyau', 1], ['couverclard', 1]],
-  [['rongemiette', 3], ['fiolard', 1], ['bouillotard', 1], ['boutefeu', 2]],
-  [['taillegouttiere', 2], ['rongemiette', 2], ['tambourrat', 1], ['couverclard', 1], ['boulonneur', 1]],
-  [['gratteFond', 1], ['rongemiette', 3], ['fouillard', 1], ['crachenoyau', 1], ['fiolard', 1]],
-  [['rouillard', 2], ['blattarde', 2], ['rongemiette', 2], ['lanterneux', 1], ['boulonneur', 1]],
-  [['grappinard', 1], ['chauveSuif', 3], ['rouillard', 1], ['kamirat', 2], ['siffleronge', 1]],
-  [['empilerat', 2], ['colporat', 1], ['taillegouttiere', 2], ['vieilleMoustache', 1], ['chauveSuif', 1]],
-  [['rouillard', 2], ['bouillotard', 1], ['taillegouttiere', 1], ['chauveSuif', 2], ['fiolard', 1], ['tambourrat', 1], ['fouillard', 1]],
-  [['rongemiette', 3], ['rouillard', 2], ['couverclard', 1], ['boutefeu', 1], ['chauveSuif', 1], ['taillegouttiere', 1]]]; /* (la 120, premier temps : la horde) */
+  [['elPiquede', 4], ['elGrillegout', 1], ['elBoutefeu', 2]],
+  [['elPiquede', 2], ['elKamirat', 3], ['elPlanerat', 1], ['elBoutefeu', 1]],
+  [['elPiquede', 2], ['elPestirat', 1], ['elVapeurat', 1], ['elKamirat', 2]],
+  [['elFourchard', 2], ['elPiquede', 2], ['elAreteur', 1], ['elGrillegout', 1]],
+  [['elCarillon', 1], ['elChaudiere', 1], ['elPiquede', 3], ['elKamirat', 2], ['elBoutefeu', 1]],
+  [['elAraignee', 2], ['elCalibrat', 1], ['elSonneglas', 1], ['elKamirat', 2]],
+  [['elPlanerat', 3], ['elFourchard', 1], ['elKamirat', 2], ['elAreteur', 1]],
+  [['elPestirat', 1], ['elVapeurat', 1], ['elAraignee', 2], ['elPlanerat', 2]],
+  [['elFourchard', 2], ['elVapeurat', 1], ['elPlanerat', 2], ['elPestirat', 1], ['elSonneglas', 1]],
+  [['elPiquede', 3], ['elFourchard', 2], ['elGrillegout', 1], ['elBoutefeu', 1], ['elPlanerat', 2]]]; /* (la 120, premier temps : la horde) */
 const BOSS_QUAND_IL_RESTE = { 95: 6, 100: 6, 105: 6, 110: 6, 115: 6, 120: 6 };
 const bossRetenu = (c, t) => !!MONSTRES[t].boss && c.genre === 'vague' && BOSS_QUAND_IL_RESTE[c.n] != null && c.monstres.filter((o) => o.etat !== 'mort' && !o.d.totem).length > BOSS_QUAND_IL_RESTE[c.n]; /* (tout monstre pas encore abattu compte, meme celui qui vient d'arriver) */
 const PHASES_BOSS = { 120: [
-  { nom: 'Dame Gratte-Fond et sa brigade', L: [['gratteFond', 1], ['couverclard', 1], ['bouillotard', 1], ['taillegouttiere', 1], ['chauveSuif', 2], ['fiolard', 1]] },
-  { nom: 'Ratasuie et le Baron Ratacire, les deux ensemble', L: [['ratasuie', 1], ['ratacire', 1], ['rongemiette', 3]] }], 110: [
+  { nom: 'Maître Carillon et Maître Chaudière', L: [['elCarillon', 1], ['elChaudiere', 1], ['elPlanerat', 2], ['elFourchard', 1], ['elPestirat', 1]] },
+  { nom: 'le Scieur et l’Assassin, les deux ensemble', L: [['scieur', 1], ['rassassin', 1], ['elPiquede', 3]] }], 110: [
   { nom: 'la Mère Crapustule et la garde de la tribu', L: [['mereCrapaude', 1], ['silure', 1], ['brochet', 2], ['crocoVase', 2], ['piranha', 3], ['axolotl', 1]] }, /* (22/11/2026, par Discord : « la Mère Crapaude, on la retrouve au niveau 110 aussi, avant le vrai boss », Mathieu : comme la Tortue Corail a la 90 et l'Ancestral Maudit a la 100) */
   { nom: 'le Mâchefange et sa meute', L: [['crocoBoss', 1], ['crocoVase', 2], ['piranha', 3]] }], /* (03/12/2026, « il faut rajouter des mobs avec lui, s'il est tout seul c'est trop simple », Mathieu, au formulaire « Garde + renforts » : 2 Croquevases et 3 Piranhargnes arrivent avec lui ; seul avant) */ 100: [
   { nom: "l'Ancestral Maudit et sa garde", L: [['ancestralMaudit', 1], ['abrakleur', 2], ['abrakne', 2], ['sombre', 1], ['abraknyde', 1], ['araknotron', 1]] }, /* (sa garde : 4 a distance, 3 au contact, comme celle de la Tortue Corail) */
