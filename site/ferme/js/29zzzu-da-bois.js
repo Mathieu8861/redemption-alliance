@@ -18,7 +18,7 @@ const daConv = (t) => t.replace(/#([0-9a-fA-F]{3,8})\b(?![\w-]*\s*[{,.>:])/g, (x
 function daStyles() { document.querySelectorAll('style').forEach((s) => { if (s.dataset.da) return; s.dataset.da = '1'; const t = s.textContent, n = daConv(t); if (n !== t) s.textContent = n; }); }
 function daActiver() {
   if (DA.on) return; DA.on = true; const v = document.querySelector('link[href*="css/jeu.css"]'), n = document.createElement('link'); n.rel = 'stylesheet'; n.href = 'css/jeu-bois.css?v=' + ((v && v.href.split('v=')[1]) || '');
-  n.onload = () => { if (v) v.disabled = true; document.body.classList.add('da-bois', 'hud-a'); daStyles(); new MutationObserver(daStyles).observe(document.head, { childList: true }); daHaut(); daTour(); rendreHaut(); };
+  n.onload = () => { if (v) v.disabled = true; document.body.classList.add('da-bois', 'hud-a'); daIdentite(); daStyles(); new MutationObserver(daStyles).observe(document.head, { childList: true }); daHaut(); daTour(); rendreHaut(); };
   n.onerror = () => { n.remove(); DA.on = false; DA.rate = true; }; if (v) v.after(n); else document.head.appendChild(n);
 }
 /* ---------- en haut : les compteurs et le menu ---------- */
@@ -57,7 +57,14 @@ document.addEventListener('click', (e) => { const c = (s) => e.target.closest &&
 { const r0 = rendreObjectif; rendreObjectif = function () { r0.apply(this, arguments); if (DA.on && document.body.classList.contains('da-bois') && !$('objectif').hidden) { try { daBarre(); placerPanneaux(); } catch (e) { if (!DA.dit) { DA.dit = 1; console.warn('barre de gauche', e); } } } }; }
 /* ---------- la couleur du bandeau de chaque fenetre : celle de son bouton ---------- */
 const DA_TONS = { hdv: 'orange', graines: 'vert', planter: 'vert', parcelle: 'vert', 'ameliorer': 'bleu', amelio: 'bleu', tour: 'bleu', 'tour-meteo': 'bleu', atelier: 'bleu', forge: 'violet', 'forge-choix': 'violet', eveil: 'violet', concasseur: 'violet', reliques: 'violet', grange: 'rouge', coffre: 'rouge', 'coffre-commun': 'rouge', chateau: 'rouge', perso: 'or', defis: 'or', carnet: 'or', guide: 'or', casino: 'or', ulti: 'or', 'sorts-choix': 'or', bestiaire: 'violet', 'bestiaire-admin': 'violet', vagues: 'rouge', 'vague-fin': 'rouge', ileboss: 'rouge', 'labo-prepa': 'rouge', 'cartes-arene': 'rouge', pecheur: 'eau', prises: 'eau', aquarium: 'eau', puits: 'eau', pots: 'eau', enclos: 'vert', voliere: 'vert', geliere: 'eau', options: 'bleu', bug: 'rouge', contacts: 'bleu', decos: 'orange', construire: 'orange', montgolfiere: 'bleu', gardien: 'or', 'mode-test': 'violet', calendrier: 'vert', arene: 'rouge', score: 'or' };
-{ const om = ouvrirModale; ouvrirModale = function (nom) { const r = om.apply(this, arguments); try { $('carte').dataset.ton = DA_TONS[nom] || ''; } catch (e) {} return r; }; }
+{ const om = ouvrirModale; ouvrirModale = function (nom) { const r = om.apply(this, arguments); try { $('carte').dataset.ton = DA_TONS[nom] || ''; if (nom === 'options') daChoixIdentite(); } catch (e) {} return r; }; }
+/* l'identite des fenetres (23/12/2026, « A ou C », Mathieu) : A l'enseigne, d'office ; C la barre orange ; le choix se fait dans les Options, le temps qu'il tranche */
+const daIdLue = () => { try { return localStorage.getItem('ferme-identite') === 'c' ? 'c' : 'a'; } catch (e) { return 'a'; } };
+function daIdentite() { const v = daIdLue(); document.body.classList.toggle('id-a', v === 'a'); document.body.classList.toggle('id-c', v === 'c'); }
+function daChoixIdentite() { const t = document.querySelector('#carte > h2:first-child'), v = daIdLue(); if (!DA.on || !t || !/^Options/.test(t.textContent.trim())) return;
+  t.insertAdjacentHTML('afterend', '<div class="art id-art"><div><b>Style des fenêtres</b><div class="desc">À toi de comparer, sur ton compte seulement.</div><div class="id-choix">' + [['a', 'A : l\'enseigne'], ['c', 'C : la barre orange']].map(([k, n]) => '<button type="button" class="btn mini' + (k === v ? '' : ' discret') + '" data-identite="' + k + '" aria-pressed="' + (k === v) + '">' + n + '</button>').join('') + '</div></div></div>'); }
+document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-identite]'); if (!b) return; try { localStorage.setItem('ferme-identite', b.dataset.identite); } catch (x) {} daIdentite();
+  document.querySelectorAll('[data-identite]').forEach((x) => { const on = x === b; x.classList.toggle('discret', !on); x.setAttribute('aria-pressed', on); }); });
 function daTour() { if (!DA.on) { if (!DA.rate && daVeut()) daActiver(); return; } if (!document.body.classList.contains('da-bois') || enAccueil) return; daHaut(); rendreObjectif(); }
 setInterval(() => { try { daTour(); } catch (e) { if (!DA.dit2) { DA.dit2 = 1; console.warn('da bois', e); } } }, 1500);
 /* ---------- les messages au telephone : rien ne s'ouvre tout seul, un point sur le bouton « Messages » (la pile est cachee par bois-plus.css) ---------- */
