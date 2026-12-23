@@ -200,7 +200,7 @@ function lanceRat(quoi, de, x, y, z, t0, dt0, o) { const M = LANCES12[quoi]; if 
   effets.push((dt) => { t += dt; if (combat !== c0 || c0.fin) { jeter(g); return true; } if (t < t0) return false; g.visible = true; const u = Math.min(1, (t - t0) / dt0);
     if (o.ciel) g.position.set(x, y + 9 * (1 - u * u) + 0.2, z); else g.position.set(de.x + (x - de.x) * u, de.y + (y + (o.droit ? 0.9 : 0.2) - de.y) * u + (o.droit ? 0 : Math.sin(u * Math.PI) * (o.haut || 1.4 + L * 0.16)), de.z + (z - de.z) * u);
     if (M.long && !o.droit) { if (avant.distanceToSquared(g.position) > 1e-5 && u < 1) g.lookAt(g.position.clone().multiplyScalar(2).sub(avant)); avant.copy(g.position); } /* (une fleche suit sa courbe) */
-    else if (o.droit) { g.lookAt(x, g.position.y, z); if (quoi === 'crochet') g.rotateX(t * 22); } else { g.rotation.x += dt * 8; g.rotation.y += dt * 5; }
+    else if (o.droit) { g.lookAt(x, g.position.y, z); if (quoi === 'crochet') g.rotateX(t * 22); } else if (M.debout) g.rotation.z = Math.sin(t * 9) * 0.16 * (1 - u); /* (la cloche tombe droite, en se balancant) */ else { g.rotation.x += dt * 8; g.rotation.y += dt * 5; }
     if (C && Math.random() < 0.55) emettre(FX_LUM, 1, { x: g.position.x, y: g.position.y, z: g.position.z, r: 0.06, vie: [0.2, 0.35], taille: [0.28, 0.05], c: C, a: 0.75 });
     if (u >= 1) { jeter(g); return true; } return false; }); }
 /* l'impact d'une zone, selon ce qui frappe ; r : son rayon */
@@ -266,7 +266,7 @@ function jouerSortRat(mo, S, dP) {
   if (mo.d.tirFlamme) { let t = 0; effets.push((dt) => { t += dt; if (combat !== c0 || c0.fin || mo.etat !== 'actif') return true; if (t < prepa - 0.06) return false; attiser12(mo); const q = mainSquelette(mo); if (q) main.copy(q); return true; }); } /* (le feu part de la bougie la ou elle est quand il souffle) */
   else if (S.lance) { let t = 0; effets.push((dt) => { t += dt; if (combat !== c0 || c0.fin || mo.etat !== 'actif') return true; const q = mainSquelette(mo); if (q) main.copy(q); return t >= prepa * (S.part || 0.3); }); } /* (il part de sa main la ou elle est quand il lache) */
   if (S.forme === 'cercle') { const f = S.saut || S.terrier ? pointValide(mo.x, mo.z, v.x, v.z) : v, x = f.x, z = f.z; cercle(x, z, S.R, prepa, mo.d.boss ? () => secousse(0.16, 0.25) : null);
-    if (S.lance) lanceRat(S.lance, main, x, solA(x, z), z, prepa * (S.part || 0.35), prepa * (1 - (S.part || 0.35))); if (S.saut) sauterRat(mo, S, x, z, prepa); if (S.terrier) terrierRat(mo, x, z, prepa); }
+    if (S.lance) lanceRat(S.lance, main, x, solA(x, z), z, prepa * (S.part || 0.35), prepa * (1 - (S.part || 0.35)), { ciel: S.ciel, k: S.grosseur }); if (S.saut) sauterRat(mo, S, x, z, prepa); if (S.terrier) terrierRat(mo, x, z, prepa); }
   else if (S.forme === 'autour') { const x = mo.x, z = mo.z; cercle(x, z, S.R, prepa, () => { secousse(mo.d.boss ? 0.2 : 0.08, 0.25); suite(suites); });
     const suite = (L) => { const P = L[0]; if (!P || combat !== c0 || c0.fin || mo.etat !== 'actif') return; if (P.R0) zoneAnneau12(mo, x, z, P.R0, P.R, P.dans, (t) => { onde(x, y0 + 0.1, z, P.R, col || '#e2413a', 0.45, 0.8); if (t) toucheRat(mo, S); suite(L.slice(1)); }); else cercle2(x, z, P); }; /* (puis : une ou plusieurs ondes, l'une apres l'autre) */
     const cercle2 = (x1, z1, P) => zoneDanger({ mo, x: x1, z: z1, r: P.R, duree: P.dans, couleur: col || undefined, effet: (d) => { impactRat(S.fx, x1, z1, P.R); secousse(0.22, 0.3); if (dans(d)) toucheRat(mo, S); } }); }

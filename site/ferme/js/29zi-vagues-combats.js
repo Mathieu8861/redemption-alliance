@@ -94,7 +94,7 @@ function combatCM(n, k) {
   const m = MONTEE_CM[n] || 1; P.deg = +(S.P.deg * Math.pow(m, COMBATS_MARE.partDeg) * (R.deg || 1)).toFixed(3); if (R.pv) P.pv = +((S.P.pv || 1) * R.pv).toFixed(3);
   if (S.P.horde) P.horde = +(S.P.horde * Math.pow(m, COMBATS_MARE.partHorde)).toFixed(2);
   if (S.temps) P.tempsCM = S.temps(n).map((T) => ({ nom: T.nom, L: T.L, horde: +((T.horde || S.P.horde || 3) * Math.pow(m, COMBATS_MARE.partHorde)).toFixed(2) })); /* (les temps suivants du combat) */
-  if (S.boss) P.chef = { pv: R.chefPv || 1, deg: R.chefDeg || 1 }; /* (chefDeg : les coups du boss, separes de ceux de la troupe depuis le lissage du 29/11/2026 ; le Machefange garde ses x1,387) */ /* (le boss lui-meme : les leviers de la troupe ne le touchent pas) */
+  if (S.boss) P.chef = { pv: R.chefPv || 1, deg: R.chefDeg || 1, demi: !!R.chefDemi }; /* (chefDeg : les coups du boss, separes de ceux de la troupe depuis le lissage du 29/11/2026 ; le Machefange garde ses x1,387) */ /* (le boss lui-meme : les leviers de la troupe ne le touchent pas) */
   /* LE LISSAGE DES COUPS (29/11/2026, Mathieu : « a la 106 ils tapent plus fort qu'apres, a la 107 c'est limite divise par 2 » ; le multiplicateur des coups allait de 0,36 a 3 fois
      la mediane de sa vague) : les coups de la troupe suivent une seule courbe, la deferlante de la 101 (le repere) x MONTEE_CM^partDeg, a +/-15 % selon la facon (LISSAGE_CM.facons) ;
      plus de coefficient de classe (« meme coef peu importe la classe », au formulaire) ; la force que le combat perd ou gagne sur les coups (r : ancien / nouveau) passe moitie dans
@@ -154,7 +154,7 @@ function armerCM(n, k) {
     return r; }; }
 /* LE BOSS D'UN COMBAT DE BOSS : sa vie et ses coups suivent P.chef, a son arrivee (la troupe suit les leviers comme d'habitude) */
 { const apparaitreCM = apparaitre; apparaitre = function () { const c = combat, n0 = c ? c.monstres.length : 0, r = apparaitreCM.apply(this, arguments);
-    try { const P = combatCMde(c) && c.essai101.P; if (P && P.chef && c.monstres.length > n0) { const o = c.monstres[c.monstres.length - 1]; if (o.d.boss && !o.d.demi && !o.chefCM) { o.chefCM = true; /* (pas un demi-boss : la Mere Crapustule a ses chiffres a elle depuis le 29/11/2026, choisis par Mathieu, a la 105 comme a la 110) */ o.pvMax = Math.round(o.pvMax * P.chef.pv); o.pv = Math.round(o.pv * P.chef.pv); o.deg = Math.round(o.deg * P.chef.deg); } } } catch (e) { /* rien */ }
+    try { const P = combatCMde(c) && c.essai101.P; if (P && P.chef && c.monstres.length > n0) { const o = c.monstres[c.monstres.length - 1]; if (o.d.boss && (!o.d.demi || (P.chef.demi && o.d.propre)) && !o.chefCM) { o.chefCM = true; /* (pas un demi-boss : la Mere Crapustule a ses chiffres a elle depuis le 29/11/2026, choisis par Mathieu, a la 105 comme a la 110) */ o.pvMax = Math.round(o.pvMax * P.chef.pv); o.pv = Math.round(o.pv * P.chef.pv); o.deg = Math.round(o.deg * P.chef.deg); } } } catch (e) { /* rien */ }
     return r; }; }
 /* LES GAINS : la vague d'essai donne la moitie (rejoue, 23-fin-combat.js) ; ramenee ici a la part du combat */
 let cmXp = 0;
@@ -295,6 +295,6 @@ let langueCM = false;
         return ef.apply(this, arguments); }; }
     return zoneDangerCM.apply(this, arguments); }; }
 /* le reglage du boss de son combat de boss, pour sa fiche (chiffresMonstre, 21-combat.js, 29/11/2026) : le boss du dernier temps d'une vague de boss jouee en combats */
-function chefFiche(t) { const d = MONSTRES[t]; if (!d || !d.boss || d.demi) return null;
+function chefFiche(t) { const d = MONSTRES[t]; if (!d || !d.boss || (d.demi && !d.propre)) return null;
   for (const k0 of Object.keys(PLAN_CM)) { const n = +k0, kb = kBossCM(n), ph = PHASES_BOSS[n]; if (kb < 0 || !ph || !ph.length || !ph[ph.length - 1].L.some(([x]) => x === t)) continue;
-    try { return combatCM(n, kb).P.chef || null; } catch (e) { return null; } } return null; }
+    try { const ch = combatCM(n, kb).P.chef || null; return ch && d.demi && !ch.demi ? null : ch; } catch (e) { return null; } } return null; }

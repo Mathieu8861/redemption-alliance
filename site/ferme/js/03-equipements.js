@@ -300,7 +300,7 @@ const PLAFOND_PROS = { leg: 2.5, rare: 3 }, prosLeg = (pros) => Math.min(PLAFOND
 const tirerRare = (id, pros) => (OBJETS[id + '-rare'] && Math.random() < CHANCE_RARE * prosRare(pros) ? id + '-rare' : id);
 const iconeObjet = (k) => { const o = obj(k); return o ? o.icone || 'obj-' + (o.base || baseObjet(k)) : 'obj-' + baseObjet(k); };
 const icoObjet = (k) => { const h = ico(iconeObjet(k)), o = obj(k); /* (17/11/2026, « quand on veut forger une arme, elles n'ont pas l'encadré violet », Mathieu : ico ne violettait que les coiffes obj-leg-, les armes légendaires aussi) */
-  if (o && o.leg) return /class="pic img leg/.test(h) ? h : h.replace('class="pic img', 'class="pic img leg'); return o && o.rare ? h.replace('class="pic img', 'class="pic img rare') : h; };
+  if (o && o.leg) return /class="pic img leg/.test(h) ? h : h.replace('class="pic img', 'class="pic img leg'); return h.replace('class="pic img', 'class="pic img ' + (o && o.rare ? 'rare' : 'eq')); }; /* (eq : une piece ordinaire, le meme fond pour toutes, css/bois-plus.css) */
 const nomClasse = (id) => (CLASSES.find((c) => c.id === id) || {}).nom || id;
 const legPorte = (cle) => !!(S_ && S_.equip && [S_.equip.coiffe, S_.equip.arme].some((k) => { const o = k && obj(k); return !!o && o.leg === cle; })); /* (la coiffe ou l'arme legendaire) */
 const mxLegPorte = (cle) => { if (typeof multEffets !== 'function' || !S_ || !S_.equip) return 1; const k = [S_.equip.coiffe, S_.equip.arme].find((k) => { const o = k && obj(k); return !!o && o.leg === cle; }); return k ? multEffets(k) : 1; }; /* (les cristaux de la piece : +10 % par barre au-dela de 100 %, 29zn-cristaux-barres.js ; 1 sans cristal) */
@@ -594,7 +594,7 @@ const rangButin = (k) => { const o = obj(k); return o ? (o.leg ? 2 : o.rare ? 1 
 function lignesButin(cles, voir, vendre) { /* (vendre : un bouton Vendre a cote de Voir, sauf sur les legendaires, 04/11/2026) */
   const L = [...new Set(cles)].filter((k) => obj(k)).sort((a, b) => rangButin(b) - rangButin(a) || qualiteJet(b) - qualiteJet(a));
   return L.map((k) => { const o = obj(k), nb = cles.filter((x) => x === k).length, q = qualiteJet(k), r = rangButin(k);
-    return '<div class="art butin' + (r === 2 ? ' leg' : r === 1 ? ' rare' : '') + '">' + icoObjet(k) + '<div><b>' + (r === 2 ? '<span class="badge-butin leg">✦ Légendaire</span>' : r === 1 ? '<span class="badge-butin rare">★ Rare</span>' : '') + o.nom + (nb > 1 ? ' ×' + nb : '') + '</b>' +
+    return '<div class="art butin' + (r === 2 ? ' leg' : r === 1 ? ' rare' : '') + '">' + icoObjet(k) + '<div><b>' + (r === 2 ? '<span class="badge-butin leg">✦ Légendaire</span>' : r === 1 ? '<span class="badge-butin rare">★ Rare</span>' : '') + o.nom.replace(/ ★$/, '') + (nb > 1 ? ' ×' + nb : '') + '</b>' +
       '<div class="puces"><span class="puce jet ' + nomJet(q) + '">Jet ' + Math.round(q * 100) + ' %</span>' + statsTexte(o.stats) + '</div></div>' + (() => { const v = vendre && r < 2 && (S_.sac[k] || 0) > 0;
       return '<div class="act' + (voir && v ? ' duo' : '') + '">' + (voir ? '<button class="btn kamas" data-perso-sel="' + k + '">Voir</button>' : '') + (v ? '<button class="btn discret" data-vendre-butin="' + k + '">Vendre ' + fmt(reventeObjet(k)) + ' ' + KAMA + '</button>' : '') + '</div>'; })() + '</div>'; }).join('');
 }
