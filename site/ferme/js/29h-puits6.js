@@ -31,7 +31,7 @@ function activerPuits6() {
 const entrerModeTestPuits6 = entrerModeTest; entrerModeTest = function () { const r = entrerModeTestPuits6.apply(this, arguments); if (MODE_TEST) activerPuits6(); return r; };
 if (SORTIE_P11) activerPuits6(); /* (la sortie du palier 11 : avant le chargement de la partie, sinon un puits niveau 6 serait ramene au 5) */
 /* l'irrigation : un champ a une case du puits (diagonales comprises) */
-const irrigue = (p) => nivBat('nivPuits') >= 6 && !enRuine('puits') && S_.cases.some((c) => c.type === 'puits' && Math.max(Math.abs(c.i - p.i), Math.abs(c.j - p.j)) <= PUITS6.portee);
+const irrigue = (p) => nivBat('nivPuits') >= 6 && !enRuine('puits') && S_.cases.some((c) => c.type === 'puits' && Math.max(Math.abs(c.i - p.i), Math.abs(c.j - p.j)) <= (nivBat('nivPuits') >= 7 ? 2 : PUITS6.portee)); /* (7 : la roue a aubes, a 2 cases) */
 function irriguer() { /* les champs plantes et pas arroses, autour du puits : arroses (a chaque semis, et toutes les 2 s pour ceux d'avant l'achat) */
   if (!S_ || nivBat('nivPuits') < 6) return;
   let n = 0; S_.cases.forEach((p) => { if (p.type === 'champ' && p.c && !p.arrose && irrigue(p)) { p.arrose = true; rendreCase(p.id); n++; } }); if (n) compter('arrosages', n); /* (le defi d'arrosage compte l'irrigation, 27/11/2026) */

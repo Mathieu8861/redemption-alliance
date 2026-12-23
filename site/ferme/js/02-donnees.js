@@ -35,6 +35,17 @@ const AP_ICI = SORTIE_160 || (() => { try { return AP_COMPTES.includes(localStor
 const apControlerCompte = (compte) => { if (!compte || SORTIE_160) return false; const veut = AP_COMPTES.includes(compte); if (veut === AP_ICI) return false;
   try { if (veut) localStorage.setItem(AP_CLE, compte); else localStorage.removeItem(AP_CLE); if (AP_COMPTES.includes(localStorage.getItem(AP_CLE)) !== veut) return false; } catch (e) { return false; }
   location.reload(); return true; };
+/* LE PALIER 12, LES SOUS-SOLS (23/12/2026, « tu peux commencer a me creer les vagues du 111 au 120 ? », Mathieu) : A L'ESSAI, sur le seul compte de Mathieu et
+   seulement dans le mode test (« comme d'hab »). Meme mecanisme que le palier 11 avant sa sortie : le compte est retenu dans ce navigateur (P12_CLE), la page se
+   recharge une fois a la connexion s'il ne correspond pas. Pour les joueurs, rien de tout cela n'est charge : ni monstres, ni vagues, ni pieces. A la sortie :
+   SORTIE_P12_TOUS = true. P12_LA : le palier existe sur cette page ; p12Ouvert() : on y joue (le mode test, ou la sortie) */
+const SORTIE_P12_TOUS = false;
+const P12_COMPTES = P11_COMPTES, P12_CLE = 'ferme-amakna-p12-compte';
+const P12_ICI = (() => { try { return P12_COMPTES.includes(localStorage.getItem(P12_CLE)); } catch (e) { return false; } })();
+const P12_LA = SORTIE_P12_TOUS || P12_ICI, p12Ouvert = () => P12_LA && (SORTIE_P12_TOUS || (typeof MODE_TEST !== 'undefined' && !!MODE_TEST));
+const p12ControlerCompte = (compte) => { if (SORTIE_P12_TOUS || !compte) return false; const veut = P12_COMPTES.includes(compte); if (veut === P12_ICI) return false;
+  try { if (veut) localStorage.setItem(P12_CLE, compte); else localStorage.removeItem(P12_CLE); if (P12_COMPTES.includes(localStorage.getItem(P12_CLE)) !== veut) return false; } catch (e) { return false; }
+  location.reload(); return true; };
 const p11Ouvert = () => SORTIE_P11 || (typeof MODE_TEST !== 'undefined' && !!MODE_TEST);
 /* LE LABO OUVERT A DEUX COMPTES AVANT LA SORTIE (29/11/2026, Mathieu : « push ma maj du DJ, mais que pour moi et Mada ; que la maj du DJ, pas le reste ; comme ca on fait un
    vrai test ») : pour ces comptes, le labo compte pour de vrai (pas d'essai : butin, coffres et victoires de la semaine enregistres), sa carte est dans la montgolfiere ;
@@ -199,9 +210,9 @@ const REPERE_TEMPS = RAPIDE ? 60 : 20; /* le repere ecrit dans chaque sauvegarde
 const DUREE_GESTATION = 60 * MIN; /* (15/10/2026 : la gestation, 1 h) */
 const DUREE_CROISSANCE = 60 * MIN, DUREE_CROISSANCE_NOIR = 120 * MIN, /* (1 h le ventre plein, 2 h pour un noir, depuis le 14/10/2026 ; 12 min avant) */ REPOS_REPRO = 24 * MIN, COUT_REPRO = 15, CHANCE_NOIR = { aucun: 1 / 20, deja: 1 / 40, deuxParents: 1 / 2 }, REPAS_BEBE = 6; /* l'elevage (voir plus haut) ; COUT_REPRO en Houblon (15 depuis le 14/10/2026, « met 15 houblons au lieu de 10 », Mathieu ; 10 avant) */
 const CAPACITE_EAU = 10; /* l'arrosoir de depart : 10 arrosages, puis il faut retourner au puits */
-const capaciteCiterne = () => [0, 6, 12, 20, 32, 50][Math.min(5, niv('arrosoir'))]; /* (50 : le puits niveau 6, mode test, 29h-puits6.js) */ /* la citerne d'arrosage (amelioration 'arrosoir') */
+const capaciteCiterne = () => [0, 6, 12, 20, 32, 50, 70][Math.min(6, niv('arrosoir'))]; /* (50 : le puits niveau 6, mode test, 29h-puits6.js) */ /* la citerne d'arrosage (amelioration 'arrosoir') */
 const citernePleine = () => !niv('arrosoir') || (S_.citerne || 0) >= capaciteCiterne();
-const capaciteEau = () => [10, 15, 20, 30, 45, 60][niv('reservoir')] || CAPACITE_EAU;
+const capaciteEau = () => [10, 15, 20, 30, 45, 60, 75][niv('reservoir')] || CAPACITE_EAU;
 const PRIX_FILET = 40, CHANCE_CAPTURE = 0.15, CHANCE_SAUVAGE = 0.35; /* filet de capture : chance faible sur un champ, meilleure sur un Tofu pose dans l'herbe */
 const CADENCE_PLUME = 4.5 * MIN, PLUMES_PAR_TOFU = 2, DUREE_SAUVAGE = 1 * MIN; /* a la voliere, chaque Tofu capture donne des plumes a vendre */
 const NERF_KAMAS = 0.9; /* (15/10/2026 : -10 % sur tout ce qui rapporte des kamas) */

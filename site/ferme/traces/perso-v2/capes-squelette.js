@@ -37,6 +37,14 @@ window.capesSquelette = (() => {
      des calques au pochoir (stencil). Le corps est dessine d'abord, puis les objets du perso (arc, carquois, fleches, epee) qui marquent le pochoir la ou ils
      se voient (cache par le corps : pas de marque), puis la cape et son contour, qui ne se dessinent pas sur les marques de CE perso. Un objet qui passe
      sous le tissu reste donc dessine par-dessus, net ; un objet cache par le corps reste cache. Chaque perso a son numero de pochoir (1 a 250). */
+  /* (23/12/2026) la forme de la tete, tiree de n'importe quelle version du corps (pleine ou allegee, 29zzzx-fluide.js) : memes points, seulement les triangles de la tete */
+  const TETES = new WeakMap();
+  function teteDe(g, B) { if (TETES.has(g)) return TETES.get(g); const I = g.attributes.skinIndex, W = g.attributes.skinWeight, n = g.attributes.position.count, tete = new Uint8Array(n);
+    for (let v = 0; v < n; v++) { let bi = 0, wm = -1; for (let c = 0; c < 4; c++) { const w = W.array[v * 4 + c]; if (w > wm) { wm = w; bi = I.array[v * 4 + c]; } } tete[v] = /Head/.test(B[bi] ? B[bi].name : '') ? 1 : 0; }
+    const idx = g.index ? g.index.array : null, nt = (idx ? idx.length : n) / 3, sel = [];
+    for (let t = 0; t < nt; t++) { const a = idx ? idx[t * 3] : t * 3, b = idx ? idx[t * 3 + 1] : t * 3 + 1, c = idx ? idx[t * 3 + 2] : t * 3 + 2; if (tete[a] && tete[b] && tete[c]) sel.push(a, b, c); }
+    let g2 = null; if (sel.length >= 30) { g2 = new T.BufferGeometry(); Object.keys(g.attributes).forEach((k) => g2.setAttribute(k, g.attributes[k])); g2.morphAttributes = g.morphAttributes; g2.morphTargetsRelative = g.morphTargetsRelative; g2.setIndex(sel); }
+    TETES.set(g, g2); return g2; }
   let numPochoir = 0;
   function pochoir(G) {
     if (!G.userData.pochoir) G.userData.pochoir = 1 + (numPochoir++ % 250); const ref = G.userData.pochoir;
@@ -56,16 +64,12 @@ window.capesSquelette = (() => {
        meches dans la laine, cristaux et crocs plantes dans la chevelure, patte d'Arakne en travers du visage). Une copie invisible des triangles de la tete,
        sur le meme squelette et la meme forme sans col, ecrit le pochoir la ou la tete se voit. */
     const corps = []; G.traverse((o) => { if (o.isSkinnedMesh && o.name !== 'contour' && o.name !== 'cape_sq' && !o.userData.estTete && !o.userData.teteFaite) corps.push(o); });
-    corps.forEach((o) => { o.userData.teteFaite = true; const g = o.geometry, I = g.attributes.skinIndex, W = g.attributes.skinWeight, B = o.skeleton.bones, n = g.attributes.position.count, tete = new Uint8Array(n);
-      for (let v = 0; v < n; v++) { let bi = 0, wm = -1; for (let c = 0; c < 4; c++) { const w = W.array[v * 4 + c]; if (w > wm) { wm = w; bi = I.array[v * 4 + c]; } } tete[v] = /Head/.test(B[bi] ? B[bi].name : '') ? 1 : 0; }
-      const idx = g.index ? g.index.array : null, nt = (idx ? idx.length : n) / 3, sel = [];
-      for (let t = 0; t < nt; t++) { const a = idx ? idx[t * 3] : t * 3, b = idx ? idx[t * 3 + 1] : t * 3 + 1, c = idx ? idx[t * 3 + 2] : t * 3 + 2; if (tete[a] && tete[b] && tete[c]) sel.push(a, b, c); }
-      if (sel.length < 30) return; const g2 = new T.BufferGeometry(); Object.keys(g.attributes).forEach((k) => g2.setAttribute(k, g.attributes[k])); g2.morphAttributes = g.morphAttributes; g2.morphTargetsRelative = g.morphTargetsRelative; g2.setIndex(sel);
+    corps.forEach((o) => { o.userData.teteFaite = true; const g = o.geometry, B = o.skeleton.bones, g2 = teteDe(g, B); if (!g2) return;
       const morph = !!(g.morphAttributes.position && g.morphAttributes.position.length);
       const m = new T.MeshBasicMaterial({ skinning: true, morphTargets: morph, colorWrite: false, depthWrite: false, depthFunc: T.LessEqualDepth, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4,
         stencilWrite: true, stencilRef: ref, stencilFunc: T.AlwaysStencilFunc, stencilZPass: T.ReplaceStencilOp, stencilWriteMask: 0xff });
       const k = new T.SkinnedMesh(g2, m); k.name = 'tete-pochoir'; k.userData.estTete = true; k.position.copy(o.position); k.quaternion.copy(o.quaternion); k.scale.copy(o.scale); k.bindMode = o.bindMode;
-      k.bind(o.skeleton, o.bindMatrix); if (o.morphTargetInfluences) k.morphTargetInfluences = o.morphTargetInfluences; k.frustumCulled = false; k.castShadow = false; k.raycast = () => {}; k.renderOrder = 1; o.parent.add(k); });
+      k.bind(o.skeleton, o.bindMatrix); if (o.morphTargetInfluences) k.morphTargetInfluences = o.morphTargetInfluences; k.frustumCulled = false; k.castShadow = false; k.raycast = () => {}; k.renderOrder = 1; o.parent.add(k); k.userData.suivre = () => { if (k.userData.de === o.geometry) return; const t = teteDe(o.geometry, B); k.userData.de = o.geometry; if (t) k.geometry = t; }; k.userData.de = g; });
     return ref;
   }
   function souspochoir(o, ref) { const m0 = o.material, m = m0.clone(); if (m0.onBeforeCompile) m.onBeforeCompile = m0.onBeforeCompile; if (m0.customProgramCacheKey) m.customProgramCacheKey = m0.customProgramCacheKey;
@@ -87,7 +91,7 @@ window.capesSquelette = (() => {
   const COUL_CAPES = window.COUL_CAPES || (window.COUL_CAPES = { a_bouftou: '#ead8c1', d_bouftou: '#d3bea3' });
   async function porter(G, nomPerso, pano, R) {
     retirer(G); sansCol(G, false); if (!pano) { if (CS()) CS().dosPoser(G); return null; }
-    const src = await charger(nomPerso + (/^cape[a-z]/.test(pano) ? '-app' : '')), racine = src.getObjectByName('cape_' + pano); if (!racine) { if (CS()) CS().dosPoser(G); return { absente: pano }; }
+    const src = await charger(nomPerso + (/^p12/.test(pano) ? '-p12' : /^cape[a-z]/.test(pano) ? '-app' : '')), racine = src.getObjectByName('cape_' + pano); if (!racine) { if (CS()) CS().dosPoser(G); return { absente: pano }; }
     grefferOs(G, src); R = R || R0;
     const objets = [], v = new T.Vector3();
     racine.traverse((sm) => { if (!sm.isSkinnedMesh) return;
@@ -107,7 +111,7 @@ window.capesSquelette = (() => {
   }
   /* a chaque image : la cape portee suit l'equipement (S_.equip.cape, « bouftou-cape » -> « bouftou ») */
   function maj(G) {
-    if (!G || typeof S_ === 'undefined' || !S_) return; const id = S_.equip && S_.equip.cape, pano = (typeof window.apparatCape === 'function' && window.apparatCape()) || (id ? String(id).replace(/-cape.*$/, '') : '');   /* (l'apparat de cape, par-dessus la cape portee, 29zzzo) */
+    if (!G || typeof S_ === 'undefined' || !S_) return; const id = S_.equip && S_.equip.cape, pano = (typeof window.apparatCape === 'function' && window.apparatCape()) || ((x) => (typeof window.lookP12 === 'function' && window.lookP12(x, 'cape')) || x)(id ? String(id).replace(/-cape.*$/, '') : '');   /* (l'apparat de cape, par-dessus la cape portee, 29zzzo) */
     if (G.userData.capeVoulue === pano) return; G.userData.capeVoulue = pano;
     porter(G, G.userData.nomSq, pano).then((r) => { G.userData.capeInfo = r; }).catch((e) => console.warn('cape', e));
   }

@@ -7,7 +7,7 @@
 function grilleCombatsP11() {
   if (typeof PLAN_CM === 'undefined' || !cmActif()) return '';
   const lignes = [];
-  for (let n = 10 * VAGUES_PALIER + 1; n <= 11 * VAGUES_PALIER; n++) { if (!PLAN_CM[n]) continue;
+  for (let n = 10 * VAGUES_PALIER + 1; n <= Math.max(11 * VAGUES_PALIER, VAGUES_MAX); n++) { if (!PLAN_CM[n]) continue;
     const ici = ETAT_TEST.n === n ? choixCM(n) : -1;
     lignes.push('<div class="tcm-l"><b>' + n + '</b>' + PLAN_CM[n].map((id, k) => { const C = combatCM(n, k), on = k === ici;
       return '<button class="btn ' + (on ? 'kamas' : 'discret') + (C.boss ? ' tcm-boss' : '') + '" data-test-cm="' + n + '.' + k + '" title="' + echapper(C.desc || '') + '">' + n + '.' + (k + 1) + ' ' + echapper(C.nom) + '</button>'; }).join('') + '</div>'); }

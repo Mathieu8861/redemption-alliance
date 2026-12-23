@@ -23,7 +23,7 @@ window.coiffesSquelette = (() => {
   const NEUVES = { bouftou: 'v2bouftou', bwork: 'v2bwork', craqueleur: 'v2craqueleur', dragoeuf: 'v2dragoeuf', boufcoul: 'v2boufcoul', dragoncochon: 'v2porsalu', chafer: 'chafervisiere', wabbit: 'wabbitoreilles' };   /* (12/12 : le crane a visiere d'os et les oreilles de Wabbit remplacent les anciennes coiffes) */
   const NEUVES_PERSO = { osa: { craqueleur: 'v2craqheaume' } };
   async function trouver(nom, cle) {
-    const sufs = window.__COIFFES_SUFFIXE != null ? [window.__COIFFES_SUFFIXE] : (/^app/.test(cle) ? ['-v6'] : SOURCES.filter((x) => x !== '-v6' && (x !== '-v5' || cle === 'bonnetnoel'))),   /* (le fichier du bonnet n'est lu que pour lui) */ dons = await Promise.all(sufs.map((x) => chargerDon(nom, x)));
+    const sufs = window.__COIFFES_SUFFIXE != null ? [window.__COIFFES_SUFFIXE] : (/^p12/.test(cle) ? ['-p12'] : /^app/.test(cle) ? ['-v6'] : SOURCES.filter((x) => x !== '-v6' && (x !== '-v5' || cle === 'bonnetnoel'))),   /* (le fichier du bonnet n'est lu que pour lui) */ dons = await Promise.all(sufs.map((x) => chargerDon(nom, x)));
     const cles = [((NEUVES_PERSO[nom] || {})[cle]) || NEUVES[cle], cle].filter(Boolean);
     for (const k of cles) for (let i = 0; i < sufs.length; i++) { const d = dons[i], C = d && d.coiffes && d.coiffes[k]; if (!C) continue;   /* (le fichier 3D n'est charge que s'il a cette coiffe) */
       const sc = await chargerGlb(nom, sufs[i]), o = sc && sc.getObjectByName('coiffe_' + k); if (o) return { sc, d, src: o, C: corrigee(nom, k, C), k }; }
@@ -213,7 +213,7 @@ window.coiffesSquelette = (() => {
   /* de l'objet porte (« bouftou-coiffe~1 », « leg-bworker ») a la cle du fichier */
   function cleEquip(id) {
     if (!id || typeof obj !== 'function') return ''; const o0 = obj(id), o = o0 && (o0.base ? OBJETS[o0.base] : o0); if (!o || o.emp !== 'coiffe') return '';
-    if (o.leg) return 'leg-' + o.leg; if (o.labo) return o.id; const P = PANOS[o.pano]; return (P && P.id) || '';   /* (o.labo : le viseur du drone, cle labo-viseur, 12/12/2026) */
+    if (o.leg) return 'leg-' + o.leg; if (o.labo) return o.id; const P = PANOS[o.pano], p12 = P && typeof window.lookP12 === 'function' && window.lookP12(P.id, 'coiffe'); return p12 || (P && P.id) || '';   /* (lookP12 : les panoplies du palier 12 et leurs trois dessins, 29zzzzb, 23/12/2026) */   /* (o.labo : le viseur du drone, cle labo-viseur, 12/12/2026) */
   }
   /* (l'icone de la coiffe du Dragon Cochon prend le meme rose, sur sa partie : essai-commun.js pose la « -v2 », celle-ci la suit, 23/12/2026) */
   let iconeRose = false;

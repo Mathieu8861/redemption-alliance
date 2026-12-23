@@ -18,7 +18,9 @@ const COMBATS_MARE = { nb: 5, gagner: 4, bossObligatoire: true, immu: 2, part: {
    au-dessus de la vague d'avant. Les coups en prennent partDeg, le nombre de monstres partHorde (en puissance) ; le bot corrige ensuite chaque combat */
 const MONTEE_CM = { 101: 1, 102: 1.06, 103: 1.124, 104: 1.191, 105: 1.262, 106: 1.313, 107: 1.365, 108: 1.42, 109: 1.477, 110: 1.536 };
 const cmActif = () => typeof p11Ouvert === 'function' && p11Ouvert();
-const vagueEnCombats = (n) => cmActif() && n > 10 * VAGUES_PALIER && n <= 11 * VAGUES_PALIER;
+const vagueEnCombats = (n) => cmActif() && n > 10 * VAGUES_PALIER && (n <= 11 * VAGUES_PALIER || (n <= 12 * VAGUES_PALIER && p12Ouvert())); /* (et les Sous-sols a l'essai, 23/12/2026 : facons et plan dans 29zzzz-vagues-p12.js) */
+const tableCM = (n) => (n > 11 * VAGUES_PALIER ? COMPO_RATS : COMPO_MARE), rangCM = (n) => (n - 1) % VAGUES_PALIER + 1, finPalierCM = (n) => Math.ceil(n / VAGUES_PALIER) * VAGUES_PALIER; /* (la troupe de base d'une vague, sa place dans son palier, la derniere vague de ce palier) */
+const bossCM = (n) => (n > 11 * VAGUES_PALIER ? (n === finPalierCM(n) ? 'ratacire' : 'gratteFond') : n === finPalierCM(n) ? 'crocoBoss' : 'mereCrapaude'); /* (celui du combat obligatoire) */
 const combatCMde = (c) => (c && c.essai101 && c.essai101.P && c.essai101.P.cm) || null;
 const mareOuTribu = (n, a, b) => (n <= 10 * VAGUES_PALIER + 5 ? a : b); /* (101 a 105 : les amphibiens ; 106 a 110 : la tribu de la mare) */
 const sansBossCM = (L) => L.filter(([t]) => !MONSTRES[t].boss).map((x) => x.slice());
@@ -59,9 +61,9 @@ const STYLES_CM = {
   relais: { nom: 'Le relais', desc: 'les amphibiens d\'abord, puis la tribu de la mare prend le relais',
     L: () => [['tetard', 3], ['crapaud', 2], ['fouette', 1], ['triton', 1]], P: { horde: 3.5, pv: 1, deg: 3.4, vit: 1.2, cl: { iop: 0.96, cra: 0.95, osa: 1.1 } },
     temps: (n) => [{ nom: 'la tribu de la mare', L: [['crocoVase', 2], ['piranha', 3]].concat(n >= 107 ? [['brochet', 1], ['libeclair', 1]] : [['piranha', 1]]).concat(n >= 108 ? [['silure', 1]] : []), horde: 3 }] },
-  boss: { boss: true, nom: (n) => (n === 11 * VAGUES_PALIER ? 'Le Mâchefange' : 'La Mère Crapustule'),
-    desc: (n) => (n === 11 * VAGUES_PALIER ? 'la horde, puis la Mère Crapustule et la garde de la tribu, puis le Mâchefange et sa meute' : 'la reine de la mare et sa troupe : elle arrive quand il ne reste que 6 monstres'),
-    L: (n) => COMPO_MARE[n - 10 * VAGUES_PALIER].map((x) => x.slice()), P: { pv: 1, deg: 3.2, vit: 1.15 } } };
+  boss: { boss: true, nom: (n) => (n > 11 * VAGUES_PALIER ? (n === 12 * VAGUES_PALIER ? 'Les deux rats' : 'Dame Gratte-Fond') : n === 11 * VAGUES_PALIER ? 'Le Mâchefange' : 'La Mère Crapustule'),
+    desc: (n) => (n > 11 * VAGUES_PALIER ? (n === 12 * VAGUES_PALIER ? 'la horde, puis Dame Gratte-Fond et sa brigade, puis Ratasuie et Ratacire en même temps' : 'la cuisinière des égouts et sa troupe : elle arrive quand il ne reste que 6 monstres') : n === 11 * VAGUES_PALIER ? 'la horde, puis la Mère Crapustule et la garde de la tribu, puis le Mâchefange et sa meute' : 'la reine de la mare et sa troupe : elle arrive quand il ne reste que 6 monstres'),
+    L: (n) => tableCM(n)[rangCM(n)].map((x) => x.slice()), P: { pv: 1, deg: 3.2, vit: 1.15 } } };
 /* LES 5 COMBATS DE CHAQUE VAGUE : trois facons deja vues et une ou deux nouvelles, les nouveaux monstres avec leur facon */
 const PLAN_CM = {
   101: ['deferlante', 'essaim', 'tirsCroises', 'elites', 'assaut'],
@@ -112,8 +114,8 @@ const planCM = (n) => (PLAN_CM[n] || []).map((x, k) => combatCM(n, k));
 function compoCM(C) { const r = compoCMbrut(C), M = C.moins || {}; return Object.keys(M).length ? r.map(([t, k]) => [t, Math.max(0, k - (M[t] || 0))]).filter(([, k]) => k > 0) : r; }
 function compoCMbrut(C) {
   if (STYLES_CM[C.id] && STYLES_CM[C.id].brut) return compoTempsCM({ L: C.L, horde: C.P.horde || 3 });
-  const i = C.n - 10 * VAGUES_PALIER, sauve = COMPO_MARE[i], h0 = HORDE_ESSAI; COMPO_MARE[i] = C.L.map((x) => x.slice()); if (C.P.horde) HORDE_ESSAI = C.P.horde;
-  try { return compoVagueJeu(C.n).map(([t, k]) => [t, C.axo && t === 'axolotl' ? C.axo : MAX_CM[t] ? Math.min(MAX_CM[t], k) : k]); } finally { COMPO_MARE[i] = sauve; HORDE_ESSAI = h0; } /* (C.axo : compoVague garde un seul monstre unique, le combat en veut plus, 29/11/2026) */
+  const TB = tableCM(C.n), i = rangCM(C.n), sauve = TB[i], h0 = HORDE_ESSAI; TB[i] = C.L.map((x) => x.slice()); if (C.P.horde) HORDE_ESSAI = C.P.horde;
+  try { return compoVagueJeu(C.n).map(([t, k]) => [t, C.axo && t === 'axolotl' ? C.axo : MAX_CM[t] ? Math.min(MAX_CM[t], k) : k]); } finally { TB[i] = sauve; HORDE_ESSAI = h0; } /* (C.axo : compoVague garde un seul monstre unique, le combat en veut plus, 29/11/2026) */
 }
 /* l'etat, dans la sauvegarde : S_.combatsMare[n] = { g : victoires par combat, e : essais par combat, choix : le combat choisi }, vue : la vague regardee */
 const etatCM = () => (S_.combatsMare = S_.combatsMare || {});
@@ -132,7 +134,7 @@ function armerCM(n, k) {
 /* le lancement : le bouton de la fenetre (data-lancer-vague), la manette ou le banc passent par lancerVague ; une vague de 101 a 110 y devient son combat choisi */
 { const lancerVagueCM = lancerVague; lancerVague = function (pBoss, difficile, charges) {
     const rejoueB = pBoss != null && pBoss >= 0;
-    if (!rejoueB && !combat && !enAccueil && !lancerVague.charge && !ESSAI101.lance && !(typeof REJOUE_VAGUES !== 'undefined' && REJOUE_VAGUES.lance) && S_.vague.num <= VAGUES_MAX && vagueEnCombats(vagueCourante())) { /* (une vague refaite du jour passe a cote, 29zl) */
+    if (!rejoueB && !combat && !enAccueil && !lancerVague.charge && !ESSAI101.lance && !(typeof REJOUE_VAGUES !== 'undefined' && REJOUE_VAGUES.lance) && S_.vague.num <= vaguesOuvertes() && vagueEnCombats(vagueCourante())) { /* (une vague refaite du jour passe a cote, 29zl) */
       const n = vueCM(); if (lieu !== 'ferme') return lancerVagueCM.apply(this, arguments);
       if (!MODE_TEST && Date.now() < S_.vague.repos) { toast('Ton perso se repose encore ' + dureeLisible(S_.vague.repos - Date.now()) + '.'); return; }
       /* (05/12/2026, « retire la limite de niveau qu'il faut avoir pour faire une vague, on garde uniquement la condition d'avoir battu la vague d'avant, peu importe ton niveau », Mathieu : plus de niveau requis pour lancer une vague ; niveauRequis sert encore a la force des revanches et a l'XP) */
@@ -177,9 +179,9 @@ function apresCM(cm, gagne, fuite, G) {
   if (gagne) { const b = carte.querySelector('.art b'); if (b) b.innerHTML = b.innerHTML.replace('+' + fmt(G.demi.kamas), '+' + fmt(kamas)); }
   carte.querySelectorAll('p').forEach((p) => { if (/t'attend|tous les paliers sont termin/.test(p.textContent)) p.remove(); });
   const ng = nbGagnesCM(cm.n), b = kBossCM(cm.n), bossManque = b >= 0 && COMBATS_MARE.bossObligatoire && !(V.g[b] > 0), reste = Math.max(0, COMBATS_MARE.gagner - ng);
-  const suite = ouvre ? '<p><b>La vague ' + (cm.n + 1 > VAGUES_MAX ? '' : (cm.n + 1) + ' est ouverte !') + '</b>' + (cm.n + 1 > VAGUES_MAX ? '<b>La Saison des pluies est terminée !</b>' : ' Le dernier combat de la ' + cm.n + ' reste à faire quand tu veux.') + '</p>'
+  const suite = ouvre ? '<p><b>La vague ' + (cm.n + 1 > vaguesOuvertes() ? '' : (cm.n + 1) + ' est ouverte !') + '</b>' + (cm.n + 1 > vaguesOuvertes() ? '<b>' + PALIERS_TOUS[palierDe(cm.n)].nom.replace(/^./, (c) => c.toUpperCase()) + (cm.n > 11 * VAGUES_PALIER ? ' sont terminés !' : ' est terminée !') + '</b>' : ' Le dernier combat de la ' + cm.n + ' reste à faire quand tu veux.') + '</p>'
     : S_.vague.num > cm.n ? '<p>Vague ' + cm.n + ' déjà validée : ' + ng + ' combat' + (ng > 1 ? 's' : '') + ' gagné' + (ng > 1 ? 's' : '') + ' sur ' + COMBATS_MARE.nb + '.</p>'
-    : '<p>' + ng + ' combat' + (ng > 1 ? 's' : '') + ' gagné' + (ng > 1 ? 's' : '') + ' sur ' + COMBATS_MARE.gagner + ' pour ouvrir la vague ' + (cm.n + 1) + (reste ? ' : encore ' + reste + '.' : '.') + (bossManque ? ' Le combat contre ' + leNom(MONSTRES[cm.n === VAGUES_MAX ? 'crocoBoss' : 'mereCrapaude'], true) + ' est obligatoire.' : '') + '</p>';
+    : '<p>' + ng + ' combat' + (ng > 1 ? 's' : '') + ' gagné' + (ng > 1 ? 's' : '') + ' sur ' + COMBATS_MARE.gagner + ' pour ouvrir la vague ' + (cm.n + 1) + (reste ? ' : encore ' + reste + '.' : '.') + (bossManque ? ' Le combat contre ' + leNom(MONSTRES[bossCM(cm.n)], true) + ' est obligatoire.' : '') + '</p>';
   const bloc = '<div class="cm-bilan"><b>' + cm.num + ' · ' + C.nom + (gagne ? ' : gagné' : fuite ? ' : abandonné' : ' : perdu') + '</b>' + (fois > 1 ? ' <small>(tentative ' + fois + ')</small>' : '') + suite +
     (gagne ? '<p>' + (G.deja ? 'Combat déjà gagné : un quart des gains de la vague.' : 'Première victoire de ce combat : la moitié des gains de la vague.') + '</p>' : '<p>Retente-le quand tu veux, ou choisis un autre combat dans la fenêtre des vagues.</p>') + '</div>';
   const art = carte.querySelector('.art'); if (art) art.insertAdjacentHTML('afterend', bloc); else carte.insertAdjacentHTML('beforeend', bloc);
@@ -194,7 +196,7 @@ function recalerVueCM() { const E = S_ && S_.combatsMare, v = E ? +E.vue : 0; if
 { const ouvrirVaguesCM = ouvrirVagues; ouvrirVagues = function (onglet) {
     try { if (modaleOuverte !== 'vagues') recalerVueCM(); } catch (e) { /* rien */ }
     const r = ouvrirVaguesCM.apply(this, arguments);
-    try { if (modaleOuverte === 'vagues' && ouvrirVagues.onglet === 'vague' && S_.vague.num <= VAGUES_MAX && vagueEnCombats(vagueCourante())) habillerCM(); } catch (e) { console.error(e); }
+    try { if (modaleOuverte === 'vagues' && ouvrirVagues.onglet === 'vague' && S_.vague.num <= vaguesOuvertes() && vagueEnCombats(vagueCourante())) habillerCM(); } catch (e) { console.error(e); }
     return r; }; }
 function chiffresCM(C, t) { const x = chiffresMonstre(t, C.n); if (MONSTRES[t].boss) return x; const cl = 1; /* (plus de coefficient de classe, 29/11/2026) */
   return { pv: Math.round(x.pv * (C.P.pv || 1) * cl), coup: Math.max(1, Math.round(x.coup * (C.P.deg || 1) * cl)) }; }
@@ -224,19 +226,19 @@ function habillerCM() {
   const carte = $('carte'); if (!carte) return;
   carte.querySelectorAll('.essai-carte, .vg-boss').forEach((x) => x.remove()); /* (la serie d'essais de la 101 : remplacee par les combats ; d'abord, elle a aussi sa liste de monstres) */
   const mons = carte.querySelector('.vg-mons'), pied = carte.querySelector('.vg-pied'); if (!mons || !pied) return;
-  if (!(typeof REJOUE_VAGUES !== 'undefined' && REJOUE_VAGUES.dessin) && S_.vague.num <= VAGUES_MAX && vagueValideeCM(S_.vague.num)) { S_.vague.num++; sauver(); ouvrirVagues('vague'); return; } /* (rattrapage : une vague deja validee s'ouvre) */ /* (01/12/2026, « toujours impossible de relancer une vague crapaud pour Dino et moi » : l'apercu d'un combat a refaire fait passer un instant la vague en cours pour la sienne, deja validee ; le rattrapage avancait la vague, sauvegardait et rouvrait la fenetre, ce qui effacait le combat choisi : le bouton « Refaire le combat » ne lancait plus rien) */
+  if (!(typeof REJOUE_VAGUES !== 'undefined' && REJOUE_VAGUES.dessin) && S_.vague.num <= vaguesOuvertes() && vagueValideeCM(S_.vague.num)) { S_.vague.num++; sauver(); ouvrirVagues('vague'); return; } /* (rattrapage : une vague deja validee s'ouvre) */ /* (01/12/2026, « toujours impossible de relancer une vague crapaud pour Dino et moi » : l'apercu d'un combat a refaire fait passer un instant la vague en cours pour la sienne, deja validee ; le rattrapage avancait la vague, sauvegardait et rouvrait la fenetre, ce qui effacait le combat choisi : le bouton « Refaire le combat » ne lancait plus rien) */
   const cur = vagueCourante(), n = vueCM(), V = etatVagueCM(n), plan = planCM(n), k = choixCM(n), C = plan[k], img = (x) => '<img src="assets/icones/' + x + '.png?v=' + VERSION_MODELES + '" alt="">';
   carte.querySelectorAll('.vg-entete .vg-piste i').forEach((i) => { const v = +i.textContent; if (!(v > 10 * VAGUES_PALIER && v <= cur)) return;
     i.dataset.cmVague = v; i.style.cursor = 'pointer'; i.className = v === n ? 'ici' : v < S_.vague.num ? 'fait' : ''; i.dataset.info = 'Vague ' + v + ' : ' + nbGagnesCM(v) + ' combat' + (nbGagnesCM(v) > 1 ? 's' : '') + ' gagné' + (nbGagnesCM(v) > 1 ? 's' : '') + ' sur ' + COMBATS_MARE.nb + '. Touche pour la voir'; });
-  { const fin = 11 * VAGUES_PALIER, ib = carte.querySelector('.vg-entete .vg-piste img'); /* (la derniere vague du palier : l'icone du boss, 03/12/2026) */
+  { const fin = finPalierCM(cur), ib = carte.querySelector('.vg-entete .vg-piste img'); /* (la derniere vague du palier : l'icone du boss, 03/12/2026) */
     if (ib && cur >= fin) { ib.dataset.cmVague = fin; ib.style.cursor = 'pointer'; ib.className = fin === n ? 'ici' : fin < S_.vague.num ? 'fait' : '';
       ib.dataset.info = 'Vague ' + fin + ' : ' + nbGagnesCM(fin) + ' combat' + (nbGagnesCM(fin) > 1 ? 's' : '') + ' gagné' + (nbGagnesCM(fin) > 1 ? 's' : '') + ' sur ' + COMBATS_MARE.nb + '. Touche pour la voir'; } }
-  const h = carte.querySelector('h2'); if (h && h.firstChild && h.firstChild.nodeType === 3 && n !== cur) h.firstChild.nodeValue = 'Vague ' + n + ' (' + (n - 10 * VAGUES_PALIER) + ' sur ' + VAGUES_PALIER + ')';
+  const h = carte.querySelector('h2'); if (h && h.firstChild && h.firstChild.nodeType === 3 && n !== cur) h.firstChild.nodeValue = 'Vague ' + n + ' (' + rangCM(n) + ' sur ' + VAGUES_PALIER + ')';
   const tuiles = plan.map((X, j) => { const g = V.g[j] || 0, e = V.e[j] || 0;
     return '<button class="cm-c' + (j === k ? ' ici' : '') + (g ? ' fait' : '') + (X.boss ? ' boss' : '') + '" data-cm-choix="' + j + '" data-info="' + X.num + ' : ' + X.nom + '. Touche pour le choisir"><small>' + X.num + '</small><b>' + X.nom + '</b><span>' +
       (g ? '✓ gagné' + (g > 1 ? ' ×' + g : '') : e ? e + ' essai' + (e > 1 ? 's' : '') : X.boss && COMBATS_MARE.bossObligatoire ? 'obligatoire' : 'à faire') + '</span></button>'; }).join('');
   const ng = nbGagnesCM(n), b = kBossCM(n), bossManque = b >= 0 && COMBATS_MARE.bossObligatoire && !(V.g[b] > 0);
-  const etat = S_.vague.num > n ? 'vague validée, ' + ng + ' sur ' + COMBATS_MARE.nb : ng + ' gagné' + (ng > 1 ? 's' : '') + ' sur ' + COMBATS_MARE.gagner + ' pour ouvrir la ' + (n + 1 > VAGUES_MAX ? 'suite' : n + 1) + (bossManque ? ', dont le boss' : '');
+  const etat = S_.vague.num > n ? 'vague validée, ' + ng + ' sur ' + COMBATS_MARE.nb : ng + ' gagné' + (ng > 1 ? 's' : '') + ' sur ' + COMBATS_MARE.gagner + ' pour ouvrir la ' + (n + 1 > vaguesOuvertes() ? 'suite' : n + 1) + (bossManque ? ', dont le boss' : '');
   const liste = compoCM(C).concat(C.boss ? [].concat(...(PHASES_BOSS[n] || []).map((p) => p.L)) : [].concat(...(C.P.tempsCM || []).map(compoTempsCM)));
   const temps = C.boss ? (PHASES_BOSS[n] || []).map((p) => p.nom) : (C.P.tempsCM || []).map((T) => T.nom);
   completerBestiaire(); const vus = bestiaire();

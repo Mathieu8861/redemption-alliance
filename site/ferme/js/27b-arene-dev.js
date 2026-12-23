@@ -228,6 +228,7 @@ function ouvrirModeTest() {
     '<div class="hdv-section">Ton équipement</div><p class="hdv-aide">La panoplie entière au jet moyen, et l\'arme de ta classe de cette panoplie.</p><div class="puces dev-groupes">' + bouton('test-pano', '', 'Rien', !panoPortee && !arme) + PANOS.filter((x) => !x.cache).map((x) => bouton('test-pano', x.id, x.nom + ' (' + x.niv + ')', panoPortee === x.id)).join('') + '</div>' +
     /* (25/11/2026, « mets-les en jeu en mode test, que j'aille les voir », Mathieu, pour les stats de combat du palier 11 : les pieces dans le sac, une par une) */
     '<p class="hdv-aide">Les pièces du palier 11 dans ton sac, au jet moyen : ouvre leurs fiches (fiche du perso), porte-les une par une, mélange 3 + 3 pour le Sang-mêlé.</p><div class="puces dev-groupes"><button class="btn discret" data-test-p11-sac>Me donner les 12 pièces du palier 11 et leurs armes</button></div>' +
+    (typeof panneauP12 === 'function' ? panneauP12() : '') + /* (le palier 12 a l'essai, 29zzzzb, 23/12/2026) */
     '<p class="hdv-aide">Arme légendaire, à la place de celle de la panoplie :</p><div class="puces dev-groupes">' + LEGENDAIRES.filter((x) => x.arme && OBJETS['leg-' + x.cle + '-' + ARMES[cl][0]]).map((x) => bouton('test-leg-arme', x.cle, OBJETS['leg-' + x.cle + '-' + ARMES[cl][0]].nom, arme && arme.leg === x.cle)).join('') + '</div>' +
     '<p class="hdv-aide">Coiffe légendaire, à la place de celle de la panoplie :</p><div class="puces dev-groupes">' + LEGENDAIRES.filter((x) => !x.arme && x.boss !== null && OBJETS['leg-' + x.cle]) /* (sans le Heaume du Dragon Cochon, qui ne tombe plus : un Heaume d'essai laisse sur soi deviendrait un Couperet au rechargement, 30-boucle.js) */.map((x) => bouton('test-leg-coiffe', x.cle, OBJETS['leg-' + x.cle].nom, coiffe && coiffe.leg === x.cle)).join('') + '</div>' +
     '<div class="hdv-section">Tes boosts</div><p class="hdv-aide">Repris à chaque vague lancée ou relancée. Deux repas au plus, comme en vrai.</p><div class="puces dev-groupes">' + BOOSTS_TEST.map(([id, , nom, eff]) => bouton('test-boost', id, nom + ' (' + eff + ')', !!(ETAT_TEST.boosts || {})[id])).join('') + '</div>' +
@@ -336,7 +337,7 @@ document.addEventListener('click', (e) => { if (!e.target.closest('[data-test-p1
    le bouton du bas restent visibles en defilant. rangerDev decoupe le panneau a ses titres de section : ajouter une section, c'est l'ajouter a un onglet ici */
 const ONGLETS_TEST = [
   { id: 'combat', nom: 'Combat', titres: ['La vague', 'Le Poutch', 'La simu VSA', 'Tes d\u00e9fenses', 'En combat'] },
-  { id: 'perso', nom: 'Perso', titres: ['Ton perso', 'Ton \u00e9quipement', 'Tes boosts'], plein: ['Ton \u00e9quipement'] },
+  { id: 'perso', nom: 'Perso', titres: ['Ton perso', 'Ton \u00e9quipement', 'Tes boosts', 'Les pi\u00e8ces du palier 12'], plein: ['Ton \u00e9quipement', 'Les pi\u00e8ces du palier 12'] },
   { id: 'monde', nom: '\u00cele, jour et pluie', titres: ['L\'\u00eele des boss', 'Le jour et la nuit', 'La pluie'] },
   { id: 'lien-dev', nom: 'Ar\u00e8ne dev \u2192', lien: true }];
 const ONGLETS_DEV = [

@@ -390,7 +390,7 @@ const lancerVagueAmphi = lancerVague; lancerVague = function (pBoss, difficile, 
   try {
     if (!charges && !combat && !lancerVague.charge && !amphiV2Rate && VERSION_AMPHI === 'nouvelle' && !amphiV2Prets()) {
       const rejoueB = pBoss != null && pBoss >= 0, essai = !rejoueB && typeof ESSAI101 !== 'undefined' ? ESSAI101.lance : null, n = rejoueB ? (pBoss + 1) * VAGUES_PALIER : essai ? essai.n : vagueCourante();
-      if (n > 10 * VAGUES_PALIER) { lancerVague.charge = true; toast('Les monstres de la Saison des pluies arrivent…', 'or');
+      if (n > 10 * VAGUES_PALIER && n <= 11 * VAGUES_PALIER) { lancerVague.charge = true; toast('Les monstres de la Saison des pluies arrivent…', 'or');
         preparerAmphiV2().then(appliquerAmphiV2).catch(() => { amphiV2Rate = true; }).finally(() => { if (!amphiV2Prets()) amphiV2Rate = true; lancerVague.charge = false; lancerVague(pBoss, difficile); }); return; } }
   } catch (e) { /* (rien : la vague part comme avant) */ }
   return lancerVagueAmphi.apply(this, arguments);

@@ -110,7 +110,7 @@ function renfortTexte(n) { if (!(n >= 1)) return '-'; const f = (x) => '×' + St
    d'un niveau. Ils ne dependent pas des monstres : la retouche ne les change pas */
 function rvGains(n, k) { try { const g = gainsVague(n, false), f = rvCombat(n, k) ? ((typeof COMBATS_MARE !== 'undefined' && COMBATS_MARE.part && COMBATS_MARE.part.premiere) || 0.5) : 1;
   return { xp: Math.round(g.xp * f * NERF_XP), kamas: Math.round(g.kamas * f) }; } catch (e) { return null; } }
-function rvNiveau(n) { const L = Math.max(1, Math.min(110, n)), S = L > 100 ? SEUILS_P11 : SEUILS; return { L, T: Math.max(1, S[L + 1] - S[L]) }; } /* (le niveau L de la vague, et l'XP pour passer au suivant) */
+function rvNiveau(n) { const L = Math.max(1, Math.min(P12_LA ? 120 : 110, n)), S = L > 100 ? SEUILS_P11 : SEUILS; return { L, T: Math.max(1, S[L + 1] - S[L]) }; } /* (le niveau L de la vague, et l'XP pour passer au suivant) */
 const rvPct = (x) => { const p = x * 100; return (p >= 10 ? String(Math.round(p)) : String(Math.round(p * 10) / 10).replace('.', ',')) + ' %'; };
 function rvLignesGains(n, k, V0, V1) {
   const g = (V) => (V ? rvGains(V[0], V[1]) : null), a = g(V0), x = rvGains(n, k), b = g(V1), c = (G, q) => (G ? fmt(G[q]) : '-');
