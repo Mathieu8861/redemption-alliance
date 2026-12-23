@@ -8,7 +8,7 @@
    - l'instant exact de chaque impact, ecrit par le script des gestes : les degats tombent quand la lame arrive, jamais avant ni apres ;
    - la trainee des lames, et des sorts en plusieurs temps (etapes : [S1, S2, ...]) */
 if (P12_LA) {
-const VERSION_EL = '20261223b';
+const VERSION_EL = '20261224a';
 /* fichier, hauteur en jeu, hauteur du modele des pieds aux oreilles, vitesses des pas (mesurees par rat-anime.py), instants d'impact, lames (os, pied, pointe : reperes du modele), vif : la vitesse de ses coups ordinaires */
 const ELANCES = {
   scieur: { n: 'scieur', h: 4.0, h0: 2.1, marche: 1.633, course: 3.333, vif: 1.25, teinte: '#b9d2ff', lames: [['arme', [-0.276, 1.563, 0.131], [-0.436, 2.26, -1.037]]],
