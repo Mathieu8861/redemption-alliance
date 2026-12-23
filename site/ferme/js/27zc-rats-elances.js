@@ -244,5 +244,5 @@ const EL_TYPES = ['scieur', 'rassassin', 'elCarillon', 'elChaudiere'];
 EL_TYPES.forEach((t) => { KITS_BOSS[t] = { ultime: MONSTRES[t].sortsR.length > 3 ? 'r3' : 'r0', sort: 'r1' }; if (!MONSTRES[t].demi) MONSTRES[t].versionDe = t; });
 AVANT_PREMIERE.unshift(...EL_TYPES, ...EL_BLANCS, ...EL_NOIRS);
 const G1 = { ratsElances: { nom: 'Le Scieur et l’Assassin', liste: { scieur: 1, rassassin: 1 } }, ratsLieutenants: { nom: 'Les deux lieutenants (115)', liste: { elCarillon: 1, elChaudiere: 1 } }, ratsClanBlanc: { nom: 'Le clan blanc', liste: { elPiquede: 2, elBoutefeu: 1, elAreteur: 1, elFourchard: 1, elGrillegout: 1, elSonneglas: 1 } }, ratsClanNoir: { nom: 'Le clan noir', liste: { elKamirat: 3, elPlanerat: 1, elPestirat: 1, elCalibrat: 1, elAraignee: 1, elVapeurat: 1 } } }, G0 = Object.assign({}, GROUPES_DEV); Object.keys(GROUPES_DEV).forEach((k) => delete GROUPES_DEV[k]); Object.assign(GROUPES_DEV, G1, G0); /* (en tete de liste : c'est ce qu'il vient essayer) */
-window.ELANCES12 = { ELANCES, elanceDe };
+window.ELANCES12 = { ELANCES, elanceDe, EL_MODELE, matiereEl, sillageEl, chocEl };
 }
