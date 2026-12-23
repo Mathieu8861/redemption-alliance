@@ -295,6 +295,7 @@ let langueCM = false;
         return ef.apply(this, arguments); }; }
     return zoneDangerCM.apply(this, arguments); }; }
 /* le reglage du boss de son combat de boss, pour sa fiche (chiffresMonstre, 21-combat.js, 29/11/2026) : le boss du dernier temps d'une vague de boss jouee en combats */
-function chefFiche(t) { const d = MONSTRES[t]; if (!d || !d.boss || (d.demi && !d.propre)) return null;
+function chefFiche(t, nv) { const d = MONSTRES[t]; if (!d || !d.boss || (d.demi && !d.propre)) return null;
+  if (d.demi) { try { const kb = nv && PLAN_CM[nv] ? kBossCM(nv) : -1, ch = kb >= 0 && compoTotale(nv).some(([x]) => x === t) ? combatCM(nv, kb).P.chef : null; return ch && ch.demi ? ch : null; } catch (e) { return null; } } /* (24/12/2026 : les deux lieutenants, renforces a la 115 seulement ; nv : la vague de la fiche) */
   for (const k0 of Object.keys(PLAN_CM)) { const n = +k0, kb = kBossCM(n), ph = PHASES_BOSS[n]; if (kb < 0 || !ph || !ph.length || !ph[ph.length - 1].L.some(([x]) => x === t)) continue;
     try { const ch = combatCM(n, kb).P.chef || null; return ch && d.demi && !ch.demi ? null : ch; } catch (e) { return null; } } return null; }

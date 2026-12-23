@@ -297,7 +297,7 @@ const rmChiffres = (t, n, R) => rmAvec(t, R, () => chiffresMonstre(t, n));
 /* LES DEGATS DE SES SORTS EN CLAIR (11/12/2026, « du coup il tape combien sur ces sorts ? » puis « incompréhensible ça », Mathieu, sur la Force de ses sorts d'Ebil) :
    sous la Force de ses sorts, ce que fait un sort de base a la vague vue ; sous les dégâts de chaque sort, ce qu'il fait vraiment. Le meme calcul que sa fiche (21-combat.js) */
 const rmSortBase = (t, n, R) => { try { return rmAvec(t, R, () => { const d = MONSTRES[t], pV = PLUS_VAGUE[n] || 1;
-  return d.boss ? Math.round(Math.round(degMonstre(t, n) * pV * (chefDe(t).deg || 1)) / BOSS_DEG[palierDe(n)] * (d.degSort || 0) * multHautes(n)) : Math.round(chiffresMonstre(t, n).coup * (d.degSort || 1.5)); }); } catch (e) { return 0; } };
+  return d.boss ? Math.round(Math.round(degMonstre(t, n) * pV * (chefDe(t, n).deg || 1)) / BOSS_DEG[palierDe(n)] * (d.degSort || 0) * multHautes(n)) : Math.round(chiffresMonstre(t, n).coup * (d.degSort || 1.5)); }); } catch (e) { return 0; } };
 const rmNb = (x) => String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 function rmAideSort(t, p, v, vu) { /* le texte sous Force de ses sorts et sous les dégâts d'un sort, en chiffres ; '' si ca ne s'applique pas */
   const n = RM.n, k = p.split('.'); if (!(n >= 1) || vu === 'difficile' || vu === 'colossal') return '';

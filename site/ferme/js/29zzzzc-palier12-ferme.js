@@ -15,10 +15,12 @@ if (P12_LA) {
   let prete = null;
   const activer = () => {
     if (prete) return prete;
+    if (!CULTURES.includes(BOLET)) { /* (une seule fois, meme si le fichier des modeles doit etre recharge) */
     [BOLET, AIL].forEach((c) => { c.prix = +(c.prix * RENTA_RECOLTES).toFixed(2); PAR_ID[c.id] = c; });
     const i = CULTURES.findIndex((c) => c.id === 'courge_pluie'); CULTURES.splice(i >= 0 ? i + 1 : CULTURES.length, 0, BOLET, AIL); VENDABLES.push(BOLET, AIL);
     if (S_) { S_.cours = S_.cours || {}; [BOLET, AIL].forEach((c) => { if (!S_.cours[c.id]) S_.cours[c.id] = 1; }); }
     if (!BOOSTS_TEST.some((b) => b[0] === 'ail_cave')) BOOSTS_TEST.push(['ail_cave', 'repas', 'Ail de cave', 'poisons et brûlures -25 %']);
+    }
     activerPuits7();
     return (prete = chargerGlb('assets/modeles/jeu/cultures7.glb?v=' + VERSION_MODELES).then((sc) => {
       versToon(sc, { normales: 0.008, souple: SOUPLE_CULTURES, sansContour: SC_CULT });
@@ -29,7 +31,6 @@ if (P12_LA) {
     }).catch((e) => { console.error('cultures du palier 12 :', e); prete = null; }));
   };
   const entrerP12F = entrerModeTest; entrerModeTest = function () { const r = entrerP12F.apply(this, arguments); if (MODE_TEST) activer(); return r; };
-  if (SORTIE_P12_TOUS) activer(); /* (la sortie : avant le chargement de la partie) */
   /* l'Ail mange avant la vague, ou pendant l'entracte : la resistance de cette vague */
   const caracsP12F = caracs; caracs = function () { const t = caracsP12F(); try { if (combat && combat.repasActifs && combat.repasActifs.ail_cave) t.resPoison = (t.resPoison || 0) + 100 * AIL.mange.ail; } catch (e) { /* (avant le premier combat) */ } return t; };
   const entracteP12F = mangerEntracte; mangerEntracte = function (id) { const r = entracteP12F.apply(this, arguments); if (id === 'ail_cave' && combat) combat.kPoison = null; return r; };
@@ -58,4 +59,5 @@ if (P12_LA) {
   /* la roue tourne, au rythme de l'eau (arretee quand le puits est en ruine) */
   let ROUES7 = []; const constr7 = construireBatiments; construireBatiments = function () { const r = constr7.apply(this, arguments); ROUES7 = []; if (nivBat('nivPuits') >= 7) scene.traverse((o) => { if (o.userData && o.userData.roue7) ROUES7.push(o); }); return r; };
   const part7 = majParticules; majParticules = function (dt) { const r = part7.apply(this, arguments); if (ROUES7.length && lieu === 'ferme' && !combat && !enRuine('puits')) ROUES7.forEach((o) => { if (o.parent) o.rotation.x += dt * 0.9; }); return r; };
+  if (SORTIE_P12) activer(); /* (la sortie : avant le chargement de la partie ; en dernier, le puits niveau 7 se declare plus haut) */
 }

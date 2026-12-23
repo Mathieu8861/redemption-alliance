@@ -896,7 +896,7 @@ async function partirDonjon() {
   const I = ileWabbits.userData; (I.grilles || []).forEach((G) => { if (G) { G.visible = true; G.position.y = 0; } });
   const q0 = versDock(BALLON_LABO.u, 0), u = paysanMesh.userData; paysanMesh.position.set(DONJON.x + q0.x, BALLON_LABO.haut, DONJON.z + q0.z); u.y = BALLON_LABO.haut; /* (dans la nacelle, la montgolfiere descend : debarquer) */ u.angle = -Math.PI / 2; paysanMesh.rotation.set(0, u.angle, 0); u.charge = false; chemin = []; arrivee = null;
   VISEE.set(paysanMesh.position.x, 0.6, paysanMesh.position.z); zoom = VOYAGES.donjon.zoom(); placerCamera(); cadrer();
-  const n = Math.max(51, Math.min(VAGUES_TOTAL, Math.round(niveau(S_.xp)))); /* (les Wabbits a la force de ton niveau, jamais sous la vague 51) */
+  const n = Math.max(51, Math.min(VAGUES_COMMUNES, Math.round(niveau(S_.xp)))); /* (les Wabbits a la force de ton niveau, jamais sous la vague 51) */
   const total = CAMPS_LABO.concat(SALLES_LABO).reduce((a, Z) => a + Z.L.reduce((b, [, k]) => b + k, 0), 0) + 4; /* (+4 : les specimens des cuves, 24/11/2026) */
   nouveauCombat('donjon', { n, attente: 1e9, total, ...potsDeVague() }); /* (attente : rien ne sort de la file, les camps et les salles font sortir leurs mutants) */
   { const repas = appliquerRepas(); if (repas.length) setTimeout(() => toast('Repas avant le donjon : ' + texteRepas(repas) + '.', 'or'), 2400); }

@@ -19,7 +19,7 @@ if (P12_LA) {
   RES_PALIER.push(['cire_cave', 'suie_grasse']);
   const ouvrirRes12 = () => { ['cire_cave', 'suie_grasse'].forEach((id) => { const t = PAR_ID[id]; if (VENDABLES.includes(t)) return;
     [RES_MONSTRES, VENDABLES].forEach((L) => { const i = L.indexOf(PAR_ID.brassard_vsa); L.splice(i >= 0 ? i : L.length, 0, t); }); if (S_ && S_.cours && !S_.cours[id]) S_.cours[id] = 1; }); };
-  if (SORTIE_P12_TOUS) ouvrirRes12();
+  if (SORTIE_P12) ouvrirRes12();
   { const entrer12 = entrerModeTest; entrerModeTest = function () { const r = entrer12.apply(this, arguments); if (MODE_TEST) ouvrirRes12(); return r; }; }
   /* la suie et la cire brulent bien : un charbon pour la tour a filets, sans kamas (29e-combustible.js) */
   RECETTES_DEV_ATELIER.push({ id: 'charbon_suie', nom: 'Charbon de suie', donne: 10, stock: 'charbon', il: [['suie_grasse', 3], ['cire_cave', 2]], ico: 'charbon-bois', minuscule: 'charbons de bois',

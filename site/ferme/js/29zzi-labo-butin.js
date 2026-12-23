@@ -172,7 +172,7 @@ const BUTIN_COFFRES_LABO = {
   fin: { kamas: [50000, 190000], res: [6, 20], types: [2, 4], forge: 1, parfaite: 0.15, cristal: [0.30, 1, 2], lunettes: 0.01, objet: 0.05, objetRare: 0.02 } };
 /* les pièces de niveau 100 et plus déjà sorties, pour le coffre du labo : panoplies sorties (pas celles en version dev), les objets du labo, l'arme de ta classe */
 function objetsNiv100(rare) {
-  const cl = classeDe(), panoDev = (o) => { const P = typeof o.pano === 'number' ? PANOS[o.pano] : null; return !!(P && (P.dev || P.cache)); };
+  const cl = classeDe(), panoDev = (o) => { const P = typeof o.pano === 'number' ? PANOS[o.pano] : null; return !!(P && (P.dev || P.cache || P.niv > VAGUES_COMMUNES)); }; /* (VAGUES_COMMUNES : pas de pieces d'un palier que les autres n'ont pas) */
   return Object.keys(OBJETS).filter((id) => { const o = OBJETS[id]; if (!o || !(o.niv >= 100) || o.leg || o.dev || !!o.rare !== !!rare || panoDev(o)) return false;
     return o.arme ? o.classe === cl : true; });
 }

@@ -42,7 +42,9 @@ const apControlerCompte = (compte) => { if (!compte || SORTIE_160) return false;
 const SORTIE_P12_TOUS = false;
 const P12_COMPTES = P11_COMPTES, P12_CLE = 'ferme-amakna-p12-compte';
 const P12_ICI = (() => { try { return P12_COMPTES.includes(localStorage.getItem(P12_CLE)); } catch (e) { return false; } })();
-const P12_LA = SORTIE_P12_TOUS || P12_ICI, p12Ouvert = () => P12_LA && (SORTIE_P12_TOUS || (typeof MODE_TEST !== 'undefined' && !!MODE_TEST));
+/* (24/12/2026, « met tout sur ma partie en classique, je testerai les vagues », Mathieu, par Discord) : pour son compte, SORTIE_P12 vaut vrai, comme a la sortie, sur sa
+   vraie partie enregistree (le meme mecanisme que le palier 11 le 29/11). Tout le reste du jeu lit SORTIE_P12 ; SORTIE_P12_TOUS ne sert qu'ici et a VAGUES_COMMUNES */
+const SORTIE_P12 = SORTIE_P12_TOUS || P12_ICI, P12_LA = SORTIE_P12, p12Ouvert = () => SORTIE_P12;
 const p12ControlerCompte = (compte) => { if (SORTIE_P12_TOUS || !compte) return false; const veut = P12_COMPTES.includes(compte); if (veut === P12_ICI) return false;
   try { if (veut) localStorage.setItem(P12_CLE, compte); else localStorage.removeItem(P12_CLE); if (P12_COMPTES.includes(localStorage.getItem(P12_CLE)) !== veut) return false; } catch (e) { return false; }
   location.reload(); return true; };

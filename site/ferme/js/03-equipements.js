@@ -85,11 +85,11 @@ const PANOS = [{ id: 'bouftou', nom: 'Bouftou', de: 'du Bouftou', niv: 1 }, { id
   { id: 'croquevase', nom: 'Croquevase', de: 'du Croquevase', niv: 101, dev: !SORTIE_P11 },
   /* (LES DEUX PANOPLIES DU PALIER 12, 23/12/2026, a l'essai sur le compte de Mathieu, P12_LA, 02-donnees.js : le Couverclard, un tank qui pare et riposte, sur les rats en
      armure ; la Mechecourte (en fin de liste), des degats a distance qui explosent, sur les rats artificiers ; leurs effets : 29zzzzb-panos-p12.js) */
-  ...(P12_LA ? [{ id: 'couverclard', nom: 'Scieur' /* (« on refait les items du coup aussi », Mathieu, 23/12/2026 : les pieces des deux nouveaux boss ; l'id reste celui des sacs) */, de: 'du Scieur', niv: 111, dev: !SORTIE_P12_TOUS }] : []), /* (ses armes de classe, 22/11/2026 : sur le Mâchefange) */
+  ...(P12_LA ? [{ id: 'couverclard', nom: 'Scieur' /* (« on refait les items du coup aussi », Mathieu, 23/12/2026 : les pieces des deux nouveaux boss ; l'id reste celui des sacs) */, de: 'du Scieur', niv: 111, dev: !SORTIE_P12 }] : []), /* (ses armes de classe, 22/11/2026 : sur le Mâchefange) */
   /* LES PANOPLIES EN PLUS d'un palier (bis : le palier, et le rang de ses stats) : elles tombent sur leurs monstres (MONSTRES[t].pano), pas d'arme ; toujours EN FIN de liste,
      une panoplie de palier se met avant elles (son indice doit rester celui de son palier) */
   { id: 'tortue', nom: 'Tortue', de: 'de la Tortue', niv: 81, bis: 8 }, { id: 'arakne', nom: 'Arakne', de: 'de l\'Arakne', niv: 91, bis: 9, sansArme: true },
-  { id: 'crachopaud', nom: 'Crachopaud', de: 'du Crachopaud', niv: 101, bis: 10, dev: !SORTIE_P11 }, ...(P12_LA ? [{ id: 'mechecourte', nom: 'Assassin', de: 'de l\'Assassin', niv: 111, bis: 11, dev: !SORTIE_P12_TOUS }] : [])]; /* (sansArme : aucun boss ne la donne, 08/11/2026 ; le Crachopaud a ses armes depuis le 22/11/2026, sur la Mère Crapustule) */
+  { id: 'crachopaud', nom: 'Crachopaud', de: 'du Crachopaud', niv: 101, bis: 10, dev: !SORTIE_P11 }, ...(P12_LA ? [{ id: 'mechecourte', nom: 'Assassin', de: 'de l\'Assassin', niv: 111, bis: 11, dev: !SORTIE_P12 }] : [])]; /* (sansArme : aucun boss ne la donne, 08/11/2026 ; le Crachopaud a ses armes depuis le 22/11/2026, sur la Mère Crapustule) */
 const rangPano = (k) => (PANOS[k] && PANOS[k].bis != null ? PANOS[k].bis : k); /* le rang des stats d'une panoplie (celui de son palier) */
 /* LE PROFIL D'UNE PANOPLIE (06/11/2026, « la Tortue c'est plus pour les cac, plus de vie, de tankiness ; le Kanniboul pour les distance, moins de vie mais plus de
    degats », Mathieu) : un multiplicateur par caracteristique, sur ses pieces et ses bonus. Les pieces deja tombees sont converties une fois (convertirPanos, 04-etat.js) */
