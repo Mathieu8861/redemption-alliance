@@ -26,8 +26,25 @@ window.coiffesSquelette = (() => {
     const sufs = window.__COIFFES_SUFFIXE != null ? [window.__COIFFES_SUFFIXE] : (/^app/.test(cle) ? ['-v6'] : SOURCES.filter((x) => x !== '-v6' && (x !== '-v5' || cle === 'bonnetnoel'))),   /* (le fichier du bonnet n'est lu que pour lui) */ dons = await Promise.all(sufs.map((x) => chargerDon(nom, x)));
     const cles = [((NEUVES_PERSO[nom] || {})[cle]) || NEUVES[cle], cle].filter(Boolean);
     for (const k of cles) for (let i = 0; i < sufs.length; i++) { const d = dons[i], C = d && d.coiffes && d.coiffes[k]; if (!C) continue;   /* (le fichier 3D n'est charge que s'il a cette coiffe) */
-      const sc = await chargerGlb(nom, sufs[i]), o = sc && sc.getObjectByName('coiffe_' + k); if (o) return { sc, d, src: o, C, k }; }
-    return null;
+      const sc = await chargerGlb(nom, sufs[i]), o = sc && sc.getObjectByName('coiffe_' + k); if (o) return { sc, d, src: o, C: corrigee(nom, k, C), k }; }
+    return emprunter(nom, cle, dons.find(Boolean));
+  }
+  /* LE TOUR DE TOUTES LES COIFFES (23/12/2026, « reverifie toutes les capes et coiffes en faisant bien le tour du perso », Mathieu) : les retouches trouvees en
+     regardant chaque coiffe de dos et de profil sur les 10 persos (plans-tetes-*.js). Sur la partie de Mathieu seulement pour l'instant.
+     nuque : le bord descend d'autant a l'arriere (le couvre-nuque du Croquevase laissait passer des meches) ; serre : les cheveux rentrent plus loin ;
+     anneau : les cheveux sont serres sous le bandeau seulement (la couronne de flammes etait noyee dans les cheveux longs). */
+  const surSaPartie = () => { try { return compteTest(); } catch (e) { return false; } };
+  const CORRIGE = window.CORRIGE_COIFFES || (window.CORRIGE_COIFFES = { 'osa|bonnetnoel': { cacher_cornes: true, serre: 0.88 }, 'osa|croquevase': { nuque: 0.12, serre: 0.92, retire_nuque: true }, 'enuH|croquevase': { nuque: 0.11, serre: 0.92 }, 'iopF|bonnetnoel': { serre: 0.9 },
+    'iopF|appflammes': { anneau: 0.075, haut: null }, 'craElfeF|appflammes': { anneau: 0.075, haut: null }, 'osaF|appflammes': { anneau: 0.075, haut: null } });
+  function corrigee(nom, k, C) { const c = surSaPartie() && CORRIGE[nom + '|' + k]; return c ? Object.assign({}, C, c) : C; }
+  /* LES DEUX COIFFES DU LABO sur le Roublard et l'Enutrof (elles n'existaient que pour les trois premieres classes : la tete restait nue) : celle de la Iop, dont la tete est
+     droite, remise a la taille et a la place du crane de ce perso (memes rapports que blender/coiffes-perso.py : largeur sur le crane, assise sur le sourcil). */
+  async function emprunter(nom, cle, d) {
+    if (!surSaPartie() || !d || !/^(labo-viseur|leg-docteur)$/.test(cle)) return null; const d0 = await chargerDon('iopF', '-v4'), C0 = d0 && d0.coiffes[cle], sc = C0 && await chargerGlb('iopF', '-v4'), o = sc && sc.getObjectByName('coiffe_' + cle); if (!o) return null;
+    const M0 = C0.ajustement.matrice, doc = cle === 'leg-docteur', ap = (await chargerDon(nom, '-v6')), fl = ap && ap.coiffes.appflammes, e = d.crane.r[0] * (doc ? 2.247 : 2.52), ey = e * (doc ? 0.95 : 1) * d.crane.r[1] / d.crane.r[0];
+    const siege = doc ? d.sourcil : (fl ? fl.ajustement.siege : d.sourcil) - 0.015, tz = siege - e * (doc ? 0.5756 : 0.27), sx = e / M0[0][0], sy = ey / M0[1][1], sz = e / M0[2][2];
+    const adapte = new T.Matrix4().makeScale(sx, sz, sy).setPosition(0, tz - sz * M0[2][3], -(d.crane.c[1] - sy * M0[1][3]));
+    return { sc, d, src: o, k: cle, adapte, C: Object.assign({}, C0, { bord: C0.bord.map((z) => z * sz + tz - sz * M0[2][3]), cacher_cornes: !doc && !!(d.cornes && d.cornes.length), coupe: null, dos: null }) };
   }
   const R0 = { ombre: { value: new T.Vector3(0.8, 0.79, 0.82) }, dir: RENDU_B.dir, cle: 'coiffe-sq', lisse: [-0.12, 0.32], contour: '#3b2a1c', ep: 0.0045 };
   const cleDe = (x, y, z) => x + ',' + y + ',' + z;
@@ -68,9 +85,10 @@ window.coiffesSquelette = (() => {
       out[i] = (mx > 0.58 && (mx - mn) / Math.max(mx, 1e-4) < 0.17) ? 1 : (mx > 0.8 && (mx - mn) / Math.max(mx, 1e-4) < 0.3 ? 2 : 0); }   /* (2 : clair mais teinte, la criniere beige ; la corne reste sous 0,8) */
     return (o.userData.blancs = out);
   }
+  const CRANE = window.CRANE_RENTRE || (window.CRANE_RENTRE = { on: true, r: 0.97, av: -0.15 }), craneRentre = (d) => { try { return CRANE.on && compteTest() ? { r: CRANE.r, av: CRANE.av, bas: d.crane.c[2] - d.crane.r[2] * 0.5 } : null; } catch (e) { return null; } };   /* (sur la partie de Mathieu seulement pour l'instant) */
   function rentrer(G, d, C) {
     const cr = d.crane, CY = cr.c[1], CZ = cr.c[2], k = 1 + (C.marge != null ? C.marge : d.marge), RX = cr.r[0] * k, RY = cr.r[1] * k, RZ = cr.r[2] * k, NS = d.secteurs, F = d.fondu, FF = d.force_fondu, piv = d.pivot, c = d.cos, s = d.sin;
-    const v = new T.Vector3(); let bouges = 0, cheveux = 0, cornes = 0, frange = 0, diagBL = 'rien';
+    const v = new T.Vector3(); let bouges = 0, cheveux = 0, cornes = 0, frange = 0, peau = 0, diagBL = 'rien'; const CRANE_ = craneRentre(d), rayonC = (z, qy, x, y) => { const sec = Math.floor(((Math.atan2(x, -(y - CY)) + 2 * Math.PI) % (2 * Math.PI)) / (2 * Math.PI) * NS + 0.5) % NS, h = Math.max(0, Math.min(1, (z - C.bord[sec] - 0.015) / 0.05)), ar = Math.max(0, Math.min(1, (qy - CRANE_.av) / 0.2)); return 0.85 + (CRANE_.r - 0.85) * (1 - h) * ar; };   /* (le rayon des cheveux plaques : presque a fleur sous le bord du chapeau, plus rentre au-dessus, ou il ne se voit plus) */
     corpsDe(G).forEach((o) => { const vf = versFichier(o, d); if (!vf || vf.n < 20) return; geometriePropre(G, o);
       const P = o.geometry.attributes.position, A = P.array, O = o.userData.posOrig, M = vf.M, Mi = M.clone().invert(); A.set(O); if (o.geometry.index && o.userData.indexOrig) { o.geometry.index.array.set(o.userData.indexOrig); o.geometry.index.needsUpdate = true; } const TETE_RET = ((C.cacher_tete || (C.coupe && C.coupe.length)) && o.geometry.index) ? new Uint8Array(P.count) : null; if (C.coupe && !C.setCoupe) C.setCoupe = (() => { const z = new Set(); for (let q = 0; q < C.coupe.length; q += 3) z.add(cleDe(C.coupe[q], C.coupe[q + 1], C.coupe[q + 2])); return z; })(); const BL = (C.cacher_frange || C.cacher_tete) ? blancsDe(o) : null; const SI = C.cacher_tete ? o.geometry.attributes.skinIndex : null, SW = C.cacher_tete ? o.geometry.attributes.skinWeight : null, OS_T = C.cacher_tete ? o.skeleton.bones.map((b) => /(Head|HeadTop_End)$/.test(b.name)) : null; if (C.cacher_frange) diagBL = BL ? 'texture ' + BL.reduce((a2, b2) => a2 + b2, 0) : ('sans texture ' + !!(o.material && o.material.map) + ' ' + !!(o.material && o.material.map && o.material.map.image)); const cachees = (C.cacher_cornes || (C.cacher_tete && !C.garder_cornes)) ? new Uint8Array(P.count) : null;
       for (let i = 0; i < P.count; i++) { v.set(O[i * 3], O[i * 3 + 1], O[i * 3 + 2]).applyMatrix4(M); const bx = v.x, by = -v.z, bz = v.y;   // (repere Blender : z haut, visage vers -y)
@@ -91,18 +109,22 @@ window.coiffesSquelette = (() => {
         if (!estFrange && BL && BL[i] === 1 && d.yeux != null) { const fy = by - piv[1], fz = bz - piv[2], hz = -s * fy + c * fz + piv[2], hy = c * fy + s * fz + piv[1];
           if (hz > d.yeux + 0.015 && hy < d.crane.c[1] - 0.3 * d.crane.r[1] && Math.abs(bx) < 0.14) estFrange = true; }
         if (estFrange) frange++;
+        if (CRANE_ && !estFrange && !dans(d.setCheveux, bx * 1000, by * 1000, bz * 1000)) {   /* (23/12/2026, Mathieu : « cheveux bizarre derriere la tete » ; les cheveux rentres sous le chapeau passaient sous la peau du crane, une bande chauve se voyait sous le bord : la peau de l'arriere du crane rentre avec eux, un peu plus loin ; le visage et les oreilles ne bougent pas) */
+          const dy = by - piv[1], dz = bz - piv[2], x = bx, y = c * dy + s * dz + piv[1], z = -s * dy + c * dz + piv[2], qx = x / RX, qy = (y - CY) / RY, qz = (z - CZ) / RZ, r = Math.sqrt(qx * qx + qy * qy + qz * qz); if (C.retire_nuque && TETE_RET && qy > 0 && r > 0.8 && Math.abs(x) < RX * 1.15 && z > C.bord[Math.floor(((Math.atan2(x, -(y - CY)) + 2 * Math.PI) % (2 * Math.PI)) / (2 * Math.PI) * NS + 0.5) % NS] - C.nuque + 0.02) { TETE_RET[i] = 1; bouges++; continue; }
+          const rc = (C.cacher_cheveux ? rayonC(z, qy, x, y) : 0.985) - 0.055; if (z > CRANE_.bas && qy > CRANE_.av && r > rc && r < 1.12) { const e = rc / r, nx = x * e, ny = CY + qy * e * RY, nz = CZ + qz * e * RZ, ey = ny - piv[1], ez = nz - piv[2], wy = c * ey - s * ez + piv[1], wz = s * ey + c * ez + piv[2]; v.set(nx, wz, -wy).applyMatrix4(Mi); A[i * 3] = v.x; A[i * 3 + 1] = v.y; A[i * 3 + 2] = v.z; bouges++; peau++; }
+          continue; }
         if (!estFrange && !dans(d.setCheveux, bx * 1000, by * 1000, bz * 1000) && !(C.cacher_cheveux && d.cubesChev.has(cleDe(Math.round(bx * 100), Math.round(by * 100), Math.round(bz * 100))))) continue; cheveux++;
         /* repere de la tete (tournee de « penche » autour de x au pivot) */
         const dy = by - piv[1], dz = bz - piv[2], x = bx, y = c * dy + s * dz + piv[1], z = -s * dy + c * dz + piv[2];
-        const sec = Math.floor(((Math.atan2(x, -(y - CY)) + 2 * Math.PI) % (2 * Math.PI)) / (2 * Math.PI) * NS + 0.5) % NS, zb = C.bord[sec];
+        const sec = Math.floor(((Math.atan2(x, -(y - CY)) + 2 * Math.PI) % (2 * Math.PI)) / (2 * Math.PI) * NS + 0.5) % NS, zb = C.bord[sec] - (C.nuque && Math.abs(((sec / NS + 0.5) % 1) - 0.5) > 0.27 ? C.nuque : 0), an = C.anneau ? Math.max(0, Math.min(1, (zb + C.anneau + 0.04 - z) / 0.04)) : 1; if (!an) continue; if (C.retire_nuque && TETE_RET && z > zb + 0.02 && y > CY - 0.05) { TETE_RET[i] = 1; bouges++; continue; }
         if (!estFrange && (z <= zb - F || (C.haut != null && z >= C.haut))) continue;
         if (C.cacher_cheveux && C.frange_libre != null && y < CY - C.frange_libre * RY) continue;   /* (11/12/2026 : la frange de l'Osa homme, a moitie rentree, lui tachait le front : elle reste entiere) */
         if (C.cacher_cheveux) {   /* (11/12/2026, Osa homme sous le Craqueleur : sa criniere ne tient pas sous un casque a sa taille ; les cheveux sous le casque sont plaques DANS le crane, au plus pres (pas au centre : les triangles voisins s'etiraient en longues trainees)) */
-          const qx = x / RX, qy = (y - CY) / RY, qz = (z - CZ) / RZ, r = Math.max(1e-4, Math.sqrt(qx * qx + qy * qy + qz * qz)), e = Math.min(1, 0.85 / r), f = (z > zb || estFrange) ? 1 : Math.pow((z - (zb - F)) / F, 2);
+          const qx = x / RX, qy = (y - CY) / RY, qz = (z - CZ) / RZ, r = Math.max(1e-4, Math.sqrt(qx * qx + qy * qy + qz * qz)), e = Math.min(1, (C.serre ? Math.min(C.serre, 0.85) : CRANE_ ? rayonC(z, qy, x, y) : 0.85) / r), f = (z > zb || estFrange) ? 1 : Math.pow((z - (zb - F)) / F, 2);
           const nx = x + (qx * e * RX - x) * f, ny = y + (CY + qy * e * RY - y) * f, nz = z + (CZ + qz * e * RZ - z) * f, ey = ny - piv[1], ez = nz - piv[2], wy = c * ey - s * ez + piv[1], wz = s * ey + c * ez + piv[2];
           v.set(nx, wz, -wy).applyMatrix4(Mi); A[i * 3] = v.x; A[i * 3 + 1] = v.y; A[i * 3 + 2] = v.z; bouges++; continue; }
-        const qx = x / RX, qy = (y - CY) / RY, qz = (z - CZ) / RZ, r = Math.sqrt(qx * qx + qy * qy + qz * qz); if (r <= 0.985) continue;
-        const e = 0.985 / r, f = z > zb ? 1 : FF * Math.pow((z - (zb - F)) / F, 2), nx = x + (qx * e * RX - x) * f, ny = y + (CY + qy * e * RY - y) * f, nz = z + (CZ + qz * e * RZ - z) * f;
+        const qx = x / RX, qy = (y - CY) / RY, qz = (z - CZ) / RZ, r = Math.sqrt(qx * qx + qy * qy + qz * qz); const lim = C.serre || 0.985; if (r <= lim) continue;
+        const e = lim / r, f = an * (z > zb ? 1 : FF * Math.pow((z - (zb - F)) / F, 2)), nx = x + (qx * e * RX - x) * f, ny = y + (CY + qy * e * RY - y) * f, nz = z + (CZ + qz * e * RZ - z) * f;
         /* retour : repere du fichier, puis geometrie */
         const ey = ny - piv[1], ez = nz - piv[2], wy = c * ey - s * ez + piv[1], wz = s * ey + c * ez + piv[2];
         v.set(nx, wz, -wy).applyMatrix4(Mi); A[i * 3] = v.x; A[i * 3 + 1] = v.y; A[i * 3 + 2] = v.z; bouges++; }
@@ -112,7 +134,7 @@ window.coiffesSquelette = (() => {
         for (let t3 = 0; t3 < nT; t3 += 3) { const a0 = ix ? ix[t3] : t3, a1 = ix ? ix[t3 + 1] : t3 + 1, a2 = ix ? ix[t3 + 2] : t3 + 2;
           if (!(cachees[a0] === 1 || cachees[a1] === 1 || cachees[a2] === 1)) continue;   /* (13/12/2026 : seulement les triangles qui touchent un sommet cache au depart ; avec « cachees[q] = 2 » compte comme cache, sur un maillage indexe le ramassage gagnait de proche en proche et avalait tout le visage de la ratonne) */ [a0, a1, a2].forEach((q) => { if (cachees[q]) return; A[q * 3] = w.x; A[q * 3 + 1] = w.y; A[q * 3 + 2] = w.z; cachees[q] = 2; }); } }
       P.needsUpdate = true; });
-    return { cheveux, bouges, cornes, frange, diagBL, nbCornes: d.setCornes ? d.setCornes.size : -1, cacher: !!C.cacher_cornes };
+    return { cheveux, bouges, cornes, frange, peau, diagBL, nbCornes: d.setCornes ? d.setCornes.size : -1, cacher: !!C.cacher_cornes };
   }
   /* LES OBJETS DU DOS SOUS LA COIFFE (08/12/2026, la garde et la poignee de l'epee du Iop traversaient l'arriere du crane du Chafer) : comme avec une
      cape, l'objet change de place ; Blender l'a calculee pour chaque coiffe (json, coiffes[cle].dos : une matrice 4 x 4 par objet, dans son repere propre,
@@ -123,7 +145,8 @@ window.coiffesSquelette = (() => {
     dosRetirer(G); const h = G.userData.coiffeSq; if (!h || !h.dos) return; const L = [];
     Object.keys(h.dos).forEach((nom) => { const o = G.getObjectByName(nom); if (!o || !Array.isArray(h.dos[nom]) || h.dos[nom].length !== 16) return;
       L.push([o, o.position.clone(), o.quaternion.clone(), o.scale.clone()]);
-      const M = new T.Matrix4().compose(o.position, o.quaternion, o.scale).multiply(new T.Matrix4().fromArray(h.dos[nom])); M.decompose(o.position, o.quaternion, o.scale); });
+      const M = new T.Matrix4().compose(o.position, o.quaternion, o.scale).multiply(new T.Matrix4().fromArray(h.dos[nom])); M.decompose(o.position, o.quaternion, o.scale);
+      if (surSaPartie() && window.DOS_ECART !== 1) { const q1 = L[L.length - 1], k = window.DOS_ECART || 0.5; o.position.lerpVectors(q1[1], o.position.clone(), k); o.quaternion.copy(q1[2].clone().slerp(o.quaternion.clone(), k)); } });   /* (23/12/2026 : le carquois du Cra sous le Bouftou colore partait trop loin du dos, il avait l'air decroche : la moitie de l'ecart suffit) */
     G.userData.dosCoiffe = L; G.userData.ressorts = null;   /* (les ressorts de la cape relisent la place des objets du dos) */
   }
   function retirer(G) {
@@ -150,12 +173,14 @@ window.coiffesSquelette = (() => {
      dans la meme couleur que le gris de la cape ? pour voir », Mathieu) : le bleu nuit de la texture (pixels sombres, sous TEINTE.seuil) passe dans le gris
      pierre de la cape Craqueleur (a_craqueleur #9C968E, clair d_craqueleur #BEB8AE), l'ombre et les fissures gardees ; les cristaux turquoise (clairs) ne
      bougent pas ; la calotte unie (#343F48) prend le gris. Une fois par texture. Par modele (le heaume de l'Osa homme, v2craqheaume, n'est pas touche). */
-  const TEINTE = window.TEINTE_COIFFES || (window.TEINTE_COIFFES = { v2craqueleur: { gris: '#9c968e', clair: '#beb8ae', seuil: 85 } });
+  const TEINTE = window.TEINTE_COIFFES || (window.TEINTE_COIFFES = { v2craqueleur: { gris: '#9c968e', clair: '#beb8ae', seuil: 85 }, v2porsalu: { peau: '#eea17f', de: '#e8cd9b', essai: true } });   /* (v2porsalu : 23/12/2026, « la coiffe du Dragon Cochon a pas la meme couleur rose que sa cape de panoplie », Mathieu : la peau creme passe au rose de la cape (matiere « rose » d'equipements-cochon), le foulard violet, les cornes, le groin et les yeux ne bougent pas ; essai : sur sa partie seulement) */
   function teinter(map, t) {
     const img = map.image; if (!img || !img.width || (map.userData && map.userData.teinte === t)) return;
     const src = (map.userData && map.userData.imgOrig) || img; map.userData = map.userData || {}; map.userData.imgOrig = src;
     const c = document.createElement('canvas'); c.width = src.width; c.height = src.height; const x = c.getContext('2d'); x.drawImage(src, 0, 0);
-    const D = x.getImageData(0, 0, c.width, c.height), d = D.data, g = new T.Color(t.gris), cl = new T.Color(t.clair);
+    const D = x.getImageData(0, 0, c.width, c.height), d = D.data;
+    if (t.peau) { const p = new T.Color(t.peau), q = new T.Color(t.de), fr = p.r / q.r, fv = p.g / q.g, fb = p.b / q.b; for (let i = 0; i < d.length; i += 4) { const w = Math.max(0, Math.min(1, (d[i + 1] - d[i + 2] - 14) / 18)); if (!w) continue; d[i] *= 1 + (fr - 1) * w; d[i + 1] *= 1 + (fv - 1) * w; d[i + 2] *= 1 + (fb - 1) * w; } x.putImageData(D, 0, 0); map.image = c; map.userData.teinte = t; map.needsUpdate = true; return; }   /* (la peau : tout ce qui est creme) */
+    const g = new T.Color(t.gris), cl = new T.Color(t.clair);
     for (let i = 0; i < d.length; i += 4) { const r = d[i], v = d[i + 1], b = d[i + 2], mx = Math.max(r, v, b);
       if (v - r > 45 && b - v < 12) continue;   /* (le turquoise des cristaux, ombres comprises) */
       if (mx >= t.seuil && !(b - v >= 10 && v < 120 && mx < 140)) continue;   /* (au-dessus du seuil, seuls les reflets bleu nuit passent au gris) */
@@ -165,7 +190,7 @@ window.coiffesSquelette = (() => {
   }
   async function porter(G, nomPerso, cle, R) {
     retirer(G); if (!cle) return null;
-    const tr = await trouver(nomPerso, cle); if (!tr) return { absente: cle }; const { sc, d, src, C } = tr, teinte = TEINTE[tr.k];
+    const tr = await trouver(nomPerso, cle); if (!tr) return { absente: cle }; const { sc, d, src, C } = tr, teinte = TEINTE[tr.k] && (!TEINTE[tr.k].essai || surSaPartie()) ? TEINTE[tr.k] : null;
     const corps = corpsDe(G); if (!corps.length) return { absente: 'corps' };
     const o = corps[0], iT = o.skeleton.bones.findIndex((b) => /Head$/.test(b.name)); if (iT < 0) return { absente: 'os de la tete' };
     const vf = versFichier(o, d); R = R || R0;
@@ -179,7 +204,7 @@ window.coiffesSquelette = (() => {
         const mt = new T.MeshToonMaterial({ color: col, map, gradientMap: grad, side: T.DoubleSide, vertexColors: !!m.geometry.attributes.color && !map });
         if (m0.emissive && (m0.emissive.r + m0.emissive.g + m0.emissive.b) > 0.01) { mt.emissive = m0.emissive.clone(); mt.emissiveIntensity = m0.emissiveIntensity != null ? m0.emissiveIntensity : 1; }
         return matiereB(mt, R); });
-      const k = new T.Mesh(m.geometry, Array.isArray(m.material) ? faits : faits[0]); k.name = 'coiffe_sq_' + m.name; k.matrixAutoUpdate = false; k.matrix.copy(m.matrixWorld); k.castShadow = false; k.frustumCulled = false; k.raycast = () => {};
+      const k = new T.Mesh(m.geometry, Array.isArray(m.material) ? faits : faits[0]); k.name = 'coiffe_sq_' + m.name; k.matrixAutoUpdate = false; k.matrix.copy(m.matrixWorld); if (tr.adapte) k.matrix.premultiply(tr.adapte); k.castShadow = false; k.frustumCulled = false; k.raycast = () => {};
       objet.add(k); morceaux++; });
     o.skeleton.bones[iT].add(objet); objet.updateMatrixWorld(true);
     const ch = rentrer(G, d, C);
@@ -190,9 +215,12 @@ window.coiffesSquelette = (() => {
     if (!id || typeof obj !== 'function') return ''; const o0 = obj(id), o = o0 && (o0.base ? OBJETS[o0.base] : o0); if (!o || o.emp !== 'coiffe') return '';
     if (o.leg) return 'leg-' + o.leg; if (o.labo) return o.id; const P = PANOS[o.pano]; return (P && P.id) || '';   /* (o.labo : le viseur du drone, cle labo-viseur, 12/12/2026) */
   }
+  /* (l'icone de la coiffe du Dragon Cochon prend le meme rose, sur sa partie : essai-commun.js pose la « -v2 », celle-ci la suit, 23/12/2026) */
+  let iconeRose = false;
+  function iconeRosePoser() { if (iconeRose || typeof OBJETS === 'undefined' || !surSaPartie()) return; Object.values(OBJETS).forEach((o) => { if (o.icone === 'obj-dragoncochon-coiffe-v2') { o.icone = 'obj-dragoncochon-coiffe-v3'; iconeRose = true; } }); }
   /* a chaque image : la coiffe portee suit l'equipement (S_.equip.coiffe) */
   function maj(G) {
-    if (!G || typeof S_ === 'undefined' || !S_) return; const cle = (typeof window.apparatCoiffe === 'function' && window.apparatCoiffe()) || cleEquip(S_.equip && S_.equip.coiffe);   /* (l'apparat porte par-dessus la coiffe : on voit lui, la coiffe garde ses stats, 29zzzi, 18/12/2026) */
+    if (!G || typeof S_ === 'undefined' || !S_) return; iconeRosePoser(); const cle = (typeof window.apparatCoiffe === 'function' && window.apparatCoiffe()) || cleEquip(S_.equip && S_.equip.coiffe);   /* (l'apparat porte par-dessus la coiffe : on voit lui, la coiffe garde ses stats, 29zzzi, 18/12/2026) */
     if (G.userData.coiffeVoulue === cle) return; G.userData.coiffeVoulue = cle;
     porter(G, G.userData.nomSq, cle).then((r) => { G.userData.coiffeInfo = r; }).catch((e) => console.warn('coiffe', e));
   }

@@ -104,7 +104,7 @@ window.__suivi = window.__suivi || ((G, P) => {
         if (etat !== 'mort_1') { etat = null; const am = jouer('mort_1', 0.15, 1); if (am) { am.setLoop(T.LoopOnce, 1); am.clampWhenFinished = true; } etat = 'mort_1'; }
         occupeJusque = 0; an.mixer.update(dt); return; }
       enCombat = o.enCombat();
-      if (P_.houppe) P_.houppe.visible = !(SANS_HOUPPE.includes(G.userData.coiffeVoulue || '') || /^app(?!flammes|aureole)/.test(G.userData.coiffeVoulue || ''));   /* (13/12/2026 : la houppe de la ratonne retiree sous ces coiffes, dans le jeu aussi et plus seulement sur la planche) */
+      if (P_.houppe) P_.houppe.visible = !(SANS_HOUPPE.includes(G.userData.coiffeVoulue || '') || (G.userData.coiffeVoulue === 'labo-viseur' && !!G.userData.coiffeSq) || /^app(?!flammes|aureole)/.test(G.userData.coiffeVoulue || ''));   /* (13/12/2026 : la houppe de la ratonne retiree sous ces coiffes, dans le jeu aussi et plus seulement sur la planche) */
       majCanon();
       if (P_.canon && P_.canon.userData.lueurs && P_.canon.userData.lueurs.length) { const k = 0.45 + 0.3 * Math.sin(now / 1000 * 3.2); P_.canon.userData.lueurs.forEach((x) => { x.material.opacity = k; }); }
       if (P_.canon) P_.canon.visible = enCombat || now - dernierTir() < 6000 || !!(o.local && typeof arene !== 'undefined' && arene && arene.active);   /* (13/12, « je vois pas mon arme », Mathieu : le combat de test ne passait pas par combat ; le flingue sort aussi des qu'il attaque, et reste 6 s) */
