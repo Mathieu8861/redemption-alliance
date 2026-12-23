@@ -6,8 +6,9 @@ const DECOS_FERME = { tous: false, noms: ['rocher', 'gros_rocher', 'champignons'
   vent: { arbre_rond: [0.035, 2.4], pommier: [0.03, 2.0], sapin: [0.03, 2.0], fleurs: [0.04, 0.6], banniere: [0.02, 1.6] } }; /* (vent : [de combien le haut se balance, sa hauteur]) */
 /* LES PLUS DOUCES (23/12/2026, Mathieu : « je suis pas fan des nouvelles deco exterieur, les arbres, champi, fleurs etc, meme les dalles au sol, refais-moi des variantes plus douces,
    moins texture, moins gros ») : deux familles pour ces huit-la, blender/decos-ferme/doux.py. 'a' : rond et lisse ; 'b' : encore plus discret ; '' : celles du 22/12. ?decos=a, b ou
-   detail pour comparer ; DOUCEUR[deco] quand il aura choisi au cas par cas */
-const DECOS_DOUCES = ['rocher', 'gros_rocher', 'champignons', 'fleurs', 'arbre_rond', 'pommier', 'sapin', 'route_pavee'], DOUCEUR = {}, dfStyle = (/[?&]decos=(a|b|detail)\b/.exec(location.search) || [0, 'a'])[1];
+   detail pour comparer ; DOUCEUR[deco] : le choix au cas par cas. Le 23/12 il garde ses decos comme elles sont ('a') mais « les arbres font trop fake, surtout
+   le sapin, ca fait plastoc » : les trois arbres passent a 'c', blender/decos-ferme/arbres.py (mats, irreguliers, de vraies branches) */
+const DECOS_DOUCES = ['rocher', 'gros_rocher', 'champignons', 'fleurs', 'arbre_rond', 'pommier', 'sapin', 'route_pavee'], DOUCEUR = { arbre_rond: 'c', pommier: 'c', sapin: 'c' }, dfStyle = (/[?&]decos=(a|b|c|detail)\b/.exec(location.search) || [0, 'a'])[1];
 const dfVariante = (k) => { const v = DOUCEUR[k] || dfStyle; return DECOS_DOUCES.includes(k) && v !== 'detail' ? k + '_' + v : k; };
 const dfNeufs = {}, dfCharge = {}, dfAnciens = {}, DF_T = { value: 0 };
 let dfAnciennes = /[?&]decos=anciennes/.test(location.search);
