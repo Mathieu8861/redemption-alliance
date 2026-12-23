@@ -7,7 +7,7 @@ if (P12_LA) {
 const debut12 = (n, a, b) => (n <= 11 * VAGUES_PALIER + 5 ? a : b);
 Object.assign(STYLES_CM, { /* (23/12/2026 au soir : les douze rats elances a la place des premiers, 27zc-rats-elances.js ; « go », Mathieu) */
   ratsNuee: { nom: 'La nuée', desc: 'des Piquedés partout, chacun faible, mais chaque piqûre fait saigner',
-    L: () => [['elPiquede', 6], ['elBoutefeu', 1]], P: { horde: 4.63, pv: 0.68, deg: 3.3, vit: 1.15 } },
+    L: () => [['elPiquede', 6], ['elBoutefeu', 1]], P: { horde: 3.75, pv: 0.75, deg: 3.3, vit: 1.15 } },
   ratsRempart: { nom: 'Le rempart', desc: 'les Grillegoûts font bouclier, les Boutefeux crachent derrière : passe sur le côté',
     L: (n) => [['elGrillegout', 2], ['elBoutefeu', 2], ['elPiquede', 2]].concat(n >= 114 ? [['elAreteur', 1]] : []), P: { horde: 2.65, pv: 0.68, deg: 3.4, vit: 1.2 } },
   ratsPoudriere: { nom: 'La poudrière', desc: 'les Kamirats te foncent dessus pour exploser, le Calibrat te pilonne : fais-les sauter au milieu des autres',

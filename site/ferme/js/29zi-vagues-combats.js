@@ -102,6 +102,7 @@ function combatCM(n, k) {
   { const L = LISSAGE_CM, ancien = P.deg, neuf = +(L.base * Math.pow(m, COMBATS_MARE.partDeg) * (L.facons[id] || 1)).toFixed(3), r = ancien / neuf, kh = Math.pow(r, L.partHorde) * (R.hordeL || 1);
     P.deg = neuf; P.cl = null; P.pv = +((P.pv || 1) * Math.pow(r, L.partPv) * (R.pvL || 1)).toFixed(3); P.lisse = { ancien, r: +r.toFixed(3) };
     if (P.horde) P.horde = +(P.horde * kh).toFixed(2); if (P.tempsCM) P.tempsCM.forEach((T) => { T.horde = +(T.horde * kh).toFixed(2); }); }
+  if (n > 11 * VAGUES_PALIER) { const M = MOINS_PLUS_P12; P.deg = +(P.deg * M.deg).toFixed(3); P.pv = +(P.pv * M.pv).toFixed(3); P.vit = +((P.vit || 1) * M.vit).toFixed(3); if (P.horde) P.horde = +(P.horde * M.nb).toFixed(2); if (P.tempsCM) P.tempsCM.forEach((T) => { T.horde = +(T.horde * M.nb).toFixed(2); }); } /* (moins de rats, mais plus forts : ci-dessous) */
   if (R.vit) P.vit = +((P.vit || 1) * R.vit).toFixed(3); /* (la vitesse d'un combat seul : le 104.3, « fini sans perdre 1 hp », Mathieu en Cra, 29/11/2026 : nombre x1,3, vie x1,15, vitesse +10 %) */
   /* (les Axolutins en plus d'un combat, 29/11/2026 au soir : R.axo dans sa troupe, R.axoTemps dans son dernier temps ; le chaman reste unique ailleurs) */
   const axo = (L, a) => { const M = L.map((x) => x.slice()), i = M.findIndex(([t]) => t === 'axolotl'); if (i >= 0) M[i][1] = a; else M.push(['axolotl', a]); return M; };
@@ -110,6 +111,9 @@ function combatCM(n, k) {
   const moins = Object.fromEntries(Object.entries(R).filter(([a]) => a.startsWith('m_')).map(([a, v]) => [a.slice(2), v]));
   return { n, k, id, num, nom, desc, L: R.axo ? axo(S.L(n), R.axo) : S.L(n), P, boss: !!S.boss, axo: R.axo || 0, moins };
 }
+/* MOINS DE RATS, MAIS PLUS FORTS (24/12/2026, Discord : « la vague de base a 65 monstres, faudrait a minima diviser par deux et equilibrer les vagues en augmentant leurs degats, vitesse, vie, etc »,
+   Mathieu) : les vagues 111 a 120, le meme reglage pour toutes les classes ; le robot affine ensuite combat par combat (REGLAGES_CM) */
+const MOINS_PLUS_P12 = { nb: 0.43, pv: 1.7, deg: 1.4, vit: 1.12 };
 const planCM = (n) => (PLAN_CM[n] || []).map((x, k) => combatCM(n, k));
 function compoCM(C) { const r = compoCMbrut(C), M = C.moins || {}; return Object.keys(M).length ? r.map(([t, k]) => [t, Math.max(0, k - (M[t] || 0))]).filter(([, k]) => k > 0) : r; }
 function compoCMbrut(C) {
