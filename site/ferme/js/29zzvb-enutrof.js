@@ -54,7 +54,7 @@ Object.keys(OBJETS).filter((k) => /^arme-arc-/.test(k) || /^leg-.+-arc$/.test(k)
     nom: o.nom.replace(/^Arc\b/, 'Pioche').replace(/\bArc\b/, 'Pioche'), base: o.base ? o.base.replace(/^arme-arc-/, 'arme-pelle-').replace(/-arc$/, '-pelle') : o.base }); });
 setTimeout(() => { try { if (typeof CLASSES_CONTACT !== 'undefined') CLASSES_CONTACT.enu = 'Enutrof'; if (typeof BUGS_CLASSES !== 'undefined') BUGS_CLASSES.enu = 'Enutrof'; if (typeof COUL_MULTI !== 'undefined') COUL_MULTI.enu = '#ffc23a'; } catch (e) { /* rien */ } }, 0);
 /* son portrait sur l'ecran des parties : la photo faite en jeu (essai-commun.js), sinon son portrait fixe */
-window.portraitEnu = (e) => { const eq = e.equip || {}; try { const L = JSON.parse(localStorage.getItem('ferme-portraits-refaits') || '{}'), f = !e.perso || e.perso.sexe === 'f', k = (f ? 'enuF|' : 'enuH|') + (eq.coiffe || '') + '|' + (eq.cape || '') + '|'; if (L[k]) return L[k]; } catch (er) { /* rien */ } return 'assets/icones/heros-' + (e.perso && e.perso.sexe !== 'f' ? '' : 'feminin-') + 'enu.png'; };
+window.portraitEnu = (e) => { const eq = e.equip || {}; try { const L = JSON.parse(localStorage.getItem('ferme-portraits-refaits') || '{}'), f = !e.perso || e.perso.sexe === 'f', k = (window.ENU_DESSIN ? (f ? 'enuDF|' : 'enuDH|') : (f ? 'enuF|' : 'enuH|')) + (eq.coiffe || '') + '|' + (eq.cape || '') + '|'; if (L[k]) return L[k]; } catch (er) { /* rien */ } return 'assets/icones/heros-' + (e.perso && e.perso.sexe !== 'f' ? '' : 'feminin-') + 'enu.png'; };
 
 /* ---------- la boite a outils ---------- */
 const enuI = () => { const P = typeof paysanMesh !== 'undefined' ? paysanMesh : null, I = P && P.userData.raton; return I && I.pointe ? I : null; };
@@ -149,6 +149,8 @@ const ULTIS_ENU = {
 
 /* ---------- le modele : l'Enutrof (traces/perso-v2/essai-enutrof.js) se charge des que le perso est une Enutrof ---------- */
 let ESSAI_ENU = null;
+/* (24/12/2026) l'Enutrof a la pioche du dessin de la copine de Mathieu, homme et femme animes : la classe n'existe que dans le mode test de son compte ; false remet l'ancien */
+if (window.ENU_DESSIN == null) window.ENU_DESSIN = true;
 const chargerEssaiEnu = () => ESSAI_ENU || (ESSAI_ENU = new Promise((ok) => { const s = document.createElement('script'); s.src = 'traces/perso-v2/essai-enutrof.js?v=' + Date.now(); s.onload = ok; s.onerror = ok; document.head.appendChild(s); }));
 setInterval(() => { if (typeof classeDe !== 'function' || classeDe() !== 'enu' || window.ENU2 || window.__enuCharge) return; window.__enuCharge = true; chargerEssaiEnu();
   if (!window.__essaiCommun) { window.__essaiCommun = true; const s2 = document.createElement('script'); s2.src = 'traces/perso-v2/essai-commun.js?v=' + Date.now(); document.head.appendChild(s2); } }, 200);

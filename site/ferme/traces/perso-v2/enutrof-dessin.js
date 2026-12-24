@@ -1,0 +1,101 @@
+/* L'ENUTROF DU DESSIN (24/12/2026, « ok pour l'enutrof femme, fait la meme en version homme », « tu peux animer les deux », Mathieu) : ce qu'il faut en plus de
+   essai-enutrof.js pour le jouer. Charge seulement quand window.ENU_DESSIN est vrai (faux par defaut) : aucun joueur ne telecharge ce fichier ni ses modeles.
+   - ses matieres : une petite palette de couleurs franches a quatre tons (ombre forte, ombre, lumiere, eclat) et un trait d'encre deja dans le fichier ;
+   - ses pieces (blender/enutrof-dessin/animer.py) : le coffre au dos, TOUJOURS visible (il recule de l'epaisseur du tissu sous une cape), les cheveux (ranges
+     sous une coiffe), la pioche, aux couleurs de l'arme portee ;
+   - ses tenues (blender/enutrof-dessin/tenues-jeu.py) : un fichier par coiffe et par cape, taille pour lui ou pour elle ; la cape suit six os animes dans
+     chaque geste (blender/enutrof-dessin/cape.py), aucun calcul de tissu dans le jeu. */
+window.enuDessin = window.enuDessin || (() => {
+  const DOS = 'assets/modeles/essais/persos/enu-dessin/';
+  /* les tenues faites pour lui et elle ; les autres panoplies : aucune piece montree, ses cheveux restent visibles */
+  const FAITES = { coiffe: ['bouftou', 'bwork', 'chafer', 'dragoncochon', 'kanniboul', 'p12couvd'], cape: ['bouftou', 'bwork', 'chafer', 'dragoncochon', 'kanniboul', 'p12couvD'] };
+  const SORTIE = 'gl_FragColor = vec4( outgoingLight, diffuseColor.a );';
+  /* la lumiere vient du haut a gauche de l'ecran, comme pour tout le rendu du jeu (RENDU_B, 27d) : quatre tons a bords nets */
+  const TON = 'float kE = dot(normal, uDirB) * 0.5 + 0.5;\n';
+  function finir(m, sortie, cle) { m.onBeforeCompile = (sh) => { sh.uniforms.uDirB = RENDU_B.dir; sh.fragmentShader = 'uniform vec3 uDirB;\n' + sh.fragmentShader.replace(SORTIE, TON + sortie); }; m.customProgramCacheKey = () => cle; m.needsUpdate = true; return m; }
+  const net = (t) => { if (t && t.encoding !== T.LinearEncoding) { t.encoding = T.LinearEncoding; t.needsUpdate = true; } return t; };
+  function palette(map, peau) { net(map); if (map && map.generateMipmaps) { map.generateMipmaps = false; map.minFilter = map.magFilter = T.NearestFilter; map.needsUpdate = true; }
+    return finir(new T.MeshToonMaterial({ color: '#ffffff', map, gradientMap: grad, skinning: !!peau, side: T.DoubleSide }),
+      'float rE = kE < 0.25 ? 0.0 : kE < 0.55 ? 1.0 : kE < 0.94 ? 2.0 : 3.0;\ngl_FragColor = vec4( texture2D( map, vec2( vUv.x, ( rE + 0.5 ) * 0.25 ) ).rgb + totalEmissiveRadiance, diffuseColor.a );', 'enu-dessin-palette'); }
+  function image(map, peau) { return finir(new T.MeshToonMaterial({ color: '#ffffff', map: net(map), gradientMap: grad, skinning: !!peau, side: T.DoubleSide }),
+    'vec3 oE = kE < 0.25 ? vec3( 0.63, 0.58, 0.58 ) : kE < 0.55 ? vec3( 0.805, 0.77, 0.775 ) : vec3( 1.0 );\ngl_FragColor = vec4( diffuseColor.rgb * oE + totalEmissiveRadiance, diffuseColor.a );', 'enu-dessin-image'); }
+  const ENCRE = {}, encre = (peau) => ENCRE[+!!peau] || (ENCRE[+!!peau] = new T.MeshBasicMaterial({ color: '#1c1310', skinning: !!peau, side: T.FrontSide }));   /* (le trait : une coque deja retournee, dans le fichier) */
+  const matiere = (nom, map, peau) => (nom === 'encre' ? encre(peau) : /^image/.test(nom) ? image(map, peau) : palette(map, peau));
+  function habiller(x, nom, map) { x.material = matiere(nom, map, x.isSkinnedMesh); x.castShadow = nom !== 'encre'; x.receiveShadow = false; x.raycast = () => {}; if (x.isSkinnedMesh) x.frustumCulled = false; }
+
+  /* le corps : appele une fois sur le clone (chargerSquelette a remplace les matieres, son nom d'origine est dans matOrig) */
+  function corps(G) { let peau = null; const L = { bretelles: [], barbe: [] };
+    G.traverse((x) => { if (!x.isSkinnedMesh) return; if (x.name === 'contour') { x.visible = false; return; }
+      const nom = x.userData.matOrig || (x.material.map ? 'peau' : 'encre'), quoi = /^bretelles/.test(x.name) ? 'bretelles' : /^barbe/.test(x.name) ? 'barbe' : ''; habiller(x, nom, x.material.map); if (quoi) L[quoi].push(x); else if (nom !== 'encre' && !peau) peau = x; });
+    const an = G.userData.anim; if (an) { an.peau = []; G.traverse((x) => { if (x.isSkinnedMesh && x.name !== 'contour' && x.material.emissive) an.peau.push(x.material); }); }
+    G.userData.dessin = L; return peau; }
+
+  /* les pieces : posees dans la pose du modele, chacune accrochee a son os par l'inverse de liaison */
+  const OS_PIECES = { coffre: 'mixamorigSpine2', cheveux: 'mixamorigHead', pelle: 'pioche' };
+  function pieces(G, peau, gl, recul, P_) { const sk = peau.skeleton;
+    for (const [n, b0] of Object.entries(OS_PIECES)) { const src = gl.scene.getObjectByName(n), i = sk.bones.findIndex((b) => b.name === b0); if (!src || i < 0) { console.warn('enutrof du dessin : piece ou os manquant', n); continue; }
+      const pc = src.clone(true), poser = (z) => new T.Matrix4().copy(sk.boneInverses[i]).multiply(new T.Matrix4().makeTranslation(0, 0, z)).multiply(src.matrixWorld);
+      pc.traverse((x) => { if (x.isMesh) habiller(x, String(x.material.name || 'peau'), x.material.map); }); poser(0).decompose(pc.position, pc.quaternion, pc.scale);
+      if (n === 'coffre') { pc.userData.pres = pc.position.clone(); pc.userData.loin = new T.Vector3().setFromMatrixPosition(poser(-recul)); }
+      if (n === 'pelle') { /* la pointe de la lame et le bas du manche, dans le repere de la piece (l'os « pioche » : le manche le long de y, la lame du cote des x) */
+        const inv = new T.Matrix4().compose(pc.position, pc.quaternion, pc.scale), v = new T.Vector3(); let bout = null, bas = 9;
+        pc.traverse((x) => { if (!x.isMesh || x.material === encre(false)) return; const A = x.geometry.attributes.position; for (let k = 0; k < A.count; k++) { v.fromBufferAttribute(A, k); const w = v.clone().applyMatrix4(inv); if (!bout || w.x > bout.d) bout = { d: w.x, p: v.clone() }; bas = Math.min(bas, w.y); } });
+        pc.userData.bout = bout.p; pc.userData.bas = bas; }
+      pc.name = 'piece-' + n; sk.bones[i].add(pc); P_[n] = pc; }
+    return P_; }
+
+  /* la pioche aux couleurs de l'arme portee : le fer de la palette change, ses quatre tons gardent leur ecart ; une arme legendaire a le bois sombre */
+  const PAL = {};
+  function pioche(pc, couleur, leg) { if (!pc) return; const cle = (couleur || '') + (leg ? '|leg' : '');
+    pc.traverse((x) => { if (!x.isMesh || !x.material.map) return; const m0 = x.userData.map0 || (x.userData.map0 = x.material.map); if (!cle) { if (x.material.map !== m0) { x.material.map = m0; } return; }
+      if (!PAL[cle]) { const im = m0.image, c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); const D = g.getImageData(0, 0, c.width, c.height), d = D.data, W = c.width;
+        const teindre = (hex, but) => { const h = [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16)), r = Math.floor(c.height * 0.625), b = new T.Color(but); const but255 = [b.r * 255, b.g * 255, b.b * 255];
+          for (let u = 0; u < W; u++) { const o = (r * W + u) * 4; if (Math.abs(d[o] - h[0]) + Math.abs(d[o + 1] - h[1]) + Math.abs(d[o + 2] - h[2]) > 6) continue; const base = [d[o], d[o + 1], d[o + 2]];
+            for (let y = 0; y < c.height; y++) { const q = (y * W + u) * 4; for (let k = 0; k < 3; k++) d[q + k] = Math.max(0, Math.min(255, Math.round(but255[k] * d[q + k] / Math.max(1, base[k])))); } } };
+        if (couleur) { teindre('#94a3b0', couleur); teindre('#4c5661', '#' + new T.Color(couleur).multiplyScalar(0.55).getHexString()); } if (leg) teindre('#8c4427', '#4a2c1a');
+        g.putImageData(D, 0, 0); const t = new T.CanvasTexture(c); t.flipY = false; t.encoding = T.LinearEncoding; t.magFilter = t.minFilter = T.NearestFilter; t.generateMipmaps = false; t.wrapS = t.wrapT = T.ClampToEdgeWrapping; PAL[cle] = t; }
+      x.material.map = PAL[cle]; }); }
+
+  /* les tenues : une coiffe et une cape a la fois, chargees quand elles sont portees */
+  const FICHIERS = {}, charger = (url) => FICHIERS[url] || (FICHIERS[url] = new Promise((ok, ko) => chargeur.load(url + '?v=' + VERSION_MODELES, (gl) => { gl.scene.updateMatrixWorld(true); ok(gl); }, undefined, ko)).catch((e) => { FICHIERS[url] = null; throw e; }));
+  const TOUR = { coiffe: 0, cape: 0 };
+  async function porter(G, peau, sq, quoi, cle) { const ch = quoi + 'Sq', D = G.userData, mien = D['tour_' + quoi] = ++TOUR[quoi];
+    if (!cle || !FAITES[quoi].includes(cle)) { retirer(G, quoi); D[quoi + 'Info'] = { absente: !!cle, cle: cle || '' }; if (cle && quoi === 'cape') D.capeSq = { pano: cle, absente: true, objets: [] }; return; }
+    let gl; try { gl = await charger(DOS + sq + '-' + quoi + '-' + cle + '.glb'); } catch (e) { console.warn('enutrof du dessin : tenue', cle, e); D[quoi + 'Info'] = { absente: true, cle }; return; }
+    if (D['tour_' + quoi] !== mien) return; retirer(G, quoi); const sk = peau.skeleton, objets = [];
+    if (quoi === 'coiffe') { const src = gl.scene.getObjectByName('coiffe'), i = sk.bones.findIndex((b) => b.name === 'mixamorigHead'), o = src.clone(true); o.traverse((x) => { if (x.isMesh) habiller(x, String(x.material.name), x.material.map); });
+      new T.Matrix4().copy(sk.boneInverses[i]).multiply(src.matrixWorld).decompose(o.position, o.quaternion, o.scale); o.name = 'enu-coiffe'; sk.bones[i].add(o); objets.push(o); D.coiffeSq = { cle, objet: o, objets }; }
+    else { const parNom = {}; sk.bones.forEach((b) => { parNom[b.name] = b; });
+      gl.scene.traverse((x) => { if (!x.isSkinnedMesh) return; const os = x.skeleton.bones.map((b) => parNom[b.name] || parNom['mixamorig' + b.name]); if (os.some((b) => !b)) { console.warn('enutrof du dessin : os de cape manquant', cle); return; }
+        const o = new T.SkinnedMesh(x.geometry, x.material); o.name = 'enu-cape'; habiller(o, String(x.material.name), x.material.map); o.bind(new T.Skeleton(os, x.skeleton.boneInverses), x.bindMatrix); peau.parent.add(o); objets.push(o); }); D.capeSq = { pano: cle, objets }; }
+    D[quoi + 'Info'] = { cle }; const an = D.anim; if (an) objets.forEach((r) => r.traverse((x) => { if (x.isMesh && x.material.emissive) an.peau.push(x.material); })); }
+  function retirer(G, quoi) { const s = G.userData[quoi + 'Sq']; if (s) (s.objets || []).forEach((o) => { if (o.parent) o.parent.remove(o); const an = G.userData.anim; if (an) o.traverse((x) => { if (x.isMesh) an.peau = an.peau.filter((m) => m !== x.material); }); }); G.userData[quoi + 'Sq'] = null; }
+
+  /* a chaque image : la coiffe et la cape suivent l'equipement (ou les habits d'apparat), et chaque piece prend sa place */
+  /* un habit d'apparat (skin) pas encore fait pour lui laisse voir la coiffe ou la cape vraiment portee, plutot que rien */
+  const COURT = { coiffe: { couverclard: 'p12couvd' }, cape: { couverclard: 'p12couvD' } };
+  const choisir = (quoi, L) => { L = L.filter(Boolean).map((c) => COURT[quoi][c] || c); return L.find((c) => FAITES[quoi].includes(c)) || L[0] || ''; };
+  function maj(G, peau, sq, P_) { if (typeof S_ === 'undefined' || !S_) return; const eq = S_.equip || {}, D = G.userData;
+    const coiffe = choisir('coiffe', [typeof window.apparatCoiffe === 'function' && window.apparatCoiffe(), window.coiffesSquelette && coiffesSquelette.cleEquip(eq.coiffe)]), p0 = eq.cape ? String(eq.cape).replace(/-cape.*$/, '') : '';
+    const cape = choisir('cape', [typeof window.apparatCape === 'function' && window.apparatCape(), p0 && typeof window.lookP12 === 'function' && window.lookP12(p0, 'cape'), p0]);
+    /* (le Couverclard : son nom court n'existe que quand le palier 12 est charge) */
+    if (D.coiffeVoulue !== coiffe) { D.coiffeVoulue = coiffe; porter(G, peau, sq, 'coiffe', coiffe); }
+    if (D.capeVoulue !== cape) { D.capeVoulue = cape; porter(G, peau, sq, 'cape', cape); }
+    const aCoiffe = !!D.coiffeSq, aCape = !!(D.capeSq && D.capeSq.objets.length), L = D.dessin;
+    if (P_.cheveux) P_.cheveux.visible = !aCoiffe; if (P_.coffre) P_.coffre.position.copy(aCape ? P_.coffre.userData.loin : P_.coffre.userData.pres);
+    L.bretelles.forEach((x) => { x.visible = !aCape; }); L.barbe.forEach((x) => { x.visible = !aCape; }); }   /* (sous une cape : les bretelles et la barbe taillees avec elle) */
+  /* LA PIOCHE PENDANT UN FONDU (le repos vers la marche, un coup vers le repos) : ses os se melangent un par un, et le manche, au bout de la chaine, partait en grand
+     cercle devant le visage. Le temps du fondu, le manche va tout droit de la ou il etait a la ou le nouveau geste le veut, et il se tourne sur lui-meme en meme temps */
+  const CHAINE = ['racine', 'mixamorigHips', 'mixamorigSpine', 'mixamorigSpine1', 'mixamorigSpine2', 'mixamorigRightShoulder', 'mixamorigRightArm', 'mixamorigRightForeArm', 'mixamorigRightHand', 'pioche'];
+  const HAUT = new T.Vector3(0, 1, 0), Q = () => new T.Quaternion();
+  function tenir(G, an) { const D = G.userData, M = D.manche || (D.manche = { cour: null, q: null, q0: null, os: CHAINE.map((n) => G.getObjectByName(n)), voies: {} }), a = an && an.A[an.cour], pi = M.os[M.os.length - 1]; if (!a || !pi || M.os.some((b) => !b)) return;
+    if (M.cour !== an.cour) { M.cour = an.cour; M.q0 = M.q && M.q.clone(); }
+    const w = a.getEffectiveWeight(), mere = Q(); for (let k = 0; k < M.os.length - 1; k++) mere.multiply(M.os[k].quaternion);
+    if (w < 0.999 && M.q0) { const V = M.voies[an.cour] || (M.voies[an.cour] = CHAINE.map((n) => { const t = a.getClip().tracks.find((x) => x.name === n + '.quaternion'); return t ? t.createInterpolant(new Float32Array(4)) : null; }));
+      const but = Q(); V.forEach((v, k) => { but.multiply(v ? Q().fromArray(v.evaluate(a.time)).normalize() : M.os[k].quaternion); });
+      const d0 = HAUT.clone().applyQuaternion(M.q0), d1 = HAUT.clone().applyQuaternion(but), va = Q().setFromUnitVectors(d0, d1), reste = but.clone().multiply(va.clone().multiply(M.q0).invert());
+      let t = 2 * Math.atan2(d1.x * reste.x + d1.y * reste.y + d1.z * reste.z, reste.w); if (t > Math.PI) t -= 2 * Math.PI; if (t < -Math.PI) t += 2 * Math.PI;
+      const q = Q().slerp(va, w).multiply(M.q0), d = HAUT.clone().applyQuaternion(q); q.premultiply(Q().setFromAxisAngle(d, t * w)); pi.quaternion.copy(mere.invert().multiply(q)); pi.updateMatrixWorld(true); M.q = q; }
+    else { M.q0 = null; M.q = mere.multiply(pi.quaternion); } }
+  return { corps, pieces, pioche, porter, maj, tenir, FAITES, DOS, charger };
+})();

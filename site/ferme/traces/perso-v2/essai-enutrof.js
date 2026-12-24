@@ -16,6 +16,12 @@ window.__suivi = window.__suivi || ((G, P) => {   /* (le suivi doux du perso, co
   /* LES DEUX ENUTROF (22/12/2026, l'homme a la barbe pleine, « A, barbe pleine » puis « Oui, lance la 3D », Mathieu) : meme classe, memes gestes, chacun son modele et ses pieces */
   const ENUS = { f: { url: 'assets/modeles/essais/persos/enuF-anime.glb', pieces: 'assets/modeles/jeu/enutrof-pieces.glb', haut: 1.35, cle: 'enuFperso', sq: 'enuF', sens: { canne: 1, epaule: 0, coup: 0 }, paume: true },
     m: { url: 'assets/modeles/essais/persos/enuH-anime.glb', pieces: 'assets/modeles/jeu/enutrof-pieces-h.glb', haut: 1.4, cle: 'enuHperso', sq: 'enuH', vire: -1.64, sens: { canne: 0, epaule: 1, coup: 1 }, tete: [0.25, 0.27] } };   /* (CLE : pas « enuF », que l'HDV charge deja depuis un autre fichier, sans les gestes de combat) */
+  /* L'ENUTROF DU DESSIN (24/12/2026, d'apres le dessin de la copine de Mathieu, « tu peux animer les deux ») : un deuxieme couple, a la pioche de chercheur d'or, le coffre
+     toujours au dos. ETEINT PAR DEFAUT : window.ENU_DESSIN = true le choisit (en direct aussi). Tout ce qu'il a en propre est dans enutrof-dessin.js, charge a ce moment-la ;
+     ses gestes sont ceux de l'ancien (memes noms, memes durees, memes instants), plus ceux du kit : pichenette, planter, wagonnet, creuser, sortir, ruee, grisou. */
+  if (window.ENU_DESSIN == null) window.ENU_DESSIN = false;
+  const ENUS_DESSIN = { f: { dessin: true, url: 'assets/modeles/essais/persos/enuDF-anime.glb', pieces: 'assets/modeles/essais/persos/enuDF-pieces.glb', haut: 1.35, cle: 'enuDFperso', sq: 'enuDF', recul: 0.0454 },
+    m: { dessin: true, url: 'assets/modeles/essais/persos/enuDH-anime.glb', pieces: 'assets/modeles/essais/persos/enuDH-pieces.glb', haut: 1.4, cle: 'enuDHperso', sq: 'enuDH', recul: 0.0469 } };   /* (recul : le coffre s'ecarte du dos de l'epaisseur d'une cape) */
   const R = { ombre: { value: new T.Vector3(0.8, 0.79, 0.82) }, dir: RENDU_B.dir, cle: 'enutrof', lisse: [-0.12, 0.32], contour: '#3b2a1c', ep: 0.0045 };
   const OS_PIECES = { coffre: 'Spine2', pelledos: 'Spine2', chignon: 'Head', lunettes: 'Head', pelle: 'RightHand' };
   const COUL_PIECES = { rouge_noel: '#bc2133', rouge_noel_ombre: '#93182a', fourrure: '#f6f1e9' };
@@ -24,6 +30,7 @@ window.__suivi = window.__suivi || ((G, P) => {   /* (le suivi doux du perso, co
   const script = (src) => new Promise((ok) => { const s = document.createElement('script'); s.src = src + '?v=' + Date.now(); s.onload = ok; s.onerror = ok; document.head.appendChild(s); });
   let SCRIPTS = null;
   const chargerScripts = () => SCRIPTS || (SCRIPTS = (async () => { if (!window.lisserNormales) await script('traces/perso-v2/normales-lissees.js'); if (!window.capesSquelette) await script('traces/perso-v2/capes-squelette.js'); if (!window.coiffesSquelette) await script('traces/perso-v2/coiffes-squelette.js'); })());
+  const scriptDessin = () => (window.enuDessin ? Promise.resolve() : script('traces/perso-v2/enutrof-dessin.js'));
   const PIECES = {};
   const chargerPieces = (url) => PIECES[url] || (PIECES[url] = new Promise((ok, ko) => chargeur.load(url + '?v=' + VERSION_MODELES, (gl) => { gl.scene.updateMatrixWorld(true); ok(gl); }, undefined, ko)).catch((e) => { PIECES[url] = null; throw e; }));
   const toon = (couleur, map, skin) => matiereB(new T.MeshToonMaterial({ color: couleur, map: map || null, gradientMap: grad, skinning: !!skin, side: T.DoubleSide }), R);
@@ -35,9 +42,9 @@ window.__suivi = window.__suivi || ((G, P) => {   /* (le suivi doux du perso, co
 
   /* o : { local, femme (false : l'homme), cible() le perso suivi, etat() sa partie, enu() la classe Enutrof, enCombat(), aTerre(), cibleCombat() } */
   async function creerEnutrof(o) {
-    const E = ENUS[o.femme === false ? 'm' : 'f'];
+    const E = (window.ENU_DESSIN ? ENUS_DESSIN : ENUS)[o.femme === false ? 'm' : 'f'];
     let G = null, an = null, etat = null, p0 = null, vit = 0, tAvant = performance.now(), attaqueVue = null, enCombat = false, occupeJusque = 0, dp = 0, fini = false, coups = 0, dernierCoup = 0, theme = null;
-    const P_ = {}, I = { local: !!o.local, G: null, P_ };
+    const P_ = {}, I = { local: !!o.local, G: null, P_, dessin: !!E.dessin };
     function jouer(nom, fondu, vitesse, boucle) {
       if (etat === nom && boucle) return null;
       etat = nom; const a = jouerAnim(an, nom, fondu == null ? 0.2 : fondu); if (!a) return null;
@@ -55,14 +62,22 @@ window.__suivi = window.__suivi || ((G, P) => {   /* (le suivi doux du perso, co
     I.lancer = () => gesteCoup('tir_1', 1.6);
     I.sort = () => gesteCoup('lancer_1', 1.35, 0.3);
     I.ulti = () => gesteCoup('frappe_1', 1.4, 0.25);
+    /* LE KIT CHERCHEUR D'OR (24/12/2026, js/29zzza-mineur.js) : ses gestes sont joues par leur nom, dans la duree demandee ; de loin, une piece part d'une pichenette, bras tendu,
+       0,18 s en tout ; les ultis : la pioche abattue a deux mains (Coup de grisou), sinon le cri, pioche brandie (l'averse de kamas, la Fievre de l'or) */
+    let piece = -9e9, kit = 0; const parNom = (nom, d) => { if (!an || !an.A[nom]) return false; geste(nom, d ? duree(nom) / d : 1, 0, 0.05); return true; };
+    I.jouerGeste = (nom, d) => { if (!parNom(nom, d)) return false; kit = performance.now() + (d || duree(nom)) * 900; return true; };
+    if (E.dessin) { const coup0 = I.coup; I.coup = () => { if (performance.now() >= kit) coup0(); };   /* (l'attaque automatique tombe quand meme, mais elle ne coupe pas le geste d'un sort en plein milieu) */
+      I.lancer = () => { piece = performance.now(); if (piece >= kit && parNom('pichenette', 0.18)) occupeJusque = piece + 240; };   /* (le bras reste tendu le temps que la piece parte) */
+      I.ulti = () => { const e = o.etat(); I.jouerGeste(e && e.ulti === 'mono' ? 'grisou' : 'ruee', e && e.ulti === 'mono' ? 0.6 : 0.45); }; }
     const avecEtat = (f) => { if (o.local) return f(); const s0 = S_; S_ = o.etat(); try { return f(); } finally { S_ = s0; } };
     /* le bout de la pelle en main, dans le monde (d'ou partent les kamas) */
-    I.pointe = () => { const p = P_.pelle; if (!G) return null; if (p && p.visible && p.userData.bout) { G.updateMatrixWorld(true); return p.localToWorld(p.userData.bout.clone()); }
+    I.pointe = () => { const p = P_.pelle; if (!G) return null; if (E.dessin && performance.now() - piece < 400) { const m = G.getObjectByName('mixamorigLeftHandIndex1'); if (m) { G.updateMatrixWorld(true); return m.getWorldPosition(new T.Vector3()); } }   /* (la piece part de la main libre) */
+      if (p && p.visible && p.userData.bout) { G.updateMatrixWorld(true); return p.localToWorld(p.userData.bout.clone()); }
       const c = o.cible(); return c ? c.position.clone().add(new T.Vector3(0, 0.9, 0)) : null; };
     I.pelleSrc = () => PIECES_SRC.pelle || null;
     const PIECES_SRC = {};
     function majPelle() { const e = o.etat(), th = themePelle(e && e.equip && e.equip.arme); if (th === theme || !P_.pelle) return; theme = th;
-      const leg = th.startsWith('leg:'), c = th ? COUL_PELLE[leg ? th.slice(4) : th] : null;
+      const leg = th.startsWith('leg:'), c = th ? COUL_PELLE[leg ? th.slice(4) : th] : null; if (E.dessin) { enuDessin.pioche(P_.pelle, c, leg); return; }
       P_.pelle.traverse((x) => { if (!x.isMesh || !x.userData.mat0) return; const n = x.userData.mat0; let col = x.userData.col0;
         if (c && n === 'laiton') col = new T.Color(c); else if (c && n === 'laiton_fonce') col = new T.Color(c).multiplyScalar(0.72); else if (leg && n === 'bois') col = new T.Color('#3a2416'); else if (leg && n === 'bois_clair') col = new T.Color('#5a3a22');
         x.material.color.copy(col); });
@@ -98,7 +113,7 @@ window.__suivi = window.__suivi || ((G, P) => {   /* (le suivi doux du perso, co
       poserQ(H, best); }
     const DOIGTS = ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'], TEN = { mode: '', w: 0, g: 0, r: 0 };
     const DEUX_MAINS = { coup_1: 1, coup_2: 1, tir_1: 1, lancer_1: 1, frappe_1: 1 };
-    function tenirPelle(nom, dt) { const pl = P_.pelle; if (!pl || !pl.visible || !osB('RightHand') || window.ENU_SANS_TENUE) { TEN.w = TEN.g = 0; return; }
+    function tenirPelle(nom, dt) { if (E.dessin) { enuDessin.tenir(G, an); return; } /* (la pioche a son os : elle est deja en main dans chaque geste) */ const pl = P_.pelle; if (!pl || !pl.visible || !osB('RightHand') || window.ENU_SANS_TENUE) { TEN.w = TEN.g = 0; return; }
       const mode = /^repos/.test(nom || '') ? 'canne' : /^(marche|course|bond)/.test(nom || '') ? 'epaule' : '', deux = !!DEUX_MAINS[nom], K = Math.min(1, dt * 9);
       if (mode && mode !== TEN.mode) { TEN.mode = mode; if (TEN.w < 0.05) TEN.w = 0; } TEN.w += ((mode ? 1 : 0) - TEN.w) * K; TEN.g += ((deux ? 1 : 0) - TEN.g) * K;
       /* (la pelle se retourne dans le poing : lame en bas quand il s'appuie dessus, lame du cote du pouce sur l'epaule et pour frapper, comme une hache) */
@@ -135,7 +150,8 @@ window.__suivi = window.__suivi || ((G, P) => {   /* (le suivi doux du perso, co
       const now = performance.now(); if (persoAttend(tAvant)) return; const dt = Math.min(0.1, (now - tAvant) / 1000); tAvant = now;
       const P = o.cible(); if (!G || !P) return;
       if (P.userData.raton !== I) P.userData.raton = I;   /* (meme champ que le Roublard : le perso du jeu sait qui joue a sa place, 29zzw ne le cache pas) */
-      avecEtat(() => { if (window.capesSquelette) try { capesSquelette.maj(G); } catch (e) { console.warn('cape', e); } if (window.coiffesSquelette) try { coiffesSquelette.maj(G); } catch (e) { console.warn('coiffe', e); } });
+      if (E.dessin) avecEtat(() => { try { enuDessin.maj(G, I.peau, E.sq, P_); } catch (e) { console.warn('enutrof du dessin', e); } });
+      else avecEtat(() => { if (window.capesSquelette) try { capesSquelette.maj(G); } catch (e) { console.warn('cape', e); } if (window.coiffesSquelette) try { coiffesSquelette.maj(G); } catch (e) { console.warn('coiffe', e); } });
       if (!o.enu()) { if (G.visible) { G.visible = false; P.visible = true; } return; }
       const sousTerre = !!P.userData.sousTerre; if (G.visible === sousTerre) G.visible = !sousTerre;   /* (la Galerie, 24/12/2026 : sous terre, on ne voit que la bosse qui file) */
       if (P.visible) P.visible = false;
@@ -150,16 +166,17 @@ window.__suivi = window.__suivi || ((G, P) => {   /* (le suivi doux du perso, co
       enCombat = o.enCombat(); majPelle();
       const coiffe = G.userData.coiffeVoulue || (window.apparatCoiffe && o.local ? apparatCoiffe() : '');
       if (P_.chignon) P_.chignon.visible = !(coiffe && SANS_CHIGNON(coiffe));
-      if (P_.coffre) P_.coffre.visible = !eq.cape && !G.userData.capeSq;   /* (24/12/2026 : une cape de skin portee seule range aussi le coffre et la pelle, ils passaient par-dessus) */
+      if (P_.coffre) P_.coffre.visible = E.dessin || (!eq.cape && !G.userData.capeSq);   /* (24/12/2026 : une cape de skin portee seule range aussi le coffre et la pelle, ils passaient par-dessus) */
       const enMain = enCombat || now - dernierCoup < 6000 || !!(o.local && typeof arene !== 'undefined' && arene && arene.active);
-      if (P_.pelle) P_.pelle.visible = enMain; if (P_.pelledos) P_.pelledos.visible = !enMain && !eq.cape && !G.userData.capeSq;
+      if (P_.pelle) P_.pelle.visible = enMain || !!E.dessin; if (P_.pelledos) P_.pelledos.visible = !enMain && !eq.cape && !G.userData.capeSq;
       if (o.aTerre()) {
         if (etat !== 'mort_1') { etat = null; jouer('mort_1', 0.15, 1); etat = 'mort_1'; }
         occupeJusque = 0; an.mixer.update(dt); return; }
       const a = u.attaque || null;
-      if (u.enVol) { if (etat !== 'bond_1') { etat = null; jouer('bond_1', 0.08, 1.25); } occupeJusque = now + 120; }
+      if (u.enVol && E.dessin && u.enuVol) { /* (la Galerie : « creuser » puis « sortir » gardent la main) */ }
+      else if (u.enVol) { if (etat !== 'bond_1') { etat = null; jouer('bond_1', 0.08, 1.25); } occupeJusque = now + 120; }
       else if (a && a !== attaqueVue) { attaqueVue = a; dernierCoup = now; if (a.enuGeste) a.enuGeste(I); else if (o.enu()) { const c = o.cibleCombat(), dd = c ? Math.hypot(c.x - p.x, c.z - p.z) : 99; (dd <= (typeof ENU !== 'undefined' ? ENU.melee + 0.6 : 3.6) ? I.coup : I.lancer)(); } }
-      if (now < occupeJusque) { an.mixer.update(dt); tenirPelle(etat, dt); if (window.capesSquelette) capesSquelette.ressorts(G, dt); return; }
+      if (now < occupeJusque) { an.mixer.update(dt); tenirPelle(etat, dt); if (window.capesSquelette && !E.dessin) capesSquelette.ressorts(G, dt); return; }
       /* LA MARCHE (« elle est lente ») : la marche de base ralentie, a petits pas ; elle ne court qu'au-dela de 3,6 */
       if (etat && /^(marche|course)/.test(etat) ? vit > 0.25 : vit > 0.5) {
         const court = (etat === 'course_1' || etat === 'courseH_1') ? vit > 3.2 : vit > 3.9;
@@ -167,20 +184,21 @@ window.__suivi = window.__suivi || ((G, P) => {   /* (le suivi doux du perso, co
         else jouer(enCombat ? 'marche_1' : 'marcheH_1', 0.2, Math.max(0.6, vit / 2.0), true);
         if (an.A[etat]) an.A[etat].timeScale = /^course/.test(etat) ? Math.max(0.7, vit / 5.6) : Math.max(0.6, vit / 2.0);
       } else jouer(enCombat ? 'repos_1' : 'reposH_1', 0.15, 1, true);
-      an.mixer.update(dt); tenirPelle(etat, dt); if (window.capesSquelette) capesSquelette.ressorts(G, dt);
+      an.mixer.update(dt); tenirPelle(etat, dt); if (window.capesSquelette && !E.dessin) capesSquelette.ressorts(G, dt);
     }
     I.fin = () => { fini = true; const P = o.cible(); if (P && P.userData.raton === I) P.userData.raton = null; if (G && G.parent) G.parent.remove(G); };
     await chargerSquelette(E.cle, E.url, E.haut); if (fini) return I; G = clonerSquelette(E.cle); an = G.userData.anim; I.G = G;
     await chargerScripts();
-    let peau = null;
-    G.traverse((x) => { if (!x.isMesh) return; x.raycast = () => {};
+    let peau = null; if (E.dessin) { await scriptDessin(); peau = I.peau = enuDessin.corps(G); }
+    if (!E.dessin) G.traverse((x) => { if (!x.isMesh) return; x.raycast = () => {};
       if (x.isSkinnedMesh && x.name === 'contour') { x.visible = false; return; }
       if (x.isSkinnedMesh) { if (window.lisserNormales && !x.geometry.userData.lisseEnu) { lisserNormales(x.geometry, 0.022, 0.09, 0.6); x.geometry.userData.lisseEnu = true; }
         const map = x.material.map || null; if (map) { map.encoding = T.LinearEncoding; map.needsUpdate = true; } x.material = toon(map ? '#ffffff' : '#888888', map, true); x.castShadow = true; if (!peau) { peau = x; I.peau = x; } } });
     G.traverse((x) => { x.raycast = () => {}; });
     jouer('reposH_1', 0, 1, true); an.mixer.update(0); G.updateMatrixWorld(true);
     /* les pieces, accrochees a leurs os par l'inverse de liaison (comme a l'HDV, 29zzzf) */
-    try { const gl = await chargerPieces(E.pieces), sk = peau.skeleton;
+    if (E.dessin) { try { const gl = await chargerPieces(E.pieces); enuDessin.pieces(G, peau, gl, E.recul, P_); Object.keys(P_).forEach((n) => { PIECES_SRC[n] = gl.scene.getObjectByName(n); }); } catch (e) { console.warn('enutrof du dessin : pieces', e); } }
+    else try { const gl = await chargerPieces(E.pieces), sk = peau.skeleton;
       const os_ = (n) => G.getObjectByName('mixamorig' + n) || G.getObjectByName('mixamorig:' + n);
       for (const [n, b0] of Object.entries(OS_PIECES)) {
         const src = gl.scene.getObjectByName(n), b = os_(b0), i = b ? sk.bones.indexOf(b) : -1; if (!src && o.femme === false && (n === 'chignon' || n === 'lunettes')) continue; /* (l'homme n'en a pas) */ if (!src || i < 0) { console.warn('enutrof : piece ou os manquant', n, b0); continue; }
@@ -214,6 +232,6 @@ window.__suivi = window.__suivi || ((G, P) => {   /* (le suivi doux du perso, co
     window.ENU_I = I; window.ENU2 = I.G; I.femme = femme; return I; };
     /* (l'homme ou la femme, comme choisi dans les Options : le changement se fait en direct) */
     const femmeVoulue = () => !(typeof sexeDe === 'function' && sexeDe() === 'm'); let I = await lancer(femmeVoulue());
-    for (;;) { await att(400); if (classeDe() !== 'enu' || I.femme === femmeVoulue()) continue; const avant = I; I = await lancer(femmeVoulue()); avant.fin(); }
+    for (;;) { await att(400); if (classeDe() !== 'enu' || (I.femme === femmeVoulue() && I.dessin === !!window.ENU_DESSIN)) continue; const avant = I; I = await lancer(femmeVoulue()); avant.fin(); }
   })().catch((e) => console.error('essai enutrof', e));
 })();
