@@ -1010,15 +1010,22 @@ function hacheBoomerang(pt) {
   fin.y = solA(fin.x, fin.z) + yH; g.position.copy(de); secousse(0.05, 0.12); son('epee');
   const touchesA = new Set(), touchesR = new Set(), dejaTire = new Set(); let t = 0; const p0 = new T.Vector3(pp.x, pp.y, pp.z), sens = Math.random() < 0.5 ? -1 : 1, D = H.portee - 0.5;
   /* LA BOUCLE : une ellipse, elle part en courbe d'un cote, tourne au bout (5 cases) et revient par l'autre cote ; son point d'arrivee suit le Iop la ou il est */
-  const toucher = (set, mult, tirer) => { if (c0.fin) return; const p = g.position; c0.monstres.forEach((o) => { if (o.etat !== 'actif' || set.has(o)) return; const r = Math.max(H.largeur * 0.6, H.large * 0.75) + 0.3 * (o.d.ombre || 1); /* (la boucle s'ecarte de la ligne : la touche couvre l'ecart, un monstre sur la ligne est touche a l'aller et au retour) */
-      if (Math.hypot(o.x - p.x, o.z - p.z) > r) return; set.add(o); etoileImpact(new T.Vector3(o.x, o.m.position.y + (o.haut || 1) * 0.5, o.z), 0.85, '#ffd27a'); blesser(o, Math.round(st.deg * mult), true);
-      if (tirer && o.etat === 'actif' && !dejaTire.has(o) && !(o.d.boss || o.d.demi || o.boss || o.ancre)) { dejaTire.add(o); const x0 = o.x, z0 = o.z, q = paysanMesh.position, d = Math.hypot(q.x - x0, q.z - z0), pas = Math.max(0, Math.min(H.tire, d - 1.3)); if (pas > 0.05) { const ux = (q.x - x0) / d, uz = (q.z - z0) / d;
-          fxVie(o.m || g, 0.2, (k) => { if (o.etat !== 'actif') return; const e = 1 - Math.pow(1 - k, 2); o.x = x0 + ux * pas * e; o.z = z0 + uz * pas * e; }); poussiere(o.x, solA(o.x, o.z), o.z, 4, 0.6, '#b8ab94'); } } }); };
+  /* (24/12/2026, « le retour fait pas toujours les degats, et certains monstres deviennent invisibles apres », Mathieu : l'elan vers le Iop passait par fxVie, qui retire son objet a la fin, donc le
+     monstre lui-meme ; et au retour la hache, partie de l'autre cote de la boucle, passait a plus de 1,2 des monstres un peu de cote. Un monstre touche a l'aller est maintenant toujours retouche :
+     au moment ou la hache repasse a sa hauteur, ou quand le Iop la rattrape. Le chemin entre deux images compte aussi (un appareil lent sautait des monstres) */
+  const avance = (x, z) => (x - p0.x) * Math.sin(a) + (z - p0.z) * Math.cos(a), av0 = new T.Vector3().copy(de);
+  const dansLigne = (o) => avance(o.x, o.z) > 0 && Math.abs((o.x - p0.x) * Math.cos(a) - (o.z - p0.z) * Math.sin(a)) <= H.largeur * 0.6 + 0.3 * (o.d.ombre || 1); /* (dans la ligne visee : toujours touche a l'aller) */
+  const tirerVers = (o) => { dejaTire.add(o); const x0 = o.x, z0 = o.z, q = paysanMesh.position, d = Math.hypot(q.x - x0, q.z - z0), pas = Math.max(0, Math.min(H.tire, d - 1.3)); if (pas < 0.05) return; const X = x0 + (q.x - x0) / d * pas, Z = z0 + (q.z - z0) / d * pas; if (!solSort(X, Z)) return;
+    let k = 0; deplacerMonstreMulti(o, X, Z, 0.2); effets.push((dt) => { k += dt / 0.2; if (combat !== c0 || o.etat !== 'actif') return true; const m = Math.min(1, k), e = 1 - (1 - m) * (1 - m); o.x = x0 + (X - x0) * e; o.z = z0 + (Z - z0) * e; return m >= 1; }); poussiere(x0, solA(x0, z0), z0, 4, 0.6, '#b8ab94'); };
+  const coup = (o, set, mult, tirer) => { set.add(o); etoileImpact(new T.Vector3(o.x, o.m.position.y + (o.haut || 1) * 0.5, o.z), 0.85, '#ffd27a'); blesser(o, Math.round(st.deg * mult), true); if (tirer && o.etat === 'actif' && !dejaTire.has(o) && !(o.d.boss || o.d.demi || o.boss || o.ancre)) tirerVers(o); };
+  const toucher = (set, mult, retour, fini) => { if (c0.fin) return; const p = g.position, lx = p.x - av0.x, lz = p.z - av0.z, l2 = lx * lx + lz * lz, ah = avance(p.x, p.z);
+    c0.monstres.slice().forEach((o) => { if (c0.fin || o.etat !== 'actif' || set.has(o)) return; const r = Math.max(H.largeur * 0.6, H.large * 0.75) + 0.3 * (o.d.ombre || 1), k = l2 > 1e-6 ? Math.max(0, Math.min(1, ((o.x - av0.x) * lx + (o.z - av0.z) * lz) / l2)) : 0; /* (la distance au chemin parcouru depuis l'image d'avant) */
+      if (Math.hypot(o.x - av0.x - lx * k, o.z - av0.z - lz * k) <= r || (retour ? touchesA.has(o) && (fini || ah <= avance(o.x, o.z)) : dansLigne(o) && ah >= avance(o.x, o.z))) coup(o, set, mult, retour); }); av0.copy(p); };
   effets.push((dt) => { t += dt; if (combat !== c0 || c0.fin) { jeter(g); return true; }
     const sv = Math.min(1, t / H.duree), th = sv * Math.PI * 2, q = paysanMesh.position, av = D * (1 - Math.cos(th)) / 2, la = sens * H.large * Math.sin(th), e = sv * sv * (3 - 2 * sv);
     const x = p0.x + Math.sin(a) * (0.5 + av) + Math.cos(a) * la + (q.x - p0.x) * e, z = p0.z + Math.cos(a) * (0.5 + av) - Math.sin(a) * la + (q.z - p0.z) * e;
     g.position.set(x, solA(x, z) + yH, z); tour.rotation.y += dt * 20 * sens; penche.rotation.y = versCameraY(g.position);
-    if (sv < 0.5) toucher(touchesA, H.aller, false); else toucher(touchesR, H.retour, true);
+    if (sv < 0.5) toucher(touchesA, H.aller, false); else toucher(touchesR, H.retour, true, sv >= 1);
     if (sv >= 1) { flashLumiere(q.x, q.y + 1.2, q.z, '#ffd27a', 1.4, 3, 0.18); etoileImpact(new T.Vector3(q.x, q.y + 1.2, q.z), 0.5, '#ffffff'); jeter(g); return true; } /* (il la rattrape) */
     traineeFleche(g.position); if (fxAlea() < 0.5) emettre(FX_VIF, 1, { x: g.position.x, y: g.position.y, z: g.position.z, r: 0.3, v: [0, 0.6, 0], dv: 0.5, vie: [0.15, 0.3], taille: [0.1, 0.02], c: ['#ffffff', '#ffd27a'], a: 0.9 });
     return false; });
