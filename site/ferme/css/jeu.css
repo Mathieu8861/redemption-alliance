@@ -338,7 +338,7 @@ ul.passifs { margin: 3px 0 0; padding-left: 16px; } ul.passifs li { margin: 2px 
 .panneau { z-index: 3; position: absolute; right: 12px; top: calc(64px + env(safe-area-inset-top, 0px)); width: 236px; background: var(--papier); border: 3px solid var(--bord); border-radius: 16px; box-shadow: 0 5px 0 var(--bord); padding: 9px 11px; display: grid; gap: 5px; font-variant-numeric: tabular-nums; }
 .panneau h2 { margin: 0; font: 400 1rem/1 var(--f-titre); }
 .panneau .l { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.panneau .l .n { display: flex; align-items: center; gap: 7px; min-width: 0; } /* (l'icone de ce que c'est, devant : 13/10/2026) */
+.panneau .l .n { display: flex; align-items: center; gap: 7px; min-width: 0; text-wrap: balance; } /* (l'icone de ce que c'est, devant : 13/10/2026) */
 .gi { position: relative; flex: none; width: 24px; height: 24px; } .gi img { display: block; width: 24px; height: 24px; object-fit: contain; }
 .ligne .gl { display: flex; align-items: center; gap: 9px; min-width: 0; } .ligne .gi, .ligne .gi img { width: 30px; height: 30px; } /* (la fenetre de la grange, 13/10/2026) */
 .gi i { position: absolute; right: -4px; bottom: -3px; width: 14px; height: 14px; border-radius: 50%; background: #2b2d31; border: 1.5px solid var(--bord); display: grid; place-items: center; } .gi i svg { width: 10px; height: 10px; }
@@ -479,17 +479,17 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .btn-bestiaire .btn { display: inline-flex; align-items: center; gap: 6px; } .btn-bestiaire .pc { width: 18px; height: 18px; }
 @media (max-width: 760px) { .bx-corps { grid-template-columns: 1fr; } .bx-grille { grid-template-columns: repeat(5, 1fr); } .bx-stats { grid-template-columns: repeat(2, 1fr); } }
 .carte.grange h2 { gap: 10px; } .gr-valeur { font: 800 .78rem/1.2 var(--f-texte); color: #a9adb5; margin-right: auto; } .gr-valeur b { color: var(--kamas); }
-.gr-corps { display: grid; grid-template-columns: 1.45fr 1fr; gap: 16px; align-items: start; }
+.gr-corps { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 .gr-titre { margin: 10px 0 6px; font: 400 .98rem/1 var(--f-titre); display: flex; align-items: baseline; gap: 6px; } .gr-gauche > .gr-titre:first-child, .gr-carte > .gr-titre:first-child { margin-top: 0; }
 .gr-titre small { font: 800 .72rem/1 var(--f-texte); color: #a9adb5; margin-left: auto; }
 @media (max-width: 720px) { .casino-barre { left: 8px; right: 8px; transform: none; flex-wrap: wrap; justify-content: center; white-space: normal; text-align: center; } } /* (mobile : la barre du casino ne deborde plus, 07/11/2026) */
 .carte.hdv { height: min(86vh, 700px); } /* (l'HDV garde la meme hauteur d'un onglet a l'autre, 07/11/2026) */
-.gr-grille { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.gr-grille { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 .gr-case { position: relative; aspect-ratio: 1; background: #2b2d31; border: 2.5px solid var(--bord); border-radius: 12px; display: grid; place-items: center; box-shadow: 0 2px 0 var(--bord); padding: 0; cursor: pointer; }
 .gr-case img { width: 68%; height: 68%; object-fit: contain; pointer-events: none; }
 .gr-case b { position: absolute; right: 4px; bottom: 1px; font: 800 .74rem/1.2 var(--f-texte); color: #fff; text-shadow: 0 0 3px #15161a, 0 0 2px #15161a; pointer-events: none; }
 .gr-case.rare { border-color: #43464e; box-shadow: 0 2px 0 #7b4fc9; } .gr-case.vide { background: transparent; border-style: dashed; box-shadow: none; opacity: .35; cursor: default; }
-.gr-item { display: flex; flex-direction: column; gap: 3px; min-width: 0; } .gr-nom { font: 700 .56rem/1.1 var(--f-texte); font-style: normal; color: #b9bcc4; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; } /* (le nom sous chaque case de la grange, 07/11/2026) */
+.gr-item { display: flex; flex-direction: column; gap: 3px; min-width: 0; } .gr-nom { font: 700 .6rem/1.12 var(--f-texte); font-style: normal; color: #b9bcc4; text-align: center; text-wrap: balance; pointer-events: none; } /* (le nom sous chaque case de la grange, 07/11/2026) */
 .gr-case.choisie { outline: 3px solid var(--or); outline-offset: 2px; } .gr-case:not(.vide):hover { transform: translateY(-1px); }
 .gr-graine { position: relative; display: inline-grid; place-items: center; width: 68%; height: 68%; pointer-events: none; } .gr-graine img { width: 100%; height: 100%; }
 .gr-graine::after { content: ''; position: absolute; left: -14%; top: -10%; width: 13px; height: 13px; border-radius: 50%; border: 1.5px solid var(--bord); background: #2b2d31 url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12"><path d="M6 10V5M6 6c-2 0-3-1-3-3 2 0 3 1 3 3zm0 0c2 0 3-1 3-3-2 0-3 1-3 3z" stroke="%233f8a2e" stroke-width="1.4" fill="none"/></svg>') center/10px no-repeat; }
@@ -509,7 +509,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .gr-amel img { width: 28px; height: 28px; object-fit: contain; } .gr-amel > .btn, .gr-amel > .gr-aide { margin-left: auto; }
 .gr-menace { font-size: .74rem; font-weight: 700; color: #e38078; background: #592922; border: 2px solid #43464e; border-radius: 10px; padding: 6px 8px; margin-top: 8px; }
 .gr-pied { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
-@media (max-width: 760px) { .gr-corps { grid-template-columns: 1fr; } .gr-grille { grid-template-columns: repeat(5, 1fr); } .gr-case.vide { display: none; } } /* (sur telephone : pas de cases vides qui tombent seules sur une ligne) */
+@media (max-width: 760px) { .gr-corps { grid-template-columns: minmax(0, 1fr); } .gr-grille { grid-template-columns: repeat(5, minmax(0, 1fr)); } .gr-case.vide { display: none; } } /* (sur telephone : pas de cases vides qui tombent seules sur une ligne) */
 .carte h2 { margin: 0 0 8px; font: 400 1.4rem/1 var(--f-titre); display: flex; justify-content: space-between; align-items: center; }
 .carte h2 button { background: none; border: 0; font-size: 1.4rem; }
 .ligne { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 0; border-top: 2px solid #43464e; }
@@ -571,8 +571,8 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .bv-vol img { width: 32px; height: 32px; object-fit: contain; } .bv-vol .abattu img { filter: grayscale(1) opacity(.45); } .bv-vol .abattu::after { content: ''; position: absolute; inset: 5px; background: linear-gradient(45deg, transparent 44%, var(--rouge) 44% 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, var(--rouge) 44% 56%, transparent 56%); }
 .bv-vol .enfui { border-color: var(--rouge); background: #592922; } .bv-vol .enfui::after { content: '➜'; position: absolute; right: -10px; top: -8px; font: 800 .9rem/1 var(--f-texte); color: var(--rouge); }
 .bv-leg { text-align: center; font: 800 .82rem/1.2 var(--f-texte); color: #a9adb5; margin-bottom: 10px; }
-.bv-grille { display: grid; grid-template-columns: repeat(var(--n, 4), 1fr); gap: 8px; } @media (max-width: 520px) { .bv-grille { grid-template-columns: repeat(2, 1fr); } } /* (une seule rangee, jusqu'a 4 vignettes ; plus, elles passent a la ligne) */ .bv-t { border: 3px solid var(--bord); border-radius: 14px; padding: 8px 4px 6px; text-align: center; background: #2b2d31; box-shadow: 0 3px 0 var(--bord); }
-.bv-t img { width: 50px; height: 50px; object-fit: contain; display: block; margin: 0 auto 2px; } .bv-t b { display: block; font: 400 1.55rem/1 var(--f-titre); } .bv-t span { font: 700 .7rem/1.15 var(--f-texte); color: #a9adb5; } .bv-t small { display: block; font-size: .64rem; }
+.bv-tuiles { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; } @media (max-width: 520px) { .bv-tuiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bv-tuiles .bv-t:last-child:nth-child(odd) { grid-column: 1 / -1; } } /* (une seule rangee, jusqu'a 4 vignettes ; plus, elles passent a la ligne) */ .bv-t { border: 3px solid var(--bord); border-radius: 14px; padding: 8px 4px 6px; text-align: center; background: #2b2d31; box-shadow: 0 3px 0 var(--bord); }
+.bv-t img { width: 50px; height: 50px; object-fit: contain; display: block; margin: 0 auto 2px; } .bv-t b { display: block; font: 400 1.55rem/1 var(--f-titre); } .bv-t span { display: block; font: 700 .74rem/1.2 var(--f-texte); color: #a9adb5; text-wrap: balance; } .bv-t small { display: block; margin-top: 2px; font-size: .68rem; line-height: 1.2; text-wrap: balance; }
 .bv-t.g { background: #3c5922; } .bv-t.g b { color: #98df7c; } .bv-t.p { background: #592922; border-color: #a8231b; } .bv-t.p b { color: var(--rouge); } .bv-t.n b { color: var(--encre); } /* (la fin de simu VSA en vignettes, proposition C) */
 .musiques-opt { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; } .musiques-opt .sexe { font-size: .78rem; padding: 6px 11px; }
 .curseur-son { display: flex; align-items: center; gap: 8px; font-size: .78rem; font-weight: 800; margin-top: 6px; } .curseur-son input { flex: 1; max-width: 220px; accent-color: var(--kamas); }
@@ -1902,7 +1902,7 @@ body.fp-en-glisse, body.fp-en-glisse * { cursor: grabbing !important; user-selec
 /* (25/11/2026, le bilan du labo : « attention aux textes qui depassent a droite : salles nettoyees, degats, Wabbits liberes », Mathieu) : les deux colonnes ne
    s'elargissent plus au-dela du cadre, le nom de la ligne passe a la ligne plutot que de pousser le chiffre dehors ; une ligne longue prend toute la largeur */
 .recap-combat { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } @media (max-width: 520px) { .recap-combat { grid-template-columns: minmax(0, 1fr); } }
-.rc-l span { min-width: 0; } .rc-l.large { grid-column: 1 / -1; } .recap-combat .rc-l span { flex: 1 0 auto; } .recap-combat .rc-l b { white-space: normal; text-align: right; text-wrap: balance; } /* (un nombre a cinq chiffres passait sur son libelle, 23/12/2026) */
+.rc-l span { min-width: 0; } .rc-l.large { grid-column: 1 / -1; } .recap-combat .rc-l span { flex: 1 1 auto; min-width: min-content; text-wrap: balance; } .recap-combat .rc-l b { white-space: normal; text-align: right; text-wrap: balance; } /* (un nombre a cinq chiffres passait sur son libelle, 23/12/2026) */
 /* (26/11/2026) les cartes LEGENDAIRES de l'Arene (28d-cartes-arene.js) : un cadre dore qui luit, le mot « Legendaire » en bandeau */
 .bca.leg .bca-face:first-child { border-color: #b8862a; box-shadow: 0 .36em 0 #6e4a10, 0 0 0 .28em #ffd65a, 0 0 1.6em .3em rgba(255,200,70,.55); animation: bcaLueur 1.8s ease-in-out infinite alternate; }
 .bca.leg .bca-face:first-child::after { border-color: rgba(184,134,42,.55); } .bca.leg .bca-effet { color: #ffd65a; }
@@ -2103,16 +2103,18 @@ body.fp-en-glisse, body.fp-en-glisse * { cursor: grabbing !important; user-selec
   #carte.fiche-a .fp-corps > .fp-bloc:first-child { grid-row: span 2; }
 }
 @media (max-width: 440px) {
-  #carte.fiche-a .fp-onglets { gap: 4px; }
-  #carte.fiche-a .fp-onglets button { flex: 1 1 auto; min-width: 0; padding: 6px 7px 5px; font-size: .72rem; }
+  #carte.fiche-a .fp-onglets { gap: 3px; padding: 12px 8px 0; } #carte.fiche-a .fp-onglets em { position: absolute; top: -8px; right: -3px; margin: 0; padding: 1px 5px; line-height: 1.2; } /* (24/12/2026 : cinq onglets, avec les Succes ; ils se chevauchaient, le nombre passe dans le coin) */
+  #carte.fiche-a .fp-tete { gap: 8px 9px; } #carte.fiche-a .fp-tete > :nth-child(2) { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; } #carte.fiche-a .fp-tete b { font-size: 1.12rem; } #carte.fiche-a .fp-kamas { padding: 3px 8px; font-size: .8rem; } /* (la croix restait seule a la ligne) */
+  #carte.fiche-a .fp-onglets button { position: relative; flex: 1 1 auto; min-width: 0; padding: 6px 3px 5px; border-width: 2px; font-size: .67rem; text-align: center; }
 }
 @media (max-width: 360px) { /* (320 px : la croix passait a la ligne, les onglets etaient rognes) */
   #carte.fiche-a .fp-tete { gap: 6px; padding: 10px 10px 0; }
   #carte.fiche-a .fp-tete > .fp-mini { width: 40px; height: 40px; }
-  #carte.fiche-a .fp-tete > :nth-child(2) { flex: 1 1 0; min-width: 0; overflow: hidden; }
+  #carte.fiche-a .fp-tete > :nth-child(2) { flex: 1 1 0; min-width: 0; }
   #carte.fiche-a .fp-kamas { padding: 3px 8px; }
-  #carte.fiche-a .fp-onglets button { white-space: normal; line-height: 1.1; padding: 5px 5px 4px; font-size: .68rem; }
+  #carte.fiche-a .fp-onglets button { padding: 6px 2px 5px; font-size: .61rem; }
 }
+@media (max-width: 335px) { #carte.fiche-a .fp-onglets button { white-space: normal; line-height: 1.1; font-size: .64rem; } } /* (sur deux lignes, en tout petit ecran seulement) */
 #accueil-carte .carte-b .heros .encours { top: 8px; left: 8px; transform: none; font-size: .72rem; padding: 3px 9px; } /* (« En cours » dans le coin, la croix dans l'autre : le nom reste libre) */
 .ln-gros { display: block; width: 100%; margin: 16px 0 0; padding: 15px; border: 4px solid #3b2a1a; border-radius: 16px; background: linear-gradient(180deg, #ffe066 0%, #ffb21f 55%, #ff8a1f 100%); color: #4a2408; font: 400 2rem/1 var(--f-titre); text-shadow: 0 2px 0 rgba(255, 255, 255, .45); box-shadow: 0 8px 0 #b5560a, 0 0 0 6px rgba(255, 178, 31, .3), 0 18px 30px rgba(255, 138, 31, .45); cursor: pointer; position: relative; overflow: hidden; transition: translate .1s, box-shadow .1s; }
 .ln-gros:hover { translate: 0 2px; box-shadow: 0 6px 0 #b5560a, 0 0 0 6px rgba(255, 178, 31, .4), 0 14px 26px rgba(255, 138, 31, .5); }

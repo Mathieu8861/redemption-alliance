@@ -90,7 +90,7 @@ function majCombat(dt, s) {
 /* UNE LIGNE DE RECAP DE FIN DE COMBAT, la meme partout (vagues, simu VSA, Arene, ile des boss ; 16/10/2026 : l'Arene et l'ile etaient en gris, les vagues
    en couleur), chaque picto avec sa couleur */
 const COULEURS_RECAP = { soin: '#3f9a4a', vitesse: '#3d8fd6', cadence: '#3d8fd6', tofu: '#d9443a', renfort: '#d9443a', rage: '#d9443a', vita: '#d9443a', degats: '#e07c0a', carreaux: '#2f9a8a', puissance: '#e0a10a', etoile: '#7a4fc9', casse: '#9a6a3a', kama: '#e0a31e', couronne: '#e0a10a' };
-const ligneRecap = (e, t, v) => '<div class="rc-l">' + picto(e, COULEURS_RECAP[e]) + '<span>' + t + '</span><b>' + v + '</b></div>';
+const ligneRecap = (e, t, v) => '<div class="rc-l' + (String(v).replace(/<[^>]*>/g, '').length > 22 ? ' large' : '') + '">' + picto(e, COULEURS_RECAP[e]) + '<span>' + t + '</span><b>' + v + '</b></div>';
 /* le recap de la vague : sa duree, les monstres abattus, les degats donnes (toi, ta defense, ton Bouftou) et recus, le plus gros coup, les sorts lances */
 function recapCombat(c) {
   const st = c.st; if (!st) return '';
@@ -98,7 +98,7 @@ function recapCombat(c) {
   const l = ligneRecap, def = Math.round(st.def || 0);
   return '<div class="hdv-section">Le combat</div><div class="recap-combat">' + l('vitesse', 'Durée', duree) + l('tofu', 'Monstres abattus', st.tues + ' sur ' + c.total) +
     l('degats', 'Tes dégâts', fmt(Math.max(0, Math.round(st.inflige) - def))) + l('carreaux', 'Dégâts de tes défenses', fmt(def)) + l('puissance', 'Ton plus gros coup', fmt(Math.round(st.max))) +
-    l('vita', 'Dégâts reçus', fmt(Math.round(st.recus)) + ' (' + pv + ' % de PV en fin)') + l('soin', 'Soins reçus', fmt(Math.round(st.soins || 0)) + (st.menthe >= 1 ? ' (dont Menthe ' + fmt(Math.round(st.menthe)) + ')' : '')) + l('etoile', 'Sorts et ultis lancés', st.sorts) + (bats ? l('casse', 'Dégâts sur tes bâtiments', fmt(Math.round(bats))) : '') + '</div>' + detailCombat(c);
+    l('vita', 'Dégâts reçus', fmt(Math.round(st.recus))) + /* (24/12/2026, « attention aux textes qui sont coupés », Mathieu : un seul chiffre par ligne, plus de parenthèse derrière) */ l('vita', 'Vie à la fin', pv + ' %') + l('soin', 'Soins reçus', fmt(Math.round(st.soins || 0))) + (st.menthe >= 1 ? l('soin', 'Dont Menthe', fmt(Math.round(st.menthe))) : '') + l('etoile', 'Sorts et ultis lancés', st.sorts) + (bats ? l('casse', 'Dégâts sur tes bâtiments', fmt(Math.round(bats))) : '') + '</div>' + detailCombat(c);
 }
 /* LA MOITIE DU BUTIN PERDUE (12/11/2026 au soir, « quand on perd une vague, on peut reduire le drop ? genre le diviser par deux ? », puis « je te laisse gerer »,
    Mathieu) : le butin tombe pendant le combat ; vague perdue OU fuie (sinon on fuirait juste avant de tomber pour tout garder), on n'en garde que la moitie :
@@ -149,7 +149,7 @@ function finVague(gagne, fuite) {
        des recoltes volees au prix de l'HDV (les recoltes reprises reviennent dans la grange : elles ne comptent pas) */
     const bilan = prime + ((c.lootV && c.lootV.kamas) || 0) - vPerdu;
     const pied = '<div class="bv-pied"><div class="bv-bilan ' + (bilan >= 0 ? 'plus' : 'moins') + '"><img src="assets/icones/kama.png?v=' + VERSION_MODELES + '" alt=""><div class="bv-txt"><span>Bilan de l\'attaque</span>' + (vPerdu ? '<small>récoltes perdues au prix de l\'HDV</small>' : '') + '</div><b>' + (bilan >= 0 ? '+' : '−') + fmt(Math.abs(bilan)) + ' kamas</b></div><button class="btn kamas" data-fermer>Retour à la ferme</button></div>';
-    ouvrirModale('vague-fin', entete(perdu.length ? 'Simu VSA terminée' : 'Simu VSA repoussée !') + vol + '<div class="bv-grille" style="--n:' + Math.min(4, V.length) + '">' + V.join('') + '</div>' + trouveSurEux(c.lootV) + recapCombat(c) + pied); /* (le recap du combat, comme apres une vague, 16/10/2026) */ memoriserCombat();
+    ouvrirModale('vague-fin', entete(perdu.length ? 'Simu VSA terminée' : 'Simu VSA repoussée !') + vol + '<div class="bv-tuiles" style="--n:' + (V.length < 5 ? V.length : V.length < 7 || V.length === 9 ? 3 : 4) + '">' + V.join('') + '</div>' + trouveSurEux(c.lootV) + recapCombat(c) + pied); /* (le recap du combat, comme apres une vague, 16/10/2026) */ memoriserCombat();
     rendreHaut(); rendreGrange(); sauver(); return;
   }
   { const max = statsPerso().pvMax, reste = Math.max(0, Math.min(max, Math.round(c.pv))); S_.pv = gagne || fuite ? Math.max(c.deroute != null ? Math.round(max * VIE_APRES_DEFAITE) : 1, reste) : Math.max(Math.round(max * VIE_APRES_DEFAITE), reste); } /* (gagnee a terre, 07/11/2026 : il se releve avec autant de vie qu'apres une defaite) */

@@ -96,7 +96,7 @@ COFFRES_SAC.calendrier = { titre: (d) => (COFFRES_CAL[d.rang] || COFFRES_CAL.com
       else if (type === 'forge') { runes().forge = (runes().forge || 0) + a; cartes.push({ ico: 'rune-forge', n: a, t: a > 1 ? 'runes de forgemagie' : 'rune de forgemagie', son: 'quete' }); }
       else if (type === 'rare') cartes.push(calPieceRare()); });
     sauver(); rendreHaut(); rendreGrange(); montrerCoffreAvent(rangAvent(d.rang), T0, cartes, fin); } };
-COFFRES_SAC.bon = { titre: (d) => 'Bon : +' + d.pct + ' % ' + (BONS[d.k] || BONS.xp).long + ' (24 h)', rar: (d) => (d.pct >= 50 ? 'epique' : 'rare'), image: (d) => (d.k === 'pros' ? 'bon-prospection' : 'bon-xp'),
+COFFRES_SAC.bon = { titre: (d) => 'Bon : +' + d.pct + ' % ' + (BONS[d.k] || BONS.xp).long + ' (24\u00a0h)', rar: (d) => (d.pct >= 50 ? 'epique' : 'rare'), image: (d) => (d.k === 'pros' ? 'bon-prospection' : 'bon-xp'),
   ouvrir: (d, fin) => { REVELE.apres = fin || null; activerBon(d.k, d.pct); } };
 /* ---------- les bons : +X % pendant 24 h de temps reel ; un bon du meme genre deja en cours : le plus fort reste, la duree s'ajoute ---------- */
 const bonActif = (k) => { const B = S_ && S_.bons && S_.bons[k]; return B && B.fin > tempsReel() ? B : null; };
@@ -117,7 +117,7 @@ function calObjet(R) { const [type, a, b] = R;
     case 'boucliers': return { ico: 'bouclier-ecailles', q: '×' + a, t: a > 1 ? a + ' boucliers de carapace' : 'un bouclier de carapace' };
     case 'boucliersVsa': return { ico: 'bouclier-vsa', q: '×' + a, t: a > 1 ? a + ' boucliers anti-VSA' : 'un bouclier anti-VSA' };
     case 'coffre': { const C = COFFRES_CAL[a]; return { ico: C.ico, q: ({ commun: 'Coffre', rare: 'Rare', precieux: 'Précieux', legendaire: 'Légendaire', ressources: 'Ressources' })[a], t: C.nom.replace(/^Coffre/, 'un coffre').replace('un coffre de l\'Avent', 'un coffre de l\'Avent') }; }
-    case 'bon': return { ico: a === 'pros' ? 'bon-prospection' : 'bon-xp', q: '+' + b + ' %', t: 'un bon de +' + b + ' % ' + BONS[a].long + ' (24 h)' };
+    case 'bon': return { ico: a === 'pros' ? 'bon-prospection' : 'bon-xp', q: '+' + b + ' %', t: 'un bon de +' + b + ' % ' + BONS[a].long + ' (24\u00a0h)' };
     case 'forge': return { ico: 'rune-forge', q: '×' + a, t: a > 1 ? a + ' runes de forgemagie' : 'une rune de forgemagie' };
     case 'parfaite': return { ico: 'rune-parfaite', q: '×' + a, t: a > 1 ? a + ' runes parfaites' : 'une rune parfaite' };
     case 'cristal': return { ico: 'rune-cristal', q: '×' + a, t: a + (a > 1 ? ' cristaux runiques' : ' cristal runique') };

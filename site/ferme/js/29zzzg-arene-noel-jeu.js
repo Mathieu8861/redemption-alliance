@@ -36,8 +36,8 @@ const CADEAU_NOEL = [
   [60, 'rare', () => kamasN(hasardN(50, 100) * 1000)],
   [70, 'rare', () => { const n = hasardN(1, 3); runes().forge = (runes().forge || 0) + n; return { ico: 'rune-forge', n, t: n > 1 ? 'runes de forgemagie' : 'rune de forgemagie', son: 'quete' }; }],
   [40, 'rare', () => { runes().cristal = (runes().cristal || 0) + 1; return { ico: 'rune-cristal', n: 1, t: 'cristal runique', son: 'quete' }; }],
-  [30, 'rare', () => { rangerCoffre('bon', { k: 'xp', pct: 50 }, true); return { ico: 'bon-xp', n: 1, t: 'bon +50 % d\'XP (24 h), dans ton sac' }; }],
-  [30, 'rare', () => { rangerCoffre('bon', { k: 'pros', pct: 50 }, true); return { ico: 'bon-prospection', n: 1, t: 'bon +50 % de Prospection (24 h), dans ton sac' }; }],
+  [30, 'rare', () => { rangerCoffre('bon', { k: 'xp', pct: 50 }, true); return { ico: 'bon-xp', n: 1, t: 'bon +50 % d\'XP (24\u00a0h), dans ton sac' }; }],
+  [30, 'rare', () => { rangerCoffre('bon', { k: 'pros', pct: 50 }, true); return { ico: 'bon-prospection', n: 1, t: 'bon +50 % de Prospection (24\u00a0h), dans ton sac' }; }],
   [50, 'rare', () => { const id = tirerPiece(panoAuHasard(palierCourant()), 1), k = donnerObjet(id); return { ico: iconeObjet(k), t: OBJETS[id].nom }; }],
   [40, 'rare', () => resN(RARES_NOEL, 15, 25)],
   /* les gros lots (9 %) */
