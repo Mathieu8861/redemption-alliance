@@ -258,12 +258,16 @@ function geste(mo, fam, bloque, choisi, tsMax) { /* (choisi : le mouvement deja 
   const a = jouerAnim(an, nom, 0.15), D = a.getClip().duration, ts = Math.min(tsMax || 99, Math.max(vif(mo), GESTE_MAX[fam] ? D / GESTE_MAX[fam] : 0)); a.timeScale = ts; const d = D / ts;
   mo.geste = { t: 0, d: d - 0.2, ts, fam }; if (bloque) mo.bloqueT = Math.max(mo.bloqueT || 0, d - 0.25); return d;
 }
+/* l'eclat d'un coup recu, puis la couleur d'origine (24/12/2026 : a part, pour que Moon a genoux et le Chene Mou enracine le finissent aussi ; ils restaient pales, figes sur le dernier coup) */
+function eclatPeau(mo, an, dt, rage) {
+  if (an.eclat > 0 || rage) { an.eclat = Math.max(0, an.eclat - dt); const k = an.eclat / 0.16 * (mo.d.stable ? 0.4 : 1), g = rage ? 0.16 + 0.12 * Math.sin(performance.now() / 150) : 0; an.peau.forEach((m) => { const b0 = m.emissiveMap ? 1 : 0, Lu = an.lueur; m.emissive.setRGB((Lu ? Lu.r : b0) + 0.32 * k + g, (Lu ? Lu.g : b0) + 0.06 * k + g * 0.3, (Lu ? Lu.b : b0) + 0.03 * k + g * 0.04); }); /* (an.lueur : la lueur d'un monstre teinte, l'Ancestral Maudit, 09/11/2026) */ /* (b0 : un modele aux yeux qui luisent garde son image d'emission allumee ; a 0, le premier coup recu eteignait ses yeux pour tout le combat, 08/11/2026) */ /* (un eclat leger : plus fort, une Tortue jaune virait au rose ; enrage, Moon rougeoie en battant) */ }
+}
 /* chaque image : un geste en cours garde la main ; sinon il marche (ou court) a sa vitesse, ou il attend en changeant de repos de temps en temps.
    Il rugit a son arrivee, puis quand il enrage */
 function majSquelette(mo, v, dt) {
   const an = mo.m.userData.anim; if (!an) return;
-  if (mo.faible) { majFaible(mo, an, dt); an.mixer.update(dt); return; } /* (Moon affaibli : a genoux, rien d'autre) */
-  if (mo.racine && mo.racine.phase !== 'libre') { majRacine(mo, an, dt); an.mixer.update(dt); return; } /* (le Chene Mou enracine, 08/11/2026) */
+  if (mo.faible) { eclatPeau(mo, an, dt, false); majFaible(mo, an, dt); an.mixer.update(dt); return; } /* (Moon affaibli : a genoux, rien d'autre) */
+  if (mo.racine && mo.racine.phase !== 'libre') { eclatPeau(mo, an, dt, false); majRacine(mo, an, dt); an.mixer.update(dt); return; } /* (le Chene Mou enracine, 08/11/2026) */
   if (mo.geste) { mo.geste.t += dt; if (mo.geste.t >= mo.geste.d) mo.geste = null; else if (mo.geste.coup && mo.geste.ti != null && !mo.d.coupDuree && mo.geste.t > mo.geste.ti + 0.08 && Math.max(v || 0, mo.vReel || 0) > 0.6) mo.geste = null; else if (mo.geste.fam === 'rugir' && mo.geste.t > 0.3 && (mo.vReel || 0) > 1.0) mo.geste = null; } /* (26/11/2026, « des mobs continuent a slider », Mathieu : apres l'impact, la fin du geste de coup se jouait encore pendant qu'il repartait, il glissait bras tendus ; des qu'il repart, sa course reprend ; le coup, lui, est deja parti) */
   if (mo.reactT > 0) mo.reactT -= dt;
   if (mo.esquive > 0) mo.esquive -= dt; if (mo.recent > 0) mo.recent -= dt;
@@ -281,7 +285,7 @@ function majSquelette(mo, v, dt) {
     else if (an.fam !== 'repos' || (an.repT -= dt) <= 0) { const garde = an.fam !== 'repos' && an.repT > 0 && mo.d.stable; const a = jouerAnim(an, garde ? garderAllure(mo, an, 'repos') : choixAllure(mo, an, 'repos'), 0.4); if (a) a.timeScale = vif(mo); if (!garde) an.repT = 5 + Math.random() * 5; }
   }
   const rage = mo.enrage && mo.d.auraRage && mo.etat === 'actif'; if (rage) auraRage(mo, an, dt);
-  if (an.eclat > 0 || rage) { an.eclat = Math.max(0, an.eclat - dt); const k = an.eclat / 0.16 * (mo.d.stable ? 0.4 : 1), g = rage ? 0.16 + 0.12 * Math.sin(performance.now() / 150) : 0; an.peau.forEach((m) => { const b0 = m.emissiveMap ? 1 : 0, Lu = an.lueur; m.emissive.setRGB((Lu ? Lu.r : b0) + 0.32 * k + g, (Lu ? Lu.g : b0) + 0.06 * k + g * 0.3, (Lu ? Lu.b : b0) + 0.03 * k + g * 0.04); }); /* (an.lueur : la lueur d'un monstre teinte, l'Ancestral Maudit, 09/11/2026) */ /* (b0 : un modele aux yeux qui luisent garde son image d'emission allumee ; a 0, le premier coup recu eteignait ses yeux pour tout le combat, 08/11/2026) */ /* (un eclat leger : plus fort, une Tortue jaune virait au rose ; enrage, Moon rougeoie en battant) */ }
+  eclatPeau(mo, an, dt, rage);
   an.mixer.update(dt);
 }
 /* un coup recu : un eclat rouge, sans s'arreter (26/10/2026, « l'animation de degat pris ralentit le mob, du coup on prend 0 degat », Mathieu :

@@ -801,7 +801,7 @@ const SORTS_BASE = {
    équipé », Mathieu) : S_.sortB (30, 60 ou 90 ; rien : le sort de la classe). Le bouton du sort lance celui qu'on a pris (BOUTONS_SORT.sort renvoie a b30, b60
    ou b90), les trois boutons en plus restent caches (majBoutonsBase, 22-sorts.js). On en change dans la fiche du perso, gratuitement, hors combat. ---------- */
 const sortChoisi = () => { const n = S_ && S_.sortB; return n && sortBase(n) ? n : null; };
-{ const B0 = BOUTONS_SORT.sort, aucun = { dispo: true, refus: '' };
+{ const B0 = BOUTONS_SORT.sort, aucun = { dispo: true, refus: '' }; if (window.sourceSortClasse) B0.tirer = sourceSortClasse(B0.tirer); /* (le nom du sort de classe dans le bilan, pour toutes les classes) */
   ['dispo', 'refus', 'visee', 'tirer'].forEach((k) => { const f = B0[k]; B0[k] = function () { const n = sortChoisi(), B = n ? BOUTONS_SORT['b' + n] : null; const g = B ? B[k] : f, ici = B || this;
     return g ? g.apply(ici, arguments) : aucun[k]; }; });
   Object.defineProperty(B0, 'cd', { configurable: true, get: () => { const n = sortChoisi(); return n ? 'cdB' + n : 'cdSort'; } }); } /* (la recharge lue par le doigt, la manette et le clavier) */

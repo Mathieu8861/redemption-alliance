@@ -519,7 +519,7 @@ Object.assign(LEG_ROUB_FX, {
   combat.cdUlti = rechargeUlti(); chemin = []; arrivee = null; combat.ordre = false; if (Math.hypot(q.x - pp.x, q.z - pp.z) > 0.1) { u.angle = Math.atan2(q.x - pp.x, q.z - pp.z); paysanMesh.rotation.y = u.angle; }   /* (la bombe a ses pieds : il garde son cap) */
   toast(nomUlti(id) + ' !', 'or'); { const R = ratonIci(); if (R) R.tir(); }
   if (typeof annoncerMulti === 'function') try { annoncerMulti({ k: 'ulti', id, u: c ? uidDeM(c) : 0, x: q2M(q.x), z: q2M(q.z) }); } catch (e) { /* rien */ }
-  setTimeout(() => { if (combat) ULTIS_ROUB[id](q, c); }, 180); }; }
+  setTimeout(() => { if (combat) sourceUlti(id, () => ULTIS_ROUB[id](q, c)); }, 180); }; }
 /* le son du geste d'attaque : la balle joue le sien au depart du coup (sinon le Roublard ferait le bruit d'une epee) */
 { const sonR = son; son = function (nom) { if (nom === 'epee' && combat && classeDe() === 'roub') return; if ((nom === 'flingue' || nom === 'boum') && ROUB.son && ROUB.son !== 'A') { const a = [...arguments]; a[0] = nom + ROUB.son; return sonR.apply(this, a); } return sonR.apply(this, arguments); }; }   /* (ROUB.son : A, B ou C, les trois facons du tir et de l'explosion, 15-sons.js, au choix de Mathieu) */
 /* le modele : le raton (traces/perso-v2/essai-raton.js) se charge des que le perso est un Roublard */

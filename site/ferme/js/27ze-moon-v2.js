@@ -1,94 +1,123 @@
 'use strict';
-/* MOON REFAIT, « LE BRISE-LUNE » (24/12/2026, « reflechis aussi a refaire le Moon, fais-moi 5 versions dont 2 badass, et il court a 4 pattes en mettant son arme sur le
-   dos, et des qu'il tape et repasse sur 2 pattes il prend son arme », Mathieu). Modele et gestes faits a la main dans Blender (blender/moon-v2/, version 4), avec le rendu
-   des rats elances (27zc). Charge seulement sur le compte de Mathieu (P12_LA) ; dans l'Arene dev, « Les nouvelles versions » permet de revenir a l'ancien.
-   Rien ne change au combat : memes degats, memes zones, memes delais, meme vitesse, memes nombres d'impacts (22c-squelettes.js et capMarteauMoon les jouent toujours).
-   Loin de toi il court a quatre pattes, sa masse dans le dos ; en approchant il se redresse et la prend en main (0,32 s, sans s'arreter) ; un sort lance de loin le
-   redresse pendant son elan. Son coup direct tombe au meme instant qu'avant, son elan est joue AVANT, pendant la fin de sa recharge. */
+/* MOON, LE SINGE (24/12/2026, « le moon est un singe de base », « on est plus sur un chimpanze », « il est le dieu protecteur » des Kannibouls, Mathieu). Il remplace le
+   « Brise-lune » (l'essai du matin, moon-elance.glb). Modele et gestes : blender/moon-v3/ ; ses gestes sont ceux du Moon d'origine, recopies un par un sur ses proportions
+   (« tu peux reprendre exactement celles qu'on avait sur le moon de base »). Tout son combat est donc celui de l'ancien (22c-squelettes.js, 21-combat.js, 27p-moon-titan.js) :
+   memes coups, memes instants, memes zones, memes degats, meme vitesse. Ici, seulement ce qu'il a en plus :
+   - QUATRE_ML : loin de toi il court a quatre pattes, son marteau dans le dos ; en approchant il se redresse et le prend en main (0,32 s, sans s'arreter). A false : la marche
+     et la course d'origine, le marteau toujours en main ;
+   - ses mains (ouverte, au sol, fermee sur le manche), le harnais de corde, le rendu en aplats ;
+   - en rage, ses peintures et la pierre de son marteau luisent en bleu lune (a la place des braises) ;
+   - ses expressions : une seule tete, cinq visages (la table juste en dessous). Purement visuel : aucun chiffre, delai ni comportement ne change.
+   Charge seulement la ou on le choisit, sur le compte de Mathieu (P12_LA). Allume le 24/12/2026 au soir (VERSION_MOON = 'singe') ; les joueurs gardent l'ancien Moon. */
 if (P12_LA && window.ELANCES12) {
-const { EL_MODELE, matiereEl, sillageEl } = window.ELANCES12, VERSION_ML = '20261224d', CLE_ML = 'moon-el';
-const ML = { type: 'moonV2', moon: true, modele: CLE_ML, n: 'moon', h: 4.6, h0: 2.22, teinte: '#ffc98a', lames: [['armeM', [-0.82, 0.86, 0.4], [-0.82, 1.62, 0.4]]],
-  impacts: { coup_1: 0.97, coup_2: 0.92, coup_3: 1.1, coup_4: 3.07, coup_5: 1.02, coup_6: 1.03, tourbillon_1: 1.12, bond_1: 1.75, bond_2: 1.75, rugir_1: 1, rugir_2: 1 },
-  sillage: { coup_1: [0.78, 1.0], coup_2: [0.7, 1.02], coup_3: [0.9, 1.25], coup_4: [2.86, 3.2], coup_5: [0.82, 1.05], coup_6: [0.84, 1.18], bond_1: [1.5, 1.78], bond_2: [1.5, 1.78] } };
-/* ou et quand sa masse arrive (os armeM, unites du jeu : blender/moon-v2/export.py) ; au sol ou dans l'air comme l'ancien Moon, coup pour coup */
-const S_ = (t, x, z) => ({ t, sol: true, x, z, d: Math.hypot(x, z) }), A_ = (t, x, z) => ({ t, sol: false, x, z, d: Math.hypot(x, z) });
-const IMPACTS_ML = { coup_1: [S_(0.97, 0.04, 3.4)], coup_2: [S_(0.92, -0.38, 3.37)], coup_3: [A_(1.1, -0.38, 4.11)], coup_4: [A_(3.07, -0.23, 3.28)], coup_5: [S_(1.02, 0.04, 3.4), S_(2.73, 1.89, 2.83), S_(3.07, 1.75, 2.91)], coup_6: [A_(1.03, -0.06, 4.07)],
-  tourbillon_1: [A_(1.12, -0.82, 3.47)], bond_1: [S_(1.75, 0, 3.48)], bond_2: [S_(1.75, -0.05, 3.47)] };
-/* quand sa masse est dans le dos, geste par geste (secondes du geste) ; partout ailleurs elle est en main */
-const DOS_ML = { course_1: [0, 99], repos_3: [0, 99], touche_2: [0, 99], rugir_1: [0, 99], degaine_1: [0, 0.345], range_1: [0.375, 99], bond_1: [0, 0.77] };
-const QUATRE = new Set(['course_1', 'repos_3', 'touche_2', 'rugir_1', 'range_1']), DIRECTS = ['coup_1', 'coup_2', 'coup_3', 'coup_6'], T_PASSE = 0.32, T_ELAN = 0.36, T_DIRECT = 0.187; /* (T_DIRECT : le temps entre la fin de sa recharge et le coup, celui de l'ancien Moon) */
+/* ---------------- SES VISAGES SUIVENT LE COMBAT ----------------
+   (24/12/2026, « c'est bien d'avoir des expressions qui changent en fonction de ce qui se passe dans le combat », Mathieu). Du plus fort au plus faible : la premiere ligne vraie l'emporte.
+   quand : le cas (les mesures sont dans CAS_VISAGE, plus bas) ; visage : 4 calme, bouche fermee ; 1 dents serrees ; 2 gueule ouverte ; faible, la 4 abattue ; mort, la 4 yeux fermes ;
+   garde : combien de secondes il garde ce visage une fois le cas passe. Pour un autre boss : sa table, ses cas, et un modele a plusieurs visages (blender/moon-v3/expressions.py). */
+const VISAGES_MOON = [
+  { quand: 'mort',      visage: 'mort',   garde: 0 },    /* il est tombe */
+  { quand: 'aGenoux',   visage: 'faible', garde: 0 },    /* affaibli, ses Gorilles le soignent */
+  { quand: 'crie',      visage: '2',      garde: 0 },    /* il rugit, appelle les siens, bondit, lance son marteau, entre en rage, ou son coup part (de 0,12 s avant l'impact a 0,6 s apres) */
+  { quand: 'triomphe',  visage: '2',      garde: 0 },    /* le joueur vient de tomber : 1,5 s */
+  { quand: 'grosCoup',  visage: '1',      garde: 0 },    /* il perd au moins 3 % de sa vie d'un coup : 0,5 s */
+  { quand: 'menace',    visage: '1',      garde: 0.5 },  /* il court vers sa cible, prepare un coup, tourne avec son marteau, encaisse, ou le joueur est sous 30 % de sa vie */
+  { quand: 'rage',      visage: '1',      garde: 0 },    /* en rage, son visage de tous les instants */
+  { quand: 'calme',     visage: '4',      garde: 0 } ];
+const VISAGE_MIN = 0.25, TRIOMPHE = 1.5, GROS_COUP = { part: 0.03, duree: 0.5 }, CRI_RAGE = 1.0, JOUEUR_BAS = 0.3; /* (VISAGE_MIN : un visage reste au moins 0,25 s, jamais de clignotement) */
+const { matiereEl } = window.ELANCES12, VERSION_ML = '20261224w', CLE_ML = 'moon-singe', QUATRE_ML = true;
 const moonV2 = (mo) => !!(mo && mo.d && mo.d.modele === CLE_ML);
-EL_MODELE[CLE_ML] = ML; SQUELETTES_A_CHARGER.push([CLE_ML, 'assets/modeles/jeu/moon-elance.glb?f=' + VERSION_ML, ML.h]); VITESSE_FAMILLE[CLE_ML] = 1.25; ALLURE_MAX_PAR[CLE_ML] = 2.4;
-ALLURES[CLE_ML] = { marche: 2.4, course: 2.97 }; /* (la vitesse de ses pieds a l'allure ou le jeu les joue, 2,25 fois : ils ne glissent pas) */
+SQUELETTES_A_CHARGER.push([CLE_ML, 'assets/modeles/jeu/moon-singe.glb?f=' + VERSION_ML, 4.6]); FAMILLES_BOUCLE.add('quatre');
+/* ou et quand son marteau arrive, son envol, son bras tendu, sa portee : ceux de l'ancien Moon (blender/moon-v3/ancien-moon.json), coup pour coup. Une seule place change :
+   le bond a une main (bond_1), ou il se tient 0,75 plus loin de son marteau ; le cercle, lui, tombe toujours sur toi, au meme instant */
+const S_ = (t, x, z, chute) => ({ t, sol: true, x, z, d: Math.hypot(x, z), chute }), A_ = (t) => ({ t, sol: false });
+const IMPACTS_ML = { coup_1: [S_(0.9667, 1.7977, 2.1134, 4.18)], coup_2: [S_(0.9167, -3.1072, 1.1653, 2.56)], coup_3: [A_(1.1)], coup_4: [A_(3.0667)], coup_5: [S_(1.0167, -1.9563, 2.032, 2.57), S_(2.7333, -0.4425, 3.2836, 4.43), S_(3.0667, -0.3557, 2.8863, 3.31)], coup_6: [A_(1.0333)], tourbillon_1: [A_(1.1)],
+  bond_1: [S_(0.3333, -1.9368, 0.6287, 2.07), S_(1.75, 0.4447, 2.5652, 3.72)], bond_2: [{ t: 0.5, sol: false, d: 1.1334, x: -0.4677, z: 1.0324, chute: 1.73 }, S_(1.8333, -0.8537, 3.6595, 2.81)] };
+const VOLS_ML = { bond_1: [0.6167, 1.5167], bond_2: [0.9667, 1.6167] }, BRAS_ML = { tourbillon_1: { t: 1.1167, d: 2.8143, x: -1.1843, z: 2.553, y: 0.801 } }, PORTEE_ML = 2.9081;
+/* ses jambes : le jeu joue une allure 2,25 fois plus vite que sa vitesse (vitAnim), les pieds de l'ancien glissaient ; ses trois allures sont ralenties d'autant au chargement :
+   ses pieds et ses mains restent ou ils se posent. [clip, etirement, vitesse naturelle] ; le galop avance de 2,70 par foulee de 0,8 s */
+const ALLURES_ML = [['marche_1', 2.25, 2.2858], ['course_1', 2.25, 4.0932], ['quatre_1', 2.6, 2.25 * 3.375 / 2.6]]; ALLURE_MAX_PAR[CLE_ML] = 2.4;
 
-/* ---------------- LA MASSE ----------------
-   Dans le fichier, elle est deux fois (os armeM : dans la main ; os armeB : dans le dos). Elle devient deux pieces rigides accrochees a ces os : « marteau » (celle que son
-   Marteau de Moon lance et ramasse) et « marteau-dos » ; le jeu montre l'une ou l'autre */
-const LAVE = { '#ff6a1e': '#ff3a10', '#ffc24a': '#fff2b0' };
+/* ---------------- LE RENDU ---------------- */
+const BRUN = { '#b9562a': '#7a4526', '#944421': '#573018', '#f3cf9c': '#e6b782', '#e0ae7c': '#cf9c6c', '#c98d55': '#b98050' }; let PELAGE_ML = 'roux'; /* (le pelage : 'roux', ou 'brun', pret mais eteint) */
+/* ses visages : un seul maillage, dont les triangles sont ranges par visage (userData.visages) ; une geometrie par visage, avec les memes sommets, et on ne dessine que celle qui se montre : ni couture, ni appel de dessin en plus */
+function visagesDe(M, o) { const L = o.userData.visages; if (!L) return null; const G0 = o.geometry, I0 = G0.index.array, G = {}; Object.keys(L).forEach((n) => { const g = new T.BufferGeometry(); Object.keys(G0.attributes).forEach((a) => g.setAttribute(a, G0.attributes[a])); const I = new I0.constructor(L[n].reduce((t, s) => t + s[1], 0)); let t = 0; L[n].forEach((s) => { I.set(I0.subarray(s[0], s[0] + s[1]), t); t += s[1]; });
+    g.setIndex(new T.BufferAttribute(I, 1)); g.boundingBox = G0.boundingBox; g.boundingSphere = G0.boundingSphere; G[n] = g; partager(g); });
+  M.traverse((q) => { if (q.isSkinnedMesh && q.geometry === G0) q.geometry = G['4']; }); return M.userData.visagesMoon = { G, gueule: o.userData.gueule || {}, port: (o.userData.port || 0) * Math.PI / 180 }; }
+const LUNE = { '#2f6fc0': '#8fe0ff', '#fbf6e8': '#bfeaff', '#8b8f96': '#8099bd', '#b4b7ba': '#bfdcf2' }, BLEU = ['#e8f8ff', '#8fd8ff', '#3f8fe0']; /* (en rage : l'indigo et le blanc de ses peintures, les deux gris de la pierre) */
 function paletteMoon(map, change) { const im = map.image, c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); const D = x.getImageData(0, 0, c.width, c.height), P = D.data, L = Object.entries(change).map(([a, b]) => [parseInt(a.slice(1), 16), parseInt(b.slice(1), 16)]);
   for (let i = 0; i < P.length; i += 4) for (const [a, b] of L) if (Math.abs(P[i] - (a >> 16)) + Math.abs(P[i + 1] - (a >> 8 & 255)) + Math.abs(P[i + 2] - (a & 255)) < 5) { P[i] = b >> 16; P[i + 1] = b >> 8 & 255; P[i + 2] = b & 255; break; }
   x.putImageData(D, 0, 0); const t = new T.CanvasTexture(c); t.flipY = map.flipY; t.encoding = map.encoding; t.wrapS = map.wrapS; t.wrapT = map.wrapT; t.magFilter = t.minFilter = T.NearestFilter; t.generateMipmaps = false; return t; }
 function encreMoon(e) { const m = new T.MeshBasicMaterial({ color: '#1f1a1c', side: T.BackSide }); m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += normalize(normal) * ' + e.toFixed(5) + ';'); }; m.customProgramCacheKey = () => 'encre-moon-' + e.toFixed(5); return m; }
-function detacherMasse(M) {
-  let o = null; M.traverse((q) => { if (q.isSkinnedMesh && q.name !== 'contour') o = q; }); if (!o) return; const G = o.geometry, B = o.skeleton.bones, SI = G.attributes.skinIndex, SW = G.attributes.skinWeight, I = Array.from(G.index.array), k = ML.h / ML.h0;
-  const fort = (i) => { let m = 0, q = 0; for (let c = 0; c < 4; c++) { const w = SW.array[i * SW.itemSize + c]; if (w > m) { m = w; q = SI.array[i * SI.itemSize + c]; } } return q; };
-  const map = o.material.map, C = M.userData.cartesMoon = { base: map, rage: paletteMoon(map, LAVE) }, peau = (t) => matiereEl(new T.MeshToonMaterial({ color: '#ffffff', map: t, gradientMap: grad, side: T.DoubleSide }));
-  C.masse = peau(C.base); C.masseRage = peau(C.rage); const encre = encreMoon(0.013 / k), H = { armeM: [-0.82, 0.36, 0.4] }, pris = new Set();
-  [['armeM', 'marteau'], ['armeB', 'marteau-dos']].forEach(([os, nom]) => { const ib = B.findIndex((b) => b.name === os); if (ib < 0) return; const R = o.skeleton.boneInverses[ib].clone().multiply(o.bindMatrix), N3 = new T.Matrix3().getNormalMatrix(R), T3 = [];
-    for (let i = 0; i < I.length; i += 3) if (fort(I[i]) === ib && fort(I[i + 1]) === ib && fort(I[i + 2]) === ib) { T3.push(i); pris.add(i); }
-    const w = new T.Vector3(), bas = new T.Vector3(), haut = new T.Vector3(), bte = new T.Box3(); const tete = (i) => !H[os] || [0, 1, 2].every((j) => G.attributes.position.getY(I[i + j]) - H[os][1] > 0.42);
-    if (H[os]) bas.set(H[os][0], H[os][1] + 0.9, H[os][2]).applyMatrix4(R); else { T3.forEach((i) => { for (let j = 0; j < 3; j++) bte.expandByPoint(w.fromBufferAttribute(G.attributes.position, I[i + j]).applyMatrix4(R)); }); bte.getCenter(bas); }
-    const g = new T.Group(); g.name = nom; g.position.copy(bas); /* (son pivot : le coeur de la lune ; lancee, elle tournoie autour et tombe au centre du cercle) */
-    (H[os] ? [['caisse-lune', tete], ['manche-lune', (i) => !tete(i)]] : [['masse-dos', () => true]]).forEach(([n, choix]) => { const P = [], N = [], U = []; T3.filter(choix).forEach((i) => { for (let j = 0; j < 3; j++) { const q = I[i + j]; w.fromBufferAttribute(G.attributes.position, q).applyMatrix4(R).sub(bas); P.push(w.x, w.y, w.z); w.fromBufferAttribute(G.attributes.normal, q).applyMatrix3(N3).normalize(); N.push(w.x, w.y, w.z); U.push(G.attributes.uv.getX(q), G.attributes.uv.getY(q)); } });
-      const ge = new T.BufferGeometry(); ge.setAttribute('position', new T.Float32BufferAttribute(P, 3)); ge.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); ge.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); const m = new T.Mesh(ge, C.masse), t = new T.Mesh(ge, encre); m.name = n; t.name = 'trait-lune'; m.castShadow = true; t.raycast = m.raycast = () => {}; g.add(m, t); try { partager(ge); } catch (e) { /* rien */ } });
-    B[ib].add(g); });
+function habillerSinge(M) {
+  let o = null; M.traverse((q) => { if (q.isSkinnedMesh && q.name !== 'contour') o = q; }); if (!o) return; visagesDe(M, o); let map = o.material.map; if (PELAGE_ML === 'brun') map = paletteMoon(map, BRUN); map.magFilter = map.minFilter = T.NearestFilter; map.generateMipmaps = false; map.needsUpdate = true;
+  o.material = matiereEl(new T.MeshToonMaterial({ color: '#ffffff', map, gradientMap: grad, skinning: true, side: T.DoubleSide })); const c = o.parent.children.find((q) => q.name === 'contour'); if (c) c.material = contourDr3(0.013);
+  const C = M.userData.cartesMoon = { base: map, rage: paletteMoon(map, LUNE) }, masse = (t) => matiereEl(new T.MeshToonMaterial({ color: '#ffffff', map: t, gradientMap: grad, side: T.DoubleSide })), encre = encreMoon(0.013); C.masse = masse(C.base); C.masseRage = masse(C.rage);
+  const mart = M.getObjectByName('marteau'), dos = M.getObjectByName('marteau-dos'), coeur = new T.Vector3();
+  [mart, dos].forEach((g) => { if (!g) return; const L = g.children.filter((m) => m.isMesh); L.forEach((m) => { m.children.slice().forEach((k) => m.remove(k)); m.material = C.masse; m.castShadow = true; m.receiveShadow = false; const t = new T.Mesh(m.geometry, encre); t.name = 'trait-lune'; t.raycast = m.raycast = () => {}; m.add(t); }); });
+  const pierre = mart && mart.children.find((m) => /^caisse/.test(m.name)); if (pierre) { pierre.geometry.computeBoundingBox(); pierre.geometry.boundingBox.getCenter(coeur); mart.position.add(coeur.clone().applyQuaternion(mart.quaternion)); mart.children.forEach((m) => m.position.sub(coeur)); } /* (son pivot : le coeur de la pierre ; lance, il tournoie autour et tombe au centre du cercle) */
   try { partager(C.masse, C.masseRage, encre, C.base, C.rage); } catch (e) { /* rien */ }
-  G.setIndex(I.filter((x, j) => !pris.has(j - j % 3))); }
-{ const ch = chargerSquelette; chargerSquelette = async function (nom, url, h) { await ch(nom, url, h); const M = MODELES[nom]; if (nom !== CLE_ML || !M || M.userData.cartesMoon) return; M.updateMatrixWorld(true); detacherMasse(M);
-    Object.assign(M.userData, { impacts: IMPACTS_ML, vols: { bond_1: [0.62, 1.52], bond_2: [0.97, 1.62] }, bras: { tourbillon_1: { t: 1.12, d: 2.81, x: -0.82, z: 3.47, y: 1.7 } }, portee: 2.91 }); }; } /* (bras.d et portee : ceux de l'ancien Moon, le cercle du moulinet garde sa taille) */
-{ const cl = clonerSquelette; clonerSquelette = function (nom) { const g = cl(nom); if (nom !== CLE_ML) return g; const an = g.userData.anim, mart = g.getObjectByName('marteau'), dos = g.getObjectByName('marteau-dos'); if (!an || !mart || !dos) return g;
-    const E = g.userData.masse = { dos: false, la: true }; [[mart, () => E.la && !E.dos], [dos, () => E.dos]].forEach(([o, v]) => Object.defineProperty(o, 'visible', { get: v, set: (x) => { if (o === mart) E.la = !!x; }, configurable: true })); /* (E.la : faux pendant que son marteau vole ou reste plante, capMarteauMoon) */
-    an.F0 = Object.assign({}, an.F); posture(an, false); jouerAnim(an, 'repos_1', 0); return g; }; }
+}
+{ const ch = chargerSquelette; chargerSquelette = async function (nom, url, h) { await ch(nom, url, h); const M = MODELES[nom]; if (nom !== CLE_ML || !M || M.userData.cartesMoon) return; const U = M.userData; U.mesures = { impacts: U.impacts, vols: U.vols, bras: U.bras, portee: U.portee }; habillerSinge(M);
+    ALLURES_ML.forEach(([n, k, v]) => { const c = U.clips.find((q) => q.name === n); if (!c) return; new Set(c.tracks.map((t) => t.times)).forEach((L) => { for (let i = 0; i < L.length; i++) L[i] *= k; }); c.duration *= k; U.vit[n] = v; });
+    Object.assign(U, { impacts: IMPACTS_ML, vols: VOLS_ML, bras: BRAS_ML, portee: PORTEE_ML }); }; }
+/* le marteau lance (capMarteauMoon en fait une copie et la fait tournoyer) : il fait ses tours, mais arrive toujours la pierre en bas et le manche en l'air, penche vers lui */
+function lancerDroit() { const m = scene.children[scene.children.length - 1]; if (!m || m.name !== 'marteau' || m.userData.droit) return; m.userData = { droit: true }; const de = m.quaternion.clone(), q = new T.Quaternion(), tour = 0.55 * 16; let vers = null, s = 0;
+  m.rotateOnWorldAxis = function (axe, a) { if (!vers) { const h = new T.Vector3().crossVectors(axe, new T.Vector3(0, 1, 0)); h.multiplyScalar(0.45); h.y = -0.89; vers = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), h.normalize()).premultiply(q.setFromAxisAngle(axe, -tour)); }
+    s = Math.min(tour, s + a); const k = s / tour; m.quaternion.copy(de).slerp(vers, k * k * (3 - 2 * k)).premultiply(q.setFromAxisAngle(axe, s)); return m; }; }
+{ const cl = clonerSquelette; clonerSquelette = function (nom) { const g = cl(nom); if (nom !== CLE_ML) return g; g.traverse((o) => { if (o.isSkinnedMesh && o.name !== 'contour') matiereEl(o.material); }); const an = g.userData.anim, mart = g.getObjectByName('marteau'), dos = g.getObjectByName('marteau-dos'); if (!an || !mart || !dos) return g;
+    const E = g.userData.masse = { dos: false, la: true, os: {} }; ['harnais', 'mainG_libre', 'mainG_sol', 'mainD_libre', 'mainD_sol', 'mainD_prise'].forEach((n) => { E.os[n] = g.getObjectByName(n); });
+    [[mart, () => E.la && !E.dos], [dos, () => E.dos && E.la]].forEach(([o, v]) => Object.defineProperty(o, 'visible', { get: v, set: (x) => { if (o !== mart) return; if (E.la && !x) lancerDroit(); E.la = !!x; }, configurable: true })); /* (E.la : faux pendant que son marteau vole ou reste plante, capMarteauMoon) */
+    const VI = MODELES[nom] && MODELES[nom].userData.visagesMoon; if (VI) { const G = new Set(Object.values(VI.G)); E.vis = { VI, L: [], port: g.getObjectByName('port-tete'), v: '4', t: 9, garde: {}, triT: 0, coupT: 0, rageT: 0 }; g.traverse((o) => { if (o.isSkinnedMesh && G.has(o.geometry)) { E.vis.L.push(o); o.geometry = VI.G['4']; } }); }
+    an.F0 = Object.assign({}, an.F); posture(an, false); montrerMasse(g, an, 0); return g; }; }
 
 /* ---------------- DEBOUT OU A QUATRE PATTES ---------------- */
-function posture(an, quatre) { const F = an.F; F.repos = [quatre ? 'repos_3' : 'repos_1']; F.touche = [quatre ? 'touche_2' : 'touche_1']; F.bond = [quatre ? 'bond_1' : 'bond_2']; F.rugir = [quatre ? 'rugir_1' : 'rugir_2']; if (quatre) { F.course = ['course_1']; delete F.marche; } else { F.marche = ['marche_1']; delete F.course; } an.quatre = quatre; }
-function choisirPosture(mo, an, v, dt) { mo.postT = (mo.postT || 0) + dt; if (mo.quatre == null) { mo.quatre = true; posture(an, true); }
-  if (mo.etat !== 'actif' || mo.faible || mo.bloqueT > 0 || (mo.geste && !mo.geste.passe) || mo.elanM || !mo.rugiArrivee || mo.postT < 0.45) return; const pp = paysanMesh.position, d = Math.hypot(pp.x - mo.x, pp.z - mo.z), P = mo.d.portee * (mo.allonge || 1);
-  const veut = mo.quatre ? d > P + 1.6 : v > 0.05 && d > P + 2.7; if (veut === mo.quatre) return; mo.quatre = veut; mo.postT = 0; posture(an, veut);
+const T_PASSE = 0.32, T_PRISE = 0.345, T_REPOSE = 0.375; /* (degaine_1 : a 0,345 s le marteau quitte son dos pour sa main ; range_1 : le meme a l'envers) */
+function posture(an, quatre) { const F = an.F; if (quatre) { F.repos = []; F.course = ['quatre_1']; delete F.marche; } else { F.repos = an.F0.repos; F.marche = an.F0.marche; F.course = an.F0.course; } an.quatre = quatre; }
+function choisirPosture(mo, an, v, dt) { mo.postT = (mo.postT || 0) + dt; if (!QUATRE_ML) return;
+  if (mo.etat !== 'actif' || mo.faible || mo.bloqueT > 0 || (mo.geste && !mo.geste.passe) || !mo.rugiArrivee || mo.postT < 0.45) return; const pp = paysanMesh.position, d = Math.hypot(pp.x - mo.x, pp.z - mo.z), P = mo.d.portee * (mo.allonge || 1);
+  const veut = v > 0.05 && d > P + (mo.quatre ? 1.6 : 2.7); if (veut === !!mo.quatre) return; mo.quatre = veut; mo.postT = 0; posture(an, veut);
   const a = jouerAnim(an, veut ? 'range_1' : 'degaine_1', 0.07); if (a) { a.timeScale = a.getClip().duration / T_PASSE; mo.geste = { t: 0, d: T_PASSE, passe: true }; } }
-function montrerMasse(mo, an, dt) { const E = mo.m.userData.masse, a = an.A[an.cour]; if (!E || !a) return; if (an.vuM !== an.cour) { an.vuM = an.cour; an.tM = 0; } else an.tM += dt; const F = DOS_ML[an.cour], dos = !!F && a.time >= F[0] && a.time <= F[1]; if (E.dos && !dos && !F && an.tM < 0.09) return; E.dos = dos; } /* (un coup parti de ses quatre pattes : sa masse passe dans sa main pendant le fondu) */
-
-/* ---------------- SON COUP DIRECT ----------------
-   Une attaque sur deux, sans cercle. Quatre coups differents, jamais deux fois le meme d'affilee ; l'elan part avant la fin de sa recharge */
-function frapperEn(mo, nom, dans) { const c0 = combat; let t = 0; effets.push((dt) => { t += dt; if (t < dans) return false; const an = mo.m && mo.m.userData.anim; if (combat === c0 && c0 && !c0.fin && mo.etat === 'actif' && an && an.cour === nom && an.frappe) { const p = an.frappe().p, y = solA(p.x, p.z); if (p.y - y < 2.2) { poussiere(p.x, y, p.z, 9, 1.1, '#d8c6a0'); secousse(0.09, 0.18); } } return true; }); }
-function elanMoon(mo, an, dt) { const vite = mo.cdM != null && mo.cdM > mo.cd && dt > 0 ? Math.max(0.3, Math.min(5, (mo.cdM - mo.cd) / dt)) : 1; mo.cdM = mo.cd;
-  if (mo.elanM) { mo.elanM.t -= dt; if (!mo.arrete || mo.bloqueT > 0 || mo.elanM.t < -0.3) { if (mo.geste === mo.elanM.g) mo.geste = null; mo.elanM = null; } return; }
-  if ((mo.geste && !mo.geste.passe) || mo.etat !== 'actif' || mo.faible || !mo.arrete || mo.bloqueT > 0 || !(mo.cd > 0) || !combat || combat.fin || (mo.chasse && mo.direct)) return; /* (mo.direct : la prochaine sera son marteau, avec son cercle) */
-  const reste = mo.cd / vite; if (reste > T_ELAN || reste < 0.04) return; const nom = tirerDirect(an), a = jouerAnim(an, nom, 0.12); if (!a) return; const T = reste + T_DIRECT; a.timeScale = ML.impacts[nom] / T; mo.geste = { t: 0, d: T + 0.7, coup: true, ti: T }; mo.elanM = { t: reste, g: mo.geste, nom }; sillageEl(mo, nom); }
-function tirerDirect(an) { const L = DIRECTS.filter((n) => n !== an.dernier.direct); return (an.dernier.direct = L[Math.floor(Math.random() * L.length)]); }
-{ const at = attaqueSquelette; attaqueSquelette = function (mo, fam, frapper) { if (!moonV2(mo)) return at(mo, fam, frapper); const an = mo.m && mo.m.userData.anim, c0 = combat; if (!an) { frapper(); return; } const E = mo.elanM; mo.elanM = null; let nom = E && E.nom;
-    if (!E) { nom = tirerDirect(an); const a = jouerAnim(an, nom, 0.08), k = 2.4; if (a) { a.time = Math.max(0, ML.impacts[nom] - T_DIRECT * k); a.timeScale = k; } mo.geste = { t: 0, d: T_DIRECT + 0.6, coup: true, ti: T_DIRECT }; sillageEl(mo, nom); }
-    mo.bloqueT = Math.max(mo.bloqueT || 0, T_DIRECT + 0.08); frapperEn(mo, nom, T_DIRECT); let t = 0; effets.push((dt) => { t += dt; if (t < T_DIRECT) return false; if (combat === c0 && c0 && !c0.fin && mo.etat === 'actif') frapper(); return true; }); }; }
-/* son triple coup : le premier sur toi, puis il pivote vers sa gauche et martele a cote (les cercles tombent la ou tombaient ceux de l'ancien Moon : rester sur place n'en prend que deux) */
-const PIVOT_ML = 32.35 * Math.PI / 180;
-function pivoter(mo) { const c0 = combat; let f0 = 0; effets.push(() => { const an = mo.m && mo.m.userData.anim, a = an && an.A.coup_5; if (combat !== c0 || !c0 || c0.fin || mo.etat !== 'actif' || mo.faible || !a || an.cour !== 'coup_5') return true;
-  const k = Math.min(1, Math.max(0, (a.time - 1.5) / 0.8)), f = k * k * (3 - 2 * k); mo.ry += (f - f0) * PIVOT_ML; f0 = f; return k >= 1; }); }
-{ const cm = coupMarteau; coupMarteau = function (mo) { const r = cm(mo); if (moonV2(mo)) { mo.elanM = null; const n = mo.m.userData.anim.cour; if (/^coup/.test(n)) sillageEl(mo, n); if (n === 'coup_5') pivoter(mo); } return r; };
-  const bm = bondMarteau; bondMarteau = function (mo, x, z, o) { const r = bm(mo, x, z, o); if (moonV2(mo)) { mo.elanM = null; sillageEl(mo, mo.m.userData.anim.cour); } return r; };
-  const gs = gesteSort; gesteSort = function (mo, fam, dans) { if (moonV2(mo)) { const an = mo.m && mo.m.userData.anim; if (!an || !an.F[fam]) return; if (mo.geste && (mo.geste.passe || mo.geste.coup)) { mo.geste = null; mo.elanM = null; } } return gs(mo, fam, dans); }; }
+/* ou est son marteau, et quelles mains montrer */
+function montrerMasse(g, an, dt) { const E = g.userData.masse, a = an.A[an.cour]; if (!E || !a) return; if (an.vuM !== an.cour) { an.vuM = an.cour; an.tM = 0; } else an.tM += dt;
+  const n = an.cour, t = a.time, q = n === 'quatre_1', d = n === 'degaine_1', r = n === 'range_1', dos = q || (d && t <= T_PRISE) || (r && t >= T_REPOSE); if (!(E.dos && !dos && !d && !r && an.tM < 0.09)) E.dos = dos; /* (un coup parti de ses quatre pattes : le marteau passe dans sa main pendant le fondu) */
+  const solD = q || (d && t < 0.1) || (r && t > 0.62), solG = q || (d && t < 0.16) || (r && t > 0.56), prise = !E.dos && E.la && !solD, voir = (nom, oui) => { const o = E.os[nom]; if (o) o.scale.setScalar(oui ? 1 : 1e-4); };
+  voir('harnais', E.dos); voir('mainG_sol', solG); voir('mainG_libre', !solG); voir('mainD_sol', solD); voir('mainD_prise', prise); voir('mainD_libre', !solD && !prise); }
+/* ---------------- QUEL VISAGE ---------------- */
+const dansGueule = (E, an) => { const a = an.A[an.cour], L = a && !/^tourbillon/.test(an.cour) && E.VI.gueule[an.cour]; return !!L && L.some((f) => a.time >= f[0] && a.time <= f[1]); }; /* (les instants viennent du modele : blender/moon-v3/reglages.py, GUEULE) */
+const CAS_VISAGE = {
+  mort: (mo) => mo.etat === 'mort' || !!mo.chute, aGenoux: (mo) => !!mo.faible, rage: (mo) => !!mo.enrage, calme: () => true,
+  crie: (mo, an, E) => E.rageT > 0 || !mo.m.userData.masse.la || dansGueule(E, an),
+  triomphe: (mo, an, E) => E.triT > 0, grosCoup: (mo, an, E) => E.coupT > 0,
+  menace: (mo, an, E) => { const n = an.cour, a = an.A[n], L = E.VI.gueule[n]; if (/^(quatre|course|range|tourbillon|touche)_/.test(n)) return true; if (/^(coup|bond|saut)_/.test(n) && a && (!L || a.time < L[L.length - 1][1])) return true; if (/^rugir_/.test(n) && a && L && a.time > L[0][0] && a.time < L[L.length - 1][1]) return true; /* (entre deux cris, les dents serrees) */
+    const c = combat; return !!c && !c.fin && c.deroute == null && c.pvMax > 0 && c.pv > 0 && c.pv < c.pvMax * JOUEUR_BAS; } };
+function visageMoon(mo, an, dt) { const E = mo.m.userData.masse && mo.m.userData.masse.vis; if (!E) return; const c = combat, aTerre = !!c && (c.deroute != null || c.resuT > 0 || c.pv <= 0);
+  if (aTerre && !E.aTerre) E.triT = TRIOMPHE; else E.triT -= dt; E.aTerre = aTerre;
+  if (E.pv != null && E.pv - mo.pv >= mo.pvMax * GROS_COUP.part) E.coupT = GROS_COUP.duree; else E.coupT -= dt; E.pv = mo.pv;
+  if (mo.enrage && !E.enrage) E.rageT = CRI_RAGE; else E.rageT -= dt; E.enrage = !!mo.enrage;
+  let l = null; for (const x of VISAGES_MOON) { let g = E.garde[x.quand] || 0; if (CAS_VISAGE[x.quand](mo, an, E)) g = x.garde + 1e-3; else g -= dt; E.garde[x.quand] = g; if (!l && g > 0) l = x; }
+  E.t += dt; if (l && l.visage !== E.v && E.t >= VISAGE_MIN) { E.v = l.visage; E.cas = l.quand; E.t = 0; const G = E.VI.G[E.v]; E.L.forEach((o) => { o.geometry = G; }); } else if (l && l.visage === E.v) E.cas = l.quand;
+  if (E.port) { const but = E.v === '2' ? -E.VI.port : 0, x = E.port.rotation.x, pas = E.VI.port * dt / 0.12; E.port.rotation.x = Math.abs(but - x) <= pas ? but : x + Math.sign(but - x) * pas; } } /* (gueule ouverte, il leve un peu la tete : sa machoire ne touche pas son collier) */
+/* un coup ou un sort qui part pendant qu'il change de posture : il part tout de suite, comme chez l'ancien */
+const libererPasse = (mo) => { if (moonV2(mo) && mo.geste && mo.geste.passe) mo.geste = null; };
+{ const at = attaqueSquelette; attaqueSquelette = function (mo, fam, frapper) { libererPasse(mo); return at(mo, fam, frapper); };
+  const gs = gesteSort; gesteSort = function (mo, fam, dans) { libererPasse(mo); return gs(mo, fam, dans); };
+  const rs = reactionSquelette; reactionSquelette = function (mo) { if (!moonV2(mo) || !mo.quatre) return rs(mo); if (!mo.d.boss || mo.geste || mo.reactT > 0 || mo.etat !== 'actif') return; mo.reactT = 6; mo.bloqueT = Math.max(mo.bloqueT || 0, 0.35); }; } /* (a quatre pattes, il encaisse sans se relever : le meme sursaut de 0,35 s que l'ancien) */
 
 /* ---------------- CHAQUE IMAGE ---------------- */
-function rageMoon(mo, an, dt) { const C = mo.m.userData.cartesMoon; if (!mo.rageM2) { mo.rageM2 = true; if (C) { an.peau.forEach((m) => { m.map = C.rage; }); mo.m.traverse((o) => { if (o.isMesh && o.material === C.masse) o.material = C.masseRage; }); } }
-  if ((mo.braiseM = (mo.braiseM || 0) + dt) < 0.12) return; mo.braiseM = 0; const E = mo.m.userData.masse, g = E && E.la && mo.m.getObjectByName(E.dos ? 'marteau-dos' : 'marteau'); if (!g) return; const p = g.getWorldPosition(new T.Vector3()); emettre(FX_LUM, 2, { x: p.x, y: p.y, z: p.z, r: 0.7, v: [0, 1.3, 0], dv: 0.5, vie: [0.3, 0.7], taille: [0.2, 0.04], c: ['#fff2b0', '#ff9a3a', '#ff3a10'], a: 0.85 }); }
-{ const mj = majSquelette; majSquelette = function (mo, v, dt) { const an = moonV2(mo) && mo.m && mo.m.userData.anim; if (!an) return mj(mo, v, dt); choisirPosture(mo, an, v, dt); elanMoon(mo, an, dt);
-    const tb = an.cour === 'tourbillon_1' && an.A.tourbillon_1; if (tb && tb.timeScale === 0) tb.timeScale = 1.4 * VITESSE_MOULINET * (mo.d.vivacite || 1) / TOURS_MOULINET; /* (pendant ses trois tours, ses pieds piochent) */
-    const E = mo.m.userData.masse, c1 = an.cour === 'coup_1' && an.A.coup_1; if (E && !E.la && !mo.faible && c1 && mo.geste && !mo.geste.lache) { mo.geste.lache = true; mo.geste.d = mo.geste.t + 1.4; c1.timeScale = 0.45; } /* (sa masse vole : il reste penche, les mains ouvertes sur son lancer, jusqu'a son saut) */
-    const r = mj(mo, v, dt); if (!QUATRE.has(an.cour) && an.cour !== 'degaine_1' && mo.quatre) { mo.quatre = false; mo.postT = 0; posture(an, false); } montrerMasse(mo, an, dt); if (mo.enrage && mo.etat === 'actif') rageMoon(mo, an, dt); return r; };
-  const ms = mortSquelette; mortSquelette = function (mo, dt) { const r = ms(mo, dt), an = moonV2(mo) && mo.m && mo.m.userData.anim; if (an) montrerMasse(mo, an, dt); return r; }; }
+{ const ar = auraRage; auraRage = function (mo, an, dt) { if (!moonV2(mo)) return ar(mo, an, dt);
+    if (!an.rageVu) { an.rageVu = true; const y = mo.m.position.y, C = MODELES[CLE_ML] && MODELES[CLE_ML].userData.cartesMoon; if (C) { an.peau.forEach((m) => { m.map = C.rage; }); mo.m.traverse((o) => { if (o.isMesh && o.material === C.masse) o.material = C.masseRage; }); }
+      onde(mo.x, y, mo.z, 6, BLEU[1], 0.6, 0.8); flashLumiere(mo.x, y + 2, mo.z, BLEU[1], 3, 9, 0.35); emettre(FX_LUM, 26, { x: mo.x, y: y + 2, z: mo.z, r: 1.2, dv: 4.5, vie: [0.4, 0.8], taille: [0.12, 0.03], c: BLEU, frein: 1.5 }); }
+    if ((an.rageT = (an.rageT || 0) - dt) > 0) return; an.rageT = 0.14; const E = mo.m.userData.masse, g = E && E.la && mo.m.getObjectByName(E.dos ? 'marteau-dos' : 'marteau'); if (!g) return; const p = g.getWorldPosition(new T.Vector3());
+    emettre(FX_LUM, 1, { x: p.x, y: p.y, z: p.z, r: 1.0, v: [0, 1.0, 0], dv: 0.4, vie: [0.4, 0.8], taille: [0.16, 0.03], c: BLEU, a: 0.8 }); }; } /* (sobre : la pierre laisse monter quelques eclats de lune) */
+{ const mj = majSquelette; majSquelette = function (mo, v, dt) { const an = moonV2(mo) && mo.m && mo.m.userData.anim; if (!an) return mj(mo, v, dt); choisirPosture(mo, an, v, dt); if (an.cour === 'quatre_1' && !(v > 0.05)) an.A.quatre_1.timeScale = 0.3;
+    const r = mj(mo, v, dt); if (mo.quatre && !/^(quatre|range|degaine)_1$/.test(an.cour)) { mo.quatre = false; mo.postT = 0; posture(an, false); } montrerMasse(mo.m, an, dt); visageMoon(mo, an, dt);
+    if (mo.enrage && mo.d.auraRage && mo.etat === 'actif' && !mo.faible) { const k = (an.eclat || 0) / 0.16, g = 0.5 + 0.5 * Math.sin(performance.now() / 260); an.peau.forEach((m) => m.emissive.setRGB(0.32 * k, 0.06 * k + 0.02 * g, 0.03 * k + 0.07 * g)); } return r; };
+  const ms = mortSquelette; mortSquelette = function (mo, dt) { const r = ms(mo, dt), an = moonV2(mo) && mo.m && mo.m.userData.anim; if (an) { montrerMasse(mo.m, an, dt); visageMoon(mo, an, dt); } return r; }; }
 
 /* ---------------- LE CHOIX DE VERSION (Arene dev) ---------------- */
-let VERSION_MOON = 'ancienne'; /* (24/12, Mathieu : « tu as fait des gorilles, le moon est un singe de base » : l'ancien Moon revient partout en attendant le choix du singe, blender/moon-v3) */
-async function choisirVersionMoon(v) { VERSION_MOON = v === 'elancee' ? 'elancee' : 'ancienne'; MONSTRES.moon.modele = VERSION_MOON === 'elancee' ? CLE_ML : 'moon'; await chargerSquelettes([MONSTRES.moon.modele]); toast(VERSION_MOON === 'elancee' ? 'Moon : le Brise-lune.' : 'Moon : l\'ancien.', 'or'); }
+let VERSION_MOON = 'singe'; /* (allume le 24/12/2026 au soir, sur le compte de Mathieu seulement ; 'ancienne' : l'ancien Moon partout) */
+async function choisirVersionMoon(v) { VERSION_MOON = v === 'singe' || v === 'elancee' ? 'singe' : 'ancienne'; MONSTRES.moon.modele = VERSION_MOON === 'singe' ? CLE_ML : 'moon'; await chargerSquelettes([MONSTRES.moon.modele]); toast(VERSION_MOON === 'singe' ? 'Moon : le singe, dieu protecteur.' : 'Moon : l\'ancien.', 'or'); }
+if (VERSION_MOON === 'singe') MONSTRES.moon.modele = CLE_ML;
 { const li = lancerIleBoss; lancerIleBoss = function () { let manque = false; try { manque = bossDuJour(semaineIleBoss()) === 'moon' && !MODELES[MONSTRES.moon.modele]; } catch (e) { manque = false; } if (!manque) return li(); if (lancerIleBoss.charge) return; lancerIleBoss.charge = true; const N = [MONSTRES.moon.modele]; chargerSquelettes(N).then(() => prechaufferSquelettes(N)).catch(() => {}).finally(() => { lancerIleBoss.charge = false; li(); }); }; }
-window.MOON_V2 = { ML, moonV2, choisirVersionMoon, version: () => VERSION_MOON, choix: false }; /* (choix : montre les boutons de version dans l'Arene dev) */
+window.MOON_V2 = { moonV2, choisirVersionMoon, version: () => VERSION_MOON, choix: true, cle: CLE_ML, visages: VISAGES_MOON, visageDe: (mo) => { const E = mo && mo.m && mo.m.userData.masse && mo.m.userData.masse.vis; return E ? { v: E.v, cas: E.cas } : null; }, pelage: (p) => { PELAGE_ML = p === 'brun' ? 'brun' : 'roux'; } }; /* (choix : montre les boutons de version dans l'Arene dev) */
 }

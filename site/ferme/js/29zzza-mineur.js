@@ -5,7 +5,7 @@
    - Veine d'or (sort de depart) : l'or file sous terre depuis sa pioche et jaillit en cristaux la ou l'on vise ;
    - Wagonnet (30) : un chariot de mine fonce tout droit sur ses rails, bouscule et ralentit ;
    - Galerie (60) : il creuse, passe sous terre (intouchable) et ressort ou l'on vise ;
-   - Ruee vers l'or (90) : quelques secondes, il court plus vite et ses kamas ricochent sur deux autres monstres ;
+   - Ruee vers l'or (90) : quelques secondes, il court plus vite et ses kamas ricochent sur d'autres monstres ;
    - Filon (passif) : le 4e coup de pioche sur un meme monstre fait jaillir l'or, degats doubles ;
    - Fievre de l'or (ulti) : les monstres se couvrent d'or ; Coup de grisou (ulti) : une pioche geante, et le gaz de la mine explose.
    Rien ici ne tourne tant que personne ne joue Enutrof ; la classe n'existe que dans le mode test de Mathieu et en local. Jamais de bonus de butin ni de kamas. */

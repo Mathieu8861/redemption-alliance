@@ -8,7 +8,8 @@
 window.enuDessin = window.enuDessin || (() => {
   const DOS = 'assets/modeles/essais/persos/enu-dessin/';
   /* les tenues faites pour lui et elle ; les autres panoplies : aucune piece montree, ses cheveux restent visibles */
-  const FAITES = { coiffe: ['bouftou', 'bwork', 'chafer', 'dragoncochon', 'kanniboul', 'p12couvd'], cape: ['bouftou', 'bwork', 'chafer', 'dragoncochon', 'kanniboul', 'p12couvD'] };
+  const FAITES = { coiffe: ['bouftou', 'bwork', 'chafer', 'dragoncochon', 'kanniboul', 'p12couvd', 'tortue', 'arakne', 'crachopaud', 'croquevase', 'leg-croc', 'leg-bworker', 'appcouronne'],
+    cape: ['bouftou', 'bwork', 'chafer', 'dragoncochon', 'kanniboul', 'p12couvD', 'tortue', 'arakne', 'crachopaud', 'croquevase', 'caperoyale', 'capenuit'] };
   const SORTIE = 'gl_FragColor = vec4( outgoingLight, diffuseColor.a );';
   /* la lumiere vient du haut a gauche de l'ecran, comme pour tout le rendu du jeu (RENDU_B, 27d) : quatre tons a bords nets */
   const TON = 'float kE = dot(normal, uDirB) * 0.5 + 0.5;\n';
@@ -57,7 +58,7 @@ window.enuDessin = window.enuDessin || (() => {
       x.material.map = PAL[cle]; }); }
 
   /* les tenues : une coiffe et une cape a la fois, chargees quand elles sont portees */
-  const FICHIERS = {}, charger = (url) => FICHIERS[url] || (FICHIERS[url] = new Promise((ok, ko) => chargeur.load(url + '?v=' + VERSION_MODELES, (gl) => { gl.scene.updateMatrixWorld(true); ok(gl); }, undefined, ko)).catch((e) => { FICHIERS[url] = null; throw e; }));
+  const VERSION_ENU = '20261224t'; /* (la version de ses modeles et de ses tenues, a changer quand l'un d'eux est refait : jamais VERSION_MODELES) */ const FICHIERS = {}, charger = (url) => FICHIERS[url] || (FICHIERS[url] = new Promise((ok, ko) => chargeur.load(url + '?v=' + VERSION_ENU, (gl) => { gl.scene.updateMatrixWorld(true); ok(gl); }, undefined, ko)).catch((e) => { FICHIERS[url] = null; throw e; }));
   const TOUR = { coiffe: 0, cape: 0 };
   async function porter(G, peau, sq, quoi, cle) { const ch = quoi + 'Sq', D = G.userData, mien = D['tour_' + quoi] = ++TOUR[quoi];
     if (!cle || !FAITES[quoi].includes(cle)) { retirer(G, quoi); D[quoi + 'Info'] = { absente: !!cle, cle: cle || '' }; if (cle && quoi === 'cape') D.capeSq = { pano: cle, absente: true, objets: [] }; return; }

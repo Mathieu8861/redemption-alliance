@@ -18,10 +18,10 @@ const ENU = { actif: (typeof TEST !== 'undefined' && !!TEST) || /^(localhost|127
   portee: 4 * S, melee: 1.5 * S, kMelee: 1.25,
   or: { k: 0.7, t: 2 },                                  /* (le Poids de l'or : -30 % de vitesse pendant 2 s) */
   filon: { n: 4, mult: 2, duree: 6 },                    /* (Filon : le 4e coup de pioche sur un meme monstre fait double degats ; les eclats plantes tiennent 6 s) */
-  sort: { recharge: 10, portee: 5 * S, rayon: 1.6 * S, part: 2, k: 0.5, t: 3 },
-  wagon: { recharge: 11, portee: 6 * S, demiLarge: 1.1, mult: 1.8, vitesse: 24, k: 0.6, t: 2.5, sonne: 0.35 },
-  galerie: { recharge: 13, portee: 4 * S, rayon: 1.2 * S, mult: 1.2, k: 0.5, t: 2 },
-  ruee: { recharge: 18, duree: 6, vitesse: 0.3, ricochets: 2, part: 0.5, saut: 2.5 * S },
+  sort: { recharge: 9, portee: 5 * S, rayon: 1.6 * S, part: 2.4, k: 0.5, t: 3 },
+  wagon: { recharge: 9, portee: 6 * S, demiLarge: 1.3, mult: 2.8, vitesse: 24, k: 0.6, t: 2.5, sonne: 0.35 },
+  galerie: { recharge: 10, portee: 4 * S, rayon: 1.6 * S, mult: 2.8, k: 0.5, t: 2 },
+  ruee: { recharge: 14, duree: 8, vitesse: 0.3, ricochets: 3, part: 0.8, saut: 2.5 * S },
   ulti: { zone: { rayon: 3, part: 1, averses: 3, k: 0.6, t: 3 }, gel: { rayon: 3, part: 1, lent: 5 }, mono: { part: 5 } } };
 window.ENU = ENU;
 const ENU_OR = '#ffd03a', ENU_OR2 = '#ffb21e', ENU_OR3 = '#fff3b0';
@@ -122,8 +122,8 @@ function lancerKamas(pv, auImpact) {
   requestAnimationFrame(paillettes); }
 
 /* ---------- le sort : la Veine d'or (29zzza-mineur.js) ---------- */
-{ const sortT = BOUTONS_SORT.sort.tirer; BOUTONS_SORT.sort.tirer = function (v, pt) { if (classeDe() !== 'enu') return sortT.apply(this, arguments); annulerVisee(); if (combat.st) combat.st.sorts++; MINEUR.veine(pt); if (typeof annoncerMulti === 'function') try { annoncerMulti({ k: 'sort', x: q2M(pt.x), z: q2M(pt.z) }); } catch (e) { /* rien */ } }; }
-{ const viseeE = BOUTONS_SORT.sort.visee; BOUTONS_SORT.sort.visee = function () { if (classeDe() !== 'enu') return viseeE.apply(this, arguments); return { quoi: 'sort', id: 'veine', rayon: ENU.sort.rayon, portee: ENU.sort.portee, teinte: ENU_OR, texte: 'Vise : l\'or jaillit là où tu cliques.' }; }; }
+{ const sortT = BOUTONS_SORT.sort.tirer; const veineS = window.sourceSortClasse ? sourceSortClasse((q) => MINEUR.veine(q)) : (q) => MINEUR.veine(q); BOUTONS_SORT.sort.tirer = function (v, pt) { if (classeDe() !== 'enu' || (typeof sortChoisi === 'function' && sortChoisi())) return sortT.apply(this, arguments); /* (24/12/2026 : un sort 30, 60 ou 90 pris a sa place ; branche a l'entree du mode test, ce bouton passait par-dessus et lancait toujours Veine d'or, sans recharge) */ annulerVisee(); if (combat.st) combat.st.sorts++; veineS(pt); if (typeof annoncerMulti === 'function') try { annoncerMulti({ k: 'sort', x: q2M(pt.x), z: q2M(pt.z) }); } catch (e) { /* rien */ } }; }
+{ const viseeE = BOUTONS_SORT.sort.visee; BOUTONS_SORT.sort.visee = function () { if (classeDe() !== 'enu' || (typeof sortChoisi === 'function' && sortChoisi())) return viseeE.apply(this, arguments); return { quoi: 'sort', id: 'veine', rayon: ENU.sort.rayon, portee: ENU.sort.portee, teinte: ENU_OR, texte: 'Vise : l\'or jaillit là où tu cliques.' }; }; }
 
 /* ---------- les ultis ---------- */
 const ULTIS_ENU = {
@@ -144,7 +144,7 @@ const ULTIS_ENU = {
   combat.cdUlti = rechargeUlti(); chemin = []; arrivee = null; combat.ordre = false; if (Math.hypot(q.x - pp.x, q.z - pp.z) > 0.1) { u.angle = Math.atan2(q.x - pp.x, q.z - pp.z); paysanMesh.rotation.y = u.angle; }
   toast(nomUlti(id) + ' !', 'or'); { const I = enuI(); if (I) I.ulti(); }
   if (typeof annoncerMulti === 'function') try { annoncerMulti({ k: 'ulti', id, u: c ? uidDeM(c) : 0, x: q2M(q.x), z: q2M(q.z) }); } catch (e) { /* rien */ }
-  setTimeout(() => { if (combat) ULTIS_ENU[id](q, c); }, 150); }; }
+  setTimeout(() => { if (combat) sourceUlti(id, () => ULTIS_ENU[id](q, c)); }, 150); }; }
 { const viseeU = BOUTONS_SORT.ulti.visee; BOUTONS_SORT.ulti.visee = function () { if (classeDe() === 'enu' && S_.ulti === 'gel') return { quoi: 'ulti', id: 'gel', instant: true }; return viseeU.apply(this, arguments); }; }   /* (la Fievre de l'or part autour d'elle, sans visee) */
 
 /* ---------- le modele : l'Enutrof (traces/perso-v2/essai-enutrof.js) se charge des que le perso est une Enutrof ---------- */

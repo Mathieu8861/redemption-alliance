@@ -223,6 +223,9 @@ function detailCombat(c) {
   const NOMS_SORT = { cra: 'Fl\u00e8che per\u00e7ante', iop: 'Bond du Iop', osa: 'Invocation du Bouftou', enu: 'Veine d\'or', roub: 'Tir en \u00e9ventail' };
   majPerso = avecSource('Coups automatiques', majPerso);
   BOUTONS_SORT.sort.tirer = avecSource(() => NOMS_SORT[classeDe()] || 'Sort de classe', BOUTONS_SORT.sort.tirer);
+  [30, 60, 90].forEach((n) => { const B = BOUTONS_SORT['b' + n]; if (B) B.tirer = avecSource(() => { const S = sortBase(n); return S ? S.nom : 'Sort de base'; }, B.tirer); }); /* (24/12/2026 : un sort 30, 60 ou 90 porte son nom dans le bilan, il tombait dans « Autres ») */
+  window.sourceUlti = (id, f) => avecSource('Ulti : ' + nomUlti(id), f)(); /* (les ultis du Roublard et de l'Enutrof, lances par leur propre fichier : ils tombaient dans « Autres ») */
+  window.sourceSortClasse = (f) => avecSource(() => NOMS_SORT[classeDe()] || 'Sort de classe', f); /* (le Roublard et l'Enutrof posent leur sort par-dessus, plus tard : 29zzz-sorts-base.js le remet) */
   executerUlti = avecSource((id) => 'Ulti : ' + (ULTIS[id] ? nomUlti(id) : id), executerUlti);
   executerLeg = avecSource((emp) => { const cle = legDe(emp), S = cle && sortLeg(cle); return 'Sort l\u00e9gendaire : ' + (S ? S.nom : emp); }, executerLeg);
   majInvoc = avecSource('Bouftou invoqu\u00e9', majInvoc); majBouture = avecSource('Bouture', majBouture); majDragonnet = avecSource('Dragonnet', majDragonnet);
