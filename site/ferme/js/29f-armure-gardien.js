@@ -15,7 +15,7 @@ const ARMURES_GARDIEN = [null,
     look: 'l\'acier bordé d\'or des gardes du château, son médaillon et sa cape orange' },
   { nom: 'Armure runique', court: 'runique', bonus: 0.75, vitesse: 0.15, recharge: 2, runes: 3, fichier: '-r3', noeud: '_R3', kamas: 2000000, il: [['soie_arakne', 25], ['ecorce_abraknyde', 25]],
     look: 'des plaques d\'ardoise aux runes violettes qui luisent, et des cristaux' }];
-const NIV_ARMURE_MAX = ARMURES_GARDIEN.length - 1;
+let NIV_ARMURE_MAX = ARMURES_GARDIEN.length - 1; /* (4 avec l'armure du ratier, 29zzzzh, palier 12) */
 const niveauArmureGardien = () => (p11Ouvert() ? Math.min(NIV_ARMURE_MAX, S_.armureGardien || 0) : 0); /* (p11Ouvert : sortie avec le palier 11) */
 const statArmureGardien = (k) => { const n = niveauArmureGardien(); return n ? ARMURES_GARDIEN[n][k] || 0 : 0; };
 const bonusArmureGardien = () => statArmureGardien('bonus');
@@ -28,7 +28,7 @@ RECETTES_DEV_ATELIER.push({ id: 'armure_gardien', donne: 1, unique: true, /* (pa
   get kamas() { return armureSuivante().kamas; }, get il() { return armureSuivante().il; },
   get ico() { const G = gardienDe(); return G && G.espece === 'chat' ? 'newton-vsa' : 'masdog-vsa'; },
   get desc() { const n = S_.armureGardien || 0, A = armureSuivante();
-    if (n >= NIV_ARMURE_MAX) return 'Ton gardien porte déjà l\'armure runique, la plus haute.';
+    if (n >= NIV_ARMURE_MAX) return 'Ton gardien porte déjà l\'armure ' + ARMURES_GARDIEN[NIV_ARMURE_MAX].court + ', la plus haute.';
     return (n ? 'Ton gardien porte l\'armure ' + ARMURES_GARDIEN[n].court + '. ' : '') + 'Le niveau ' + (n + 1) + ' de l\'armure de ton gardien : ' + A.look + '. Il la porte quand VSA arrive : ' + effetsArmure(A) + '.' + (n ? ' Elle remplace l\'armure ' + ARMURES_GARDIEN[n].court + '.' : ' Elle évoluera ensuite (garde du château, puis runique).') +
       (A.runes ? ' Il faut aussi ' + A.runes + ' runes de forgemagie (tu en as ' + runes().forge + ').' : ''); } });
 const fabriquerArmure = fabriquer; fabriquer = function (id, fois) {

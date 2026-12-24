@@ -72,8 +72,8 @@ function remettreVieAq() { /* l'eau et les poissons suivent le meuble (montrerIn
 /* deja un chateau amenage : l'aquarium s'y pose tout seul une fois, a sa place si elle est libre (la table de banquet d'origine avance un peu), sinon au premier endroit qui va */
 function poserAquariumSeul() {
   if (!estChateau() || !dedansIci() || S_.aquaPose) return; S_.aquaPose = 1; const L = posees(); if (rangAq() >= 0) return;
-  L.forEach((a) => { if ((a[0] === 'table_banquet' || a[0] === 'chaise_bleue') && a[1] > 4.5 && a[1] < 6.7 && a[2] > 1.2 && a[2] < 3.4) a[2] = +(a[2] + 2.95).toFixed(2); });
-  const E = [[6.0, 2.4, 0], [-5.2, 3.8, 0]]; for (let x = 6; x >= -6; x -= 1) for (let z = 5; z >= -3; z -= 1) E.push([x, z, 0], [x, z, 2]);
+  L.forEach((a) => { if ((a[0] === 'table_banquet' || a[0] === 'chaise_bleue') && a[1] > 8.5 && a[1] < 10.7 && a[2] > 1.2 && a[2] < 3.4) a[2] = +(a[2] + 5.95).toFixed(2); });
+  const E = [[10.0, 2.4, 0], [-9.2, 3.8, 0]]; for (let x = 10; x >= -10; x -= 1) for (let z = 8; z >= -4; z -= 1) E.push([x, z, 0], [x, z, 2]);
   for (const e of E) { const a = ['aquarium', ...e]; if (!refusInt(a, -1)) { L.push(a); break; } } sauver();
 }
 { const mi0 = montrerInt; montrerInt = function () { try { poserAquariumSeul(); } catch (e) { console.warn('aquarium', e); } const r = mi0.apply(this, arguments); try { placeAq(); remettreVieAq(); } catch (e) { console.warn('aquarium', e); } return r; }; }

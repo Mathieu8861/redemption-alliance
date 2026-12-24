@@ -58,16 +58,16 @@ Object.assign(PLAN_CM, {
 Object.assign(MONTEE_CM, { 111: 1.5, 112: 1.515, 113: 1.53, 114: 1.545, 115: 1.561, 116: 1.577, 117: 1.592, 118: 1.608, 119: 1.624, 120: 1.641 });
 Object.assign(LISSAGE_CM.facons, { ratsNuee: 0.85, ratsChamps: 1.05 });
 Object.assign(REGLAGES_CM, { /* (combat par combat, d'apres le robot sur les trois persos ; hordeL = nombre de rats, pvL = leur vie) */
-  '111.1': { hordeL: 1.15, pvL: 1.49 }, '111.2': { hordeL: 1.01, pvL: 1.02 }, '111.3': { hordeL: 0.98, pvL: 0.96 }, '111.4': { hordeL: 1.12, pvL: 1.43 }, '111.5': { hordeL: 0.95, pvL: 0.90 },
-  '112.1': { hordeL: 1.08, pvL: 1.16 }, '112.2': { hordeL: 1.06, pvL: 1.13 }, '112.3': { hordeL: 1.16, pvL: 1.52 }, '112.4': { hordeL: 1.02, pvL: 1.04 }, '112.5': { hordeL: 1.03, pvL: 1.06 },
-  '113.1': { hordeL: 1.19, pvL: 1.4 }, '113.2': { hordeL: 1.05, pvL: 1.30 }, '113.3': { hordeL: 1.00, pvL: 1.00 }, '113.4': { hordeL: 0.97, pvL: 0.95 }, '113.5': { hordeL: 1.08, pvL: 1.16 },
-  '114.1': { hordeL: 0.97, pvL: 0.95 }, '114.2': { hordeL: 1.24, pvL: 1.52 }, '114.3': { hordeL: 1.09, pvL: 1.17 }, '114.4': { hordeL: 0.99, pvL: 1.13 }, '114.5': { hordeL: 1.18, pvL: 1.58 },
-  '115.1': { hordeL: 1.17, pvL: 1.37 }, '115.2': { hordeL: 0.95, pvL: 0.9 }, '115.3': { hordeL: 1.11, pvL: 1.24 }, '115.4': { hordeL: 0.91, pvL: 0.84 }, '115.5': { hordeL: 1.06, pvL: 1.08, chefPv: 1.8, chefDeg: 1.8, chefDemi: true },
-  '116.1': { hordeL: 1.06, pvL: 1.12 }, '116.2': { hordeL: 1.04, pvL: 1.07 }, '116.3': { hordeL: 1.07, pvL: 1.15 }, '116.4': { hordeL: 1.09, pvL: 1.19 }, '116.5': { hordeL: 1.07, pvL: 1.15 },
-  '117.1': { hordeL: 1.04, pvL: 1.09 }, '117.2': { hordeL: 0.92, pvL: 0.84 }, '117.3': { hordeL: 1.05, pvL: 1.11 }, '117.4': { hordeL: 1.05, pvL: 1.09 }, '117.5': { hordeL: 0.81, pvL: 0.64 },
-  '118.1': { hordeL: 0.97, pvL: 0.94 }, '118.2': { hordeL: 1.01, pvL: 1.04 }, '118.3': { hordeL: 1.07, pvL: 1.15 }, '118.4': { hordeL: 1.08, pvL: 1.17 }, '118.5': { hordeL: 1.16, pvL: 1.35 },
-  '119.1': { hordeL: 1.06, pvL: 1.49 }, '119.2': { hordeL: 1.16, pvL: 1.32 }, '119.3': { hordeL: 1.22, pvL: 1.46 }, '119.4': { hordeL: 1.19, pvL: 1.44 }, '119.5': { hordeL: 0.82, pvL: 0.67 },
-  '120.1': { hordeL: 1.06, pvL: 1.11 }, '120.2': { hordeL: 1.33, pvL: 1.74 }, '120.3': { hordeL: 1.25, pvL: 1.52 }, '120.4': { hordeL: 1.45, pvL: 2.1 },
-  '120.5': { hordeL: 0.38, pvL: 0.54, chefDeg: 1.4 } /* (les deux boss font le combat, leur troupe l'accompagne ; chefDemi : chefPv et chefDeg jouent aussi sur les deux lieutenants, a la 115 seulement) */ });
+  '111.1': { hordeL: 1.15, pvL: 1.49 }, '111.2': { hordeL: 1.01, pvL: 1.59 }, '111.3': { hordeL: 0.98, pvL: 1.06 }, '111.4': { hordeL: 1.12, pvL: 1.43 }, '111.5': { hordeL: 0.95, pvL: 1.02 },
+  '112.1': { hordeL: 1.08, pvL: 1.54 }, '112.2': { hordeL: 1.06, pvL: 1.35 }, '112.3': { hordeL: 1.10, pvL: 1.36 }, '112.4': { hordeL: 1.02, pvL: 1.36 }, '112.5': { hordeL: 1.03, pvL: 1.35 },
+  '113.1': { hordeL: 1.12, pvL: 1.24 }, '113.2': { hordeL: 1.05, pvL: 1.30 }, '113.3': { hordeL: 1.00, pvL: 1.07 }, '113.4': { hordeL: 0.97, pvL: 1.39 }, '113.5': { hordeL: 1.08, pvL: 1.28 },
+  '114.1': { hordeL: 0.97, pvL: 0.95 }, '114.2': { hordeL: 1.12, pvL: 1.30 }, '114.3': { hordeL: 1.09, pvL: 1.40 }, '114.4': { hordeL: 0.99, pvL: 1.13 }, '114.5': { hordeL: 1.13, pvL: 1.46 },
+  '115.1': { hordeL: 1.17, pvL: 1.47 }, '115.2': { hordeL: 0.95, pvL: 1.02 }, '115.3': { hordeL: 1.11, pvL: 1.26 }, '115.4': { hordeL: 0.91, pvL: 1.01 }, '115.5': { hordeL: 1.04, pvL: 1.10, chefPv: 1.8, chefDeg: 1.8, chefDemi: true },
+  '116.1': { hordeL: 1.06, pvL: 1.12 }, '116.2': { hordeL: 1.03, pvL: 1.06 }, '116.3': { hordeL: 1.07, pvL: 1.42 }, '116.4': { hordeL: 1.09, pvL: 1.45 }, '116.5': { hordeL: 1.07, pvL: 1.28 },
+  '117.1': { hordeL: 1.04, pvL: 1.45 }, '117.2': { hordeL: 0.92, pvL: 0.90 }, '117.3': { hordeL: 1.05, pvL: 1.32 }, '117.4': { hordeL: 1.05, pvL: 1.91 }, '117.5': { hordeL: 0.81, pvL: 0.64 },
+  '118.1': { hordeL: 0.95, pvL: 0.90 }, '118.2': { hordeL: 1.01, pvL: 1.36 }, '118.3': { hordeL: 1.07, pvL: 1.16 }, '118.4': { hordeL: 1.08, pvL: 1.29 }, '118.5': { hordeL: 1.16, pvL: 1.54 },
+  '119.1': { hordeL: 1.22, pvL: 1.85, degL: 1.15 }, '119.2': { hordeL: 1.16, pvL: 1.37 }, '119.3': { hordeL: 1.28, pvL: 2.10 }, '119.4': { hordeL: 1.51, pvL: 2.05, degL: 1.25 }, '119.5': { hordeL: 0.82, pvL: 0.78 },
+  '120.1': { hordeL: 1.27, pvL: 1.95, degL: 1.3 }, '120.2': { hordeL: 1.33, pvL: 1.84 }, '120.3': { hordeL: 1.25, pvL: 1.57 }, '120.4': { hordeL: 3.00, pvL: 1.64, degL: 1.1 },
+  '120.5': { hordeL: 0.37, pvL: 0.51, chefDeg: 1.4 } /* (les deux boss font le combat, leur troupe l'accompagne ; chefDemi : chefPv et chefDeg jouent aussi sur les deux lieutenants, a la 115 seulement) */ });
 Object.assign(MAX_CM, { elVapeurat: 4, elSonneglas: 3, elPiquede: 40, elBoutefeu: 18, elCalibrat: 18 }); /* (les deux colosses de 2,9 de haut : au-dela, on ne voit plus le sol ; les autres : pour les petites cartes graphiques) */
 }

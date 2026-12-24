@@ -109,7 +109,7 @@ function mnMaj(dt) {
   CMD_ACTIONS.forEach(([a]) => { const i = commandesJeu.manette[a]; if (i == null) return;
     if (appui(i) && !mnEtat.vise) { const cle = cleAction(a); if (!cle) return; const v = dgArmer(cle); if (v && v !== 'instant') mnEtat.vise = { cle, action: a, max: 0 }; }
     else if (lache(i) && mnEtat.vise && mnEtat.vise.action === a) mnLacherVisee(false); });
-  { const iP = commandesJeu.manette.potion; if (iP != null && appui(iP) && !mnEtat.vise && combat.genre === 'donjon' && typeof boirePotionLabo === 'function') boirePotionLabo(); } /* (la potion de soin du labo, 03/12/2026) */
+  { const iP = commandesJeu.manette.potion; if (iP != null && appui(iP) && !mnEtat.vise && combat.genre === 'donjon' && typeof boirePotionLabo === 'function') boirePotionLabo(); else if (iP != null && appui(iP) && !mnEtat.vise && window.potionEnVague) window.potionEnVague(); /* (la bombe de suie, 29zzzzd) */ } /* (la potion de soin du labo, 03/12/2026) */
   if (mnEtat.vise) {
     if (appui(6)) { mnLacherVisee(true); annulerVisee(); return; } /* (LT : annuler) */
     if (!visee) { mnEtat.vise = null; return; }

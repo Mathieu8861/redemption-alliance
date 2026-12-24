@@ -9,7 +9,7 @@ const praticable = (c) => sansObstacle(c) || (!!c && (c.type === 'tour' || types
 function voisins(p) { /* les quatre cases qui touchent celle-ci (l'ile ronde : une seule grille, plus de muret) */
   const L = []; for (const [di, dj] of COTES) { const c = caseAt(p.i + di, p.j + dj); if (c) L.push(c); } return L;
 }
-const blocDe = (cible) => ['grange', 'hdv', 'enclos', 'voliere', 'geliere', 'cabane'].includes(cible.type) ? S_.cases.filter((c) => c.type === cible.type && c.terrain === cible.terrain) : [cible];
+const blocDe = (cible) => ['grange', 'hdv', 'enclos', 'voliere', 'geliere', 'cabane', 'haras'].includes(cible.type) ? S_.cases.filter((c) => c.type === cible.type && c.terrain === cible.terrain) : [cible];
 function trajet(depart, cible) {
   /* BFS sur les cases, on s'arrete sur la cible si on peut y marcher, sinon sur une case voisine */
   const but = praticable(cible) ? cible : null, bloc = blocDe(cible); /* un batiment de plusieurs cases s'aborde par n'importe laquelle */

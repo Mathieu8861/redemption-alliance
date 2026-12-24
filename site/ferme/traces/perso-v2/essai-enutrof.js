@@ -99,7 +99,7 @@ window.__suivi = window.__suivi || ((G, P) => {   /* (le suivi doux du perso, co
     const DOIGTS = ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'], TEN = { mode: '', w: 0, g: 0, r: 0 };
     const DEUX_MAINS = { coup_1: 1, coup_2: 1, tir_1: 1, lancer_1: 1, frappe_1: 1 };
     function tenirPelle(nom, dt) { const pl = P_.pelle; if (!pl || !pl.visible || !osB('RightHand') || window.ENU_SANS_TENUE) { TEN.w = TEN.g = 0; return; }
-      const mode = /^repos/.test(nom || '') ? 'canne' : /^(marche|course)/.test(nom || '') ? 'epaule' : '', deux = !!DEUX_MAINS[nom], K = Math.min(1, dt * 9);
+      const mode = /^repos/.test(nom || '') ? 'canne' : /^(marche|course|bond)/.test(nom || '') ? 'epaule' : '', deux = !!DEUX_MAINS[nom], K = Math.min(1, dt * 9);
       if (mode && mode !== TEN.mode) { TEN.mode = mode; if (TEN.w < 0.05) TEN.w = 0; } TEN.w += ((mode ? 1 : 0) - TEN.w) * K; TEN.g += ((deux ? 1 : 0) - TEN.g) * K;
       /* (la pelle se retourne dans le poing : lame en bas quand il s'appuie dessus, lame du cote du pouce sur l'epaule et pour frapper, comme une hache) */
       const sens = mode ? E.sens[mode] : deux ? E.sens.coup : null; if (sens != null) TEN.r += (sens - TEN.r) * (deux ? Math.min(1, dt * 22) : K);   /* (E.sens : 1, la pelle retournee par rapport a sa place dans le modele ; la femme et l'homme n'ont pas la main sculptee dans le meme sens) */
@@ -115,7 +115,7 @@ window.__suivi = window.__suivi || ((G, P) => {   /* (le suivi doux du perso, co
       /* le poing glisse le long du manche : pres de la poignee quand la pelle est sur l'epaule, au milieu quand la lame touche le sol */
       const pR = paume(pl, poing), g0 = pl.userData.pos0.clone().add(V(0, pR, 0).multiply(pl.scale).applyQuaternion(pl.userData.q0)).sub(V(0, pR, 0).multiply(pl.scale).applyQuaternion(pl.quaternion)), glT = TEN.w > 0.02 ? (TEN.mode === 'canne' ? (() => { const m = posM(osB('RightHand')).y - oG.y; return Math.max(-0.4, Math.min(0.45, pl.userData.bas + m / pl.getWorldScale(V()).y - pR)); })() : TENUE_PELLE.epaule.glisse) * TEN.w : 0, gl = glT + TENUE_PELLE.coup.glisse * TEN.g * (1 - TEN.w);
       pl.position.copy(g0).add(V(0, -gl, 0).multiply(pl.scale).applyQuaternion(pl.quaternion)); pl.updateMatrixWorld(true);
-      /* (l'homme a une grosse tete : quand le manche ou la main la traversent, la main s'ecarte juste ce qu'il faut ; E.tete : hauteur du centre au-dessus de l'os, rayon) */
+      /* (la pelle reste sur l'epaule pendant le bond : a l'horizontale, elle traversait le manteau, 24/12/2026 ; ils ont une grosse tete : quand le manche ou la main la traversent, la main s'ecarte juste ce qu'il faut ; E.tete : hauteur du centre au-dessus de l'os, rayon) */
       if (E.tete && TEN.g > 0.02 && !window.ENU_SANS_TETE) for (let tour = 0; tour < 3; tour++) { const H = osB('RightHand'), c = V(0, E.tete[0], 0).multiplyScalar(ech).applyQuaternion(quatM(osB('Head'))).add(posM(osB('Head'))), r = E.tete[1] * ech; let pire = 0, sens = null;
         for (let k = 0; k <= 10; k++) { const q = pl.localToWorld(V(0, pl.userData.bas + (0.42 + poing - pl.userData.bas) * k / 10, 0)).sub(c), d = r - q.length(); if (d > pire) { pire = d; sens = q; } }
         if (!sens || pire < 0.004) break; const main = posM(H), qM = quatM(H), dehors = main.clone().sub(c); sens.lerp(dehors, 0.5).normalize(); const vise = main.clone().addScaledVector(sens, pire * 1.15 * TEN.g), coude = posM(osB('RightForeArm')).sub(posM(osB('RightArm'))).add(dirG(-0.4, -0.2, 0).multiplyScalar(0.05 * ech));
@@ -129,7 +129,7 @@ window.__suivi = window.__suivi || ((G, P) => {   /* (le suivi doux du perso, co
       if (TEN.w > 0.02 || TEN.g > 0.02) adoucir('Right'); }
     /* les reglages, dans le repere du perso (x : sa gauche, y : le haut, z : devant), a sa taille ; main : depuis l'epaule droite */
     const TENUE_PELLE = window.TENUE_PELLE = { canne: { axe: [0.04, 1, -0.1], main: [-0.1, -0.2, 0.27], coude: [-0.8, -0.6, -0.4] }, epaule: { axe: [0.32, -0.62, 0.72], main: [-0.09, -0.1, 0.2], coude: [-0.5, -1, 0.1], glisse: 0.3 }, coup: { glisse: 0.4 } };
-    I.TEN = TEN; I.tenir = (nom, w) => { TEN.w = w == null ? TEN.w : w; if (/^repos/.test(nom)) TEN.mode = 'canne'; else if (/^(marche|course)/.test(nom)) TEN.mode = 'epaule'; tenirPelle(nom, 9); };
+    I.TEN = TEN; I.tenir = (nom, w) => { TEN.w = w == null ? TEN.w : w; if (/^repos/.test(nom)) TEN.mode = 'canne'; else if (/^(marche|course|bond)/.test(nom)) TEN.mode = 'epaule'; tenirPelle(nom, 9); };
     function image() {
       if (fini) return; requestAnimationFrame(image);
       const now = performance.now(); if (persoAttend(tAvant)) return; const dt = Math.min(0.1, (now - tAvant) / 1000); tAvant = now;
@@ -150,9 +150,9 @@ window.__suivi = window.__suivi || ((G, P) => {   /* (le suivi doux du perso, co
       enCombat = o.enCombat(); majPelle();
       const coiffe = G.userData.coiffeVoulue || (window.apparatCoiffe && o.local ? apparatCoiffe() : '');
       if (P_.chignon) P_.chignon.visible = !(coiffe && SANS_CHIGNON(coiffe));
-      if (P_.coffre) P_.coffre.visible = !eq.cape;
+      if (P_.coffre) P_.coffre.visible = !eq.cape && !G.userData.capeSq;   /* (24/12/2026 : une cape de skin portee seule range aussi le coffre et la pelle, ils passaient par-dessus) */
       const enMain = enCombat || now - dernierCoup < 6000 || !!(o.local && typeof arene !== 'undefined' && arene && arene.active);
-      if (P_.pelle) P_.pelle.visible = enMain; if (P_.pelledos) P_.pelledos.visible = !enMain && !eq.cape;
+      if (P_.pelle) P_.pelle.visible = enMain; if (P_.pelledos) P_.pelledos.visible = !enMain && !eq.cape && !G.userData.capeSq;
       if (o.aTerre()) {
         if (etat !== 'mort_1') { etat = null; jouer('mort_1', 0.15, 1); etat = 'mort_1'; }
         occupeJusque = 0; an.mixer.update(dt); return; }

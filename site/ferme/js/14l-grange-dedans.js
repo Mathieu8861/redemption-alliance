@@ -4,7 +4,7 @@
    « comme au casino » (Mathieu) ; au formulaire : la grange de tous les niveaux (un 2e perso demarre avec une petite grange), qui devient une salle de chateau
    au niveau 6 ; dedans, le coffre commun, la boutique tenue par Pepito et les reserves de la grange ; le bouton Grange de la barre du bas ouvre toujours sa fenetre.
    - Chaque salle a son modele, charge au premier besoin (SALLES_DEDANS) : cinq granges, une par niveau (blender/granges-interieurs.py), et la grande salle du chateau
-     (blender/chateau-interieur.py, 18 x 14 ; 22/12/2026, « pas tres grand pour un chateau », Mathieu : c'etait la grange aux murs de pierre). Dans la grande
+     (blender/salles-v2/chateau.py, 26 x 20 depuis le 24/12/2026 ; 22/12/2026, « pas tres grand pour un chateau », Mathieu : c'etait la grange aux murs de pierre). Dans la grande
      salle, la camera suit le perso (suivi).
    - Une piece a part, posee loin de la ferme (lieu = 'dedans'), comme la cabane du pecheur (14g-cabane.js) : on y marche au clic, au clavier et a la manette,
      on touche le coffre (le coffre commun), le comptoir (la boutique de Pepito), les etageres et le foin (la fenetre de la grange), la porte pour sortir.
@@ -17,15 +17,18 @@ const DEDANS_CHARGE = {}, DEDANS_POSEES = {};
    regarder z, action] ; zone, ce qu'on touche ; feux [x, y, z, taille] ; lueurs [x, y, z, taille] ; haut, la hauteur du sol */
 const motsDuFeu = () => toast(['Le feu crépite. On est mieux ici qu\'une nuit de vague.', 'Une bûche s\'effondre dans une gerbe d\'étincelles.', 'Il fait bon, ici.'][Math.floor(Math.random() * 3)]);
 const SALLES_DEDANS = {
-  chateau: { fichier: 'chateau-interieur.glb', v: 4, groupes: ['ChateauInterieur'], X: 9, Z: 7, porte: 1.0, depart: 5.9, zoom: [1.25, 1.2], vue: [0, 0], suivi: [3.6, 2.6], pepito: [7.1, -4.75, 0], ombre: 15,
-    boites: [[-2.0, 2.0, -7, -5.0], [5.2, 9, -7, -3.1], [-9, -4.7, -7, -5.0], [-8.8, -7.85, -5, -2.9], [-9, -7.2, -1.7, 1.7], [-9, -8.35, 3.2, 6.0]],
-    ronds: [[-2.55, -5.2, 0.3], [2.55, -5.2, 0.3], [-3.55, -6.35, 0.5], [3.55, -6.35, 0.5], [-5.25, -4.75, 0.45]],
-    places: { coffre: [0, -4.5, 0, -7, () => ouvrirCoffreCommun()], boutique: [7.0, -2.55, 7.0, -5, () => ouvrirBoutique()], reserves: [-6.7, -4.35, -7, -7, () => ouvrirGrange()], porte: [0, 6.35, 0, 8, () => sortirDedans()],
-      cheminee: [-6.7, 0, -9, 0, motsDuFeu] },
-    zone: (x, z) => (z > 6.2 && Math.abs(x) < 1.9 ? 'porte' : Math.abs(x) < 2.1 && z < -4.9 ? 'coffre' : x > 5.0 && z < -3.05 ? 'boutique' : x < -4.6 && z < -4.4 ? 'reserves' : x < -7.1 && Math.abs(z) < 1.8 ? 'cheminee' : null),
-    feux: [[-8.42, 0.3, 0.0, 1.15], [-8.38, 0.28, -0.42, 0.8], [-8.38, 0.28, 0.42, 0.85]],
-    lueurs: [[-8.1, 0.8, 0, 3.6], [-2.55, 2.25, -5.2, 1.5], [2.55, 2.25, -5.2, 1.5], [-1.55, 1.56, 7.15, 0.9], [1.55, 1.56, 7.15, 0.9]],
-    haut: (x, z) => (Math.abs(x) < 3.35 && z < -4.45 ? 0.34 : Math.abs(x) < 3.75 && z < -3.85 ? 0.16 : 0) } };
+  /* (24/12/2026, « on peut agrandir l'interieur du chateau aussi », Mathieu : 26 x 20 au lieu de 18 x 14. Au fond, l'estrade, le coffre et le trone entre la bibliotheque (le bestiaire)
+     et le cabinet des trophees (les succes) ; a gauche la cheminee et la salle d'armes (la fiche du perso) ; murs : ce que les meubles prennent du mur du fond et du mur de gauche) */
+  chateau: { fichier: 'chateau-interieur.glb', v: 5, groupes: ['ChateauInterieur'], X: 13, Z: 10, H: 6.4, porte: 1.0, depart: 8.9, zoom: [1.25, 1.2], vue: [0, 0], suivi: [7.6, 5.6], pepito: [11.1, -7.75, 0], ombre: 20,
+    boites: [[-2.0, 2.0, -10, -6.5], [9.2, 13, -10, -6.1], [-13, -8.7, -10, -8.0], [-12.8, -11.85, -8, -5.9], [-13, -10.95, -1.95, 1.95], [-13, -12.35, 6.2, 9.0], [-8.7, -5.2, -10, -8.7], [5.2, 8.7, -10, -9.3], [11.9, 13, -4.55, -2.8]],
+    ronds: [[-2.75, -7.0, 0.3], [2.75, -7.0, 0.3], [-3.55, -9.45, 0.5], [3.55, -9.45, 0.5], [-9.25, -7.75, 0.45], [-5, -5.5, 0.62], [5, -5.5, 0.62], [-5, -1.5, 0.56], [5, -1.5, 0.56], [-5, 4.5, 0.56], [5, 4.5, 0.56], [-7.7, -6.55, 0.42], [-12.25, 4.2, 0.45], [-12.35, 9.35, 0.42]],
+    murs: { nord: [[-13, -9.2], [-8.7, -5.2], [5.2, 8.7], [9.3, 13]], ouest: [[-1.35, 1.35], [6.15, 9.1]] },
+    places: { coffre: [0, -5.95, 0, -10, () => ouvrirCoffreCommun()], boutique: [11.0, -5.55, 11.0, -8, () => ouvrirBoutique()], reserves: [-10.7, -7.35, -11, -10, () => ouvrirGrange()], porte: [0, 9.35, 0, 11, () => sortirDedans()],
+      cheminee: [-10.4, 0, -13, 0, motsDuFeu], biblio: [-6.2, -8.0, -6.2, -10, () => ouvrirBestiaire()], trophees: [6.95, -8.7, 6.95, -10, () => { ouvrirPerso(); persoOnglet = 'succes'; ouvrirPerso(); }], armes: [-11.8, 7.6, -13, 7.6, () => ouvrirPerso()] },
+    zone: (x, z) => (z > 9.2 && Math.abs(x) < 1.9 ? 'porte' : Math.abs(x) < 2.1 && z < -6.3 ? 'coffre' : x > 9.0 && z < -6.05 ? 'boutique' : x < -8.7 && z < -7.4 ? 'reserves' : x < -5.1 && z < -7.1 ? 'biblio' : x > 5.1 && z < -9.2 ? 'trophees' : x < -10.9 && Math.abs(z) < 2.0 ? 'cheminee' : x < -12.2 && z > 6 ? 'armes' : null),
+    feux: [[-12.34, 0.34, 0.0, 1.31], [-12.3, 0.32, -0.48, 0.91], [-12.3, 0.32, 0.48, 0.97]],
+    lueurs: [[-12.0, 0.9, 0, 4.1], [-2.75, 2.25, -7.0, 1.5], [2.75, 2.25, -7.0, 1.5], [-1.55, 1.56, 10.15, 0.9], [1.55, 1.56, 10.15, 0.9]],
+    haut: (x, z) => (Math.abs(x) < 3.35 && z < -6.35 ? 0.34 : Math.abs(x) < 3.75 && z < -5.7 ? 0.16 : 0) } };
 /* LES CINQ GRANGES (22/12/2026, « fais un interieur different pour chaque niveau de grange », Mathieu) : une salle par niveau, qui grandit (blender/granges-interieurs.py :
    la remise en planches, la grange a foyer, la grange de pierre, la grange fortifiee, le QG). Ses mesures viennent du script (outils/granges_interieurs_js.py) :
    boites[0] le coffre, [1] la boutique, [2] les reserves */
@@ -49,7 +52,7 @@ const salleVoulue = () => (aChateau() ? 'chateau' : 'grange' + Math.max(1, Math.
 /* LES SALLES REFAITES (22/12/2026, « refait l'interieur du chateau etc pour que ce soit carre », Mathieu, « comme les items de deco ») : blender/salles-v2, chaque salle en
    lots (sol, murs, meubles) a la texture cuite (matieres, creux, lumiere du foyer et des fenetres). Rendu B comme les decos ; le sol et les murs recoivent en plus les ombres
    du perso, de Pepito et des meubles ; pas de contour noir sur le sol */
-const VERSION_SALLES = '20261222c', LOTS_SALLE = ['sol', 'murs', 'meubles'];
+const VERSION_SALLES = '20261224b', LOTS_SALLE = ['sol', 'murs', 'meubles'];
 function geoContour(g) { /* (le contour pousse le long d'une normale par POINT, pas par face : sinon il se dechire aux aretes vives et tache les petites pieces en noir) */
   const P = g.attributes.position, N = g.attributes.normal, n = P.count, C = new Map(), S = new Float32Array(n * 3), id = new Int32Array(n), v = new T.Vector3();
   for (let i = 0; i < n; i++) { const c = Math.round(P.getX(i) * 2000) + '_' + Math.round(P.getY(i) * 2000) + '_' + Math.round(P.getZ(i) * 2000); let k = C.get(c); if (k === undefined) { k = i; C.set(c, i); } id[i] = k; S[k * 3] += N.getX(i); S[k * 3 + 1] += N.getY(i); S[k * 3 + 2] += N.getZ(i); }
@@ -83,6 +86,7 @@ function assurerDedans(nom) {
   }).catch((e) => { DEDANS_CHARGE[nom] = null; throw e; });
   return DEDANS_CHARGE[nom];
 }
+const grilleDedans = (C) => { const c = Math.max(9.6, Math.max(C.X, C.Z) + 0.2); return { pas: 0.3, min: -c, n: Math.ceil(c * 2 / 0.3) + 1, libre: null, allee: null }; }; /* (la grille de marche, a la taille de la salle) */
 const libreDedans = (x, z, m = 0.3) => { const C = dedansC; return x > -C.X + m && x < C.X - m && z > -C.Z + m && (z < C.Z - m || (Math.abs(x) < C.porte && z < C.Z - 0.15)) && !C.boites.some(([x0, x1, z0, z1]) => x > x0 - m && x < x1 + m && z > z0 - m && z < z1 + m) && !C.ronds.some(([a, b, r]) => Math.hypot(x - a, z - b) < r + m) && !(typeof intGene === 'function' && intGene(x, z, m)); }; /* (intGene : les decos posees, 29zzzn-decos-interieur.js) */
 const solDedans = () => { const O = GRANGE_DEDANS, P = paysanMesh.position; return O.y + dedansC.haut(P.x - O.x, P.z - O.z); };
 /* LA FERME ET L'INTERIEUR SONT SEPARES (22/12/2026, Mathieu) : la ferme ne charge jamais l'interieur. Une fois le jeu calme, les fichiers de la salle et des decos posees sont
@@ -195,7 +199,7 @@ async function sortirDedans() {
 /* marcher au clic : le chemin autour des meubles, sur une grille propre a la salle (cheminSur, 26b-casino-decor.js) */
 function allerDedans(x, z, lx, lz, fn) {
   const O = GRANGE_DEDANS, C = dedansC, px = paysanMesh.position.x - O.x, pz = paysanMesh.position.z - O.z; dedansPas = null;
-  C.grille = C.grille || { pas: 0.3, min: -9.6, n: 65, libre: null, allee: null }; const L = cheminSur(grilleDe(C.grille, libreDedans, null), libreDedans, null, px, pz, x, z); if (!L || !L.length) { dedansMarche = null; return; }
+  C.grille = C.grille || grilleDedans(C); const L = cheminSur(grilleDe(C.grille, libreDedans, null), libreDedans, null, px, pz, x, z); if (!L || !L.length) { dedansMarche = null; return; }
   dedansMarche = { pts: L, i: 0, vers: lx != null ? [lx, lz] : null, fn };
 }
 const allerPlace = (k) => { const q = dedansC.places[k]; allerDedans(q[0], q[1], q[2], q[3], q[4]); };

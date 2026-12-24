@@ -89,19 +89,38 @@ window.capesSquelette = (() => {
   /* (12/12/2026, « mets la meme couleur de la coiffe pour la cape », Mathieu) : la laine de la cape Bouftou prend le ton de la laine de la coiffe
      Bouftou eclaircie (BLANCHIR_COIFFES, coiffes-squelette.js : #EAD8C1 en moyenne) ; son ombre (d_bouftou) suit, un cran plus sombre */
   const COUL_CAPES = window.COUL_CAPES || (window.COUL_CAPES = { a_bouftou: '#ead8c1', d_bouftou: '#d3bea3' });
+  /* (24/12/2026, relecture des capes sur les dix persos, sur sa partie seulement) LA CAPE AJUSTEE AU PERSO, dans la pose de liaison (x cote, y haut, z avant), sur une copie de sa
+     forme : 1. rien sous le sol : les franges de Boufcoul descendaient a 26 cm sous les pieds du Iop, la queue du Crachopaud a 20 ; le bas de la cape est raccourci pour finir a 3 cm du sol.
+     2. DEGAGER : le tissu repousse derriere le vetement qui le traversait (le volant de la tunique de l'Osa femme sortait en bande turquoise au milieu de toutes les capes minces) ; une
+     bosse de plus de 7 cm (la queue) ne compte pas. */
+  const DEGAGER = window.DEGAGER_CAPE || (window.DEGAGER_CAPE = { iopF: 0.014, osaF: 0.014, enuH: 0.016, enuF: 0.016 }), SOL_CAPE = window.SOL_CAPE != null ? window.SOL_CAPE : 0.03, AJUSTEES = new WeakMap();
+  function ajuster(G, nomPerso, racine) {
+    const marge = DEGAGER[nomPerso] || 0, R = new Map(), v = new T.Vector3(), L = []; let bas = 9;
+    racine.traverse((sm) => { if (!sm.isSkinnedMesh) return; if (AJUSTEES.has(sm.geometry)) { R.set(sm.geometry, AJUSTEES.get(sm.geometry)); return; } const P = sm.geometry.attributes.position, Q = []; for (let i = 0; i < P.count; i++) { v.set(P.getX(i), P.getY(i), P.getZ(i)).applyMatrix4(sm.bindMatrix); Q.push(v.x, v.y, v.z); if (v.y < bas) bas = v.y; } L.push([sm, Q]); });
+    if (!L.length) return R; const pas = 0.02, cle = (x, y) => Math.round(x / pas) * 1000 + Math.round(y / pas), pousse = new Map();
+    if (marge) { const dos = new Map(), y1 = (() => { const b = racine.parent && racine.parent.getObjectByName('mixamorigSpine2'); return b ? b.getWorldPosition(v).y : 0.9; })();
+      G.traverse((o) => { if (!o.isSkinnedMesh || o.name === 'contour' || o.name === 'cape_sq' || o.userData.estTete || !o.geometry.attributes.skinIndex) return; const P = o.geometry.attributes.position, I = o.geometry.attributes.skinIndex, W = o.geometry.attributes.skinWeight, B = o.skeleton.bones;
+        for (let i = 0; i < P.count; i++) { let bi = 0, wm = -1; for (let c = 0; c < 4; c++) { const w = W.array[i * 4 + c]; if (w > wm) { wm = w; bi = I.array[i * 4 + c]; } } if (!/(Spine\d?|Hips|UpLeg)$/.test(B[bi] ? B[bi].name : '')) continue; v.set(P.getX(i), P.getY(i), P.getZ(i)).applyMatrix4(o.bindMatrix); if (v.y > y1) continue; const k = cle(v.x, v.y), z = dos.get(k); if (z == null || v.z < z) dos.set(k, v.z); } });
+      const besoin = new Map(); L.forEach(([, Q]) => { for (let i = 0; i < Q.length; i += 3) { const k = cle(Q[i], Q[i + 1]); let z = null; for (const d of [0, 1, -1, 1000, -1000]) { const q = dos.get(k + d); if (q != null && Q[i + 2] - q < 0.07 && (z == null || q < z)) z = q; } if (z == null) continue; const n = Q[i + 2] - (z - marge); if (n > 0 && n > (besoin.get(k) || 0)) besoin.set(k, n); } });
+      /* (la poussee s'etale sur les cases voisines, en pente douce : pas de marche dans le tissu) */
+      besoin.forEach((n, k) => { for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) { const d = Math.hypot(a, b), f = d <= 1.5 ? 1 : Math.max(0, 1 - (d - 1.5) / 3), q = k + a * 1000 + b; if (f && n * f > (pousse.get(q) || 0)) pousse.set(q, n * f); } }); }
+    if (!pousse.size && bas >= SOL_CAPE - 0.01) { L.forEach(([sm]) => AJUSTEES.set(sm.geometry, sm.geometry)); return R; }
+    const yc = Math.max(0.42, bas + 0.42), k0 = bas < SOL_CAPE - 0.01 ? (yc - SOL_CAPE) / (yc - bas) : 1, inv = new T.Matrix4();
+    L.forEach(([sm, Q]) => { const g = sm.geometry.clone(), A = new Float32Array(Q.length); inv.copy(sm.bindMatrix).invert(); for (let i = 0; i < Q.length; i += 3) { const y = Q[i + 1], d = pousse.get(cle(Q[i], y)) || 0; v.set(Q[i], y < yc ? yc - (yc - y) * k0 : y, Q[i + 2] - d).applyMatrix4(inv); A[i] = v.x; A[i + 1] = v.y; A[i + 2] = v.z; } g.setAttribute('position', new T.BufferAttribute(A, 3)); AJUSTEES.set(sm.geometry, g); R.set(sm.geometry, g); });
+    return R; }
   async function porter(G, nomPerso, pano, R) {
     retirer(G); sansCol(G, false); if (!pano) { if (CS()) CS().dosPoser(G); return null; }
     const src = await charger(nomPerso + (/^p12/.test(pano) ? '-p12' : /^cape[a-z]/.test(pano) ? '-app' : '')), racine = src.getObjectByName('cape_' + pano); if (!racine) { if (CS()) CS().dosPoser(G); return { absente: pano }; }
-    grefferOs(G, src); R = R || R0;
+    grefferOs(G, src); R = R || R0; const FORMES = surSaPartie() ? ajuster(G, nomPerso, racine) : new Map(), forme = (g) => FORMES.get(g) || g;
     const objets = [], v = new T.Vector3();
     racine.traverse((sm) => { if (!sm.isSkinnedMesh) return;
       const bones = sm.skeleton.bones.map((b) => osDe(G, b.name)); if (bones.some((b) => !b)) { console.warn('cape : os manquant', sm.skeleton.bones.filter((b) => !osDe(G, b.name)).map((b) => b.name)); return; }
       const skel = new T.Skeleton(bones, sm.skeleton.boneInverses.map((m) => m.clone()));
       const nomM = (sm.material.name || '').split('.')[0], c0 = COUL_CAPES[nomM] ? new T.Color(COUL_CAPES[nomM]) : sm.material.color ? sm.material.color.clone().convertLinearToSRGB() : new T.Color('#ccc');
       if (sm.material.map && /^peint_/.test(sm.material.name || '')) sm.material.map.encoding = T.LinearEncoding;   /* (22/12/2026 : les capes de skin a la texture cuite ; ses couleurs sont deja celles de l'ecran, comme les decos) */
-      const m = new T.SkinnedMesh(sm.geometry, matiereB(new T.MeshToonMaterial({ color: c0, map: sm.material.map || null, gradientMap: grad, skinning: true, side: T.DoubleSide }), R));
+      const m = new T.SkinnedMesh(forme(sm.geometry), matiereB(new T.MeshToonMaterial({ color: c0, map: sm.material.map || null, gradientMap: grad, skinning: true, side: T.DoubleSide }), R));
       m.name = 'cape_sq'; m.bind(skel, sm.bindMatrix.clone()); m.frustumCulled = false; m.castShadow = false; m.raycast = () => {};
-      const k = new T.SkinnedMesh(sm.geometry, contourB(R.ep / 0.5, true, R.contour)); k.name = 'contour'; k.bind(skel, sm.bindMatrix.clone()); k.frustumCulled = false; k.raycast = () => {}; k.visible = window.PERSO_SANS_CONTOUR === false; /* (pas de contour sur les persos refaits, 07/12/2026) */
+      const k = new T.SkinnedMesh(forme(sm.geometry), contourB(R.ep / 0.5, true, R.contour)); k.name = 'contour'; k.bind(skel, sm.bindMatrix.clone()); k.frustumCulled = false; k.raycast = () => {}; k.visible = window.PERSO_SANS_CONTOUR === false; /* (pas de contour sur les persos refaits, 07/12/2026) */
       if (window.__SANS_POCHOIR !== true) { const ref = pochoir(G); souspochoir(m, ref); souspochoir(k, ref); }
       G.add(m); G.add(k); objets.push(m, k); });
     /* les objets du dos a leur place pour cette cape (reperes « dos_<cape>__<objet> » ranges par Blender sur le meme os) */
@@ -136,7 +155,7 @@ window.capesSquelette = (() => {
      - le Roublard : la cuisse et la queue la soulevaient sous la plaque de la bombe (jambes 0,4).
      - les autres : memes reglages (Osa femme 13 degres, Enutrof homme 20, ramenes a 0) ;
      - bras 0,6 : les gros avant-bras du Iop faisaient trembler le tissu (Ecorce 6,9 degres par image, 0,7 ensuite). */
-  const T_ = { tronc: 0.6, jambes: 0.4 }, RESSORT_ESSAI = window.RESSORT_ESSAI || (window.RESSORT_ESSAI = { craElfe: { carquois: false }, craElfeF: { carquois: false }, iop: Object.assign({ bras: 0.6 }, T_), iopF: Object.assign({ bras: 0.6 }, T_), raton: T_, ratonF: T_, osa: T_, osaF: T_, enuF: T_, enuH: T_ });
+  const T_ = { tronc: 0.6, jambes: 0.4, vitesse: 0.12 }, RESSORT_ESSAI = window.RESSORT_ESSAI || (window.RESSORT_ESSAI = { craElfe: { carquois: false, vitesse: 0.12 }, craElfeF: { carquois: false, vitesse: 0.12 }, iop: Object.assign({ bras: 0.6 }, T_), iopF: Object.assign({ bras: 0.6 }, T_), raton: T_, ratonF: T_, osa: T_, osaF: T_, enuF: T_, enuH: T_ });
   const surSaPartie = () => { try { return compteTest(); } catch (e) { return false; } };
   const MEMBRES = [['LeftUpLeg', 'LeftLeg'], ['LeftLeg', 'LeftFoot'], ['RightUpLeg', 'RightLeg'], ['RightLeg', 'RightFoot'], ['LeftArm', 'LeftForeArm'], ['LeftForeArm', 'LeftHand'], ['RightArm', 'RightForeArm'], ['RightForeArm', 'RightHand']];
   const TRONC = [['Hips', 'Spine1'], ['Spine1', 'Neck']];   /* (le tronc ne touche que les bouts : ses capsules debordent sur les flancs, le tissu se decollerait) */
@@ -196,7 +215,7 @@ window.capesSquelette = (() => {
   }
   function ressorts(G, dt, opts) {
     const S = G.userData.capeSq && preparerRessorts(G); if (!S || !(dt > 0)) return; const R_ = Object.assign({}, RESSORT, RESSORT_PERSO[G.userData.nomSq] || {}, surSaPartie() ? RESSORT_ESSAI[G.userData.nomSq] || {} : {}, typeof FLUIDE !== 'undefined' && FLUIDE.leger ? { pas: 1 / 60, maxPas: 3, passes: 2 } : {}, opts || {});   /* (22/12/2026 : jeu leger, tablette et telephone : le tissu se calcule quatre fois moins) */
-    if (R_.off) { S.joints.forEach((J) => { J.b.quaternion.copy(J.repos); J.bout = null; }); return; }   /* (methode « rigide » de la comparaison : les os de cape restent au repos) */
+    if (R_.off) { S.joints.forEach((J) => { J.b.quaternion.copy(J.repos); J.bout = null; J.local = null; }); return; }   /* (methode « rigide » de la comparaison : les os de cape restent au repos) */
     S.acc = Math.min(S.acc + dt, R_.pas * R_.maxPas); if (S.acc < R_.pas) return;
     G.updateMatrixWorld(true); _gi.copy(G.matrixWorld).invert(); G.getWorldQuaternion(_gq); const gqi = _gq.clone().invert(), echelle = G.getWorldScale(_v).x || 1;
     const loc = (obj, out) => obj.getWorldPosition(out).applyMatrix4(_gi);   // (en repere du perso)
@@ -271,6 +290,10 @@ window.capesSquelette = (() => {
            n'est plus amplifiee (bras de levier, ampObjet 1 au lieu de 3) : l'aller-retour s'eteint. Grille d'essais sur les deux Cra : amorti 0 / 0,5 / 0,8 et
            poussee 3 / 1 ; 0,8 et 1 : vampire de 1,6 a 0,01° par image, Ecorce 0,4 a 0,01, Bouftou 0,8 a 0,07, Wabbit 4,6 a 0,4 (RESSORT.amorti 0 et ampObjet 3 : l'ancien) */
         if ((contreObjet && R_.amorti) || (touche && R_.amortiTout)) { suivant.lerp(J.bout, contreObjet ? R_.amorti : R_.amortiTout); _dir.copy(suivant).sub(_h).normalize(); suivant.copy(_h).addScaledVector(_dir, longL); }
+        /* (24/12/2026, relecture des capes) : en course et pendant les coups, le bas de la cape de l'Osa femme sautait de 30 a 70 degres en une image quand la jambe le croisait.
+           Le tissu ne tourne plus par rapport a son parent de plus de R_.vitesse (rad par 1/60 s) : il s'ecarte en deux ou trois images au lieu de sauter. */
+        if (R_.vitesse && J.local) { const av = J.local.clone().applyQuaternion(_qp).normalize(); _dir.copy(suivant).sub(_h).normalize(); const an = av.angleTo(_dir), mx = R_.vitesse * k60; if (an > mx) { _q.setFromUnitVectors(av, _dir); _dir.copy(av).applyQuaternion(new T.Quaternion().slerp(_q, mx / an)).normalize(); suivant.copy(_h).addScaledVector(_dir, longL); } }
+        if (R_.vitesse) J.local = (J.local || new T.Vector3()).copy(suivant).sub(_h).normalize().applyQuaternion(_qp.clone().invert());
         J.avant.copy(J.bout); J.bout.copy(suivant);
         /* la rotation de l'os : celle qui amene sa direction de repos sur la direction simulee */
         _dir.copy(suivant).sub(_h).normalize(); _q.setFromUnitVectors(_rest, _dir); const monde = _q.multiply(_qp.clone().multiply(J.repos)); b.quaternion.copy(_qp.clone().invert().multiply(monde)); b.updateMatrixWorld(true);
@@ -278,6 +301,6 @@ window.capesSquelette = (() => {
     }
   }
   /* pour les poses figees (planches) : laisser la cape se poser */
-  function poser(G, secondes) { if (G.userData.ressorts) { G.userData.ressorts.joints.forEach((J) => { J.bout = null; }); G.userData.ressorts.acc = 0; } const n = Math.round((secondes || 1.5) * 60); for (let i = 0; i < n; i++) ressorts(G, 1 / 60); }
+  function poser(G, secondes) { if (G.userData.ressorts) { G.userData.ressorts.joints.forEach((J) => { J.bout = null; J.local = null; }); G.userData.ressorts.acc = 0; } const n = Math.round((secondes || 1.5) * 60); for (let i = 0; i < n; i++) ressorts(G, 1 / 60); }
   return { charger, porter, retirer, maj, grefferOs, ressorts, poser, RESSORT, sansCol };
 })();

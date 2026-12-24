@@ -534,7 +534,7 @@ function construireBatiments() {
     if (ng >= 6) { const k = echChateau(); if (MODELES.grange6) pose('grange6', o.x, o.y, o.z, o.c0.id, a).scale.setScalar(k); else assurerChateau(); ancres.grange = new T.Vector3(o.x, o.y + Y_DONJON * k + 0.4, o.z); } /* (le chateau-grange : sa baliste sur la terrasse du donjon) */
     else { fumerCheminee(pose('grange' + ng, o.x + gx, o.y, o.z + gz, o.c0.id, a), ng); ancres.grange = new T.Vector3(o.x, o.y + MODELES.toitGrange + (ng >= 3 ? MODELES.leveGrange : 0) + 0.3, o.z); } } /* au faitage, pas en haut de la tourelle */
   o = blocBati('hdv'); if (o) {
-    const a = rotDe('hdv'), [hx, hz] = tourne(0, -0.15, a), [mx, mz] = tourne(1.75, 0.45, a); const h = pose('hdv' + nivBat('nivEtal'), o.x + hx, o.y, o.z + hz, o.c0.id, a); ancres.hdv = new T.Vector3(o.x, o.y + h.userData.hauteur + 0.3, o.z);
+    const a = rotDe('hdv'), [hx, hz] = tourne(0, -0.15, a), [mx, mz] = tourne(1.75, 0.45, a); const h = pose('hdv' + (MODELES['hdv' + nivBat('nivEtal')] ? nivBat('nivEtal') : 5), o.x + hx, o.y, o.z + hz, o.c0.id, a); ancres.hdv = new T.Vector3(o.x, o.y + h.userData.hauteur + 0.3, o.z);
     if (MODELES.marchand && !MODELES.marchand.userData.ombre) { ombrePieds(MODELES.marchand, 1.4); MODELES.marchand.userData.ombre = true; }
     if (MODELES.marchand) { marchandMesh = pose('marchand', o.x + mx, o.y, o.z + mz, o.c0.id, -0.5 + a); marchandMesh.userData.y0 = o.y; marchandMesh.userData.ry0 = -0.5 + a; } /* le marchand a cote de son etal */
   }

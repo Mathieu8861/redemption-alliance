@@ -65,7 +65,7 @@ window.__suivi = window.__suivi || ((G, P) => { /* (10/12/2026, « il sautille s
     if (JAM && JAM.poids() > 0 && !viseEnMarche) JAM.relais(etat, an.A[etat]);
     an.mixer.update(dt); if (JAM && viseEnMarche) JAM.maj(dt, loco, locoV, true); if (window.capesSquelette) capesSquelette.ressorts(G, dt); corde();
   }
-  const corde = () => { if (window.cordeArc) cordeArc.maj(G, /^(tir|vise)/.test(etat || '')); };
+  const corde = () => { if (!window.cordeArc) return; const t = etat === 'tir_1' && an.A.tir_1, d = t && t.getClip().duration; cordeArc.maj(G, /^(tir|vise)/.test(etat || '') && !(t && t.time < d * 0.45)); };   /* (24/12/2026 : au debut du tir, la main est encore basse ou va au carquois ; la corde partait deja a ses doigts, a travers le corps) */
   return (async () => {
     const COULEURS = opt.local ? ((typeof S_ !== 'undefined' && S_ && S_.perso && S_.perso.couleurs) || null) : (opt.couleurs ? opt.couleurs() : null);   /* (les couleurs choisies a la creation : les siennes, ou celles du coequipier) */
     for (let k = 0; k < 600 && !(typeof paysanMesh !== 'undefined' && paysanMesh && typeof chargerSquelette === 'function' && typeof scene !== 'undefined'); k++) await att(200);

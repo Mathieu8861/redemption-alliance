@@ -126,6 +126,7 @@ function majBoutonBombe() {
 { const mh = majCombatHud; majCombatHud = function () { const r = mh.apply(this, arguments); try { majBoutonBombe(); } catch (e) { /* rien */ } return r; }; }
 /* la touche de la potion du labo sert ici a la bombe (la potion n'existe qu'au labo, la bombe qu'en vague) : clavier, bouton de souris et manette */
 const enVagueP12 = () => !!(combat && combat.genre === 'vague' && !combat.fin);
+window.potionEnVague = () => { if (enVagueP12()) lancerBombeSuie(); };
 document.addEventListener('keydown', (e) => { if (e.repeat || !enVagueP12()) return; const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return; if (typeof mnEtat !== 'undefined' && mnEtat.capture) return;
   if (typeof tchEst === 'function' ? tchEst('potion', e.code) : (e.key || '').toLowerCase() === POTIONS_LABO.touche) { e.preventDefault(); lancerBombeSuie(); } });
 addEventListener('mousedown', (e) => { if (enVagueP12() && typeof TCH_SOURIS !== 'undefined' && TCH_SOURIS.includes(e.button) && !(mnEtat && mnEtat.capture) && tchEst('potion', 'Mouse' + e.button)) lancerBombeSuie(); }, true);

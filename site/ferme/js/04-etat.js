@@ -49,7 +49,7 @@ const recolte = (p) => Math.max(1, PAR_ID[p.c].rendement + (PAR_ID[p.c].arbre ? 
 const PRIX_BANANIER = 50000;
 const arbresPossedes = (c) => (S_.graines[c.id] || 0) + S_.cases.filter((x) => x.type === 'champ' && x.c === c.id).length;
 const arbresAchetables = (c) => (c.max ? Math.max(0, c.max - arbresPossedes(c)) : Infinity);
-const prixGraine = (c) => c.arbre ? PRIX_BANANIER : Math.max(1, Math.round(c.graine * ((S_.cours[c.id] || 1) * 0.5 + 0.5) * [1, 1, 0.85, 0.85, 0.8][nivBat('nivEtal') - 1])); /* le prix des graines suit un peu le cours */
+const prixGraine = (c) => c.arbre ? PRIX_BANANIER : Math.max(1, Math.round(c.graine * ((S_.cours[c.id] || 1) * 0.5 + 0.5) * [1, 1, 0.85, 0.85, 0.8, 0.75][nivBat('nivEtal') - 1])); /* le prix des graines suit un peu le cours */
 const prixAchatBle = () => Math.max(5, Math.ceil(prix('ble') * 2));
 /* LES ACHATS EN LOT (14/12/2026, « appliquer des reductions quand on achete en lot aussi », Mathieu ; au formulaire : la reduction « legere ») : -5 % des 5 achetes
    d'un coup, -10 % des 50 (graines, Ble, pots, fleches, filets, route et cloture, appats). prixLot : le prix de n a pu l'unite, arrondi au-dessus ; txtRemise : « (-5 %) » */
@@ -60,7 +60,7 @@ const REMISES_LOT = [[50, 0.10], [5, 0.05]], remiseLot = (n) => (lotsMoinsChers(
 const prixLot = (pu, n) => Math.ceil(pu * n * (1 - remiseLot(n)) - 1e-9), txtRemise = (n) => (remiseLot(n) ? ' (-' + Math.round(remiseLot(n) * 100) + ' %)' : ''); /* le Ble achete a l'HDV : le double de ce qu'il se revend (05/11/2026) */
 function prix(id) {
   const v = PAR_ID[id];
-  let p = v.prix * (RES_MONSTRES.includes(v) && typeof cc2Actif === 'function' && cc2Actif() ? (id === 'brassard_vsa' ? 2.25 : 4.5) : 1) /* (15/12/2026, « tripe le prix de revente de toutes les ressources », Mathieu : les ressources des monstres, Tourbe comprise, avec la 1.6.0, sur son compte d'abord ; le Brassard VSA x1,5 seulement, « brassard VSA pas x3, mais x1,5 ») */ /* (puis « multiplie tout par 3 encore en fait », 15/12/2026 : x9, le Brassard x4,5) */ /* (puis « divise par deux le prix des ressources », 15/12/2026 : x4,5, le Brassard x2,25) */ * NERF_KAMAS * (S_.cours[id] || 1) * [1, 1.1, 1.1, 1.15, 1.2][nivBat('nivEtal') - 1];
+  let p = v.prix * (RES_MONSTRES.includes(v) && typeof cc2Actif === 'function' && cc2Actif() ? (id === 'brassard_vsa' ? 2.25 : 4.5) : 1) /* (15/12/2026, « tripe le prix de revente de toutes les ressources », Mathieu : les ressources des monstres, Tourbe comprise, avec la 1.6.0, sur son compte d'abord ; le Brassard VSA x1,5 seulement, « brassard VSA pas x3, mais x1,5 ») */ /* (puis « multiplie tout par 3 encore en fait », 15/12/2026 : x9, le Brassard x4,5) */ /* (puis « divise par deux le prix des ressources », 15/12/2026 : x4,5, le Brassard x2,25) */ * NERF_KAMAS * (S_.cours[id] || 1) * [1, 1.1, 1.1, 1.15, 1.2, 1.25][nivBat('nivEtal') - 1];
   return Math.max(1, Math.round(p));
 }
 function casesInitiales() { /* tout le depart en herbe, puis la ferme 8 x 5 au milieu */
