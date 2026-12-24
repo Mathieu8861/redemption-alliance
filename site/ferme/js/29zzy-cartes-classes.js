@@ -52,7 +52,7 @@ const FORCES_CLASSES = {
   cra: ['Il tape de très loin : les monstres ont du mal à l’atteindre.', 'Fragile : il ne se régénère pas, et chaque coup reçu fait très mal. Garde tes distances.'],
   osa: ['Polyvalent : bon presque partout, il se bat avec ses invocations.', 'Un jeu parfois plus lent : il faut le temps de poser ses invocations.'],
   iop: ['Le plus solide, et il se soigne en frappant.', 'Il doit aller au contact (ou passer par ses sorts) pour taper et se soigner : il encaisse beaucoup, même les tirs de loin. Soigne tes déplacements et tes sorts, et sers-toi de tes bâtiments, surtout au début : plus tu montes, plus ça devient facile.'],
-  enu: ['Ralentit tout monstre touché : ils n\'arrivent jamais en même temps.', 'Tu marches lentement : reste au milieu, frappe de près à la pelle, lance tes kamas de loin.'],
+  enu: ['Ralentit tout monstre touché : ils n\'arrivent jamais en même temps.', 'Tu marches lentement : reste au milieu, frappe de près à la pioche, lance tes kamas de loin.'],
   roub: ['De gros dégâts en zone : ses balles explosent sur les groupes.', 'Ses tirs sont lents : place bien ses sorts et ses tirs, ne tire jamais au hasard.'] };
 const cc2Forces = (c) => { const F = FORCES_CLASSES[c.id]; return F ? '<span class="cc2-ff"><span class="cc2-force"><small>Sa force</small>' + F[0] + '</span><span class="cc2-faib"><small>Sa faiblesse</small>' + F[1] + '</span></span>' : ''; };
 function cc2Scene(c, sexe) {

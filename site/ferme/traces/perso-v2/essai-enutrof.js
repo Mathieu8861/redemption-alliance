@@ -137,7 +137,7 @@ window.__suivi = window.__suivi || ((G, P) => {   /* (le suivi doux du perso, co
       if (P.userData.raton !== I) P.userData.raton = I;   /* (meme champ que le Roublard : le perso du jeu sait qui joue a sa place, 29zzw ne le cache pas) */
       avecEtat(() => { if (window.capesSquelette) try { capesSquelette.maj(G); } catch (e) { console.warn('cape', e); } if (window.coiffesSquelette) try { coiffesSquelette.maj(G); } catch (e) { console.warn('coiffe', e); } });
       if (!o.enu()) { if (G.visible) { G.visible = false; P.visible = true; } return; }
-      if (!G.visible) G.visible = true;
+      const sousTerre = !!P.userData.sousTerre; if (G.visible === sousTerre) G.visible = !sousTerre;   /* (la Galerie, 24/12/2026 : sous terre, on ne voit que la bosse qui file) */
       if (P.visible) P.visible = false;
       if (G.parent !== scene) scene.add(G);
       const p = P.position; if (!p0) p0 = p.clone(); const d = Math.hypot(p.x - p0.x, p.z - p0.z); p0.copy(p);
