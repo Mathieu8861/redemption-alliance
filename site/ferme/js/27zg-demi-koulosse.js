@@ -4,7 +4,7 @@
    Modele et gestes faits a la main dans Blender (blender/demi-koalak/), avec le rendu des rats elances (27zc) ; ses sorts passent par leur moteur (27z-rats-p12.js).
    Charge seulement sur le compte de Mathieu (P12_LA) : pour un joueur, ce fichier ne fait rien, ni monstre, ni vague, ni fiche. */
 if (P12_LA && window.ELANCES12 && window.RATS12) {
-const { EL_MODELE } = window.ELANCES12, VERSION_TK = '20261224a', CLE_TK = 'el-tonkoalak', K_TK = 3.6 / 2.338; /* (2,338 : sa hauteur dans le fichier, oreilles comprises) */
+const { EL_MODELE } = window.ELANCES12, VERSION_TK = '20261224b', CLE_TK = 'el-tonkoalak', K_TK = 3.6 / 2.338; /* (2,338 : sa hauteur dans le fichier, oreilles comprises) */
 const TK = { type: 'tonkoalak', petit: false, modele: CLE_TK, n: 'tonkoalak', h: 3.6, h0: 2.338, vif: 1.3, teinte: '#ffd27a', lames: [['mainG', [0.36, 0.72, 0.42], [0.04, 0.72, 0.42]], ['mainD', [-0.36, 0.72, 0.42], [-0.04, 0.72, 0.42]]],
   impacts: { coup_1: 0.5, coup_2: 0.48, coup_3: 0.6, coup_4: 0.42, coup_5: 0.5, sort_1: 1.15, sort_2: 1.0, tir_1: 0.52, tir_2: 0.52, tir_3: 0.6, charge_1: 1.02, rugir_1: 0.7 },
   par: { coup_1: [1], coup_2: [0], coup_4: [], sort_1: [0, 1], sort_2: [0, 1], tir_1: [1], tir_2: [0], charge_1: [] }, depart: ['tambour', [0, 1.02, 0.7]] };

@@ -87,8 +87,8 @@ function rageMoon(mo, an, dt) { const C = mo.m.userData.cartesMoon; if (!mo.rage
   const ms = mortSquelette; mortSquelette = function (mo, dt) { const r = ms(mo, dt), an = moonV2(mo) && mo.m && mo.m.userData.anim; if (an) montrerMasse(mo, an, dt); return r; }; }
 
 /* ---------------- LE CHOIX DE VERSION (Arene dev) ---------------- */
-let VERSION_MOON = 'elancee'; MONSTRES.moon.modele = CLE_ML;
+let VERSION_MOON = 'ancienne'; /* (24/12, Mathieu : « tu as fait des gorilles, le moon est un singe de base » : l'ancien Moon revient partout en attendant le choix du singe, blender/moon-v3) */
 async function choisirVersionMoon(v) { VERSION_MOON = v === 'elancee' ? 'elancee' : 'ancienne'; MONSTRES.moon.modele = VERSION_MOON === 'elancee' ? CLE_ML : 'moon'; await chargerSquelettes([MONSTRES.moon.modele]); toast(VERSION_MOON === 'elancee' ? 'Moon : le Brise-lune.' : 'Moon : l\'ancien.', 'or'); }
 { const li = lancerIleBoss; lancerIleBoss = function () { let manque = false; try { manque = bossDuJour(semaineIleBoss()) === 'moon' && !MODELES[MONSTRES.moon.modele]; } catch (e) { manque = false; } if (!manque) return li(); if (lancerIleBoss.charge) return; lancerIleBoss.charge = true; const N = [MONSTRES.moon.modele]; chargerSquelettes(N).then(() => prechaufferSquelettes(N)).catch(() => {}).finally(() => { lancerIleBoss.charge = false; li(); }); }; }
-window.MOON_V2 = { ML, moonV2, choisirVersionMoon, version: () => VERSION_MOON };
+window.MOON_V2 = { ML, moonV2, choisirVersionMoon, version: () => VERSION_MOON, choix: false }; /* (choix : montre les boutons de version dans l'Arene dev) */
 }
