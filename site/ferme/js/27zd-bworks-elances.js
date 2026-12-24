@@ -6,7 +6,7 @@
    Chacun a son idee : la Bworkette pique de sa lance et fouette de sa natte ; le totem du Mage s'allume quand il soigne ; le Bwork enfonce les batiments avec son
    belier ; l'armure du Bworker vole en eclats a sa rage, ses cicatrices et sa hache rougeoient. */
 if (P12_LA && window.ELANCES12) {
-const { EL_MODELE, matiereEl, sillageEl, chocEl } = window.ELANCES12, VERSION_BE = '20261224c';
+const { EL_MODELE, matiereEl, sillageEl, chocEl } = window.ELANCES12, VERSION_BE = '20261224d';
 /* fichier, hauteur en jeu, hauteur du modele, vitesses des pas (mesurees par bwork-anime.py), instants d'impact, lames (os, pied, pointe : reperes du modele), vif : la vitesse de ses coups */
 const BWORKS_EL = {
   bwork: { n: 'bwork', h: 2.55, h0: 1.75, marche: 0.934, course: 2.244, vif: 1.1, teinte: '#ffd9a0', lames: [['mainD', [-1.18, 1.7, 0.09], [-1.5, 2.17, -0.4]]], impacts: { coup_1: 0.62, coup_2: 0.56, coup_3: 0.46, coup_4: 0.56, belier_1: 0.66, rugir_1: 0.5 }, par: { coup_3: [], belier_1: [] }, choc: { coup_1: 'sol' } },

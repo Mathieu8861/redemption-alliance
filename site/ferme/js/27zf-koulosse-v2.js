@@ -5,7 +5,7 @@
    Rien ne change au combat : memes degats, memes zones, memes delais, meme vitesse, meme taille. L'elan de ses coups est joue AVANT, pendant la fin de sa recharge :
    ils tombent au meme instant qu'avant. Le fourneau de son calumet brule pour de vrai : une flamme et des bouffees tant qu'il vit. */
 if (P12_LA && window.ELANCES12 && typeof choisirVersionKoul === 'function') {
-const { EL_MODELE, sillageEl } = window.ELANCES12, VERSION_KE = '20261224e', CLE_KE = 'koulosse-el', K_KE = 4.281 / 2.248; /* (4,281 : la hauteur de La Montagne, il garde sa taille) */
+const { EL_MODELE, sillageEl } = window.ELANCES12, VERSION_KE = '20261224f', CLE_KE = 'koulosse-el', K_KE = 4.281 / 2.248; /* (4,281 : la hauteur de La Montagne, il garde sa taille) */
 const KE = { type: 'koulosseV2', modele: CLE_KE, n: 'koulosse', h: 4.281, h0: 2.248, teinte: '#ffb866', lames: [], flamme: { h: 0.5, braises: 4 },
   impacts: { coup_1: 0.95, coup_2: 0.95, coup_3: 0.95, coup_4: 0.95, tir_1: 1.05, sort_1: 0.95, bond_1: 1.2, rugir_1: 1.0, rage_1: 1.35, appel_1: 0.95 },
   sillage: { coup_1: [0.78, 0.99], coup_2: [0.76, 1.06], coup_3: [0.76, 1.06], coup_4: [-1, 0], bond_1: [0.98, 1.22] } };
