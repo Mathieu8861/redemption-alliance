@@ -137,7 +137,7 @@ function calDonner(R) { const [type, a, b] = R; S_.grange = S_.grange || {}; S_.
     case 'forge': case 'parfaite': runes()[type] = (runes()[type] || 0) + a; break;
     case 'cristal': if (typeof gagnerCristaux === 'function') gagnerCristaux(a); else runes().cristal = (runes().cristal || 0) + a; break;
     case 'jeton': S_.jetonsLeg = (S_.jetonsLeg || 0) + a; break;
-    case 'dore': { const cap = 2 + 2 * niv('voliere'); if ((S_.tofus || 0) < cap) S_.tofus = (S_.tofus || 0) + 1; S_.tofusDores = Math.min(S_.tofus || 0, (S_.tofusDores || 0) + 1); S_.cadeauDoreVu = false; break; } /* (comme le cadeau du 08/11 : un Tofu de plus si la voliere a la place, et un Tofu devenu dore) */
+    case 'dore': { const cap = capaciteVoliere(); if ((S_.tofus || 0) < cap) S_.tofus = (S_.tofus || 0) + 1; S_.tofusDores = Math.min(S_.tofus || 0, (S_.tofusDores || 0) + 1); S_.cadeauDoreVu = false; break; } /* (comme le cadeau du 08/11 : un Tofu de plus si la voliere a la place, et un Tofu devenu dore) */
   } }
 /* ---------- l'etat du jour, l'ouverture d'une case ---------- */
 function calEtat() {

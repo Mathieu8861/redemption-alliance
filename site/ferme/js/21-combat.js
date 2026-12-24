@@ -606,7 +606,7 @@ function lancerVague(pBoss, difficile, charges) {
   if (!charges) { /* les monstres a squelette (l'ile de Moon, 02/11/2026) : charges avant la vague, avec ceux qu'ils appellent, leurs shaders prets (sinon l'image se fige a leur arrivee) */
     const T0 = [...new Set((essai ? essai.compo() : compoTotale(n)).map(([t]) => t))], tous = [].concat(...T0.map((t) => [t].concat(MONSTRES[t].renforts ? [MONSTRES[t].renforts[0]] : [], MONSTRES[t].renfortsRage ? [MONSTRES[t].renfortsRage[0]] : [], MONSTRES[t].invoque ? MONSTRES[t].invoque.types : [], MONSTRES[t].affaibli ? [MONSTRES[t].affaibli.invoque] : [], MONSTRES[t].enracine ? (MONSTRES[t].enracine.types || ['tronknyde', 'arbreCollant']) : []))).filter((t) => MONSTRES[t]);
     const sq = [...new Set(tous.map((t) => MONSTRES[t].modele))].filter((x) => !MODELES[x] && (SQUELETTES_A_CHARGER.some(([s]) => s === x) || (typeof familleDuModele === 'function' && !!familleDuModele(x)))); /* (et les familles chargees au besoin, 09-modeles.js, 27/11/2026) */
-    if (sq.length) { lancerVague.charge = true; toast('Les monstres de ' + PALIERS_TOUS[palierDe(n)].nom + ' arrivent…', 'or');
+    if (sq.length) { lancerVague.charge = true; toast('Les monstres ' + ('de ' + PALIERS_TOUS[palierDe(n)].nom).replace(/^de les /, 'des ').replace(/^de le /, 'du ') + ' arrivent…', 'or');
       chargerSquelettes(sq).then(() => { prechaufferSquelettes(sq); }).catch(() => {}).finally(() => { lancerVague.charge = false; lancerVague(pBoss, difficile, true); }); return; } }
   (essai ? essai.compo() : compoVague(n)).forEach(([t, k]) => { for (let i = 0; i < k; i++) file.push(t); });
   file.sort(() => Math.random() - 0.5); file.sort((a, b) => (MONSTRES[a].boss ? 1 : 0) - (MONSTRES[b].boss ? 1 : 0)); /* le boss arrive en dernier */

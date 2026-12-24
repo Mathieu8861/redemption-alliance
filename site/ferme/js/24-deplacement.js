@@ -237,6 +237,7 @@ function groupesChamps() {
   });
   return M;
 }
+let bulleVoliereFaim = () => null; /* (la voliere nourrie aux graines, 29zzzze) */
 function rendreCasesBulles() {
   const groupes = groupesChamps();
   S_.cases.forEach((p) => {
@@ -245,7 +246,7 @@ function rendreCasesBulles() {
     if (S_.sauvage && S_.sauvage.id === p.id) { bulle(cle, peutCapturer() ? icoB('filet') : icoB('tofu'), 'rouge', [pos.x, pos.y + 1.5, pos.z], 'case:' + p.id, '', peutCapturer() ? 'Un Tofu sauvage : touche pour le capturer au filet' : S_.filets ? 'Un Tofu sauvage : ta volière est pleine, touche pour le chasser' : 'Un Tofu sauvage : touche pour le chasser'); return; }
     if (p.type === 'puits') { if (niv('arrosoir') && !(S_.citerne > 0) && !enRuine('puits') && !combat) bulle(cle, icoB('arrosoir'), 'eau', [pos.x, pos.y + 2.4, pos.z], 'case:' + p.id, '0', 'Citerne vide : touche le puits pour la remplir'); else retirerBulle(cle); return; }
     if (p.type === 'voliere') { const nV = (S_.voliere.plumes || 0) + (S_.voliere.plumesD || 0); /* (17/12/2026, « la petite notif affiche que les plumes de tofu, il compte pas les tofu dorés », Mathieu : les Plumes dorees comptent aussi) */
-      if (nV && p === S_.cases.find((c) => c.type === 'voliere')) bulle(cle, icoB(S_.voliere.plumes ? 'plume' : 'plume_doree'), 'or', [pos.x, ancres.voliere ? ancres.voliere.y + 0.95 : pos.y + 3.4, pos.z], 'case:' + p.id, nV, S_.voliere.plumesD ? 'Plumes à ramasser (dont ' + S_.voliere.plumesD + ' dorée' + (S_.voliere.plumesD > 1 ? 's' : '') + ')' : 'Plumes de Tofu à ramasser'); else retirerBulle(cle); return; }
+      if (nV && p === S_.cases.find((c) => c.type === 'voliere')) bulle(cle, icoB(S_.voliere.plumes ? 'plume' : 'plume_doree'), 'or', [pos.x, ancres.voliere ? ancres.voliere.y + 0.95 : pos.y + 3.4, pos.z], 'case:' + p.id, nV, S_.voliere.plumesD ? 'Plumes à ramasser (dont ' + S_.voliere.plumesD + ' dorée' + (S_.voliere.plumesD > 1 ? 's' : '') + ')' : 'Plumes de Tofu à ramasser'); else if (bulleVoliereFaim() && p === S_.cases.find((c) => c.type === 'voliere')) bulle(cle, icoB('ble'), 'eau', [pos.x, ancres.voliere ? ancres.voliere.y + 0.95 : pos.y + 3.4, pos.z], 'case:' + p.id, '', bulleVoliereFaim()); else retirerBulle(cle); return; }
     if (p.type === 'geliere') { const o = blocBati('geliere'), n = potsPretsGeliere(), faim = (S_.gelees || []).some((g) => etatGelee(g) === 'faim' && !manqueRecette(GELEES[g.c].recette).length); if (o && p === o.c0 && !combat && (n || faim)) bulle(cle, icoB(n ? 'pot-petit' : 'gelee-bleue'), n ? 'or' : 'eau', [o.x, o.y + 2.2, o.z], 'case:' + p.id, n ? '×' + n : '', n ? 'Pots de gelée prêts : touche pour les ramasser' : 'Tes Gelées ont faim : touche pour les nourrir'); else retirerBulle(cle); return; }
     if (p.type === 'leurre') { if (S_.leurreWabbit && !combat) bulle(cle, icoB('wabbit'), 'rouge', [pos.x, pos.y + 1.8, pos.z], 'case:' + p.id, '', niv('leurre') >= 3 ? 'Un Wabbit pris au panier : touche pour le relâcher' : 'Un Wabbit ronge la fausse Cawotte : touche pour le chasser'); else retirerBulle(cle); return; }
     if (p.type !== 'champ' || !p.c) { retirerBulle(cle); return; }

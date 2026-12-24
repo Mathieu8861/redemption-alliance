@@ -141,6 +141,7 @@ const VOLIERE_DIM = [null, [0.6, 0.45, 1.3], [1.0, 0.68, 1.6], [1.2, 0.8, 1.79],
 function placesVoliere(nv, n) {
   const [W, D] = VOLIERE_DIM[nv] || VOLIERE_DIM[1], obst = [[W * 0.45, -D * 0.35, 0.2], [-W * 0.55, D * 0.55, Math.min(0.42, W * 0.45) / 2 + 0.1], [W * 0.6, D * 0.5, 0.17]];
   if (nv >= 2) obst.push([-W + Math.min(0.95, W * 0.8), -D + 0.5, 0.08]); if (nv >= 3) obst.push([W * 0.85, -D + 0.2, 0.12]); if (nv >= 4) obst.push([-W * 0.15, -D + 0.18, 0.1]); if (nv >= 5) obst.push([W * 0.1, -D + 0.18, 0.1]);
+  if (VOLIERE_K.mangeoire) obst.push(VOLIERE_K.mangeoire(nv));
   const L = []; for (let x = -W + 0.16; x <= W - 0.16; x += 0.24) for (let z = -D + 0.15; z <= D - 0.15; z += 0.24) if (!obst.some(([a, b, r]) => Math.hypot(x - a, z - b) < r + 0.09)) L.push([x, z]);
   if (!L.length) return Array.from({ length: n }, () => [0, 0]); /* (le plus au milieu d'abord, puis chaque fois la place la plus loin de toutes les autres : ils se repartissent sur toute l'herbe) */
   const out = [L.reduce((m, p) => (Math.hypot(p[0], p[1]) < Math.hypot(m[0], m[1]) ? p : m))];

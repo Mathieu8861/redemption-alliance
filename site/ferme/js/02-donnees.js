@@ -216,7 +216,7 @@ const capaciteCiterne = () => [0, 6, 12, 20, 32, 50, 70][Math.min(6, niv('arroso
 const citernePleine = () => !niv('arrosoir') || (S_.citerne || 0) >= capaciteCiterne();
 const capaciteEau = () => [10, 15, 20, 30, 45, 60, 75][niv('reservoir')] || CAPACITE_EAU;
 const PRIX_FILET = 40, CHANCE_CAPTURE = 0.15, CHANCE_SAUVAGE = 0.35; /* filet de capture : chance faible sur un champ, meilleure sur un Tofu pose dans l'herbe */
-const CADENCE_PLUME = 4.5 * MIN, PLUMES_PAR_TOFU = 2, DUREE_SAUVAGE = 1 * MIN; /* a la voliere, chaque Tofu capture donne des plumes a vendre */
+const CADENCE_PLUME = 4.5 * MIN, DUREE_SAUVAGE = 1 * MIN; /* a la voliere, chaque Tofu capture donne des plumes a vendre */
 const NERF_KAMAS = 0.9; /* (15/10/2026 : -10 % sur tout ce qui rapporte des kamas) */
 /* LES GAINS DE KAMAS (refonte du 16/10/2026) : tout gain de kamas s'ecrit kamasGagnes(montant prevu), qui applique la baisse de 10 % et arrondit.
    Une nouvelle recompense (donjon, quete, coffre, vente) l'utilise a sa definition. N'en sont pas : les remboursements, les kamas voles repris,
@@ -227,7 +227,8 @@ const PRIX_BOUFTOU = 1000, PRIX_PREMIER_BOUFTOU = 300, REVENTE_BOUFTOU = kamasGa
 const prixBouftou = () => ((S_ && S_.bouftousAchetes) ? PRIX_BOUFTOU : PRIX_PREMIER_BOUFTOU); /* le premier achete coute 300, les suivants 1 000 */
 const REPAS = 2, DUREE_REPAS = 12 * MIN, LAINE_MAX = 3, CADENCE_LAINE = 6 * MIN;
 /* les ameliorations de l'elevage : abreuvoir (repus plus longtemps), cisailles d'or (plus de laine en attente), voliere agrandie (plus de plumes) */
-const dureeRepas = () => DUREE_REPAS * (niv('abreuvoir') ? 1.5 : 1), laineMax = () => LAINE_MAX + 2 * niv('cisailles'), plumesParTofu = () => PLUMES_PAR_TOFU, capaciteVoliere = () => 2 + 2 * niv('voliere'); /* la voliere : 2 places, puis 4, 6, 8 et 10 */
+const VOLIERE_K = { places: 1, attente: 2 }; /* (la voliere nourrie aux graines, 29zzzze : deux fois plus de places, 3 plumes en attente par Tofu, 24/12/2026) */
+const dureeRepas = () => DUREE_REPAS * (niv('abreuvoir') ? 1.5 : 1), laineMax = () => LAINE_MAX + 2 * niv('cisailles'), plumesParTofu = () => VOLIERE_K.attente, capaciteVoliere = () => (2 + 2 * niv('voliere')) * VOLIERE_K.places; /* la voliere : 2 places, puis 4, 6, 8 et 10 */
 /* les Tofus nuisibles : ils se posent sur une culture plantee (a tout stade), environ une fois toutes les 3 h par parcelle, 2 au plus en meme temps ;
    pas chasse au bout de 30 min, il vole 1 recolte et s'en va. Il reste toujours au moins 1 recolte. Une parcelle est tranquille 20 min apres. */
 /* le voleur de VSA : il passe environ toutes les 2 h 30 si la grange vaut le detour, et file vers elle ; on le touche pour le chasser */

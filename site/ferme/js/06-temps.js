@@ -1,6 +1,7 @@
 'use strict';
 const tempsPousse = (ms) => ms / (typeof pepiActif === 'function' && pepiActif() ? PEPI.pousse : 1); /* (les durees affichees : le Pepipass, 29zzzs, fait pousser 20 % plus vite) */
 /* ===================== LOGIQUE TEMPS REEL ===================== */
+let tempsVoliere = (dt) => [dt, dt]; /* (le temps qui compte pour les plumes des Tofus et des Tofus dores ; la mangeoire a graines le change, 29zzzze, 24/12/2026) */
 function avancer(maintenant, enDirect) {
   const dt = borne(maintenant - S_.vu, 0, 10 * 3600e3); /* la ferme vit 10 h sans toi, puis s'arrete */
   /* « y'a plus de Tofu qui apparaissent, meme en x40 » (Mathieu, 11/10/2026) : ce qui arrive en direct (Tofus, voleurs, raids, crises) exigeait
@@ -52,9 +53,9 @@ function avancer(maintenant, enDirect) {
   S_.bouftous.filter((b) => b.gestation && maintenant >= b.gestation.fin).forEach((m) => { naissance(m); encl = true; hdv = true; }); /* les naissances (15/10/2026) */
   let sauv = false;
   if (S_.tofus > 0 && !enRuine('voliere')) { /* la voliere : chaque Tofu donne une plume toutes les 90 min, deux en attente au plus par Tofu */
-    const nD = Math.min(S_.tofusDores || 0, S_.tofus), nN = S_.tofus - nD, max = nN * plumesParTofu(), v = S_.voliere; /* (les Tofus dores donnent des Plumes dorees, a part, 07/11/2026) */
-    if (nD > 0) { const maxD = nD * plumesParTofu(); if ((v.plumesD || 0) < maxD) { v.accuD = (v.accuD || 0) + dt * nD; while (v.accuD >= CADENCE_PLUME && v.plumesD < maxD) { v.plumesD = (v.plumesD || 0) + 1; v.accuD -= CADENCE_PLUME; sauv = true; } if (v.plumesD >= maxD) v.accuD = 0; } }
-    if (v.plumes < max) { v.accu += dt * nN; while (v.accu >= CADENCE_PLUME && v.plumes < max) { v.plumes++; v.accu -= CADENCE_PLUME; sauv = true; } if (v.plumes >= max) v.accu = 0; } /* (« bug sur le spawn de plume », testeurs, 12/10/2026 : l'horloge avancait au meme pas avec 1 ou 6 Tofus) */
+    const nD = Math.min(S_.tofusDores || 0, S_.tofus), nN = S_.tofus - nD, max = nN * plumesParTofu(), v = S_.voliere, [dtN, dtD] = tempsVoliere(dt); /* (les Tofus dores donnent des Plumes dorees, a part, 07/11/2026) */
+    if (nD > 0) { const maxD = nD * plumesParTofu(); if ((v.plumesD || 0) < maxD) { v.accuD = (v.accuD || 0) + dtD * nD; while (v.accuD >= CADENCE_PLUME && v.plumesD < maxD) { v.plumesD = (v.plumesD || 0) + 1; v.accuD -= CADENCE_PLUME; sauv = true; } if (v.plumesD >= maxD) v.accuD = 0; } }
+    if (v.plumes < max) { v.accu += dtN * nN; while (v.accu >= CADENCE_PLUME && v.plumes < max) { v.plumes++; v.accu -= CADENCE_PLUME; sauv = true; } if (v.plumes >= max) v.accu = 0; } /* (« bug sur le spawn de plume », testeurs, 12/10/2026 : l'horloge avancait au meme pas avec 1 ou 6 Tofus) */
   }
   if (direct && lieu === 'ferme') { /* de temps en temps un Tofu sauvage se pose dans l'herbe libre : on l'attrape au filet (pas pendant un voyage, 08/11/2026) */
     if (S_.sauvage && maintenant >= S_.sauvage.fin) { S_.sauvage = null; sauv = true; }

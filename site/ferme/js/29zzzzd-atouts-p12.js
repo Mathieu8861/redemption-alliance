@@ -23,12 +23,12 @@ Object.assign(INFOS_RELIQUES, {
   suie: { boss: 'l\'Assassin, vague 120', effet: () => 'Chaque monstre abattu te donne ' + pcP12(ATOUTS_P12.suie.par) + ' de dégâts en plus, jusqu\'à ' + pcP12(ATOUTS_P12.suie.max) + '. Tout retombe après ' + ATOUTS_P12.suie.duree + ' s sans abattre personne.' } });
 Object.assign(SPHERE_DU_BOSS, { scieur: 'cire', rassassin: 'suie' }); Object.assign(PALIER_SPHERE, { cire: 11, suie: 11 });
 /* la coque de cire : une coquille d'ivoire qui coule, puis eclate en morceaux */
-const MAT_CIRE = () => new T.MeshToonMaterial({ color: '#f3e6c6', gradientMap: grad, transparent: true, opacity: 0.62, flatShading: true, emissive: '#c9a45a', emissiveIntensity: 0.25, depthWrite: false });
+const MAT_CIRE = () => new T.MeshToonMaterial({ color: '#f3e6c6', gradientMap: grad, transparent: true, opacity: 0.74, flatShading: true, emissive: '#c9a45a', emissiveIntensity: 0.25, depthWrite: false });
 function coqueDeCire(duree) {
   const g = new T.Group(), m = MAT_CIRE(), corps = new T.Mesh(new T.IcosahedronGeometry(0.95, 1), m); corps.scale.y = 1.15; g.add(corps);
   for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2 + 0.3, h = 0.3 + (i % 3) * 0.14, d = new T.Mesh(new T.CylinderGeometry(0.055, 0.1, h, 7), m), bout = new T.Mesh(new T.IcosahedronGeometry(0.1, 1), m); bout.position.y = -h / 2; d.add(bout); d.position.set(Math.cos(a) * 0.86, 0.32 - h / 2, Math.sin(a) * 0.86); g.add(d); } /* (les coulures) */
   const suivre = () => { const p = paysanMesh.position; g.position.set(p.x, p.y + 0.85, p.z); };
-  fxVie(g, duree, (k) => { suivre(); const nait = Math.min(1, k * duree / 0.18), tremble = k > 0.82 ? 0.02 * Math.sin(k * duree * 70) : 0; g.scale.setScalar((0.6 + 0.4 * nait) * (1 + tremble)); m.opacity = 0.62 * nait;
+  fxVie(g, duree, (k) => { suivre(); const nait = Math.min(1, k * duree / 0.18), tremble = k > 0.82 ? 0.02 * Math.sin(k * duree * 70) : 0; g.scale.setScalar((0.6 + 0.4 * nait) * (1 + tremble)); m.opacity = 0.74 * nait;
     if (k >= 1 && !g.userData.fini) { g.userData.fini = true; eclatsDeCire(g.position); } });
   const p = paysanMesh.position; emettre(FX_LUM, 16, { x: p.x, y: p.y + 0.8, z: p.z, r: 1, dv: 1.4, vie: [0.3, 0.6], taille: [0.14, 0.02], c: ['#fff4cf', '#ffc861'], a: 1 });
 }
@@ -111,8 +111,9 @@ function lancerBombeSuie() {
 function majNuageP12(dt) {
   const c = combat; if (c && c.bombeCd > 0) { const a = Math.ceil(c.bombeCd); c.bombeCd -= dt; if (Math.ceil(c.bombeCd) !== a) majBoutonBombe(); }
   const N = NUAGE_P12; if (!N) return; N.t -= dt; if (N.t <= 0 || N.c !== c || !c || c.fin) { NUAGE_P12 = null; return; }
-  N.fx -= dt; if (N.fx > 0) return; N.fx = 0.09; const R = ATOUTS_P12.bombe.rayon, a = Math.random() * 6.283, q = Math.sqrt(Math.random()) * R * 0.85;
-  emettre(FX_FUM, 2, { x: N.x + Math.cos(a) * q, y: N.y + 0.25 + Math.random() * 0.8, z: N.z + Math.sin(a) * q, r: 0.2, v: [0, 0.35, 0], dv: 0.25, vie: [0.9, 1.4], taille: [0.8, 1.6], c: ['#3a2e4a', '#6a5a80'], a: 0.4, frein: 1, vrot: 0.7, entree: 0.15 }); /* (le perso reste visible au milieu : la fumee est legere) */
+  if (!N.sol) { N.sol = new T.Mesh(GEO_DISQUE, new T.MeshBasicMaterial({ color: '#33254a', transparent: true, opacity: 0, depthWrite: false })); N.sol.rotation.x = -Math.PI / 2; const s0 = N.sol; fxVie(s0, ATOUTS_P12.bombe.duree, (k) => { s0.position.set(N.x, N.y + 0.05, N.z); s0.scale.setScalar(ATOUTS_P12.bombe.rayon * Math.min(1, k * 12)); s0.material.opacity = 0.42 * Math.min(1, (1 - k) * 5); }); } /* (l'ombre au sol : on voit jusqu'ou le nuage cache) */
+  N.fx -= dt; if (N.fx > 0) return; N.fx = 0.09; const R = ATOUTS_P12.bombe.rayon, a = Math.random() * 6.283, q = (0.35 + 0.65 * Math.sqrt(Math.random())) * R * 0.95;
+  emettre(FX_FUM, 3, { x: N.x + Math.cos(a) * q, y: N.y + 0.25 + Math.random() * 0.8, z: N.z + Math.sin(a) * q, r: 0.2, v: [0, 0.35, 0], dv: 0.25, vie: [0.9, 1.4], taille: [1, 1.9], c: ['#2e2440', '#6a5a80'], a: 0.62, frein: 1, vrot: 0.7, entree: 0.15 }); /* (le perso reste visible au milieu : la fumee est legere) */
 }
 { const tm = tirMonstre; tirMonstre = function (mo, bat, caw) { if (!bat && !caw && mo && mo.d && !mo.d.boss && cacheSuie()) { if (!((mo.perduVu || 0) > performance.now())) { mo.perduVu = performance.now() + 1500; chiffre('?', new T.Vector3(mo.x, mo.m.position.y + (mo.haut || 1.6), mo.z), 'perso'); } return; } return tm.apply(this, arguments); }; }
 function majBoutonBombe() {
