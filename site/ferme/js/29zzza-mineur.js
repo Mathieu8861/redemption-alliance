@@ -5,7 +5,7 @@
    - Veine d'or (sort de depart) : l'or file sous terre depuis sa pioche et jaillit en cristaux la ou l'on vise ;
    - Wagonnet (30) : un chariot de mine fonce tout droit sur ses rails, bouscule et ralentit ;
    - Galerie (60) : il creuse, passe sous terre (intouchable) et ressort ou l'on vise ;
-   - Ruee vers l'or (90) : quelques secondes, il court plus vite et ses kamas ricochent sur d'autres monstres ;
+   - Ruee vers l'or (90) : quelques secondes, il court plus vite et chacun de ses coups ricoche sur d'autres monstres ;
    - Filon (passif) : le 4e coup de pioche sur un meme monstre fait jaillir l'or, degats doubles ;
    - Fievre de l'or (ulti) : les monstres se couvrent d'or ; Coup de grisou (ulti) : une pioche geante, et le gaz de la mine explose.
    Rien ici ne tourne tant que personne ne joue Enutrof ; la classe n'existe que dans le mode test de Mathieu et en local. Jamais de bonus de butin ni de kamas. */
@@ -141,7 +141,7 @@ const MINEUR = (() => {
     const saut = (de, n) => { if (n <= 0 || combat !== c0 || c0.fin) return; let b = null, bd = E.saut; monstresActifs().forEach((o) => { if (vus.has(o)) return; const d = Math.hypot(o.x - de.x, o.z - de.z); if (d < bd) { bd = d; b = o; } }); if (!b) return; vus.add(b);
       const m = FX().pieceOr(1.35), a = de.clone(); scene.add(m); let t = 0; const vol = 0.05 + bd / 45;
       vieFxSB((dt) => { t += dt / vol; const k = Math.min(1, t), fin = new T.Vector3(b.x, (b.m ? b.m.position.y : a.y) + (b.haut || 1.2) * 0.5, b.z); m.position.lerpVectors(a, fin, k); m.rotation.x += dt * 40; emettre(FX_LUM, 1, { x: m.position.x, y: m.position.y, z: m.position.z, vie: [0.14, 0.24], taille: [0.28, 0.03], c: [OR3, OR], a: 0.9 });
-        if (k < 1) return false; if (b.etat === 'actif') { FX().eclatOr(fin, false); blesserOr(b, E.part, ENU.or.k, ENU.or.t, false); } saut(fin, n - 1); return true; }, () => jeter(m)); };
+        if (k < 1) return false; if (b.etat === 'actif') { FX().eclatOr(fin, false); const s0 = SRC_DEG; SRC_DEG = 'Ruée vers l\'or'; try { blesserOr(b, E.part, ENU.or.k, ENU.or.t, false); } finally { SRC_DEG = s0; } } saut(fin, n - 1); return true; }, () => jeter(m)); };
     saut(p, E.ricochets); }
 
   /* ---------- FILON : le passif ---------- */
@@ -187,7 +187,7 @@ const MINEUR = (() => {
       visee: () => ({ ligne: true, largeur: 2 * W.demiLarge, portee: W.portee }), lancer: (pt) => lancerWagonnet(pt) },
     60: { icone: 'sortbase-enu-60', nom: 'Galerie', niv: 60, recharge: G.recharge, teinte: '#e0a860', desc: 'Il creuse, passe sous terre et ressort là où tu vises (' + Math.round(G.portee / S) + ' cases au plus). Rien ne le touche pendant qu\'il est dessous. En ressortant, ' + c1(G.mult) + ' fois ses dégâts autour de lui (' + c1(G.rayon / S) + ' case), et les monstres sont ralentis de moitié pendant ' + c1(G.t) + ' s.',
       visee: () => ({ rayon: G.rayon, portee: G.portee }), lancer: (pt) => creuserGalerie(pt) },
-    90: { icone: 'sortbase-enu-90', nom: 'Ruée vers l\'or', niv: 90, recharge: R.recharge, teinte: '#ffe08a', desc: 'Pendant ' + R.duree + ' s, il court ' + pc(R.vitesse) + ' % plus vite et ses kamas ricochent sur ' + R.ricochets + ' autres monstres (' + pc(R.part) + ' % de ses dégâts à chaque rebond).',
+    90: { icone: 'sortbase-enu-90', nom: 'Ruée vers l\'or', niv: 90, recharge: R.recharge, teinte: '#ffe08a', desc: 'Pendant ' + R.duree + ' s, il court ' + pc(R.vitesse) + ' % plus vite et chacun de ses coups, pioche ou kama, ricoche sur ' + R.ricochets + ' autres monstres (' + pc(R.part) + ' % de ses dégâts à chaque rebond).',
       lancer: () => rueeOr() } }; }
   if (typeof SORTS_BASE !== 'undefined' && typeof ENU !== 'undefined') Object.defineProperty(SORTS_BASE, 'enu', { value: sorts(), enumerable: false, configurable: true });
   return { charger, veine, lancerWagonnet, creuserGalerie, rueeOr, ricochet, eclatPlante, filonOuvert, fievre, grisou, dorer, PIECES, ROUES, pieces: { cristal, rail, wagonnet, tas, grandePioche } };

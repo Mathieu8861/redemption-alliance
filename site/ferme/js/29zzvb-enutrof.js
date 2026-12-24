@@ -86,7 +86,7 @@ function coupPioche(pv, auImpact) {
   const pp = paysanMesh.position, st = { mult: ENU.kMelee, k: ENU.or.k, t: ENU.or.t, filon: true };
   avecTouche(st, () => { let C = null; if (typeof JUICE_CRA !== 'undefined') C = JUICE_CRA.coup = { style: '' }; try { auImpact(); } finally { if (C) JUICE_CRA.coup = null; }
     const mo = C && C.mo; if (mo) { if (typeof reactionJuicy === 'function') reactionJuicy(mo, true); if (typeof flashSansSquelette === 'function') flashSansSquelette(mo); } });
-  if (st.mo) { if (st.ouvert) MINEUR.filonOuvert(st.mo); else MINEUR.eclatPlante(st.mo, st.n); }
+  if (st.mo) { if (st.ouvert) MINEUR.filonOuvert(st.mo); else MINEUR.eclatPlante(st.mo, st.n); if (combat && combat.rueeOr > 0) MINEUR.ricochet(pv.clone(), st.mo); } /* (Ruee vers l'or : le coup de pioche aussi fait partir un kama, 24/12/2026) */
   const y = typeof solA === 'function' ? solA(pv.x, pv.z) : pp.y; eclatOr(pv, true); mottes(pv.x, y, pv.z, 5, 0.7); onde(pv.x, y, pv.z, 1.4, ENU_OR, 0.32, 0.75); giclePieces(new T.Vector3(pv.x, y + 0.3, pv.z), 3, 0.7, 0.8);
   secousse(0.12, 0.14); if (typeof arretImage === 'function') arretImage(0.035);
 }
