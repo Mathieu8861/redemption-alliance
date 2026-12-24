@@ -156,7 +156,7 @@ const BAT_BAS_NIVEAUX = { de: 20, a: 50, x: 0.8 }; /* (05/12/2026, « reduire un
 const dpsBatiments = (n) => DPS_BATIMENT * Math.max(1, n) * (n >= BAT_BAS_NIVEAUX.de && n <= BAT_BAS_NIVEAUX.a ? BAT_BAS_NIVEAUX.x : 1);
 /* (05/12/2026, « y'a pas la case pour les coups sur les batiments aussi », Mathieu : batX, le multiplicateur d'un monstre sur les batiments, regle dans le bestiaire admin, 29zzl ; 1 par defaut) */
 const batMonstre = (d, t) => (/^craq/.test(t || '') ? 0.7 : 1) * (d && d.batX > 0 ? d.batX : 1);
-const degatsBatiment = (secondes, mo) => Math.max(1, Math.round(dpsBatiments(combat ? combat.n : S_.vague.num) * secondes * (mo ? facteurRejoue('deg', mo.type) : 1) * (mo ? batMonstre(mo.d, mo.type) : 1))); /* (05/11/2026 : les Craqueleurs, -30 % sur les batiments) */
+const degatsBatiment = (secondes, mo) => Math.max(1, Math.round(dpsBatiments(combat ? combat.n : S_.vague.num) * secondes * (mo ? facteurRejoue('deg', mo.type) : 1) * (mo ? batMonstre(mo.d, mo.type) : 1) * (mo && mo.suieT > 0 ? 1 - ATOUTS_P12.suieTir.moins : 1))); /* (suieT : aveugle par une fleche de suie, 29zzzzd-atouts-p12.js) */ /* (05/11/2026 : les Craqueleurs, -30 % sur les batiments) */
 /* un coup sur un batiment */
 function blesserBat(cle, n) {
   if (!S_ || enRuine(cle)) return; n = Math.max(1, Math.round(n));

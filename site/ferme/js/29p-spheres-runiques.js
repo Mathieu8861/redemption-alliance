@@ -71,7 +71,8 @@ function animerSphere(dt) {
   if (!SPH.suivi) SPH.suivi = cible.clone(); else SPH.suivi.lerp(cible, 1 - Math.exp(-dt * 4)); /* (elle le rattrape en douceur) */
   g.position.copy(SPH.suivi); g.position.y += Math.sin(t * 2.3) * 0.06;
   g.rotation.z = Math.sin(t * 1.3) * (SPH.dedans ? 0.06 : 0.1); g.rotation.x = Math.sin(t * 1.1 + 1) * (SPH.dedans ? 0.05 : 0.08); /* (elle se balance) */
-  if (!SPH.dedans && !SPH.dessus) SPH.modele.rotation.y += dt * 0.8; /* (les anneaux de la Marees tournent ; la Couvee ouverte reste droite) */
+  if (SPHERES_RUNIQUES[SPH.cle] && SPHERES_RUNIQUES[SPH.cle].fixe) { const d = th - SPH.modele.rotation.y; SPH.modele.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 5); } /* (les spheres du palier 12 regardent du meme cote que le perso, 24/12/2026) */
+  else if (!SPH.dedans && !SPH.dessus) SPH.modele.rotation.y += dt * 0.8; /* (les anneaux de la Marees tournent ; la Couvee ouverte reste droite) */
   SPH.halo.material.opacity = (SPH.dedans ? 0.25 : 0.45) + 0.12 * Math.sin(t * 3);
   SPH.parts.forEach((p) => { p.vie -= dt; if (p.vie <= 0) { p.vie = p.d = 0.8 + Math.random() * 0.7; p.s.position.copy(g.position).add(new T.Vector3((Math.random() - 0.5) * 0.25, SPH.dedans ? 0.05 : (Math.random() - 0.5) * 0.2, (Math.random() - 0.5) * 0.25));
       p.v.set((Math.random() - 0.5) * 0.25, SPH.cle === 'marees' ? -0.35 - Math.random() * 0.3 : 0.25 + Math.random() * 0.3, (Math.random() - 0.5) * 0.25); } /* (des gouttes qui tombent, ou des bulles qui montent du liquide) */
@@ -236,7 +237,7 @@ function ouvrirReliques() {
   const carte = (c) => '<div class="art relique-art' + (c === porte ? ' portee' : '') + '"><span class="pic img"><img src="assets/icones/relique-' + c + '.png?v=' + VERSION_MODELES + '" alt=""></span><div><b>' + SPHERES_RUNIQUES[c].nom + (c === porte ? ' <span class="puce bonne">portée</span>' : neuves.includes(c) ? ' <span class="puce neuf">nouvelle</span>' : '') + '</b>' +
     '<div class="desc">' + INFOS_RELIQUES[c].effet() + '</div><div class="desc relique-src">Tombe sur ' + INFOS_RELIQUES[c].boss + ' : ' + Math.round(CHANCE_SPHERE * 100) + ' % de chance, ' + Math.round(CHANCE_SPHERE * DUR.leg * 100) + ' % en revanche difficile.</div></div><div class="act"><button class="btn ' + (c === porte ? 'discret' : 'kamas') + '" data-relique-porter="' + (c === porte ? '' : c) + '">' + (c === porte ? 'Retirer' : 'Porter') + '</button></div></div>';
   ouvrirModale('reliques', entete('La relique') + '<p class="hdv-aide">Une sphère runique se porte à part de ton équipement : pas de caractéristiques, mais un effet permanent en combat. Elle flotte à côté de toi. Une seule à la fois.</p>' +
-    (L.length ? '' : '<p class="hdv-aide">Tu n\'as encore aucune sphère runique. Elles tombent sur les boss du palier 11 :</p>') +
+    (L.length ? '' : '<p class="hdv-aide">Tu n\'as encore aucune sphère runique. Elles tombent sur les boss ' + (SPHERES_RUNIQUES.cire ? 'des paliers 11 et 12' : 'du palier 11') + ' :</p>') +
     Object.keys(SPHERES_RUNIQUES).filter((c) => INFOS_RELIQUES[c]).map((c) => L.includes(c) ? carte(c) : '<div class="art relique-art manque"><span class="pic img"><img src="assets/icones/relique-' + c + '.png?v=' + VERSION_MODELES + '" alt="" style="filter:grayscale(1) brightness(.8);opacity:.75"></span><div><b>' + SPHERES_RUNIQUES[c].nom + ' <span class="puce">à trouver</span></b>' +
       '<div class="desc">' + INFOS_RELIQUES[c].effet() + '</div><div class="desc relique-src">Tombe sur ' + INFOS_RELIQUES[c].boss + ' : ' + Math.round(CHANCE_SPHERE * 100) + ' % de chance, ' + Math.round(CHANCE_SPHERE * DUR.leg * 100) + ' % en revanche difficile.</div></div></div>').join('') + /* (30/11/2026 : celles qui manquent, grisees, avec ou les trouver) */
     '<div class="act-bas">' + (MODE_TEST ? '<small>Version dev (mode test)</small>' : '') + '<button class="btn discret" data-relique-retour>Retour à la fiche</button></div>');
@@ -248,7 +249,7 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('[data-relique]')) { ouvrirReliques(); return; }
   if (e.target.closest('[data-relique-retour]')) { ouvrirPerso(); return; }
   const b = e.target.closest('[data-relique-porter]'); if (b) { if (combat) { toast('Pas pendant un combat.'); return; } const c = b.dataset.reliquePorter || null; S_.relique = c; sauver(); son('poser'); if (c) toast(SPHERES_RUNIQUES[c].nom + ' : elle te suit.', 'or'); ouvrirReliques(); return; }
-  if (e.target.closest('[data-test-reliques]')) { S_.reliques = Array.from(new Set(reliquesDe().concat(Object.keys(SPHERES_RUNIQUES)))); sauver(); toast('Les deux sphères runiques sont dans ta collection : fiche du perso, case Relique.', 'or'); }
+  if (e.target.closest('[data-test-reliques]')) { S_.reliques = Array.from(new Set(reliquesDe().concat(Object.keys(SPHERES_RUNIQUES)))); sauver(); toast((SPHERES_RUNIQUES.cire ? 'Les quatre' : 'Les deux') + ' sphères runiques sont dans ta collection : fiche du perso, case Relique.', 'or'); }
 });
 (function boucleSphere(now) { const dt = Math.min(0.05, Math.max(0, (now - SPH.prec) / 1000)); SPH.prec = now; try { const v = sphereVoulue(); if (v !== SPH.voulu) { SPH.voulu = v; porterSphere(v).catch(() => {}); } } catch (e) { /* rien */ } /* (la sphere portee suit la relique, ou le choix du mode test) */ try { animerSphere(dt); } catch (e) { /* rien */ } try { animerGrenouille(dt); } catch (e) { /* rien */ } try { animerBulle(dt); } catch (e) { /* rien */ } requestAnimationFrame(boucleSphere); })(performance.now());
 /* l'apercu du mode test (27b-arene-dev.js) */

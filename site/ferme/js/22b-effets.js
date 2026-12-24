@@ -75,7 +75,7 @@ function majParticules(dt) {
       const p = P[i]; p.age += dt; if (p.age >= p.vie) { S.libres.push(p); continue; }
       p.vy -= p.grav * dt; const f = Math.max(0, 1 - p.frein * dt); p.vx *= f; p.vy *= f; p.vz *= f; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.rot += p.vrot * dt;
       if (p.sol != null && p.y < p.sol) { p.y = p.sol; p.vy = Math.abs(p.vy) * p.rebond; p.vx *= 0.55; p.vz *= 0.55; }
-      const k = p.age / p.vie, n = p.c.length - 1, u = Math.min(n - 1e-6, k * n), i0 = Math.floor(u), w = u - i0, c0 = p.c[i0], c1 = p.c[Math.min(n, i0 + 1)];
+      const k = p.age / p.vie; if (!(k >= 0)) { S.libres.push(p); continue; } const n = p.c.length - 1, u = Math.max(0, Math.min(n - 1e-6, k * n)), i0 = Math.floor(u), w = u - i0, c0 = p.c[i0], c1 = p.c[Math.min(n, i0 + 1)]; /* (24/12/2026 : une particule d'une seule couleur, ou de duree invalide, arretait toute la boucle du jeu) */
       const al = p.a * Math.min(1, k / p.entree) * (k > 0.55 ? (1 - k) / 0.45 : 1), s = p.s0 + (p.s1 - p.s0) * (1 - (1 - k) * (1 - k));
       ps[j * 3] = p.x; ps[j * 3 + 1] = p.y; ps[j * 3 + 2] = p.z;
       cs[j * 4] = c0[0] + (c1[0] - c0[0]) * w; cs[j * 4 + 1] = c0[1] + (c1[1] - c0[1]) * w; cs[j * 4 + 2] = c0[2] + (c1[2] - c0[2]) * w; cs[j * 4 + 3] = al;
