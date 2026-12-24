@@ -409,7 +409,7 @@ const icoClasse = () => sexeDe() === 'f' ? 'feminin-' + classeDe() : classeDe() 
 const LOOKS_IOP = [['classique', 'Classique', 'iop3'], ['fourrure', 'Viking', 'iop-berserker-a'], ['cuirasse', 'Berserker', 'iop-berserker-b'], ['sauvage', 'Sauvage', 'iop-berserker-c']]; /* (les identifiants restent ceux des sauvegardes) */
 const modeleDe = (classe, look, sexe = sexeDe()) => sexe === 'f' ? 'feminin-' + ({ osa: 'osa', cra: 'cra' }[classe] || 'iop') /* (la version feminine : une seule apparence par classe) */
   : classe === 'iop' ? (LOOKS_IOP.find((l) => l[0] === look) || LOOKS_IOP[0])[2] : ({ osa: 'osa', cra: 'cra' }[classe] || 'iop3');
-const modeleIcones = (classe, look, sexe) => classe === 'roub' || classe === 'enu' ? classe : modeleDe(classe, look, sexe); /* (13/12/2026 : les icones de sorts du Roublard, sans personnage, 29zzv-roublard.js ; son modele 3D reste celui de repli, le raton se pose par-dessus) */
+const modeleIcones = (classe, look, sexe) => classe === 'roub' || classe === 'enu' || classe === 'sacri' ? classe : modeleDe(classe, look, sexe); /* (13/12/2026 : les icones de sorts du Roublard, sans personnage, 29zzv-roublard.js ; son modele 3D reste celui de repli, le raton se pose par-dessus) */
 const looksEnCours = {};
 function assurerLook(m) { /* les apparences du Iop autres que la classique : chargees seulement quand on les choisit */
   if (MODELES[m]) return Promise.resolve(true);

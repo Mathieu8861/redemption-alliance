@@ -35,6 +35,7 @@ if (cc2Actif()) Object.values(OBJETS).forEach((o) => { const P = o && !o.leg && 
 function cc2Portrait(id, sexe) {
   if (id === 'roub') return 'assets/icones/' + (sexe === 'f' ? 'heros-feminin-roub' : 'heros-roub') + '.png?v=' + VERSION_MODELES;
   if (id === 'enu') return 'assets/icones/' + (sexe === 'f' ? 'heros-feminin-enu' : 'heros-enu') + '.png?v=' + VERSION_MODELES;   /* (l'Enutrof ; l'homme le 22/12/2026) */
+  if (id === 'sacri') return 'assets/icones/heros-sacri.png?v=' + VERSION_MODELES;   /* (le Sacrieur, 24/12/2026 : un homme pour l'instant) */
   return 'assets/icones/classe2-' + id + '-' + (sexe === 'f' ? 'f' : 'm') + '.webp?v=' + VERSION_MODELES;
 }
 /* les jauges : la vie a 5 crans (de 70 % de la plus haute a la plus haute), la portee en cases (5 au plus) */

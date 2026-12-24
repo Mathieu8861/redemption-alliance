@@ -8,8 +8,10 @@
 window.enuDessin = window.enuDessin || (() => {
   const DOS = 'assets/modeles/essais/persos/enu-dessin/';
   /* les tenues faites pour lui et elle ; les autres panoplies : aucune piece montree, ses cheveux restent visibles */
-  const FAITES = { coiffe: ['bouftou', 'bwork', 'chafer', 'dragoncochon', 'kanniboul', 'p12couvd', 'tortue', 'arakne', 'crachopaud', 'croquevase', 'leg-croc', 'leg-bworker', 'appcouronne'],
-    cape: ['bouftou', 'bwork', 'chafer', 'dragoncochon', 'kanniboul', 'p12couvD', 'tortue', 'arakne', 'crachopaud', 'croquevase', 'caperoyale', 'capenuit'] };
+  const FAITES = { coiffe: ['bouftou', 'bwork', 'chafer', 'dragoncochon', 'kanniboul', 'p12couvd', 'tortue', 'arakne', 'crachopaud', 'croquevase', 'leg-croc', 'leg-bworker', 'appcouronne',
+    'craqueleur', 'dragoeuf', 'wabbit', 'boufcoul', 'ecorce', 'p12mechd', 'apphaut', 'appflammes', 'bonnetnoel', 'apppirate', 'apptofu', 'leg-chafer', 'leg-cochon', 'leg-craq', 'leg-royal', 'appaureole', 'appbob', 'apppepito', 'appsorcier', 'apptoque'],
+    cape: ['bouftou', 'bwork', 'chafer', 'dragoncochon', 'kanniboul', 'p12couvD', 'tortue', 'arakne', 'crachopaud', 'croquevase', 'caperoyale', 'capenuit',
+    'craqueleur', 'dragoeuf', 'wabbit', 'boufcoul', 'ecorce', 'p12mechD', 'labo', 'capefeu', 'capegivre', 'capepirate', 'capeplumes'] };
   const SORTIE = 'gl_FragColor = vec4( outgoingLight, diffuseColor.a );';
   /* la lumiere vient du haut a gauche de l'ecran, comme pour tout le rendu du jeu (RENDU_B, 27d) : quatre tons a bords nets */
   const TON = 'float kE = dot(normal, uDirB) * 0.5 + 0.5;\n';
@@ -74,7 +76,7 @@ window.enuDessin = window.enuDessin || (() => {
 
   /* a chaque image : la coiffe et la cape suivent l'equipement (ou les habits d'apparat), et chaque piece prend sa place */
   /* un habit d'apparat (skin) pas encore fait pour lui laisse voir la coiffe ou la cape vraiment portee, plutot que rien */
-  const COURT = { coiffe: { couverclard: 'p12couvd' }, cape: { couverclard: 'p12couvD' } };
+  const COURT = { coiffe: { couverclard: 'p12couvd', mechecourte: 'p12mechd' }, cape: { couverclard: 'p12couvD', mechecourte: 'p12mechD' } };
   const choisir = (quoi, L) => { L = L.filter(Boolean).map((c) => COURT[quoi][c] || c); return L.find((c) => FAITES[quoi].includes(c)) || L[0] || ''; };
   function maj(G, peau, sq, P_) { if (typeof S_ === 'undefined' || !S_) return; const eq = S_.equip || {}, D = G.userData;
     const coiffe = choisir('coiffe', [typeof window.apparatCoiffe === 'function' && window.apparatCoiffe(), window.coiffesSquelette && coiffesSquelette.cleEquip(eq.coiffe)]), p0 = eq.cape ? String(eq.cape).replace(/-cape.*$/, '') : '';
