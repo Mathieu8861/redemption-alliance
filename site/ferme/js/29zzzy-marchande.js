@@ -65,7 +65,7 @@ function mchPortrait() {
 
 /* ---------- la fenetre ---------- */
 { const om0 = ouvrirModale; ouvrirModale = function (nom) { const r = om0.apply(this, arguments); const c = document.getElementById('carte'); if (c) c.classList.toggle('marchande', nom === 'marchande'); return r; }; }
-const mchTete = () => { if (!MCH.tete) mchPortrait(); return MCH.tete ? '<img src="' + MCH.tete + '" alt="">' : icoB('feminin-enu'); };   /* (son visage, pour sa bulle et le bandeau de l'HDV) */
+const mchTete = () => { if (!MCH.tete) mchPortrait(); return MCH.tete ? '<img src="' + MCH.tete + '" alt="">' : icoB('marchande-petite'); };   /* (son visage, pour sa bulle et le bandeau de l'HDV) */
 const mchIcone = (n) => '<img src="assets/icones/' + n + '.png?v=' + VERSION_MODELES + '" alt="">';
 function ouvrirMarchande() {
   if (!mchIci() || combat) return; if (enRuine('hdv')) { toast('L\'hôtel de vente est en ruine : la marchande attend qu\'il soit réparé.', 'alerte'); return; }
@@ -76,7 +76,7 @@ function ouvrirMarchande() {
   const off = J.offres.map((o, k) => { const rem = Math.round(100 * (1 - o.cout / o.normal)), peu = S_.kamas < o.cout; return '<div class="mch-off' + (o.pris ? ' fait' : '') + '">' + (rem >= 10 ? '<em class="mch-rem">-' + rem + ' %</em>' : '') + '<span class="mch-plateau">' + mchIcone(o.ico) + '<i>×' + o.qte + '</i></span><b>' + o.nom.replace(/^./, (x) => x.toUpperCase()) + '</b><small>' + (o.note || (rem >= 10 ? '<s>' + fmt(o.normal) + ' ' + KAMA + ' à l\'étal</s>' : '')) + '</small>'
       + (o.pris ? '<span class="mch-ok">À toi</span>' : '<button type="button" class="mch-acheter" data-mch-acheter="' + k + '"' + (peu ? ' disabled' : '') + '>' + fmt(o.cout) + ' ' + KAMA + '</button>') + '</div>'; }).join('');
   const m = new Date(tempsReel()), reste = new Date(m.getFullYear(), m.getMonth(), m.getDate() + 1) - m, h = Math.floor(reste / 3600000);
-  ouvrirModale('marchande', '<div class="mch"><button type="button" class="ec-fermer" data-fermer aria-label="Fermer">✕</button><div class="mch-gauche"><i class="mch-auvent"></i>' + '<img class="mch-portrait" src="' + (p || 'assets/icones/heros-feminin-enu.png?v=' + VERSION_MODELES) + '" alt="">' + '<p class="mch-bulle">' + MCH.dit + '</p></div>'
+  ouvrirModale('marchande', '<div class="mch"><button type="button" class="ec-fermer" data-fermer aria-label="Fermer">✕</button><div class="mch-gauche"><i class="mch-auvent"></i>' + '<img class="mch-portrait" src="' + (p || 'assets/icones/marchande-portrait.png?v=' + VERSION_MODELES) + '" alt="">' + '<p class="mch-bulle">' + MCH.dit + '</p></div>'
     + '<div class="mch-droite"><h2>La marchande</h2><div class="mch-bourse">' + fmt(S_.kamas) + ' ' + KAMA + '</div><div class="mch-titre">Ce que je t\'achète aujourd\'hui</div>' + com + '<div class="mch-titre">Ce que je te propose</div><div class="mch-offres">' + off + '</div><p class="mch-pied">Nouvelle liste dans ' + (h ? h + ' h' : Math.max(1, Math.round(reste / 60000)) + ' min') + ', à minuit.</p></div></div>');
   const d = document.querySelector('.mch-droite'); if (d) d.scrollTop = y; mchBulle();
 }

@@ -10,11 +10,35 @@
      et l'apercu du perso qui tourne. Le choix est garde dans le perso (S_.perso.couleurs = { numero de partie: '#rrggbb' }).
    Sur le compte de Mathieu seulement (AP_ICI) tant que la refonte des persos n'est pas sortie ; pour l'instant le Iop homme (les autres : leurs parties a faire). */
 const COULEURS_PERSO = { fiches: ['iop', 'iopF', 'craElfe', 'craElfeF', 'osa', 'osaF', 'raton', 'ratonF'], cache: {}, version: '20261215a' };   /* (version : a changer a chaque nouveau decoupage, sinon le navigateur garde l'ancien ; image des parties : numero x 28) */
-const cpNom = (classe, sexe) => ({ iop: ['iop', 'iopF'], cra: ['craElfe', 'craElfeF'], osa: ['osa', 'osaF'], roub: ['raton', 'ratonF'] }[classe] || [])[sexe === 'f' ? 1 : 0] || null;
+const cpNom = (classe, sexe) => ({ iop: ['iop', 'iopF'], cra: ['craElfe', 'craElfeF'], osa: ['osa', 'osaF'], roub: ['raton', 'ratonF'], sacri: ['sacriD', 'sacriD'], enu: window.ENU_DESSIN ? ['enuDH', 'enuDF'] : [] }[classe] || [])[sexe === 'f' ? 1 : 0] || null;
+/* LES PERSOS A PALETTE (24/12/2026, « de toute facon apres les gens peuvent modifier leur couleur », Mathieu, sur le Sacrieur) : leur image est une petite palette, une colonne par
+   teinte (reconnue par son nom, ecrit dans le fichier 3D, ou par la couleur de son ton clair), quatre tons de l'ombre a l'eclat. Une partie = quelques colonnes : on les repeint dans une copie de la palette, l'ecart entre les tons
+   garde. Chaque classe s'inscrit ici : { charger() son fichier 3D, apercu(gl) le perso habille pour l'ecran de creation, clip, matieres: { nom: null, ou les seules parties qui la concernent }, zones: [numero, nom, colonnes (la
+   premiere donne la couleur d'origine)] }. Les numeros commencent a 21 : jamais ceux d'une autre classe (le mode test change de classe sans changer de partie). */
+const CP_MODELES = {};
+function cpPalette(M, gl) {
+  let noms = null, map0 = null; gl.scene.traverse((x) => { if (x.userData && x.userData.colonnes) noms = x.userData.colonnes; if (x.isMesh && !map0) map0 = x.material.map; }); if (!map0) return null;
+  const lum = (c) => c[0] * 0.299 + c[1] * 0.587 + c[2] * 0.114, hex = (c) => '#' + c.map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
+  /* une palette lue : ses teintes, et ses colonnes par nom (chaque coiffe ou cape de l'Enutrof a la sienne : ses cheveux et sa barbe y sont tailles avec elle) */
+  const LUES = new WeakMap(), lire = (map) => { let P = LUES.get(map); if (P) return P; const im = map.image, W = im.width, H = im.height, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+    const src = g.getImageData(0, 0, W, H).data, px = (k, y) => { const i = (y * W + k) * 4; return [src[i] / 255, src[i + 1] / 255, src[i + 2] / 255]; }, clair = H <= 4 ? 2 : Math.round(H / 4 * 0.7);   /* (la rangee du ton clair : la couleur choisie, telle quelle) */
+    LUES.set(map, P = { W, H, src, px, clair, id: map.uuid, noms: map === map0 && noms ? noms : Array.from({ length: W }, (_, k) => hex(px(k, clair))) }); return P; };
+  const P0 = lire(map0), Z = M.zones.map(([id, nom, cols]) => { const ref = P0.px(P0.noms.indexOf(cols[0]), P0.clair); return { id, nom, cols, ref: Math.max(0.02, lum(ref)), defaut: hex(ref) }; });
+  const FAITES = new Map();   /* (une seule image par choix et par palette, pour toutes les matieres du perso) */
+  const palette = (seules) => (mat, couleurs) => { const u = mat.userData; u.map0 = u.map0 || mat.map; const P = lire(u.map0), L = Z.filter((z) => couleurs && couleurs[z.id] && (!seules || seules.includes(z.id)) && z.cols.some((n) => P.noms.includes(n))), cle = P.id + L.map((z) => z.id + couleurs[z.id]).join();
+    if (!L.length) { mat.map = u.map0; u.mapTeinte = null; return; } if (FAITES.has(cle)) { mat.map = u.mapTeinte = FAITES.get(cle); return; }
+    const { W, H } = P, c = document.createElement('canvas'); c.width = W; c.height = H; const D = new ImageData(new Uint8ClampedArray(P.src), W, H), d = D.data;
+    L.forEach((z) => { const v = cpRvb(couleurs[z.id]).toArray(); P.noms.forEach((n, k) => { if (!z.cols.includes(n)) return; for (let y = 0; y < H; y++) { const f = lum(P.px(k, y)) / z.ref, r = v.map((q) => q * f), m = Math.max(1, ...r), i = (y * W + k) * 4; for (let q = 0; q < 3; q++) { const w = r[q] / m; d[i + q] = Math.round(255 * (w + (1 - w) * Math.min(0.55, (m - 1) * 0.7))); } } }); });   /* (un eclat trop clair tire vers le blanc, sans changer de teinte) */
+    c.getContext('2d').putImageData(D, 0, 0); const t = new T.CanvasTexture(c); t.flipY = false; t.generateMipmaps = false; t.minFilter = t.magFilter = T.NearestFilter; t.encoding = T.LinearEncoding; mat.map = u.mapTeinte = t;
+    if (FAITES.size > 15) { const v = FAITES.keys().next().value; FAITES.get(v).dispose(); FAITES.delete(v); } FAITES.set(cle, t); };
+  const mats = {}; Object.entries(M.matieres).forEach(([m, seules]) => { mats[m] = { palette: palette(seules) }; });
+  return { zones: Z.map(({ id, nom, defaut }) => ({ id, nom, defaut })), mats };
+}
 const cpActif = () => typeof AP_ICI !== 'undefined' && !!AP_ICI;
 function cpCharger(nom) {   /* la fiche d'un perso et l'image des parties de chacune de ses matieres (une fois) : { zones, mats: { nom de matiere: { tex, lum } | { uni } } } */
   if (!COULEURS_PERSO.fiches.includes(nom)) return Promise.resolve(null);
   if (COULEURS_PERSO.cache[nom]) return COULEURS_PERSO.cache[nom];
+  if (CP_MODELES[nom]) return (COULEURS_PERSO.cache[nom] = CP_MODELES[nom].charger().then((gl) => cpPalette(CP_MODELES[nom], gl)).catch((e) => { console.warn('couleurs ' + nom, e); COULEURS_PERSO.cache[nom] = null; return null; }));
   const v = COULEURS_PERSO.version, dos = 'assets/modeles/essais/persos/';
   const tex = (f) => new Promise((ok) => new T.TextureLoader().load(dos + f + '?v=' + v, (t) => { t.flipY = false; t.magFilter = T.NearestFilter; t.minFilter = T.NearestFilter; t.generateMipmaps = false; ok(t); }, undefined, () => ok(null)));
   return (COULEURS_PERSO.cache[nom] = fetch(dos + nom + '-zones.json?v=' + v).then((r) => r.json()).then(async (F) => {
@@ -28,6 +52,7 @@ const cpRvb = (hex) => { const c = new T.Color(hex); return new T.Vector3(c.r, c
 /* repeindre une matiere du perso (MeshToonMaterial, deja passee par matiereB ou non) selon sa fiche (E : { tex, lum } ou { uni }) et les couleurs choisies */
 function teindre(mat, E, couleurs) {
   if (!mat || !E) return;
+  if (E.palette) { E.palette(mat, couleurs); return; }
   if (E.uni) { if (!mat.userData.couleur0) mat.userData.couleur0 = mat.color.clone(); const c = couleurs && couleurs[E.uni]; mat.color.copy(c ? new T.Color(c) : mat.userData.couleur0); return; }
   let U = mat.userData.teinte;
   if (!U) {
@@ -100,11 +125,12 @@ async function cpApercu(nom, hote) {
       A.canvas.addEventListener('pointermove', bouge); A.canvas.addEventListener('pointerup', fin); }); }
   hote.appendChild(A.canvas); A.demarrer();
   if (A.nom === nom) { cpMajApercu(nom); return; } A.nom = nom; if (A.p) { A.sc.remove(A.p); A.g = null; A.p = null; A.mix = null; }
-  const [gl, Z] = await Promise.all([new Promise((ok) => chargeur.load('assets/modeles/essais/persos/' + nom + '-anime.glb?v=' + (typeof VERSION_MODELES !== 'undefined' ? VERSION_MODELES : 1), ok, undefined, () => ok(null))), cpCharger(nom)]);
-  if (!gl || A.nom !== nom) return; A.Z = Z; const g = gl.scene;
-  g.traverse((o) => { if (!o.isMesh) return; if (/epee|lame|arc|boucle|manche|fouet|canon|flingue/i.test(o.name)) { o.visible = false; return; } o.userData.matOrig = o.material.name; const map = o.material.map || null; if (map) { map.encoding = T.LinearEncoding; map.needsUpdate = true; }
+  const MP = CP_MODELES[nom] || null; { const [y, d] = (MP && MP.vue) || [0.78, 4.3]; A.cam.position.set(0, y + 0.17, d); A.cam.lookAt(0, y, 0); }   /* (vue : la hauteur du milieu et le recul, pour un perso plus grand que les autres) */
+  const [gl, Z] = await Promise.all([MP ? MP.charger().catch(() => null) : new Promise((ok) => chargeur.load('assets/modeles/essais/persos/' + nom + '-anime.glb?v=' + (typeof VERSION_MODELES !== 'undefined' ? VERSION_MODELES : 1), ok, undefined, () => ok(null))), cpCharger(nom)]);
+  if (!gl || A.nom !== nom) return; A.Z = Z; const g = MP ? await MP.apercu(gl) : gl.scene; if (A.nom !== nom) return;
+  if (!MP) g.traverse((o) => { if (!o.isMesh) return; if (/epee|lame|arc|boucle|manche|fouet|canon|flingue/i.test(o.name)) { o.visible = false; return; } o.userData.matOrig = o.material.name; const map = o.material.map || null; if (map) { map.encoding = T.LinearEncoding; map.needsUpdate = true; }
     o.material = matiereB(new T.MeshToonMaterial({ color: map ? '#ffffff' : o.material.color.clone().convertLinearToSRGB(), map, gradientMap: grad, skinning: !!o.isSkinnedMesh, side: /^iop/.test(nom) ? T.FrontSide : T.DoubleSide }), cpRendu(nom));   /* (les deux faces comme en jeu, sauf le Iop : l'Osa en lambeaux sinon, 14/12/2026) */ o.frustumCulled = false; });   /* (14/12/2026, « l'eclairage est hyper fort sur la previsualisation », Mathieu : le meme rendu que le perso en jeu, essai-*.js) */
-  const clip = gl.animations.find((c) => /reposH_1$/.test(c.name)) || gl.animations.find((c) => /repos/.test(c.name)); if (clip) { A.mix = new T.AnimationMixer(g); A.mix.clipAction(clip).play(); }
+  const clip = (MP && MP.clip && gl.animations.find((c) => c.name === MP.clip)) || gl.animations.find((c) => /reposH_1$/.test(c.name)) || gl.animations.find((c) => /repos/.test(c.name)); if (clip) { A.mix = new T.AnimationMixer(g); A.mix.clipAction(clip).play(); }
   const pivot = new T.Group(); pivot.add(g); A.g = g; A.p = pivot; A.sc.add(pivot);   /* (le perso refait est deja debout, centre et a sa taille dans son fichier : environ 1,6 de haut) */
   cpMajApercu(nom);
   if (/^raton/.test(nom)) { try { await cpPiecesRaton(g, nom); } catch (e) { console.warn('apercu : pieces du raton', e); } if (A.nom === nom) cpMajApercu(nom); }
@@ -185,7 +211,7 @@ function cpTeteFiche(force) {
    une fois pour ceux qui ont deja cree, et apres avoir choisi la couleur a la creation on ne peut plus la changer ; plus tard une boutique », Mathieu) ----------
    Un bouton dans la vitrine de la fiche du perso, tant que S_.perso.couleursFaites n'est pas pose (pose a la creation ou a ce changement). Hors mode test. */
 const CP_ILLIMITE = () => cpActif();   /* (14/12/2026, « remets-moi le fait de pouvoir modifier ma couleur comme je veux », Mathieu : sans limite sur son compte, pour ses essais ; a la sortie pour les joueurs, false : une seule fois) */
-const cpPeutChanger = () => cpActif() && typeof S_ !== 'undefined' && S_ && S_.perso && (CP.potion || CP_ILLIMITE() || !S_.perso.couleursFaites) && !(typeof MODE_TEST !== 'undefined' && MODE_TEST) && COULEURS_PERSO.fiches.includes(cpNom(S_.perso.classe, S_.perso.sexe));
+const cpPeutChanger = () => cpActif() && typeof S_ !== 'undefined' && S_ && S_.perso && (CP.potion || CP_ILLIMITE() || !S_.perso.couleursFaites) && (!(typeof MODE_TEST !== 'undefined' && MODE_TEST) || CP_MODELES[cpNom(S_.perso.classe, S_.perso.sexe)]) && COULEURS_PERSO.fiches.includes(cpNom(S_.perso.classe, S_.perso.sexe));   /* (les classes nouvelles s'essaient en mode test, ou rien n'est garde) */
 function cpBoutonFiche() { if (!cpPeutChanger()) return; document.querySelectorAll('.fp-perso').forEach((v) => { if (v.querySelector('.cp-btn-fiche')) return;
   const b = document.createElement('span'); b.className = 'cp-btn-fiche'; b.setAttribute('role', 'button'); b.textContent = CP_ILLIMITE() ? 'Changer les couleurs' : 'Changer les couleurs (une fois)';
   b.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); cpOuvrirChangement(); }); v.appendChild(b); }); }

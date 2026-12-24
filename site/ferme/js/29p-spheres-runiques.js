@@ -64,7 +64,7 @@ function coteLibre() { /* le cote du perso qui ne tient pas l'arc du Cra (1 ou -
 }
 function animerSphere(dt) {
   const g = SPH.g; if (!g || !paysanMesh) { SPH.parts.forEach((p) => { p.s.visible = false; }); return; } SPH.t += dt; const t = SPH.t, P = paysanMesh.position;
-  g.visible = paysanMesh.visible !== false || [window.IOP2, window.CRA2, window.OSA2, window.RATON2].some((x) => x && x.visible && x.parent);   /* (14/12/2026, « sur les nouveaux persos, les reliques ne sont pas visibles en jeu », Mathieu : le perso refait cache l'ancien, pas sa relique) */
+  g.visible = paysanMesh.visible !== false || [window.IOP2, window.CRA2, window.OSA2, window.RATON2, window.ENU2, window.SACRI2].some((x) => x && x.visible && x.parent);   /* (14/12/2026, « sur les nouveaux persos, les reliques ne sont pas visibles en jeu », Mathieu : le perso refait cache l'ancien, pas sa relique) */
   if (SPH.cote == null || SPH.coteDe !== paysanMesh) { SPH.cote = coteLibre(); SPH.coteDe = paysanMesh; }
   const th = paysanMesh.rotation.y, x = SPH.cote * 0.8, z = -0.35, h = (paysanMesh.userData.hanche || 0.5) + 1.35; /* (a cote de l'epaule, un peu en arriere) */
   const cible = new T.Vector3(P.x + x * Math.cos(th) + z * Math.sin(th), P.y + h, P.z - x * Math.sin(th) + z * Math.cos(th));

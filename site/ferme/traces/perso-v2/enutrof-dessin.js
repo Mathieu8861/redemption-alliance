@@ -24,7 +24,7 @@ window.enuDessin = window.enuDessin || (() => {
     'vec3 oE = kE < 0.25 ? vec3( 0.63, 0.58, 0.58 ) : kE < 0.55 ? vec3( 0.805, 0.77, 0.775 ) : vec3( 1.0 );\ngl_FragColor = vec4( diffuseColor.rgb * oE + totalEmissiveRadiance, diffuseColor.a );', 'enu-dessin-image'); }
   const ENCRE = {}, encre = (peau) => ENCRE[+!!peau] || (ENCRE[+!!peau] = new T.MeshBasicMaterial({ color: '#1c1310', skinning: !!peau, side: T.FrontSide }));   /* (le trait : une coque deja retournee, dans le fichier) */
   const matiere = (nom, map, peau) => (nom === 'encre' ? encre(peau) : /^image/.test(nom) ? image(map, peau) : palette(map, peau));
-  function habiller(x, nom, map) { x.material = matiere(nom, map, x.isSkinnedMesh); x.castShadow = nom !== 'encre'; x.receiveShadow = false; x.raycast = () => {}; if (x.isSkinnedMesh) x.frustumCulled = false; }
+  function habiller(x, nom, map) { x.material = matiere(nom, map, x.isSkinnedMesh); x.userData.matPiece = nom; x.castShadow = nom !== 'encre'; x.receiveShadow = false; x.raycast = () => {}; if (x.isSkinnedMesh) x.frustumCulled = false; }
 
   /* le corps : appele une fois sur le clone (chargerSquelette a remplace les matieres, son nom d'origine est dans matOrig) */
   function corps(G) { let peau = null; const L = { bretelles: [], barbe: [] };
@@ -38,7 +38,7 @@ window.enuDessin = window.enuDessin || (() => {
   function pieces(G, peau, gl, recul, P_) { const sk = peau.skeleton;
     for (const [n, b0] of Object.entries(OS_PIECES)) { const src = gl.scene.getObjectByName(n), i = sk.bones.findIndex((b) => b.name === b0); if (!src || i < 0) { console.warn('enutrof du dessin : piece ou os manquant', n); continue; }
       const pc = src.clone(true), poser = (z) => new T.Matrix4().copy(sk.boneInverses[i]).multiply(new T.Matrix4().makeTranslation(0, 0, z)).multiply(src.matrixWorld);
-      pc.traverse((x) => { if (x.isMesh) habiller(x, String(x.material.name || 'peau'), x.material.map); }); poser(0).decompose(pc.position, pc.quaternion, pc.scale);
+      pc.traverse((x) => { if (x.isMesh) { habiller(x, String(x.material.name || 'peau'), x.material.map); if (n === 'pelle') delete x.userData.matPiece; } });   /* (matPiece : ses couleurs a lui, 29zzx ; la pioche garde celles de l'arme) */ poser(0).decompose(pc.position, pc.quaternion, pc.scale);
       if (n === 'coffre') { pc.userData.pres = pc.position.clone(); pc.userData.loin = new T.Vector3().setFromMatrixPosition(poser(-recul)); }
       if (n === 'pelle') { /* la pointe de la lame et le bas du manche, dans le repere de la piece (l'os « pioche » : le manche le long de y, la lame du cote des x) */
         const inv = new T.Matrix4().compose(pc.position, pc.quaternion, pc.scale), v = new T.Vector3(); let bout = null, bas = 9;
@@ -71,7 +71,7 @@ window.enuDessin = window.enuDessin || (() => {
     else { const parNom = {}; sk.bones.forEach((b) => { parNom[b.name] = b; });
       gl.scene.traverse((x) => { if (!x.isSkinnedMesh) return; const os = x.skeleton.bones.map((b) => parNom[b.name] || parNom['mixamorig' + b.name]); if (os.some((b) => !b)) { console.warn('enutrof du dessin : os de cape manquant', cle); return; }
         const o = new T.SkinnedMesh(x.geometry, x.material); o.name = 'enu-cape'; habiller(o, String(x.material.name), x.material.map); o.bind(new T.Skeleton(os, x.skeleton.boneInverses), x.bindMatrix); peau.parent.add(o); objets.push(o); }); D.capeSq = { pano: cle, objets }; }
-    D[quoi + 'Info'] = { cle }; const an = D.anim; if (an) objets.forEach((r) => r.traverse((x) => { if (x.isMesh && x.material.emissive) an.peau.push(x.material); })); }
+    if (D.teindre) D.teindre(); D[quoi + 'Info'] = { cle }; const an = D.anim; if (an) objets.forEach((r) => r.traverse((x) => { if (x.isMesh && x.material.emissive) an.peau.push(x.material); })); }
   function retirer(G, quoi) { const s = G.userData[quoi + 'Sq']; if (s) (s.objets || []).forEach((o) => { if (o.parent) o.parent.remove(o); const an = G.userData.anim; if (an) o.traverse((x) => { if (x.isMesh) an.peau = an.peau.filter((m) => m !== x.material); }); }); G.userData[quoi + 'Sq'] = null; }
 
   /* a chaque image : la coiffe et la cape suivent l'equipement (ou les habits d'apparat), et chaque piece prend sa place */

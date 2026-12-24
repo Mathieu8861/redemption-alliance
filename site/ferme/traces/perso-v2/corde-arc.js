@@ -28,7 +28,7 @@ window.cordeArc = {
     G.userData.corde = C; return C;
   },
   maj(G, actif) {
-    const C = G.userData.corde; if (!C) return;
+    const C = G.userData.corde; if (!C) return; actif = actif && G.visible && !!G.parent;   /* (24/12/2026 : le Cra cache, apres un changement de classe, laissait sa corde et sa fleche plantees dans le nouveau perso) */
     const A = C.corde.localToWorld(C.a.clone()), B = C.corde.localToWorld(C.b.clone()), prise = C.corde.localToWorld(new T.Vector3());
     const H = C.D1.getWorldPosition(new T.Vector3()).lerp(C.D2.getWorldPosition(new T.Vector3()), 0.5);
     const AB = B.clone().sub(A), t = H.clone().sub(A).dot(AB) / AB.lengthSq(), Pp = A.clone().addScaledVector(AB, t), ecart = H.clone().sub(Pp), d = ecart.length();

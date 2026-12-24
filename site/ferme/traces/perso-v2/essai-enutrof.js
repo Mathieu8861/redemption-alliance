@@ -197,7 +197,7 @@ window.__suivi = window.__suivi || ((G, P) => {   /* (le suivi doux du perso, co
     G.traverse((x) => { x.raycast = () => {}; });
     jouer('reposH_1', 0, 1, true); an.mixer.update(0); G.updateMatrixWorld(true);
     /* les pieces, accrochees a leurs os par l'inverse de liaison (comme a l'HDV, 29zzzf) */
-    if (E.dessin) { try { const gl = await chargerPieces(E.pieces); enuDessin.pieces(G, peau, gl, E.recul, P_); Object.keys(P_).forEach((n) => { PIECES_SRC[n] = gl.scene.getObjectByName(n); }); } catch (e) { console.warn('enutrof du dessin : pieces', e); } }
+    if (E.dessin) { try { const gl = await chargerPieces(E.pieces); enuDessin.pieces(G, peau, gl, E.recul, P_); Object.keys(P_).forEach((n) => { PIECES_SRC[n] = gl.scene.getObjectByName(n); }); I.couleurs = G.userData.teindre = () => { const e = o.etat(), C = e && e.perso && e.perso.couleurs; return window.couleursPerso ? couleursPerso.habiller(G, E.sq, C || {}) : null; }; I.couleurs(); /* (ses couleurs a lui, js/29zzx-couleurs-perso.js) */ } catch (e) { console.warn('enutrof du dessin : pieces', e); } }
     else try { const gl = await chargerPieces(E.pieces), sk = peau.skeleton;
       const os_ = (n) => G.getObjectByName('mixamorig' + n) || G.getObjectByName('mixamorig:' + n);
       for (const [n, b0] of Object.entries(OS_PIECES)) {

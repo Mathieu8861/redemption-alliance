@@ -38,7 +38,7 @@ const VOLS_ML = { bond_1: [0.6167, 1.5167], bond_2: [0.9667, 1.6167] }, BRAS_ML 
 const ALLURES_ML = [['marche_1', 2.25, 2.2858], ['course_1', 2.25, 4.0932], ['quatre_1', 2.6, 2.25 * 3.375 / 2.6]]; ALLURE_MAX_PAR[CLE_ML] = 2.4;
 
 /* ---------------- LE RENDU ---------------- */
-const BRUN = { '#b9562a': '#7a4526', '#944421': '#573018', '#f3cf9c': '#e6b782', '#e0ae7c': '#cf9c6c', '#c98d55': '#b98050' }; let PELAGE_ML = 'roux'; /* (le pelage : 'roux', ou 'brun', pret mais eteint) */
+const BRUN = { '#b9562a': '#7a4526', '#944421': '#573018', '#f3cf9c': '#e6b782', '#e0ae7c': '#cf9c6c', '#c98d55': '#b98050' }; let PELAGE_ML = 'brun'; /* (le pelage : brun, « je prefere le brun », Mathieu, 24/12/2026 ; 'roux' : le premier) */
 /* ses visages : un seul maillage, dont les triangles sont ranges par visage (userData.visages) ; une geometrie par visage, avec les memes sommets, et on ne dessine que celle qui se montre : ni couture, ni appel de dessin en plus */
 function visagesDe(M, o) { const L = o.userData.visages; if (!L) return null; const G0 = o.geometry, I0 = G0.index.array, G = {}; Object.keys(L).forEach((n) => { const g = new T.BufferGeometry(); Object.keys(G0.attributes).forEach((a) => g.setAttribute(a, G0.attributes[a])); const I = new I0.constructor(L[n].reduce((t, s) => t + s[1], 0)); let t = 0; L[n].forEach((s) => { I.set(I0.subarray(s[0], s[0] + s[1]), t); t += s[1]; });
     g.setIndex(new T.BufferAttribute(I, 1)); g.boundingBox = G0.boundingBox; g.boundingSphere = G0.boundingSphere; G[n] = g; partager(g); });

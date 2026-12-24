@@ -856,7 +856,7 @@ function zoneDanger(o) {
   g.children.forEach((m) => { m.renderOrder = 3; }); scene.add(g); (c0.dangers = c0.dangers || []).push(d); let t = 0; /* (3 : par-dessus la boue du Bain de boue, ses flaques en 2 ; « lorsqu'il fait Bain de boue, qu'on voie un peu mieux les zones au sol », Mathieu, 05/12/2026) */
   const fin = () => { jeter(g); const i = c0.dangers.indexOf(d); if (i >= 0) c0.dangers.splice(i, 1); return true; };
   effets.push((dt) => {
-    t += dt; const k = Math.min(1, t / o.duree), kb = c0.bain ? 1.7 : 1; if (o.r) plein.scale.setScalar(Math.max(0.01, k)); else plein.scale.y = Math.max(0.01, k); fond.material.opacity = Math.min(0.9, (0.22 + 0.2 * Math.abs(Math.sin(t * 9))) * (o.fort || 1) * kb); plein.material.opacity = Math.min(0.95, 0.38 * (o.fort || 1) * kb); /* (kb : dans la boue, la zone se voit mieux) */
+    t += dt; const k = Math.min(1, t / o.duree), kb = c0.bain || c0.flaqueSang ? 1.7 : 1; if (o.r) plein.scale.setScalar(Math.max(0.01, k)); else plein.scale.y = Math.max(0.01, k); fond.material.opacity = Math.min(0.9, (0.22 + 0.2 * Math.abs(Math.sin(t * 9))) * (o.fort || 1) * kb); plein.material.opacity = Math.min(0.95, 0.38 * (o.fort || 1) * kb); /* (kb : dans la boue, la zone se voit mieux) */
     if (combat !== c0 || c0.fin || (o.mo && o.mo.etat === 'mort')) return fin(); /* (09/11/2026 : seulement s'il est mort ; avant, tout etat autre qu'« actif » l'annulait, et l'Ancestral, « enfoui » pendant sa plongee, ne touchait jamais : ni ses racines au depart, ni ses tetes, « il n'a aucune strategie », Mathieu) */
     if (t >= o.duree) { fin(); o.effet(d); return true; }
   });

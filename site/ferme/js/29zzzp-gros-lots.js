@@ -5,7 +5,7 @@
    - liste « Montgolfiere » complete : les deux couleurs de la montgolfiere au choix, dans la carte des vents (S_.ballon). */
 const STATUES = { 901: ['Statue de ton perso', '#9a968c', '#7d7a72'], 902: ['Statue en or de ton perso', '#f2bd3c', '#8e8a80'] };
 Object.entries(STATUES).forEach(([n, s]) => { DECOS['suc_' + n] = { nom: s[0], prix: 0, niv: 1, pr: 'la', succes: +n }; });
-const persoRefaitLa = () => [window.IOP2, window.CRA2, window.OSA2, window.RATON2, window.ENU2].find((x) => x && x.parent && x.visible !== false);
+const persoRefaitLa = () => [window.IOP2, window.CRA2, window.OSA2, window.RATON2, window.ENU2, window.SACRI2].find((x) => x && x.parent && x.visible !== false);
 /* LA STATUE ALLEGEE (22/12/2026 : 92 000 triangles pour une deco, « a alleger », Mathieu). Les points se rejoignent un a un, d'abord la ou la forme n'y perd rien (l'erreur aux
    plans des faces d'origine, comme les outils de modelage) ; les bords ouverts (cape, tissus) sont tenus. Le ton des peintures du perso (yeux, cheveux, plis) reste dans la pierre */
 const STATUE_TRIS = 11000;
