@@ -79,7 +79,7 @@ function toast(msg, genre) {
     const n = (parseInt(deja.dataset.n, 10) || 1) + 1; deja.dataset.n = n; let b = deja.querySelector('b.fois'); if (!b) { b = document.createElement('b'); b.className = 'fois'; deja.appendChild(b); } b.textContent = '×' + n;
     clearTimeout(deja._t); deja._t = setTimeout(() => deja.remove(), dureeToast(genre)); z.appendChild(deja); return;
   }
-  const el = document.createElement('div'); el.className = 'toast' + (genre ? ' ' + genre : ''); el.textContent = msg; el.dataset.msg = msg; z.appendChild(el);
+  const el = document.createElement('div'); el.className = 'toast' + (genre ? ' ' + genre : ''); el.textContent = String(msg).replace(/ (?=[!?:;»])/g, '\u00a0'); el.dataset.msg = msg; /* (jamais un « ! » tout seul sur une ligne, 24/12/2026) */ z.appendChild(el);
   while (z.children.length > 3) { /* (3 messages au plus a l'ecran, 07/11/2026 ; 4 avant) */ const vieux = [...z.children].find((e) => e !== el && !e.classList.contains('or')) || z.firstChild; clearTimeout(vieux._t); vieux.remove(); } /* les orange ne sont pas chasses par les petits messages */
   el._t = setTimeout(() => el.remove(), dureeToast(genre));
 }
