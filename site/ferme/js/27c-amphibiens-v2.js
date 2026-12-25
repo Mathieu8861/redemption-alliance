@@ -68,7 +68,7 @@
     const meshes = []; sc.traverse((o) => { if (o.isMesh) meshes.push(o); });
     for (const m of meshes) { const map = m.material.map; if (map) { map.encoding = T.LinearEncoding; map.needsUpdate = true; } m.material = new T.MeshToonMaterial({ color: '#ffffff', map, gradientMap: grad, side: T.DoubleSide }); m.castShadow = true; m.receiveShadow = false; }
     if (peindre !== false) { window.peindreV2(nom, sc); meshes.forEach((m) => { if (m.userData.peauV2) window.appliquerPeauV2(m.material, nom); }); }
-    for (const m of meshes) { const ct = new T.Mesh(m.geometry, contourDe(0.007 / k)); m.add(ct); }
+    if (!sansTraitVivant()) for (const m of meshes) { const ct = new T.Mesh(m.geometry, contourDe(0.007 / k)); m.add(ct); }
     const env = new T.Group(); sc.scale.setScalar(k); sc.position.set(-ctr.x * k, -bb.min.y * k, -ctr.z * k); env.add(sc); env.userData = { hauteur: HAUT[nom], nom }; return env;
   };
 })();
@@ -112,7 +112,7 @@ window.fabriquerMereJeu2 = function (v, anime) {
   for (let i = 0; i < pos.count; i++) { d.set(pos.getX(i), pos.getY(i), pos.getZ(i)).normalize(); DIRS.push(d.x, d.y, d.z); const f = forme(d); pos.setXYZ(i, f.p.x, f.p.y, f.p.z); cols[i * 3] = f.c.r; cols[i * 3 + 1] = f.c.g; cols[i * 3 + 2] = f.c.b; }
   geo.setAttribute('color', new T.BufferAttribute(cols, 3)); geo.computeVertexNormals();
   PART = 'peau';
-  const cY = 0.78, corps = maille(geo, new T.MeshToonMaterial({ vertexColors: true, gradientMap: grad }), 0.045); /* (contour plus franc, 16/11/2026) */ corps.position.set(0, cY, -0.1); g.add(corps); PART = 'surface';
+  const cY = 0.78, corps = mailleVive(geo, new T.MeshToonMaterial({ vertexColors: true, gradientMap: grad }), 0.045); /* (contour plus franc, 16/11/2026) */ corps.position.set(0, cY, -0.1); g.add(corps); PART = 'surface';
   const levre = (fy, x0, x1, ep) => { const pts = []; for (let i = 0; i <= 64; i++) { const x = x0 + (x1 - x0) * i / 64, y = fy(x), dz = Math.sqrt(Math.max(0.02, 1 - x * x - y * y)), dd = new T.Vector3(x, y, dz).normalize(), q = forme(dd).p.multiplyScalar(1.006); pts.push(new T.Vector3(q.x, q.y + cY, q.z - 0.1)); }
     g.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 128, ep, 6), new T.MeshBasicMaterial({ color: '#1a2418' }))); }; /* (16/11/2026 : « rends moins flou le trait de la bouche », Mathieu) */
   const ouv = (x) => 0.075 * Math.max(0, 1 - (x / 0.5) ** 2); /* (la bouche entrouverte : ouverte au milieu, fermee aux coins) */
@@ -126,8 +126,8 @@ window.fabriquerMereJeu2 = function (v, anime) {
   levre((x) => 0.26 - 0.22 * x * x - 0.075 * Math.max(0, 1 - (x / 0.5) ** 2), -0.5, 0.5, 0.013); /* (la levre du bas, la ou elle s'ouvre) */
   const surPeau = (dx, dy, dz, k) => { const dd = new T.Vector3(dx, dy, dz).normalize(), q = forme(dd).p.multiplyScalar(k || 1); return new T.Vector3(q.x, q.y + cY, q.z - 0.1); };
   const a = (o, p, s, r) => { o.position.copy(p); if (s) o.scale.set(s[0], s[1], s[2]); if (r) o.rotation.set(r[0], r[1], r[2]); g.add(o); return o; };
-  const sph = (c, o, seg) => maille(new T.SphereGeometry(1, seg || 24, Math.round((seg || 24) * 0.7)), c, o);
-  const membre = (c, A, B, r1, r2) => { const dd = B.clone().sub(A), m = maille(new T.CylinderGeometry(r2, r1, dd.length(), 14), c, 0.05); m.position.copy(A).add(B).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(Y, dd.normalize()); g.add(m); return m; };
+  const sph = (c, o, seg) => mailleVive(new T.SphereGeometry(1, seg || 24, Math.round((seg || 24) * 0.7)), c, o);
+  const membre = (c, A, B, r1, r2) => { const dd = B.clone().sub(A), m = mailleVive(new T.CylinderGeometry(r2, r1, dd.length(), 14), c, 0.05); m.position.copy(A).add(B).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(Y, dd.normalize()); g.add(m); return m; };
   const V3 = (x, y, z) => new T.Vector3(x, y, z);
   /* la peau des membres (15/11/2026) : la meme que le corps, taches sombres et grain, calculee la ou est chaque sommet */
   const peauA = (q) => { const b = Math.sin(q.x * 6.1 + q.z * 3.3) * Math.sin(q.y * 5.3 - q.x * 2.1) * Math.sin(q.z * 5.7 + q.y * 4.4), f = Math.sin(q.x * 31 + q.y * 7) * Math.sin(q.y * 29 - q.z * 11) * Math.sin(q.z * 27 + q.x * 5);
@@ -135,7 +135,7 @@ window.fabriquerMereJeu2 = function (v, anime) {
   const matPeau = () => new T.MeshToonMaterial({ vertexColors: true, gradientMap: grad });
   const sphP = (centre, sc, rot, contour) => { const ge = new T.SphereGeometry(1, 28, 20), P_ = ge.attributes.position, cl = new Float32Array(P_.count * 3), q = V3();
     for (let i = 0; i < P_.count; i++) { q.set(P_.getX(i) * sc[0], P_.getY(i) * sc[1], P_.getZ(i) * sc[2]).add(centre); const cc = peauA(q); cl[i * 3] = cc.r; cl[i * 3 + 1] = cc.g; cl[i * 3 + 2] = cc.b; }
-    ge.setAttribute('color', new T.BufferAttribute(cl, 3)); const m = maille(ge, matPeau(), contour == null ? 0.03 : contour); m.position.copy(centre); m.scale.set(sc[0], sc[1], sc[2]); if (rot) m.rotation.set(rot[0], rot[1], rot[2]); g.add(m); return m; };
+    ge.setAttribute('color', new T.BufferAttribute(cl, 3)); const m = mailleVive(ge, matPeau(), contour == null ? 0.03 : contour); m.position.copy(centre); m.scale.set(sc[0], sc[1], sc[2]); if (rot) m.rotation.set(rot[0], rot[1], rot[2]); g.add(m); return m; };
   /* --- les yeux : sur le dessus de la tete, iris dore cercle de sombre, pupille en fente, paupiere lourde en biais --- */
   PART = 'ancre';
   /* (refaits le 16/11/2026, « les yeux a retravailler, pourquoi la partie basse est en escalier », Mathieu : la bosse tachetee a peu de facettes coupait
@@ -146,12 +146,12 @@ window.fabriquerMereJeu2 = function (v, anime) {
     a(sph(P.peau, 0.03, 64), e.clone().add(V3(0, -0.03, -0.03)), [0.26, 0.24, 0.26]); /* (la bosse de l'oeil, lisse) */
     const ic = e.clone().addScaledVector(n, 0.1), gO = new T.SphereGeometry(1, 64, 48), pO = gO.attributes.position, cO = new Float32Array(pO.count * 3), q = V3();
     for (let k = 0; k < pO.count; k++) { q.set(pO.getX(k), pO.getY(k), pO.getZ(k)); const an = q.angleTo(n), c = C(P.iris).lerp(C('#ffd36a'), 0.35 * sst(0.5, 0.15, an)).lerp(C('#3a2610'), sst(0.98, 1.12, an)); cO[k * 3] = c.r; cO[k * 3 + 1] = c.g; cO[k * 3 + 2] = c.b; }
-    gO.setAttribute('color', new T.BufferAttribute(cO, 3)); a(maille(gO, new T.MeshToonMaterial({ vertexColors: true, gradientMap: grad }), 0.035), ic, [RE, RE, RE]); /* (le globe : l'iris dore, un cercle sombre autour) */
+    gO.setAttribute('color', new T.BufferAttribute(cO, 3)); a(mailleVive(gO, new T.MeshToonMaterial({ vertexColors: true, gradientMap: grad }), 0.035), ic, [RE, RE, RE]); /* (le globe : l'iris dore, un cercle sombre autour) */
     const n2 = n.clone().add(V3(0, -0.12, 0.16)).normalize(), pu = a(sph('#15120c', 0.0, 32), ic.clone().addScaledVector(n2, RE * 0.985), [0.1, 0.03, 0.022]); pu.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), n2); pu.rotateZ(s * 0.12); /* (la pupille en fente) */
     const nh = n2.clone().add(V3(-0.17, 0.12, 0)).normalize(), hl = a(sph('#ffffff', 0.0, 16), ic.clone().addScaledVector(nh, RE + 0.002), [0.032, 0.024, 0.01]); hl.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), nh); /* (un reflet humide) */
     const T0 = Math.PI * 0.32, pau = new T.Group(); pau.position.copy(ic); pau.scale.setScalar(0.25); pau.rotation.set(-0.3, 0, s * 0.36); g.add(pau); /* (la paupiere lourde, en biais : l'air grognon) */
     const capM = new T.MeshToonMaterial({ color: P.peau, gradientMap: grad, side: T.DoubleSide }), cap = new T.Mesh(new T.SphereGeometry(1, 64, 24, 0, Math.PI * 2, 0, T0), capM); cap.castShadow = true; pau.add(cap);
-    const capC = new T.Mesh(new T.SphereGeometry(1.035, 64, 24, 0, Math.PI * 2, 0, T0 - 0.04), CONTOUR); pau.add(capC); /* (son contour, sur le dessus seulement) */
+    const capC = new T.Mesh(new T.SphereGeometry(1.035, 64, 24, 0, Math.PI * 2, 0, T0 - 0.04), CONTOUR); if (!sansTraitVivant()) pau.add(capC); /* (son contour, sur le dessus seulement) */
     const rim = new T.Mesh(new T.TorusGeometry(Math.sin(T0), 0.075, 12, 96), capM); rim.rotation.x = Math.PI / 2; rim.position.y = Math.cos(T0); pau.add(rim); /* (son bord, arrondi) */
     const T1 = T0 + 0.05, trait = new T.Mesh(new T.TorusGeometry(Math.sin(T1) * 0.92, 0.034, 8, 96), new T.MeshBasicMaterial({ color: '#1a2418' })); trait.rotation.x = Math.PI / 2; trait.position.y = Math.cos(T1) * 0.92; pau.add(trait); /* (le trait net ou elle se pose sur l'oeil) */
   }
@@ -170,8 +170,8 @@ window.fabriquerMereJeu2 = function (v, anime) {
     const ge = new T.BufferGeometry(); ge.setAttribute('position', new T.Float32BufferAttribute(Pp, 3)); ge.setIndex(I);
     if (c === 'peau') { const cl = new Float32Array(Pp.length), q = V3(); for (let i = 0; i < Pp.length; i += 3) { const cc = peauA(q.set(Pp[i], Pp[i + 1], Pp[i + 2])); cl[i] = cc.r; cl[i + 1] = cc.g; cl[i + 2] = cc.b; } ge.setAttribute('color', new T.BufferAttribute(cl, 3)); } /* (la peau peinte) */
     ge.computeBoundingBox(); const ce = ge.boundingBox.getCenter(new T.Vector3()); ge.translate(-ce.x, -ce.y, -ce.z); ge.computeVertexNormals();
-    const m = maille(ge, c === 'peau' ? matPeau() : c, contour == null ? 0.035 : contour); m.position.copy(ce); g.add(m);
-    for (const t of [0, 1]) { const q = cu.getPointAt(t), b = maille(new T.SphereGeometry(1, 14, 10), c === 'peau' ? '#' + peauA(q).getHexString() : c, contour == null ? 0.035 : contour); b.position.copy(q); b.scale.setScalar(rf(t)); g.add(b); } return cu; };
+    const m = mailleVive(ge, c === 'peau' ? matPeau() : c, contour == null ? 0.035 : contour); m.position.copy(ce); g.add(m);
+    for (const t of [0, 1]) { const q = cu.getPointAt(t), b = mailleVive(new T.SphereGeometry(1, 14, 10), c === 'peau' ? '#' + peauA(q).getHexString() : c, contour == null ? 0.035 : contour); b.position.copy(q); b.scale.setScalar(rf(t)); g.add(b); } return cu; };
   if (P.langue) { /* la langue (refaite le 16/11/2026 : « notre langue est rattachee a notre corps », Mathieu) : un ruban de chair plat, ne au fond de la bouche,
      qui passe sur la levre du bas et se couche sur le menton, le bout large et arrondi, un sillon au milieu */
     const yb = (x) => 0.26 - 0.22 * x * x, nrm = (x, y) => { const e = 0.01, a0 = surf(x - e, y), a1 = surf(x + e, y), b0 = surf(x, y - e), b1 = surf(x, y + e); return new T.Vector3().crossVectors(a1.sub(a0), b1.sub(b0)).normalize(); };
@@ -185,7 +185,7 @@ window.fabriquerMereJeu2 = function (v, anime) {
     for (let i = 0; i < seg; i++) for (let k = 0; k < rad; k++) { const a0 = i * (rad + 1) + k, b0 = a0 + rad + 1; I.push(a0, a0 + 1, b0, b0, a0 + 1, b0 + 1); }
     const ge = new T.BufferGeometry(); ge.setAttribute('position', new T.Float32BufferAttribute(Pp, 3)); ge.setAttribute('color', new T.Float32BufferAttribute(Cl, 3)); ge.setIndex(I);
     ge.computeBoundingBox(); const ce = ge.boundingBox.getCenter(new T.Vector3()); ge.translate(-ce.x, -ce.y, -ce.z); ge.computeVertexNormals();
-    const lg = maille(ge, new T.MeshToonMaterial({ vertexColors: true, gradientMap: grad }), 0.04); lg.position.copy(ce); g.add(lg);
+    const lg = mailleVive(ge, new T.MeshToonMaterial({ vertexColors: true, gradientMap: grad }), 0.04); lg.position.copy(ce); g.add(lg);
     { const NU = 12, NV = 12, Q = [], K = [], J = [], cA = C(P.langue).multiplyScalar(0.88), cB = C('#262a5e'); /* (la langue dans la bouche, jusqu'au fond) */
       for (let i = 0; i <= NU; i++) for (let j = 0; j <= NV; j++) { const v = 0.08 + 0.92 * j / NV, hw = 0.05 + 0.03 * v, x = 0.175 + (i / NU * 2 - 1) * hw, q = surf(x, yb(x) - v * ouv(x), 1.006), u = i / NU * 2 - 1;
         const c = cB.clone().lerp(cA, Math.pow((v - 0.08) / 0.92, 0.7)).lerp(cB, 0.35 * Math.exp(-(u * u) / 0.02) * v); Q.push(q.x, q.y, q.z); K.push(c.r, c.g, c.b); }
@@ -213,10 +213,10 @@ window.fabriquerMereJeu2 = function (v, anime) {
     tube([cu.clone().add(V3(s * 0.15, -0.25, -0.25)), ta, pi], (t) => 0.16 - 0.07 * t, 'peau', 24, 16); /* (la jambe, d'un seul tenant) */
     PART = 'ancre:pied' + cote;
     const pa = new T.Group(); pa.position.copy(pi); pa.rotation.y = -s * 0.25; g.add(pa);
-    const toile = maille(new T.SphereGeometry(1, 20, 12), P.clair, 0.05); toile.scale.set(0.3, 0.035, 0.32); toile.position.set(0, -0.02, 0.2); pa.add(toile); /* (la palmure) */
+    const toile = mailleVive(new T.SphereGeometry(1, 20, 12), P.clair, 0.05); toile.scale.set(0.3, 0.035, 0.32); toile.position.set(0, -0.02, 0.2); pa.add(toile); /* (la palmure) */
     for (let k = 0; k < 5; k++) { const b = -0.6 + k * 0.3, L = 0.34 + (k === 2 ? 0.08 : 0) - Math.abs(k - 2) * 0.03, t = V3(Math.sin(b) * L, -0.02, Math.cos(b) * L);
-      const doigt = maille(new T.CylinderGeometry(0.035, 0.045, L, 10), '#' + peauA(pi).getHexString(), 0.06); doigt.position.copy(t).multiplyScalar(0.5); doigt.quaternion.setFromUnitVectors(Y, t.clone().normalize()); pa.add(doigt);
-      const bout = maille(new T.SphereGeometry(1, 10, 8), P.clair, 0.05); bout.position.copy(t); bout.scale.set(0.055, 0.04, 0.055); pa.add(bout); }
+      const doigt = mailleVive(new T.CylinderGeometry(0.035, 0.045, L, 10), '#' + peauA(pi).getHexString(), 0.06); doigt.position.copy(t).multiplyScalar(0.5); doigt.quaternion.setFromUnitVectors(Y, t.clone().normalize()); pa.add(doigt);
+      const bout = mailleVive(new T.SphereGeometry(1, 10, 8), P.clair, 0.05); bout.position.copy(t); bout.scale.set(0.055, 0.04, 0.055); pa.add(bout); }
   }
   /* --- les grappes d'oeufs qui luisent, un petit tetard sombre dans chacun --- */
   /* les grappes d'oeufs (refaites le 16/11/2026, finitions) : poses sur la peau, en suivant la courbe du dos, serres sur une gelee translucide ; chacun luit, un petit tetard sombre dedans */
@@ -226,8 +226,8 @@ window.fabriquerMereJeu2 = function (v, anime) {
     const base = surPeau(c0.x, c0.y, c0.z, 1.0), gel = new T.Mesh(new T.SphereGeometry(1, 24, 16), MGELEE); gel.position.copy(base); gel.scale.set(cap * 1.05, cap * 1.05, 0.1); gel.lookAt(base.clone().add(new T.Vector3(c0.x, c0.y, c0.z))); g.add(gel);
     for (let i = 0; i < n; i++) { const a = cap * Math.sqrt((i + 0.5) / n), b = i * 2.399, dir = c0.clone().multiplyScalar(Math.cos(a)).addScaledVector(u, Math.cos(b) * Math.sin(a)).addScaledVector(w, Math.sin(b) * Math.sin(a)).normalize();
       const r = 0.13 + ((i * 7) % 5) * 0.013, q = surPeau(dir.x, dir.y, dir.z, 1.0), nn = q.clone().sub(new T.Vector3(0, cY, -0.1)).normalize(), pos = q.addScaledVector(nn, r * 0.55);
-      const o = maille(new T.SphereGeometry(1, 16, 12), new T.MeshToonMaterial({ color: P.oeuf, gradientMap: grad, emissive: C(P.oeuf).multiplyScalar(0.3), transparent: true, opacity: 0.82 })); o.position.copy(pos); o.scale.setScalar(r); g.add(o);
-      const em = maille(new T.SphereGeometry(1, 10, 8), '#1f5a28', 0.0); em.position.copy(pos).addScaledVector(nn, r * 0.25); em.scale.set(r * 0.32, r * 0.32, r * 0.25); g.add(em); } };
+      const o = mailleVive(new T.SphereGeometry(1, 16, 12), new T.MeshToonMaterial({ color: P.oeuf, gradientMap: grad, emissive: C(P.oeuf).multiplyScalar(0.3), transparent: true, opacity: 0.82 })); o.position.copy(pos); o.scale.setScalar(r); g.add(o);
+      const em = mailleVive(new T.SphereGeometry(1, 10, 8), '#1f5a28', 0.0); em.position.copy(pos).addScaledVector(nn, r * 0.25); em.scale.set(r * 0.32, r * 0.32, r * 0.25); g.add(em); } };
   if (P.oeufs === 'flancs') for (const s of [-1, 1]) oeufs(new T.Vector3(s * 0.9, 0.35, -0.3), 22, 0.36);
   if (P.oeufs === 'dos') oeufs(new T.Vector3(0, 0.25, -1), 30, 0.5);
   if (P.oeufs === 'dessus') for (const s of [-1, 1]) oeufs(new T.Vector3(s * 0.45, 0.85, -0.25), 14, 0.3);
@@ -240,14 +240,14 @@ window.fabriquerMereJeu2 = function (v, anime) {
   const rayon = (u) => { const d = u.clone(); for (let k = 0; k < 6; k++) d.add(u.clone().sub(lisse(d).normalize())).normalize(); return lisse(d).length(); };
   const poserN = (x, z, h) => { const u = V3(x, 0, z).applyMatrix4(MN).sub(c0).normalize(); return c0.clone().addScaledVector(u, rayon(u) + 0.022 + h).applyMatrix4(MNi); };
   const fp = feuille.attributes.position; for (let i = 0; i < fp.count; i++) { const q = poserN(fp.getX(i), fp.getZ(i), fp.getY(i) + 0.015); fp.setXYZ(i, q.x, q.y, q.z); } feuille.computeVertexNormals();
-  const fe = maille(feuille, '#5f9a3a', 0.02); nen.add(fe);
+  const fe = mailleVive(feuille, '#5f9a3a', 0.02); nen.add(fe);
   for (let k = 0; k < 9; k++) { const b = 0.4 + k / 8 * (Math.PI * 2 - 0.8), pts = []; for (let t = 0; t <= 6; t++) { const r = t / 6 * R * 0.9; pts.push(poserN(Math.cos(b) * r, -Math.sin(b) * r, 0.07)); }
     nen.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 12, 0.011, 5), new T.MeshToonMaterial({ color: '#8cc35a', gradientMap: grad }))); } /* (les nervures, qui suivent la courbe de la feuille) */
   const fleur = new T.Group(); fleur.name = 'fleur'; fleur.position.copy(poserN(-0.12, 0.1, 0.06)); fleur.scale.setScalar(1.6); nen.add(fleur); /* (plus grosse, 16/11/2026 ; elle s'ouvre quand la Mere enrage) */
-  [[8, 0.32, 0.9, '#eaa0b4'], [7, 0.26, 0.55, '#f4c2d0'], [5, 0.18, 0.25, '#fbe0e8']].forEach(([n, L, ouv, c], j) => { for (let k = 0; k < n; k++) { const b = k / n * Math.PI * 2 + j * 0.3, pe = maille(new T.SphereGeometry(1, 14, 10), c, 0.05);
+  [[8, 0.32, 0.9, '#eaa0b4'], [7, 0.26, 0.55, '#f4c2d0'], [5, 0.18, 0.25, '#fbe0e8']].forEach(([n, L, ouv, c], j) => { for (let k = 0; k < n; k++) { const b = k / n * Math.PI * 2 + j * 0.3, pe = mailleVive(new T.SphereGeometry(1, 14, 10), c, 0.05);
     pe.scale.set(0.085, 0.04, L * 0.5); pe.name = 'petale'; pe.userData.L = L; pe.userData.ouv = ouv; const piv = new T.Group(); piv.rotation.y = b; pe.position.set(0, L * 0.5 * Math.sin(ouv), L * 0.5 * Math.cos(ouv)); pe.rotation.x = -ouv; piv.add(pe); fleur.add(piv); } });
-  const coeur = maille(new T.SphereGeometry(1, 12, 10), '#f5d36a', 0.05); coeur.scale.set(0.09, 0.06, 0.09); coeur.position.y = 0.06; fleur.add(coeur);
-  const goutte = maille(new T.SphereGeometry(1, 12, 10), new T.MeshToonMaterial({ color: '#cfeaff', gradientMap: grad, transparent: true, opacity: 0.75 })); goutte.scale.set(0.06, 0.04, 0.06); goutte.position.copy(poserN(R * 0.4, -R * 0.28, 0.08)); nen.add(goutte); /* (une goutte d'eau) */
+  const coeur = mailleVive(new T.SphereGeometry(1, 12, 10), '#f5d36a', 0.05); coeur.scale.set(0.09, 0.06, 0.09); coeur.position.y = 0.06; fleur.add(coeur);
+  const goutte = mailleVive(new T.SphereGeometry(1, 12, 10), new T.MeshToonMaterial({ color: '#cfeaff', gradientMap: grad, transparent: true, opacity: 0.75 })); goutte.scale.set(0.06, 0.04, 0.06); goutte.position.copy(poserN(R * 0.4, -R * 0.28, 0.08)); nen.add(goutte); /* (une goutte d'eau) */
   g.traverse((o) => { if (o.isMesh) o.receiveShadow = false; }); /* (comme les monstres du jeu : pas d'ombre sur soi-meme, sinon des stries sur le ventre) */
   /* a la taille du jeu : 5 de haut, les pieds au sol */
   /* LE SQUELETTE (16/11/2026, « fais-leur un squelette, la ca va pas du tout », Mathieu) : les memes os et les memes mouvements que l'ancienne Mere
@@ -303,7 +303,7 @@ window.fabriquerMereJeu2 = function (v, anime) {
     const MATS = { peau: new T.MeshToonMaterial({ vertexColors: true, gradientMap: grad, skinning: true, side: T.DoubleSide }), contour: new T.MeshBasicMaterial({ color: '#3a2b1f', side: T.BackSide, skinning: true }),
       plat: new T.MeshBasicMaterial({ vertexColors: true, skinning: true, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 }),
       oeufs: new T.MeshToonMaterial({ vertexColors: true, gradientMap: grad, skinning: true, transparent: true, opacity: 0.82 }), voile: new T.MeshToonMaterial({ vertexColors: true, gradientMap: grad, skinning: true, transparent: true, opacity: 0.62 }) };
-    for (const [lot, L] of Object.entries(LOTS)) { if (!L.length) continue; const sm = new T.SkinnedMesh(fusion(L), MATS[lot]); sm.name = lot === 'contour' || lot === 'plat' ? 'contour' : 'mere-' + lot; /* (« contour » : ni eclat ni teinte, comme les contours du jeu) */
+    for (const [lot, L] of Object.entries(LOTS)) { if (!L.length || (lot === 'contour' && sansTraitVivant())) continue; const sm = new T.SkinnedMesh(fusion(L), MATS[lot]); sm.name = lot === 'contour' || lot === 'plat' ? 'contour' : 'mere-' + lot; /* (« contour » : ni eclat ni teinte, comme les contours du jeu) */
       sm.frustumCulled = false; sm.castShadow = lot === 'peau'; sm.receiveShadow = false; g.add(sm); sm.bind(sq, new T.Matrix4()); }
     /* LES MOUVEMENTS : chaque pose est une fonction du temps (u de 0 a 1), echantillonnee a 30 images par seconde ; r : rotations (x, y, z) des os,
        p : decalage de la position de la racine, s : echelle (le corps qui s'ecrase, la gorge qui gonfle). G est le cote x positif. */

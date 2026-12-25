@@ -27,7 +27,7 @@ const noelIci = (mo) => !!(noelIle() && mo && mo.type === 'royal' && mo.d && mo.
 /* sa semaine (a la place du boss de la rotation) */
 const bossDuJourNoel = bossDuJour; bossDuJour = function (cle) { if (NOEL_POUR_TOUS && !(MODE_TEST && ETAT_TEST.ileBoss) && cle === SEMAINE_NOEL) return 'royal'; return bossDuJourNoel.apply(this, arguments); };
 /* son modele sur l'ile */
-function construireRoyalNoel() { const b = fusionnerBouftou(creerBouftou(T, maille, Object.assign({}, window.OPTIONS_ROYAL_NOEL))); b.updateMatrixWorld(true); const h = new T.Box3().setFromObject(b).getSize(new T.Vector3()).y || 1; return emballerBouftou(b, 3.2 / h); } /* (3,2 de haut avec le bonnet, contre 2,7 pour le Royal couronne) */
+function construireRoyalNoel() { const b = fusionnerBouftou(creerBouftou(T, mailleVive, Object.assign({}, window.OPTIONS_ROYAL_NOEL))); b.updateMatrixWorld(true); const h = new T.Box3().setFromObject(b).getSize(new T.Vector3()).y || 1; return emballerBouftou(b, 3.2 / h); } /* (3,2 de haut avec le bonnet, contre 2,7 pour le Royal couronne) */
 { const f0 = MONSTRES.royal.fabrique; MONSTRES.royal.fabrique = function () { return noelIle() ? copieGabarit('royalNoel', construireRoyalNoel) : f0.apply(this, arguments); }; }
 /* son nom et son portrait sur l'ile (la fenetre de l'ile, l'accueil) pendant sa semaine */
 { const N0 = MONSTRES.royal.nom; Object.defineProperty(MONSTRES.royal, 'nomIle', { get: () => (noelSemaine() ? 'Bouftou Royal de Noël' : N0), enumerable: false, configurable: true });

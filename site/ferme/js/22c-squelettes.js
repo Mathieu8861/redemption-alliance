@@ -36,8 +36,9 @@ const MAT_CONTOUR_SQ = (() => { const m = new T.MeshBasicMaterial({ color: '#3a2
   m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += normalize(normal) * 0.006;'); }; m.customProgramCacheKey = () => 'contour-squelette'; /* (07/11/2026 : « normal » et non « objectNormal », qui n'existe pas dans un MeshBasicMaterial sans carte d'environnement : le shader ne compilait pas et le contour ne s'est jamais dessine depuis le 26/10) */ return m; })();
 /* le rendu du jeu : la peau en toon, texture prise telle quelle, sans ombre recue (elle faisait des taches « feuillage »), un contour qui suit le
    squelette ; le marteau, fait main, passe par versToon comme les autres modeles */
-/* (25/12/2026, « ouais sans contour j'aime bien », Mathieu) plus de trait noir autour des monstres animes : sur son compte tous ; chez les joueurs, les nouveaux Bworks (be-) le jour ou ils sortent, les autres gardent le leur jusqu'a son oui */
-const sansTraitMonstre = (nom) => window.MONSTRES_SANS_CONTOUR !== false && (P12_LA || /^be-/.test(nom || ''));
+/* (25/12/2026, « ouais sans contour j'aime bien », puis « ouais » pour tous les joueurs, Mathieu) plus de trait noir autour des monstres animes ; la meme regle
+   (sansTraitVivant, 09-modeles.js) vaut pour les monstres, les betes et les personnages faits de pieces fixes. window.MONSTRES_SANS_CONTOUR = false le remet. */
+const sansTraitMonstre = () => sansTraitVivant();
 function preparerSquelette(sc, nom) {
   const peau = []; sc.traverse((o) => { if (o.isSkinnedMesh) peau.push(o); });
   const mart = sc.getObjectByName('marteau'); if (mart) versToon(mart, { normales: 0.01, sansContour: SC_MONSTRES });

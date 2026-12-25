@@ -858,7 +858,7 @@ if (sortsBaseActifs()) {
 function royalAuxCouleursSB() {
   const c = typeof window.couleursBouftouOsa === 'function' ? window.couleursBouftouOsa() : {}, o = Object.assign({}, window.OPTIONS_ROYAL || { royal: true });
   if (c.cornes) o.cornes = c.cornes; if (c.bande) o.bande = c.bande;
-  return copieGabarit('royalOsa' + (o.cornes || '') + (o.bande || ''), () => { const b = fusionnerBouftou(creerBouftou(T, maille, o)); b.updateMatrixWorld(true); const h = new T.Box3().setFromObject(b).getSize(new T.Vector3()).y || 1; return emballerBouftou(b, 2.7 / h); });
+  return copieGabarit('royalOsa' + (o.cornes || '') + (o.bande || ''), () => { const b = fusionnerBouftou(creerBouftou(T, mailleVive, o)); b.updateMatrixWorld(true); const h = new T.Box3().setFromObject(b).getSize(new T.Vector3()).y || 1; return emballerBouftou(b, 2.7 / h); });
 }
 if (sortsBaseActifs() && typeof bouftouRoyalOsa === 'function') { const broSB = bouftouRoyalOsa;
   bouftouRoyalOsa = function () { const c = combat; if (c && !c.fin && !c.invoc && typeof invoquer === 'function') { const pp = paysanMesh.position, a = paysanMesh.rotation.y, p = pointLibre({ x: pp.x + Math.sin(a) * 1.5, z: pp.z + Math.cos(a) * 1.5 }, 3);

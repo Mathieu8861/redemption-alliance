@@ -42,7 +42,7 @@ if (typeof EFFETS_LEG !== 'undefined') { /* (les barres des cristaux, 29zn-crist
 /* LE MODELE (blender/lapino.py, d'apres le Lapino de Dofus, dans la patte des Wabbits du jeu) : charge au premier besoin (assets/modeles/jeu/lapino.glb). Ses oreilles,
    ses pieds et son pompon sont des pivots, animes par majLapino. Tant qu'il n'est pas arrive : le Wabbit du jeu en blanc et rose, remplace des qu'il est la. */
 VERSIONS_FICHIERS['lapino.glb'] = '20261202a'; /* (le fichier porte les trois tenues : changer de tenue ne change pas le fichier) */
-const SC_LAPINO = new Set([...SC_MONSTRES, 'masque', 'lisere', 'oreille_in', 'oreille_pli', 'narine', 'bouche', 'dent', 'reflet', 'pupille', 'sourcil', 'griffe', 'bouton', 'piqure', 'nervure', 'potion', 'ficelle', 'liege', 'goulot', 'noeud', 'brin']);
+const SC_LAPINO = new Set([...SC_MONSTRES, 'masque', 'lisere', 'oreille_in', 'oreille_pli', 'narine', 'bouche', 'dent', 'reflet', 'pupille', 'sourcil', 'griffe', 'bouton', 'piqure', 'nervure', 'potion', 'ficelle', 'liege', 'goulot', 'noeud', 'brin']); SC_VIVANTS.add(SC_LAPINO);
 let lapinoCharge = null;
 function chargerLapino() {
   if (MODELES.lapino) return Promise.resolve();

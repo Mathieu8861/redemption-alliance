@@ -23,7 +23,7 @@ function fabriquerLibeclair() {
   const g = new T.Group(), vol = new T.Group(), corps = new T.Group(); g.add(vol); vol.add(corps); vol.position.y = LIBECLAIR.vol;
   if (LIBECLAIR.modele) { const m = LIBECLAIR.modele.clone(true), mats = new Set();
     m.traverse((o) => { if (!o.isMesh) return; const map = o.material.map; if (map) { map.encoding = T.LinearEncoding; map.needsUpdate = true; } o.material = new T.MeshToonMaterial({ color: '#ffffff', map: map || null, gradientMap: grad }); mats.add(o.material); o.castShadow = true; });
-    m.scale.setScalar(LIBECLAIR.long); corps.add(m); if (typeof habillerSphB === 'function' && typeof RENDU_SPH_C !== 'undefined') habillerSphB(corps, mats, RENDU_SPH_C); /* (la recette C : ombre douce, contour fin) */ }
+    m.scale.setScalar(LIBECLAIR.long); corps.add(m); if (typeof habillerSphB === 'function' && typeof RENDU_SPH_C !== 'undefined') habillerSphB(corps, mats, RENDU_SPH_C); if (sansTraitVivant()) sansFaceArriere(corps); /* (la recette C : ombre douce, contour fin) */ }
   else { const b = new T.Mesh(new T.CapsuleGeometry ? new T.CapsuleGeometry(0.18, 1.4, 4, 8) : new T.CylinderGeometry(0.18, 0.12, 1.6, 8), new T.MeshToonMaterial({ color: '#1f4a44', gradientMap: grad })); b.rotation.x = Math.PI / 2; corps.add(b); } /* (le temps que le modele arrive) */
   const L = LIBECLAIR.long, ailes = [];
   const bouche = new T.Object3D(); bouche.name = 'mainD'; bouche.position.set(0, 0.03 * L, 0.56 * L); corps.add(bouche); /* (devant sa tete, mesuree en jeu : le bout de la tete est a 0,5 L devant et 0,02 L au-dessus du centre ; la charge s'y forme, le tir en part) */

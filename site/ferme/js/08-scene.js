@@ -103,6 +103,8 @@ function maille(geo, couleur, o) {
   if (materiau.transparent) return m;
   const g = new T.Group(); g.add(m); const c = new T.Mesh(geo, CONTOUR); c.scale.setScalar(1 + (typeof o === 'number' ? o : 0.04)); g.add(c); return g;
 }
+/* (25/12/2026) la meme piece pour un vivant (Bouftous, Mere Crapaude, Poutch, noeuds, totems...) : sans contour (sansTraitVivant, 09-modeles.js) */
+const mailleVive = (geo, couleur, o) => { const g = maille(geo, couleur, o); if (sansTraitVivant() && g.isGroup) g.children.filter((k) => k.material === CONTOUR).forEach((k) => g.remove(k)); return g; };
 const boite = (w, h, d, c, o) => maille(new T.BoxGeometry(w, h, d), c, o);
 const cyl = (rh, rb, h, c, s) => maille(new T.CylinderGeometry(rh, rb, h, s || 7), c);
 const sphere = (r, c, d) => maille(new T.IcosahedronGeometry(r, d || 1), c);

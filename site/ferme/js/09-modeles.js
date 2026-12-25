@@ -45,7 +45,11 @@ const VITRES = new Set(['vitre', 'fenetre', 'oeil_vitre', 'lampe_verre']); /* (l
 /* centre (02/11/2026, « l'ombre collee a l'arbre ca fait bizarre », Mathieu) : le contour agrandi l'etait autour de l'origine de la piece. Les pieces de l'ile
    et des decorations (blender/iles.py, deco.py) ont leur origine au centre de la scene Blender, a plusieurs metres : leur contour glissait d'autant sur le
    cote (l'arbre rond, fait a 20 m du centre, trainait une tache brune de 24 cm a sa droite). Il s'agrandit maintenant autour du milieu de la piece */
+/* (25/12/2026, Mathieu : « on avait pas dit qu'on arretait les contours noirs partout ? ») les vivants (monstres, betes, gardiens, marchands) n'ont plus de
+   contour ; les batiments, le decor et les cultures gardent le leur. Un vivant se reconnait a sa liste de pieces (SC_MONSTRES et ses suites, SC_PERSO). */
+const sansTraitVivant = () => window.MONSTRES_SANS_CONTOUR !== false, SC_VIVANTS = new Set();
 function versToon(g, o) {
+  if (o.sansContour && SC_VIVANTS.has(o.sansContour) && sansTraitVivant()) o = Object.assign({}, o, { sansTrait: true });
   const ajouts = [], retirer = [];
   g.traverse((m) => {
     if (!m.isMesh) return;
@@ -63,7 +67,7 @@ function versToon(g, o) {
     if (VITRES.has(nom) && sp == null) { m.material = m.material.clone(); m.material.userData.vitre = true; }
     if (sp != null) m.customDepthMaterial = vent.ombre(sp);
     if (nom === 'eau') { m.material.transparent = true; m.material.opacity = 0.85; eauAnimee(m.material); return; }
-    if (!(o.sansContour && o.sansContour.has(nom)) && !(o.textures && m.material.map)) { const k = new T.Mesh(m.geometry, contourMat(o.normales || 0, sp)); k.userData.ep = o.normales || 0; if (o.echelle) { k.scale.setScalar(1 + o.echelle); if (o.centre) { if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); m.geometry.boundingBox.getCenter(k.position).multiplyScalar(-o.echelle); } } ajouts.push([m, k]); }
+    if (!o.sansTrait && !(o.sansContour && o.sansContour.has(nom)) && !(o.textures && m.material.map)) { const k = new T.Mesh(m.geometry, contourMat(o.normales || 0, sp)); k.userData.ep = o.normales || 0; if (o.echelle) { k.scale.setScalar(1 + o.echelle); if (o.centre) { if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); m.geometry.boundingBox.getCenter(k.position).multiplyScalar(-o.echelle); } } ajouts.push([m, k]); }
   });
   retirer.forEach((m) => m.parent.remove(m));
   ajouts.forEach(([m, k]) => m.add(k)); return g;
@@ -130,7 +134,8 @@ function clonerArticule(g0) {
 const GABARITS = {};
 const copieGabarit = (nom, fabriquer) => clonerArticule(GABARITS[nom] || (GABARITS[nom] = partagerGabarit(fabriquer())));
 const partagerGabarit = (g) => { partager(g); return g; };
-function fusionnerBouftou(g) { souderPattes(g); return fusionner(g); }
+function sansFaceArriere(g) { const L = []; g.traverse((m) => { if (m.isMesh && m.material && m.material.side === T.BackSide && !m.material.transparent) L.push(m); }); L.forEach((m) => m.parent.remove(m)); return g; } /* (retire les contours deja poses d'un vivant, 25/12/2026) */
+function fusionnerBouftou(g) { if (sansTraitVivant()) sansFaceArriere(g); souderPattes(g); return fusionner(g); }
 function souderPattes(g) {
   const P = g.userData.pattes; if (!P || !P.length || P[0].hanche.isBone) return;
   g.updateMatrixWorld(true); const inv = new T.Matrix4().copy(g.matrixWorld).invert();
@@ -306,7 +311,7 @@ function modelesNiveaux(G) {
 function peintsRenduB(g, ep) {
   const R = { ombre: { value: new T.Vector3(0.8, 0.79, 0.82) }, dir: RENDU_B.dir, cle: 'peint-doux', lisse: [-0.12, 0.32] }; ep = ep || 0.01;
   g.traverse((m) => { if (!m.isMesh || !m.material || !m.material.map || m.userData.peint) return; m.userData.peint = true;
-    m.material = matiereB(new T.MeshToonMaterial({ color: '#ffffff', map: m.material.map, gradientMap: grad, side: T.DoubleSide }), R); m.receiveShadow = false;
+    m.material = matiereB(new T.MeshToonMaterial({ color: '#ffffff', map: m.material.map, gradientMap: grad, side: T.DoubleSide }), R); m.receiveShadow = false; if (sansTraitVivant()) return;
     const k = new T.Mesh(m.geometry, contourMat(ep)); k.userData.ep = ep; k.castShadow = false; m.add(k); });
   return g;
 }
@@ -363,7 +368,7 @@ const OMBRE_PIEDS = (() => { const c = document.createElement('canvas'); c.width
 partager(OMBRE_PIEDS);
 function ombrePieds(g, taille) { g.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } }); /* une seule ombre, ronde, sous les pieds ; et plus d'ombre recue : sur tablette, les ombres moins precises noircissaient la tete des Bouftous (photo de Mathieu, 11/10/2026) */ const o = new T.Mesh(new T.PlaneGeometry(1, 1), OMBRE_PIEDS); o.rotation.x = -Math.PI / 2; o.position.y = 0.03; o.scale.setScalar(taille); o.renderOrder = 1; g.add(o); return o; }
 /* les pivots d'un modele du palier 8, retrouves par leur nom dans une copie (le glTF colle un numero aux doublons : hanche_G001) */
-const PIVOT_P8 = /^(hanche_|genou_|epaule_|aile_(G|D)|queue_pivot|segment_|tete_pivot)/, SC_P8 = new Set([...SC_MONSTRES, 'papier', 'peinture', 'brillant', 'losange', 'spirale', 'clou', 'rivet', 'corde_arc']);
+const PIVOT_P8 = /^(hanche_|genou_|epaule_|aile_(G|D)|queue_pivot|segment_|tete_pivot)/, SC_P8 = new Set([...SC_MONSTRES, 'papier', 'peinture', 'brillant', 'losange', 'spirale', 'clou', 'rivet', 'corde_arc']); [SC_MONSTRES, SC_PERSO, SC_P8].forEach((s) => SC_VIVANTS.add(s));
 function lierPivots(g) {
   const u = { membres: true, bras: [], ailes: [], anneaux: [] }, H = {}, K = {};
   g.traverse((o) => { let r;

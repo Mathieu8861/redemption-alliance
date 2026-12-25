@@ -1200,17 +1200,17 @@ function errer(dt, s) {
 const TEINTES_BOUFCOUL = { '34506a': '#3e2a36', '7a6e45': '#5c4049', '746538': '#c49a72', '5f5233': '#a87e5a' }; /* sabots, pattes, museau, paupieres */
 const fabriquerBoufcoul = () => copieGabarit('boufcoul', construireBoufcoul), fabriquerBouftou = () => copieGabarit('bouftou', construireBouftou); /* (fabriques une fois, copies ensuite, 16/10/2026) */
 function construireBoufcoul() {
-  if (window.bouftouNuageIci && window.bouftouNuageIci()) return emballerBouftou(fusionnerBouftou(creerBouftou(T, maille, Object.assign({}, window.OPTIONS_BOUFCOUL)))); /* (refait sur le nouveau Bouftou, 14/12/2026, « refais aussi le Boufcoul du Koulosse », Mathieu ; compte de Mathieu seulement) */
-  const b0 = creerBouftou(T, maille, { ancien: true, laine: '#ff00ff', cornes: '#9a6a3a', corneTip: '#c8955a', peau: '#dcb890' }) /* (l'ancien modele : il est repeint d'apres ses couleurs, 14/12/2026) */; b0.updateMatrixWorld(true); const v = new T.Vector3();
+  if (window.bouftouNuageIci && window.bouftouNuageIci()) return emballerBouftou(fusionnerBouftou(creerBouftou(T, mailleVive, Object.assign({}, window.OPTIONS_BOUFCOUL)))); /* (refait sur le nouveau Bouftou, 14/12/2026, « refais aussi le Boufcoul du Koulosse », Mathieu ; compte de Mathieu seulement) */
+  const b0 = creerBouftou(T, mailleVive, { ancien: true, laine: '#ff00ff', cornes: '#9a6a3a', corneTip: '#c8955a', peau: '#dcb890' }) /* (l'ancien modele : il est repeint d'apres ses couleurs, 14/12/2026) */; b0.updateMatrixWorld(true); const v = new T.Vector3();
   b0.traverse((o) => { if (!o.isMesh || !o.material || !o.material.color || o.material.side === T.BackSide) return; const hex = o.material.color.getHexString();
     if (hex === 'ff00ff') { o.getWorldPosition(v); o.material = o.material.clone(); o.material.color.set(v.z > 0.05 ? '#8fd34a' : v.z > -0.6 ? '#f6c62e' : '#e0322c'); }
     else if (TEINTES_BOUFCOUL[hex]) { o.material = o.material.clone(); o.material.color.set(TEINTES_BOUFCOUL[hex]); } });
   return emballerBouftou(fusionnerBouftou(b0));
 }
-function construireBouftou() { return emballerBouftou(fusionnerBouftou(creerBouftou(T, maille, {}))); }
+function construireBouftou() { return emballerBouftou(fusionnerBouftou(creerBouftou(T, mailleVive, {}))); }
 /* LE BOUFTOU ROYAL REFAIT (14/12/2026, « faudra refaire le bouftou royal apres aussi », Mathieu) : le nouveau Bouftou en Royal (bouftou.js, OPTIONS_ROYAL), a la
    taille de l'ancien (2,7 de haut), avec ses pattes et l'allure commune des Bouftous ; en avant-premiere sur le compte de Mathieu (bouftouNuageIci), sinon l'ancien */
-function construireRoyalNuage() { const b = fusionnerBouftou(creerBouftou(T, maille, Object.assign({}, window.OPTIONS_ROYAL))); b.updateMatrixWorld(true); const h = new T.Box3().setFromObject(b).getSize(new T.Vector3()).y || 1; return emballerBouftou(b, 2.7 / h); }
+function construireRoyalNuage() { const b = fusionnerBouftou(creerBouftou(T, mailleVive, Object.assign({}, window.OPTIONS_ROYAL))); b.updateMatrixWorld(true); const h = new T.Box3().setFromObject(b).getSize(new T.Vector3()).y || 1; return emballerBouftou(b, 2.7 / h); }
 const modeleRoyal = () => (window.bouftouNuageIci && window.bouftouNuageIci() ? copieGabarit('royalNuage', construireRoyalNuage) : cloner('royal'));
 function emballerBouftou(b, k) { k = k || 0.55; /* dans un groupe (le combat reecrit l'echelle du monstre a chaque image : celle du Bouftou reste dedans) ; ses pattes sur le groupe */
   b.scale.setScalar(k); const g = new T.Group(), piv = new T.Group(); piv.name = 'allure'; piv.add(b); g.add(piv); g.userData.bouf = k; g.updateMatrixWorld(true); /* (le pivot de son allure, et sa taille dedans : allureBouftou) */
@@ -1225,7 +1225,7 @@ function rendreBouftous() {
   S_.bouftous.forEach((b, k) => {
     const [dx, dz, ry] = SLOTS_BOUFTOUS[k % SLOTS_BOUFTOUS.length];
     const e = erre[k] || (erre[k] = Object.assign(pointEnclos(), { ry, cible: null, pause: Math.random() * 3 })); /* on garde sa place quand on le redessine */
-    const bebe = !adulte(b), m = fusionnerBouftou(creerBouftou(T, maille, Object.assign({ bebe }, b.noir ? (window.bouftouNuageIci && window.bouftouNuageIci() ? { laine: '#3a3440' } /* (le nouveau Bouftou noir : la laine seule, cornes et sabots du classique, 14/12/2026, Mathieu) */ : { laine: '#3a3440', peau: '#4d4436', cornes: '#c9a34a', corneTip: '#f2d27a' }) : {}))); ombrePieds(m, 2.4); m.userData.bebe = bebe; /* (le bebe garde le Bouftou d'avant, l'adulte est en bouclettes, 09/11/2026) */ /* fusionne : 108 pieces -> une douzaine */ m.userData.taille = tailleBouftou(b); m.scale.setScalar(m.userData.taille); if (b.gestation) { m.scale.x *= 1.16; m.scale.z *= 1.16; m.userData.ronde = true; } /* la future maman s'arrondit */ poser(m, e.x, 0, e.z, e.ry); m.userData.erre = e;
+    const bebe = !adulte(b), m = fusionnerBouftou(creerBouftou(T, mailleVive, Object.assign({ bebe }, b.noir ? (window.bouftouNuageIci && window.bouftouNuageIci() ? { laine: '#3a3440' } /* (le nouveau Bouftou noir : la laine seule, cornes et sabots du classique, 14/12/2026, Mathieu) */ : { laine: '#3a3440', peau: '#4d4436', cornes: '#c9a34a', corneTip: '#f2d27a' }) : {}))); ombrePieds(m, 2.4); m.userData.bebe = bebe; /* (le bebe garde le Bouftou d'avant, l'adulte est en bouclettes, 09/11/2026) */ /* fusionne : 108 pieces -> une douzaine */ m.userData.taille = tailleBouftou(b); m.scale.setScalar(m.userData.taille); if (b.gestation) { m.scale.x *= 1.16; m.scale.z *= 1.16; m.userData.ronde = true; } /* la future maman s'arrondit */ poser(m, e.x, 0, e.z, e.ry); m.userData.erre = e;
     m.traverse((o) => { o.userData.bouftou = k; }); m.userData.base = enclosDef.z + dz; bouftousMesh.push(m);
   });
   rendreEnclosBulles();

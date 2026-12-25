@@ -34,7 +34,7 @@ const repasGardien = () => { const G = gardienDe(); return G ? Math.max(0, Math.
 const degGardien = () => Math.max(1, Math.round(statsPerso().deg * gardienDe().deg * (1 + (typeof bonusArmureGardien === 'function' ? bonusArmureGardien() : 0)))); /* (son armure, js/29f-armure-gardien.js, 19/11/2026) */
 const vitesseGardien = () => gardienDe().vitesse * (1 + (typeof statArmureGardien === 'function' ? statArmureGardien('vitesse') : 0)); /* (l'armure des niveaux 2 et 3, 29f-armure-gardien.js, 20/11/2026) */
 const rechargePouvoirGardien = () => RECHARGE_POUVOIR - (typeof statArmureGardien === 'function' ? statArmureGardien('recharge') : 0);
-const SC_GARDIEN = new Set([...SC_P8, 'moustache', 'vibrisse', 'narine', 'nez_chat', 'museau_chat', 'chanfrein_chat', 'menton_chat', 'babine_chat', 'paupiere']);
+const SC_GARDIEN = new Set([...SC_P8, 'moustache', 'vibrisse', 'narine', 'nez_chat', 'museau_chat', 'chanfrein_chat', 'menton_chat', 'babine_chat', 'paupiere']); SC_VIVANTS.add(SC_GARDIEN);
 
 /* ---------- les modeles : charges seulement une fois le gardien choisi (le sien, pas l'autre) ---------- */
 let gardienCharge = null;

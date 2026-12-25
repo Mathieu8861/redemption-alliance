@@ -2734,7 +2734,7 @@ function tubeRacine(pts, rayon, T_SEG, R_SEG, noeuds) {
 function racinesQuiSaisissent(x, y, z, pris, duree, echelle) { /* (echelle : autour d'un monstre, a sa taille ; l'Etreinte du Chene du Iop, 09/11/2026) */
   const c0 = combat, g = new T.Group(), n = pris ? 4 : 5, T_SEG = 40, R_SEG = 8, L = [], own = [], tex = texAbraknyde(), A = () => Math.random() - 0.5;
   const mt = tex ? new T.MeshToonMaterial({ map: tex, gradientMap: grad }) : mat('#6b4528'), mf = mat('#86b84a'); own.push(mt, mf);
-  const ajouter = (pts, rayon, T2, noeuds, feuille) => { const { geo, courbe } = tubeRacine(pts, rayon, T2, R_SEG, noeuds), m = new T.Mesh(geo, mt), k2 = new T.Mesh(geo, contourMat(0.016)); m.castShadow = true; g.add(m, k2);
+  const ajouter = (pts, rayon, T2, noeuds, feuille) => { const { geo, courbe } = tubeRacine(pts, rayon, T2, R_SEG, noeuds), m = new T.Mesh(geo, mt), k2 = sansTraitVivant() ? null : new T.Mesh(geo, contourMat(0.016)); m.castShadow = true; g.add(m); if (k2) g.add(k2);
     let f = null; if (feuille) { const bout = courbe.getPointAt(1), dir = courbe.getTangentAt(1); f = new T.Mesh(new T.SphereGeometry(0.075, 8, 6), mf); f.scale.set(1, 0.3, 2); f.position.copy(bout).addScaledVector(dir, 0.06); f.lookAt(bout.clone().add(dir)); f.visible = false; g.add(f); }
     const o = { geo, f, pas: R_SEG * 6, T: T2 }; L.push(o); return { o, courbe }; };
   for (let i = 0; i < n; i++) {
@@ -2800,7 +2800,7 @@ function capInvoque(mo, ctx) { /* la Tortue Corail invoque ses tortues (29/10/20
    plus vif, et une malediction : un masque fantome te suit, s'arrete, et explose */
 /* le masque tiki : une face de bois sculpte, des yeux qui luisent vert, une bouche aux dents, une couronne de feuilles (spectre : le masque fantome) */
 function masqueTiki(spectre) {
-  const g = new T.Group(), P = (geo, c, x, y, z, rz) => { const o = spectre ? new T.Mesh(geo, new T.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.8, depthWrite: false })) : maille(geo, c); o.position.set(x, y, z); if (rz) o.rotation.z = rz; g.add(o); return o; };
+  const g = new T.Group(), P = (geo, c, x, y, z, rz) => { const o = spectre ? new T.Mesh(geo, new T.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.8, depthWrite: false })) : mailleVive(geo, c); o.position.set(x, y, z); if (rz) o.rotation.z = rz; g.add(o); return o; };
   P(new T.BoxGeometry(0.56, 0.72, 0.12), spectre ? '#7fffb0' : '#c8873a', 0, 0, 0); P(new T.BoxGeometry(0.6, 0.12, 0.15), spectre ? '#3fd890' : '#8a4a20', 0, 0.28, 0);
   [-1, 1].forEach((s) => { P(new T.BoxGeometry(0.16, 0.12, 0.04), '#1e1410', 0.13 * s, 0.08, 0.07); P(new T.BoxGeometry(0.2, 0.05, 0.05), spectre ? '#2f9a68' : '#5a2a10', 0.13 * s, 0.19, 0.075, -0.3 * s); P(new T.BoxGeometry(0.05, 0.14, 0.02), spectre ? '#2f9a68' : '#c83a2a', 0.22 * s, -0.08, 0.065);
     const o = new T.Mesh(new T.SphereGeometry(0.035, 8, 6), new T.MeshBasicMaterial({ color: '#b8ff5a' })); o.position.set(0.13 * s, 0.08, 0.1); g.add(o); }); /* (les yeux, les sourcils froncés, les peintures de guerre) */
@@ -2812,39 +2812,39 @@ function masqueTiki(spectre) {
 /* le totem-masque : un poteau de bois sculpte, deux anneaux, le masque en haut, une butte de terre et des feuilles au pied */
 function fabriquerTotem() {
   const g = new T.Group(), a = (o, y) => { o.position.y = y; g.add(o); return o; };
-  a(maille(new T.CylinderGeometry(0.45, 0.6, 0.18, 10), '#6a5236'), 0.09); a(maille(new T.CylinderGeometry(0.2, 0.26, 1.3, 8), '#6f4a2a'), 0.75);
-  [0.4, 0.95].forEach((y) => a(maille(new T.CylinderGeometry(0.25, 0.25, 0.07, 8), '#4a2e18'), y));
+  a(mailleVive(new T.CylinderGeometry(0.45, 0.6, 0.18, 10), '#6a5236'), 0.09); a(mailleVive(new T.CylinderGeometry(0.2, 0.26, 1.3, 8), '#6f4a2a'), 0.75);
+  [0.4, 0.95].forEach((y) => a(mailleVive(new T.CylinderGeometry(0.25, 0.25, 0.07, 8), '#4a2e18'), y));
   const mq = masqueTiki(); mq.position.set(0, 1.5, 0.12); mq.scale.setScalar(1.1); g.add(mq);
-  for (let i = 0; i < 5; i++) { const b = i * 1.26, f = maille(new T.ConeGeometry(0.07, 0.35, 4), i % 2 ? '#5fae3a' : '#7fc24f'); f.position.set(Math.cos(b) * 0.42, 0.25, Math.sin(b) * 0.42); f.rotation.set(Math.sin(b) * 0.6, 0, -Math.cos(b) * 0.6); f.scale.z = 0.35; g.add(f); }
+  for (let i = 0; i < 5; i++) { const b = i * 1.26, f = mailleVive(new T.ConeGeometry(0.07, 0.35, 4), i % 2 ? '#5fae3a' : '#7fc24f'); f.position.set(Math.cos(b) * 0.42, 0.25, Math.sin(b) * 0.42); f.rotation.set(Math.sin(b) * 0.6, 0, -Math.cos(b) * 0.6); f.scale.z = 0.35; g.add(f); }
   const env = new T.Group(); env.add(g); env.userData.hauteur = 2.0; return fusionner(env);
 }
 /* le noeud de racine du Chene Mou (08/11/2026) : une souche de grosses racines nouees qui sortent de terre en arcs, l'ecorce sombre, de la mousse, et au milieu une
    fente de seve rouge qui luit, de la couleur de l'oeil du Chene Mou ; une butte de terre au pied */
 function fabriquerPoutch() { /* le Poutch du mode test : un sac de toile ficele sur un poteau, une cible peinte sur la tete, des bras de bois (15/11/2026) */
   const g = new T.Group(), a = (o, x, y, z) => { o.position.set(x, y, z); g.add(o); return o; }, TOILE = '#d8c07c', BOIS = '#7a5638', CORDE = '#a0783a';
-  a(maille(new T.CylinderGeometry(0.5, 0.58, 0.14, 14), '#8a6440'), 0, 0.07, 0); /* (le socle) */
-  a(maille(new T.CylinderGeometry(0.08, 0.09, 0.62, 8), BOIS), 0, 0.42, 0); /* (le poteau) */
-  const sac = a(maille(new T.CylinderGeometry(0.33, 0.38, 0.92, 14), TOILE), 0, 1.14, 0); sac.scale.set(1, 1, 0.9);
-  for (const y of [0.82, 1.42]) { const c = a(maille(new T.TorusGeometry(0.36, 0.035, 6, 18), CORDE), 0, y, 0); c.rotation.x = Math.PI / 2; c.scale.set(1, 0.9, 1); } /* (deux tours de corde) */
-  const bras = a(maille(new T.CylinderGeometry(0.06, 0.06, 1.25, 8), BOIS), 0, 1.36, 0); bras.rotation.z = Math.PI / 2; /* (les bras de bois) */
-  for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) { const p = a(maille(new T.ConeGeometry(0.05, 0.22, 5), '#e8d48e'), sx * 0.66, 1.36 + (i - 1) * 0.06, (i - 1) * 0.05); p.rotation.z = -sx * Math.PI / 2 + (i - 1) * 0.3; } /* (la paille qui depasse des manches) */
-  a(maille(new T.SphereGeometry(0.3, 14, 10), TOILE), 0, 1.86, 0);
+  a(mailleVive(new T.CylinderGeometry(0.5, 0.58, 0.14, 14), '#8a6440'), 0, 0.07, 0); /* (le socle) */
+  a(mailleVive(new T.CylinderGeometry(0.08, 0.09, 0.62, 8), BOIS), 0, 0.42, 0); /* (le poteau) */
+  const sac = a(mailleVive(new T.CylinderGeometry(0.33, 0.38, 0.92, 14), TOILE), 0, 1.14, 0); sac.scale.set(1, 1, 0.9);
+  for (const y of [0.82, 1.42]) { const c = a(mailleVive(new T.TorusGeometry(0.36, 0.035, 6, 18), CORDE), 0, y, 0); c.rotation.x = Math.PI / 2; c.scale.set(1, 0.9, 1); } /* (deux tours de corde) */
+  const bras = a(mailleVive(new T.CylinderGeometry(0.06, 0.06, 1.25, 8), BOIS), 0, 1.36, 0); bras.rotation.z = Math.PI / 2; /* (les bras de bois) */
+  for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) { const p = a(mailleVive(new T.ConeGeometry(0.05, 0.22, 5), '#e8d48e'), sx * 0.66, 1.36 + (i - 1) * 0.06, (i - 1) * 0.05); p.rotation.z = -sx * Math.PI / 2 + (i - 1) * 0.3; } /* (la paille qui depasse des manches) */
+  a(mailleVive(new T.SphereGeometry(0.3, 14, 10), TOILE), 0, 1.86, 0);
   [[0.22, '#f5f0e2'], [0.16, '#d9443a'], [0.1, '#f5f0e2'], [0.045, '#d9443a']].forEach(([r, c], i) => { const d = new T.Mesh(new T.CircleGeometry(r, 24), new T.MeshBasicMaterial({ color: c })); d.position.set(0, 1.88, 0.285 + i * 0.004); g.add(d); }); /* (la cible peinte) */
-  for (let i = 0; i < 5; i++) { const b = i / 5 * Math.PI * 2, p = a(maille(new T.ConeGeometry(0.05, 0.24, 5), '#e8d48e'), Math.cos(b) * 0.08, 2.17, Math.sin(b) * 0.08); p.rotation.set(Math.sin(b) * 0.5, 0, -Math.cos(b) * 0.5); } /* (une touffe de paille sur le dessus) */
+  for (let i = 0; i < 5; i++) { const b = i / 5 * Math.PI * 2, p = a(mailleVive(new T.ConeGeometry(0.05, 0.24, 5), '#e8d48e'), Math.cos(b) * 0.08, 2.17, Math.sin(b) * 0.08); p.rotation.set(Math.sin(b) * 0.5, 0, -Math.cos(b) * 0.5); } /* (une touffe de paille sur le dessus) */
   const env = new T.Group(); env.add(g); env.userData.hauteur = 2.2; return env;
 }
 function placePoutch() { const k = (combat.poutchK = (combat.poutchK || 0) + 1) - 1, P = (combat.entrainement ? POUTCHS_ENTRAINEMENT : [[0, -4], [1.7, -4.4], [-1.7, -4.4], [3.3, -5.1], [-3.3, -5.1]])[k % 5]; return { x: ARENE.x + P[0], z: ARENE.z + P[1] }; } /* (en rang devant le perso, au milieu de l'arene ; a l'entrainement des membres : un seul a gauche, un groupe de 4 a droite) */
 const POUTCHS_ENTRAINEMENT = [[-4.6, -1.4], [4.2, -1.4], [5.3, -2.2], [3.2, -2.4], [4.5, -3.2]];
 function fabriquerNoeud() { /* (refait le 08/11/2026 : la premiere version, des arcs fins et sombres, faisait une araignee noire dans la nuit de la foret) */
   const g = new T.Group(), a = (o, x, y, z) => { o.position.set(x, y, z); g.add(o); return o; }, B = ['#8a6440', '#7a5638', '#946c46'];
-  a(maille(new T.CylinderGeometry(0.85, 1.05, 0.2, 12), '#6b5236'), 0, 0.08, 0); /* (la butte de terre) */
-  a(maille(new T.CylinderGeometry(0.42, 0.62, 0.95, 9), B[0]), 0, 0.5, 0); /* (la souche) */
-  const loupe = a(maille(new T.DodecahedronGeometry(0.5, 1), B[1]), 0.05, 1.0, 0); loupe.scale.set(1.0, 0.75, 0.95); /* (la loupe noueuse du dessus) */
-  a(maille(new T.SphereGeometry(0.22, 7, 6), B[2]), -0.3, 0.75, 0.2); a(maille(new T.SphereGeometry(0.18, 7, 6), B[2]), 0.32, 0.62, -0.18); /* (des noeuds sur le flanc) */
-  for (let i = 0; i < 5; i++) { const b = i / 5 * Math.PI * 2 + 0.4, R = 0.32 + (i % 2) * 0.1, arc = maille(new T.TorusGeometry(R, 0.15, 6, 10, Math.PI), B[i % 3]); /* (de grosses racines qui sortent de la souche et replongent) */
+  a(mailleVive(new T.CylinderGeometry(0.85, 1.05, 0.2, 12), '#6b5236'), 0, 0.08, 0); /* (la butte de terre) */
+  a(mailleVive(new T.CylinderGeometry(0.42, 0.62, 0.95, 9), B[0]), 0, 0.5, 0); /* (la souche) */
+  const loupe = a(mailleVive(new T.DodecahedronGeometry(0.5, 1), B[1]), 0.05, 1.0, 0); loupe.scale.set(1.0, 0.75, 0.95); /* (la loupe noueuse du dessus) */
+  a(mailleVive(new T.SphereGeometry(0.22, 7, 6), B[2]), -0.3, 0.75, 0.2); a(mailleVive(new T.SphereGeometry(0.18, 7, 6), B[2]), 0.32, 0.62, -0.18); /* (des noeuds sur le flanc) */
+  for (let i = 0; i < 5; i++) { const b = i / 5 * Math.PI * 2 + 0.4, R = 0.32 + (i % 2) * 0.1, arc = mailleVive(new T.TorusGeometry(R, 0.15, 6, 10, Math.PI), B[i % 3]); /* (de grosses racines qui sortent de la souche et replongent) */
     const piv = new T.Group(); piv.rotation.y = b; arc.position.set(0.45 + R, 0.04, 0); piv.add(arc); g.add(piv); }
-  for (let i = 0; i < 3; i++) { const b = i * 2.1 + 1, c = maille(new T.ConeGeometry(0.1, 0.55, 5), '#6a4a2e'); c.position.set(Math.cos(b) * 1.15, 0.22, Math.sin(b) * 1.15); c.rotation.set(Math.sin(b) * 0.4, 0, -Math.cos(b) * 0.4); g.add(c); } /* (des pointes de racine qui percent le sol) */
-  for (let i = 0; i < 5; i++) { const b = i * 1.26 + 0.6, m = maille(new T.SphereGeometry(0.17, 6, 5), i % 2 ? '#7fb04a' : '#93c25a'); m.scale.set(1.3, 0.45, 1.1); m.position.set(Math.cos(b) * 0.38, 1.18 - (i % 2) * 0.12, Math.sin(b) * 0.38); g.add(m); } /* (la mousse) */
+  for (let i = 0; i < 3; i++) { const b = i * 2.1 + 1, c = mailleVive(new T.ConeGeometry(0.1, 0.55, 5), '#6a4a2e'); c.position.set(Math.cos(b) * 1.15, 0.22, Math.sin(b) * 1.15); c.rotation.set(Math.sin(b) * 0.4, 0, -Math.cos(b) * 0.4); g.add(c); } /* (des pointes de racine qui percent le sol) */
+  for (let i = 0; i < 5; i++) { const b = i * 1.26 + 0.6, m = mailleVive(new T.SphereGeometry(0.17, 6, 5), i % 2 ? '#7fb04a' : '#93c25a'); m.scale.set(1.3, 0.45, 1.1); m.position.set(Math.cos(b) * 0.38, 1.18 - (i % 2) * 0.12, Math.sin(b) * 0.38); g.add(m); } /* (la mousse) */
   const seve = new T.Mesh(new T.SphereGeometry(0.15, 10, 8), new T.MeshBasicMaterial({ color: '#ff5a24' })); seve.scale.set(0.7, 2.2, 0.5); seve.position.set(0, 0.62, 0.5); g.add(seve); /* (la fente de seve, l'oeil du Chene Mou) */
   const halo = new T.Mesh(new T.SphereGeometry(0.3, 10, 8), new T.MeshBasicMaterial({ color: '#ff8a3a', transparent: true, opacity: 0.35, depthWrite: false })); halo.scale.set(0.9, 1.6, 0.5); halo.position.set(0, 0.62, 0.48); g.add(halo);
   const env = new T.Group(); env.add(g); env.userData.hauteur = 1.5; return fusionner(env);
@@ -3141,8 +3141,8 @@ function geoNoeud(r, graine) { const g = new T.IcosahedronGeometry(r, 1), p = g.
 function creerPattes8(mo) {
   const P = PATTES8, M = new T.MeshToonMaterial({ map: texEcorce(), gradientMap: grad, color: '#ffffff' }), g = new T.Group(); g.name = 'pattes8'; mo.m.add(g);
   const L = P.angles.map((a, i) => { const G1 = geoPatte(P.L1, 0.44, 0.34, 0.06, i * 1.7), G2 = geoPatte(P.L2, 0.34, 0.16, -0.06, i * 2.3 + 1);
-    const haut = maille(G1, M, 0.04), bas = maille(G2, M, 0.04), genou = maille(geoNoeud(0.44, i), M, 0.04), base = maille(geoNoeud(0.52, i + 4), M, 0.04);
-    for (let r = 0; r < 3; r++) { const rad = maille(new T.ConeGeometry(0.1, 0.7, 6), M, 0.04), piv = new T.Group(); piv.position.y = P.L2 - 0.18; piv.rotation.y = r / 3 * Math.PI * 2 + i; rad.rotation.z = -1.25; rad.position.set(0.3, 0, 0); piv.add(rad); bas.add(piv); } /* (trois petites racines qui s'etalent sur le sol au bout de la patte) */
+    const haut = mailleVive(G1, M, 0.04), bas = mailleVive(G2, M, 0.04), genou = mailleVive(geoNoeud(0.44, i), M, 0.04), base = mailleVive(geoNoeud(0.52, i + 4), M, 0.04);
+    for (let r = 0; r < 3; r++) { const rad = mailleVive(new T.ConeGeometry(0.1, 0.7, 6), M, 0.04), piv = new T.Group(); piv.position.y = P.L2 - 0.18; piv.rotation.y = r / 3 * Math.PI * 2 + i; rad.rotation.z = -1.25; rad.position.set(0.3, 0, 0); piv.add(rad); bas.add(piv); } /* (trois petites racines qui s'etalent sur le sol au bout de la patte) */
     const H = new T.Vector3(Math.sin(a) * P.hanche, P.hy, Math.cos(a) * P.hanche); base.position.copy(H); base.scale.set(1, 0.8, 1); /* (la base evasee, contre le tronc) */
     [haut, bas, genou, base].forEach((o) => { sansClic(o); g.add(o); o.traverse((x) => { if (x.isMesh) x.castShadow = true; }); });
     return { a, grp: P.groupes[i], H, out: new T.Vector3(Math.sin(a), 0, Math.cos(a)), haut, bas, genou, pos: null, de: new T.Vector3(), vers: new T.Vector3(), t: -1 }; });
