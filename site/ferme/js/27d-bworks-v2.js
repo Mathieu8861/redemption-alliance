@@ -53,7 +53,7 @@ function habillerB(M, R) { R = R || RENDU_B;
     const k = o.parent && o.parent.children.find((c) => c.name === 'contour' && c.isSkinnedMesh && c.geometry === o.geometry); if (k) { if (R.sansContour) k.visible = false; else k.material = contourB(R.ep / o.getWorldScale(v).x, true, R.contour); } });
   armes.forEach((o) => { const c = (o.material.color || new T.Color('#888888')).clone().convertLinearToSRGB(); /* (le glb donne des couleurs lineaires, le jeu les affiche telles quelles) */
     o.material = matiereB(new T.MeshToonMaterial({ color: c, gradientMap: grad, side: T.DoubleSide })); o.castShadow = true;
-    const k = new T.Mesh(o.geometry, contourB(RENDU_B.ep / o.getWorldScale(v).x, false)); k.name = 'contour-b'; o.add(k); });
+    if (sansTraitMonstre('')) return; const k = new T.Mesh(o.geometry, contourB(RENDU_B.ep / o.getWorldScale(v).x, false)); k.name = 'contour-b'; o.add(k); });
 }
 const chargerSquelette1 = chargerSquelette; chargerSquelette = async function (nom, url, h) { await chargerSquelette1(nom, url, h); const M = MODELES[nom];
   if (NOMS_BW2.has(nom) && M && !M.userData.habilleB) { habillerB(M, RENDU_B_PAR[nom]); M.userData.habilleB = true; } };

@@ -39,7 +39,7 @@ function habillerCristauxCq(M, lueur) {
   M.updateMatrixWorld(true); const v = new T.Vector3(), L = []; M.traverse((o) => { if (o.isMesh && !o.isSkinnedMesh && /^cristal/.test(o.name || (o.parent && o.parent.name) || '') && !o.userData.contourCq) L.push(o); });
   L.forEach((o) => { const map = o.material.map, emi = o.material.emissiveMap || lueur;
     o.material = matiereB(new T.MeshToonMaterial(Object.assign({ color: '#ffffff', map, gradientMap: grad, side: T.DoubleSide }, emi ? { emissive: '#ffffff', emissiveMap: emi, emissiveIntensity: 1.5 } : {}))); o.castShadow = true;
-    const k = new T.Mesh(o.geometry, contourCqFixe(RENDU_B.ep * 1.4 / o.getWorldScale(v).x)); k.userData.contourCq = true; k.raycast = () => {}; o.add(k); });
+    if (sansTraitMonstre('')) return; const k = new T.Mesh(o.geometry, contourCqFixe(RENDU_B.ep * 1.4 / o.getWorldScale(v).x)); k.userData.contourCq = true; k.raycast = () => {}; o.add(k); });
 }
 function habillerCq(M, lueur) {
   M.updateMatrixWorld(true); const v = new T.Vector3();

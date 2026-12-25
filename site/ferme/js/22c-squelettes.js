@@ -36,13 +36,15 @@ const MAT_CONTOUR_SQ = (() => { const m = new T.MeshBasicMaterial({ color: '#3a2
   m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += normalize(normal) * 0.006;'); }; m.customProgramCacheKey = () => 'contour-squelette'; /* (07/11/2026 : « normal » et non « objectNormal », qui n'existe pas dans un MeshBasicMaterial sans carte d'environnement : le shader ne compilait pas et le contour ne s'est jamais dessine depuis le 26/10) */ return m; })();
 /* le rendu du jeu : la peau en toon, texture prise telle quelle, sans ombre recue (elle faisait des taches « feuillage »), un contour qui suit le
    squelette ; le marteau, fait main, passe par versToon comme les autres modeles */
-function preparerSquelette(sc) {
+/* (25/12/2026, « ouais sans contour j'aime bien », Mathieu) plus de trait noir autour des monstres animes : sur son compte tous ; chez les joueurs, les nouveaux Bworks (be-) le jour ou ils sortent, les autres gardent le leur jusqu'a son oui */
+const sansTraitMonstre = (nom) => window.MONSTRES_SANS_CONTOUR !== false && (P12_LA || /^be-/.test(nom || ''));
+function preparerSquelette(sc, nom) {
   const peau = []; sc.traverse((o) => { if (o.isSkinnedMesh) peau.push(o); });
   const mart = sc.getObjectByName('marteau'); if (mart) versToon(mart, { normales: 0.01, sansContour: SC_MONSTRES });
   peau.forEach((m) => { m.userData.matOrig = m.userData.matOrig || m.material.name; /* (le nom de la matiere du fichier : les couleurs du perso s'y retrouvent, 29zzx, 14/12/2026) */ const map = m.material.map || null; if (map) { map.encoding = T.LinearEncoding; map.needsUpdate = true; }
     const emi = m.material.emissiveMap || null; if (emi) { emi.encoding = T.LinearEncoding; emi.needsUpdate = true; } /* (les yeux qui luisent : l'image d'emission de l'Abraknyde, 05/11/2026) */
     m.material = new T.MeshToonMaterial(Object.assign({ color: '#ffffff', map, gradientMap: grad, skinning: true, side: T.DoubleSide }, emi ? { emissiveMap: emi, emissive: new T.Color('#ffffff') } : {})); m.castShadow = true; m.receiveShadow = false; m.frustumCulled = false;
-    const k = new T.SkinnedMesh(m.geometry, MAT_CONTOUR_SQ); k.name = 'contour'; k.bind(m.skeleton, m.bindMatrix); k.frustumCulled = false; m.parent.add(k); });
+    if (sansTraitMonstre(nom)) return; const k = new T.SkinnedMesh(m.geometry, MAT_CONTOUR_SQ); k.name = 'contour'; k.bind(m.skeleton, m.bindMatrix); k.frustumCulled = false; m.parent.add(k); });
 }
 const trouverCaisse = (g) => { let c = null; g.traverse((o) => { if (!c && o.isMesh && /^caisse/.test(o.name)) c = o; }); return c; };
 const familleDe = (nom) => nom.replace(/_\d+$/, '');
@@ -196,7 +198,7 @@ function sansTrait(gl) { if (window.PERSO_SANS_CONTOUR === false || !gl || gl.sa
   vides.forEach((x) => { if (x.parent) x.parent.remove(x); x.geometry.dispose(); }); return gl; }
 async function chargerSquelette(nom, url, h) {
   {
-    try { const gl = await new Promise((ok, ko) => chargeur.load(url + '?v=' + VERSION_MODELES, ok, undefined, ko)); if (/^enuD[FH]/.test(nom)) sansTrait(gl); preparerSquelette(gl.scene);
+    try { const gl = await new Promise((ok, ko) => chargeur.load(url + '?v=' + VERSION_MODELES, ok, undefined, ko)); if (/^enuD[FH]/.test(nom)) sansTrait(gl); preparerSquelette(gl.scene, nom);
       gl.scene.updateMatrixWorld(true); const hips = gl.scene.getObjectByName('mixamorigHips');
       const vit = {}, impacts = {}, trajets = {}; gl.animations.forEach((c) => { if (familleDe(c.name) === 'roulade') trajets[c.name] = trajet(c, hips); vit[c.name] = surPlace(c, hips); });
       if (ALLURES[nom]) gl.animations.forEach((c) => { const x = ALLURES[nom][familleDe(c.name)]; if (x) vit[c.name] = x; });
