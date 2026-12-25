@@ -16,8 +16,8 @@ if (SORTIE_P12) {
 const pcP12 = (x) => Math.round(x * 100) + ' %';
 /* ---------- 1. LES DEUX RELIQUES ---------- */
 Object.assign(SPHERES_RUNIQUES, {
-  cire: { nom: 'Cierge du Scieur', fichier: 'relique-cierge.glb', fichierC: 'relique-cierge.glb', couleur: '#ffb648', part: '#ffd98a', taille: 0.5, fixe: true },
-  suie: { nom: 'Sphère de Suie', fichier: 'relique-cyborg.glb', fichierC: 'relique-cyborg.glb', couleur: '#8a5cd6', part: '#8dff6a', taille: 0.5, fixe: true } }); /* (24/12/2026, « la cire je veux bien du vrai feu comme une vraie bougie flottante, et l'autre le côté cyborg je le retrouve pas assez », Mathieu : blender/skins-v2/objets/o12cierge.py et o12cyborg.py) */
+  cire: { nom: 'Sphère de Cire', fichier: 'relique-spherecire.glb', fichierC: 'relique-spherecire.glb', couleur: '#ffb648', part: '#ffd98a', taille: 0.5, fixe: true },
+  suie: { nom: 'Sphère de Suie', fichier: 'relique-cyborg.glb', fichierC: 'relique-cyborg.glb', couleur: '#8a5cd6', part: '#8dff6a', taille: 0.5, fixe: true } }); /* (24/12/2026, « la cire je veux bien du vrai feu comme une vraie bougie flottante, et l'autre le côté cyborg je le retrouve pas assez », Mathieu : blender/skins-v2/objets/o12cirefeu.py et o12cyborg.py ; 26/12/2026, « celle du cierge, je préférais en sphère aussi » : la boule de cire creuse, sa bougie allumée dedans, à la place du cierge) */
 Object.assign(INFOS_RELIQUES, {
   cire: { boss: 'le Scieur, vague 120', effet: () => 'Quand ta vie passe sous ' + pcP12(ATOUTS_P12.cire.seuil) + ', une coque de cire t\'enferme : ' + ATOUTS_P12.cire.duree + ' s sans prendre un coup, et ' + pcP12(ATOUTS_P12.cire.soin) + ' de ta vie rendue. Une fois par minute.' },
   suie: { boss: 'l\'Assassin, vague 120', effet: () => 'Chaque monstre abattu te donne ' + pcP12(ATOUTS_P12.suie.par) + ' de dégâts en plus, jusqu\'à ' + pcP12(ATOUTS_P12.suie.max) + '. Tout retombe après ' + ATOUTS_P12.suie.duree + ' s sans abattre personne.' } });
@@ -55,16 +55,16 @@ function majSuieP12(dt) {
   emettre(FX_FUM, 1, { x: p.x + fxEntre(-0.3, 0.3), y: p.y + 0.15, z: p.z + fxEntre(-0.3, 0.3), v: [0, 0.9, 0], vie: [0.5, 0.8], taille: [0.2, 0.5], c: ['#4a3568', '#2a2238'], a: 0.35, frein: 1, entree: 0.1 });
   emettre(FX_LUM, 1, { x: p.x + fxEntre(-0.35, 0.35), y: p.y + 0.3, z: p.z + fxEntre(-0.35, 0.35), v: [0, 1.3, 0], vie: [0.4, 0.7], taille: [0.09, 0.02], c: ['#8dff6a', '#b08cff'], a: 0.9 });
 }
-/* LES DEUX RELIQUES SONT VIVANTES (24/12/2026) : le cierge brule d'une vraie flamme (la meme que les torches de l'Arene), sa cire goutte et sa lame tourne ; la Sphere de Suie fait tourner ses
+/* LES DEUX RELIQUES SONT VIVANTES (24/12/2026) : la bougie de la Sphere de Cire brule d'une vraie flamme (la meme que les torches de l'Arene), sa cire goutte et sa lame tourne ; la Sphere de Suie fait tourner ses
    rouages, cherche du regard le monstre le plus proche, remue ses pattes et fume par son tuyau. Les morceaux du modele (« pan.scie », « pan.rouagea »...) gardent leur nom dans le fichier */
 const vers = (a, e, d) => { const A = a * Math.PI / 180, B = e * Math.PI / 180; return new T.Vector3(Math.sin(A) * Math.cos(B), Math.sin(B), Math.cos(A) * Math.cos(B)).multiplyScalar(d || 1); };
-const TOURNE_P12 = { panscie: [new T.Vector3(0, 1, 0), new T.Vector3(0, -0.365, 0), 0.9], panrouagea: [vers(-6, 4), vers(-6, 4, 0.42), 0.5], panrouageb: [vers(188, 6), vers(188, 6, 0.5), -2.2], panrouagec: [vers(-92, 2), vers(-92, 2, 0.47), 1.6] }; /* (l'axe, le centre, les tours) */
+const TOURNE_P12 = { panscie: [new T.Vector3(0, 0.985, 0.174), new T.Vector3(0, -0.2, 0), 0.9], panrouagea: [vers(-6, 4), vers(-6, 4, 0.42), 0.5], panrouageb: [vers(188, 6), vers(188, 6, 0.5), -2.2], panrouagec: [vers(-92, 2), vers(-92, 2, 0.47), 1.6] }; /* (l'axe, le centre, les tours) */
 const RELIQUE_VIE = { modele: null, noeuds: {}, flamme: null, t: 0, fum: 0, gt: 0, gx: 0, gy: 0, vx: 0, vy: 0, change: 0 };
 const pivoterP12 = (m, q, c) => { m.quaternion.copy(q); m.position.copy(c).sub(c.clone().applyQuaternion(q)); };
 function vivreReliqueP12(dt) {
   const V = RELIQUE_VIE, cle = SPH.cle, m = SPH.modele; if ((cle !== 'cire' && cle !== 'suie') || !SPH.g || !m || !SPH.g.visible || (typeof enPause !== 'undefined' && enPause)) return; if (dt > 0.1) dt = 0.1; V.t += dt; const t = V.t, q = new T.Quaternion();
   if (V.modele !== m) { V.modele = m; V.noeuds = {}; V.flamme = null; m.traverse((o) => { const n = (o.name || '').replace(/[._]/g, '').toLowerCase(); if (/^pan/.test(n) && !V.noeuds[n]) V.noeuds[n] = o; if (o.isMesh && o.name !== 'contour-b' && o.material.emissive) { const brille = /^pan(lueur|feu)/.test(n); o.material.emissiveIntensity = brille ? 0.55 : 0.04; if (!brille) o.material.color.set(cle === 'cire' ? '#f1e6d2' : '#dfe0e6'); } }); /* (les couleurs du modele, pas delavees : seuls l'oeil, le venin, la rune et la cire fondue brillent) */
-    if (cle === 'cire') { V.flamme = flammeVivante(m, new T.Vector3(0.02, 0.45, 0), { h: 0.72, pal: 'orange', braises: 3, halo: 2.1 }); if (SPH.halo) SPH.halo.position.y = 0.3; } }
+    if (cle === 'cire') { V.flamme = flammeVivante(m, new T.Vector3(0.015, -0.12, 0), { h: 0.98, pal: 'orange', braises: 3, halo: 1.7 }); if (SPH.halo) SPH.halo.position.y = 0.12; /* (la flamme part de la mèche, au fond de la boule : on la voit par les trous, elle sort par le haut) */ } }
   const N = V.noeuds; for (const n in TOURNE_P12) if (N[n]) { const [axe, c, v] = TOURNE_P12[n]; pivoterP12(N[n], q.setFromAxisAngle(axe, t * v), c); }
   if (cle === 'cire') { if (V.flamme) V.flamme.maj(dt, null, t);
     if (N.pangoutte) { V.gt = (V.gt + dt / 1.9) % 1; const k = V.gt, g = N.pangoutte, f = Math.max(0, k - 0.55) / 0.45, s = k < 0.55 ? 0.15 + 0.85 * k / 0.55 : f > 0.75 ? Math.max(0.01, 1 - (f - 0.75) * 4) : 1; g.scale.setScalar(s); g.position.y = (1 - s) * -0.84 + (k < 0.55 ? 0.05 : 0.05 - 1.5 * f * f); } return; } /* (une goutte de cire grossit au bout, se decroche, tombe) */
@@ -146,5 +146,5 @@ addEventListener('mousedown', (e) => { if (enVagueP12() && typeof TCH_SOURIS !==
 /* ---------- la boucle du combat ---------- */
 { const mc = majCombat; majCombat = function (dt) { const r = mc.apply(this, arguments); try { if (combat && !combat.fin) { botteIci(); majCireP12(dt); majSuieP12(dt); combat.monstres.forEach((m) => { if (m.suieT > 0) m.suieT -= dt; }); } majNuageP12(dt); } catch (e) { if (!majCombat.err) { majCombat.err = true; console.error('atouts du palier 12 :', e); } } return r; }; }
 /* le carnet d'aide */
-if (typeof LECONS_AIDE !== 'undefined') { const F = LECONS_AIDE.find((x) => x.id === 'reliques'); if (F) F.pages.push(() => 'Le <em>Cierge du Scieur</em> : ' + INFOS_RELIQUES.cire.effet() + ' La <em>Sphère de Suie</em> : ' + INFOS_RELIQUES.suie.effet() + ' Elles tombent sur les deux chefs de la vague 120.'); }
+if (typeof LECONS_AIDE !== 'undefined') { const F = LECONS_AIDE.find((x) => x.id === 'reliques'); if (F) F.pages.push(() => 'La <em>Sphère de Cire</em> : ' + INFOS_RELIQUES.cire.effet() + ' La <em>Sphère de Suie</em> : ' + INFOS_RELIQUES.suie.effet() + ' Elles tombent sur les deux chefs de la vague 120.'); }
 }
