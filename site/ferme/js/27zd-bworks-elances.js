@@ -1,11 +1,11 @@
 'use strict';
 /* LES BWORKS DANS NOTRE STYLE (23/12/2026, « je veux garder ce style qui est vraiment le notre », « Oui, anime-les », Mathieu). Les cinq modeles faits a la main
    dans Blender (blender/bwork-*.py) et leurs gestes (blender/bwork-anime.py, gestes-bw*.py), avec le rendu des rats elances (27zc-rats-elances.js).
-   Charge seulement sur le compte de Mathieu (P12_LA) ; dans l'Arene dev, « Les nouvelles versions » permet de revenir aux autres. Rien ne change au combat :
+   Charge sur le compte de Mathieu, et chez tous quand BWORKS_SORTIS est allume (02-donnees.js) ; dans l'Arene dev, « Les nouvelles versions » permet de revenir aux autres. Rien ne change au combat :
    memes vies, memes degats, memes sorts, memes delais. Un coup tombe au meme instant qu'avant ; son elan est joue AVANT, pendant la fin de sa recharge.
    Chacun a son idee : la Bworkette pique de sa lance et fouette de sa natte ; le totem du Mage s'allume quand il soigne ; le Bwork enfonce les batiments avec son
    belier ; l'armure du Bworker vole en eclats a sa rage, ses cicatrices et sa hache rougeoient. */
-if (P12_LA && window.ELANCES12) {
+if (STYLE_LA && window.ELANCES12) {
 const { EL_MODELE, matiereEl, sillageEl, chocEl } = window.ELANCES12, VERSION_BE = '20261225a';
 /* fichier, hauteur en jeu, hauteur du modele, vitesses des pas (mesurees par bwork-anime.py), instants d'impact, lames (os, pied, pointe : reperes du modele), vif : la vitesse de ses coups */
 const BWORKS_EL = {
