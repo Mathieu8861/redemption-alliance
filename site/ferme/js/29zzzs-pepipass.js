@@ -46,7 +46,7 @@ function ppRenommer(n) { /* les pieces rangees au coffre commun par ce perso res
   const vieux = S_.perso.nom || ''; ogr().coffre.objets.forEach((it) => { if (it.par === empCoffre() && it.de === vieux) it.de = n; }); S_.perso.nom = n; }
 
 /* ---------- changer de classe : l'arme suit, avec son jet, son eveil et ses cristaux ---------- */
-const ppClasses = () => CLASSES.filter((c) => !c.essai || c.id === classeDe());
+const ppClasses = () => CLASSES.filter((c) => !c.essai || CLASSES_DESSIN_ICI || c.id === classeDe());
 function ppCleArme(k, de, vers) { /* « arme-arc-moon-rare~4f » -> « arme-epee-moon-rare~4f », « leg-wa-arc » -> « leg-wa-epee » ; null si ce n'est pas une arme de cette classe */
   const m = /^(arme-)([a-z]+)(-.+)$/.exec(k) || /^(leg-[^~]+?-)([a-z]+)((?:-rare)?(?:~.*)?)$/.exec(k); if (!m || m[2] !== de) return null; const n = m[1] + vers + m[3]; return OBJETS[baseObjet(n)] ? n : null; }
 function ppConvertirArmes(de, vers) { /* partout dans la partie (sac, tenue, ensembles, jets, eveils, cristaux...), sauf les autres parties et ce qui est au compte */

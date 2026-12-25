@@ -262,8 +262,16 @@ const LN_PORTRAITS = 'ferme-portraits';
 const lnSigPortrait = (e) => { const q = e.equip || {}; return [VERSION_MODELES, e.perso.classe, e.perso.look || '', e.perso.sexe || '', q.coiffe || '', q.cape || '', q.arme || ''].join('|'); };
 const lnClePartie = (e) => e.perso.classe + '|' + e.perso.nom;
 const lnLirePortraits = () => { try { const L = JSON.parse(localStorage.getItem(LN_PORTRAITS) || 'null'); return L && L.s ? L : { s: {}, p: {}, o: [] }; } catch (err) { return { s: {}, p: {}, o: [] }; } };
+/* LE SACRIEUR ET L'ENUTROF SUR LES CARTES (25/12/2026) : leur modele n'est pas celui de l'ancien perso (paysan), que ces portraits dessinent (un Sacrieur coiffe avait la tete du
+   Iop). Leur photo faite en jeu (essai-commun.js : cette tenue, sinon la derniere de cette partie), sinon le portrait de leur classe */
+const PORTRAITS_DESSIN = { sacri: ['sacriD', 'sacriF'], enu: ['enuDH', 'enuDF'] };
+const portraitDessin = (e) => { const c = e && e.perso && e.perso.classe, f = !!c && e.perso.sexe === 'f', N = PORTRAITS_DESSIN[c] && PORTRAITS_DESSIN[c][f ? 1 : 0], q = (e && e.equip) || {}; if (!N) return null;
+  try { const L = JSON.parse(localStorage.getItem('ferme-portraits-refaits') || '{}') || {}, P = JSON.parse(localStorage.getItem('ferme-portraits-refaits-p') || '{}') || {}, k = [N, q.coiffe || '', q.cape || '', '', q.arme || ''].join('|'), kp = P[c + '|' + e.perso.nom];
+    if (L[k]) return L[k]; if (kp && L[kp] && kp.split('|')[0] === N) return L[kp]; } catch (err) { /* rien */ }
+  return 'assets/icones/heros-' + (f ? 'feminin-' : '') + c + '.png'; };
 function lnPortraitGarde(e) { /* { src, exact } : le portrait de cette apparence, sinon le dernier de cette partie */
   if (e && e.perso && e.perso.classe === 'roub' && window.portraitRoub) return { src: window.portraitRoub(e), exact: true }; /* (le Roublard a l'essai en local, 29zzv-roublard.js) */
+  { const d = portraitDessin(e); if (d) return { src: d, exact: true }; }
   const L = lnLirePortraits(), sig = lnSigPortrait(e); if (L.s[sig]) return { src: L.s[sig], exact: true };
   const v = L.p[lnClePartie(e)]; return v && L.s[v] ? { src: L.s[v], exact: false } : null;
 }

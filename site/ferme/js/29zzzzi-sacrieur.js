@@ -11,7 +11,7 @@
    - ultis : SANG FIGE (ralentit), MAREE DE SANG (la faux), MISE A MORT (le couperet).
    Payer sa vie ne peut jamais le tuer. Du sang en aplats, facon dessin anime : jamais de plaie ni de chair. */
 const SACRI_PRET = true;   /* (allume le 25/12/2026 : la classe apparait dans le mode test de Mathieu, sur son seul compte ; false : nulle part en ligne) */
-const SACRI = { actif: (typeof TEST !== 'undefined' && !!TEST) || /^(localhost|127\.0\.0\.1)$/.test(location.hostname),
+const SACRI = { actif: (typeof TEST !== 'undefined' && !!TEST) || /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || CLASSES_DESSIN_ICI,   /* (CLASSES_DESSIN_ICI, 02-donnees.js : en vrai perso sur le compte de Mathieu) */
   portee: 1 * S,
   prix: { deg: 0.8, degMax: 0.6, res: 0.4, resMax: 0.3 },
   etapes: [0.7, 0.5, 0.3], retour: 0.05,                                                   /* (sous 70, 50 et 30 % de vie ; on ne revient en arriere que 5 points au-dessus) */

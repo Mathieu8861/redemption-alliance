@@ -55,7 +55,7 @@
      montre a la visite suivante. Le cache des portraits du jeu (ferme-portraits) n'est pas touche. */
 (() => {
   if (typeof portraitPerso !== 'function') return;
-  const CLE_REF = 'ferme-portraits-refaits', NOMS = { iop: ['iop', 'iopF'], osa: ['osa', 'osaF'], cra: ['craElfe', 'craElfeF'], roub: ['raton', 'ratonF'] };   /* (roub : le Roublard, 13/12/2026) */
+  const CLE_REF = 'ferme-portraits-refaits', NOMS = { iop: ['iop', 'iopF'], osa: ['osa', 'osaF'], cra: ['craElfe', 'craElfeF'], roub: ['raton', 'ratonF'], sacri: PORTRAITS_DESSIN.sacri, enu: PORTRAITS_DESSIN.enu };   /* (roub : le Roublard, 13/12/2026) */
   /* (14/12/2026 : lus a chaque fois, pas au chargement ; sur le compte de Mathieu, ce fichier arrive des l'accueil et window.ESSAI_Q n'est pose qu'au lancement de la partie, 29zzw) */
   const mU = () => (window.ESSAI_Q || location.search).match(/[?&](iop2|osa2|cra2)=(1|f)/i), clU0 = () => { const m = mU(); return m ? m[1].toLowerCase().slice(0, 3) : null; }, nomU0 = () => { const m = mU(); return m ? NOMS[clU0()][m[2].toLowerCase() === 'f' ? 1 : 0] : null; };
   const apIci0 = () => typeof AP_ICI !== 'undefined' && !!AP_ICI, clS = () => (typeof S_ !== 'undefined' && S_ && S_.perso && S_.perso.classe) || null;
@@ -78,7 +78,7 @@
     const eq = e.equip || {}; let best = null, sc0 = 0;
     Object.keys(L).forEach((k) => { const x = k.split('|'); if (x[0] !== n) return; const sc = (eq.coiffe && baseId(x[1]) === baseId(eq.coiffe) ? 2 : !eq.coiffe && !x[1] ? 2 : 0) + (eq.cape && baseId(x[2]) === baseId(eq.cape) ? 1 : !eq.cape && !x[2] ? 1 : 0);
       if (sc > 0 && sc >= sc0) { sc0 = sc; best = k; } });
-    return best ? L[best] : null; };
+    return best ? L[best] : portraitDessin(e); };   /* (le Sacrieur et l'Enutrof sans aucune photo : le portrait de leur classe, 25/12/2026) */
   const ancienPP = portraitPerso, faits = {}; let R = null;
   const persoSq = () => { let G = null, V = null; try { scene.traverse((o) => { if (o.userData && o.userData.nomSq && o.userData.anim) { if (!G) G = o; if (!V && o.visible) V = o; } }); } catch (e) { /* rien */ } return V || G; };   /* (14/12/2026 : plusieurs persos refaits charges dans le mode test du compte de Mathieu, 29zzw : celui qui se voit) */
   /* (14/12/2026, « les anciens faudra plus les voir nulle part du tout, peu importe la raison », Mathieu) : sur son compte (AP_ICI), jamais l'ancien perso en
@@ -147,14 +147,14 @@
   const TAILLE_CARTE = 0.8; /* (12/12/2026, « reduire un peu la taille de nos personnages dedans », Mathieu : le perso refait a 80 % de l'ancienne echelle) */
   const photoCarte = (G) => { const P = typeof PORTRAIT_HEROS !== 'undefined' ? PORTRAIT_HEROS : { w: 360, h: 460, corps: 0.56 }, tg = Math.tan(12 * Math.PI / 180);
     const r = photo(G, (t) => ({ W: P.w * 2, H: P.h * 2, fov: 2 * Math.atan(2 * tg) * 180 / Math.PI, dist: Math.max(0.1, t.y) / (P.corps * TAILLE_CARTE) / (2 * tg), h: 0.12 }));
-    return r && r.height > P.h * P.corps * TAILLE_CARTE * 0.85 && r.height < P.h * P.corps * TAILLE_CARTE * 1.8 && r.width < r.height * 1.4 ? r.toDataURL('image/png') : null; }; /* (une photo prise trop tot, perso pas encore a sa taille, sort a la mauvaise echelle : jetee, on reessaie) */
-  let vuDepuis = 0;
+    return r && r.height > P.h * P.corps * TAILLE_CARTE * 0.85 && r.height < P.h * P.corps * TAILLE_CARTE * (/^enu/.test(G.userData.nomSq) ? 3 : 1.8) && r.width < r.height * 1.4 ? r.toDataURL('image/png') : null; }; /* (l'Enutrof est petit et sa pioche bien plus haute que lui) */ /* (une photo prise trop tot, perso pas encore a sa taille, sort a la mauvaise echelle : jetee, on reessaie) */
+  let vuDepuis = 0; const rates = {};   /* (une tenue dont la photo est refusee dix fois : on n'y revient plus, chaque essai redessine le perso) */
   setInterval(() => {   /* en jeu : la carte du perso refait, gardee pour l'accueil (le perso en place depuis 6 s au moins, hors combat) */
     if ((typeof enAccueil !== 'undefined' && enAccueil) || typeof S_ === 'undefined' || !S_ || !S_.perso || (typeof combat !== 'undefined' && combat)) { vuDepuis = 0; return; }
     const G = persoSq(); if (!G || !pret(G) || G.userData.nomSq !== nomActuel()) { vuDepuis = 0; return; }
     if (!vuDepuis) vuDepuis = performance.now(); if (performance.now() - vuDepuis < 6000) return;
-    const k = cleDe(G.userData.nomSq, S_.equip); if (lire()[k]) return;
-    try { const src = photoCarte(G); if (src) { garder(k, src); if (!(typeof MODE_TEST !== 'undefined' && MODE_TEST) && G.userData.nomSq === nomDe(S_)) { const P = lireP(); P[clePartie(S_)] = k; localStorage.setItem(CLE_P, JSON.stringify(P)); } } } catch (e) { console.warn('carte refaite', e); }   /* (la photo de cette partie, hors mode test : pas une tenue d'essai) */
+    const k = cleDe(G.userData.nomSq, S_.equip); if (rates[k] > 9 || lire()[k]) return;
+    try { const src = photoCarte(G); if (src) { garder(k, src); if (!(typeof MODE_TEST !== 'undefined' && MODE_TEST) && G.userData.nomSq === nomDe(S_)) { const P = lireP(); P[clePartie(S_)] = k; localStorage.setItem(CLE_P, JSON.stringify(P)); } } else rates[k] = (rates[k] || 0) + 1; } catch (e) { console.warn('carte refaite', e); }   /* (la photo de cette partie, hors mode test : pas une tenue d'essai) */
   }, 2500);
   if (typeof portraitDePartie === 'function') { const ancienPdp = portraitDePartie; portraitDePartie = async function (e) { const s = refaitDe(e); if (s) return s; if (e && e.perso && e.perso.classe === clActuel() && persoSq()) return null; return apIci() && nomDe(e) ? AP_VIDE : ancienPdp.apply(this, arguments); }; } /* (la classe de la page deja en jeu : son ancien modele est retouche par l'essai, le redessiner donne un perso coupe ; on garde l'ancien portrait enregistre) */
   if (typeof lnPortraitGarde === 'function') { const ancienG = lnPortraitGarde; lnPortraitGarde = (e) => { const s = refaitDe(e); return s ? { src: s, exact: true } : apIci() && nomDe(e) ? { src: AP_VIDE, exact: true } : ancienG(e); }; } /* (pas encore de photo refaite : l'ancien portrait garde) */

@@ -152,6 +152,7 @@ function sansPartieActive(sauve) { /* effacer la partie en cours : la premiere d
 let herosR = null; const PORTRAIT_HEROS = { w: 360, h: 460, corps: 0.56 };
 async function portraitDePartie(e) {
   if (e && e.perso && e.perso.classe === 'roub' && window.portraitRoub) return window.portraitRoub(e); /* (le Roublard a l'essai en local : sa photo de raton, 29zzv-roublard.js) */
+  { const d = portraitDessin(e); if (d) return d; } /* (le Sacrieur et l'Enutrof : 05b-lanceur.js) */
   const eq = e.equip || {}, m = modeleDe(e.perso.classe, e.perso.look, e.perso.sexe === 'f' ? 'f' : 'm');
   await assurerLook(m); if (eq.coiffe || eq.cape || eq.arme) { await assurerVisuels(); await assurerTardifsDe(eq); }
   const S0 = S_; S_ = e.equip ? e : Object.assign({}, e, { equip: {} }); let g;

@@ -47,6 +47,9 @@ const P12_ICI = (() => { try { return P12_COMPTES.includes(localStorage.getItem(
 const SORTIE_P12 = SORTIE_P12_TOUS || P12_ICI, P12_LA = SORTIE_P12, p12Ouvert = () => SORTIE_P12;
 /* LES BWORKS DANS NOTRE STYLE POUR TOUS (25/12/2026) : true des que Mathieu dit oui. STYLE_LA : le moteur du style est charge (27zb-style-dessin.js) */
 const BWORKS_SORTIS = false, STYLE_LA = P12_LA || BWORKS_SORTIS;
+/* LE SACRIEUR ET L'ENUTROF EN VRAIS PERSOS (25/12/2026, « sur ma partie tu mets tout comme d'hab », Mathieu, par Discord) : sur son seul compte, hors mode test, les deux
+   classes sont dans l'ecran de creation et leur partie s'enregistre. Pour les joueurs, elles n'existent pas. A leur sortie : CLASSES_DESSIN_ICI = true */
+const CLASSES_DESSIN_ICI = P12_ICI;
 const p12ControlerCompte = (compte) => { if (SORTIE_P12_TOUS || !compte) return false; const veut = P12_COMPTES.includes(compte); if (veut === P12_ICI) return false;
   try { if (veut) localStorage.setItem(P12_CLE, compte); else localStorage.removeItem(P12_CLE); if (P12_COMPTES.includes(localStorage.getItem(P12_CLE)) !== veut) return false; } catch (e) { return false; }
   location.reload(); return true; };

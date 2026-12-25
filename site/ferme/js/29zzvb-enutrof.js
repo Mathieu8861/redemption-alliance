@@ -13,7 +13,7 @@
    la pelle devient une pioche ; la Pelle tellurique devient la VEINE D'OR (memes chiffres) ; passif FILON ; trois sorts de plus (Wagonnet, Galerie, Ruee vers l'or) ;
    la Fievre de l'or couvre les monstres d'or, le Coup de grisou explose. Les effets et les nouveaux sorts sont dans 29zzza-mineur.js.
    Les effets reprennent la boite a outils du jeu (22b-effets.js) ; les pieces d'or sont des formes simples, partagees. Le modele : traces/perso-v2/essai-enutrof.js. */
-const ENU = { actif: (typeof TEST !== 'undefined' && !!TEST) || /^(localhost|127\.0\.0\.1)$/.test(location.hostname),
+const ENU = { actif: (typeof TEST !== 'undefined' && !!TEST) || /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || CLASSES_DESSIN_ICI,   /* (CLASSES_DESSIN_ICI, 02-donnees.js : en vrai perso sur le compte de Mathieu) */
   vitesse: 4.8 / 5.6,                                    /* (« elle est lente » : 4,8 de base, contre 5,6 au Iop et 5,3 a l'Osamodas) */
   portee: 4 * S, melee: 1.5 * S, kMelee: 1.25,
   or: { k: 0.7, t: 2 },                                  /* (le Poids de l'or : -30 % de vitesse pendant 2 s) */
@@ -53,8 +53,7 @@ Object.keys(OBJETS).filter((k) => /^arme-arc-/.test(k) || /^leg-.+-arc$/.test(k)
   if (OBJETS[id]) return; OBJETS[id] = Object.assign({}, o, { id, classe: 'enu', type: o.type ? 'pelle' : o.type, icone: iconePelle(id), visuel: undefined, cale: undefined, stats: Object.assign({}, o.stats),
     nom: o.nom.replace(/^Arc\b/, 'Pioche').replace(/\bArc\b/, 'Pioche'), base: o.base ? o.base.replace(/^arme-arc-/, 'arme-pelle-').replace(/-arc$/, '-pelle') : o.base }); });
 setTimeout(() => { try { if (typeof CLASSES_CONTACT !== 'undefined') CLASSES_CONTACT.enu = 'Enutrof'; if (typeof BUGS_CLASSES !== 'undefined') BUGS_CLASSES.enu = 'Enutrof'; if (typeof COUL_MULTI !== 'undefined') COUL_MULTI.enu = '#ffc23a'; } catch (e) { /* rien */ } }, 0);
-/* son portrait sur l'ecran des parties : la photo faite en jeu (essai-commun.js), sinon son portrait fixe */
-window.portraitEnu = (e) => { const eq = e.equip || {}; try { const L = JSON.parse(localStorage.getItem('ferme-portraits-refaits') || '{}'), f = !e.perso || e.perso.sexe === 'f', k = (window.ENU_DESSIN ? (f ? 'enuDF|' : 'enuDH|') : (f ? 'enuF|' : 'enuH|')) + (eq.coiffe || '') + '|' + (eq.cape || '') + '|'; if (L[k]) return L[k]; } catch (er) { /* rien */ } return 'assets/icones/heros-' + (e.perso && e.perso.sexe !== 'f' ? '' : 'feminin-') + 'enu.png'; };
+/* (son portrait sur l'ecran des parties : portraitDessin, 05b-lanceur.js) */
 
 /* ---------- la boite a outils ---------- */
 const enuI = () => { const P = typeof paysanMesh !== 'undefined' ? paysanMesh : null, I = P && P.userData.raton; return I && I.pointe ? I : null; };
