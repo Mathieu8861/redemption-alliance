@@ -5,7 +5,7 @@
    Rien ne change au combat : memes degats, memes portees, memes zones, memes delais, meme vitesse, meme hauteur. Le Dragon Cochon TITAN de l'ile garde l'ancien modele (27q, 27w).
    Ce qui change a l'oeil : ses gros coups, son envol et son bain sont joues par tout son corps, les sabots au sol (avant, le code penchait et enfoncait le modele). */
 if (P12_LA && window.ELANCES12 && typeof choisirVersionCo === 'function' && MONSTRES.dragonCochon) {
-const { EL_MODELE } = window.ELANCES12, VERSION_DK = '20261225a', CLE_DK = 'dragon-cochon-v4', DKO = MONSTRES.dragonCochon, K_DK = 4.0 / 2.664, RECUL_DK = 0.5; /* (4,0 : la hauteur de l'ancien ; RECUL_DK : son groin depasse autant devant lui que celui de l'ancien) */
+const { EL_MODELE } = window.ELANCES12, VERSION_DK = '20261225b', CLE_DK = 'dragon-cochon-v4', DKO = MONSTRES.dragonCochon, K_DK = 4.0 / 2.664, RECUL_DK = 0.15; /* (4,0 : la hauteur de l'ancien ; RECUL_DK : son groin depasse autant devant lui que celui de l'ancien) */
 const DK = { type: 'dragonCochonV2', modele: CLE_DK, n: 'dragon-cochon', h: 4.0, h0: 2.664, teinte: '#d8a070', lames: [], depart: ['tete', [0, 0.86, 2.55]],
   impacts: { coup_1: 0.36, coup_2: 0.5, coup_3: 0.34, envol_1: 1.3, sort_1: 0.5, seisme_1: 1.5, charge_1: 1.45, bain_1: 1.0, rugir_1: 0.34 } };
 const dcV2 = (mo) => !!(mo && mo.d && mo.d.modele === CLE_DK), COUP_DK = { groin: 'coup_1', pietine: 'coup_2', queue: 'coup_3' };
