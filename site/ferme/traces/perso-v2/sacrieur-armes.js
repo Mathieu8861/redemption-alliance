@@ -18,7 +18,7 @@ window.sacriArmes = window.sacriArmes || (() => {
   /* les icones : une par paire, la meme pour la version rare ; et leur nom (celles qui venaient de l'epee du Iop s'appelaient encore « Épée ») */
   function icones() { if (typeof OBJETS === 'undefined') return 0; let n = 0; Object.keys(OBJETS).forEach((id) => { if (!/^arme-poings-|^leg-.+-poings/.test(id)) return; const t = theme(id); if (/^arme-/.test(id) && /^Épée/.test(OBJETS[id].nom || '')) OBJETS[id].nom = OBJETS[id].nom.replace(/^Épée/, 'Gantelets'); if (t && t !== 'base' && OBJETS[id].icone === 'arme-poings-base') { OBJETS[id].icone = 'arme-poings-' + t; n++; } }); return n; }
   const FICHIERS = {}, MATS = {};
-  const charger = (t) => FICHIERS[t] || (FICHIERS[t] = new Promise((ok, ko) => chargeur.load(DOS + 'gantelets-' + t + '.glb?v=' + VERSION, (gl) => { gl.scene.updateMatrixWorld(true); ok(gl); }, undefined, ko)).catch((e) => { FICHIERS[t] = null; throw e; }));
+  const charger = (t) => FICHIERS[t] || (FICHIERS[t] = new Promise((ok, ko) => chargeur.load(DOS + 'gantelets-' + t + '.glb?v=' + VERSION, (gl) => { sansTrait(gl).scene.updateMatrixWorld(true); ok(gl); }, undefined, ko)).catch((e) => { FICHIERS[t] = null; throw e; }));
   const matiere = (t, map) => MATS[t] || (MATS[t] = SACRI_MODELE.matiere(map, true));   /* (la matiere du Sacrieur : quatre tons a bords nets, le trait dans le maillage) */
   const femme = (I) => (I.femme != null ? !!I.femme : I.sexe ? I.sexe === 'f' : /-f\/?$/.test(String((window.SACRI_MODELE && SACRI_MODELE.dos) || '')));
   const SUIVIS = [];   /* les persos suivis : { I, etat(), theme, tour, L (les pieces), vu } */

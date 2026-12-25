@@ -183,9 +183,20 @@ async function chargerSquelettes(noms) {
     await (SQ_EN_COURS[nom] = SQ_EN_COURS[nom] || chargerSquelette(nom, url, h).finally(() => { delete SQ_EN_COURS[nom]; }));
   }
 }
+/* pas de contour noir sur les persos (« je prefere sans les contours noirs partout », 07/12/2026, et « on avait pas dit qu'on arretait les contours noirs partout ? », 25/12/2026, Mathieu) : les modeles du
+   Sacrieur et de l'Enutrof portent leur trait dans le fichier, une coque dont les faces tournent a l'envers de leurs normales. Elle est retiree au chargement, avant toute copie ; les lignes dessinees
+   (bouche, rides, doigts) restent, l'ordre des sommets ne change pas. window.PERSO_SANS_CONTOUR = false avant l'entree en jeu la garde. */
+function sansTrait(gl) { if (window.PERSO_SANS_CONTOUR === false || !gl || gl.sansTrait) return gl; gl.sansTrait = true; const vides = [];
+  gl.scene.traverse((x) => { const nom = x.isMesh && x.material ? String(x.material.name) : ''; if (!/^(encre|peau)$/.test(nom) || !x.geometry.index) return; const g = x.geometry, X = g.index, P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, encre = nom === 'encre';
+    if (!N) { if (encre) vides.push(x); return; } if (!encre && !U) return; let u0 = Infinity; if (!encre) for (let i = 0; i < U.count; i++) u0 = Math.min(u0, U.getX(i));
+    const L = [], T3 = [], coque = new Uint8Array(P.count), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3(), m = new THREE.Vector3();
+    for (let i = 0; i < X.count; i += 3) { const q = X.getX(i), r = X.getX(i + 1), t = X.getX(i + 2); if (encre || (U.getX(q) === u0 && U.getX(r) === u0 && U.getX(t) === u0)) { a.fromBufferAttribute(P, q); b.fromBufferAttribute(P, r).sub(a); c.fromBufferAttribute(P, t).sub(a); n.fromBufferAttribute(N, q).add(m.fromBufferAttribute(N, r)).add(m.fromBufferAttribute(N, t)); if (b.cross(c).dot(n) < 0) { coque[q] = coque[r] = coque[t] = 1; continue; } T3.push(L.length); } L.push(q, r, t); }
+    if (T3.length) { const hors = new Set(T3.filter((i) => coque[L[i]] + coque[L[i + 1]] + coque[L[i + 2]] > 1)); if (hors.size) { const K = L.slice(); L.length = 0; for (let i = 0; i < K.length; i += 3) if (!hors.has(i)) L.push(K[i], K[i + 1], K[i + 2]); } }   /* (une face douteuse accrochee a la coque part avec elle ; une ligne dessinee ne la touche pas) */
+    if (!L.length) vides.push(x); else if (L.length < X.count) g.setIndex(new THREE.BufferAttribute(X.array instanceof Uint32Array ? new Uint32Array(L) : new Uint16Array(L), 1)); });
+  vides.forEach((x) => { if (x.parent) x.parent.remove(x); x.geometry.dispose(); }); return gl; }
 async function chargerSquelette(nom, url, h) {
   {
-    try { const gl = await new Promise((ok, ko) => chargeur.load(url + '?v=' + VERSION_MODELES, ok, undefined, ko)); preparerSquelette(gl.scene);
+    try { const gl = await new Promise((ok, ko) => chargeur.load(url + '?v=' + VERSION_MODELES, ok, undefined, ko)); if (/^enuD[FH]/.test(nom)) sansTrait(gl); preparerSquelette(gl.scene);
       gl.scene.updateMatrixWorld(true); const hips = gl.scene.getObjectByName('mixamorigHips');
       const vit = {}, impacts = {}, trajets = {}; gl.animations.forEach((c) => { if (familleDe(c.name) === 'roulade') trajets[c.name] = trajet(c, hips); vit[c.name] = surPlace(c, hips); });
       if (ALLURES[nom]) gl.animations.forEach((c) => { const x = ALLURES[nom][familleDe(c.name)]; if (x) vit[c.name] = x; });

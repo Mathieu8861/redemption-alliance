@@ -64,7 +64,7 @@ window.enuDessin = window.enuDessin || (() => {
       let bout = null, bas = 9; const v = new T.Vector3(); f.updateMatrixWorld(true);   /* (la pointe et le bas du manche, dans les memes reperes qu'avant) */
       src.updateMatrixWorld(true); src.traverse((x) => { if (!x.isMesh || x.material.name === 'encre') return; const A = x.geometry.attributes.position, nz = A.normalized ? 1 / 32767 : 1; for (let i = 0; i < A.count; i++) { v.fromBufferAttribute(A, i).multiplyScalar(nz).applyMatrix4(x.matrixWorld).multiplyScalar(k); if (!bout || v.x > bout.x) bout = v.clone(); bas = Math.min(bas, v.y); } });
       D.bout = bout.applyMatrix4(inv); D.bas = bas; }).catch((e) => console.warn('enutrof du dessin : pioche', th, e)); }
-  const ARMES = {}, chargerArme = (n) => ARMES[n] || (ARMES[n] = new Promise((ok, ko) => chargeur.load(DOS_ARMES + n + '.glb?v=' + VERSION_ARMES, (gl) => { gl.scene.updateMatrixWorld(true); ok(gl); }, undefined, ko)).catch((e) => { ARMES[n] = null; throw e; }));
+  const ARMES = {}, chargerArme = (n) => ARMES[n] || (ARMES[n] = new Promise((ok, ko) => chargeur.load(DOS_ARMES + n + '.glb?v=' + VERSION_ARMES, (gl) => { sansTrait(gl).scene.updateMatrixWorld(true); ok(gl); }, undefined, ko)).catch((e) => { ARMES[n] = null; throw e; }));
   /* la pioche d'origine aux couleurs de l'arme portee : le fer de la palette change, ses quatre tons gardent leur ecart ; une arme legendaire a le bois sombre */
   const PAL = {};
   function teindrePioche(pc, couleur, leg) { if (!pc) return; const cle = (couleur || '') + (leg ? '|leg' : '');
@@ -78,7 +78,7 @@ window.enuDessin = window.enuDessin || (() => {
       x.material.map = PAL[cle]; }); }
 
   /* les tenues : une coiffe et une cape a la fois, chargees quand elles sont portees */
-  const VERSION_ENU = '20261225b'; /* (la version de ses modeles et de ses tenues, a changer quand l'un d'eux est refait : jamais VERSION_MODELES) */ const FICHIERS = {}, charger = (url) => FICHIERS[url] || (FICHIERS[url] = new Promise((ok, ko) => chargeur.load(url + '?v=' + VERSION_ENU, (gl) => { gl.scene.updateMatrixWorld(true); ok(gl); }, undefined, ko)).catch((e) => { FICHIERS[url] = null; throw e; }));
+  const VERSION_ENU = '20261225b'; /* (la version de ses modeles et de ses tenues, a changer quand l'un d'eux est refait : jamais VERSION_MODELES) */ const FICHIERS = {}, charger = (url) => FICHIERS[url] || (FICHIERS[url] = new Promise((ok, ko) => chargeur.load(url + '?v=' + VERSION_ENU, (gl) => { sansTrait(gl).scene.updateMatrixWorld(true); ok(gl); }, undefined, ko)).catch((e) => { FICHIERS[url] = null; throw e; }));
   const TOUR = { coiffe: 0, cape: 0 };
   async function porter(G, peau, sq, quoi, cle) { const ch = quoi + 'Sq', D = G.userData, mien = D['tour_' + quoi] = ++TOUR[quoi];
     if (!cle || !FAITES[quoi].includes(cle)) { retirer(G, quoi); D[quoi + 'Info'] = { absente: !!cle, cle: cle || '' }; if (cle && quoi === 'cape') D.capeSq = { pano: cle, absente: true, objets: [] }; return; }
