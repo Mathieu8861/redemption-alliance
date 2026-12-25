@@ -50,7 +50,7 @@ async function porterSphere(cle) { /* montre (ou retire, cle = null) la sphere q
   const S = SPHERES_RUNIQUES[cle], src = await chargerSphere(cle); if (SPH.cle !== cle) return;
   const g = new T.Group(), m = src.clone(true), dedans = S.grenouille === 'dedans', dessus = S.grenouille === 'dessus', da = daSph(), B = (da === 'B' && !!S.fichierB) || (da === 'C' && !!S.fichierC), mats = new Set();
   m.traverse((o) => { if (!o.isMesh) return; const map = o.material.map; if (map) { map.encoding = T.LinearEncoding; map.needsUpdate = true; } o.material = new T.MeshToonMaterial({ color: '#ffffff', map: map || null, gradientMap: grad, emissive: '#ffffff', emissiveMap: map || null, emissiveIntensity: B ? 0.22 : 0.38, side: dedans ? T.DoubleSide : T.FrontSide }); mats.add(o.material); o.castShadow = true; }); /* (une lueur propre : c'est un objet magique ; la Couvee ouverte montre aussi son dedans) */
-  m.scale.setScalar(S.taille); g.add(m); if (B) habillerSphB(g, mats, da === 'C' ? RENDU_SPH_C : RENDU_SPH);
+  m.scale.setScalar(S.taille); g.add(m); if (B) habillerSphB(g, mats, da === 'C' ? RENDU_SPH_C : RENDU_SPH); if (sansTraitVivant()) sansFaceArriere(g); /* (25/12/2026, « plus de contour noir partout », Mathieu) */
   if (dedans) garnirCouvee(m);
   if (dessus) m.add(new T.Mesh(new T.SphereGeometry(0.435, 32, 24), new T.MeshBasicMaterial({ color: '#b4ff3c', transparent: true, opacity: 0.42, depthWrite: false }))); /* (la sphère fermee : sa poche de liquide vert vif, la grenouille assise sur le dessus) */
   const plus = { transparent: true, depthWrite: false, blending: T.AdditiveBlending };
@@ -92,7 +92,7 @@ async function porterGrenouille(oui) {
   const src = await GREN.chargeDe[f]; if (!GREN.oui || GREN.g) return; const mats = new Set();
   const m = src.clone(true); m.traverse((o) => { if (!o.isMesh) return; const map = o.material.map; if (map) { map.encoding = T.LinearEncoding; map.needsUpdate = true; } o.material = new T.MeshToonMaterial({ color: '#ffffff', map: map || null, gradientMap: grad }); mats.add(o.material); o.castShadow = true; });
   const b = new T.Box3().setFromObject(m), s = HAUT_GREN / Math.max(0.001, b.max.y - b.min.y); m.scale.setScalar(s); m.position.y = -b.min.y * s; m.rotation.y = ROT_GREN; /* (les pattes posees sur le nenuphar) */
-  const g = new T.Group(), corps = new T.Group(); corps.rotation.order = 'YXZ'; corps.add(m); /* (YXZ : elle se penche vers ou elle regarde) */ g.add(corps); g.scale.setScalar(TAILLE_GREN / HAUT_GREN); if (B) habillerSphB(g, mats, da === 'C' ? RENDU_SPH_C : RENDU_SPH); GREN.g = g; GREN.corps = corps; accrocherGrenouille();
+  const g = new T.Group(), corps = new T.Group(); corps.rotation.order = 'YXZ'; corps.add(m); /* (YXZ : elle se penche vers ou elle regarde) */ g.add(corps); g.scale.setScalar(TAILLE_GREN / HAUT_GREN); if (B) habillerSphB(g, mats, da === 'C' ? RENDU_SPH_C : RENDU_SPH); if (sansTraitVivant()) sansFaceArriere(g); GREN.g = g; GREN.corps = corps; accrocherGrenouille();
 }
 function accrocherGrenouille() { /* sur le nenuphar de la Couvee eclose (la grenouille et la sphere se chargent chacune de leur cote : la premiere arrivee attend l'autre) */
   if (!GREN.g || !SPH.g || !(SPH.dedans || SPH.dessus) || GREN.g.parent === SPH.g) return;
