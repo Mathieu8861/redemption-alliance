@@ -128,7 +128,11 @@ function boucle(t) {
    oblige de supprimer celle de l'Osa ; limite a 3 pour le moment », Mathieu) : la partie en cours EST la sauvegarde ; les autres y sont rangees
    (S_.parties = { 2: {...}, 3: {...} }, S_.emplacement = le numero de celle en cours). Une seule sauvegarde, ici et en ligne, rien de change dans la base
    (environ 20 Ko par partie). Changer de partie se fait depuis l'accueil : la sauvegarde est ecrite, la page se recharge et lance la partie choisie. */
-const MAX_PARTIES = AP_ICI ? 4 : 3; /* (14/12/2026 au soir, « le 4eme emplacement doit pas etre visible pour les autres joueurs », Mathieu : 4 sur son seul compte, AP_ICI ; 3 pour les joueurs, une 4e partie deja creee reste gardee dans la sauvegarde) */ /* (14/12/2026, « ouvrir 1 slot en plus de creation de personnage, la on est limite a 3 », Mathieu : 4 ; la sauvegarde la plus lourde fait 67 Ko en base pour 1 Mo permis) */
+const MAX_PARTIES = AP_ICI ? 4 : 3;
+/* (25/12/2026, « tu peux me mettre le droit de creer encore 2 persos sur ma partie dans le lanceur ? », Mathieu) : 6 emplacements sur son seul compte (estAdmin), les joueurs gardent
+   MAX_PARTIES. Une partie deja creee plus loin reste toujours montree. Au-dela de 4 cartes, la grille defile de gauche a droite dans le meme cadre (lnDefiler, 05b-lanceur.js) */
+const maxParties = (sauve) => Math.max(typeof estAdmin === 'function' && estAdmin() ? 6 : MAX_PARTIES, (sauve && sauve.emplacement) || 1, ...Object.keys((sauve && sauve.parties) || {}).map(Number).filter((k) => k > 0 && k < 13 && sauve.parties[k] && sauve.parties[k].perso));
+/* (14/12/2026 au soir, « le 4eme emplacement doit pas etre visible pour les autres joueurs », Mathieu : 4 sur son seul compte, AP_ICI ; 3 pour les joueurs, une 4e partie deja creee reste gardee dans la sauvegarde) */ /* (14/12/2026, « ouvrir 1 slot en plus de creation de personnage, la on est limite a 3 », Mathieu : 4 ; la sauvegarde la plus lourde fait 67 Ko en base pour 1 Mo permis) */
 const sansParties = (e) => { const x = Object.assign({}, e); delete x.parties; delete x.emplacement; return x; };
 function ecrirePartie(etat, lancerApres) { S_ = etat; try { localStorage.setItem(CLE, JSON.stringify(etat)); if (lancerApres) sessionStorage.setItem('ferme-lancer', '1'); } catch (err) { /* rien */ } nuageMarquer(); location.reload(); }
 function prendrePartie(sauve, k) { /* la partie k devient celle en cours, celle en cours est rangee */
@@ -197,7 +201,7 @@ function ouvrirAccueil() {
       '<button class="btn kamas" data-jouer="' + k + '">' + (k === actif ? 'Reprendre' : 'Jouer') + '</button></div>'; };
   const rendre0 = () => {
     const choix = !!(sauve && sauve.perso && creer == null); carte.classList.toggle('nuit', choix); /* (le ciel de nuit : l'ecran des parties seulement) */
-    if (choix) { carte.innerHTML = '<h1>Ferme d\'Incarnam</h1>' + bandeauCompte() + '<p class="parties-titre">Tes parties (' + MAX_PARTIES + ' au plus)</p><div class="heros-grille">' + Array.from({ length: MAX_PARTIES }, (_, i) => i + 1).map(ligneP).join('') + '</div>';
+    if (choix) { carte.innerHTML = '<h1>Ferme d\'Incarnam</h1>' + bandeauCompte() + '<p class="parties-titre">Tes parties (' + maxParties(sauve) + ' au plus)</p><div class="heros-grille">' + Array.from({ length: maxParties(sauve) }, (_, i) => i + 1).map(ligneP).join('') + '</div>';
       carte.querySelectorAll('img[data-portrait]').forEach((im) => { const e = partieDe(+im.dataset.portrait); if (!e) return;
         const poser = (src) => { if (!src || !im.isConnected) return; const n = new Image(); n.onload = () => { if (!im.isConnected) return; im.style.width = (n.naturalWidth * ECHELLE_HEROS).toFixed(1) + 'px'; if (LANCEUR) lnTaillePortrait(im, n.naturalHeight * ECHELLE_HEROS); im.src = src; im.classList.add('rendu'); }; n.src = src; };
         const garde = LANCEUR ? lnPortraitGarde(e) : null; if (garde) { poser(garde.src); if (garde.exact) return; } /* (le portrait garde dans ce navigateur, tout de suite : 05b-lanceur.js) */

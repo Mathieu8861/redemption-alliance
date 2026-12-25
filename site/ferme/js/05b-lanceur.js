@@ -201,7 +201,30 @@ function lanceurHabiller() {
   { const c = A.querySelector('.ln-compte'), ok = ENLIGNE && !!enLigneSv.compte; c.hidden = !ok; /* (le compte, dans la barre : il remplace le bandeau de la carte) */
     if (ok) c.innerHTML = '<span class="av">' + echapper((enLigneSv.pseudo || '?').charAt(0).toUpperCase()) + imgAvatar() + '</span><span class="qui">' + echapper(enLigneSv.pseudo) + '<small>' + (enLigneSv.invite ? 'Compte de jeu' : 'Connecté avec Discord') + '</small></span><button data-deconnexion>Changer</button>'; }
   if (carte.querySelector('.heros-grille') && !carte.querySelector('.ln-gros')) carte.insertAdjacentHTML('beforeend', '<button class="ln-gros" data-ln-jouer>Jouer</button><p class="ln-sous"></p>');
-  lnMajJouer(carte); lnVerifierCompte(carte);
+  lnDefiler(carte); lnMajJouer(carte); lnVerifierCompte(carte);
+}
+/* LES PERSOS DEFILENT DE GAUCHE A DROITE (25/12/2026, « qu'on puisse faire defiler les personnages de gauche a droite sans devoir modifier la taille de l'encart »,
+   Mathieu) : au-dela de quatre cartes, la grille garde ses cartes a la meme taille, dans le meme cadre, et defile : deux fleches sur les bords, la souris qu'on
+   glisse, le doigt, les fleches du clavier. L'ecran s'ouvre sur la partie en cours. Quatre cartes ou moins : rien ne change */
+function lnDefiler(carte) {
+  const g = carte.querySelector('.heros-grille'); if (!g || g.children.length < 5 || g.closest('.ln-defile')) return;
+  const z = document.createElement('div'), svg = (d) => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>'; z.className = 'ln-defile'; g.before(z); z.append(g);
+  z.insertAdjacentHTML('beforeend', '<button type="button" class="ln-fleche g" aria-label="Voir les personnages à gauche">' + svg('M15 4 7 12l8 8') + '</button><button type="button" class="ln-fleche d" aria-label="Voir les personnages à droite">' + svg('m9 4 8 8-8 8') + '</button>');
+  const [fg, fd] = z.querySelectorAll('.ln-fleche'), doux = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  const maj = () => { const m = g.scrollWidth - g.clientWidth; fg.hidden = g.scrollLeft < 4; fd.hidden = g.scrollLeft > m - 4; };
+  const montrer = (h, b) => { const r = h.getBoundingClientRect(), q = g.getBoundingClientRect(), bord = 8, dx = r.left < q.left + bord ? r.left - q.left - bord : r.right > q.right - bord ? r.right - q.right + bord : 0; if (Math.abs(dx) > 1) g.scrollBy({ left: dx, behavior: b }); };
+  g.addEventListener('scroll', maj, { passive: true }); if (window.ResizeObserver) new ResizeObserver(maj).observe(g);
+  [[fg, -1], [fd, 1]].forEach(([f, s]) => f.addEventListener('click', (e) => { e.stopPropagation(); g.scrollBy({ left: s * g.clientWidth, behavior: doux }); }));
+  /* la souris qui glisse (le doigt, lui, defile tout seul) ; un vrai glissement n'est pas un clic sur la carte */
+  let x0 = null, s0 = 0, glisse = false;
+  g.addEventListener('pointerdown', (e) => { glisse = false; if (e.pointerType !== 'mouse' || e.button || e.target.closest('button')) return; x0 = e.clientX; s0 = g.scrollLeft; });
+  g.addEventListener('pointermove', (e) => { if (x0 == null) return; const d = e.clientX - x0; if (!glisse && Math.abs(d) > 7) { glisse = true; g.classList.add('glisse'); try { g.setPointerCapture(e.pointerId); } catch (err) { /* rien */ } } if (glisse) g.scrollLeft = s0 - d; });
+  const lacher = () => { x0 = null; g.classList.remove('glisse'); }; ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((n) => g.addEventListener(n, lacher));
+  g.addEventListener('pointerleave', () => { if (!glisse) x0 = null; });
+  g.addEventListener('click', (e) => { if (glisse) { glisse = false; e.stopPropagation(); e.preventDefault(); return; } const h = e.target.closest('.heros'); if (h) montrer(h, doux); }, true);
+  g.addEventListener('dragstart', (e) => e.preventDefault());
+  g.addEventListener('keydown', (e) => { const s = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!s) return; const L = [...g.children], h = L[L.indexOf(e.target.closest('.heros')) + s]; if (!h) return; e.preventDefault(); const c = h.matches('.vide') ? h.querySelector('button') : h; if (c) c.focus({ preventScroll: true }); if (h.dataset.carte) h.click(); else montrer(h, doux); });
+  const a = g.querySelector('.heros.choisie'); if (a) montrer(a, 'auto'); maj();
 }
 /* LE MENU ADMIN DE LA BARRE (05/12/2026, « mets-moi le mode admin dans la barre header, visible que par mon profil », Mathieu) : visible seulement pour le compte
    de Mathieu (estAdmin : compteTest, 22-sorts.js ; ou le jeu lance sur son PC). Chaque outil lance la partie choisie, puis s'ouvre une fois la ferme prete ; un
