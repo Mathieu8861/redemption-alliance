@@ -166,7 +166,7 @@ window.__suivi = window.__suivi || ((G, P) => {   /* (le suivi doux du perso, co
       const u = P.userData, a = u.attaque || null, combatif = o.enCombat() || now - dernier < 4000;
       if (o.aTerre()) { ranger(); I.mains('main'); if (A.mort) { if (!/^mort/.test(etat || '')) { etat = null; mixer.stopAllAction(); jouer('mort', 0, 1, false); } } else G.rotation.x = -1.4; mixer.update(dt); return; } else if (G.rotation.x) G.rotation.x = 0;
       majArmes(now); if (a && a !== attaqueVue && a.classe !== 'sortbase' && mainSort && now < occupe - 60) attaqueVue = a; /* (un coup automatique ne coupe jamais un sort) */
-      if (a && a !== attaqueVue && a.classe !== 'sortbase') { attaqueVue = a; const n = window.SACRI_FX && SACRI_FX.prochainCoup ? SACRI_FX.prochainCoup() : 'direct'; I.mains('poing'); I.coup(n, 0.36 * (a.d || 0.5) - a.t); }
+      if (a && a !== attaqueVue && a.classe !== 'sortbase') { attaqueVue = a; const n = window.SACRI_FX && SACRI_FX.prochainCoup ? SACRI_FX.prochainCoup(o.combat ? o.combat() : null) : 'direct'; I.mains('poing'); I.coup(n, 0.36 * (a.d || 0.5) - a.t); }
       if (now >= occupe) mainSort = null; I.mains(mainSort || (combatif || vit > 3 ? 'poing' : 'main'));
       if (now < occupe) { mixer.update(dt); return; }
       const nom = (etat || '').replace(/R\d\??$|\?$/, '');
@@ -177,9 +177,10 @@ window.__suivi = window.__suivi || ((G, P) => {   /* (le suivi doux du perso, co
     I.couleurs = () => { const e = o.etat(), C = e && e.perso && e.perso.couleurs; return window.couleursPerso ? couleursPerso.habiller(G, NOM, C || {}) : null; }; I.couleurs();   /* (ses couleurs a lui, js/29zzx-couleurs-perso.js) */
     composer(); jouer('repos', 0, 1, true); mixer.update(0); requestAnimationFrame(image); return I;
   }
-  window.creerSacri = creerSacri;
+  creerSacri.armes = armes; window.creerSacri = creerSacri;
 
   /* le Sacrieur du joueur */
+  if (document.currentScript && document.currentScript.dataset.fabrique) return;   /* (charge pour un coequipier, js/29zzzzk-coequipiers-dessin.js : il ne fait que ranger sa fabrique) */
   if (window.__sacriLocalLance) return; window.__sacriLocalLance = true;
   (async () => { const la = () => typeof classeDe === 'function' && classeDe() === 'sacri', c = () => (typeof combat !== 'undefined' ? combat : null), att = (ms) => new Promise((ok) => setTimeout(ok, ms));
     const lancer = async (femme) => { const I = await creerSacri({ local: true, femme, cible: () => (typeof paysanMesh !== 'undefined' ? paysanMesh : null), etat: () => (typeof S_ !== 'undefined' ? S_ : null), sacri: la, enCombat: () => !!(c() && !c().fin),

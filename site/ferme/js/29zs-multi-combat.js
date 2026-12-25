@@ -640,7 +640,7 @@ function dotsReflet(mo, dt) { if (mo.etat !== 'actif') return; /* (le meme code 
       mo.flamme.visible = true; mo.flamme.position.set(0, (mo.haut || 1.5) - 0.1, 0); mo.flamme.scale.set(1, 0.8 + Math.abs(Math.sin(performance.now() / 1000 * 14)) * 0.5, 1); } }
   else if (mo.flamme) mo.flamme.visible = false; }
 { const mr0 = majReflet; majReflet = function (mo, dt) { const S = mo.__sn || (mo.__sn = {});
-    try { CHAMPS_ALLIE.forEach((f) => { const v = mo[f] || 0; if (v > (S[f] || 0) + 0.01 && MULTI_C.stM.length < 60) MULTI_C.stM.push(f === 'maudit' ? [mo.refletM, f, r2(v), r2(mo.mauditM || 1)] : f === 'ventT' ? [mo.refletM, f, r2(v), r2(mo.ventM || 1)] : [mo.refletM, f, r2(v)]); }); } catch (e) { /* rien */ }
+    try { CHAMPS_ALLIE.forEach((f) => { const v = mo[f] || 0; if (v > (S[f] || 0) + 0.01 && MULTI_C.stM.length < 60) MULTI_C.stM.push(f === 'maudit' ? [mo.refletM, f, r2(v), r2(mo.mauditM || 1)] : f === 'ventT' ? [mo.refletM, f, r2(v), r2(mo.ventM || 1)] : f === 'orT' ? [mo.refletM, f, r2(v), r2(mo.orV || 1)] : [mo.refletM, f, r2(v)]); }); } catch (e) { /* rien */ }
     const L = mo.__libre > performance.now() ? { x: mo.x, z: mo.z } : null, r = mr0.apply(this, arguments);
     if (L && mo.m) { mo.x = L.x; mo.z = L.z; mo.m.position.x = L.x; mo.m.position.z = L.z; } /* (bouscule ou tire par son sort : il garde sa place le temps que le chef fasse pareil) */
     try { dotsReflet(mo, dt); } catch (e) { /* rien */ }

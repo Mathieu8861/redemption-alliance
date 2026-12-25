@@ -40,7 +40,7 @@ const ombre = (o) => (o.d && o.d.ombre) || 1, lourd = (o) => !!(o.ancre || o.d.b
 const autour = (x, z, r) => monstresActifs().filter((o) => Math.hypot(o.x - x, o.z - z) <= r + 0.3 * ombre(o));
 const poitrine = (o) => new T.Vector3(o.x, (o.m ? o.m.position.y : solM(o.x, o.z)) + (o.haut || 1.2) * 0.55, o.z);
 const debut = (x, z) => { chemin = []; arrivee = null; if (combat) combat.ordre = false; if (x != null) tournerBase(x, z); };
-const geste = (nom, d, arme) => { try { if (classeDe() === 'sacri') { const I = window.SACRI_I; if (I && I.jouerGeste) I.jouerGeste(nom, d, arme); } else { const I = FXE().enuI && FXE().enuI(); if (I && I.jouerGeste) I.jouerGeste(nom, d); } } catch (e) { /* rien : le sort part sans son geste */ } };
+const geste = (nom, d, arme) => { try { if (classeDe() === 'sacri') { const I = FXS().moi ? FXS().moi() : window.SACRI_I; if (I && I.jouerGeste) I.jouerGeste(nom, d, arme); } else { const I = FXE().enuI && FXE().enuI(); if (I && I.jouerGeste) I.jouerGeste(nom, d); } } catch (e) { /* rien : le sort part sans son geste */ } };
 const faceCamera = () => Math.PI / 2 - angleCam;   /* (un objet qui a une face la montre au joueur) */
 const vers = (o, x, z) => new T.Vector3(o.x - x, 0, o.z - z).normalize();
 /* un coup : celui du Sacrieur eclabousse, celui de l'Enutrof fait luire l'or et ralentit (k, t) */
@@ -76,7 +76,7 @@ const dire = (txt, h) => { const p = ici(); chiffre(txt, new T.Vector3(p.x, solM
 /* ce qui court sur le perso pendant un sort (lu par blesserPerso et blesser, plus bas) */
 const etat = () => { const c = combat; return c ? c.legSE || (c.legSE = {}) : {}; };
 /* faire venir un monstre sur soi : la regle de la Provocation du Iop (29zzz-sorts-base.js) */
-function attirer(o, duree) { if (o.d.boss) return; if (typeof estCasseur === 'function') estCasseur(o); const c0 = combat, av = o.provocAv || { aggro: o.aggro, casseur: o.casseur }, jeton = {}; o.provocAv = av; o.provocJ = jeton; o.aggro = true; o.casseur = false; plusTardSB(duree, () => { if (combat !== c0 || o.provocJ !== jeton) return; o.provocAv = null; o.provocJ = null; if (o.etat === 'actif') { o.aggro = av.aggro; o.casseur = av.casseur; } }); }
+function attirer(o, duree) { if (o.d.boss) return; if (typeof estCasseur === 'function') estCasseur(o); const c0 = combat, av = o.provocAv || { aggro: o.aggro, casseur: o.casseur }, jeton = {}; o.provocAv = av; o.provocJ = jeton; o.aggro = true; o.casseur = false; if (typeof provoquerMulti === 'function') provoquerMulti(o, duree); /* (en groupe : il vient sur lui, pas sur le plus proche, 29zzzzk) */ plusTardSB(duree, () => { if (combat !== c0 || o.provocJ !== jeton) return; o.provocAv = null; o.provocJ = null; if (o.etat === 'actif') { o.aggro = av.aggro; o.casseur = av.casseur; } }); }
 const marqueAppel = (o, duree) => { if (typeof etiquetteSB !== 'function') return; const h = () => (o.m ? new T.Vector3(o.x, o.m.position.y + (o.haut || 1.4) + 0.35, o.z) : null); etiquetteSB('!', h(), { c: '#ff3a22', taille: 3, rot: 0, vie: o.d.boss ? 1 : duree, suivre: h, l1: 'rgba(255,70,30,.95)', l2: 'rgba(160,20,10,.7)' }); };
 
 /* ================= LE SACRIEUR ================= */

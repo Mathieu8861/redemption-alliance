@@ -124,7 +124,7 @@ function recevoirPos(P) {
 }
 /* l'apparence de base de sa classe (sans son equipement) et son nom au-dessus de la tete */
 function creerAvatar(P) {
-  const cl = { iop: 'iop', cra: 'cra', osa: 'osa', roub: 'roub' }[P.c] || 'iop', mUse = { iop: 'iop3', osa: 'osa', cra: 'cra', roub: 'cra' }[cl]; /* (roub, 14/12/2026 : un coequipier Roublard, son perso de base cache sous son raton, 29zzv-roublard.js) */ if (!MODELES[mUse]) return null;
+  const cl = { iop: 'iop', cra: 'cra', osa: 'osa', roub: 'roub', sacri: 'sacri', enu: 'enu' }[P.c] || 'iop', mUse = { iop: 'iop3', osa: 'osa', cra: 'cra', roub: 'cra', sacri: 'iop3', enu: 'cra' }[cl]; /* (sacri, enu, 25/12/2026 : leur modele du dessin prend la place, 29zzzzk) */ /* (roub, 14/12/2026 : un coequipier Roublard, son perso de base cache sous son raton, 29zzv-roublard.js) */ if (!MODELES[mUse]) return null;
   const g = cloner(mUse); { const e0 = g.scale.x; g.scale.setScalar(1); g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); try { elargirPerso(g, cl); } catch (e) { /* rien */ } g.scale.setScalar(e0); }
   g.rotation.order = 'YXZ'; g.traverse((o) => { o.raycast = () => {}; });
   const u = { membres: ['pivot_jambeG', 'pivot_jambeD', 'pivot_brasG', 'pivot_brasD'].map((n) => g.getObjectByName(n)), genoux: ['pivot_genouG', 'pivot_genouD'].map((n) => g.getObjectByName(n)), haut: g.getObjectByName('haut'), pas: 0, ampl: 0 };

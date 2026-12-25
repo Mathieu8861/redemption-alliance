@@ -84,7 +84,8 @@ setInterval(() => { if (typeof classeDe !== 'function' || classeDe() !== 'sacri'
 
 /* ---------- la boite a outils ---------- */
 const ici = () => paysanMesh.position, solM = (x, z) => (typeof solA === 'function' ? solA(x, z) : ici().y);
-const I_ = () => window.SACRI_I || null;
+/* (25/12/2026 : chez celui qui regarde un coequipier Sacrieur, ses sorts sont rejoues sur le modele de ce coequipier, 29zzzzk) */
+const enRejeu = () => (typeof REJEU !== 'undefined' && REJEU.actif) || null, I_ = () => { const R = enRejeu(); return R ? R.A.dessin || null : window.SACRI_I || null; };
 const tenue = (nom) => { const I = I_(); return !!(I && I.tient && I.tient(nom)); }; /* (l'arme de sang est dans ses mains : pas besoin d'en faire voler une a cote) */
 const gesteS = (nom, duree) => { const I = I_(); if (I && I.jouerGeste && I.jouerGeste(nom, duree)) return true; return false; };
 const vivant = () => combat && !combat.fin && combat.deroute == null && combat.pv > 0;
@@ -97,9 +98,9 @@ const mains = (cote) => { const v = typeof osSB === 'function' && osSB((cote || 
 const sous = (nom, f) => { const p = SRC_DEG; SRC_DEG = nom; try { return f(); } finally { SRC_DEG = p; } };
 const frappe = (o, n, gros, dir) => { if (o.etat !== 'actif') return; blesser(o, Math.max(1, Math.round(n)), !!gros); if (typeof reactionJuicy === 'function') reactionJuicy(o, !!gros); if (typeof flashSansSquelette === 'function') flashSansSquelette(o); if (dir) eclab(poitrine(o), dir, gros ? 1 : 0.6); };
 /* rendre de la vie : k = la part de sa vie max */
-function rendre(k, quoi) { const c = combat; if (!vivant() || !(k > 0)) return 0; const a0 = c.pv; c.pv = Math.min(c.pvMax, c.pv + c.pvMax * k); const n = c.pv - a0; if (c.st) c.st.soins = (c.st.soins || 0) + n; if (n >= 1 && quoi !== false) { const p = ici(); chiffre('+' + Math.round(n), new T.Vector3(p.x, p.y + 1.75, p.z), 'soin'); } return n; }
+function rendre(k, quoi) { if (enRejeu()) return 0; const c = combat; if (!vivant() || !(k > 0)) return 0; const a0 = c.pv; c.pv = Math.min(c.pvMax, c.pv + c.pvMax * k); const n = c.pv - a0; if (c.st) c.st.soins = (c.st.soins || 0) + n; if (n >= 1 && quoi !== false) { const p = ici(); chiffre('+' + Math.round(n), new T.Vector3(p.x, p.y + 1.75, p.z), 'soin'); } return n; }
 /* payer de sa vie : jamais mortel (1 % reste toujours) */
-function payerSang(k) { const c = combat, n = Math.max(0, Math.min(c.pv - c.pvMax * 0.01, c.pv * k)); if (n < 1) return 0; c.pv -= n; const p = ici(); chiffre('-' + Math.round(n), new T.Vector3(p.x, p.y + 1.75, p.z), 'perso'); return n; }
+function payerSang(k) { if (enRejeu()) return 1; const c = combat, n = Math.max(0, Math.min(c.pv - c.pvMax * 0.01, c.pv * k)); if (n < 1) return 0; c.pv -= n; const p = ici(); chiffre('-' + Math.round(n), new T.Vector3(p.x, p.y + 1.75, p.z), 'perso'); return n; }
 
 /* ---------- le sang : des gouttes, des filets, des taches plates au sol ---------- */
 const COUL = [SANG4, SANG2, SANG], COUL_S = [SANG2, SANG, SANG3];
@@ -144,10 +145,10 @@ function entaille(x, y, z, a, R, sens, duree, incl) { [[SANG3, 1.03, 0.95], [SAN
   return r; }; }
 
 /* ---------- les cinq coups ---------- */
-const COUPS = [['direct', 'Right', 0.9], ['crochet', 'Left', 1], ['genou', null, 1], ['uppercut', 'Right', 1.1], ['tournant', null, 1.6]]; let nCoup = 0;
+const COUPS = [['direct', 'Right', 0.9], ['crochet', 'Left', 1], ['genou', null, 1], ['uppercut', 'Right', 1.1], ['tournant', null, 1.6]]; const rangCoup = (c) => (c && c.nCoupS) || 0; /* (le rang du coup : par combat, un coequipier a le sien) */
 function coupSacri(pv, auImpact) {
-  const c = combat, p = ici(), i = nCoup++ % COUPS.length, [nom, cote, f] = COUPS[i], y = solM(pv.x, pv.z), dir = new T.Vector3(pv.x - p.x, 0, pv.z - p.z).normalize(), a = Math.atan2(dir.x, dir.z), e = c ? c.sacriE || 1 : 1, tour = i === COUPS.length - 1 || !!(c && c.pacteT > 0); /* (le Pacte maudit : chaque coup touche tout autour) */
-  auImpact(); const fort = f + 0.12 * (e - 1);
+  const c = combat, p = ici(), i = rangCoup(c) % COUPS.length, [nom, cote, f] = COUPS[i], y = solM(pv.x, pv.z), dir = new T.Vector3(pv.x - p.x, 0, pv.z - p.z).normalize(), a = Math.atan2(dir.x, dir.z), e = c ? c.sacriE || 1 : 1, tour = i === COUPS.length - 1 || !!(c && c.pacteT > 0); /* (le Pacte maudit : chaque coup touche tout autour) */
+  if (c) c.nCoupS = i + 1; auImpact(); const fort = f + 0.12 * (e - 1);
   etoileImpact(pv, 0.75 * fort, e >= 3 ? SANG2 : '#ffe2d8'); eclab(pv, dir, 0.55 * fort); if (typeof anneauChoc === 'function') anneauChoc(pv.clone().addScaledVector(dir, -0.1), dir, 0.1, 0.55 * fort, 0.16, e >= 2 ? SANG4 : '#fff3ec');
   if (e >= 4) for (let k = -1; k <= 1; k++) entaille(p.x + dir.x * 0.3, p.y + 0.95 + 0.17 * k, p.z + dir.z * 0.3, a, 1.55 + 0.1 * k, i % 2 ? 1 : -1, 0.24, 0.35 * (i % 2 ? 1 : -1)); /* (la Bete : trois griffures) */
   if (tour && c) { const st = statsPerso(), A = SACRI.coups; let n = 0; monstresActifs().forEach((o) => { if (o === c.cible || Math.hypot(o.x - p.x, o.z - p.z) > A.rayon + 0.3 * (o.d.ombre || 1)) return; frappe(o, st.deg * A.part, false, new T.Vector3(o.x - p.x, 0, o.z - p.z).normalize()); n++; });
@@ -168,8 +169,8 @@ function etapeVoulue(c) { if (c.pacteT > 0) return 4; /* (le Pacte maudit, 29zzz
 function changerEtape(c, e, avant) { c.sacriE = e; const I = I_(), p = ici(), y = solM(p.x, p.z); if (I && I.etape) I.etape(e);
   if (e <= avant) { if (avant === 4) emettre(FX_VIF, 14, { x: p.x, y: p.y + 0.9, z: p.z, r: 0.5, dv: 2.4, vie: [0.3, 0.6], taille: [0.16, 0.04], c: COUL_S, grav: 9 }); return; }
   onde(p.x, y, p.z, 1.2 + 0.45 * e, SANG2, 0.4, 0.95, true); emettre(FX_VIF, 6 * e, { x: p.x, y: p.y + 0.9, z: p.z, r: 0.4, dv: 2 + e, haut: true, vie: [0.3, 0.6], taille: [0.18, 0.04], c: COUL_S, grav: 9, etire: 0.03 }); flashLumiere(p.x, p.y + 1.2, p.z, SANG2, 1 + 0.6 * e, 5, 0.35);
-  if (e >= 3) { voileSB('rgba(150,8,24,0.75)', e === 4 ? 0.8 : 0.45, 0.9); secousse(0.08 * e, 0.3); son('sort'); }
-  chiffre(NOMS_E[e], new T.Vector3(p.x, p.y + 2.2, p.z), 'butin'); }
+  if (e >= 3 && !enRejeu()) { voileSB('rgba(150,8,24,0.75)', e === 4 ? 0.8 : 0.45, 0.9); secousse(0.08 * e, 0.3); son('sort'); }
+  if (!enRejeu()) chiffre(NOMS_E[e], new T.Vector3(p.x, p.y + 2.2, p.z), 'butin'); }
 /* ce qui se voit en continu : des gouttes qui montent de ses poings, de plus en plus ; a la derniere etape, une brume rouge autour de lui */
 /* ses armes, ses cristaux et ses autres etapes dessines une fois hors de l'ecran, au debut du combat : aucun a-coup au premier sort ni a la premiere transformation (comme prechaufferVague, 29r-perf.js) */
 const chaudS = new Set(); function chaufferSacri() { const A = window.SACRI_ARMES, I = I_(), cle = lieu + (A ? 'a' : '') + (I ? 'i' : ''); if (chaudS.has(cle) || !rendu || !camera) return; chaudS.add(cle); const g = new T.Group(), dir = new T.Vector3(), rt = new T.WebGLRenderTarget(96, 96), avant = rendu.getRenderTarget(), V = [];
@@ -177,7 +178,7 @@ const chaudS = new Set(); function chaufferSacri() { const A = window.SACRI_ARME
   camera.getWorldDirection(dir); g.position.copy(camera.position).addScaledVector(dir, 10); g.traverse((x) => { x.frustumCulled = false; }); scene.add(g); if (I && I.mailles) Object.values(I.mailles).forEach((x) => { V.push([x, x.visible]); x.visible = true; });
   try { rendu.setRenderTarget(rt); rendu.render(scene, camera); } catch (e) { /* rien */ } finally { rendu.setRenderTarget(avant); V.forEach(([x, v]) => { x.visible = v; }); scene.remove(g); g.children.forEach((x) => { if (x.isInstancedMesh) x.dispose(); }); rt.dispose(); } }
 function majSacri(dt) { const c = combat; if (!c || c.fin || classeDe() !== 'sacri') { const I = I_(); if (I && I.etape && I.e !== 1 && classeDe() === 'sacri') I.etape(1); return; }
-  if (!c.sacriChaud) { c.sacriChaud = true; chaufferSacri(); }
+  if (!c.sacriChaud) { c.sacriChaud = true; if (!enRejeu()) chaufferSacri(); }
   if (c.deroute == null && c.pv > 0) { const e = etapeVoulue(c), avant = c.sacriE || 1; if (e !== avant) changerEtape(c, e, avant); else if (!c.sacriE) { c.sacriE = 1; const I = I_(); if (I && I.etape) I.etape(1); } }
   const max = c.pvMax * SACRI.coups.parSeconde * 1.5; c.sangR = Math.min(max, (c.sangR == null ? max : c.sangR) + c.pvMax * SACRI.coups.parSeconde * dt); /* (la reserve du vol de vie de ses coups : 1 % de sa vie max par seconde) */
   c.sangVuT = (c.sangVuT || 0) + dt; if (c.sangVuT >= 1) { c.sangVuT = 0; if (c.sangVu >= 1) { const p = ici(); chiffre('+' + Math.round(c.sangVu), new T.Vector3(p.x, p.y + 1.7, p.z), 'soin'); } c.sangVu = 0; }
@@ -232,6 +233,9 @@ function sangAuSol(dt) { const c = combat, e = c && !c.fin && classeDe() === 'sa
   if (paysanMesh.userData.enVol || l > 6) { D.x = p.x; D.z = p.z; return; } /* (un bond ou un transport : rien au sol) */
   if (l >= pas) { const a = Math.atan2(p.x - D.x, p.z - D.z), cote = D.n++ % 2 ? 0.2 : -0.2, r = SOL_S.taille[e] * fxEntre(0.8, 1.25); trainee(p.x + Math.cos(a) * cote, p.z - Math.sin(a) * cote, a, r, e >= 3 ? 1.7 : 1.1, e >= 3 ? 2.4 : 1.8); D.x = p.x; D.z = p.z; } }
 { const mcS = majCombat; majCombat = function (dt) { const r = mcS.apply(this, arguments); try { majSacri(dt); sangAuSol(dt); majFlaque(dt); } catch (e) { console.warn('sacrieur', e); } return r; }; }
+/* un coequipier Sacrieur, chez celui qui le regarde (29zzzzk) : l'etape de sa rage suit la vie annoncee par son jeu ; ses gouttes, son sang au sol et sa flaque se dessinent sous lui, sans degats ni soin */
+function pasAllie(A, vie, dt) { const c = combat; if (!c) return; c.pvMax = 1000; c.pv = Math.max(0, Math.min(1000, 10 * (vie == null ? 100 : vie))); const f0 = flaqueS; flaqueS = A.flaqueS || null; try { majSacri(dt); sangAuSol(dt); majFlaque(dt); } finally { A.flaqueS = flaqueS; flaqueS = f0; } }
+function finAllie(A) { const f0 = flaqueS; flaqueS = A.flaqueS || null; try { if (flaqueS) finFlaque(); } finally { A.flaqueS = null; flaqueS = f0; } }
 /* la pastille de son passif, a cote de sa vie */
 { const eeS = effetsEnCours; effetsEnCours = function () { const L = eeS.apply(this, arguments), c = combat; if (c && classeDe() === 'sacri') { const m = manqueSacri(), d = Math.round(100 * Math.min(P0.degMax, m * P0.deg)); if (d >= 1) L.push(['passif-sacri', 'Prix du sang (passif du Sacrieur) : moins il a de vie, plus il frappe fort (' + pc(P0.degMax) + ' % au plus) et mieux il encaisse (' + pc(P0.resMax) + ' % au plus)', d + '\u202f%']); if (c.sangB > 0) L.push(['sortbase-sacri-90', 'Transfusion : un bouclier de sang prend les coups à sa place', Math.ceil(c.sangB)]); } return L; }; }
 
@@ -275,10 +279,9 @@ function sacrifice() {
   taches(p.x, p.z, E.rayon, 9, 2.4); onde(p.x, y, p.z, E.rayon * 1.05, SANG2, 0.45, 1, true); murOndeSB(p.x, y, p.z, 0.6, E.rayon, 1.5, 0.4, SANG, SANG4, 0.4, 0.75); flashLumiere(p.x, y + 1.2, p.z, SANG2, 3.2, 8, 0.35); voileSB('rgba(150,8,24,0.75)', 0.6, 0.6); mottes(p.x, y, p.z, 7, 1.2); secousse(0.26, 0.35); if (typeof arretImage === 'function') arretImage(0.06); son('boum'); return true; }
 
 /* ---------- TRANSFUSION (90, soutien) : il donne sa vie, un bouclier de sang tourne autour de lui et de chaque allie proche (laboratoire a plusieurs) ---------- */
-let BULLE = null;
 function brisBouclier() { const c = combat; if (c) c.sangB = 0; const p = ici(); emettre(FX_VIF, 16, { x: p.x, y: p.y + 1, z: p.z, r: 0.8, dv: 3, vie: [0.25, 0.5], taille: [0.16, 0.04], c: COUL_S, grav: 9 }); }
 function poserBouclier(part, duree) { const c = combat, p = ici(); if (!c || c.fin) return false; c.sangB = Math.max(c.sangB || 0, Math.round(c.pvMax * part)); let t = 0; /* (deux boucliers ne s'ajoutent pas : le plus gros reste) */
-  onde(p.x, solM(p.x, p.z), p.z, 2, SANG2, 0.45, 0.95, true); flashLumiere(p.x, p.y + 1.2, p.z, SANG2, 2.4, 6, 0.35); if (BULLE) BULLE.fini = true; const B = BULLE = { fini: false }, g = new T.Group(), P = [];
+  onde(p.x, solM(p.x, p.z), p.z, 2, SANG2, 0.45, 0.95, true); flashLumiere(p.x, p.y + 1.2, p.z, SANG2, 2.4, 6, 0.35); if (c.bulleSang) c.bulleSang.fini = true; const B = c.bulleSang = { fini: false }, g = new T.Group(), P = [];
   for (let i = 0; i < 6; i++) { const m = window.SACRI_ARMES && window.SACRI_ARMES.pavois ? window.SACRI_ARMES.pavois.clone(true) : (() => { const x = new T.Mesh(GEO_PAVOIS, MAT_PAVOIS), b = new T.Mesh(GEO_PAVOIS, MAT_BORD); b.scale.set(1.1, 1.08, 1.6); x.add(b); return x; })(); g.add(m); P.push(m); } scene.add(g);
   vieFxSB((dt) => { t += dt; if (B.fini || combat !== c || c.fin || !(c.sangB > 0)) return true; if (t >= duree) { c.sangB = 0; return true; } const q = ici(), f = Math.min(1, t / 0.18) * Math.min(1, (duree - t) / 0.3); g.position.set(q.x, q.y + 0.9, q.z); g.rotation.y = t * 1.7;
     P.forEach((m, i) => { const a = i / 6 * 6.283; m.position.set(Math.sin(a) * 1.02, 0.07 * Math.sin(t * 4 + i * 2), Math.cos(a) * 1.02); m.rotation.y = a; m.scale.setScalar(Math.max(0.001, f)); }); return false; }, () => jeter(g)); return true; }
@@ -287,7 +290,7 @@ function couvrirAllies(E, p) { if (typeof multiCombat !== 'function' || !multiCo
   const L = lienSB(SANG2, SANG3, 0.24, 16), d0 = mains(0).clone(); let t = 0; vieFxSB((dt) => { t += dt; const k = t / 0.45; if (k >= 1) return true; const f = new T.Vector3(q.x, q.y + 1.1, q.z); L.maj(k < 0.5 ? d0 : d0.clone().lerp(f, (k - 0.5) * 2), k < 0.4 ? d0.clone().lerp(f, k / 0.4) : f, 0.3, 0.1, t, 1); return false; }, () => L.fin()); } catch (e) { /* rien */ } }); return n; }
 function recevoirSang(P) { if (!P || P.a !== MULTI.moi || !multiCombat() || !combat || combat.fin || !(combat.pv > 0)) return; const E = SACRI.transfusion; if (poserBouclier(E.bouclier, E.duree)) toast(echapper((MULTI.presents[P.j] || {}).pseudo || 'Un allié') + ' te couvre d\'un bouclier de sang.', 'or'); }
 if (typeof brancherCombatMulti === 'function') { const bS = brancherCombatMulti; brancherCombatMulti = function (ch) { bS.apply(this, arguments); ch.on('broadcast', { event: 'sang' }, ({ payload }) => { try { recevoirSang(payload); } catch (e) { /* rien */ } }); }; }
-function transfusion() { const E = SACRI.transfusion, p = ici(); if (payerSang(E.cout) < 1) { toast('Plus assez de vie à donner.'); return false; } debut(); gesteS('transfusion', 0.6); son('sort'); poserBouclier(E.bouclier, E.duree); couvrirAllies(E, p); return true; }
+function transfusion() { const E = SACRI.transfusion, p = ici(); if (payerSang(E.cout) < 1) { toast('Plus assez de vie à donner.'); return false; } debut(); gesteS('transfusion', 0.6); son('sort'); poserBouclier(E.bouclier, E.duree); if (!enRejeu()) couvrirAllies(E, p); /* (au rejeu : celui qui l'a lance a deja prevenu chacun) */ return true; }
 const GEO_PAVOIS = extr([[-0.24, -0.34], [0, -0.5], [0.24, -0.34], [0.28, 0.3], [0, 0.42], [-0.28, 0.3]], 0.05), MAT_PAVOIS = new T.MeshToonMaterial({ color: '#b80f27', emissive: SANG3, emissiveIntensity: 0.3, gradientMap: grad, transparent: true, opacity: 0.88 }); partager(MAT_PAVOIS);
 
 /* ---------- SANG FIGE : le sang coagule en cristaux (24/12/2026, « pas de cote givre, juste un cote coagulant, du sang cristallin », Mathieu) : grenat, a facettes, opaques et eclaires comme le reste.
@@ -345,7 +348,7 @@ const ULTIS_SACRI = {
   30: { icone: 'sortbase-sacri-30', nom: 'Boucherie', niv: 30, recharge: B.recharge, teinte: SANG2, desc: 'Des chaînes de sang tirent sur lui les monstres à ' + Math.round(B.rayon / S) + ' cases (' + B.prises + ' au plus), puis deux lames de sang tranchent tout autour : ' + c1(B.mult) + ' fois ses dégâts. Ils restent enchaînés ' + c1(B.tient) + ' s, à ' + Math.round(B.laisse / S) + ' cases de lui au plus. Les boss et demi-boss ne sont pas tirés, seulement ralentis. Chaque monstre touché lui rend ' + pc(B.rend) + ' % de sa vie max, ' + pc(B.rendMax) + ' % au plus.', lancer: () => boucherie() },
   60: { icone: 'sortbase-sacri-60', nom: 'Sacrifice', niv: 60, recharge: F_.recharge, teinte: SANG, desc: 'Il donne ' + pc(F_.cout) + ' % de la vie qui lui reste (jamais de quoi mourir) et des lances de sang jaillissent autour de lui (' + cases(F_.rayon) + ') : ' + c1(F_.mult) + ' fois ses dégâts, plus ' + pc(F_.pctVie) + ' % de sa vie max. Chaque monstre touché lui rend ' + pc(F_.rend) + ' % de sa vie max, ' + pc(F_.rendMax) + ' % au plus.', lancer: () => sacrifice() },
   90: { icone: 'sortbase-sacri-90', nom: 'Transfusion', niv: 90, recharge: R.recharge, teinte: SANG4, desc: 'Soutien : il donne ' + pc(R.cout) + ' % de la vie qui lui reste, et un bouclier de sang prend les coups pendant ' + R.duree + ' s (' + pc(R.bouclier) + ' % de la vie max). Au laboratoire, ses alliés à ' + R.rayon / S + ' cases en reçoivent un aussi.', lancer: () => transfusion() } } }); }
-window.SACRI_FX = { prochainCoup: () => COUPS[nCoup % COUPS.length][0], poserBouclier, recevoirSang, coupSacri, saignee, boucherie, sacrifice, transfusion, ULTIS_SACRI, rendre, payerSang, arme, lance, entaille, gouttes, filet, tache, etapeVoulue, changerEtape, rayonFlaque, flaque: () => flaqueS,
+window.SACRI_FX = { prochainCoup: (c) => COUPS[rangCoup(c || combat) % COUPS.length][0], moi: I_, pasAllie, finAllie, poserBouclier, recevoirSang, coupSacri, saignee, boucherie, sacrifice, transfusion, ULTIS_SACRI, rendre, payerSang, arme, lance, entaille, gouttes, filet, tache, etapeVoulue, changerEtape, rayonFlaque, flaque: () => flaqueS,
   taches, eclab, GEO_CRISTAL, GEO_CRISTAL_B, MAT_CRISTAL, MAT_CRISTAL_B }; /* (pour ses sorts legendaires, 29zzzzj) */
 }
 if (SACRI.actif) brancherSacrieur();

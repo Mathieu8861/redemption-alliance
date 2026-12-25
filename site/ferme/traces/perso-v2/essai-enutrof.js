@@ -222,6 +222,7 @@ window.__suivi = window.__suivi || ((G, P) => {   /* (le suivi doux du perso, co
   window.creerEnutrof = creerEnutrof;
 
   /* l'Enutrof du joueur (la classe Enutrof) */
+  if (document.currentScript && document.currentScript.dataset.fabrique) return;   /* (charge pour un coequipier, js/29zzzzk-coequipiers-dessin.js : il ne fait que ranger sa fabrique) */
   if (window.__enuLocalLance) return; window.__enuLocalLance = true;
   (async () => {
     for (let k = 0; k < 600 && !(typeof paysanMesh !== 'undefined' && paysanMesh && typeof chargerSquelette === 'function' && typeof scene !== 'undefined'); k++) await att(200);
