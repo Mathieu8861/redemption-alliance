@@ -24,7 +24,7 @@ const VISAGES_MOON = [
   { quand: 'rage',      visage: '1',      garde: 0 },    /* en rage, son visage de tous les instants */
   { quand: 'calme',     visage: '4',      garde: 0 } ];
 const VISAGE_MIN = 0.25, TRIOMPHE = 1.5, GROS_COUP = { part: 0.03, duree: 0.5 }, CRI_RAGE = 1.0, JOUEUR_BAS = 0.3; /* (VISAGE_MIN : un visage reste au moins 0,25 s, jamais de clignotement) */
-const { matiereEl, sillageEl } = window.ELANCES12, VERSION_ML = '20261225b', CLE_ML = 'moon-singe', QUATRE_ML = true;
+const { matiereEl, sillageEl } = window.ELANCES12, VERSION_ML = '20261225c', CLE_ML = 'moon-singe', QUATRE_ML = true;
 const moonV2 = (mo) => !!(mo && mo.d && mo.d.modele === CLE_ML);
 SQUELETTES_A_CHARGER.push([CLE_ML, 'assets/modeles/jeu/moon-singe.glb?f=' + VERSION_ML, 4.6]); FAMILLES_BOUCLE.add('quatre');
 /* ou et quand son marteau arrive, son envol, son bras tendu, sa portee : ceux de l'ancien Moon (blender/moon-v3/ancien-moon.json), coup pour coup. Une seule place change :
@@ -45,8 +45,8 @@ const ALLURES_ML = [['marche_1', 2.25, 2.2858], ['course_1', 2.25, 4.0932], ['qu
    - tambour_1 : un coup au sol par onde ; noix_1 : la poitrine, puis les deux poings au sol quand la premiere noix se decroche ; poitrine_1 : son arrivee et sa rage ;
    - appel_1 : il tombe un genou a terre et hurle, ses Gorilles arrivent ; coup_2 : refait, une taille en diagonale qui touche le sol (l'ancien s'arretait en l'air au-dessus de son cratere). */
 const NEUFS = { impacts: { lance_1: [A_(0.6)], balaye_1: [Object.assign(A_(0.5), { arc: 4.7 })], balaye_2: [Object.assign(A_(0.5), { arc: 4.7 })], triple_1: [S_(0.5, -0.09, 4.87, 4), S_(0.95, -0.09, 4.87, 4), S_(1.4, -0.09, 4.87, 4)] },
-  prise: { x: -0.4, z: 3.65 }, tourne: { x: -0.84, z: 3.9, y: 1.41, de: 0.5, a: 0.9 }, faibleT: { tombe: 1.1, a: 1.1, b: 1.5, souffle: 1.7, releve: 2.2 }, tambour: [1, 0.55], noix: 0.75,
-  dos: { noix_1: [0.1, 0.95], poitrine_1: [0.1, 1.5] }, poings: { noix_1: [0.1, 0.88], poitrine_1: [0.12, 1.0] }, deuxMains: { lance_1: [0.12, 0.6], ramasse_1: [1, 1.12], tourne_1: [0.12, 1.28], balaye_1: [0.1, 0.97], balaye_2: [0.1, 0.97], bond_2: [1.02, 2.48], triple_1: [0.1, 1.7], tambour_1: [0.12, 2.72], coup_2: [0.12, 1.2] } }; /* (deuxMains : sa main gauche se ferme sur le manche, de tel a tel instant) */
+  prise: { x: -0.4, z: 3.65 }, tourne: { x: -0.84, z: 3.9, y: 1.41, de: 0.5, a: 0.9 }, faibleT: { tombe: 1.1, a: 1.1, b: 1.5, souffle: 1.7, releve: 2.2 }, tambour: [1, 0.55], noix: 0.75, repart: { noix_1: 0.9, poitrine_1: 1.34 },
+  dos: { noix_1: [0.13, 1.02], poitrine_1: [0.13, 1.5] }, poings: { noix_1: [0.13, 0.88], poitrine_1: [0.13, 1.0] }, deuxMains: { lance_1: [0.12, 0.6], ramasse_1: [1, 1.12], tourne_1: [0.12, 1.28], balaye_1: [0.1, 0.97], balaye_2: [0.1, 0.97], bond_2: [1.02, 2.48], triple_1: [0.12, 1.74], tambour_1: [0.7, 2.73], coup_2: [0.12, 1.2] } }; /* (deuxMains : sa main gauche se ferme sur le manche, de tel a tel instant) */
 /* la trainee de la pierre, seulement quand elle file : [debut, fin] dans le geste */
 const SILLAGE_ML = { coup_1: [[0.74, 1.0]], coup_2: [[0.44, 0.62]], bond_1: [[1.42, 1.78]], bond_2: [[1.5, 1.86]], balaye_1: [[0.36, 0.66]], balaye_2: [[0.36, 0.66]], triple_1: [[0.34, 0.52], [0.8, 0.97], [1.22, 1.42]], lance_1: [[0.44, 0.6]] };
 const TENIR = { coup_1: 0.97, bond_1: 1.75, bond_2: 1.834 }; /* (la pierre reste au sol un instant : elle pese) */
@@ -67,6 +67,8 @@ function noixMoon(mo, dans) { const an = gesteNeuf(mo, 'noix_1'); if (!an) retur
   effets.push((dt) => { t += dt; if (combat !== c0 || c0.fin || mo.etat !== 'actif' || mo.faible || an.cour !== 'noix_1') return true; if (t < dans) return false; const e = echelleSq(mo), y = mo.m.position.y; [-0.7, 0.7].forEach((x) => { const q = versMonde(mo.x, mo.z, mo.ry, x * e, 1.5 * e); poussiere(q.x, y, q.z, 9, 0.9, '#d8c6a0'); mottes(q.x, y, q.z, 4, 0.6); }); const q = versMonde(mo.x, mo.z, mo.ry, 0, 1.5 * e); onde(q.x, y, q.z, 5, '#ffe9c4', 0.45, 0.8); secousse(0.22, 0.35); return true; }); return true; }
 /* a chaque image, avant le lecteur commun : les tours du moulinet, sa fin, et la pierre qui reste au sol */
 function gestesSinge(mo, an, dt) { const a = an.A[an.cour]; if (!a) return; const G = mo.geste;
+  /* le marteau deja dans son dos et toi loin : il repart tout de suite a quatre pattes (avant : le marteau revenait dans sa main puis au dos en un tiers de seconde) */
+  const R = G && NEUFS.repart[an.cour]; if (R && a.time >= R && QUATRE_ML && mo.rugiArrivee && !mo.faible) { const pp = paysanMesh.position; if (Math.hypot(pp.x - mo.x, pp.z - mo.z) > mo.d.portee * (mo.allonge || 1) + 2.7) { mo.geste = null; mo.bloqueT = 0; mo.quatre = true; mo.postT = 0; posture(an, true); jouerAnim(an, 'quatre_1', 0.2); return; } }
   if (an.cour === 'tourne_1' && G) { const Q = NEUFS.tourne; if (a.timeScale === 0) { const viv = mo.d.vivacite || 1; mo.tourneT = (mo.tourneT || 0) + dt * VITESSE_MOULINET * viv; a.time = Q.de + (mo.tourneT % 1) * (Q.a - Q.de); }
     if (mo.tourneT && G.t + dt >= G.d) { mo.tourneT = 0; a.time = Q.a; a.timeScale = 1.5; mo.geste = { t: 0, d: 0.32 }; mo.bloqueT = Math.max(mo.bloqueT || 0, 0.3); const p = an.frappe().p; poussiere(p.x, mo.m.position.y, p.z, 10, 1.1, '#d8c6a0'); } }
   else if (mo.tourneT) mo.tourneT = 0;
