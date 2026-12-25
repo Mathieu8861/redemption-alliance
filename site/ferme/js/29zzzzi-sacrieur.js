@@ -55,7 +55,7 @@ Object.keys(OBJETS).filter((k) => /^arme-epee-/.test(k) || /^leg-.+-epee$/.test(
 setTimeout(() => { try { if (typeof CLASSES_CONTACT !== 'undefined') CLASSES_CONTACT.sacri = 'Sacrieur'; if (typeof BUGS_CLASSES !== 'undefined') BUGS_CLASSES.sacri = 'Sacrieur'; if (typeof COUL_MULTI !== 'undefined') COUL_MULTI.sacri = SANG2; } catch (e) { /* rien */ } }, 0);
 if (typeof SQ_SB !== 'undefined') SQ_SB.push(() => window.SACRI2);
 /* son fichier 3D, une fois pour tout le monde (le perso, l'apercu de la creation, ses couleurs) ; VERSION : a changer a chaque nouveau fichier */
-const SACRI_MODELE = { dos: 'assets/modeles/essais/persos/sacri-dessin/', version: '3', gl: null,
+const SACRI_MODELE = { dos: 'assets/modeles/essais/persos/sacri-dessin/', version: '5', gl: null,
   charger: () => SACRI_MODELE.gl || (SACRI_MODELE.gl = new Promise((ok, ko) => chargeur.load(SACRI_MODELE.dos + 'sacri-dessin.glb?v=' + SACRI_MODELE.version, (gl) => { gl.scene.updateMatrixWorld(true); ok(gl); }, undefined, ko)).catch((e) => { SACRI_MODELE.gl = null; throw e; })),
   /* une seule matiere : la palette a quatre tons (uv : la colonne de la teinte, et l'ombre des creux ; la rangee : la lumiere, du haut a gauche de l'ecran, comme tout le rendu
      du jeu, RENDU_B). window.SACRI_COULEUR = 'A' a 'D' : les quatre tenues de la planche, l'une sous l'autre dans la palette (A gardee par Mathieu le 24/12/2026) */

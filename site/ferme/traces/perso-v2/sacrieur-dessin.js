@@ -35,8 +35,9 @@ window.__suivi = window.__suivi || ((G, P) => {   /* (le suivi doux du perso, co
      Une coiffe cache son bandeau et range sa criniere dessous, aux quatre etapes : les meches qui passaient au-dessus du bord descendent dessous et retombent, les piques dressees de la rage disparaissent.
      tete.json dit la sorte de chaque sommet de e1 a e4 ; le tour du bord (hauteur, rayon) est ecrit dans chaque coiffe. */
   const FAITES = { coiffe: ['bouftou', 'bwork', 'chafer', 'dragoncochon', 'kanniboul', 'p12couvd', 'tortue', 'arakne', 'crachopaud', 'croquevase', 'leg-croc', 'leg-bworker', 'appcouronne', 'craqueleur', 'dragoeuf', 'wabbit', 'boufcoul', 'ecorce', 'p12mechd',
-    'apphaut', 'appflammes', 'bonnetnoel', 'apppirate', 'apptofu', 'leg-chafer', 'leg-cochon', 'leg-craq', 'leg-royal', 'appaureole', 'appbob', 'apppepito', 'appsorcier', 'apptoque'], cape: [] };
-  const VERSION_T = '20261225j', TENUE = {}, chargerT = (n) => TENUE[n] || (TENUE[n] = new Promise((ok, ko) => chargeur.load(DOS + n + '.glb?v=' + VERSION_T, (gl) => { gl.scene.updateMatrixWorld(true); ok(gl); }, undefined, ko)).catch((e) => { TENUE[n] = null; throw e; }));
+    'apphaut', 'appflammes', 'bonnetnoel', 'apppirate', 'apptofu', 'leg-chafer', 'leg-cochon', 'leg-craq', 'leg-royal', 'appaureole', 'appbob', 'apppepito', 'appsorcier', 'apptoque'],
+    cape: ['bouftou', 'bwork', 'chafer', 'dragoncochon', 'kanniboul', 'p12couvD', 'tortue', 'arakne', 'crachopaud', 'croquevase', 'caperoyale', 'capenuit', 'craqueleur', 'dragoeuf', 'wabbit', 'boufcoul', 'ecorce', 'p12mechD', 'labo', 'capefeu', 'capegivre', 'capepirate', 'capeplumes'] };
+  const VERSION_T = '20261225m', TENUE = {}, chargerT = (n) => TENUE[n] || (TENUE[n] = new Promise((ok, ko) => chargeur.load(DOS + n + '.glb?v=' + VERSION_T, (gl) => { gl.scene.updateMatrixWorld(true); ok(gl); }, undefined, ko)).catch((e) => { TENUE[n] = null; throw e; }));
   let TETE = null; const chargerTete = () => TETE || (TETE = fetch(DOS + 'tete.json?v=' + VERSION_T).then((r) => r.json()).then((J) => { const L = {}; Object.entries(J).forEach(([n, s]) => { const t = []; for (let i = 0; i < s.length; i += 2) for (let k = 0; k < s[i + 1]; k++) t.push(s[i]); L[n] = Uint8Array.from(t); }); return L; }).catch((e) => { TETE = null; throw e; }));
   /* les matieres des tenues : les memes que celles de l'Enutrof (enutrof-dessin.js), quatre tons a bords nets */
   const net = (t) => { if (t && t.encoding !== T.LinearEncoding) { t.encoding = T.LinearEncoding; t.needsUpdate = true; } return t; };
@@ -57,6 +58,8 @@ window.__suivi = window.__suivi || ((G, P) => {   /* (le suivi doux du perso, co
           const yL = y > bas ? bas + (y - bas) * 0.13 / Math.max(HAUT - bas, y - bas) : y, yP = Math.min(y, Y + 0.1), k = Math.max(0, Math.min(1, (y - Y + 0.05) / 0.05)), rP = r + (Math.min(r, R - 0.045) - r) * k, f = (rP + (r - rP) * w) / Math.max(1e-6, r);
           let d2 = r * f - R, y1 = Math.min(yP + (yL - yP) * w, Y - 0.012 - Math.max(-0.2, d2) * 0.38), g_ = s === 5 ? Math.min(1, (Math.abs(y1 - y) + r * Math.abs(1 - f)) / 0.05) : 0, f1 = f - g_ * 0.014 / Math.max(0.05, r); y = y1 - g_ * 0.018; if (s === 5 && y > Y - 0.12 && r * f1 < R + 0.12) f1 *= r * f1 < R + 0.03 ? 0.8 : 0.86; x *= f1; z = AXE + (z - AXE) * f1; } }   /* (les meches des tempes : elles gardent leur longueur, leur racine rentre sous le bord) */
       P[i * 3] = x; P[i * 3 + 1] = y; P[i * 3 + 2] = z; }
+    /* (25/12/2026 : le trait d'une meche tres deplacee se retournait, des taches noires dans la mort et le couperet ; ses faces sont retirees, l'ordre des sommets ne change pas) */
+    const X_ = geo.index, nX = X_ ? X_.count : P0.count, J_ = [], loin_ = (i) => sortes[i] === 5 && Math.hypot(P[i * 3] - P0.getX(i), P[i * 3 + 1] - P0.getY(i), P[i * 3 + 2] - P0.getZ(i)) > 0.015; for (let i = 0; i < nX; i += 3) { const q = X_ ? X_.getX(i) : i, r = X_ ? X_.getX(i + 1) : i + 1, s = X_ ? X_.getX(i + 2) : i + 2; if (!loin_(q) && !loin_(r) && !loin_(s)) J_.push(q, r, s); } g.setIndex(J_); g.userData.indice = true;
     g.setAttribute('position', new T.BufferAttribute(P, 3)); const i0 = sortes.indexOf(1); if (i0 >= 0) calotte(g, i0, B); g.boundingSphere = geo.boundingSphere; return g; }
   /* ses cheveux sous la coiffe : un fond de meches de l'arriere d'une oreille a l'autre (plus de trou noir entre deux meches) et, sous une couronne ouverte, tout le dessus de la tete.
      Les sommets s'ajoutent a la tete avec les os d'un sommet du bandeau, donc avec sa couleur de cheveux. */
@@ -81,8 +84,15 @@ window.__suivi = window.__suivi || ((G, P) => {   /* (le suivi doux du perso, co
     const gl = await charger(); if (fini) return I; G = new T.Group(); const corps = T.SkeletonUtils.clone(gl.scene); G.add(corps); let map = null, sk = null;
     corps.traverse((x) => { x.raycast = () => {}; if (!x.isSkinnedMesh) return; M[x.name] = x; map = map || x.material.map; });
     const mat = matiere(map); Object.values(M).forEach((x) => { if (sk) x.bind(sk, x.bindMatrix); else sk = x.skeleton; x.material = mat; x.castShadow = true; x.receiveShadow = false; x.frustumCulled = false; x.visible = false; });   /* (un seul squelette pour toutes les pieces) */
+    /* ses meches devant sa cape (25/12/2026) : vu de dos, tout ce qui pend sous la nuque se dessine 14 cm plus pres de la camera, un col de laine ou d'ailes ne le traverse plus.
+       Seule la profondeur change, jamais la forme ; de face le decalage est nul. */
+    const matT = matiere(map), uDos = { value: 0 }, compT = matT.onBeforeCompile, cleT = matT.customProgramCacheKey() + '-meches', vAv = new T.Vector3(), vCam = new T.Vector3();
+    matT.onBeforeCompile = (sh, r) => { compT(sh, r); sh.uniforms.uDos = uDos; sh.vertexShader = 'uniform float uDos;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvec4 pDos = projectionMatrix * vec4( mvPosition.xy, mvPosition.z + uDos * ( 1.0 - smoothstep( 1.27, 1.4, position.y ) ), 1.0 );\ngl_Position.z = pDos.z / pDos.w * gl_Position.w;'); };
+    matT.customProgramCacheKey = () => cleT; matT.name = 'meches';
+    const deDos = (r, sc, cam) => { const d = G.userData.capeSq; if (!d || !d.objets.length || window.SACRI_MECHES_NON) { uDos.value = 0; return; } const e = G.matrixWorld.elements, c = cam.matrixWorld.elements; vAv.set(e[8], 0, e[10]).normalize(); vCam.set(c[12] - e[12], 0, c[14] - e[14]); const L = vCam.length(); const k = L > 0.01 ? Math.max(0, Math.min(1, (0.05 - vAv.dot(vCam) / L) / 0.4)) : 0; uDos.value = 0.14 * k * k * (3 - 2 * k); };
+    ['e1', 'e2', 'e3', 'e4'].forEach((n) => { if (M[n]) { M[n].material = matT; M[n].onBeforeRender = deDos; } });
     const mixer = new T.AnimationMixer(G), A = {}; gl.animations.forEach((c) => { A[c.name] = mixer.clipAction(c); });
-    an = { mixer, A, F: {}, cour: null, fam: null, dernier: {}, peau: [mat], eclat: 0 }; G.userData = { anim: an, nomSq: 'sacriD', raton: I, coiffeInfo: { absente: true }, capeSq: { pano: '', absente: true, objets: [] } }; I.G = G; I.mat = mat; I.mailles = M;
+    an = { mixer, A, F: {}, cour: null, fam: null, dernier: {}, peau: [mat, matT], eclat: 0 }; G.userData = { anim: an, nomSq: 'sacriD', raton: I, coiffeInfo: { absente: true }, capeSq: { pano: '', absente: true, objets: [] } }; I.G = G; I.mat = mat; I.mailles = M;
     const composer = () => { const bete = I.e === 4 && sorte === 'prise', L = new Set(bete ? COMPO4P : COMPO[I.e]); if (!bete) ['D', 'G'].forEach((c) => { const n = mainDe(sorte, I.e, c); if (n) L.add(M[n] ? n : mainDe('poing', I.e, c)); }); Object.entries(M).forEach(([n, x]) => { x.visible = L.has(n); }); };
     /* ses armes de sang en main : elles poussent de sa main, tiennent le temps du sort, puis fondent */
     const enMain = {}; let tenu = null;
@@ -91,7 +101,7 @@ window.__suivi = window.__suivi || ((G, P) => {   /* (le suivi doux du perso, co
     const majArmes = (now) => { if (!tenu) return; const t = (now - tenu.t0) / 1000 * tenu.v, [f0, f1] = tenu.E.W.f, k = t < 0.06 ? t / 0.06 : t > f0 ? 1 - (t - f0) / (f1 - f0) : 1; if (k <= 0 && t > f0) { ranger(); return; } const s = Math.max(0.01, k); tenu.E.L.forEach(([g, y0]) => { g.visible = true; g.scale.setScalar(s); g.position.y = y0 * (1 - s); }); };
     /* ses tenues : une coiffe et une cape a la fois */
     const D = G.userData, TOUR = { coiffe: 0, cape: 0 }, GEO = {}, TETES = ['corps', 'e1', 'e2', 'e3', 'e4']; TETES.forEach((n) => { GEO[n] = M[n].geometry; }); D.coiffeSq = null;
-    const cheveux = (B, S) => TETES.forEach((n) => { if (M[n].geometry !== GEO[n]) { if (!M[n].geometry.userData.propre) { M[n].geometry.setIndex(null); Object.keys(M[n].geometry.attributes).forEach((k) => { if (k !== 'position') M[n].geometry.deleteAttribute(k); }); } M[n].geometry.dispose(); }   /* (« propre » : tout est a elle, rien de partage avec le modele) */ M[n].geometry = B && !B.ouverte ? rentrer(GEO[n], S[n], B) : GEO[n]; });
+    const cheveux = (B, S) => TETES.forEach((n) => { if (M[n].geometry !== GEO[n]) { if (!M[n].geometry.userData.propre) { if (!M[n].geometry.userData.indice) M[n].geometry.setIndex(null); Object.keys(M[n].geometry.attributes).forEach((k) => { if (k !== 'position') M[n].geometry.deleteAttribute(k); }); } M[n].geometry.dispose(); }   /* (« propre » : tout est a elle, rien de partage avec le modele) */ M[n].geometry = B && !B.ouverte ? rentrer(GEO[n], S[n], B) : GEO[n]; });
     const retirer = (quoi) => { const s = D[quoi + 'Sq']; if (s) (s.objets || []).forEach((r) => { if (r.parent) r.parent.remove(r); r.traverse((x) => { if (x.isMesh) an.peau = an.peau.filter((m) => m !== x.material); }); }); D[quoi + 'Sq'] = null; if (quoi === 'coiffe') cheveux(null); };
     const hausser = () => { const s = D.coiffeSq; if (s && s.cle === 'appaureole') s.objet.position.copy(s.haut0).addScaledVector(s.monte, I.e === 4 ? 0.2 : I.e === 3 ? 0.08 : 0); };   /* (l'aureole reste au-dessus de ses piques) */
     async function porter(quoi, cle) { const mien = ++TOUR[quoi]; if (!cle || !FAITES[quoi].includes(cle)) { retirer(quoi); D[quoi + 'Info'] = { absente: !!cle, cle: cle || '' }; if (cle && quoi === 'cape') D.capeSq = { pano: cle, absente: true, objets: [] }; return; }
@@ -99,9 +109,13 @@ window.__suivi = window.__suivi || ((G, P) => {   /* (le suivi doux du perso, co
       if (fini || TOUR[quoi] !== mien) return; retirer(quoi); const objets = [];
       if (quoi === 'coiffe') { const src = gl.scene.getObjectByName('coiffe'), i = sk.bones.findIndex((b) => b.name === 'mixamorigHead'), r = src.clone(true); r.traverse((x) => { if (x.isMesh) habillerT(x, String(x.material.name), x.material.map); });
         new T.Matrix4().copy(sk.boneInverses[i]).multiply(src.matrixWorld).decompose(r.position, r.quaternion, r.scale); r.name = 'sacri-coiffe'; sk.bones[i].add(r); objets.push(r); cheveux(src.userData, S); D.coiffeSq = { cle, objet: r, objets, haut0: r.position.clone(), monte: new T.Vector3(0, 1, 0).transformDirection(sk.boneInverses[i]) }; hausser(); }
+      else { const parNom = {}; sk.bones.forEach((b) => { parNom[b.name] = b; });   /* (la cape suit ses os a elle, animes dans chaque geste du corps : aucun calcul de tissu) */
+        gl.scene.traverse((x) => { if (!x.isSkinnedMesh) return; const os = x.skeleton.bones.map((b) => parNom[b.name] || parNom['mixamorig' + b.name]); if (os.some((b) => !b)) { console.warn('sacrieur du dessin : os de cape manquant', cle); return; }
+          const r = new T.SkinnedMesh(x.geometry, x.material); r.name = 'sacri-cape'; habillerT(r, String(x.material.name), x.material.map); r.bind(new T.Skeleton(os, x.skeleton.boneInverses), x.bindMatrix); M.corps.parent.add(r); objets.push(r); }); D.capeSq = { pano: cle, objets }; }
       objets.forEach((r) => r.traverse((x) => { if (x.isMesh && x.material.emissive) an.peau.push(x.material); })); D[quoi + 'Info'] = { cle }; }
-    let vC = null; const tenues = () => { const e = o.etat(); if (!e) return; const eq = e.equip || {}, ap = e.apparat || {}, cl = (n) => (window.coiffesSquelette ? coiffesSquelette.cleEquip(n) : '');
-      const c = choisir('coiffe', [o.local ? typeof window.apparatCoiffe === 'function' && window.apparatCoiffe() : ap.coiffe, cl(eq.coiffe)]); if (c !== vC) { vC = c; porter('coiffe', c); } };
+    let vC = null, vK = null; const tenues = () => { const e = o.etat(); if (!e) return; const eq = e.equip || {}, ap = e.apparat || {}, cl = (n) => (window.coiffesSquelette ? coiffesSquelette.cleEquip(n) : '');
+      const c = choisir('coiffe', [o.local ? typeof window.apparatCoiffe === 'function' && window.apparatCoiffe() : ap.coiffe, cl(eq.coiffe)]); if (c !== vC) { vC = c; porter('coiffe', c); }
+      const p0 = eq.cape ? String(eq.cape).replace(/-cape.*$/, '') : '', k = choisir('cape', [o.local ? typeof window.apparatCape === 'function' && window.apparatCape() : ap.cape, p0 && typeof window.lookP12 === 'function' && window.lookP12(p0, 'cape'), p0]); if (k !== vK) { vK = k; porter('cape', k); } };
     I.tient = (nom) => !!(tenu && tenu.nom === nom);
     I.mains = (s) => { if (s !== sorte) { sorte = s; composer(); } };
     /* un geste a sa version enragee (R3) ou de Bete (R4) quand elle existe */
@@ -126,7 +140,7 @@ window.__suivi = window.__suivi || ((G, P) => {   /* (le suivi doux du perso, co
       const P = o.cible(); if (!P) return; if (P.userData.raton !== I) P.userData.raton = I;   /* (meme champ que les autres persos refaits : 29zzw ne le cache pas) */
       if (!o.sacri()) { if (G.visible) { G.visible = false; if (P.userData.raton === I) P.userData.raton = null; P.visible = true; } return; }
       const sous = !!P.userData.sousTerre; if (G.visible === sous) G.visible = !sous; if (P.visible) P.visible = false; if (G.parent !== scene) scene.add(G);
-      if (mat.userData.uQ.value !== rangee()) mat.userData.uQ.value = rangee();
+      if (mat.userData.uQ.value !== rangee()) mat.userData.uQ.value = matT.userData.uQ.value = rangee();
       const p = P.position; if (!p0) p0 = p.clone(); const d = Math.hypot(p.x - p0.x, p.z - p0.z); p0.copy(p);
       if (d > 1e-4) dp = now; const arret = now - dp > 130, but = arret ? 0 : dt > 0 ? d / dt : 0; vit += (but - vit) * Math.min(1, dt * (but < vit ? 16 : 6)); if (arret) vit = 0;
       tenues(); if (o.local && window.SACRI_FIGE) return;
