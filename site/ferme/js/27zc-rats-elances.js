@@ -61,7 +61,7 @@ function matiereEl(m) { m.extensions = { derivatives: true };
 /* ---------------- LA TRAINEE DES LAMES ----------------
    Un ruban entre le pied et la pointe de la lame, seulement pendant le passage du coup ; il s'efface en 0,16 s. Lisse entre deux images (une lame fait un demi-tour en 0,1 s) */
 const N_SIL = 72;
-function sillageEl(mo, nom) { const E = elanceDe(mo), an = mo.m && mo.m.userData.anim, L = mo.m && mo.m.userData.lames, act = an && an.A[nom]; if (!E || !L || !L.length || !act) return; const F = (E.sillage || {})[nom] || [E.impacts[nom] - 0.16, E.impacts[nom] + 0.1]; if (!(F[0] >= 0)) return;
+function sillageEl(mo, nom, E0) { const E = E0 || elanceDe(mo), an = mo.m && mo.m.userData.anim, L = mo.m && mo.m.userData.lames, act = an && an.A[nom]; if (!E || !L || !L.length || !act) return; const F = (E.sillage || {})[nom] || [E.impacts[nom] - 0.16, E.impacts[nom] + 0.1]; if (!(F[0] >= 0)) return;
   const c0 = combat, Q = (E.par || {})[nom], R = (Q ? L.filter((l, i) => Q.includes(i)) : L).map(([os, a, b]) => { const o = mo.m.getObjectByName(os); if (!o) return null; const g = new T.BufferGeometry(), P = new Float32Array(N_SIL * 6), A = new Float32Array(N_SIL * 4), I = []; for (let i = 0; i < N_SIL - 1; i++) I.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
     g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('al', new T.BufferAttribute(A, 2)); g.setIndex(I); g.setDrawRange(0, 0);
     const m = new T.Mesh(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { c: { value: new T.Color(E.teinte) } }, vertexShader: 'attribute vec2 al; varying vec2 v; void main(){ v = al; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',

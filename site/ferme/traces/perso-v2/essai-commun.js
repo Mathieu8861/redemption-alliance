@@ -115,10 +115,10 @@
     const W = a.width, H = a.height, px = a.getContext('2d').getImageData(0, 0, W, H).data; let x0 = W, y0 = H, x1 = -1, y1 = -1;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (px[(y * W + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     if (x1 < 0) return null;
-    const mg = Math.min(x0, W - 1 - x1); x0 = mg; x1 = W - 1 - mg;
-    const r = document.createElement('canvas'); r.width = x1 - x0 + 1; r.height = y1 - y0 + 1; r.getContext('2d').drawImage(a, x0, y0, r.width, r.height, 0, 0, r.width, r.height); return r;
+    const coupe = y0 <= 0 || y1 >= H - 1 || x0 <= 0 || x1 >= W - 1, mg = Math.min(x0, W - 1 - x1); x0 = mg; x1 = W - 1 - mg;
+    const r = document.createElement('canvas'); r.width = x1 - x0 + 1; r.height = y1 - y0 + 1; r.getContext('2d').drawImage(a, x0, y0, r.width, r.height, 0, 0, r.width, r.height); r.coupe = coupe; return r;
   };
-  const ficheDe = (G, pz) => { const r = photo(G, (t) => ({ W: 600, H: 760, fov: 24, dist: t.y * 4.4, h: 0.22 }), pz); if (!r) return null;
+  const ficheDe = (G, pz) => { let r = null; for (const recul of [4.4, 5.6, 7.2, 9]) { r = photo(G, (t) => ({ W: 600, H: 760, fov: 24, dist: t.y * recul, h: 0.22 }), pz); if (!r || !r.coupe) break; } if (!r) return null;   /* (25/12/2026 : une coiffe ou une arme plus haute que l'image, les cornes de l'Enutrof : on recule et on reprend la photo) */
     const LS = 300, HS = 360, M = 0.06, k = Math.min(LS * (1 - 2 * M) / r.width, HS * (1 - 2 * M) / r.height);
     const s = document.createElement('canvas'); s.width = LS; s.height = HS; const cs = s.getContext('2d'); cs.imageSmoothingQuality = 'high';
     cs.drawImage(r, (LS - r.width * k) / 2, (HS - r.height * k) / 2, r.width * k, r.height * k); return s.toDataURL('image/png'); };

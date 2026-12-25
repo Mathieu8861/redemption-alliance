@@ -60,7 +60,7 @@ window.enuDessin = window.enuDessin || (() => {
       x.material.map = PAL[cle]; }); }
 
   /* les tenues : une coiffe et une cape a la fois, chargees quand elles sont portees */
-  const VERSION_ENU = '20261224t'; /* (la version de ses modeles et de ses tenues, a changer quand l'un d'eux est refait : jamais VERSION_MODELES) */ const FICHIERS = {}, charger = (url) => FICHIERS[url] || (FICHIERS[url] = new Promise((ok, ko) => chargeur.load(url + '?v=' + VERSION_ENU, (gl) => { gl.scene.updateMatrixWorld(true); ok(gl); }, undefined, ko)).catch((e) => { FICHIERS[url] = null; throw e; }));
+  const VERSION_ENU = '20261225a'; /* (la version de ses modeles et de ses tenues, a changer quand l'un d'eux est refait : jamais VERSION_MODELES) */ const FICHIERS = {}, charger = (url) => FICHIERS[url] || (FICHIERS[url] = new Promise((ok, ko) => chargeur.load(url + '?v=' + VERSION_ENU, (gl) => { gl.scene.updateMatrixWorld(true); ok(gl); }, undefined, ko)).catch((e) => { FICHIERS[url] = null; throw e; }));
   const TOUR = { coiffe: 0, cape: 0 };
   async function porter(G, peau, sq, quoi, cle) { const ch = quoi + 'Sq', D = G.userData, mien = D['tour_' + quoi] = ++TOUR[quoi];
     if (!cle || !FAITES[quoi].includes(cle)) { retirer(G, quoi); D[quoi + 'Info'] = { absente: !!cle, cle: cle || '' }; if (cle && quoi === 'cape') D.capeSq = { pano: cle, absente: true, objets: [] }; return; }

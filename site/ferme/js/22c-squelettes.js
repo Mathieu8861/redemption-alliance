@@ -255,7 +255,7 @@ function jouerAnim(an, nom, fondu) {
 const GESTE_MAX = { rugir: 1.6, sort: 1.4, coup: 2, tourbillon: 2 };
 function geste(mo, fam, bloque, choisi, tsMax) { /* (choisi : le mouvement deja tire, celui dont on a lu les impacts ; tsMax : pas plus vite, le coup de Moon s'annonce au moins 0,9 s) */
   const an = mo.m.userData.anim, nom = choisi || piocher(an, fam); if (!nom) return 0;
-  const a = jouerAnim(an, nom, 0.15), D = a.getClip().duration, ts = Math.min(tsMax || 99, Math.max(vif(mo), GESTE_MAX[fam] ? D / GESTE_MAX[fam] : 0)); a.timeScale = ts; const d = D / ts;
+  const a = jouerAnim(an, nom, 0.15), D = a.getClip().duration, ts = (mo.m.userData.tsGeste || {})[nom] || Math.min(tsMax || 99, Math.max(vif(mo), GESTE_MAX[fam] ? D / GESTE_MAX[fam] : 0)); a.timeScale = ts; const d = D / ts; /* (tsGeste : un geste dessine a sa vraie vitesse, Moon le singe, 25/12/2026) */
   mo.geste = { t: 0, d: d - 0.2, ts, fam }; if (bloque) mo.bloqueT = Math.max(mo.bloqueT || 0, d - 0.25); return d;
 }
 /* l'eclat d'un coup recu, puis la couleur d'origine (24/12/2026 : a part, pour que Moon a genoux et le Chene Mou enracine le finissent aussi ; ils restaient pales, figes sur le dernier coup) */
@@ -353,14 +353,15 @@ function coupMarteau(mo) {
   const brut = (mo.m.userData.impacts || {})[nom] || [{ t: 1, sol: true, x: 0, z: 2.6 }];
   const d = geste(mo, 'coup', true, nom, brut[0].t / Math.max(0.2, ALERTE_MARTEAU / (mo.d.vivacite || 1) + (mo.d.delaiPlus || 0))), /* (delaiPlus : Moon le Titan, 0,2 s de plus pour esquiver sur l'ile, 28/11/2026) */ ts = (mo.geste && mo.geste.ts) || vif(mo), L = brut.map((x) => Object.assign({}, x, { t: x.t / ts }));
   mo.cd = Math.max(mo.cd, d + 0.7); /* (un souffle entre deux coups : un enchainement long ne repart pas aussitot) */
-  const aP = Math.atan2(pp.x - mo.x, pp.z - mo.z), dP = Math.hypot(pp.x - mo.x, pp.z - mo.z), sol = L.find((x) => x.sol && x.x != null);
+  const aP = Math.atan2(pp.x - mo.x, pp.z - mo.z), dP = Math.hypot(pp.x - mo.x, pp.z - mo.z), sol = L.find((x) => x.sol && x.x != null), arc = !sol && L.find((x) => x.arc);
   let ry = aP, x1 = mo.x, z1 = mo.z;
   if (sol) { const lx = sol.x * e, lz = sol.z * e, k = Math.max(-1.6, Math.min(1.6, dP - Math.hypot(lx, lz))), f = pointValide(mo.x, mo.z, mo.x + Math.sin(aP) * k, mo.z + Math.cos(aP) * k);
     ry = aP - Math.atan2(lx, lz); x1 = f.x; z1 = f.z; } /* (le pas qu'il fait vers toi, ou en arriere, pour que le marteau tombe sur toi) */
+  else if (arc) { const k = Math.max(-1.6, Math.min(1.6, dP - arc.arc * e)), f = pointValide(mo.x, mo.z, mo.x + Math.sin(aP) * k, mo.z + Math.cos(aP) * k); x1 = f.x; z1 = f.z; } /* (le balayage du Moon singe : meme pas, pour que ce soit la pierre qui passe sur toi, 25/12/2026) */
   recaler(mo, x1, z1, ry, Math.min(0.3, L[0].t * 0.4));
   L.forEach((imp) => {
     const dg = Math.max(1, Math.round(degSort(mo) * (imp.sol ? X.marteau || 0.5 : X.balaye || 0.25)));
-    const z = imp.sol && imp.x != null ? Object.assign({ r: 1.9 }, versMonde(x1, z1, ry, imp.x * e, imp.z * e)) : { x: x1, z: z1, r: 3.7 * e, a: ry, ouv: 1.0 };
+    const z = imp.sol && imp.x != null ? Object.assign({ r: 1.9 }, versMonde(x1, z1, ry, imp.x * e, imp.z * e)) : { x: x1, z: z1, r: (imp.arc ? imp.arc + 0.6 : 3.7) * e, a: ry, ouv: 1.0 }; /* (imp.arc : la distance de sa pierre, la zone va jusqu'a elle) */
     const touche = (dz) => { const p2 = paysanMesh.position; if (combat === c0 && !c0.fin && mo.etat === 'actif' && !mo.faible && dansDanger(dz, p2.x, p2.z)) { /* (s'il s'effondre avant l'impact, le coup ne part pas) */ blesserPerso(dg, mo); if (combat && !combat.fin) effetsCoup(mo); } };
     zoneDanger(Object.assign({ mo, duree: Math.max(0.3, imp.t), effet: touche }, z));
   });
@@ -371,7 +372,7 @@ function coupMarteau(mo) {
       if (combat !== c0 || c0.fin || mo.etat !== 'actif' || mo.faible || !an.frappe) return true;
       const p = an.frappe().p, y = mo.m.position.y;
       if (imp.sol) { if (mo.d.element) impactElement(mo.d.element, p.x, p.z, 2.0); else impactMarteau(p.x, y, p.z, mo.d.couleurSorts); } /* (le Gorille : son element ; Moon : son marteau, 01/11/2026) */
-      else { secousse(0.16, 0.3); balayage(mo, x1, y, z1, ry, 3.4 * e); poussiere(p.x, y, p.z, 12, 1.4, '#d8c6a0'); } }
+      else { secousse(0.16, 0.3); balayage(mo, x1, y, z1, ry, (imp.arc || 3.4) * e); poussiere(p.x, y, p.z, 12, 1.4, '#d8c6a0'); } }
     return t >= d || k >= L.length && t > L[L.length - 1].t + 0.1; });
 }
 /* la trainee d'un coup qui balaie : une lame de vent en eventail devant lui, a sa couleur */
@@ -422,7 +423,7 @@ function moulinet(mo) {
    le marteau), et il ne quitte le sol qu'entre le moment ou ses hanches decollent et celui ou elles retombent (lus sur l'animation). Il atterrit a la
    longueur de son marteau du centre, plus au centre ; son ombre grandit sur le cercle pendant qu'il est en l'air */
 function bondMarteau(mo, cx, cz, o) { /* (o : le bond du Marteau de Moon, son onde : R, et ses degats x, plus forts au centre, 01/11/2026) */
-  const an = mo.m.userData.anim, U = mo.m.userData, nom = piocher(an, 'bond'), E = Math.max(0.2, ESQUIVE.bond / ((mo.d.vivacite || 1) * (mo.d.bondVif || 1)) + (mo.d.delaiPlus || 0) + ((o && o.plus) || 0)), c0 = combat, e = echelleSq(mo), C = mo.d.couleurSorts || ['#e2413a', '#ffd0c0', '#8a1a12'];
+  const an = mo.m.userData.anim, U = mo.m.userData, nom = (o && an.A[U.bondDeux] && U.bondDeux) || piocher(an, 'bond'), E = Math.max(0.2, ESQUIVE.bond / ((mo.d.vivacite || 1) * (mo.d.bondVif || 1)) + (mo.d.delaiPlus || 0) + ((o && o.plus) || 0)), c0 = combat, e = echelleSq(mo), C = mo.d.couleurSorts || ['#e2413a', '#ffd0c0', '#8a1a12'];
   if (!nom) return;
   const S = ((U.impacts || {})[nom] || []).filter((x) => x.sol && x.x != null), imp = S[S.length - 1] || { t: 1.75, x: 0, z: 1.8 }, vol = (U.vols || {})[nom] || [imp.t * 0.35, imp.t * 0.9];
   const a = jouerAnim(an, nom, 0.1), D = a.getClip().duration, ts = imp.t / E; a.timeScale = ts; mo.geste = { t: 0, d: Math.min(D / ts - 0.15, E + 0.7), ts }; mo.bloqueT = Math.max(mo.bloqueT || 0, E + 0.6); /* (il se releve en marchant : la fin du bond, 1,6 s debout sur place, est coupee) */
@@ -465,10 +466,10 @@ function entrerFaible(mo) {
     g.position.set(mo.x, mo.m.position.y + 1.4, mo.z); g.scale.setScalar(2.7 * k * (1 + 0.03 * Math.sin(s * 5))); g.rotation.y = s * 0.4; plein.material.opacity = 0.16 * k; fil.material.opacity = (0.45 + 0.15 * Math.sin(s * 5)) * k; });
 }
 function majFaible(mo, an, dt) {
-  const F = mo.faible, A = mo.d.affaibli, a = an.F.faible && an.A[an.F.faible[0]]; F.t += dt; mo.bloqueT = 1e9; mo.cd = 1e9;
-  if (a) { if (F.phase === 'tombe') { if (a.time >= FAIBLE.tombe) { F.phase = 'souffle'; F.s = 0; } }
-    if (F.phase === 'souffle') { F.s += dt; a.timeScale = 0; a.time = FAIBLE.a + (FAIBLE.b - FAIBLE.a) * (0.5 - 0.5 * Math.cos(F.s / FAIBLE.souffle * Math.PI * 2)); }
-    if (F.phase === 'releve') { a.timeScale = 0; a.time = Math.max(0, a.time - dt * FAIBLE.releve); if (a.time <= 0) { finFaible(mo); return; } } }
+  const F = mo.faible, A = mo.d.affaibli, FAIBLE_ = mo.m.userData.faibleT || FAIBLE, a = an.F.faible && an.A[an.F.faible[0]]; F.t += dt; mo.bloqueT = 1e9; mo.cd = 1e9;
+  if (a) { if (F.phase === 'tombe') { if (a.time >= FAIBLE_.tombe) { F.phase = 'souffle'; F.s = 0; } }
+    if (F.phase === 'souffle') { F.s += dt; a.timeScale = 0; a.time = FAIBLE_.a + (FAIBLE_.b - FAIBLE_.a) * (0.5 - 0.5 * Math.cos(F.s / FAIBLE_.souffle * Math.PI * 2)); }
+    if (F.phase === 'releve') { a.timeScale = 0; a.time = Math.max(0, a.time - dt * FAIBLE_.releve); if (a.time <= 0) { finFaible(mo); return; } } }
   else if (F.phase === 'releve') { finFaible(mo); return; }
   const G = combat.monstres.filter((o) => o.gardeMoon === mo.id && o.etat !== 'mort'), y = mo.m.position.y;
   if (F.phase === 'releve') return;

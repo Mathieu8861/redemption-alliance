@@ -3293,7 +3293,7 @@ function capMarteauMoon(mo, ctx) {
   mo.marteauMoonT = 0; const c0 = combat, C = mo.d.couleurSorts || ['#e2413a', '#ffd0c0', '#8a1a12'], TA = Math.max(0.2, 1.0 / (mo.d.vivacite || 1) + (mo.d.delaiPlus || 0)), TV = 0.55, TJ = 0.85; /* (delaiPlus : Moon le Titan sur l'ile, 28/11/2026) */
   const c = pointValide(mo.x, mo.z, pp.x, pp.z), ry = Math.atan2(c.x - mo.x, c.z - mo.z); recaler(mo, mo.x, mo.z, ry, 0.15);
   mo.bloqueT = Math.max(mo.bloqueT || 0, TA + TV + TJ + 1.2);
-  const nom = an.A.coup_1 ? 'coup_1' : piocher(an, 'coup'), imp = ((mo.m.userData.impacts || {})[nom] || [{ t: 0.9 }])[0].t, a = jouerAnim(an, nom, 0.12); a.timeScale = imp / TA; mo.geste = { t: 0, d: TA + 0.25, ts: a.timeScale }; /* (il l'abat au-dessus de sa tete : il le lache au moment ou il tomberait) */
+  const nom = an.A.lance_1 ? 'lance_1' : an.A.coup_1 ? 'coup_1' : piocher(an, 'coup'), imp = ((mo.m.userData.impacts || {})[nom] || [{ t: 0.9 }])[0].t, a = jouerAnim(an, nom, 0.12); a.timeScale = imp / TA; mo.geste = { t: 0, d: nom === 'lance_1' ? TA + TV + 0.32 : TA + 0.25, ts: a.timeScale }; /* (lance_1 : le vrai lancer de Moon le singe, 25/12/2026 ; il le lache a bout de bras, puis se ramasse jusqu'au saut) */ /* (il l'abat au-dessus de sa tete : il le lache au moment ou il tomberait) */
   if (!c0.marteauMoonVu) { c0.marteauMoonVu = true; toast(leNom(mo.d) + ' lance son marteau sur toi : son onde de choc fait plus mal près du centre. Puis il le ramasse et bondit sur toi !', 'alerte'); }
   zoneDanger({ mo, x: c.x, z: c.z, r: MM.R * 0.45, duree: TA + TV, fort: 1.6, effet: () => {} }); /* (le centre, plus fonce : la ou ca fait le plus mal) */
   zoneDanger({ mo, x: c.x, z: c.z, r: MM.R, duree: TA + TV, effet: () => { if (mo.faible) return; const dg = degatsOnde(mo, c.x, c.z, MM.R, MM.x); if (dg && combat === c0 && !c0.fin) blesserPerso(dg, mo); } }); /* (a genoux pendant le lancer : son onde ne frappe plus) */
@@ -3308,9 +3308,9 @@ function capMarteauMoon(mo, ctx) {
       if (k >= 1) { pose = t; const y = solA(c.x, c.z), b = new T.Box3().setFromObject(vol.m); vol.m.position.y += y - b.min.y - 0.15; /* (il reste plante dans le sol) */
         impactMarteau(c.x, y, c.z, C); onde(c.x, y, c.z, MM.R * 1.6, C[1], 0.6, 0.7); secousse(0.4, 0.5); } }
     if (pose != null && !saut && t >= pose + 0.3) { /* il bondit le ramasser : il atterrit a cote, de son cote */
-      const dx = mo.x - c.x, dz = mo.z - c.z, L = Math.hypot(dx, dz) || 1, f = pointValide(mo.x, mo.z, c.x + dx / L * 1.3, c.z + dz / L * 1.3);
-      const ns = an.A.saut_1 ? 'saut_1' : piocher(an, 'bond'), as = jouerAnim(an, ns, 0.1); as.timeScale = as.getClip().duration / (TJ + 0.3); mo.geste = { t: 0, d: TJ + 0.3, ts: as.timeScale };
-      mo.ry = Math.atan2(c.x - mo.x, c.z - mo.z); saut = { x0: mo.x, z0: mo.z, x1: f.x, z1: f.z, t: 0 }; }
+      const dx = mo.x - c.x, dz = mo.z - c.z, L = Math.hypot(dx, dz) || 1, PR = an.A.ramasse_1 && mo.m.userData.prise, aM = Math.atan2(-dx, -dz) - (PR ? Math.atan2(PR.x, PR.z) : 0), qM = PR && versMonde(0, 0, aM, PR.x * echelleSq(mo), PR.z * echelleSq(mo)), f = PR ? pointValide(mo.x, mo.z, c.x - qM.x, c.z - qM.z) : pointValide(mo.x, mo.z, c.x + dx / L * 1.3, c.z + dz / L * 1.3); /* (prise : ou est la pierre plantee quand ses mains se referment sur le manche, ramasse_1 a 1,00 s) */
+      const ns = PR ? 'ramasse_1' : an.A.saut_1 ? 'saut_1' : piocher(an, 'bond'), as = jouerAnim(an, ns, 0.1); as.timeScale = PR ? 1 : as.getClip().duration / (TJ + 0.3); mo.geste = { t: 0, d: PR ? TJ + 0.5 : TJ + 0.3, ts: as.timeScale };
+      mo.ry = PR ? aM : Math.atan2(c.x - mo.x, c.z - mo.z); saut = { x0: mo.x, z0: mo.z, x1: f.x, z1: f.z, t: 0 }; }
     if (saut) { saut.t += dt; const k = Math.min(1, Math.max(0, (saut.t - 0.12) / TJ)), e = k * k * (3 - 2 * k); mo.x = saut.x0 + (saut.x1 - saut.x0) * e; mo.z = saut.z0 + (saut.z1 - saut.z0) * e;
       if (saut.t >= TJ + 0.15) { const y = solA(mo.x, mo.z); poussiere(mo.x, y, mo.z, 14, 1.6, '#d8c6a0'); secousse(0.15, 0.25); rendre(); /* il le ramasse */
         let w = 0; effets.push((d2) => { w += d2; if (combat !== c0 || c0.fin || mo.etat !== 'actif' || mo.faible) return true; if (w < 0.3) return false;

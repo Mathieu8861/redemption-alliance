@@ -54,7 +54,7 @@ function capMoonTambour(mo, ctx) {
   const c0 = combat, cx = mo.x, cz = mo.z, C = mo.d.couleurSorts || ['#e2413a', '#ffd0c0', '#8a1a12']; mo.moonTambourT = 0;
   mo.ry = Math.atan2(pp.x - mo.x, pp.z - mo.z); mo.bloqueT = Math.max(mo.bloqueT || 0, K.prepa + (N - 1) * K.ecart + 0.5); mo.cd = Math.max(mo.cd || 0, K.prepa + (N - 1) * K.ecart + 0.6);
   if (!c0.tambourVu) { c0.tambourVu = true; toast(leNom(mo.d) + ' frappe son tambour de guerre : quatre ondes partent de lui vers l\'extérieur. Colle-toi à lui pour les éviter, ou entre dans l\'anneau qui vient d\'éclater !', 'alerte'); }
-  frappeMoon(mo, K.prepa);
+  const singe = !!(window.MOON_V2 && window.MOON_V2.tambour && window.MOON_V2.tambour(mo, K)); if (!singe) frappeMoon(mo, K.prepa); /* (Moon le singe pilonne le sol, un coup par onde : js/27ze-moon-v2.js, 25/12/2026) */
   /* la zone sure, un lisere clair et un voile a peine visible autour de lui, le temps du sort */
   { const g = new T.Group(), dur = K.prepa + (N - 1) * K.ecart + 0.1, mk = (geo, op) => { const m = new T.Mesh(geo, new T.MeshBasicMaterial({ color: C[1], transparent: true, opacity: op, depthWrite: false, side: T.DoubleSide })); m.rotation.x = -Math.PI / 2; m.renderOrder = 3; g.add(m); return m; };
     const bord = mk(new T.RingGeometry(R0 - 0.2, R0, 72), 0.85), voile = mk(new T.CircleGeometry(R0 - 0.2, 48), 0.1); g.position.set(cx, solA(cx, cz) + 0.08, cz); sansClic(g); scene.add(g); let t = 0;
@@ -64,7 +64,7 @@ function capMoonTambour(mo, ctx) {
     for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2 + i * 0.4; emettre(FX_FUM, 1, { x: cx + Math.cos(a) * rm, y: y + 0.2, z: cz + Math.sin(a) * rm, r: (r1 - r0) * 0.35, vie: [0.4, 0.7], taille: [0.6, 1.2], c: ['#d8c6a0', '#b8a888'], a: 0.5 }); }
     const p = paysanMesh.position, dd = Math.hypot(p.x - cx, p.z - cz); if (combat === c0 && !c0.fin && dd >= r0 && dd < r1) blesserPerso(Math.max(1, Math.round(degSort(mo) * K.x)), mo); } }));
   /* les coups de marteau suivants, cales sur leur onde */
-  let t = 0, n = 1; effets.push((dt) => { t += dt; if (combat !== c0 || c0.fin || mo.etat !== 'actif' || mo.faible) return true;
+  let t = 0, n = 1; if (!singe) effets.push((dt) => { t += dt; if (combat !== c0 || c0.fin || mo.etat !== 'actif' || mo.faible) return true;
     if (n < N && t >= K.prepa + (n - 1) * K.ecart + 0.04) { frappeMoon(mo, K.ecart - 0.04); n++; } return n >= N; });
 }
 /* ---------------- la pluie de noix de coco ---------------- */
@@ -78,7 +78,7 @@ function capMoonNoix(mo, ctx) {
   if (!titanIci(mo) || !mo.d.titan.noix) return; const K = mo.d.titan.noix, { pp, sortPret } = ctx, dP = Math.hypot(pp.x - mo.x, pp.z - mo.z);
   if (dP > K.portee || !sortPret('moonNoixT', K.periode)) return;
   const c0 = combat; mo.moonNoixT = 0; mo.ry = Math.atan2(pp.x - mo.x, pp.z - mo.z); mo.bloqueT = Math.max(mo.bloqueT || 0, K.prepa * 0.6 + 0.2); mo.cd = Math.max(mo.cd || 0, K.prepa * 0.6 + 0.3);
-  gesteSort(mo, 'rugir', K.prepa * 0.6);
+  if (!(window.MOON_V2 && window.MOON_V2.noix && window.MOON_V2.noix(mo, K.prepa - 0.55))) gesteSort(mo, 'rugir', K.prepa * 0.6); /* (0,55 : la chute d'une noix ; il frappe le sol quand la premiere se decroche) */
   if (!c0.noixVu) { c0.noixVu = true; toast(leNom(mo.d) + ' rugit et secoue la jungle : des noix de coco vont tomber dans les cercles, ne reste pas dessous !', 'alerte'); }
   /* une sur toi, les autres autour, jamais l'une sur l'autre (au bord de l'ile, pointValide les ramenait sur le perso : 4 noix sur 6 au meme endroit) ; une noix sans place est retiree */
   const cibles = [{ x: pp.x, z: pp.z }], libre = (q) => cibles.every((c) => Math.hypot(q.x - c.x, q.z - c.z) >= K.R * 1.25);
