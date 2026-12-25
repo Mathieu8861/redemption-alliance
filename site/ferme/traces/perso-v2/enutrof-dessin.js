@@ -43,14 +43,32 @@ window.enuDessin = window.enuDessin || (() => {
       if (n === 'pelle') { /* la pointe de la lame et le bas du manche, dans le repere de la piece (l'os « pioche » : le manche le long de y, la lame du cote des x) */
         const inv = new T.Matrix4().compose(pc.position, pc.quaternion, pc.scale), v = new T.Vector3(); let bout = null, bas = 9;
         pc.traverse((x) => { if (!x.isMesh || x.material === encre(false)) return; const A = x.geometry.attributes.position; for (let k = 0; k < A.count; k++) { v.fromBufferAttribute(A, k); const w = v.clone().applyMatrix4(inv); if (!bout || w.x > bout.d) bout = { d: w.x, p: v.clone() }; bas = Math.min(bas, w.y); } });
-        pc.userData.bout = bout.p; pc.userData.bas = bas; }
+        pc.userData.bout = bout.p; pc.userData.bas = bas; pc.userData.homme = bout.d > 0.69; }   /* (la pointe : 0,680 chez elle, 0,704 chez lui) */
       pc.name = 'piece-' + n; sk.bones[i].add(pc); P_[n] = pc; }
     return P_; }
 
-  /* la pioche aux couleurs de l'arme portee : le fer de la palette change, ses quatre tons gardent leur ecart ; une arme legendaire a le bois sombre */
+  /* UNE PIOCHE PAR PANOPLIE (25/12/2026, « pense a lui creer ses armes en jeu aussi, et l'Enutrof pareil », Mathieu) : tete et manche faits dans blender/armes-classes/pioches.py,
+     dans le repere de l'os « pioche » (le poing a l'origine, le manche le long de y, la pointe du cote des x), aux mesures de la pioche d'origine : les mains, les gestes et
+     l'appui au sol ne bougent pas. Un fichier par pioche, charge quand elle est portee ; en attendant (ou si le fichier manque), la pioche d'origine prend sa couleur. */
+  const PIOCHES = ['bouftou', 'chafer', 'bwork', 'craqueleur', 'dragoeuf', 'wabbit', 'boufcoul', 'dragoncochon', 'kanniboul', 'tortue', 'ecorce', 'croquevase', 'crachopaud', 'scieur', 'assassin',
+    'leg:wawabbit', 'leg:koulosse', 'leg:moon', 'leg:corail', 'leg:dcochon', 'leg:chene', 'leg:ancestral'], DOS_ARMES = 'assets/modeles/essais/persos/armes-classes/', VERSION_ARMES = '2';
+  const K_PIOCHE = { h: 1.0355, f: 1 };   /* (la pioche de l'homme est celle de la femme, un peu plus grande : mesure sur les deux pioches d'origine) */
+  const NOM_P12 = { couverclard: 'scieur', mechecourte: 'assassin' };   /* (les deux panoplies du palier 12 : le nom de leurs icones) */
+  function pioche(pc, couleur, leg, th) { if (!pc) return; th = NOM_P12[th] || th; const D = pc.userData, tour = D.tour = (D.tour || 0) + 1; teindrePioche(pc, couleur, leg);
+    if (!D.deBase) D.deBase = { bout: D.bout, bas: D.bas, enfants: pc.children.slice(), seule: pc.isMesh ? pc.geometry : null };
+    const rendre = () => { if (D.forme) pc.remove(D.forme); D.forme = null; D.deBase.enfants.forEach((x) => { x.visible = true; }); D.bout = D.deBase.bout; D.bas = D.deBase.bas; };
+    if (!PIOCHES.includes(th)) { rendre(); return; }
+    chargerArme('pioche-' + th.replace('leg:', '')).then((gl) => { if (D.tour !== tour) return; const src = gl.scene.getObjectByName('pioche'); if (!src) return; rendre();
+      const k = D.homme ? K_PIOCHE.h : K_PIOCHE.f, o = new T.Group(), f = src.clone(true); f.traverse((x) => { if (x.isMesh) { habiller(x, String(x.material.name || 'peau'), x.material.map); delete x.userData.matPiece; } });
+      o.name = 'pioche-forme'; o.add(f); pc.updateMatrix(); const inv = pc.matrix.clone().invert(); inv.clone().multiply(new T.Matrix4().makeScale(k, k, k)).decompose(o.position, o.quaternion, o.scale); pc.add(o); D.forme = o; D.deBase.enfants.forEach((x) => { x.visible = false; });
+      let bout = null, bas = 9; const v = new T.Vector3(); f.updateMatrixWorld(true);   /* (la pointe et le bas du manche, dans les memes reperes qu'avant) */
+      src.updateMatrixWorld(true); src.traverse((x) => { if (!x.isMesh || x.material.name === 'encre') return; const A = x.geometry.attributes.position, nz = A.normalized ? 1 / 32767 : 1; for (let i = 0; i < A.count; i++) { v.fromBufferAttribute(A, i).multiplyScalar(nz).applyMatrix4(x.matrixWorld).multiplyScalar(k); if (!bout || v.x > bout.x) bout = v.clone(); bas = Math.min(bas, v.y); } });
+      D.bout = bout.applyMatrix4(inv); D.bas = bas; }).catch((e) => console.warn('enutrof du dessin : pioche', th, e)); }
+  const ARMES = {}, chargerArme = (n) => ARMES[n] || (ARMES[n] = new Promise((ok, ko) => chargeur.load(DOS_ARMES + n + '.glb?v=' + VERSION_ARMES, (gl) => { gl.scene.updateMatrixWorld(true); ok(gl); }, undefined, ko)).catch((e) => { ARMES[n] = null; throw e; }));
+  /* la pioche d'origine aux couleurs de l'arme portee : le fer de la palette change, ses quatre tons gardent leur ecart ; une arme legendaire a le bois sombre */
   const PAL = {};
-  function pioche(pc, couleur, leg) { if (!pc) return; const cle = (couleur || '') + (leg ? '|leg' : '');
-    pc.traverse((x) => { if (!x.isMesh || !x.material.map) return; const m0 = x.userData.map0 || (x.userData.map0 = x.material.map); if (!cle) { if (x.material.map !== m0) { x.material.map = m0; } return; }
+  function teindrePioche(pc, couleur, leg) { if (!pc) return; const cle = (couleur || '') + (leg ? '|leg' : '');
+    pc.traverse((x) => { if (!x.isMesh || !x.material.map || (pc.userData.forme && x.parent && pc.userData.forme.getObjectById(x.id))) return; const m0 = x.userData.map0 || (x.userData.map0 = x.material.map); if (!cle) { if (x.material.map !== m0) { x.material.map = m0; } return; }
       if (!PAL[cle]) { const im = m0.image, c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); const D = g.getImageData(0, 0, c.width, c.height), d = D.data, W = c.width;
         const teindre = (hex, but) => { const h = [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16)), r = Math.floor(c.height * 0.625), b = new T.Color(but); const but255 = [b.r * 255, b.g * 255, b.b * 255];
           for (let u = 0; u < W; u++) { const o = (r * W + u) * 4; if (Math.abs(d[o] - h[0]) + Math.abs(d[o + 1] - h[1]) + Math.abs(d[o + 2] - h[2]) > 6) continue; const base = [d[o], d[o + 1], d[o + 2]];

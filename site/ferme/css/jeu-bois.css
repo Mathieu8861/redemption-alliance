@@ -1502,7 +1502,7 @@ svg.pc{width: 1.15em; height: 1.15em; vertical-align: -.22em; fill: currentColor
 .fp-sac{scrollbar-width: thin; scrollbar-color: #8a8f9c #4e3119;}
  } }
 .fp-runes{display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; padding: 7px 9px; border: 2px solid #5b3f8f; border-radius: 12px; background: linear-gradient(135deg, #2c2240, #33274b);}
-.fp-runes-l{display: flex; gap: 10px; flex: 1; min-width: 0;}
+.fp-runes-l{display: flex; gap: 10px; flex: 999 1 215px; min-width: 0;}
 .fp-runes > small{flex: 1 1 100%; font-size: .68rem; font-weight: 700; color: #b9a6dc;}
 .fp-rune{display: flex; align-items: center; gap: 5px; min-width: 0;}
 .fp-rune img{width: 34px; height: 34px; object-fit: contain; flex: none;}
@@ -1510,7 +1510,7 @@ svg.pc{width: 1.15em; height: 1.15em; vertical-align: -.22em; fill: currentColor
 .fp-rune small{font-size: .66rem; font-weight: 800; color: #b9a6dc; line-height: 1.1;}
 .fp-rune.vide img{filter: grayscale(.8) opacity(.55);}
 .fp-rune.vide b{color: #8f8a9b;}
-.fp-runes .btn.mini{padding: 5px 12px; font-size: .78rem;}
+.fp-runes .btn.mini{padding: 5px 12px; font-size: .78rem; flex: 1 0 auto;}
 .fp-case{position: relative; aspect-ratio: 1; border: 2px solid #7b502b; border-radius: 12px; background: #5e3c1f; display: grid; place-items: center; padding: 0;}
 .fp-case.plein{background: radial-gradient(circle at 50% 40%, #26272b, #6c4525); border: 2.5px solid var(--bord); cursor: pointer;}
 .fp-case img{width: 80%; height: 80%; object-fit: contain;}

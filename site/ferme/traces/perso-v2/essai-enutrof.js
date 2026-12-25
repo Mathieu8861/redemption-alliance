@@ -35,7 +35,7 @@ window.__suivi = window.__suivi || ((G, P) => {   /* (le suivi doux du perso, co
   const chargerPieces = (url) => PIECES[url] || (PIECES[url] = new Promise((ok, ko) => chargeur.load(url + '?v=' + VERSION_MODELES, (gl) => { gl.scene.updateMatrixWorld(true); ok(gl); }, undefined, ko)).catch((e) => { PIECES[url] = null; throw e; }));
   const toon = (couleur, map, skin) => matiereB(new T.MeshToonMaterial({ color: couleur, map: map || null, gradientMap: grad, skinning: !!skin, side: T.DoubleSide }), R);
   /* la couleur de la lame de la pelle, d'apres l'arme portee (la couleur de l'arc de la meme panoplie, blender/pelles-enutrof.py) */
-  const COUL_PELLE = { ancestral: '#708047', boufcoul: '#cd8943', bouftou: '#cba646', bwork: '#a43053', chafer: '#d2442d', chene: '#d8ab3a', corail: '#e87051', crachopaud: '#4a81b4', craqueleur: '#65cacb', croquevase: '#dc3c2f', dcochon: '#b59e43', dragoeuf: '#c19f2c', dragoncochon: '#f3bf8e', ecorce: '#7aba3f', kanniboul: '#cbae56', koulosse: '#dd5b3a', moon: '#d13c31', tortue: '#2b53a0', wabbit: '#d1893d', wawabbit: '#d2ac30' };
+  const COUL_PELLE = { ancestral: '#708047', boufcoul: '#cd8943', bouftou: '#cba646', bwork: '#a43053', chafer: '#d2442d', chene: '#d8ab3a', corail: '#e87051', crachopaud: '#4a81b4', craqueleur: '#65cacb', croquevase: '#dc3c2f', dcochon: '#b59e43', dragoeuf: '#c19f2c', dragoncochon: '#f3bf8e', ecorce: '#7aba3f', kanniboul: '#cbae56', koulosse: '#dd5b3a', moon: '#d13c31', couverclard: '#f98c1e' /* (le Scieur) */, mechecourte: '#8a5ac2' /* (l'Assassin) */, tortue: '#2b53a0', wabbit: '#d1893d', wawabbit: '#d2ac30' };
   const LEG_PELLE = { wa: 'wawabbit', koulosse: 'koulosse', moon: 'moon', corail: 'corail', dcochon: 'dcochon', chene: 'chene', ancestral: 'ancestral' };
   const themePelle = (arme) => { const b = String(arme || '').split('~')[0].replace(/-rare$/, ''); let m = /^arme-pelle-(.+)$/.exec(b); if (m && COUL_PELLE[m[1]]) return m[1]; m = /^leg-(.+)-pelle$/.exec(b); if (m && LEG_PELLE[m[1]]) return 'leg:' + LEG_PELLE[m[1]]; return ''; };
   window.themePelleEnu = themePelle; window.COUL_PELLE_ENU = COUL_PELLE;
@@ -77,7 +77,7 @@ window.__suivi = window.__suivi || ((G, P) => {   /* (le suivi doux du perso, co
     I.pelleSrc = () => PIECES_SRC.pelle || null;
     const PIECES_SRC = {};
     function majPelle() { const e = o.etat(), th = themePelle(e && e.equip && e.equip.arme); if (th === theme || !P_.pelle) return; theme = th;
-      const leg = th.startsWith('leg:'), c = th ? COUL_PELLE[leg ? th.slice(4) : th] : null; if (E.dessin) { enuDessin.pioche(P_.pelle, c, leg); return; }
+      const leg = th.startsWith('leg:'), c = th ? COUL_PELLE[leg ? th.slice(4) : th] : null; if (E.dessin) { enuDessin.pioche(P_.pelle, c, leg, th); return; }
       P_.pelle.traverse((x) => { if (!x.isMesh || !x.userData.mat0) return; const n = x.userData.mat0; let col = x.userData.col0;
         if (c && n === 'laiton') col = new T.Color(c); else if (c && n === 'laiton_fonce') col = new T.Color(c).multiplyScalar(0.72); else if (leg && n === 'bois') col = new T.Color('#3a2416'); else if (leg && n === 'bois_clair') col = new T.Color('#5a3a22');
         x.material.color.copy(col); });

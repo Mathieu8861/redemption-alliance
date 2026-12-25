@@ -10,7 +10,7 @@
      et l'apercu du perso qui tourne. Le choix est garde dans le perso (S_.perso.couleurs = { numero de partie: '#rrggbb' }).
    Sur le compte de Mathieu seulement (AP_ICI) tant que la refonte des persos n'est pas sortie ; pour l'instant le Iop homme (les autres : leurs parties a faire). */
 const COULEURS_PERSO = { fiches: ['iop', 'iopF', 'craElfe', 'craElfeF', 'osa', 'osaF', 'raton', 'ratonF'], cache: {}, version: '20261215a' };   /* (version : a changer a chaque nouveau decoupage, sinon le navigateur garde l'ancien ; image des parties : numero x 28) */
-const cpNom = (classe, sexe) => ({ iop: ['iop', 'iopF'], cra: ['craElfe', 'craElfeF'], osa: ['osa', 'osaF'], roub: ['raton', 'ratonF'], sacri: ['sacriD', 'sacriD'], enu: window.ENU_DESSIN ? ['enuDH', 'enuDF'] : [] }[classe] || [])[sexe === 'f' ? 1 : 0] || null;
+const cpNom = (classe, sexe) => ({ iop: ['iop', 'iopF'], cra: ['craElfe', 'craElfeF'], osa: ['osa', 'osaF'], roub: ['raton', 'ratonF'], sacri: ['sacriD', 'sacriF'], enu: window.ENU_DESSIN ? ['enuDH', 'enuDF'] : [] }[classe] || [])[sexe === 'f' ? 1 : 0] || null;
 /* LES PERSOS A PALETTE (24/12/2026, « de toute facon apres les gens peuvent modifier leur couleur », Mathieu, sur le Sacrieur) : leur image est une petite palette, une colonne par
    teinte (reconnue par son nom, ecrit dans le fichier 3D, ou par la couleur de son ton clair), quatre tons de l'ombre a l'eclat. Une partie = quelques colonnes : on les repeint dans une copie de la palette, l'ecart entre les tons
    garde. Chaque classe s'inscrit ici : { charger() son fichier 3D, apercu(gl) le perso habille pour l'ecran de creation, clip, matieres: { nom: null, ou les seules parties qui la concernent }, zones: [numero, nom, colonnes (la

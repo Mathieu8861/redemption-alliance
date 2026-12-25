@@ -62,7 +62,7 @@
   const clActuel = () => { const c = clS(); if (apIci0() && c && NOMS[c]) return c; return clU0() || (c === 'roub' ? 'roub' : null); },
     nomActuel = () => { const c = clActuel(); if (!c) return null; if (!apIci0() && c === clU0()) return nomU0(); return NOMS[c][S_.perso.sexe === 'f' ? 1 : 0]; };   /* (le Roublard du mode test ; sur le compte de Mathieu (AP_ICI, 14/12/2026), la classe et le sexe du moment : plusieurs persos refaits peuvent etre charges) */
   const nomDe = (e) => { const c = e && e.perso && e.perso.classe; if (!NOMS[c]) return null; return c === clU0() ? nomU0() : NOMS[c][e.perso.sexe === 'f' ? 1 : 0]; };
-  const cleDe = (nom, eq) => nom + '|' + ((eq && eq.coiffe) || '') + '|' + ((eq && eq.cape) || '') + '|' + ((window.POSES_PHOTO || {})[nom] || []).join(':'); /* (la pose aussi : une carte par pose essayee) */
+  const cleDe = (nom, eq) => nom + '|' + ((eq && eq.coiffe) || '') + '|' + ((eq && eq.cape) || '') + '|' + ((window.POSES_PHOTO || {})[nom] || []).join(':') + (/^(sacri|enu)/i.test(nom) ? '|' + ((eq && eq.arme) || '') : ''); /* (l'arme du Sacrieur et de l'Enutrof : une par panoplie, 25/12/2026) (la pose aussi : une carte par pose essayee) */
   const lire = () => { try { return JSON.parse(localStorage.getItem(CLE_REF) || '{}') || {}; } catch (e) { return {}; } };
   const garder = (k, src) => { try { const L = lire(); delete L[k]; L[k] = src; const ks = Object.keys(L); while (ks.length > 16) delete L[ks.shift()]; localStorage.setItem(CLE_REF, JSON.stringify(L)); } catch (e) { /* plus de place : tant pis */ } };
   /* LA PHOTO DE CHAQUE PARTIE (21/12/2026, « quand je modifie un item dans la fiche perso d'un de mes persos, ca le modifie aussi sur l'autre : la coiffe cochon
@@ -135,7 +135,7 @@
   /* La fiche : 300 x 360, le perso entier au milieu avec 6 % de marge */
   portraitPerso = function () {
     const G = persoSq(); if (!G || !pret(G)) return ancienOuVide(ancienPP, this, arguments);
-    const co = G.userData.coiffeSq, ca = G.userData.capeSq, cle = G.userData.nomSq + '|' + (co ? co.cle : '') + '|' + (ca ? ca.pano : '') + '|' + JSON.stringify((S_ && S_.perso && S_.perso.couleurs) || {});   /* (les couleurs aussi : la fiche se refait apres un changement, 14/12/2026) */
+    const co = G.userData.coiffeSq, ca = G.userData.capeSq, cle = G.userData.nomSq + '|' + (co ? co.cle : '') + '|' + (ca ? ca.pano : '') + '|' + (/^(sacri|enu)/i.test(G.userData.nomSq) ? (S_.equip && S_.equip.arme) || '' : '') + '|' + JSON.stringify((S_ && S_.perso && S_.perso.couleurs) || {});   /* (les couleurs aussi : la fiche se refait apres un changement, 14/12/2026) */
     if (faits[cle]) return faits[cle];
     try {
       const src = ficheDe(G); if (!src) return ancienOuVide(ancienPP, this, arguments);

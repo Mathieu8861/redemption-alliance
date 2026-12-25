@@ -49,14 +49,20 @@ const UZ = SACRI.ulti.zone, UG = SACRI.ulti.gel, UM = SACRI.ulti.mono;
 window.DESC_ULTIS_SACRI = { zone: 'Une grande faux de sang tourne ' + UZ.tours + ' fois autour de lui : à chaque tour, son attaque, et au dernier, ' + pc(UZ.pctVie) + ' % de sa vie max en plus.',
   gel: 'Le sang des monstres proches coagule en cristaux : ils prennent son attaque et restent très ralentis pendant ' + UG.lent + ' s.',
   mono: 'Un couperet de sang s\'abat sur un seul monstre : ' + UM.part + ' fois son attaque (' + UM.acheve + ' fois s\'il lui reste moins de ' + pc(UM.seuil) + ' % de vie), plus ' + pc(UM.pctVie) + ' % de sa vie max.' };
-/* ses bandages : une par panoplie, aux chiffres de l'epee du Iop de la meme panoplie (meme profil, au contact) */
-Object.keys(OBJETS).filter((k) => /^arme-epee-/.test(k) || /^leg-.+-epee$/.test(k)).forEach((k) => { const o = OBJETS[k], chg = (x) => x.replace(/^arme-epee-/, 'arme-poings-').replace(/-epee$/, '-poings'), id = chg(k);
-  if (OBJETS[id]) return; OBJETS[id] = Object.assign({}, o, { id, classe: 'sacri', type: o.type ? 'poings' : o.type, visuel: undefined, cale: undefined, icone: 'arme-poings-base', stats: Object.assign({}, o.stats), nom: o.nom.replace(/\bÉpée\b/, 'Bandages'), base: o.base ? chg(o.base) : o.base }); });
+/* ses gantelets (25/12/2026, blender/armes-classes, montres par traces/perso-v2/sacrieur-armes.js) : une paire par panoplie, aux chiffres de l'epee du Iop de la meme panoplie (meme profil, au contact) */
+Object.keys(OBJETS).filter((k) => /^arme-epee-/.test(k) || /^leg-.+-epee$/.test(k)).forEach((k) => { const o = OBJETS[k], chg = (x) => x.replace(/^arme-epee-/, 'arme-poings-').replace(/-epee$/, '-poings'), id = chg(k), th = id.replace(/^(arme-poings|leg)-/, '').replace(/-poings$/, '').replace(/-rare$/, ''), ic = { couverclard: 'scieur', mechecourte: 'assassin', wa: 'wawabbit' }[th] || th;
+  if (OBJETS[id]) return; OBJETS[id] = Object.assign({}, o, { id, classe: 'sacri', type: o.type ? 'poings' : o.type, visuel: undefined, cale: undefined, icone: 'arme-poings-' + ic, stats: Object.assign({}, o.stats), nom: o.nom.replace(/^Épée/, 'Gantelets'), base: o.base ? chg(o.base) : o.base }); });
 setTimeout(() => { try { if (typeof CLASSES_CONTACT !== 'undefined') CLASSES_CONTACT.sacri = 'Sacrieur'; if (typeof BUGS_CLASSES !== 'undefined') BUGS_CLASSES.sacri = 'Sacrieur'; if (typeof COUL_MULTI !== 'undefined') COUL_MULTI.sacri = SANG2; } catch (e) { /* rien */ } }, 0);
 if (typeof SQ_SB !== 'undefined') SQ_SB.push(() => window.SACRI2);
 /* son fichier 3D, une fois pour tout le monde (le perso, l'apercu de la creation, ses couleurs) ; VERSION : a changer a chaque nouveau fichier */
-const SACRI_MODELE = { dos: 'assets/modeles/essais/persos/sacri-dessin/', version: '5', gl: null,
-  charger: () => SACRI_MODELE.gl || (SACRI_MODELE.gl = new Promise((ok, ko) => chargeur.load(SACRI_MODELE.dos + 'sacri-dessin.glb?v=' + SACRI_MODELE.version, (gl) => { gl.scene.updateMatrixWorld(true); ok(gl); }, undefined, ko)).catch((e) => { SACRI_MODELE.gl = null; throw e; })),
+/* (25/12/2026, « commence a travailler sur la sacri femme », Mathieu) l'homme et la femme : un dossier chacun, les memes noms dedans. SACRI_MODELE lui-meme est la fiche de l'homme, SACRI_MODELE.femme la sienne (k : sa taille
+   sur celle de l'homme), fiche(femme) rend la bonne ; usages : combien de persos s'en servent, vider() libere le modele quand plus personne ne le porte (un seul des deux reste charge). Les armes de sang et les coiffes sont partagees. */
+const SACRI_FICHE = (F) => Object.assign(F, { gl: null, usages: 0,
+  charger: () => F.gl || (F.gl = new Promise((ok, ko) => chargeur.load(F.dos + 'sacri-dessin.glb?v=' + F.version, (gl) => { gl.scene.updateMatrixWorld(true); ok(gl); }, undefined, ko)).catch((e) => { F.gl = null; throw e; })),
+  vider: () => { const p = F.gl; F.gl = null; if (typeof COULEURS_PERSO !== 'undefined') COULEURS_PERSO.cache[F.nom] = null; if (p) p.then((gl) => SACRI_MODELE.jeter(gl)).catch(() => {}); } });
+const SACRI_MODELE = { nom: 'sacriD', dos: 'assets/modeles/essais/persos/sacri-dessin/', version: '5',
+  femme: SACRI_FICHE({ nom: 'sacriF', dos: 'assets/modeles/essais/persos/sacri-dessin-f/', version: '2', k: 0.964324 }), fiche: (f) => (f ? SACRI_MODELE.femme : SACRI_MODELE),
+  jeter: (gl) => gl.scene.traverse((x) => { if (!x.isMesh) return; x.geometry.dispose(); const m = x.material; if (m) { if (m.map) m.map.dispose(); m.dispose(); } }),
   /* une seule matiere : la palette a quatre tons (uv : la colonne de la teinte, et l'ombre des creux ; la rangee : la lumiere, du haut a gauche de l'ecran, comme tout le rendu
      du jeu, RENDU_B). window.SACRI_COULEUR = 'A' a 'D' : les quatre tenues de la planche, l'une sous l'autre dans la palette (A gardee par Mathieu le 24/12/2026) */
   rangee: () => Math.max(0, 'ABCD'.indexOf(window.SACRI_COULEUR || 'A')),
@@ -65,15 +71,15 @@ const SACRI_MODELE = { dos: 'assets/modeles/essais/persos/sacri-dessin/', versio
     m.onBeforeCompile = (sh) => { sh.uniforms.uDirB = RENDU_B.dir; sh.uniforms.uQ = uQ; sh.fragmentShader = 'uniform vec3 uDirB; uniform float uQ;\n' + sh.fragmentShader.replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );',
       'float kS = clamp( dot( normalize( vNormal ), uDirB ) * 0.5 + 0.5 - vUv.y, 0.004, 0.996 );\ngl_FragColor = vec4( texture2D( map, vec2( vUv.x, ( uQ + kS ) * 0.25 ) ).rgb + totalEmissiveRadiance, diffuseColor.a );'); };
     m.customProgramCacheKey = () => 'sacri-dessin' + (armes ? '-armes' : ''); return m; } };
-window.SACRI_MODELE = SACRI_MODELE;
-if (typeof CP_MODELES !== 'undefined') { COULEURS_PERSO.fiches.push('sacriD');
-  CP_MODELES.sacriD = { charger: SACRI_MODELE.charger, matieres: { peau: null }, clip: 'repos', vue: [0.93, 4.9], zones: [[21, 'Peau', ['peau', 'peauf', 'encrep']], [22, 'Cheveux', ['cheveux', 'cheveux2']], [23, 'Tissu', ['vert', 'vertf', 'vertm']], [24, 'Motifs', ['motif']], [25, 'Pantalon', ['noir']], [26, 'Jupe', ['olive']], [27, 'Ceinture', ['sangle']], [28, 'Boucle', ['acier']], [29, 'Bandages', ['lin', 'lin2']]],
-    apercu(gl) { const g = T.SkeletonUtils.clone(gl.scene), la = ['corps', 'avbras', 'tatouage', 'e1', 'mainD', 'mainG']; let mat = null; g.traverse((x) => { if (!x.isMesh) return; mat = mat || SACRI_MODELE.matiere(x.material.map); x.visible = la.includes(x.name); x.material = mat; x.frustumCulled = false; }); return g; } }; }   /* (le sang ne se change pas : il va avec sa flaque et ses armes) */
+SACRI_FICHE(SACRI_MODELE); window.SACRI_MODELE = SACRI_MODELE;
+if (typeof CP_MODELES !== 'undefined') [SACRI_MODELE, SACRI_MODELE.femme].forEach((F) => { COULEURS_PERSO.fiches.push(F.nom);
+  CP_MODELES[F.nom] = { charger: F.charger, matieres: { peau: null }, clip: 'repos', vue: [0.93, 4.9], zones: [[21, 'Peau', ['peau', 'peauf', 'encrep', 'levref']], [22, 'Cheveux', ['cheveux', 'cheveux2']], [23, 'Tissu', ['vert', 'vertf', 'vertm']], [24, 'Motifs', ['motif']], [25, 'Pantalon', ['noir']], [26, 'Jupe', ['olive']], [27, 'Ceinture', ['sangle']], [28, 'Boucle', ['acier']], [29, 'Bandages', ['lin', 'lin2']]],
+    apercu(gl) { const g = T.SkeletonUtils.clone(gl.scene), la = ['corps', 'avbras', 'tatouage', 'e1', 'mainD', 'mainG']; let mat = null; g.traverse((x) => { if (!x.isMesh) return; mat = mat || SACRI_MODELE.matiere(x.material.map); x.visible = la.includes(x.name); x.material = mat; x.frustumCulled = false; }); return g; } }; });   /* (le sang ne se change pas : il va avec sa flaque et ses armes) */
 /* son modele (traces/perso-v2/sacrieur-dessin.js) : charge des que le perso est un Sacrieur ; en attendant, personne plutot que l'ancien perso */
 setInterval(() => { if (typeof classeDe !== 'function' || classeDe() !== 'sacri' || window.SACRI2 || window.__sacriCharge) return; window.__sacriCharge = true;
   if (!window.__essaiCommun) { window.__essaiCommun = true; const s2 = document.createElement('script'); s2.src = 'traces/perso-v2/essai-commun.js?v=' + Date.now(); document.head.appendChild(s2); }   /* (sa photo dans la fiche du perso et le rond du haut, comme les autres persos refaits) */
  
-  const s = document.createElement('script'); s.src = 'traces/perso-v2/sacrieur-dessin.js?v=' + Date.now(); document.head.appendChild(s); }, 200);
+  ['sacrieur-dessin.js', 'sacrieur-armes.js'].forEach((f) => { const s = document.createElement('script'); s.src = 'traces/perso-v2/' + f + '?v=' + Date.now(); document.head.appendChild(s); }); }, 200);   /* (sacrieur-armes : ses gantelets ; il attend le perso tout seul) */
 { const cacher = () => { requestAnimationFrame(cacher); if (window.SACRI2 || typeof paysanMesh === 'undefined' || !paysanMesh || typeof classeDe !== 'function') return; const la = classeDe() === 'sacri'; if (la && paysanMesh.visible) { paysanMesh.visible = false; cacher.fait = true; } else if (!la && cacher.fait) { paysanMesh.visible = true; cacher.fait = false; } }; requestAnimationFrame(cacher); }
 
 /* ---------- la boite a outils ---------- */
@@ -140,7 +146,7 @@ function entaille(x, y, z, a, R, sens, duree, incl) { [[SANG3, 1.03, 0.95], [SAN
 /* ---------- les cinq coups ---------- */
 const COUPS = [['direct', 'Right', 0.9], ['crochet', 'Left', 1], ['genou', null, 1], ['uppercut', 'Right', 1.1], ['tournant', null, 1.6]]; let nCoup = 0;
 function coupSacri(pv, auImpact) {
-  const c = combat, p = ici(), i = nCoup++ % COUPS.length, [nom, cote, f] = COUPS[i], y = solM(pv.x, pv.z), dir = new T.Vector3(pv.x - p.x, 0, pv.z - p.z).normalize(), a = Math.atan2(dir.x, dir.z), e = c ? c.sacriE || 1 : 1, tour = i === COUPS.length - 1;
+  const c = combat, p = ici(), i = nCoup++ % COUPS.length, [nom, cote, f] = COUPS[i], y = solM(pv.x, pv.z), dir = new T.Vector3(pv.x - p.x, 0, pv.z - p.z).normalize(), a = Math.atan2(dir.x, dir.z), e = c ? c.sacriE || 1 : 1, tour = i === COUPS.length - 1 || !!(c && c.pacteT > 0); /* (le Pacte maudit : chaque coup touche tout autour) */
   auImpact(); const fort = f + 0.12 * (e - 1);
   etoileImpact(pv, 0.75 * fort, e >= 3 ? SANG2 : '#ffe2d8'); eclab(pv, dir, 0.55 * fort); if (typeof anneauChoc === 'function') anneauChoc(pv.clone().addScaledVector(dir, -0.1), dir, 0.1, 0.55 * fort, 0.16, e >= 2 ? SANG4 : '#fff3ec');
   if (e >= 4) for (let k = -1; k <= 1; k++) entaille(p.x + dir.x * 0.3, p.y + 0.95 + 0.17 * k, p.z + dir.z * 0.3, a, 1.55 + 0.1 * k, i % 2 ? 1 : -1, 0.24, 0.35 * (i % 2 ? 1 : -1)); /* (la Bete : trois griffures) */
@@ -158,7 +164,7 @@ if (typeof SONS !== 'undefined' && !SONS.coupPoing) SONS.coupPoing = function (t
 
 /* ---------- LES ETAPES DE SA RAGE : 1 lucide, 2 le sang monte, 3 enrage, 4 la Bete de sang ---------- */
 const NOMS_E = ['', 'Lucide', 'Le sang monte', 'Enragé', 'La Bête de sang'];
-function etapeVoulue(c) { const v = c.pv / c.pvMax, E = SACRI.etapes, avant = c.sacriE || 1; let e = 1; E.forEach((s, i) => { if (v < s) e = i + 2; }); if (e < avant) { e = avant; while (e > 1 && v >= E[e - 2] + SACRI.retour) e--; } return e; }
+function etapeVoulue(c) { if (c.pacteT > 0) return 4; /* (le Pacte maudit, 29zzzzj) */ const v = c.pv / c.pvMax, E = SACRI.etapes, avant = c.sacriE || 1; let e = 1; E.forEach((s, i) => { if (v < s) e = i + 2; }); if (e < avant) { e = avant; while (e > 1 && v >= E[e - 2] + SACRI.retour) e--; } return e; }
 function changerEtape(c, e, avant) { c.sacriE = e; const I = I_(), p = ici(), y = solM(p.x, p.z); if (I && I.etape) I.etape(e);
   if (e <= avant) { if (avant === 4) emettre(FX_VIF, 14, { x: p.x, y: p.y + 0.9, z: p.z, r: 0.5, dv: 2.4, vie: [0.3, 0.6], taille: [0.16, 0.04], c: COUL_S, grav: 9 }); return; }
   onde(p.x, y, p.z, 1.2 + 0.45 * e, SANG2, 0.4, 0.95, true); emettre(FX_VIF, 6 * e, { x: p.x, y: p.y + 0.9, z: p.z, r: 0.4, dv: 2 + e, haut: true, vie: [0.3, 0.6], taille: [0.18, 0.04], c: COUL_S, grav: 9, etire: 0.03 }); flashLumiere(p.x, p.y + 1.2, p.z, SANG2, 1 + 0.6 * e, 5, 0.35);
@@ -208,7 +214,7 @@ const TEMOIN_FLAQ = matiereFlaque(U_FLAQ()); partager(TEMOIN_FLAQ); /* (jamais j
 const GEO_FLAQ = (() => { const P = [0, 0, 0], U = [0.5, 0.5], I = [], N = 36; [0.17, 0.34, 0.5, 0.67, 0.84, 1].forEach((k, j) => { for (let i = 0; i < N; i++) { const a = i / N * 6.28318; P.push(Math.cos(a) * k, 0, Math.sin(a) * k); U.push(0.5 + Math.cos(a) * k / 2, 0.5 + Math.sin(a) * k / 2); const q = (i + 1) % N, b = 1 + j * N; if (!j) I.push(0, b + q, b + i); else { const d = b - N; I.push(d + i, d + q, b + i, d + q, b + q, b + i); } } });
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setAttribute('normal', new T.Float32BufferAttribute(P.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); g.setAttribute('aFV', new T.Float32BufferAttribute(new Float32Array(P.length / 3), 1)); /* (1 : au-dessus du vide, rien a dessiner) */ g.setIndex(I); return g; })(); /* (six anneaux : sur un sol en relief, ses points epousent le terrain) */
 let flaqueS = null; const col = (c) => new T.Color(c);
-function rayonFlaque(c) { const F = SACRI.flaque, v = c.pv / c.pvMax; return v >= F.seuil ? 0 : F.rMin + (F.rMax - F.rMin) * Math.min(1, (F.seuil - v) / (F.seuil - F.plein)); }
+function rayonFlaque(c) { if (c.sangBout > 0) return c.sangBoutR || 3; /* (le Sang bouillant, 29zzzzj) */ const F = SACRI.flaque, v = c.pv / c.pvMax; return v >= F.seuil ? 0 : F.rMin + (F.rMax - F.rMin) * Math.min(1, (F.seuil - v) / (F.seuil - F.plein)); }
 function finFlaque() { const Q = flaqueS; flaqueS = null; if (!Q) return; const a = Q.u.uFA.value, r = Q.u.uFR.value; fxVie(Q.m, 0.6, (k) => { Q.u.uFA.value = a * Math.min(1, 2 * (1 - k)); Q.u.uFR.value = r * (1 - 0.6 * k); }); }
 function battement(c, Q) { const F = SACRI.flaque, p = ici(), R = Q.r, deg = statsPerso().deg * F.deg; let n = 0;
   monstresActifs().forEach((o) => { if (Math.hypot(o.x - p.x, o.z - p.z) > R + 0.25 * ((o.d && o.d.ombre) || 1) || Math.abs(solM(o.x, o.z) - p.y) > 1.6 || o.faible || o.ancre || o.esquive > 0 || o.wabInvuln || o.d.fumigene || o.d.parCoups) return; n++;
@@ -339,7 +345,8 @@ const ULTIS_SACRI = {
   30: { icone: 'sortbase-sacri-30', nom: 'Boucherie', niv: 30, recharge: B.recharge, teinte: SANG2, desc: 'Des chaînes de sang tirent sur lui les monstres à ' + Math.round(B.rayon / S) + ' cases (' + B.prises + ' au plus), puis deux lames de sang tranchent tout autour : ' + c1(B.mult) + ' fois ses dégâts. Ils restent enchaînés ' + c1(B.tient) + ' s, à ' + Math.round(B.laisse / S) + ' cases de lui au plus. Les boss et demi-boss ne sont pas tirés, seulement ralentis. Chaque monstre touché lui rend ' + pc(B.rend) + ' % de sa vie max, ' + pc(B.rendMax) + ' % au plus.', lancer: () => boucherie() },
   60: { icone: 'sortbase-sacri-60', nom: 'Sacrifice', niv: 60, recharge: F_.recharge, teinte: SANG, desc: 'Il donne ' + pc(F_.cout) + ' % de la vie qui lui reste (jamais de quoi mourir) et des lances de sang jaillissent autour de lui (' + cases(F_.rayon) + ') : ' + c1(F_.mult) + ' fois ses dégâts, plus ' + pc(F_.pctVie) + ' % de sa vie max. Chaque monstre touché lui rend ' + pc(F_.rend) + ' % de sa vie max, ' + pc(F_.rendMax) + ' % au plus.', lancer: () => sacrifice() },
   90: { icone: 'sortbase-sacri-90', nom: 'Transfusion', niv: 90, recharge: R.recharge, teinte: SANG4, desc: 'Soutien : il donne ' + pc(R.cout) + ' % de la vie qui lui reste, et un bouclier de sang prend les coups pendant ' + R.duree + ' s (' + pc(R.bouclier) + ' % de la vie max). Au laboratoire, ses alliés à ' + R.rayon / S + ' cases en reçoivent un aussi.', lancer: () => transfusion() } } }); }
-window.SACRI_FX = { prochainCoup: () => COUPS[nCoup % COUPS.length][0], poserBouclier, recevoirSang, coupSacri, saignee, boucherie, sacrifice, transfusion, ULTIS_SACRI, rendre, payerSang, arme, lance, entaille, gouttes, filet, tache, etapeVoulue, changerEtape, rayonFlaque, flaque: () => flaqueS };
+window.SACRI_FX = { prochainCoup: () => COUPS[nCoup % COUPS.length][0], poserBouclier, recevoirSang, coupSacri, saignee, boucherie, sacrifice, transfusion, ULTIS_SACRI, rendre, payerSang, arme, lance, entaille, gouttes, filet, tache, etapeVoulue, changerEtape, rayonFlaque, flaque: () => flaqueS,
+  taches, eclab, GEO_CRISTAL, GEO_CRISTAL_B, MAT_CRISTAL, MAT_CRISTAL_B }; /* (pour ses sorts legendaires, 29zzzzj) */
 }
 if (SACRI.actif) brancherSacrieur();
 /* EN LIGNE, DANS LE MODE TEST DE MATHIEU SEULEMENT (et seulement quand SACRI_PRET est vrai) */
