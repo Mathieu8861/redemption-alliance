@@ -2809,3 +2809,7 @@ body.jeu-leger #combat *, body.jeu-leger .bulle, body.jeu-leger .bulle *, body.j
 @media (max-width: 380px) { #carte.fiche-a .fa-tri { gap: 0; padding: 4px 3px; } #carte.fiche-a .fa-tri button { padding: 7px 3px; font-size: .64rem; letter-spacing: -.01em; } }
 @media (max-width: 1000px) { .gr-amel > span:not(.gr-aide) { min-width: 0; } .gr-amel { flex-wrap: wrap; } .gr-amel > span:not(.gr-aide) { flex: 1 1 110px; } }   /* (la grange defilait de cote : le bouton du bouclier anti-VSA sortait a droite) */
 @media (max-width: 440px) { .atl-bas .btn.kamas[data-atelier-fab] { min-width: 80px; flex: 0 1 150px; } }
+/* LA TABLETTE (26/12/2026) : la barre de vie et le bouton des pots passaient sur le panneau « Tes bêtes » (« Gelées » se lisait « elées ») ; ils s'arretent avant lui (236 px + marges), un peu plus a gauche */
+@media (min-width: 721px) and (max-width: 1000px) and (min-height: 521px) { .vie-ligne { --vl: min(430px, calc(100vw - 470px)); width: var(--vl); transform: translateX(calc(-50% - max(0px, (var(--vl) - 100vw) / 2 + 268px))); } }
+@media (min-width: 721px) and (max-width: 860px) and (min-height: 521px) { .action { width: 60px; } }   /* (la barre du bas, 830 px, sortait de l'ecran des deux cotes : « Graines » et les fleches coupees) */
+@media (min-width: 721px) and (max-width: 1060px) and (min-height: 521px) { .commis { left: 116px; bottom: calc(156px + env(safe-area-inset-bottom, 0px)); max-width: min(300px, calc(50vw - 125px)); } }   /* (la bulle de Pépito passait sous la barre de vie : a cote du bouton « Messages », au-dessus) */
