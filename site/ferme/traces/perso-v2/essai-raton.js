@@ -22,6 +22,7 @@ window.__suivi = window.__suivi || ((G, P) => {
     canon: { os: 'RightHand', main: true, avance: 0.8, bas: 0.02, taille: 0.29, tourne: 0 },   /* (13/12/2026, « commence le flingue » : tenu dans le repere de la main, canon dans l'axe poignet-doigts, le dessus du cote du pouce ; avance : ou tombe la crosse entre le poignet et la base des doigts ; tourne : roulis en degres ; reglages choisis sur les vues de blender/arme-en-main.py, main fermee, flingue refait a la main) */
     houppe: { os: 'Head', pos: [0, 0.17, -0.1], taille: 0.3, incl: -0.55 },   /* (13/12 : « un peu a l'arriere de sa tete, pas sur le dessus », Mathieu : reculee et penchee vers l'arriere) */
   });
+  const serre = (R_, femme) => { if (typeof CLASSES_STYLE_ICI !== 'undefined' && CLASSES_STYLE_ICI) R_.bombe.pos[2] += femme ? 0.034 : 0.012; return R_; };   /* (26/12/2026 : le corps refait est plus fin, la bombe flottait derriere le dos ; anciens corps inchanges) */
   const att = (ms) => new Promise((r) => setTimeout(r, ms));
   const SANS_HOUPPE = ['craqueleur', 'boufcoul', 'chafer', 'chafervisiere', 'tortue', 'leg-croc', 'leg-cochon', 'croquevase', 'crachopaud'];   /* (13/12/2026, Mathieu : « craqueleur, cochon, squelette, tortue, croca legendaire, dragon cochon legendaire, croquevase, crachopode ») */
   const vEssai = (f) => (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) ? Date.now() : ((typeof VERSIONS_FICHIERS !== 'undefined' && VERSIONS_FICHIERS[f]) || VERSION_MODELES));   /* (14/12/2026, le poids : en ligne une version fixe, le cache sert) */
@@ -58,7 +59,7 @@ window.__suivi = window.__suivi || ((G, P) => {
   /* o : { local, femme, cible() le perso suivi, etat() sa partie (perso, equip), roub() la classe Roublard, enCombat(), aTerre(), cibleCombat() } */
   async function creerRaton(o) {
     const NOM = o.femme ? 'ratonF' : 'raton', URL_GLB = 'assets/modeles/essais/persos/' + NOM + '-anime.glb', HAUT = o.femme ? 1.45 : 1.5;
-    const REG = o.local ? (window.RATON_REG = window.RATON_REG || regDe(o.femme)) : regDe(o.femme);
+    const REG = o.local ? (window.RATON_REG = window.RATON_REG || serre(regDe(o.femme), o.femme)) : serre(regDe(o.femme), o.femme);
     let G = null, an = null, etat = null, p0 = null, vit = 0, tAvant = performance.now(), attaqueVue = null, enCombat = false, occupeJusque = 0, dp = 0, viseJusque = 0, tQ = 0, fini = false;
     const P_ = {};   // (les pieces accrochees)
     const I = { local: !!o.local, G: null, P_, dernierTir: 0 };

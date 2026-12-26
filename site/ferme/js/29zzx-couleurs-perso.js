@@ -114,8 +114,16 @@ const hsv2hex = (h, s, v) => { const f = (n) => { const k = (n + h / 60) % 6; re
 const hex2hsv = (hex) => { const c = new T.Color(hex), r = c.r, g = c.g, b = c.b, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
   let h = 0; if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [(h * 60 + 360) % 360, mx ? d / mx : 0, mx]; };
 const hexValide = (t) => { const m = /^#?([0-9a-f]{6})$/i.exec((t || '').trim()); return m ? '#' + m[1].toLowerCase() : null; };
+/* LES ENSEMBLES (26/12/2026, « peut etre trop de choix de personnalisation, faut associer des choses entre elles, groupe par ensemble », Mathieu) : l'ecran montre cinq a huit pastilles, pas chaque matiere. Un ensemble =
+   [numero de la partie qui le mene, nom, [les parties qui la suivent], groupe]. La sauvegarde ne change pas (une couleur par partie) : choisir la couleur d'un ensemble l'ecrit sur chacune de ses parties, plus claire
+   ou plus sombre comme sur le dessin d'origine. Une partie hors de tout ensemble reste seule a l'ecran. */
+const cpNuance = (hex, f) => { if (Math.abs(f - 1) < 0.1) return hex; const v = cpRvb(hex).toArray().map((q) => q * Math.max(0.3, Math.min(2, f))), m = Math.max(1, ...v); return cpHexPx(v.map((q) => { const w = q / m; return w + (1 - w) * Math.min(0.55, (m - 1) * 0.7); })); };
+const cpClarte = (hex) => { const c = cpRvb(hex); return Math.max(0.02, c.x * 0.299 + c.y * 0.587 + c.z * 0.114); };
+function cpEnsembles(nom, zones) { const E = (CP_MODELES[nom] || {}).ensembles; if (!E) return zones.map((z) => ({ id: z.id, nom: z.nom, groupe: z.groupe, defaut: z.defaut, suivent: [] })); const de = (id) => zones.find((z) => z.id === id), pris = new Set(), L = [];
+  E.forEach(([id, n, avec, groupe]) => { const P = [id, ...(avec || [])].map(de).filter(Boolean); if (!P.length) return; P.forEach((z) => pris.add(z.id)); const c = cpClarte(P[0].defaut); L.push({ id: P[0].id, nom: n, groupe: groupe || '', defaut: P[0].defaut, suivent: P.slice(1).map((z) => ({ id: z.id, k: cpClarte(z.defaut) / c })) }); });
+  zones.forEach((z) => { if (!pris.has(z.id)) L.push({ id: z.id, nom: z.nom, groupe: z.groupe, defaut: z.defaut, suivent: [] }); }); return L; }
 function cpBloc(nom, Z) {
-  const choix = CP.choix[nom] = CP.choix[nom] || {}, zones = Z.zones; if (!CP.zone || !zones.some((z) => z.id === CP.zone)) CP.zone = zones[0].id;
+  const choix = CP.choix[nom] = CP.choix[nom] || {}, zones = cpEnsembles(nom, Z.zones); if (!CP.zone || !zones.some((z) => z.id === CP.zone)) CP.zone = zones[0].id;
   const cour = () => choix[CP.zone] || zones.find((z) => z.id === CP.zone).defaut;
   const groupes = []; zones.forEach((z) => { const g = groupes.find((x) => x[0] === (z.groupe || '')); if (g) g[1].push(z); else groupes.push([z.groupe || '', [z]]); });   /* (26/12/2026 : « Corps », « Tenue », « Accessoires » quand la classe range ses parties, COULEURS-PERSOS.md) */
   const el = document.createElement('div'); el.className = 'cp-bloc' + (groupes.length > 1 ? ' cp-range' : '');
@@ -123,13 +131,13 @@ function cpBloc(nom, Z) {
     + groupes.map(([g, L]) => '<div class="cp-groupe">' + (g ? '<b>' + g + '</b>' : '') + '<div>' + L.map((z) => '<span class="cp-zone" role="button" tabindex="0" data-cp-zone="' + z.id + '"><i style="background:' + (choix[z.id] || z.defaut) + '"></i>' + z.nom + '</span>').join('') + '</div></div>').join('') + '</div>'
     + '<div class="cp-palette"><div class="cp-carre"><span class="cp-curseur"></span></div><div class="cp-teinte"><span class="cp-curseur-t"></span></div></div>'
     + '<div class="cp-code"><input class="cp-hex" maxlength="7" spellcheck="false"><span class="cp-mini" role="button" tabindex="0" data-cp="copier">Copier</span><span class="cp-mini" role="button" tabindex="0" data-cp="coller">Coller</span><span class="cp-mini" role="button" tabindex="0" data-cp="origine">D\'origine</span></div>'
-    + '<p class="cp-aide">Choisis une partie, puis sa couleur. Le code # se copie et se colle sur une autre partie.' + (/^sacri/.test(nom) ? '<span>Le sang garde toujours sa couleur.</span>' : '') + '</p></div></div>';
+    + '<p class="cp-aide">Choisis un ensemble, puis sa couleur. Le code # se copie et se colle sur un autre ensemble.' + (/^sacri/.test(nom) ? '<span>Le sang garde toujours sa couleur.</span>' : '') + '</p></div></div>';
   const carre = el.querySelector('.cp-carre'), teinte = el.querySelector('.cp-teinte'), cur = el.querySelector('.cp-curseur'), curT = el.querySelector('.cp-curseur-t'), hex = el.querySelector('.cp-hex');
   let hsv = hex2hsv(cour());
   const montrer = () => { const c = cour(); hsv = hex2hsv(c); carre.style.background = 'linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,hsl(' + hsv[0] + ',100%,50%))';
     cur.style.left = (hsv[1] * 100) + '%'; cur.style.top = ((1 - hsv[2]) * 100) + '%'; curT.style.left = (hsv[0] / 360 * 100) + '%'; if (document.activeElement !== hex) hex.value = c;
     el.querySelectorAll('[data-cp-zone]').forEach((b) => { const id = +b.dataset.cpZone; b.classList.toggle('choisie', id === CP.zone); b.setAttribute('aria-pressed', id === CP.zone); b.querySelector('i').style.background = choix[id] || zones.find((z) => z.id === id).defaut; }); };
-  const poser = (c) => { choix[CP.zone] = c; montrer(); cpMajApercu(nom); };
+  const poser = (c) => { choix[CP.zone] = c; zones.find((z) => z.id === CP.zone).suivent.forEach((q) => { choix[q.id] = cpNuance(c, q.k); }); montrer(); cpMajApercu(nom); };
   const glisser = (zoneEl, f) => zoneEl.addEventListener('pointerdown', (e) => { e.preventDefault(); try { zoneEl.setPointerCapture(e.pointerId); } catch (er) { /* rien */ } const bouge = (ev) => { const r = zoneEl.getBoundingClientRect(); f(Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (ev.clientY - r.top) / r.height))); };
     bouge(e); const fin = () => { zoneEl.removeEventListener('pointermove', bouge); zoneEl.removeEventListener('pointerup', fin); }; zoneEl.addEventListener('pointermove', bouge); zoneEl.addEventListener('pointerup', fin); });
   glisser(carre, (x, y) => poser(hsv2hex(hsv[0], x, 1 - y)));
@@ -140,7 +148,7 @@ function cpBloc(nom, Z) {
     if (k === 'copier') { CP.presse = cour(); try { navigator.clipboard.writeText(CP.presse).catch(() => {}); } catch (er) { /* rien */ } toast('Couleur ' + CP.presse + ' copiée.'); }
     else if (k === 'coller') { const fin = (t) => { const c = hexValide(t) || CP.presse; if (c) poser(c); else toast('Aucune couleur copiée.', 'alerte'); };
       try { navigator.clipboard.readText().then(fin, () => fin(CP.presse)); } catch (er) { fin(CP.presse); } }
-    else if (k === 'origine') { delete choix[CP.zone]; montrer(); cpMajApercu(nom); } });
+    else if (k === 'origine') { delete choix[CP.zone]; zones.find((z) => z.id === CP.zone).suivent.forEach((q) => { delete choix[q.id]; }); montrer(); cpMajApercu(nom); } });
   el.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('[role="button"]')) e.target.click(); });
   montrer(); return el;
 }

@@ -33,7 +33,7 @@ if (typeof AP_ICI !== 'undefined' && AP_ICI) {
   /* ---------- les chiffres des classes de la refonte (14/12/2026, Mathieu : « l'osa de base 73 PV -> 80, +13 -> 15 par niveau, 8 degats -> 10, +1,8 -> 2,
      portee 3 cases -> 3,5 ; Roublard PV 96 -> 92, +16 -> +15 ; Cra 73 -> 70, 12 par niveau au lieu de 13 ; Iop 97 -> 105 PV, degats 12 -> 14 », puis « tu push
      rien pour les autres car on fera la maj en meme temps ») ; au niveau 1 : pv(1), deg(1). Les jauges des cartes des classes suivent (29zzy). ---------- */
-  Object.assign(STATS_CLASSE.iop, { pv: (l) => 88 + 17 * l, deg: (l) => Math.round(12 + 2 * l) });
+  Object.assign(STATS_CLASSE.iop, { pv: (l) => 88 + 19 * l, deg: (l) => Math.round(12 + 2 * l) });   /* (26/12/2026, « PV par niveau du Iop met 19, et Sacri 25 », Mathieu : 17 par niveau avant) */
   Object.assign(STATS_CLASSE.cra, { pv: (l) => 58 + 12 * l });
   Object.assign(STATS_CLASSE.osa, { pv: (l) => 65 + 15 * l, deg: (l) => Math.round(8 + 2 * l), portee: 3.5 * S });
   if (STATS_CLASSE.roub) STATS_CLASSE.roub.pv = (l) => 77 + 15 * l;   /* (STATS_CLASSE.roub : pose par 29zzv-roublard.js, avant ce fichier) */
