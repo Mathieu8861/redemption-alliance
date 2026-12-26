@@ -64,7 +64,10 @@
   const nomDe = (e) => { const c = e && e.perso && e.perso.classe; if (!NOMS[c]) return null; return c === clU0() ? nomU0() : NOMS[c][e.perso.sexe === 'f' ? 1 : 0]; };
   const cleDe = (nom, eq) => nom + '|' + ((eq && eq.coiffe) || '') + '|' + ((eq && eq.cape) || '') + '|' + ((window.POSES_PHOTO || {})[nom] || []).join(':') + (/^(sacri|enu)/i.test(nom) ? '|' + ((eq && eq.arme) || '') : ''); /* (l'arme du Sacrieur et de l'Enutrof : une par panoplie, 25/12/2026) (la pose aussi : une carte par pose essayee) */
   const lire = () => { try { return JSON.parse(localStorage.getItem(CLE_REF) || '{}') || {}; } catch (e) { return {}; } };
-  const garder = (k, src) => { try { const L = lire(); delete L[k]; L[k] = src; const ks = Object.keys(L); while (ks.length > 16) delete L[ks.shift()]; localStorage.setItem(CLE_REF, JSON.stringify(L)); } catch (e) { /* plus de place : tant pis */ } };
+  /* LA PHOTO DIT DE QUEL MODELE ELLE VIENT (26/12/2026, « c'est les nouvelles versions des perso que j'ai la ? », Mathieu, devant ses cartes : c'etaient les photos d'avant la refonte de la nuit, une tenue deja
+     photographiee ne l'etait plus jamais). Un perso refait change de version (CS_VERSION_PHOTO, 29zzzzq-classes-style.js) : sa photo est reprise */
+  const CLE_V = 'ferme-portraits-refaits-v', verPhoto = () => window.CS_VERSION_PHOTO || '', lireV = () => { try { return JSON.parse(localStorage.getItem(CLE_V) || '{}') || {}; } catch (e) { return {}; } }, fraiche = (k) => !!lire()[k] && (lireV()[k] || '') === verPhoto();
+  const garder = (k, src) => { try { const L = lire(); delete L[k]; L[k] = src; const ks = Object.keys(L); while (ks.length > 16) delete L[ks.shift()]; localStorage.setItem(CLE_REF, JSON.stringify(L)); const V = lireV(); Object.keys(V).forEach((x) => { if (!L[x]) delete V[x]; }); V[k] = verPhoto(); localStorage.setItem(CLE_V, JSON.stringify(V)); } catch (e) { /* plus de place : tant pis */ } };
   /* LA PHOTO DE CHAQUE PARTIE (21/12/2026, « quand je modifie un item dans la fiche perso d'un de mes persos, ca le modifie aussi sur l'autre : la coiffe cochon
      mise sur le Iop, je l'ai aussi sur le Cra, et la cape », Mathieu) : sa sauvegarde n'avait pas change, c'etait la carte. Sans photo de sa tenue du moment, la
      carte prenait la derniere photo du meme perso, n'importe laquelle (une Cra prise en mode test dans la partie du Iop, avec ses pieces du Dragon Cochon).
@@ -153,14 +156,15 @@
     if ((typeof enAccueil !== 'undefined' && enAccueil) || typeof S_ === 'undefined' || !S_ || !S_.perso || (typeof combat !== 'undefined' && combat)) { vuDepuis = 0; return; }
     const G = persoSq(); if (!G || !pret(G) || G.userData.nomSq !== nomActuel()) { vuDepuis = 0; return; }
     if (!vuDepuis) vuDepuis = performance.now(); if (performance.now() - vuDepuis < 6000) return;
-    const k = cleDe(G.userData.nomSq, S_.equip); if (rates[k] > 9 || lire()[k]) return;
+    const k = cleDe(G.userData.nomSq, S_.equip); if (rates[k] > 9 || fraiche(k)) return;
     try { const src = photoCarte(G); if (src) { garder(k, src); if (!(typeof MODE_TEST !== 'undefined' && MODE_TEST) && G.userData.nomSq === nomDe(S_)) { const P = lireP(); P[clePartie(S_)] = k; localStorage.setItem(CLE_P, JSON.stringify(P)); } } else rates[k] = (rates[k] || 0) + 1; } catch (e) { console.warn('carte refaite', e); }   /* (la photo de cette partie, hors mode test : pas une tenue d'essai) */
   }, 2500);
   if (typeof portraitDePartie === 'function') { const ancienPdp = portraitDePartie; portraitDePartie = async function (e) { const s = refaitDe(e); if (s) return s; if (e && e.perso && e.perso.classe === clActuel() && persoSq()) return null; return apIci() && nomDe(e) ? AP_VIDE : ancienPdp.apply(this, arguments); }; } /* (la classe de la page deja en jeu : son ancien modele est retouche par l'essai, le redessiner donne un perso coupe ; on garde l'ancien portrait enregistre) */
   if (typeof lnPortraitGarde === 'function') { const ancienG = lnPortraitGarde; lnPortraitGarde = (e) => { const s = refaitDe(e); return s ? { src: s, exact: true } : apIci() && nomDe(e) ? { src: AP_VIDE, exact: true } : ancienG(e); }; } /* (pas encore de photo refaite : l'ancien portrait garde) */
   if (typeof lnGarderPortrait === 'function') lnGarderPortrait = () => {}; /* (sur les pages d'essai, le cache des portraits du jeu n'est pas touche) */
   /* L'accueil deja ouvert quand ce fichier arrive : ses cartes prennent tout de suite le perso refait */
-  try { document.querySelectorAll('#accueil-carte img[data-portrait]').forEach((im) => {
+  const rafraichir = () => { try { document.querySelectorAll('#accueil-carte img[data-portrait]').forEach((im) => {
     const sv = charger(), k = +im.dataset.portrait, act = (sv && sv.emplacement) || 1, e = k === act ? sv : sv && sv.parties && sv.parties[k]; const src = e && e.perso && refaitDe(e); if (!src) return;
-    const n = new Image(); n.onload = () => { if (!im.isConnected) return; im.style.width = (n.naturalWidth * ECHELLE_HEROS).toFixed(1) + 'px'; if (typeof LANCEUR !== 'undefined' && LANCEUR && typeof lnTaillePortrait === 'function') lnTaillePortrait(im, n.naturalHeight * ECHELLE_HEROS); im.src = src; im.classList.add('rendu'); }; n.src = src; }); } catch (e) { /* rien */ }
+    const n = new Image(); n.onload = () => { if (!im.isConnected) return; im.style.width = (n.naturalWidth * ECHELLE_HEROS).toFixed(1) + 'px'; if (typeof LANCEUR !== 'undefined' && LANCEUR && typeof lnTaillePortrait === 'function') lnTaillePortrait(im, n.naturalHeight * ECHELLE_HEROS); im.src = src; im.classList.add('rendu'); }; n.src = src; }); } catch (e) { /* rien */ } }; rafraichir();
+  window.PHOTOS_CARTES = { nomDe, cleDe, fraiche, photoCarte, rafraichir, garder(e, k, src) { garder(k, src); try { const P = lireP(); P[clePartie(e)] = k; localStorage.setItem(CLE_P, JSON.stringify(P)); } catch (er) { /* rien */ } } };   /* (29zzzzq : les photos perimees reprises des l'accueil) */
 })();

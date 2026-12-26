@@ -10,7 +10,7 @@
   const FABRIQUE = {
     /* sacrieur-armes.js pose ses gantelets en enveloppant la fabrique : on attend l'enveloppe, sinon le coequipier irait les mains nues */
     sacri: async () => { if (!window.creerSacri) await js('sacrieur-dessin.js', true); if (!window.creerSacri) return null; if (window.creerSacri.armes) window.creerSacri.armes(); if (!window.sacriArmes) await js('sacrieur-armes.js'); for (let k = 0; k < 20 && !window.creerSacri.gantelets; k++) await att(100); return (o) => window.creerSacri(o); },
-    enu: async () => { if (!window.creerEnutrof) await js('essai-enutrof.js', true); return window.creerEnutrof ? (o) => window.creerEnutrof(o) : null; } };
+    enu: async () => { if (!window.creerEnutrof) await js('essai-enutrof.js', true); return window.creerEnutrof ? (o) => window.creerEnutrof(o) : null; } }; window.FABRIQUE_DESSIN = FABRIQUE;   /* (les photos des cartes « Tes parties », 29zzzzq) */
   const tenue = (A) => { const t = (typeof TENUES !== 'undefined' && TENUES.de[A.id]) || {};
     return Object.assign({ perso: { classe: A.classe, sexe: t.sexe === 'f' ? 'f' : 'm', look: t.look || '', couleurs: t.couleurs || null }, equip: { coiffe: t.coiffe || null, cape: t.cape || null, arme: t.arme || null }, jets: {}, eveils: {} }, typeof skinsCoeq === 'function' ? skinsCoeq(A.id) : {}); };
   async function dessiner(A) {
