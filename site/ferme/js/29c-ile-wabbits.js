@@ -607,9 +607,11 @@ function persoCacheLabo() {
    entier est maintenant dessine a part, dans une image (ses pieces dans le bon ordre, comme d'habitude : la coiffe devant la tete), puis cette image est posee a
    moitie transparente par-dessus la scene ; la ou il se voit deja, rien ne change. Le calque 2 (layers) ne porte que lui et les lumieres */
 const FANTOME = { on: false, rt: null, quad: null, sceneQ: null, camQ: null, opacite: 0.5, calque: 2 };
+/* (26/12/2026) les persos refaits (Iop, Cra, Osamodas, Roublard, Enutrof, Sacrieur) sont des objets a part, pas dans paysanMesh : sans eux la silhouette etait vide */
+function calqueFantome() { [paysanMesh, window.IOP2, window.CRA2, window.OSA2, window.RATON2, window.ENU2, window.SACRI2].forEach((x) => { if (x && x.traverse) x.traverse((o) => o.layers.enable(FANTOME.calque)); }); }
 function fantomePerso(on) {
   if (!paysanMesh || FANTOME.on === on) return; FANTOME.on = on;
-  if (on) { paysanMesh.traverse((o) => o.layers.enable(FANTOME.calque)); scene.traverse((o) => { if (o.isLight) o.layers.enable(FANTOME.calque); }); }
+  if (on) { calqueFantome(); scene.traverse((o) => { if (o.isLight) o.layers.enable(FANTOME.calque); }); }
 }
 { const rendre0 = rendu.render.bind(rendu), taille = new T.Vector2();
   rendu.render = function (sc, cam) {
@@ -620,7 +622,7 @@ function fantomePerso(on) {
       if (!FANTOME.rt || FANTOME.rt.width !== taille.x || FANTOME.rt.height !== taille.y) { if (FANTOME.rt) FANTOME.rt.dispose(); FANTOME.rt = new T.WebGLRenderTarget(taille.x, taille.y, { format: T.RGBAFormat }); if (FANTOME.quad) FANTOME.quad.material.map = FANTOME.rt.texture; }
       if (!FANTOME.quad) { FANTOME.camQ = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); FANTOME.sceneQ = new T.Scene();
         FANTOME.quad = new T.Mesh(new T.PlaneGeometry(2, 2), new T.MeshBasicMaterial({ map: FANTOME.rt.texture, transparent: true, opacity: FANTOME.opacite, depthTest: false, depthWrite: false })); FANTOME.sceneQ.add(FANTOME.quad); }
-      paysanMesh.traverse((o) => o.layers.enable(FANTOME.calque)); /* (une piece d'equipement changee en route) */
+      calqueFantome(); /* (une piece d'equipement changee en route) */
       const fond = rendu.getClearColor(new T.Color()), alpha = rendu.getClearAlpha(), auto = rendu.autoClear, calques = cam.layers.mask;
       rendu.setRenderTarget(FANTOME.rt); rendu.setClearColor(0x000000, 0); rendu.clear(true, true, true); cam.layers.set(FANTOME.calque); rendre0(scene, cam); cam.layers.mask = calques;
       rendu.setRenderTarget(null); rendu.setClearColor(fond, alpha); rendu.autoClear = false; rendre0(FANTOME.sceneQ, FANTOME.camQ); rendu.autoClear = auto;
