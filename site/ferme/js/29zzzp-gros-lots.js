@@ -53,7 +53,7 @@ async function taillerStatue() {
 }
 /* les lots gagnes : une seule fois */
 function grosLots() { if (!S_ || !S_.perso || !skinsIci()) return; const l = S_.lotsSuc = S_.lotsSuc || {}, don = (n) => { S_.decos = S_.decos || {}; S_.decos['suc_' + n] = (S_.decos['suc_' + n] || 0) + 1; toast(STATUES[n][0] + ' : elle est dans Aménager, à poser sur ta ferme.', 'or'); sauver(); };
-  if (l.l2 === 1) { l.l2 = 2; don(901); } if (!l.or && Object.keys((S_.succ && S_.succ.g) || {}).length >= Object.keys(SUC_PAR).length) { l.or = 1; don(902); } taillerStatue().catch((e) => { console.warn('statue', e); }); teindreBallon(); }
+  if (l.l2 === 1) { l.l2 = 2; don(901); } if (!l.or && Object.keys((S_.succ && S_.succ.f) || {}).filter((n) => SUC_PAR[n]).length >= Object.keys(SUC_PAR).length) { l.or = 1; don(902); } taillerStatue().catch((e) => { console.warn('statue', e); }); teindreBallon(); }
 setInterval(() => { try { grosLots(); } catch (e) { console.warn('gros lots', e); } }, 3000);
 
 /* ---------- la montgolfiere a ses couleurs ---------- */
