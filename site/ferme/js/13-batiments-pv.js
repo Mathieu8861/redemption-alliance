@@ -49,8 +49,8 @@ function boiteBat(z) { const b = new T.Box3(); z.meshes.forEach((m) => b.expandB
 
 /* ---------- le feu : des flammes dessinees par un petit shader (bandes rouge, orange, jaune et coeur clair, qui ondulent et se tordent),
    un halo au sol, des braises qui montent, de la fumee (noire quand ca brule fort) ---------- */
-const FEU_VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
-const FEU_FS = `varying vec2 vUv; uniform float uT; uniform float uS;
+let FEU_VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
+let FEU_FS = `varying vec2 vUv; uniform float uT; uniform float uS;
   float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); }
   float fbm(vec2 p){ float v = 0.0, a = 0.5; for (int k = 0; k < 5; k++) { v += a * n(p); p = p * 2.07 + vec2(1.7, 9.2); a *= 0.5; } return v; }
