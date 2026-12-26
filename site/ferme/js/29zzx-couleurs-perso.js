@@ -11,29 +11,65 @@
    Sur le compte de Mathieu seulement (AP_ICI) tant que la refonte des persos n'est pas sortie ; pour l'instant le Iop homme (les autres : leurs parties a faire). */
 const COULEURS_PERSO = { fiches: ['iop', 'iopF', 'craElfe', 'craElfeF', 'osa', 'osaF', 'raton', 'ratonF'], cache: {}, version: '20261215a' };   /* (version : a changer a chaque nouveau decoupage, sinon le navigateur garde l'ancien ; image des parties : numero x 28) */
 const cpNom = (classe, sexe) => ({ iop: ['iop', 'iopF'], cra: ['craElfe', 'craElfeF'], osa: ['osa', 'osaF'], roub: ['raton', 'ratonF'], sacri: ['sacriD', 'sacriF'], enu: window.ENU_DESSIN ? ['enuDH', 'enuDF'] : [] }[classe] || [])[sexe === 'f' ? 1 : 0] || null;
-/* LES PERSOS A PALETTE (24/12/2026, « de toute facon apres les gens peuvent modifier leur couleur », Mathieu, sur le Sacrieur) : leur image est une petite palette, une colonne par
-   teinte (reconnue par son nom, ecrit dans le fichier 3D, ou par la couleur de son ton clair), quatre tons de l'ombre a l'eclat. Une partie = quelques colonnes : on les repeint dans une copie de la palette, l'ecart entre les tons
-   garde. Chaque classe s'inscrit ici : { charger() son fichier 3D, apercu(gl) le perso habille pour l'ecran de creation, clip, matieres: { nom: null, ou les seules parties qui la concernent }, zones: [numero, nom, colonnes (la
-   premiere donne la couleur d'origine)] }. Les numeros commencent a 21 : jamais ceux d'une autre classe (le mode test change de classe sans changer de partie). */
+/* LES PERSOS A PALETTE (24/12/2026, « de toute facon apres les gens peuvent modifier leur couleur », Mathieu, sur le Sacrieur ; refait le 26/12/2026, « certaines choses ne changeaient pas de couleur et on
+   pouvait pas changer des elements qui restaient a la meme couleur ») : leur image est une petite palette, une colonne par matiere, quatre tons de l'ombre a l'eclat. Une partie = une ou plusieurs familles de
+   colonnes, reconnues par leur NOM (ecrit dans le fichier 3D, sinon donne par « noms » d'apres la couleur du ton clair) ; on les repeint dans une copie de la palette, l'ecart entre les tons garde.
+   Le contrat (noms des colonnes, parties attendues, inscrire une classe) : COULEURS-PERSOS.md. Chaque classe s'inscrit ici : { charger, apercu, clip, vue, matieres, noms, zones, fixes, suite, deplace }.
+   Numeros : 1 a 20 Iop, Cra, Osamodas, Roublard ; 21 a 29 et 51 a 69 Sacrieur ; 31 a 49 Enutrof : jamais ceux d'une autre classe (le mode test change de classe sans changer de partie). */
 const CP_MODELES = {};
+/* ce qui ne change jamais : l'encre des traits, le blanc des yeux, la bouche, le sang */
+const CP_FIXES = ['fixe', 'encre', 'cil', 'couture', 'dent', 'ombre-dent', 'gueule', 'langue', 'bouche', 'sang'];
+const cpFamille = (col, nom) => (col === nom || col.startsWith(nom + '-') ? nom.length : 0);   /* (« peau-ombre » est de la famille « peau ») */
+const cpHexPx = (c) => '#' + c.map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
+/* une palette lue : ses tons, et le nom de chaque colonne */
+const CP_LUES = new WeakMap();
+function cpLire(map) { let P = CP_LUES.get(map); if (P) return P; const im = map.image, W = im.width, H = im.height, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+  const src = g.getImageData(0, 0, W, H).data, px = (k, y) => { const i = (y * W + k) * 4; return [src[i] / 255, src[i + 1] / 255, src[i + 2] / 255]; }, clair = H <= 4 ? 2 : Math.round(H / 4 * 0.7);   /* (la rangee du ton clair : la couleur choisie, telle quelle) */
+  CP_LUES.set(map, P = { W, H, src, px, clair, id: map.uuid, hexs: Array.from({ length: W }, (_, k) => cpHexPx(px(k, clair))) }); return P; }
+/* DETACHER UNE PIECE QUI PARTAGEAIT LA COLONNE D'UNE AUTRE (26/12/2026 : la pupille avec les cils, le pantalon avec la tunique, la ceinture avec le tablier), sans refaire le fichier 3D. La piece se reconnait a son
+   nombre de triangles ; elle prend une colonne dont ce fichier ne se sert pas, ou l'on recopie ses tons : a l'image rien ne change. L : [{ de, tri, nom, libre }]. A faire une fois le trait retire (sansTrait). */
+function cpDetacher(objet, L) {
+  const faites = new Map();
+  objet.traverse((x) => { const m = x.isMesh && x.material && x.material.map; if (!m || !m.image || m.image.width > 128 || x.name === 'contour') return; if (m.colonnes) return;
+    let N = faites.get(m); if (!N) { const P = cpLire(m), noms = P.hexs.slice(), D = new ImageData(new Uint8ClampedArray(P.src), P.W, P.H), c = document.createElement('canvas'); c.width = P.W; c.height = P.H;
+      L.forEach((r) => { const de = P.hexs.indexOf(r.de), a = P.hexs.indexOf(r.libre); if (de < 0 || a < 0) return; noms[a] = r.nom; for (let y = 0; y < P.H; y++) for (let q = 0; q < 4; q++) D.data[(y * P.W + a) * 4 + q] = P.src[(y * P.W + de) * 4 + q]; });
+      c.getContext('2d').putImageData(D, 0, 0); N = new T.CanvasTexture(c); N.flipY = false; N.generateMipmaps = false; N.minFilter = N.magFilter = T.NearestFilter; N.encoding = T.LinearEncoding; N.wrapS = m.wrapS; N.wrapT = m.wrapT; N.colonnes = noms; N.dOrigine = P; faites.set(m, N); }
+    const g = x.geometry, U = g.attributes.uv, X = g.index, A = g.attributes.position, P = N.dOrigine;
+    if (U && X && !g.userData.detachee) { g.userData.detachee = true; const plein = U.normalized ? (U.array instanceof Uint8Array ? 255 : 65535) : 1, col = (i) => Math.min(P.W - 1, Math.floor(U.getX(i) / plein * P.W));
+      L.forEach((r) => { const de = P.hexs.indexOf(r.de), a = P.hexs.indexOf(r.libre); if (de < 0 || a < 0) return; const T3 = []; for (let i = 0; i < X.count; i += 3) if (col(X.getX(i)) === de && col(X.getX(i + 1)) === de && col(X.getX(i + 2)) === de) T3.push(i); if (!T3.length) return;
+        const par = new Map(), pere = (k) => { while (par.get(k) !== k) k = par.get(k); return k; }, cle = (i) => { const k = A.getX(i).toFixed(4) + '|' + A.getY(i).toFixed(4) + '|' + A.getZ(i).toFixed(4); if (!par.has(k)) par.set(k, k); return k; };   /* (les points repetes au meme endroit vont ensemble) */
+        T3.forEach((i) => { const p = pere(cle(X.getX(i))); par.set(pere(cle(X.getX(i + 1))), p); par.set(pere(cle(X.getX(i + 2))), p); });
+        const M = new Map(); T3.forEach((i) => { const p = pere(cle(X.getX(i))); if (!M.has(p)) M.set(p, []); M.get(p).push(i); });
+        M.forEach((v) => { if (v.length === r.tri) v.forEach((i) => { for (let q = 0; q < 3; q++) U.setX(X.getX(i + q), (a + 0.5) / P.W * plein); }); }); }); U.needsUpdate = true; }
+    x.material.map = N; }); }
 function cpPalette(M, gl) {
-  let noms = null, map0 = null; gl.scene.traverse((x) => { if (x.userData && x.userData.colonnes) noms = x.userData.colonnes; if (x.isMesh && !map0) map0 = x.material.map; }); if (!map0) return null;
-  const lum = (c) => c[0] * 0.299 + c[1] * 0.587 + c[2] * 0.114, hex = (c) => '#' + c.map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
-  /* une palette lue : ses teintes, et ses colonnes par nom (chaque coiffe ou cape de l'Enutrof a la sienne : ses cheveux et sa barbe y sont tailles avec elle) */
-  const LUES = new WeakMap(), lire = (map) => { let P = LUES.get(map); if (P) return P; const im = map.image, W = im.width, H = im.height, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
-    const src = g.getImageData(0, 0, W, H).data, px = (k, y) => { const i = (y * W + k) * 4; return [src[i] / 255, src[i + 1] / 255, src[i + 2] / 255]; }, clair = H <= 4 ? 2 : Math.round(H / 4 * 0.7);   /* (la rangee du ton clair : la couleur choisie, telle quelle) */
-    LUES.set(map, P = { W, H, src, px, clair, id: map.uuid, noms: map === map0 && noms ? noms : Array.from({ length: W }, (_, k) => hex(px(k, clair))) }); return P; };
-  const P0 = lire(map0), Z = M.zones.map(([id, nom, cols]) => { const ref = P0.px(P0.noms.indexOf(cols[0]), P0.clair); return { id, nom, cols, ref: Math.max(0.02, lum(ref)), defaut: hex(ref) }; });
+  let noms = null, map0 = null; const alias = M.noms || {}, mesh = []; gl.scene.traverse((x) => { if (x.userData && x.userData.colonnes) noms = x.userData.colonnes; if (x.isMesh && x.material && x.material.map) { map0 = map0 || x.material.map; mesh.push(x); } }); if (!map0) return null;
+  const lum = (c) => c[0] * 0.299 + c[1] * 0.587 + c[2] * 0.114, NOMS = new WeakMap(), nomsDe = (map) => { let N = NOMS.get(map); if (!N) { const P = cpLire(map); N = (map.colonnes || (noms && noms.length === P.W ? noms : P.hexs)).map((n) => alias[n] || n); NOMS.set(map, N); } return N; };
+  const fixes = CP_FIXES.concat(M.fixes || []), suite = M.suite || {}, decoupe = (n) => { const i = n.indexOf('/'); return i < 0 ? ['', n] : [n.slice(0, i), n.slice(i + 1)]; };
+  /* la partie d'une colonne, sur une matiere : la famille la plus precise gagne, et « piece/colonne » passe avant tout le reste ; null : aucune ; 0 : une couleur qui ne change pas */
+  const partieDe = (mat, col) => { let v = null, s = 0; M.zones.forEach(([id, , cols]) => cols.forEach((c) => { const [p, n] = decoupe(c); if (p && p !== mat) return; const k = cpFamille(col, n); if (k && k + (p ? 1000 : 0) > s) { s = k + (p ? 1000 : 0); v = id; } })); fixes.forEach((n) => { const k = cpFamille(col, n); if (k > s) { s = k; v = 0; } }); return v; };
+  /* les colonnes dont le fichier se sert vraiment : une partie sans aucune colonne utile ne s'affiche pas (un nom inscrit d'avance, un modele refait) */
+  const N0 = nomsDe(map0), P0 = cpLire(map0), utiles = new Set(); mesh.forEach((x) => { const m = x.material.map, U = x.geometry.attributes.uv, X = x.geometry.index; if (!U || m.image.width > 128) return; const N = nomsDe(m), W = m.image.width, plein = U.normalized ? (U.array instanceof Uint8Array ? 255 : 65535) : 1, n = X ? X.count : U.count, vus = new Uint8Array(W);
+    for (let i = 0; i < n; i++) vus[Math.max(0, Math.min(W - 1, Math.floor(U.getX(X ? X.getX(i) : i) / plein * W)))] = 1; vus.forEach((v, k) => { if (v) utiles.add(N[k]); }); });
+  const Z = M.zones.map(([id, nom, cols, groupe]) => { const D = cols.map(decoupe), voir = (N, P, f) => D.map(([p, n]) => { const k = N.findIndex((c) => f(c, n) && (p || utiles.has(c))); return k < 0 ? null : P.px(k, P.clair); }).find(Boolean), meme = (c, n) => c === n;
+    const ref = voir(N0, P0, meme) || voir(N0, P0, cpFamille) || (map0.dOrigine && voir(map0.dOrigine.hexs.map((h) => alias[h] || h), map0.dOrigine, meme)); if (!ref) return null;   /* (« piece/colonne » : une piece d'un autre fichier, sur parole) */
+     return { id, nom: typeof nom === 'function' ? nom(N0.filter((c) => utiles.has(c))) : nom, groupe: groupe || '', ref: Math.max(0.02, lum(ref)), defaut: cpHexPx(ref) }; }).filter(Boolean);
   const FAITES = new Map();   /* (une seule image par choix et par palette, pour toutes les matieres du perso) */
-  const palette = (seules) => (mat, couleurs) => { const u = mat.userData; u.map0 = u.map0 || mat.map; const P = lire(u.map0), L = Z.filter((z) => couleurs && couleurs[z.id] && (!seules || seules.includes(z.id)) && z.cols.some((n) => P.noms.includes(n))), cle = P.id + L.map((z) => z.id + couleurs[z.id]).join();
-    if (!L.length) { mat.map = u.map0; u.mapTeinte = null; return; } if (FAITES.has(cle)) { mat.map = u.mapTeinte = FAITES.get(cle); return; }
+  /* (la palette d'origine se lit sur la texture peinte, peinteDe, et plus dans userData : une matiere copiee la garde) */
+  const palette = (nomMat, seules) => { const QUI = new WeakMap(); return (mat, couleurs) => { const u = mat.userData, m0 = mat.map && (mat.map.peinteDe || mat.map); if (!m0 || !m0.image) return; const P = cpLire(m0), N = nomsDe(m0); let qui = QUI.get(m0); if (!qui) QUI.set(m0, qui = N.map((c) => { const id = partieDe(nomMat, c); return id && (!seules || seules.includes(id)) ? Z.find((z) => z.id === id) || null : null; }));
+    const L = qui.map((z, k) => (z && couleurs && couleurs[z.id] ? k + couleurs[z.id] + '/' + z.id : '')).filter(Boolean), cle = P.id + L.join();
+    u.mapTeinte = !!L.length; if (!L.length) { mat.map = m0; return; } if (FAITES.has(cle)) { mat.map = FAITES.get(cle); return; }
     const { W, H } = P, c = document.createElement('canvas'); c.width = W; c.height = H; const D = new ImageData(new Uint8ClampedArray(P.src), W, H), d = D.data;
-    L.forEach((z) => { const v = cpRvb(couleurs[z.id]).toArray(); P.noms.forEach((n, k) => { if (!z.cols.includes(n)) return; for (let y = 0; y < H; y++) { const f = lum(P.px(k, y)) / z.ref, r = v.map((q) => q * f), m = Math.max(1, ...r), i = (y * W + k) * 4; for (let q = 0; q < 3; q++) { const w = r[q] / m; d[i + q] = Math.round(255 * (w + (1 - w) * Math.min(0.55, (m - 1) * 0.7))); } } }); });   /* (un eclat trop clair tire vers le blanc, sans changer de teinte) */
-    c.getContext('2d').putImageData(D, 0, 0); const t = new T.CanvasTexture(c); t.flipY = false; t.generateMipmaps = false; t.minFilter = t.magFilter = T.NearestFilter; t.encoding = T.LinearEncoding; mat.map = u.mapTeinte = t;
-    if (FAITES.size > 15) { const v = FAITES.keys().next().value; FAITES.get(v).dispose(); FAITES.delete(v); } FAITES.set(cle, t); };
-  const mats = {}; Object.entries(M.matieres).forEach(([m, seules]) => { mats[m] = { palette: palette(seules) }; });
-  return { zones: Z.map(({ id, nom, defaut }) => ({ id, nom, defaut })), mats };
+    qui.forEach((z, k) => { if (!z || !couleurs || !couleurs[z.id]) return; const v = cpRvb(couleurs[z.id]).toArray(); for (let y = 0; y < H; y++) { const f = lum(P.px(k, y)) / z.ref, r = v.map((q) => q * f), m = Math.max(1, ...r), i = (y * W + k) * 4; for (let q = 0; q < 3; q++) { const w = r[q] / m; d[i + q] = Math.round(255 * (w + (1 - w) * Math.min(0.55, (m - 1) * 0.7))); } } });   /* (un eclat trop clair tire vers le blanc, sans changer de teinte) */
+    c.getContext('2d').putImageData(D, 0, 0); const t = new T.CanvasTexture(c); t.flipY = false; t.generateMipmaps = false; t.minFilter = t.magFilter = T.NearestFilter; t.encoding = T.LinearEncoding; t.wrapS = m0.wrapS; t.wrapT = m0.wrapT; t.repeat.copy(m0.repeat); t.offset.copy(m0.offset); t.peinteDe = m0; mat.map = t;
+    if (FAITES.size > 23) { const v = FAITES.keys().next().value; FAITES.get(v).dispose(); FAITES.delete(v); } FAITES.set(cle, t); }; };
+  const mats = {}; Object.entries(M.matieres).forEach(([m, seules]) => { mats[m] = { palette: palette(m, seules) }; });
+  return { zones: Z.map(({ id, nom, groupe, defaut }) => ({ id, nom, groupe, defaut })), mats, partieDe, nomsDe, orphelines: Array.from(utiles).filter((c) => partieDe('', c) === null && !Object.keys(M.matieres).some((m) => partieDe(m, c) !== null)) };
 }
+/* les colonnes visibles d'un perso qui n'appartiennent a aucune partie : la liste doit etre vide (a lire dans la console, ou par les bancs) */
+window.cpOrphelines = (nom) => cpCharger(nom).then((Z) => (Z ? Z.orphelines || [] : null));
+/* UNE SAUVEGARDE D'AVANT LE 26/12/2026 (sans la marque v) garde son allure : une partie decoupee depuis prend la couleur de celle dont elle sort (suite), ou la lui prend (deplace) */
+const cpChoix = (nom, couleurs) => { const c = Object.assign({}, couleurs || {}), M = CP_MODELES[nom]; if (!M || c.v) return c; Object.entries(M.suite || {}).forEach(([neuf, vieux]) => { if (c[vieux] && !c[neuf]) c[neuf] = c[vieux]; }); Object.entries(M.deplace || {}).forEach(([neuf, vieux]) => { if (c[vieux] && !c[neuf]) { c[neuf] = c[vieux]; delete c[vieux]; } }); return c; };
 const cpActif = () => typeof AP_ICI !== 'undefined' && !!AP_ICI;
 function cpCharger(nom) {   /* la fiche d'un perso et l'image des parties de chacune de ses matieres (une fois) : { zones, mats: { nom de matiere: { tex, lum } | { uni } } } */
   if (!COULEURS_PERSO.fiches.includes(nom)) return Promise.resolve(null);
@@ -69,10 +105,11 @@ function teindre(mat, E, couleurs) {
 }
 const cpTeindreGroupe = (G, Z, couleurs) => G.traverse((o) => { if ((!o.isSkinnedMesh && !o.userData.matPiece) || o.name === 'contour' || !o.material) return; const E = Z.mats[o.userData.matPiece || o.userData.matOrig || o.material.name];   /* (matPiece : les pieces accrochees a part, queue et touffe du Roublard, 14/12/2026) */ if (E) teindre(o.material, E, couleurs || {}); });
 /* le perso refait en jeu (essai-*.js l'appelle une fois son perso habille) : ses couleurs a lui */
-window.couleursPerso = { habiller: async (G, nom, couleurs) => { const Z = await cpCharger(nom); if (Z && G) cpTeindreGroupe(G, Z, couleurs); } };
+const cpMarque = (nom) => (CP_MODELES[nom] ? { v: 2 } : {});   /* (rien de plus dans la sauvegarde d'un perso a image de zones) */
+window.couleursPerso = { habiller: async (G, nom, couleurs) => { const Z = await cpCharger(nom); if (Z && G) cpTeindreGroupe(G, Z, cpChoix(nom, couleurs)); } };
 /* ---------- l'ecran de creation ---------- */
 const CP = { choix: {}, zone: null, presse: '', apercu: null };   /* choix[nom] = { id: '#rrggbb' } ; presse : le code copie */
-window.couleursChoisies = (classe, sexe) => { if (!cpActif()) return null; const n = cpNom(classe, sexe); if (!n || !COULEURS_PERSO.fiches.includes(n)) return null; return Object.assign({}, CP.choix[n] || {}); };   /* (un objet, meme vide : le perso a choisi ses couleurs a la creation, elles sont figees) */
+window.couleursChoisies = (classe, sexe) => { if (!cpActif()) return null; const n = cpNom(classe, sexe); if (!n || !COULEURS_PERSO.fiches.includes(n)) return null; return Object.assign({}, CP.choix[n] || {}, cpMarque(n)); };   /* (un objet, meme vide : le perso a choisi ses couleurs a la creation, elles sont figees) */
 const hsv2hex = (h, s, v) => { const f = (n) => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); }; return '#' + [f(5), f(3), f(1)].map((x) => Math.round(x * 255).toString(16).padStart(2, '0')).join(''); };
 const hex2hsv = (hex) => { const c = new T.Color(hex), r = c.r, g = c.g, b = c.b, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
   let h = 0; if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [(h * 60 + 360) % 360, mx ? d / mx : 0, mx]; };
@@ -80,17 +117,18 @@ const hexValide = (t) => { const m = /^#?([0-9a-f]{6})$/i.exec((t || '').trim())
 function cpBloc(nom, Z) {
   const choix = CP.choix[nom] = CP.choix[nom] || {}, zones = Z.zones; if (!CP.zone || !zones.some((z) => z.id === CP.zone)) CP.zone = zones[0].id;
   const cour = () => choix[CP.zone] || zones.find((z) => z.id === CP.zone).defaut;
-  const el = document.createElement('div'); el.className = 'cp-bloc';
+  const groupes = []; zones.forEach((z) => { const g = groupes.find((x) => x[0] === (z.groupe || '')); if (g) g[1].push(z); else groupes.push([z.groupe || '', [z]]); });   /* (26/12/2026 : « Corps », « Tenue », « Accessoires » quand la classe range ses parties, COULEURS-PERSOS.md) */
+  const el = document.createElement('div'); el.className = 'cp-bloc' + (groupes.length > 1 ? ' cp-range' : '');
   el.innerHTML = '<p class="cp-titre">Couleurs de ton perso</p><div class="cp-corps"><div class="cp-apercu"></div><div class="cp-reglages"><div class="cp-zones">'
-    + zones.map((z) => '<span class="cp-zone" role="button" tabindex="0" data-cp-zone="' + z.id + '"><i style="background:' + (choix[z.id] || z.defaut) + '"></i>' + z.nom + '</span>').join('') + '</div>'
+    + groupes.map(([g, L]) => '<div class="cp-groupe">' + (g ? '<b>' + g + '</b>' : '') + '<div>' + L.map((z) => '<span class="cp-zone" role="button" tabindex="0" data-cp-zone="' + z.id + '"><i style="background:' + (choix[z.id] || z.defaut) + '"></i>' + z.nom + '</span>').join('') + '</div></div>').join('') + '</div>'
     + '<div class="cp-palette"><div class="cp-carre"><span class="cp-curseur"></span></div><div class="cp-teinte"><span class="cp-curseur-t"></span></div></div>'
     + '<div class="cp-code"><input class="cp-hex" maxlength="7" spellcheck="false"><span class="cp-mini" role="button" tabindex="0" data-cp="copier">Copier</span><span class="cp-mini" role="button" tabindex="0" data-cp="coller">Coller</span><span class="cp-mini" role="button" tabindex="0" data-cp="origine">D\'origine</span></div>'
-    + '<p class="cp-aide">Choisis une partie, puis sa couleur. Le code # se copie et se colle sur une autre partie.</p></div></div>';
+    + '<p class="cp-aide">Choisis une partie, puis sa couleur. Le code # se copie et se colle sur une autre partie.' + (/^sacri/.test(nom) ? '<span>Le sang garde toujours sa couleur.</span>' : '') + '</p></div></div>';
   const carre = el.querySelector('.cp-carre'), teinte = el.querySelector('.cp-teinte'), cur = el.querySelector('.cp-curseur'), curT = el.querySelector('.cp-curseur-t'), hex = el.querySelector('.cp-hex');
   let hsv = hex2hsv(cour());
   const montrer = () => { const c = cour(); hsv = hex2hsv(c); carre.style.background = 'linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,hsl(' + hsv[0] + ',100%,50%))';
     cur.style.left = (hsv[1] * 100) + '%'; cur.style.top = ((1 - hsv[2]) * 100) + '%'; curT.style.left = (hsv[0] / 360 * 100) + '%'; if (document.activeElement !== hex) hex.value = c;
-    el.querySelectorAll('[data-cp-zone]').forEach((b) => { const id = +b.dataset.cpZone; b.classList.toggle('choisie', id === CP.zone); b.querySelector('i').style.background = choix[id] || zones.find((z) => z.id === id).defaut; }); };
+    el.querySelectorAll('[data-cp-zone]').forEach((b) => { const id = +b.dataset.cpZone; b.classList.toggle('choisie', id === CP.zone); b.setAttribute('aria-pressed', id === CP.zone); b.querySelector('i').style.background = choix[id] || zones.find((z) => z.id === id).defaut; }); };
   const poser = (c) => { choix[CP.zone] = c; montrer(); cpMajApercu(nom); };
   const glisser = (zoneEl, f) => zoneEl.addEventListener('pointerdown', (e) => { e.preventDefault(); try { zoneEl.setPointerCapture(e.pointerId); } catch (er) { /* rien */ } const bouge = (ev) => { const r = zoneEl.getBoundingClientRect(); f(Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (ev.clientY - r.top) / r.height))); };
     bouge(e); const fin = () => { zoneEl.removeEventListener('pointermove', bouge); zoneEl.removeEventListener('pointerup', fin); }; zoneEl.addEventListener('pointermove', bouge); zoneEl.addEventListener('pointerup', fin); });
@@ -207,6 +245,14 @@ function cpTeteFiche(force) {
   if (im.dataset.cpTete && !force && im.src === im.dataset.cpTete) return; const src = window.teteRefaiteEssai(); if (!src) return;
   im.src = src; im.dataset.cpTete = src; im.parentElement.classList.add('visage', 'cp-tete');
 }
+/* sa vignette pendant un combat (26/12/2026 ; sur le compte de Mathieu, CLASSES_DESSIN_ICI ; pour tous le jour ou il le dit : cpActif()) : un perso repeint y montre sa tete a lui, la meme que le rond de la fiche, et plus l'image de sa classe aux couleurs d'origine. La photo se prend une fois, quand le jeu a
+   un moment ; pas pendant la rage du Sacrieur (elle est gardee, et le rond de la fiche la reprend) */
+function cpTeteCombat() {
+  const im = document.getElementById('combat-ico'), P = typeof S_ !== 'undefined' && S_ && S_.perso; if (!im || !CLASSES_DESSIN_ICI || !P || typeof window.teteRefaiteEssai !== 'function' || !Object.keys(P.couleurs || {}).some((k) => k !== 'v')) return;
+  if (typeof combat !== 'undefined' && combat && combat.sacriE > 1) return; const src = window.teteRefaiteEssai(); if (src && im.src !== src) im.src = src;
+}
+document.addEventListener('DOMContentLoaded', () => { const im = document.getElementById('combat-ico'); if (!im || !CLASSES_DESSIN_ICI) return; let t = 0;
+  new MutationObserver(() => { if (t || /^data:/.test(im.src)) return; t = (window.requestIdleCallback || ((f) => setTimeout(f, 300)))(() => { t = 0; try { cpTeteCombat(); } catch (e) { console.warn('vignette de combat', e); } }, { timeout: 1500 }); }).observe(im, { attributes: true, attributeFilter: ['src'] }); });
 /* ---------- UN CHANGEMENT GRATUIT POUR LES PERSOS DEJA CREES (14/12/2026, « pour ceux qui ont deja un perso comme moi ; on a le droit de changer la couleur
    une fois pour ceux qui ont deja cree, et apres avoir choisi la couleur a la creation on ne peut plus la changer ; plus tard une boutique », Mathieu) ----------
    Un bouton dans la vitrine de la fiche du perso, tant que S_.perso.couleursFaites n'est pas pose (pose a la creation ou a ce changement). Hors mode test. */
@@ -217,7 +263,7 @@ function cpBoutonFiche() { if (!cpPeutChanger()) return; document.querySelectorA
   b.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); cpOuvrirChangement(); }); v.appendChild(b); }); }
 async function cpOuvrirChangement() {
   if (!cpPeutChanger() || document.querySelector('.cp-calque')) return; const potion = !!CP.potion; CP.potion = false; /* (une Potion de couleur, 29zzzs : bue seulement a la validation) */ const nom = cpNom(S_.perso.classe, S_.perso.sexe), Z = await cpCharger(nom); if (!Z) return;
-  CP.choix[nom] = Object.assign({}, S_.perso.couleurs || {}); CP.zone = null;
+  CP.choix[nom] = cpChoix(nom, S_.perso.couleurs); CP.zone = null;
   const k = document.createElement('div'); k.className = 'cp-calque';
   k.innerHTML = '<div class="cp-boite"><p class="cp-gros">Les couleurs de ' + echapper(S_.perso.nom || 'ton perso') + '</p><p class="cp-note">' + (potion ? 'La potion est bue seulement quand tu valides.' : CP_ILLIMITE() ? 'Compte admin : tu peux les changer autant que tu veux.' : 'Gratuit une seule fois : une fois validées, ces couleurs ne pourront plus changer.') + '</p><div class="cp-ici"></div><div class="cp-boutons"><span class="cp-mini cp-ok" role="button" data-cp-v="ok">Valider mes couleurs</span><span class="cp-mini" role="button" data-cp-v="non">Annuler</span></div></div>';
   document.body.appendChild(k); const bloc = cpBloc(nom, Z); const t = bloc.querySelector('.cp-titre'); if (t) t.remove(); k.querySelector('.cp-ici').appendChild(bloc); cpApercu(nom, bloc.querySelector('.cp-apercu'));
@@ -227,7 +273,7 @@ async function cpOuvrirChangement() {
     if (v === 'retour') { bas.innerHTML = '<span class="cp-mini cp-ok" role="button" data-cp-v="ok">Valider mes couleurs</span><span class="cp-mini" role="button" data-cp-v="non">Annuler</span>'; return; }
     if (v === 'oui' || (v === 'ok' && CP_ILLIMITE())) {   /* (sans limite : pas de question) */
       if (potion) { if (!ppStock('couleur')) { k.remove(); return; } ppBue('couleur'); }
-      const c = Object.assign({}, CP.choix[nom] || {}); S_.perso.couleurs = c; S_.perso.couleursFaites = 1; sauver();
+      const c = Object.assign({}, CP.choix[nom] || {}, cpMarque(nom)); S_.perso.couleurs = c; S_.perso.couleursFaites = 1; sauver();
       try { const L = JSON.parse(localStorage.getItem('ferme-portraits-refaits') || '{}') || {}; Object.keys(L).forEach((x) => { if (x.split('|')[0] === nom) delete L[x]; }); localStorage.setItem('ferme-portraits-refaits', JSON.stringify(L)); } catch (er) { /* rien */ }   /* (les cartes « Tes parties » reprennent une photo) */
       const ps = []; if (typeof scene !== 'undefined') scene.children.forEach((o) => { if (o.userData && o.userData.nomSq === nom && o.userData.anim) ps.push(couleursPerso.habiller(o, nom, c)); });
       Promise.all(ps).then(() => setTimeout(cpRafraichirFiche, 60));   /* (14/12/2026, « quand on change la couleur il faudrait que ca mette a jour l'image du perso dans la fiche », Mathieu) */
@@ -253,5 +299,10 @@ document.head.insertAdjacentHTML('beforeend', '<style id="style-couleurs-perso">
   + '.fp-perso{position:relative} .cp-btn-fiche{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:5;white-space:nowrap;padding:5px 12px;border-radius:999px;background:linear-gradient(#ffd56a,#f2a72c);color:#3a2306;font:800 .74rem var(--f-texte);cursor:pointer;box-shadow:0 2px 0 #9a5d12}'
   + '.cp-calque{position:fixed;inset:0;z-index:9000;display:grid;place-items:center;background:rgba(8,6,4,.62)} .cp-boite{width:min(760px,94vw);max-height:92vh;overflow:auto;padding:16px 18px;border-radius:18px;background:#3a2615;border:3px solid #d9b98a;box-shadow:0 12px 40px rgba(0,0,0,.5)}'
   + '.cp-gros{margin:0 0 4px;font:800 1.15rem var(--f-titre);color:#f6d58e} .cp-note{margin:0 0 8px;font:700 .8rem var(--f-texte);color:#f1dcb6} .cp-boutons{display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap} .cp-ok{background:linear-gradient(#ffd56a,#f2a72c);color:#3a2306}'
-  + '@media (max-width:600px){.cp-corps{flex-direction:column;align-items:center}}'
+  /* (26/12/2026) les parties rangees par groupe ; au telephone, le perso et la palette cote a cote, les parties dessous : on voit la couleur changer sans remonter */
+  + '.cp-groupe>div{display:flex;flex-wrap:wrap;gap:6px} .cp-range .cp-zones{display:grid;gap:8px} .cp-range .cp-groupe{display:flex;gap:10px;align-items:flex-start} .cp-range .cp-groupe>div{flex:1;min-width:0;display:block;text-wrap:balance;margin-bottom:-6px} .cp-range .cp-zone{margin:0 6px 6px 0} .cp-boite:has(.cp-range){width:min(880px,94vw)} .cp-range .cp-palette{max-width:none} .cp-range .cp-groupe>b{flex:0 0 84px;font:800 .82rem/29px var(--f-titre);color:#f6d58e} .cp-zone{white-space:nowrap} .cp-aide{text-wrap:pretty} .cp-aide span{display:block}'
+  + '.cp-range .cp-apercu,.cp-range .cp-canvas{width:236px;height:298px}'
+  + '@media (max-width:600px){.cp-corps{flex-direction:column;align-items:center} .cp-bloc.cp-range{padding:10px} .cp-range .cp-corps{display:grid;grid-template-columns:128px minmax(0,1fr);gap:10px;align-items:start} .cp-range .cp-reglages{display:contents} .cp-range .cp-apercu,.cp-range .cp-canvas{width:128px;height:162px}'
+  + '.cp-range .cp-palette{grid-column:2;grid-row:1;align-content:space-between;height:162px} .cp-range .cp-carre{height:132px} .cp-range .cp-code{grid-column:1/-1;grid-row:2;margin:0} .cp-range .cp-zones{grid-column:1/-1;grid-row:3;margin:0} .cp-range .cp-aide{grid-column:1/-1;margin:0} .cp-range .cp-groupe{display:block} .cp-range .cp-groupe>b{display:block;line-height:1.3;margin-bottom:5px} .cp-range .cp-zone{padding:5px 9px}'
+  + '.cp-calque .cp-boite{padding:14px 10px} .cp-calque .cp-boutons{justify-content:center}}'
   + '</style>');

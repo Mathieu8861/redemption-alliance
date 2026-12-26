@@ -27,9 +27,9 @@ window.enuDessin = window.enuDessin || (() => {
   function habiller(x, nom, map) { x.material = matiere(nom, map, x.isSkinnedMesh); x.userData.matPiece = nom; x.castShadow = nom !== 'encre'; x.receiveShadow = false; x.raycast = () => {}; if (x.isSkinnedMesh) x.frustumCulled = false; }
 
   /* le corps : appele une fois sur le clone (chargerSquelette a remplace les matieres, son nom d'origine est dans matOrig) */
-  function corps(G) { let peau = null; const L = { bretelles: [], barbe: [] };
+  function corps(G) { let peau = null; const L = { bretelles: [], barbe: [] }; if (typeof cpDetacher === 'function' && window.ENU_DETACHE) cpDetacher(G, ENU_DETACHE);   /* (26/12/2026 : sa pupille, son pantalon, sa ceinture et son epauliere ont leur propre teinte, 29zzx) */
     G.traverse((x) => { if (!x.isSkinnedMesh) return; if (x.name === 'contour') { x.visible = false; return; }
-      const nom = x.userData.matOrig || (x.material.map ? 'peau' : 'encre'), quoi = /^bretelles/.test(x.name) ? 'bretelles' : /^barbe/.test(x.name) ? 'barbe' : ''; habiller(x, nom, x.material.map); if (quoi) L[quoi].push(x); else if (nom !== 'encre' && !peau) peau = x; });
+      const nom = x.userData.matOrig || (x.material.map ? 'peau' : 'encre'), quoi = /^bretelles/.test(x.name) ? 'bretelles' : /^barbe/.test(x.name) ? 'barbe' : ''; habiller(x, nom, x.material.map); if (quoi && nom === 'peau') x.userData.matPiece = quoi; if (quoi) L[quoi].push(x); else if (nom !== 'encre' && !peau) peau = x; });
     const an = G.userData.anim; if (an) { an.peau = []; G.traverse((x) => { if (x.isSkinnedMesh && x.name !== 'contour' && x.material.emissive) an.peau.push(x.material); }); }
     G.userData.dessin = L; return peau; }
 
@@ -39,7 +39,7 @@ window.enuDessin = window.enuDessin || (() => {
     for (const [n, b0] of Object.entries(OS_PIECES)) { const src = gl.scene.getObjectByName(n), i = sk.bones.findIndex((b) => b.name === b0); if (!src || i < 0) { console.warn('enutrof du dessin : piece ou os manquant', n); continue; }
       const B = n === 'coffre' ? new T.Box3().setFromObject(src) : null, c = B && new T.Vector3((B.min.x + B.max.x) / 2, B.min.y + (B.max.y - B.min.y) * 0.28, B.max.z);
       const pc = src.clone(true), poser = (z) => { const M = new T.Matrix4().copy(sk.boneInverses[i]).multiply(new T.Matrix4().makeTranslation(0, 0, z)); if (c) M.multiply(new T.Matrix4().makeTranslation(c.x, c.y, c.z)).multiply(new T.Matrix4().makeScale(TAILLE_COFFRE, TAILLE_COFFRE, TAILLE_COFFRE)).multiply(new T.Matrix4().makeTranslation(-c.x, -c.y, -c.z)); return M.multiply(src.matrixWorld); };
-      pc.traverse((x) => { if (x.isMesh) { habiller(x, String(x.material.name || 'peau'), x.material.map); if (n === 'pelle') delete x.userData.matPiece; } });   /* (matPiece : ses couleurs a lui, 29zzx ; la pioche garde celles de l'arme) */ poser(0).decompose(pc.position, pc.quaternion, pc.scale);
+      pc.traverse((x) => { if (x.isMesh) { habiller(x, String(x.material.name || 'peau'), x.material.map); if (n === 'pelle') delete x.userData.matPiece; else if (x.userData.matPiece === 'peau') x.userData.matPiece = n; } });   /* (matPiece : ses couleurs a lui, 29zzx, le coffre et les cheveux a part ; la pioche garde celles de l'arme) */ poser(0).decompose(pc.position, pc.quaternion, pc.scale);
       if (n === 'coffre') { pc.userData.pres = pc.position.clone(); pc.userData.loin = new T.Vector3().setFromMatrixPosition(poser(-recul)); }
       if (n === 'pelle') { /* la pointe de la lame et le bas du manche, dans le repere de la piece (l'os « pioche » : le manche le long de y, la lame du cote des x) */
         const inv = new T.Matrix4().compose(pc.position, pc.quaternion, pc.scale), v = new T.Vector3(); let bout = null, bas = 9;
