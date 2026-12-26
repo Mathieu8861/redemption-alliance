@@ -149,7 +149,7 @@ function clicDeco(hits) {
 document.addEventListener('click', (e) => {
   const b = e.target.closest && e.target.closest('[data-di],[data-di-filtre],[data-di-poser]'); if (!b || !DECO.on) return; e.stopPropagation(); const D = b.dataset, L = posees(), a = L[DECO.sel];
   if (D.diFiltre) { DECO.filtre = D.diFiltre; panneauDeco(); return; } if (D.diPoser) { sortirInt(D.diPoser); return; }
-  if (D.di === 'fini') { modeDecorer(false); return; } if (D.di === 'base') { S_.interieur[salleInt()] = null; DECO.sel = -1; posees(); montrerInt(); panneauDeco(); son('planter'); toast('La salle est remise comme au début ; tes autres décos t\'attendent dans la liste.', 'or'); return; }
+  if (D.di === 'fini') { modeDecorer(false); return; } if (D.di === 'base') { S_.interieur[salleInt()] = null; if (S_.interieur.lit) delete S_.interieur.lit[salleInt()]; DECO.sel = -1; posees(); if (window.VIE_GARDIEN) VIE_GARDIEN.poserLit(); montrerInt(); panneauDeco(); son('planter'); toast('La salle est remise comme au début ; tes autres décos t\'attendent dans la liste.', 'or'); return; }
   if (!a) return; if (D.di === 'ranger') { L.splice(DECO.sel, 1); DECO.sel = -1; son('planter'); montrerInt(); panneauDeco(); return; }
   if (D.di === 'tourner') { for (let k = 1; k <= 8; k++) { const c = [a[0], a[1], a[2], (a[3] + k) % 8]; if (!refusInt(c, DECO.sel)) { L[DECO.sel] = c; son('clic'); montrerInt(); return; } } toast('Pas la place de la tourner ici.', 'alerte'); } });
 
