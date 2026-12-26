@@ -27,5 +27,9 @@ Object.entries(RATS_DJ).forEach(([t, E]) => { const k = E.h / E.h0; E.type = t; 
 { const M_SP = RATS_DJ.splinterat.modele, verres = (g) => { let v = null; g.traverse((o) => { if (o.isSkinnedMesh && o.name !== 'contour' && (!v || o.geometry.attributes.position.count < v.geometry.attributes.position.count)) v = o; }); return v; };
   const ch = chargerSquelette; chargerSquelette = async function (nom) { const r = await ch.apply(this, arguments), M = nom === M_SP && MODELES[nom]; if (M && !M.userData.verresRp) { const v = verres(M); if (v) { v.material.name = 'lunettes'; v.material.color.set('#000000'); v.material.emissive.set('#5dff8a'); M.userData.verresRp = true; } } return r; };
   const cl = clonerSquelette; clonerSquelette = function (nom) { const g = cl.apply(this, arguments); if (nom === M_SP) { const an = g.userData.anim; an.peau = an.peau.filter((m) => m.name !== 'lunettes'); } return g; }; }
+/* mort en plein eclat d'un coup : 21-combat.js n'appelle plus majSquelette, le corps restait tout blanc au sol (Mere Vidange, 26/12) ; il reprend sa couleur des la premiere image de sa chute */
+{ const MOI = new Set(Object.keys(RATS_DJ)), mt = mortSquelette; mortSquelette = function (mo, dt) { const an = MOI.has(mo.type) && !mo.couleurRp && mo.m && mo.m.userData.anim;
+  if (an && an.peau) { mo.couleurRp = true; mo.flashB = 0; an.eclat = 0; an.peau.forEach((m) => { if (!m.emissive) return; const b0 = m.emissiveMap ? 1 : 0, Lu = an.lueur; m.emissive.setRGB(Lu ? Lu.r : b0, Lu ? Lu.g : b0, Lu ? Lu.b : b0); }); }
+  return mt.apply(this, arguments); }; }
 window.RATS_DJ = RATS_DJ;
 }

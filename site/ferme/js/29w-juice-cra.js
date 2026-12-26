@@ -66,6 +66,10 @@ function reactionJuicy(mo, fort) {
     if (t >= JC.ecrase || mo.etat !== 'actif') { mo.m.scale.setScalar(b); mo.ecraseT = null; }
     else { const s = mo.ecraseA * Math.exp(-t * 16) * Math.cos(t * 38); mo.m.scale.set(b * (1 + s * 0.6), b * (1 - s), b * (1 + s * 0.6)); } }
   return r; }; }
+/* (26/12/2026) mort, un monstre a squelette ne passe plus par majSquelette (21-combat.js appelle mortSquelette) : la remise de couleur ci-dessus n'etait jamais jouee, il restait blanc au sol s'il mourait pendant l'eclat */
+{ const mortSqJC = mortSquelette; mortSquelette = function (mo) { const an = mo.m && mo.m.userData.anim;
+  if (an && an.peau && (mo.flashB > 0 || an.eclat > 0)) { mo.flashB = 0; an.eclat = 0; an.peau.forEach((m) => { if (!m.emissive) return; const b0 = m.emissiveMap ? 1 : 0, Lu = an.lueur; m.emissive.setRGB(Lu ? Lu.r : b0, Lu ? Lu.g : b0, Lu ? Lu.b : b0); }); }
+  return mortSqJC.apply(this, arguments); }; }
 function flashSansSquelette(mo) { /* un monstre sans squelette : un halo blanc a sa taille (il gonfle deja sous les coups) */
   if (!mo.m || m0Anim(mo)) return; const h = mo.haut || 1.5; emettre(FX_LUM, 1, { x: mo.x, y: mo.m.position.y + h * 0.5, z: mo.z, vie: [0.06, 0.07], taille: [h * 1.1, h * 1.2], c: ['#ffffff', '#ffffff'], a: 0.55, entree: 0.005 });
 }
