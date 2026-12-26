@@ -1,5 +1,12 @@
 'use strict';
 /* ===================== MODELES BLENDER (rendu toon, contour, vent) ===================== */
+/* LES POIDS COMPRIMES (26/12/2026) : les modeles alleges rangent leurs poids d'os sur 0 a 255 (attribut « normalized »). La carte graphique les ramene entre 0 et 1, mais pas boneTransform de
+   three r128 : le sommet mesure partait 255 fois trop loin, les capsules du corps devenaient geantes et toutes les capes se relevaient en combat (l'arene est loin du centre du monde) */
+{ const bt0 = T.SkinnedMesh.prototype.boneTransform, p = new T.Vector3(), q = new T.Vector3(), M = new T.Matrix4();
+  T.SkinnedMesh.prototype.boneTransform = function (i, v) { const G = this.geometry.attributes, W = G.skinWeight; if (!W || !W.normalized) return bt0.call(this, i, v);
+    const S = this.skeleton, L = [W.getX(i), W.getY(i), W.getZ(i), W.getW(i)], J = [G.skinIndex.getX(i), G.skinIndex.getY(i), G.skinIndex.getZ(i), G.skinIndex.getW(i)], t = L[0] + L[1] + L[2] + L[3] || 1; p.fromBufferAttribute(G.position, i).applyMatrix4(this.bindMatrix); v.set(0, 0, 0);
+    for (let k = 0; k < 4; k++) if (L[k]) { M.multiplyMatrices(S.bones[J[k]].matrixWorld, S.boneInverses[J[k]]); v.addScaledVector(q.copy(p).applyMatrix4(M), L[k] / t); }
+    return v.applyMatrix4(this.bindMatrixInverse); }; }
 const vent = creerVent(T, { sol: 0, plafond: 1.3 });
 const toon = (c, sp) => { const m = new T.MeshToonMaterial({ color: c, gradientMap: grad }); return sp != null ? vent.materiau(m, sp) : m; };
 /* le contour : la face arriere, soit agrandie depuis le centre de l'objet (pieces separees), soit poussee le long des normales (pieces assemblees) */

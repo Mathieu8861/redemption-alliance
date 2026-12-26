@@ -4,7 +4,7 @@
    <nom>-anime.glb. Memes gestes, memes armes, memes coiffes et capes. SUR LE SEUL COMPTE DE MATHIEU ; pour tout le monde : CLASSES_STYLE.tous = true. En local, ?classes-style=0 remet les anciens.
    Detail, commandes et etat de chaque perso : CLASSES-STYLE.md. */
 /* `prets` : la liste des persos allumes. Retirer un nom de cette liste remet son ancien modele a lui seul, sans rien changer aux autres. */
-const CLASSES_STYLE = { tous: false, prets: ['iop', 'iopF', 'craElfe', 'craElfeF', 'osa', 'osaF', 'raton', 'ratonF'], v:'20261226za' };
+const CLASSES_STYLE = { tous: false, prets: ['iop', 'iopF', 'craElfe', 'craElfeF', 'osa', 'osaF', 'raton', 'ratonF'], v:'20261226zb' };
 const CLASSES_STYLE_LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const CLASSES_STYLE_ICI = !(CLASSES_STYLE_LOCAL && /[?&]classes-style=0/.test((window.ESSAI_Q || '') + location.search)) && (CLASSES_STYLE.tous || (typeof CLASSES_DESSIN_ICI !== 'undefined' && !!CLASSES_DESSIN_ICI) || !!window.CLASSES_STYLE_ESSAI);
 if (CLASSES_STYLE_ICI) {
@@ -65,7 +65,7 @@ if (CLASSES_STYLE_ICI) {
   /* les couleurs : les memes parties, les memes numeros qu'avant (une sauvegarde les contient), COULEURS-PERSOS.md */
   const CS_ZONES = {
     iop: [[3, 'Peau', ['peau'], 'Corps'], [4, 'Cheveux', ['cheveux'], 'Corps'], [7, 'Yeux', ['yeux'], 'Corps'], [1, 'Armure', ['haut', 'motif'], 'Tenue'], [14, 'Gants et bottes', ['chaussures', 'gants'], 'Tenue'], [2, 'Tunique', ['haut-dessous'], 'Tenue'], [13, 'Revers des gants', ['bordure'], 'Tenue'], [5, 'Pantalon', ['bas'], 'Tenue'], [8, 'Sous-tunique', ['manches'], 'Tenue'], [6, 'Cuir', ['cuir', 'ceinture'], 'Accessoires'], [15, 'Dorures', ['metal'], 'Accessoires']],
-    iopF: [[3, 'Peau', ['peau'], 'Corps'], [4, 'Cheveux', ['cheveux'], 'Corps'], [7, 'Yeux', ['yeux'], 'Corps'], [1, 'Tenue', ['haut'], 'Tenue'], [13, 'Jupe', ['jupe'], 'Tenue'], [14, 'Gants et bottes', ['chaussures', 'gants'], 'Tenue'], [2, 'Bordures', ['bordure'], 'Tenue'], [5, 'Collants', ['bas', 'haut-dessous'], 'Tenue'], [6, 'Cuir', ['cuir', 'ceinture'], 'Accessoires'], [15, 'Boucle', ['metal'], 'Accessoires']],
+    iopF: [[3, 'Peau', ['peau'], 'Corps'], [4, 'Cheveux', ['cheveux'], 'Corps'], [7, 'Yeux', ['yeux'], 'Corps'], [1, 'Armure', ['haut', 'motif'], 'Tenue'], [13, 'Jupe', ['jupe'], 'Tenue'], [14, 'Gants et bottes', ['chaussures', 'gants'], 'Tenue'], [2, 'Tunique', ['bordure'], 'Tenue'], [5, 'Collants', ['bas', 'haut-dessous'], 'Tenue'], [6, 'Cuir', ['cuir', 'ceinture'], 'Accessoires'], [15, 'Dorures', ['metal'], 'Accessoires']],
     raton: [[2, 'Fourrure', ['fourrure'], 'Corps'], [3, 'Fourrure claire', ['fourrure-claire'], 'Corps'], [16, 'Taches et rayures', ['fourrure-sombre'], 'Corps'], [20, 'Nez', ['nez'], 'Corps'], [7, 'Yeux', ['yeux'], 'Corps'], [1, 'Masque', ['masque'], 'Tenue'], [5, 'Veste', ['haut'], 'Tenue'], [13, 'Foulard', ['foulard'], 'Tenue'], [14, 'Gilet', ['gilet'], 'Tenue'], [15, 'Pantalon', ['bas'], 'Tenue'], [17, 'Bottes', ['chaussures'], 'Tenue'], [18, 'Galons', ['bordure'], 'Tenue'], [6, 'Cuir', ['cuir', 'ceinture'], 'Accessoires'], [19, 'Boucle et boutons', ['metal'], 'Accessoires']],
     craElfe: [[3, 'Peau', ['peau'], 'Corps'], [4, 'Cheveux et sourcils', ['cheveux'], 'Corps'], [7, 'Yeux', ['yeux'], 'Corps'], [1, 'Tunique', ['haut'], 'Tenue'], [13, 'Manches', ['haut-dessous'], 'Tenue'], [14, 'Collants', ['bas'], 'Tenue'], [15, 'Gants', ['gants'], 'Tenue'], [17, 'Bottes', ['chaussures'], 'Tenue'], [6, 'Cuir', ['cuir', 'ceinture'], 'Accessoires'], [16, 'Boucles', ['metal'], 'Accessoires']],
     craElfeF: [[3, 'Peau', ['peau'], 'Corps'], [4, 'Cheveux et sourcils', ['cheveux'], 'Corps'], [7, 'Yeux', ['yeux'], 'Corps'], [1, 'Tunique', ['haut'], 'Tenue'], [13, 'Jupe', ['jupe'], 'Tenue'], [15, 'Gants', ['gants'], 'Tenue'], [17, 'Bottes', ['chaussures'], 'Tenue'], [6, 'Cuir', ['cuir', 'ceinture'], 'Accessoires'], [16, 'Boucles', ['metal'], 'Accessoires'], [18, 'Attaches des tresses', ['noeud'], 'Accessoires']],
@@ -77,7 +77,7 @@ if (CLASSES_STYLE_ICI) {
   const CS_HUMAIN = [[3, 'Peau', [], 'Corps'], [4, 'Cheveux', [], 'Corps'], [7, 'Yeux', [], 'Corps']];
   const CS_ENSEMBLES = {
     iop: [...CS_HUMAIN, [1, 'Armure', [14], 'Tenue'], [2, 'Tunique', [13], 'Tenue'], [5, 'Cotte de mailles', [8], 'Tenue'], [6, 'Cuir et boucle', [15], 'Tenue']],
-    iopF: [...CS_HUMAIN, [1, 'Armure et jupe', [13, 14], 'Tenue'], [2, 'Tunique', [], 'Tenue'], [5, 'Cotte de mailles', [], 'Tenue'], [6, 'Cuir et boucle', [15], 'Tenue']],
+    iopF: [...CS_HUMAIN, [1, 'Armure et jupe', [13, 14], 'Tenue'], [2, 'Tunique', [], 'Tenue'], [5, 'Collants et col', [], 'Tenue'], [6, 'Cuir et boucle', [15], 'Tenue']],
     raton: [[2, 'Fourrure', [16, 20], 'Corps'], [3, 'Museau et rayures', [], 'Corps'], [7, 'Yeux', [], 'Corps'], [1, 'Masque et foulard', [13], 'Tenue'], [5, 'Veste et pantalon', [15], 'Tenue'], [6, 'Gilet et cuirs', [14, 17, 18, 19], 'Tenue']],
     ratonF: [[2, 'Fourrure', [16, 20], 'Corps'], [3, 'Museau et rayures', [], 'Corps'], [7, 'Yeux', [], 'Corps'], [1, 'Masque', [], 'Tenue'], [5, 'Veste et bas', [14, 15, 17], 'Tenue'], [8, 'Gilet et galons', [18], 'Tenue'], [6, 'Gants et cuirs', [13, 19], 'Tenue']],
     craElfe: [...CS_HUMAIN, [1, 'Tunique et collants', [14], 'Tenue'], [13, 'Manches', [], 'Tenue'], [6, 'Cuirs', [15, 17, 16], 'Tenue']],
