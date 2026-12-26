@@ -17,6 +17,13 @@ const VSA_FICHES = {
   saboteur: { f: ['saboteur'], k: [0.744], e: E_VS, h: H_VS, b: [0.62, 1.15, 0.62], sac: [0, 0, 0], v: [{ marche_1: 0.775, course_1: 3.225, charge_1: 1.944, fuite_1: 3.225 }] },
   demenageur: { f: ['demenageur'], k: [1.0061], e: 0.5, h: 1.85, b: [1.3, 1.8, 1.2], sac: [0.86, 0.84, 0.74], v: [{ marche_1: 0.671, course_1: 1.994, charge_1: 1.48, fuite_1: 1.994 }] },
   omeho: { f: ['omeho'], k: [0.7838], e: 0.6, h: 1.75, b: [0.9, 1.7, 0.8], sac: null, v: [{ course_1: 3.193 }] } };
+/* LEURS TAILLES, calees sur le perso (26/12/2026, « il faudrait qu'ils fassent 90 % de la taille d'un Cra, les normaux, et les gros, deux fois ma taille », Mathieu ; ils etaient a 72 %
+   d'un perso depuis le 17/10/2026, a sa demande aussi). Un Cra fait 1,60 sans coiffe : crane contre crane, un voleur est a 90 % (1,62 avec sa capuche), le voleur monte sur la meme echelle,
+   le Demenageur a deux fois un Cra (3,27), Omeho, le chef, a peine plus grand que toi. Le modele, la zone ou l'on clique, la barre de vie, l'ombre et la carrure (les coups qui portent) suivent
+   ensemble ; vies, vitesses et butins ne changent pas, seule la foulee s'allonge */
+const TAILLES_VS = { voleur: 1.28, voleurMonte: 1.28, parachutiste: 1.28, fumigene: 1.28, saboteur: 1.28, demenageur: 1.85, omeho: 1.1 };
+Object.entries(TAILLES_VS).forEach(([n, g]) => { const F = VSA_FICHES[n]; F.g = g; F.h *= g; F.k = F.k.map((x) => x * g); F.b = F.b.map((x) => x * g); F.v = F.v.map((v) => Object.fromEntries(Object.entries(v).map(([c, x]) => [c, x * g]))); });
+const CARRURES_VS = { voleurRaid: 2.1, monture: 2.55, parachutiste: 2.1, fumigene: 2.1, saboteur: 2.1, demenageur: 3.6 };
 let vsaActif = true; /* (window.VSA_BANDE.choisir(false) : revoir les anciens, pour comparer) */
 const vsaDe = (m) => (m && m.userData && m.userData.vsa) || null, borne = (x, a, b) => Math.max(a, Math.min(b, x));
 
@@ -43,9 +50,11 @@ function clonerVs(nom, rang) { const F = VSA_FICHES[nom], M = MODELES[nom]; let 
   const boite = new T.Mesh(new T.BoxGeometry(...F.b.map((x) => x / F.e)), CIBLE); boite.position.y = F.b[1] / 2 / F.e; G.add(boite);
   const mixer = new T.AnimationMixer(g), A = {}, os = {}; let peau = null; g.traverse((o) => { if (o.isSkinnedMesh) peau = o; else if (o.isBone) os[o.name] = o; });
   M['clipsVs' + i].forEach((c) => { const a = A[c.name] = mixer.clipAction(c); if (!/^(repos|marche|course|charge|fuite|coince|descente|peur|fouette)_/.test(c.name)) { a.setLoop(T.LoopOnce, 1); a.clampWhenFinished = true; } });
-  const V = { nom, F, rang: i, mixer, A, os, peau, cour: null, dessus: null, eclat: 0, plein: 0, pleinV: 0, phase: Math.random() }; G.userData = { hauteur: F.h, vsa: V };
+  const V = { nom, F, rang: i, mixer, A, os, peau, cour: null, dessus: null, eclat: 0, plein: 0, pleinV: 0, phase: Math.random() }; G.userData = { hauteur: F.h, vsa: V, filet: [F.g, F.g * (nom === 'demenageur' ? 1.44 : 1)] };
   jouerVs(V, 'repos_1', 0); A.repos_1.time = V.phase * A.repos_1.getClip().duration; sacVs(V, 0); mixer.update(0); return G; }
 { const cl = cloner; cloner = function (nom) { const M = MODELES[nom]; return M && M.userData.vsaStyle ? clonerVs(nom) : cl.apply(this, arguments); }; }
+
+{ const op = ombrePieds; ombrePieds = function (g, t) { const V = vsaDe(g); return op.call(this, g, V && (t === 1.1 || t === 1.2 || t === 1.4) ? t * V.F.g : t); }; } /* (l'ombre d'Omeho, de ses gardes et du voleur isole : des tailles ecrites en dur dans le jeu ; celle des autres vient de leur carrure) */
 
 /* une allure : elle prend la place de l'autre en fondu, au meme moment du pas (les pieds ne sautent pas) */
 const ALLURES_VS = /^(marche|course|charge|fuite)_/;
@@ -147,6 +156,7 @@ function toileVs(h, mains) { const R = 2.1, N = 12, B = Math.PI * 0.42, P = [], 
    Pris sur les modeles (blender/vsa/icones.py, traces/chargement/plans-vsa-icones.js) : le bestiaire et les fenetres, l'annonce de la simu (chaque role a sa tete, Omeho aussi),
    le bilan (la tete de ceux qui sont vraiment venus, plus la meme quatorze fois), la lecon de Pepito. Les fichiers des joueurs (icones/voleur.png) ne bougent pas */
 const TETES_VS = { voleurRaid: 'vsa-voleur', monture: 'vsa-monte', parachutiste: 'vsa-parachutiste', fumigene: 'vsa-fumigene', saboteur: 'vsa-saboteur', demenageur: 'vsa-demenageur' }, srcVs = (n) => 'assets/icones/' + n + '.png?v=' + VERSION_VS;
+Object.entries(CARRURES_VS).forEach(([t, n]) => { const d = MONSTRES[t], avant = d && d.ombre; if (d) Object.defineProperty(d, 'ombre', { get: () => (vsaActif ? n : avant), set: () => {}, enumerable: true, configurable: true }); });
 Object.entries(TETES_VS).forEach(([t, n]) => { const d = MONSTRES[t], vieille = d && d.icone; if (d) Object.defineProperty(d, 'icone', { get: () => (vsaActif ? n : vieille), set: () => {}, enumerable: true, configurable: true }); });
 { const f = () => { const L = typeof LECONS !== 'undefined' && LECONS.find((l) => l.id === 'raids'); if (L) L.ico = () => (vsaActif ? 'vsa-voleur' : 'voleur'); }; if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', f); else f(); }
 { const ca = construireRaidAnnonce; construireRaidAnnonce = function () { const r = ca.apply(this, arguments); if (!vsaActif || !raidAnnonce) return r; const Z = $('raid-annonce'); Z.querySelectorAll('img[src*="icones/voleur.png"]').forEach((i) => { i.src = srcVs('vsa-voleur'); });

@@ -32,9 +32,9 @@ function lancerFilet(mo) { /* le filet part du haut de la tour, en cloche, et re
 }
 function prendreAuFilet(mo) { /* il reste pris, un filet sur le dos, et lache la moitie de ce qu'il porte */
   mo.coince = Math.max(mo.coince || 0, TOUR_FILET.pris); const c0 = combat;
-  const f = new T.Mesh(new T.SphereGeometry(0.9, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), new T.MeshBasicMaterial({ color: '#e2cf9c', wireframe: true, transparent: true, opacity: 0.95 })); sansClic(f); scene.add(f); let t = 0;
-  effets.push((dt) => { t += dt; const y = mo.m ? mo.m.position.y : 0; f.position.set(mo.x, y + 0.05, mo.z); f.scale.set(1, 1.3, 1); f.material.opacity = t > TOUR_FILET.pris - 0.3 ? Math.max(0, (TOUR_FILET.pris - t) / 0.3) : 0.95; if (t >= TOUR_FILET.pris || combat !== c0 || mo.etat !== 'actif') { jeter(f); return true; } return false; });
-  chiffre('Pris au filet !', new T.Vector3(mo.x, (mo.m ? mo.m.position.y : 0) + 2.2, mo.z), 'butin');
+  const f = new T.Mesh(new T.SphereGeometry(0.9, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), new T.MeshBasicMaterial({ color: '#e2cf9c', wireframe: true, transparent: true, opacity: 0.95 })); sansClic(f); scene.add(f); let t = 0; const kf = (mo.m && mo.m.userData.filet) || [1, 1]; /* (a la taille de celui qu'il prend, 26/12/2026) */
+  effets.push((dt) => { t += dt; const y = mo.m ? mo.m.position.y : 0; f.position.set(mo.x, y + 0.05, mo.z); f.scale.set(kf[0], 1.3 * kf[1], kf[0]); f.material.opacity = t > TOUR_FILET.pris - 0.3 ? Math.max(0, (TOUR_FILET.pris - t) / 0.3) : 0.95; if (t >= TOUR_FILET.pris || combat !== c0 || mo.etat !== 'actif') { jeter(f); return true; } return false; });
+  chiffre('Pris au filet !', new T.Vector3(mo.x, (mo.m ? mo.m.position.y : 0) + (mo.m && mo.m.userData.filet ? Math.max(2.2, (mo.haut || 0) + 0.2) : 2.2), mo.z), 'butin');
   if (mo.porte) { const r = mo.porte, k = Math.max(1, Math.ceil(r.n * TOUR_FILET.part)); S_.grange[r.id] = (S_.grange[r.id] || 0) + k; r.n -= k; chiffre('+' + k + ' ' + r.nom, new T.Vector3(mo.x, 2.8, mo.z), 'butin');
     if (r.n <= 0) { mo.porte = null; if (mo.m) mo.m.children.filter((o) => o.userData && o.userData.sac).forEach((o) => mo.m.remove(o)); } rendreGrange(); }
 }
