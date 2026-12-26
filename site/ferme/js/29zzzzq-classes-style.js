@@ -4,7 +4,7 @@
    <nom>-anime.glb. Memes gestes, memes armes, memes coiffes et capes. SUR LE SEUL COMPTE DE MATHIEU ; pour tout le monde : CLASSES_STYLE.tous = true. En local, ?classes-style=0 remet les anciens.
    Detail, commandes et etat de chaque perso : CLASSES-STYLE.md. */
 /* `prets` : la liste des persos allumes. Retirer un nom de cette liste remet son ancien modele a lui seul, sans rien changer aux autres. */
-const CLASSES_STYLE = { tous: false, prets: ['iop', 'iopF', 'craElfe', 'craElfeF', 'osa', 'osaF', 'raton', 'ratonF'], v:'20261226x' };
+const CLASSES_STYLE = { tous: false, prets: ['iop', 'iopF', 'craElfe', 'craElfeF', 'osa', 'osaF', 'raton', 'ratonF'], v:'20261226y' };
 const CLASSES_STYLE_LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const CLASSES_STYLE_ICI = !(CLASSES_STYLE_LOCAL && /[?&]classes-style=0/.test((window.ESSAI_Q || '') + location.search)) && (CLASSES_STYLE.tous || (typeof CLASSES_DESSIN_ICI !== 'undefined' && !!CLASSES_DESSIN_ICI) || !!window.CLASSES_STYLE_ESSAI);
 if (CLASSES_STYLE_ICI) {
