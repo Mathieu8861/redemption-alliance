@@ -4490,6 +4490,43 @@ body.jeu-leger #combat :is(svg, img), body.jeu-leger .bulle :is(svg, img){filter
 .mch-offres{gap: 7px;}
 .mch-off > b{font-size: .86rem;}
  }
+@media (max-width: 860px) {
+#carte.fiche .fp-onglets{flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;}
+#carte.fiche .fp-onglets::-webkit-scrollbar{display: none;}
+#carte.fiche .fp-onglets button{flex: none; white-space: nowrap; padding: 6px 12px 5px; font-size: .8rem;}
+#carte.fiche-a .fp-filtres{flex-wrap: wrap; overflow: visible; gap: 7px 5px;}
+#carte.fiche-a .fp-filtres button{padding: 5px 9px; font-size: .7rem;}
+#carte.fiche-a .fa-tri{flex-wrap: wrap; overflow: visible;}
+#carte.fiche-a .fa-tri button{padding: 7px 4.5px; font-size: .68rem;}
+}
+@media (max-width: 440px) {
+#carte.fiche .fp-tete{gap: 8px 9px;}
+#carte.fiche .fp-tete > :nth-child(2){flex: 1 1 0; min-width: 0; overflow-wrap: anywhere;}
+#carte.fiche .fp-tete b{font-size: 1.12rem;}
+#carte.fiche .fp-kamas{padding: 3px 8px; font-size: .8rem;}
+#carte.fiche .fp-onglets{gap: 3px; padding: 12px 8px 0;}
+#carte.fiche .fp-onglets em{position: absolute; top: -8px; right: -3px; margin: 0; padding: 1px 5px; line-height: 1.2;}
+#carte.fiche .fp-onglets button{position: relative; flex: 1 1 auto; min-width: 0; padding: 6px 3px 5px; border-width: 2px; font-size: .67rem; text-align: center;}
+.mf-carte .a-gains{grid-template-columns: 18px minmax(0, 1fr);}
+.mf-carte .a-gains dd{grid-column: 2; max-width: none; text-align: left; margin-bottom: 4px;}
+}
+@media (max-width: 360px) {
+#carte.fiche .fp-tete{gap: 6px; padding: 10px 10px 0;}
+#carte.fiche .fp-tete > .fp-mini{width: 40px; height: 40px;}
+#carte.fiche .fp-onglets button{padding: 6px 2px 5px; font-size: .61rem;}
+}
+@media (max-width: 380px) {
+#carte.fiche-a .fa-tri{gap: 0; padding: 4px 3px;}
+#carte.fiche-a .fa-tri button{padding: 7px 3px; font-size: .64rem; letter-spacing: -.01em;}
+ }
+@media (max-width: 1000px) {
+.gr-amel > span:not(.gr-aide){min-width: 0;}
+.gr-amel{flex-wrap: wrap;}
+.gr-amel > span:not(.gr-aide){flex: 1 1 110px;}
+ }   
+@media (max-width: 440px) {
+.atl-bas .btn.kamas[data-atelier-fab]{min-width: 80px; flex: 0 1 150px;}
+ }
 
 /* LA DA BOIS, les pieces faites a la main (22/12/2026, Mathieu : « j'aime bien la DA fond marron avec plein de couleurs partout »). Ajoute au bout de css/jeu-bois.css par outils/theme/theme-bois.py. */
 :root { --bois0: #2a1a0c; --bois1: #38220f; --bois2: #57341b; --bois3: #6b3e1c; --bois4: #8a5529; --creme: #fff3d6; --papier: #4a2d17; --voile: #4a2d17; --bord: #2a1a0c; --encre: #fff3d6; --fantome: #57341b; --kamas: #ffa733; --or: #ffc23d; --fen1: #c98a3c; --fen2: #8a5529; }
@@ -4597,3 +4634,72 @@ body.hud-a.ui-b2 .haut .hd-cpt #b-nuit.b2c, body.hud-a.ui-b2 .haut .hd-cpt #b-nu
 .ub-faits b { font: 400 1.12rem/1 var(--f-titre); color: #fff; white-space: nowrap; text-shadow: 0 1px 0 #1d1006; } .ub-faits span:first-child b { color: #ffb84a; } .ub-faits small { font: 700 .7rem/1.15 var(--f-texte); color: #dcc197; text-wrap: balance; }
 .ub-pris, .ub-lot { padding: 6px 11px 7px; border: 2px solid #1d1006; border-radius: 10px; font: 400 .92rem/1 var(--f-titre); white-space: nowrap; } .ub-pris { background: linear-gradient(180deg, #ffd65a, #ee9412); color: #3a1d04; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .4); } .ub-lot { background: #38220f; color: #e6cda0; }
 @media (max-width: 460px) { .ub-carte { grid-template-columns: 56px minmax(0, 1fr) auto; gap: 7px 9px; padding: 9px; } .ub-ic { width: 56px; height: 56px; } .ub-nom b { font-size: 1.04rem; } .ub-faits b { font-size: 1.02rem; } .ub-faits span { padding: 6px 3px 7px; } .ub-faits small { font-size: .66rem; } }
+/* LES GARDIENS QUI GRANDISSENT (26/12/2026, js/29zzzzo-gardiens-evolutifs.js) : la fenêtre du gardien (son portrait en 3D à gauche, ses repas, son âge et ses forces à droite), son arrivée,
+   la scène d'évolution et « Mes gardiens ». */
+.carte.gev { width: min(100%, 940px); } .gev-corps { display: grid; grid-template-columns: minmax(0, 348px) minmax(0, 1fr); gap: 14px; align-items: start; } .gev-gauche { position: sticky; top: 0; }
+.gev-scene { position: relative; height: 344px; border: 3px solid #1d1006; border-radius: 18px; overflow: hidden; background: radial-gradient(circle at 50% 40%, #fffbea, #f2dcaa 58%, #c99a58); box-shadow: inset 0 0 0 3px rgba(255, 230, 170, .55), 0 4px 0 #1d1006; } .gev-canvas { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; } .gev-canvas:active { cursor: grabbing; }
+.gev-puce { position: absolute; z-index: 2; left: 10px; top: 10px; padding: 4px 12px 5px; border: 2px solid #1d1006; border-radius: 99px; background: linear-gradient(180deg, #ffe07a, #f0a42a); color: #3a1d04; font: 400 .98rem/1.1 var(--f-titre); pointer-events: none; } .gev-tourne { position: absolute; z-index: 2; right: 9px; top: 13px; padding: 4px 9px 5px; border-radius: 99px; background: rgba(60, 34, 12, .62); font: 700 .7rem/1 var(--f-texte); color: #fff3d6; pointer-events: none; }
+#carte .gev-mot { margin: 14px 6px 0; text-align: center; font: 600 .92rem/1.45 var(--f-texte); font-style: italic; color: #f3e2c2; text-wrap: balance; }
+.gev-image { position: absolute; left: 50%; top: 50%; width: 70%; height: 74%; object-fit: contain; transform: translate(-50%, -46%); } .gev-image.cache { filter: brightness(0) opacity(.62); }
+.gev-boutons { display: flex; flex-wrap: wrap; gap: 9px; justify-content: center; margin-top: 12px; } .gev-boutons .btn { flex: 1 1 130px; } .gev-boutons .btn small { font: 800 .82em/1 var(--f-texte); opacity: .95; } .gev-boutons .gev-grandir { flex: 1 1 100%; background: linear-gradient(180deg, #ffe066, #f2990f); color: #3a1d04; text-shadow: none; animation: gev-appel 1.5s ease-in-out infinite; } @keyframes gev-appel { 50% { filter: brightness(1.14); transform: translateY(-2px); } }
+.carte.gev h2 { display: flex; align-items: center; gap: 10px; } .carte.gev h2 > button { float: none; } .carte.gev h2 > button:not(.gev-crayon) { margin-left: auto; } .carte.gev h2 > button:not(.gev-crayon) ~ button { margin-left: 0; } .gev-nom { min-width: 0; overflow-wrap: anywhere; } #carte h2 > .gev-crayon { width: 34px; min-width: 0; padding: 0; height: 34px; flex: 0 0 auto; border: 2px solid #1d1006; border-radius: 10px; background: linear-gradient(180deg, #a86a34, #7d4821); color: #fff3d6; font: 400 1.05rem/1 var(--f-texte); cursor: pointer; box-shadow: 0 2px 0 #1d1006; transform: scaleX(-1); }
+.gev-bloc { margin: 0 0 11px; padding: 10px 12px 12px; border: 3px solid #1d1006; border-radius: 15px; background: linear-gradient(180deg, #6e4725, #543218); box-shadow: inset 0 2px 0 rgba(255, 215, 150, .2), 0 3px 0 #1d1006; } #carte .gev-bloc p { margin: 7px 0 0; font: 600 .87rem/1.4 var(--f-texte); color: #f3e2c2; text-wrap: pretty; } #carte .gev-bloc p b { color: #ffe08a; }
+.gev-titre { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; margin: 0; font: 400 1.14rem/1.15 var(--f-titre); color: #ffe08a; text-shadow: 0 2px 0 #2a1a0c; } .gev-titre small { font: 700 .78rem/1.2 var(--f-texte); color: #dcc197; text-shadow: none; } #carte .gev-bloc .gev-note, #carte .gev-note { font-size: .78rem; color: #dcc197; } #carte .gev-bloc .gev-alerte { padding: 6px 10px; border-radius: 10px; background: #7a2a1c; color: #ffe3d2; }
+.gev-stades { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin: 9px 0 8px; } .gev-stades > span { display: grid; justify-items: center; gap: 1px; flex: 1 1 0; min-width: 0; padding: 6px 4px 7px; border: 2px solid transparent; border-radius: 13px; text-align: center; } .gev-stades > span.ici { border-color: #ffd35a; background: rgba(255, 215, 120, .16); } .gev-stades > i { flex: 0 0 12px; height: 12px; border: solid #caa06a; border-width: 3px 3px 0 0; transform: rotate(45deg); margin: 0 2px 26px -4px; }
+.gev-stades img { width: 74px; height: 70px; object-fit: contain; } .gev-stades .cache img { filter: brightness(0) opacity(.55); } .gev-stades b { font: 400 .92rem/1.15 var(--f-titre); color: #fff3d6; } .gev-stades small { font: 700 .72rem/1.1 var(--f-texte); color: #dcc197; }
+.gev-xp { position: relative; height: 24px; border: 2px solid #1d1006; border-radius: 99px; background: #2a1a0c; overflow: hidden; } .gev-xp u { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(180deg, #ffe98a, #f0a01e); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .5); } .gev-xp em { position: absolute; inset: 0; display: grid; place-items: center; font: 800 .8rem/1 var(--f-texte); color: #fff; text-shadow: 0 1px 2px #1d1006, 0 0 3px #1d1006; } #carte .gev-bloc .gev-phrase { text-align: center; font-weight: 700; }
+.gev-sources { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; justify-content: center; } .gev-sources li { padding: 4px 10px 5px; border-radius: 99px; background: #38220f; font: 600 .78rem/1.1 var(--f-texte); color: #e6cda0; white-space: nowrap; } .gev-sources b { color: #ffd35a; }
+.gev-plats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 9px; } .gev-plat { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 9px; align-items: center; padding: 8px 10px; border: 2px solid #1d1006; border-radius: 13px; background: linear-gradient(180deg, #74c638, #3d8a1c); color: #fff; text-align: left; cursor: pointer; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .35), 0 3px 0 #1d1006; } .gev-plat[disabled] { background: #38220f; cursor: default; box-shadow: none; } .gev-plat img { width: 44px; height: 44px; object-fit: contain; }
+.gev-plat b { display: block; font: 400 1rem/1.15 var(--f-titre); text-shadow: 0 1px 0 rgba(20, 50, 5, .9); } .gev-plat small { font: 700 .76rem/1.2 var(--f-texte); color: #e9ffd6; } .gev-plat[disabled] small { color: #dcc197; }
+.gev-bloc .arn-etats.gd-cases { margin-top: 9px; } .gev-bloc .gd-cases .arn-etat { background: #38220f; border-color: #1d1006; } .gev-bloc .gd-cases .arn-etat small { color: #dcc197; text-transform: none; letter-spacing: 0; font-size: .74rem; } .gev-bloc .gd-cases .arn-etat b { font: 400 1.16rem/1.1 var(--f-titre); color: #fff; } .gev-bloc .gd-cases .arn-etat em { color: #dcc197; text-wrap: balance; }
+.gev-cols { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 7px; margin-top: 9px; } .gev-col { display: grid; justify-items: center; gap: 2px; min-width: 0; padding: 7px 3px 8px; border: 2px solid #1d1006; border-radius: 13px; background: #38220f; cursor: pointer; color: #fff3d6; } .gev-col img { width: 58px; height: 54px; object-fit: contain; } .gev-col b { max-width: 100%; font: 400 .86rem/1.12 var(--f-titre); overflow-wrap: anywhere; } .gev-col small { font: 700 .7rem/1.1 var(--f-texte); color: #dcc197; }
+.gev-col.cache img { filter: brightness(0) opacity(.5); } .gev-col.garde { background: linear-gradient(180deg, #4f7d26, #38601a); } .gev-col.garde small { color: #e4ffc4; } .gev-col.choisi { border-color: #ffd35a; box-shadow: 0 0 0 2px #ffd35a; } .gev-chezlui { margin-top: 14px; }
+.gev-champ { flex: 1 1 160px; min-width: 0; width: 100%; padding: 10px 13px; border: 2px solid #1d1006; border-radius: 12px; background: #2a1a0c; color: #fff; font: 700 1rem/1.2 var(--f-texte); box-shadow: inset 0 3px 0 rgba(0, 0, 0, .3); } .gev-champ:focus { outline: 3px solid #ffb21f; outline-offset: 1px; } .gev-nommer > div { display: flex; gap: 8px; margin-top: 8px; }
+.gev-arrivee { text-align: center; } .carte.gev:has(.gev-arrivee) { width: min(100%, 520px); } .gev-arrivee .gev-scene { height: 300px; } .gev-arrivee h3 { margin: 12px 0 4px; font: 400 1.7rem/1.1 var(--f-titre); color: #ffe08a; text-shadow: 0 2px 0 #2a1a0c; } #carte .gev-arrivee p { margin: 0 auto 12px; max-width: 38ch; font: 600 .95rem/1.45 var(--f-texte); color: #f3e2c2; text-wrap: balance; } .gev-arrivee .gev-champ { max-width: 260px; text-align: center; }
+.gev-rayons { position: absolute; left: 50%; top: 46%; width: 760px; height: 760px; margin: -380px 0 0 -380px; background: repeating-conic-gradient(rgba(255, 255, 255, .55) 0 9deg, transparent 9deg 24deg); -webkit-mask: radial-gradient(circle, #000, transparent 62%); mask: radial-gradient(circle, #000, transparent 62%); animation: gev-tour 26s linear infinite; pointer-events: none; } @keyframes gev-tour { to { transform: rotate(1turn); } }
+.carte.gev.gev-nuit { width: min(100%, 620px); --fen1: #5a3f9a; --fen2: #2a1a5c; } .gev-evolution .gev-scene { height: min(54vh, 430px); background: radial-gradient(circle at 50% 46%, #4a3a86, #1c1440 62%, #0d0924); box-shadow: inset 0 0 0 3px rgba(200, 180, 255, .35), 0 4px 0 #1d1006; } .gev-evolution .gev-rayons { opacity: 0; transition: opacity 1.6s; } .gev-evolution .monte .gev-rayons { opacity: .26; } .gev-evolution .eclate .gev-rayons { opacity: .6; transition: opacity .2s; }
+.gev-eclair { position: absolute; inset: 0; z-index: 2; background: #fff; opacity: 0; pointer-events: none; } .eclate .gev-eclair { animation: gev-eclair .8s ease-out; } @keyframes gev-eclair { 0% { opacity: 1; } 100% { opacity: 0; } }
+.gev-annonce { display: grid; align-content: start; justify-items: center; gap: 6px; min-height: 168px; padding-top: 14px; text-align: center; } .gev-annonce > b { font: 400 1.6rem/1.12 var(--f-titre); color: #ffe08a; text-shadow: 0 2px 0 #1d1006; text-wrap: balance; } .gev-annonce > strong { font: 400 1.18rem/1.1 var(--f-titre); color: #fff; } .gev-annonce > span { max-width: 44ch; font: 600 .95rem/1.4 var(--f-texte); color: #f3e2c2; text-wrap: balance; } .gev-annonce.fin > * { animation: gev-pose .35s ease-out backwards; } .gev-annonce.fin > :nth-child(n + 2) { animation-delay: .12s; } .gev-annonce.fin > :nth-child(n + 4) { animation-delay: .26s; } @keyframes gev-pose { from { opacity: 0; transform: translateY(12px); } }
+.gev-plus { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; } .gev-plus em { padding: 5px 12px 6px; border: 2px solid #1d1006; border-radius: 99px; background: #38220f; font: 600 .84rem/1.1 var(--f-texte); color: #e6cda0; white-space: nowrap; } .gev-plus b { color: #ffd35a; } .gev-annonce .btn { min-width: 190px; margin-top: 4px; }
+@media (max-width: 760px) { .gev-corps { grid-template-columns: minmax(0, 1fr); } .gev-gauche { position: static; } .gev-scene { height: 232px; } .gev-arrivee .gev-scene { height: 232px; } .gev-evolution .gev-scene { height: 46vh; } .gev-plats { grid-template-columns: 1fr; } .gev-stades img { width: 60px; height: 58px; } .gev-stades b { font-size: .84rem; } .gev-sources li { font-size: .74rem; padding: 4px 8px 5px; } }
+@media (prefers-reduced-motion: reduce) { .gev-rayons, .gev-boutons .gev-grandir { animation: none; } }
+/* JAMAIS UN MOT TOUT SEUL SUR UNE LIGNE (26/12/2026, regle de Mathieu) : tout texte d'une fenetre evite le mot seul au bout du paragraphe ; les titres, les boutons, les noms et les etiquettes se coupent en
+   lignes egales. (text-wrap-style : ce qui est ecrit « nowrap » reste sur une ligne) */
+.carte, #choix-skins, .cp-calque, .toast, #accueil-carte { text-wrap-style: pretty; }
+:is(.carte, #choix-skins, .cp-calque) :is(h2, h3, button, .btn, summary, .puce:not(.leg), .hdv-section, .hdv-aide, .lib, .g-mange, .deco-carte b, .sk-carte b, .sk-carte small, .sk-boite p, .cv-txt > b, .cv-txt > p, .atl-ing > span, .pe-legende > span, .ev-slot span, .vg-txt small, .tc-eq, .tch-l b, .bx-stat, .cas-mise, .paliers span, .fpc span, .ec-art > b, .ec-prix, .pp-t-haut span, .art b, .cc-pastille, .defi > div, .arn-etat em, .vl-l2, .fg2-haut > div, .fg2-l > div, .fp-pal span) { text-wrap-style: balance; }
+.gl-orig { white-space: nowrap; }
+/* AU DOIGT (26/12/2026) : ce qui se touche fait au moins 40 px, sans rien grossir a l'ecran : la zone deborde, invisible, autour du bouton */
+@media (pointer: coarse) {
+  :where(.carte, #choix-skins, .cp-calque) :where(.btn, button[data-fermer], summary, .aide-lecon, .aide-q, .lien, .sexe, .fp-filtres button, .fa-tri button, .fp-onglets button, .suc-titres button, .seg.mini button, .fp-cr, .bug-genres button, .ec-onglets button, .ec-solde.pep, .ec-fermer, .sk-fermer, .cp-btn-fiche, .cp-mini, .cp-zone, .cas-jetons button, .gl-vendre, .mch-acheter, .bug-joindre, .inter) { position: relative; }
+  :where(.carte, #choix-skins, .cp-calque) :is(.btn, button[data-fermer], summary, .aide-lecon, .lien, .sexe, .fp-filtres button, .fa-tri button, .fp-onglets button, .suc-titres button, .seg.mini button, .fp-cr, .bug-genres button, .ec-onglets button, .ec-solde.pep, .ec-fermer, .sk-fermer, .cp-btn-fiche, .cp-mini, .cp-zone, .cas-jetons button, .gl-vendre, .mch-acheter, .bug-joindre, .sk-case)::after,
+  :where(.carte, #choix-skins, .cp-calque) .inter::before { content: ''; position: absolute; inset: -10px -5px; }
+  #carte.fiche .fp-onglets button { padding-top: 9px; padding-bottom: 8px; } #carte.fiche .fp-cr { padding-top: 8px; padding-bottom: 8px; } .carte .suc-tete .btn::after { inset: -12px -5px; }
+  .carte :is(.aide-q, .lien, .gl-vendre, .cv-plus summary, .vg-aide summary, .seg.mini button)::after { inset: -13px -5px; } .carte .aide-q::after { content: ''; position: absolute; inset: -6px -13px; }
+  .carte .fp-apparat.sk-case::after { inset: -15px -15px -4px -4px; } #carte.fiche .fp-cr { min-height: 40px; }
+  body.da-bois :is(.aide-lecon, .fa-sens)::after { inset: -10px; } body.da-bois :is(button[data-fermer], .fp-fermer, .ec-fermer, .sk-fermer)::after { inset: -9px -9px -9px -3px; }   /* (la croix deborde a droite, le « ? » garde sa place a gauche) */
+  .carte .m .btn::after { inset: -10px -7px; } .carte .fp-filtres button::after { inset: -10px -6px; }
+  .musiques-opt, .graph-choix, .carte .bug-genres { row-gap: 13px; } .carte .vg-rv-grille { row-gap: 15px; } .carte .vg-ligne { margin: 12px 0; row-gap: 12px; } .carte .vg-ligne .btn::after { inset: -10px 0 -10px -5px; } .carte .vg-ligne .btn { min-height: 28px; } .carte .vg-pied .btn::after { inset: -10px 0; } .carte :is(.hdv-tete, .enc-act, .pe-achats, .gl-act, .act) { row-gap: 15px; } .carte .pe-achats { row-gap: 18px; } .carte .pe-achats .btn { min-height: 34px; } #accueil .cp-zone { min-height: 40px; } body.da-bois .cp-calque .cp-range .cp-zone { margin-bottom: 12px; } .cv-plus summary { padding: 9px 0; }
+  .carte .seg.mini { overflow: visible; } .carte .seg.mini button:first-child { border-radius: 6px 0 0 6px; } .carte .seg.mini button:last-child { border-radius: 0 6px 6px 0; } .carte .suc-titres { row-gap: 13px; } .cp-calque .cp-hex { min-height: 40px; } .cp-calque :is(.cp-zones, .cp-groupe > div) { row-gap: 11px; }
+  .carte .fp-filtres { row-gap: 10px; } .carte .fp-filtres button { padding-top: 8px; padding-bottom: 8px; } #carte.fiche-a .fp-filtres { gap: 10px 5px; } #carte.fiche-a .fp-filtres button { padding: 8px 9px; }
+}
+/* les petits telephones : la croix de la boutique sortait de l'ecran, le coup de coeur passait sous son prix, la croix de la grange etait poussee par « Coffre commun » */
+@media (max-width: 400px) {
+  .ec-haut { gap: 4px; padding: 0 9px 12px 4px; } .carte .ec-enseigne { font-size: .86rem; padding: 7px 7px 8px; } .ec-solde { gap: 3px; padding: 3px 6px 3px 4px; font-size: .78rem; } .ec-bourse { gap: 3px; }
+  .ec-une { gap: 6px; } .ec-une > img { width: 56px; height: 54px; } .ec-une small, .ec-une em { white-space: normal; text-wrap: balance; }
+  .carte.grange h2 { gap: 4px 8px; flex-wrap: wrap; } .carte.grange h2 .gr-valeur { order: 9; flex: 0 0 100%; margin: 0; }
+  .atl-ings .atl-ing:not(.gd-proie) i, .atl-choix .atl-ing i { white-space: nowrap; letter-spacing: -.03em; } .atl-choix .atl-ing { grid-template-columns: 24px minmax(0, 1fr); gap: 1px 4px; padding: 5px 4px; } .atl-choix .atl-ing img { width: 24px; height: 24px; } .carte #graph-ips { display: block; }
+  .cp-calque .cp-boutons { position: sticky; bottom: -14px; z-index: 6; margin: 0 -10px -14px; padding: 8px 10px 12px; background: #3a2615; }   /* (« Valider mes couleurs » etait coupe par le bas de la fenetre) */
+  .fa-tri.cc-tri { gap: 0; } .fa-tri.cc-tri button { padding: 7px 4.5px; font-size: .68rem; }
+}
+/* la tablette (26/12/2026) : six onglets dans la boutique, leur nom etait coupe par l'icone d'a cote ; et le titre du passe de combat passait sous les coffres, un mot par ligne */
+@media (min-width: 761px) and (max-width: 1000px) {
+  .ec-droite .ec-onglets button { flex-direction: column; gap: 2px; padding: 5px 4px 7px; font-size: .84rem; } .ec-droite .ec-onglets img { width: 26px; height: 26px; }
+}
+@media (min-width: 761px) and (max-width: 1000px) and (min-height: 521px) {
+  .pdc-affiche { flex-wrap: wrap; gap: 8px 12px; } .pdc-etendard { width: 72px; height: 76px; } .pdc-titre { flex: 1 0 60%; } .pdc-titre b { font-size: 1.4rem; } .pdc-final { flex: 1; } .pdc-final span { flex: 1; grid-template-columns: auto auto; place-content: center; align-items: center; gap: 6px; } .pdc-final img { width: 42px; height: 42px; }
+}
+@media (max-height: 520px) and (min-width: 761px) and (max-width: 1000px) { .ec-droite .ec-onglets img { display: none; } }
+/* les pastilles des cartes de classe prennent toute la largeur de la carte : « Tank, au corps à corps » tient sur une ligne des 990 px */
+body.da-bois .cd .cc2-carte .cc2-etiq { margin-left: -5px; margin-right: -5px; } body.da-bois .cd .cc2-carte .cc2-etiq i { padding-left: 6px; padding-right: 6px; }
+@media (min-width: 760px) and (max-width: 1100px) { body.da-bois .cd .cc2-carte .cc2-jauges { margin-left: -4px; margin-right: -4px; padding-left: 5px; padding-right: 5px; } body.da-bois .cd .cc2-carte .cc2-crans { gap: 2px; } body.da-bois .cd .cc2-carte .cc2-crans i { min-width: 4px; } }   /* (le mot « Portée » passait sous son premier cran) */
+#b-perso .tuile img.tete { width: 100%; height: 100%; border-radius: 9px; object-fit: cover; }

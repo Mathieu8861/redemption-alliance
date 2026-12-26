@@ -237,7 +237,7 @@ function cpVitrineTournante() {
 function cpRafraichirFiche() {
   document.querySelectorAll('.fp-perso img').forEach((im) => { try { const src = portraitPerso(); if (src) im.src = src; } catch (e) { /* rien */ } });
   const g = cpPersoEnJeu(); document.querySelectorAll('canvas.cp-vitrine').forEach((can) => { if (g && can.isConnected) cpVitrineImage(g, can, can._angle != null ? can._angle : -0.4); });
-  cpTeteFiche(true);
+  cpTeteFiche(true); if (CLASSES_DESSIN_ICI) cpTeteBouton();
 }
 /* le rond en haut de la fiche : la tete du perso refait, cadree pour le rond (essai-commun.js, teteRefaiteEssai) */
 function cpTeteFiche(force) {
@@ -253,6 +253,17 @@ function cpTeteCombat() {
 }
 document.addEventListener('DOMContentLoaded', () => { const im = document.getElementById('combat-ico'); if (!im || !CLASSES_DESSIN_ICI) return; let t = 0;
   new MutationObserver(() => { if (t || /^data:/.test(im.src)) return; t = (window.requestIdleCallback || ((f) => setTimeout(f, 300)))(() => { t = 0; try { cpTeteCombat(); } catch (e) { console.warn('vignette de combat', e); } }, { timeout: 1500 }); }).observe(im, { attributes: true, attributeFilter: ['src'] }); });
+/* le bouton « Perso » de la barre du bas (26/12/2026 ; sur le compte de Mathieu, CLASSES_DESSIN_ICI) : sa tete a lui, avec sa coiffe et ses couleurs, la meme photo que le rond de la fiche et la vignette de combat.
+   js/25-interface.js demande l'image a chaque rafraichissement : ici on rend celle qui est deja prise. Une nouvelle photo seulement quand la classe, la coiffe ou les couleurs changent, une fois le modele
+   tranquille depuis 1,2 s (coiffe et couleurs posees), hors combat ; en attendant, l'ancienne tete reste, donc rien ne clignote. */
+const CPB = { cle: '', src: null, t: 0 };
+const cpCleTete = () => { const P = typeof S_ !== 'undefined' && S_ && S_.perso, G = P && cpPersoEnJeu(); if (!G || G.userData.nomSq !== cpNom(P.classe, P.sexe)) return ''; const co = G.userData.coiffeSq; if (((S_.equip || {}).coiffe) && !co && !(G.userData.coiffeInfo || {}).absente) return ''; return G.userData.nomSq + '|' + (co ? co.cle : '') + '|' + JSON.stringify(P.couleurs || {}); };
+function cpTeteBouton() {
+  const im = document.getElementById('perso-ico'), P = typeof S_ !== 'undefined' && S_ && S_.perso; if (!im || !P || typeof window.teteRefaiteEssai !== 'function') return null;
+  const enCombat = typeof combat !== 'undefined' && !!combat, cle = enCombat ? '' : cpCleTete(); if (CPB.src && CPB.cle.split('|')[0] !== cpNom(P.classe, P.sexe)) CPB.src = null;   /* (une autre classe, dans le mode test : jamais la tete d'un autre) */
+  if (cle && cle !== CPB.cle && !CPB.t) CPB.t = setTimeout(() => { (window.requestIdleCallback || ((f) => setTimeout(f, 200)))(() => { CPB.t = 0; if (typeof combat !== 'undefined' && combat) return; const k = cpCleTete(); if (k === cle) { const src = window.teteRefaiteEssai(); if (src) { CPB.src = src; CPB.cle = k; } else return; } rendreHaut(); }, { timeout: 2000 }); }, 1200);
+  im.classList.toggle('tete', !!CPB.src); return CPB.src;
+}
 /* ---------- UN CHANGEMENT GRATUIT POUR LES PERSOS DEJA CREES (14/12/2026, « pour ceux qui ont deja un perso comme moi ; on a le droit de changer la couleur
    une fois pour ceux qui ont deja cree, et apres avoir choisi la couleur a la creation on ne peut plus la changer ; plus tard une boutique », Mathieu) ----------
    Un bouton dans la vitrine de la fiche du perso, tant que S_.perso.couleursFaites n'est pas pose (pose a la creation ou a ce changement). Hors mode test. */
@@ -281,7 +292,7 @@ async function cpOuvrirChangement() {
 }
 document.addEventListener('DOMContentLoaded', () => { const a = document.getElementById('accueil'); if (!a || !cpActif()) return;
   new MutationObserver(() => { cpHabillerCreation(); }).observe(a, { childList: true, subtree: true }); cpHabillerCreation(); });
-document.addEventListener('DOMContentLoaded', () => { if (!cpActif()) return; let t = 0; new MutationObserver(() => { if (t) return; t = setTimeout(() => { t = 0; cpBoutonFiche(); cpVitrineTournante(); cpTeteFiche(); }, 120); }).observe(document.body, { childList: true, subtree: true }); });
+document.addEventListener('DOMContentLoaded', () => { if (!cpActif()) return; let t = 0; new MutationObserver(() => { if (t) return; t = setTimeout(() => { t = 0; cpBoutonFiche(); cpVitrineTournante(); cpTeteFiche(); if (CLASSES_DESSIN_ICI) cpTeteBouton(); }, 120); }).observe(document.body, { childList: true, subtree: true }); });
 if (cpActif()) document.documentElement.classList.add('ap-ici');   /* (les retouches d'ecran reservees au compte de Mathieu) */
 document.head.insertAdjacentHTML('beforeend', '<style id="style-couleurs-perso">'
   + '.cp-bloc{flex:1 1 100%;margin:4px 0 12px;padding:12px 14px;border-radius:16px;background:rgba(20,12,6,.45);border:2px solid rgba(217,185,138,.35)} .cp-titre{margin:0 0 8px;font:800 .95rem var(--f-titre);color:#f6d58e}'

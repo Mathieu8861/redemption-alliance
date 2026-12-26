@@ -58,7 +58,8 @@ function rendreHaut() {
   $('vague-nb').textContent = attenteV > 0 ? dureeLisible(attenteV).replace(' min', 'm').replace(' s', 's') : fini ? '✓' : S_.vague.num; $('b-vagues').classList.toggle('repos', attenteV > 0);
   $('b-vagues').dataset.info = repos > 0 ? 'Ton perso se repose encore ' + dureeLisible(repos) : prepaV > 0 ? 'La vague ' + S_.vague.num + ' se prépare : ' + dureeLisible(prepaV) : fini ? 'Tous les paliers terminés' : 'La vague ' + S_.vague.num + ' (palier ' + (palierDe(S_.vague.num) + 1) + ') attend que tu la lances';
   $('mode-test').hidden = !RAPIDE;
-  $('perso-ico').src = 'assets/icones/' + icoClasse() + '.png?v=' + VERSION_MODELES; $('perso-nb').hidden = !S_.nouveaux; $('perso-nb').textContent = S_.nouveaux || 0;
+  { const im = $('perso-ico'), s = (CLASSES_DESSIN_ICI && typeof cpTeteBouton === 'function' && cpTeteBouton()) || 'assets/icones/' + icoClasse() + '.png?v=' + VERSION_MODELES; if (im.getAttribute('src') !== s) im.src = s; } /* (sur le compte de Mathieu : la tete de son perso, 29zzx ; sinon l'image de la classe) */
+  $('perso-nb').hidden = !S_.nouveaux; $('perso-nb').textContent = S_.nouveaux || 0;
   if (S_.perso) $('titre').textContent = 'Ferme de ' + S_.perso.nom;
 }
 /* le panneau Grange, une icone devant chaque ligne (13/10/2026) : le produit, ou la culture avec une pousse pour ses graines */

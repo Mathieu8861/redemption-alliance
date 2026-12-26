@@ -2786,3 +2786,26 @@ body.jeu-leger #combat *, body.jeu-leger .bulle, body.jeu-leger .bulle *, body.j
 .mch-rem { position: absolute; left: -7px; top: -7px; z-index: 2; padding: 3px 8px; border: 2px solid #2a1a0c; border-radius: 9px; background: #d8362a; color: #fff; font: 400 .92rem/1.1 var(--f-titre); font-style: normal; transform: rotate(-6deg); } .mch-pied { margin: 12px 0 0; text-align: center; font: 700 .8rem/1.2 var(--f-texte); color: #d9b98a; }
 .mch-bandeau { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 10px; padding: 6px 14px 6px 8px; border: 3px solid #2a1a0c; border-radius: 14px; background: linear-gradient(180deg, #ffd65a, #ee9412); color: #3a1d04; text-align: left; box-shadow: 0 3px 0 #2a1a0c; } .mch-bandeau img { width: 42px; height: 42px; object-fit: contain; } .mch-bandeau span { flex: 1; min-width: 0; } .mch-bandeau b { display: block; font: 400 1.05rem/1.1 var(--f-titre); } .mch-bandeau small { display: block; text-wrap: balance; font: 800 .8rem/1.2 var(--f-texte); } .mch-bandeau i { font: 400 1.6rem/1 var(--f-titre); font-style: normal; }
 @media (max-width: 720px) { .mch { grid-template-columns: 1fr; grid-template-rows: 158px 1fr; } .mch-gauche { border-right: 0; border-bottom: 4px solid #2a1a0c; } .mch-auvent { height: 34px; -webkit-mask: none; mask: none; height: 16px; } .mch-portrait { left: 74px; height: 118%; bottom: -34%; } .mch-bulle { left: 146px; right: 60px; top: 30px; font-size: .8rem; padding: 8px 10px; } .mch-bulle::after { left: -9px; top: 50%; bottom: auto; margin: -8px 0 0; border-width: 0 0 3px 3px; } .mch-droite { padding: 11px 11px 14px; } .mch-com { gap: 8px; } .mch-vendre { width: 116px; padding: 6px 5px 7px; } .mch-vendre b { font-size: .92rem; } .mch-com .mch-ok { margin: 0 10px; } .mch-pu s { display: block; margin: 1px 0 0; } .mch-offres { gap: 7px; } .mch-off > b { font-size: .86rem; } }
+/* TEXTES COUPES AU TELEPHONE, POUR TOUS (26/12/2026, « attention aux textes qui sont coupés », Mathieu ; contrôle : traces/chargement/plans-textes-partout.js)
+   - la fiche du perso, onglets « Classe et sorts » et « Ma ferme » : la croix passait seule à la ligne et les onglets Bestiaire et Succès sortaient de l'écran (la mise en page compacte ne servait que sur l'onglet Équipement) ;
+   - les filtres et le tri du sac : la moitié restait hors de vue, ils passent maintenant à la ligne ;
+   - Ma ferme : le libellé écrasé sous sa valeur ; l'atelier : le bouton ×5 coupé à gauche. */
+@media (max-width: 860px) {
+  #carte.fiche .fp-onglets { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } #carte.fiche .fp-onglets::-webkit-scrollbar { display: none; }
+  #carte.fiche .fp-onglets button { flex: none; white-space: nowrap; padding: 6px 12px 5px; font-size: .8rem; }
+  #carte.fiche-a .fp-filtres { flex-wrap: wrap; overflow: visible; gap: 7px 5px; } #carte.fiche-a .fp-filtres button { padding: 5px 9px; font-size: .7rem; }
+  #carte.fiche-a .fa-tri { flex-wrap: wrap; overflow: visible; } #carte.fiche-a .fa-tri button { padding: 7px 4.5px; font-size: .68rem; }
+}
+@media (max-width: 440px) {
+  #carte.fiche .fp-tete { gap: 8px 9px; } #carte.fiche .fp-tete > :nth-child(2) { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; } #carte.fiche .fp-tete b { font-size: 1.12rem; } #carte.fiche .fp-kamas { padding: 3px 8px; font-size: .8rem; }
+  #carte.fiche .fp-onglets { gap: 3px; padding: 12px 8px 0; } #carte.fiche .fp-onglets em { position: absolute; top: -8px; right: -3px; margin: 0; padding: 1px 5px; line-height: 1.2; }
+  #carte.fiche .fp-onglets button { position: relative; flex: 1 1 auto; min-width: 0; padding: 6px 3px 5px; border-width: 2px; font-size: .67rem; text-align: center; }
+  .mf-carte .a-gains { grid-template-columns: 18px minmax(0, 1fr); } .mf-carte .a-gains dd { grid-column: 2; max-width: none; text-align: left; margin-bottom: 4px; }
+}
+@media (max-width: 360px) {
+  #carte.fiche .fp-tete { gap: 6px; padding: 10px 10px 0; } #carte.fiche .fp-tete > .fp-mini { width: 40px; height: 40px; }
+  #carte.fiche .fp-onglets button { padding: 6px 2px 5px; font-size: .61rem; }
+}
+@media (max-width: 380px) { #carte.fiche-a .fa-tri { gap: 0; padding: 4px 3px; } #carte.fiche-a .fa-tri button { padding: 7px 3px; font-size: .64rem; letter-spacing: -.01em; } }
+@media (max-width: 1000px) { .gr-amel > span:not(.gr-aide) { min-width: 0; } .gr-amel { flex-wrap: wrap; } .gr-amel > span:not(.gr-aide) { flex: 1 1 110px; } }   /* (la grange defilait de cote : le bouton du bouclier anti-VSA sortait a droite) */
+@media (max-width: 440px) { .atl-bas .btn.kamas[data-atelier-fab] { min-width: 80px; flex: 0 1 150px; } }
