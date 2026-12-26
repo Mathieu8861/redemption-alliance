@@ -5,7 +5,7 @@
    sur l'autre tombe juste. Ce fichier habille l'ecran de creation (29zzy-cartes-classes.js garde ses textes et ses chiffres), et met les memes images partout ou la classe est montree.
    SUR LE SEUL COMPTE DE MATHIEU (CLASSES_DESSIN_ICI, 02-donnees.js) ; pour tout le monde : CARTES_DESSIN.tous = true. En local, ?cartes=avant remet les anciennes.
    V : change tout seul quand on refait les images (installer-heros.py, refaire-fonds.sh), le cache des navigateurs suit. */
-const CARTES_DESSIN = { tous: false, V: 'f6aff335', avant: (() => { try { return /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('cartes') === 'avant'; } catch (e) { return false; } })() };
+const CARTES_DESSIN = { tous: false, V: '2a0d707f', avant: (() => { try { return /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('cartes') === 'avant'; } catch (e) { return false; } })() };
 const cdIci = () => !CARTES_DESSIN.avant && (CARTES_DESSIN.tous || (typeof CLASSES_DESSIN_ICI !== 'undefined' && !!CLASSES_DESSIN_ICI));
 const CD_CLASSES = ['iop', 'cra', 'osa', 'roub', 'enu', 'sacri'];
 const CD_COUL = { iop: ['#b3301f', '#ffb878'], cra: ['#3f7f2a', '#cdea7c'], osa: ['#1f7683', '#8fe6d6'], roub: ['#66417f', '#ffb765'], enu: ['#9a6416', '#ffd45e'], sacri: ['#8f1730', '#ff8a86'] };   /* (la couleur de chaque classe : la plaque du nom, puis la lueur) */

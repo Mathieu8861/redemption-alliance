@@ -60,8 +60,8 @@ if (typeof SQ_SB !== 'undefined') SQ_SB.push(() => window.SACRI2);
 const SACRI_FICHE = (F) => Object.assign(F, { gl: null, usages: 0,
   charger: () => F.gl || (F.gl = new Promise((ok, ko) => chargeur.load(F.dos + 'sacri-dessin.glb?v=' + F.version, (gl) => { sansTrait(gl).scene.updateMatrixWorld(true); ok(gl); }, undefined, ko)).catch((e) => { F.gl = null; throw e; })),
   vider: () => { const p = F.gl; F.gl = null; if (typeof COULEURS_PERSO !== 'undefined') COULEURS_PERSO.cache[F.nom] = null; if (p) p.then((gl) => SACRI_MODELE.jeter(gl)).catch(() => {}); } });
-const SACRI_MODELE = { nom: 'sacriD', dos: 'assets/modeles/essais/persos/sacri-dessin/', version: '7',
-  femme: SACRI_FICHE({ nom: 'sacriF', dos: 'assets/modeles/essais/persos/sacri-dessin-f/', version: '4', k: 0.964324 }), fiche: (f) => (f ? SACRI_MODELE.femme : SACRI_MODELE),
+const SACRI_MODELE = { nom: 'sacriD', dos: 'assets/modeles/essais/persos/sacri-dessin/', version: '10',
+  femme: SACRI_FICHE({ nom: 'sacriF', dos: 'assets/modeles/essais/persos/sacri-dessin-f/', version: '5', k: 0.956757 }), fiche: (f) => (f ? SACRI_MODELE.femme : SACRI_MODELE),
   jeter: (gl) => gl.scene.traverse((x) => { if (!x.isMesh) return; x.geometry.dispose(); if (x.geometry.userData.miLongue) x.geometry.userData.miLongue.dispose(); const m = x.material; if (m) { if (m.map) m.map.dispose(); m.dispose(); } }),
   /* une seule matiere : la palette a quatre tons (uv : la colonne de la teinte, et l'ombre des creux ; la rangee : la lumiere, du haut a gauche de l'ecran, comme tout le rendu
      du jeu, RENDU_B). window.SACRI_COULEUR = 'A' a 'D' : les quatre tenues de la planche, l'une sous l'autre dans la palette (A gardee par Mathieu le 24/12/2026) */
