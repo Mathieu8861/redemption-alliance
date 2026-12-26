@@ -7,7 +7,7 @@
    n : le fichier ; h : hauteur en jeu ; h0 : hauteur dans le fichier (y max) ; marche, course : vitesses du log d'export ; impacts : l'instant de chaque frappe ;
    lames : [os, pied, pointe] dans le repere du fichier ; par : quelles lames laissent une trainee a ce geste (aucune : []) ; depart : d'ou part son tir ; icone : son portrait existe (assets/icones/rat-dj-<n>.png, fait par traces/repaire/modeles/rendus.js puis rendus.py) ; cadre : demi-largeur du portrait, en part de sa hauteur */
 if (P12_LA && window.ELANCES12) {
-const VERSION_RDJ = '20261226e', { EL_MODELE } = window.ELANCES12;
+const VERSION_RDJ = '20261226f', { EL_MODELE } = window.ELANCES12;
 const RATS_DJ = {
   splinterat: { n: 'splinterat', gros: true, icone: true, cadre: 0.4, h: 3.6, h0: 1.96, marche: 0.929, course: 2.52, vif: 1.2, teinte: '#9dffb8', lames: [['mainD', [-0.81, 0.98, 0.42], [-1.15, 1.348, 1.146]], ['mainG', [0.6, 1.0, 0.5], [0.41, 0.935, 0.871]]],
     impacts: { coup_1: 0.4, coup_2: 0.35, coup_3: 0.5, coup_4: 0.35, coup_5: 0.4, sort_1: 1.0, sort_2: 0.5, sort_3: 0.5, sort_4: 0.9, bond_1: 0.7, rugir_1: 0.7 }, par: { coup_1: [0], coup_2: [0], coup_3: [], coup_4: [1], coup_5: [0], sort_1: [], sort_2: [], sort_3: [], sort_4: [], bond_1: [0], rugir_1: [] }, sillage: { coup_4: [0.24, 0.66], bond_1: [0.5, 0.74] } },
