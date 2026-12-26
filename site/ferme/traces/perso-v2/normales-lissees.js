@@ -47,7 +47,7 @@ var garderNormales = (cle, out) => { try { const rq = indexedDB.open('ferme-norm
   rq.onsuccess = () => { try { const db = rq.result, tx = db.transaction('n', 'readwrite'), st = tx.objectStore('n'), c = st.count();
     c.onsuccess = () => { if (c.result > 80) st.clear(); st.put(out, cle); }; tx.oncomplete = () => db.close(); } catch (e) { /* rien */ } }; } catch (e) { /* rien : sans IndexedDB, on recalcule */ } };
 var hauteurGeo = (g) => { g.computeBoundingBox(); const bb = g.boundingBox; return [bb, Math.max(bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z)]; };
-window.lisserNormales = function (g, rayonRel, rayonTenue, coupe) {  /* (rayonTenue : plus large sous la coupe (hauteur relative du menton) : les plis de la tenue, 06/12/2026) */
+window.lisserNormales = function (g, rayonRel, rayonTenue, coupe) { if (g.userData.csDessin) return; /* (les persos au style des nouveaux ont deja leurs facettes, 29zzzzq, 26/12/2026) */  /* (rayonTenue : plus large sous la coupe (hauteur relative du menton) : les plis de la tenue, 06/12/2026) */
   if (!g || g.userData.normalesLissees) return;
   const P = g.attributes.position, N = g.attributes.normal; if (!P || !N) return;
   const [bb, H] = hauteurGeo(g), t0 = performance.now();

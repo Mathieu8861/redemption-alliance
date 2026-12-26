@@ -15,7 +15,7 @@ window.coiffesSquelette = (() => {
   const vEssai = (f) => (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) ? Date.now() : ((typeof VERSIONS_FICHIERS !== 'undefined' && VERSIONS_FICHIERS[f]) || VERSION_MODELES));
   const fic = (nom, suf) => base(nom, suf).split('/').pop();
   const chargerGlb = (nom, suf) => GLB[nom + '|' + suf] || (GLB[nom + '|' + suf] = new Promise((ok, ko) => chargeur.load(base(nom, suf) + '.glb?v=' + vEssai(fic(nom, suf) + '.glb'), (g) => { g.scene.updateMatrixWorld(true); ok(g.scene); }, undefined, ko)).catch(() => null));
-  const chargerDon = (nom, suf) => { const k = nom + '|' + suf; return DON['p' + k] || (DON['p' + k] = fetch(base(nom, suf) + '.json?v=' + vEssai(fic(nom, suf) + '.glb')).then((r) => { if (!r.ok) throw new Error('absent'); return r.json(); }).then((d) => (DON[k] = preparer(d, nom))).catch(() => null)); };
+  const chargerDon = (nom, suf) => { const k = nom + '|' + suf; return DON['p' + k] || (DON['p' + k] = fetch(base(nom, suf) + '.json?v=' + vEssai(fic(nom, suf) + '.glb')).then((r) => { if (!r.ok) throw new Error('absent'); return r.json(); }).then(async (d) => { DON[k] = preparer(d, nom); if (window.csCoiffe) await csCoiffe(nom, d); /* (les cheveux des persos refaits au style des nouveaux, 29zzzzq, 26/12/2026) */ return d; }).catch(() => null)); };
   const chargerUn = (nom, suf) => Promise.all([chargerGlb(nom, suf), chargerDon(nom, suf)]).then(([sc, d]) => (sc && d ? { sc, d } : null));
   /* (12/12/2026, mode test : les coiffes neuves (-v2) d'abord, puis les anciennes recalees sur le perso refait (-v3), puis le fichier de base ; un plan
      de banc qui fixe window.__COIFFES_SUFFIXE ne charge que ce fichier-la) */
