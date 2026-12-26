@@ -146,7 +146,7 @@ function lnTuilesSemaine() {
     let ico = 'ile-boss', titre = 'Île des boss'; try { const t = bossDuJour(semaineIleBoss(d.getTime())), B = MONSTRES[t]; if (B) { ico = B.iconeIle || B.icone || ico; titre = 'Île des boss : ' + (B.nomIle || B.nom); } } catch (err) { /* l'ile */ }
     T.push([ico, titre, sous, 'boss']); }
   if (d.getMonth() === 11 && d.getDate() <= 24) T.push(['calendrier-avent', 'Calendrier de l’Avent', 'La case ' + d.getDate() + ' est à ouvrir aujourd’hui']);
-  else T.push(['arene', 'L’Arène', 'Une entrée par jour : jusqu’où tiendras-tu ?']);
+  else T.push(['ile-arene', 'L’Arène', 'Une entrée par jour : jusqu’où tiendras-tu ?']);
   return T.map(([ico, titre, sous, genre]) => '<div class="ln-tuile' + (genre ? ' ' + genre : '') + '"><img src="assets/icones/' + ico + '.png' + v + '" alt="" onerror="this.remove()"><span>' + titre + '<small>' + sous + '</small></span></div>').join('');
 }
 async function lnChargerActus(zone) {
