@@ -103,6 +103,7 @@ addEventListener('mousedown', (e) => { if (!TCH_SOURIS.includes(e.button)) retur
   if (!tchSourisLiee(e.button)) return; e.preventDefault(); tch.avale[e.button] = true;
   if (typeof enAccueil !== 'undefined' && enAccueil) return; const f = tchFaux(code, e);
   try { if (typeof clvBas === 'function') clvBas(code, f); if (typeof toucheBas === 'function') toucheBas(f);
+    if (tchEst('potion', code) && typeof combat !== 'undefined' && combat && combat.genre === 'repaire') boirePotionRp();
     if (tchEst('potion', code) && typeof boirePotionLabo === 'function' && typeof combat !== 'undefined' && combat && combat.genre === 'donjon') boirePotionLabo(); /* (un bouton de souris pour la potion du labo, 03/12/2026) */
   } catch (err) { console.error(err); } }, true);
 addEventListener('mouseup', (e) => { if (!TCH_SOURIS.includes(e.button)) return; if (e.button !== 1) e.preventDefault(); /* (les boutons latéraux : jamais « page précédente ») */

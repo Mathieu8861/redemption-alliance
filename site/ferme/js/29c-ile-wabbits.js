@@ -614,7 +614,7 @@ function fantomePerso(on) {
 { const rendre0 = rendu.render.bind(rendu), taille = new T.Vector2();
   rendu.render = function (sc, cam) {
     rendre0(sc, cam);
-    if (!FANTOME.on || sc !== scene || lieu !== 'donjon' || rendu.getRenderTarget() !== null) return;
+    if (!FANTOME.on || sc !== scene || (lieu !== 'donjon' && lieu !== 'repaire') || rendu.getRenderTarget() !== null) return;
     try {
       rendu.getDrawingBufferSize(taille);
       if (!FANTOME.rt || FANTOME.rt.width !== taille.x || FANTOME.rt.height !== taille.y) { if (FANTOME.rt) FANTOME.rt.dispose(); FANTOME.rt = new T.WebGLRenderTarget(taille.x, taille.y, { format: T.RGBAFormat }); if (FANTOME.quad) FANTOME.quad.material.map = FANTOME.rt.texture; }
@@ -626,7 +626,7 @@ function fantomePerso(on) {
       rendu.setRenderTarget(null); rendu.setClearColor(fond, alpha); rendu.autoClear = false; rendre0(FANTOME.sceneQ, FANTOME.camQ); rendu.autoClear = auto;
     } catch (e) { FANTOME.on = false; }
   }; }
-{ const montrerFantome0 = montrerIles; montrerIles = function () { montrerFantome0.apply(this, arguments); if (lieu !== 'donjon') fantomePerso(false); }; } /* (hors du labo, jamais) */
+{ const montrerFantome0 = montrerIles; montrerIles = function () { montrerFantome0.apply(this, arguments); if (lieu !== 'donjon' && lieu !== 'repaire') fantomePerso(false); }; } /* (hors du labo, jamais) */
 /* L'AMBIANCE BIZARRE : un voile sur l'ecran (le vert-gris qui ternit, le violet sur les bords), seulement sur l'ile */
 function voileLabo() {
   let v = document.getElementById('voile-labo'); if (v) return v;

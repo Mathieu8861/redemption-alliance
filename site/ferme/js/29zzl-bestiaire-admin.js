@@ -251,7 +251,7 @@ async function rmEcrire(cle, valeur, note) {
 }
 
 /* ---------- la fenetre ---------- */
-const RM_HORS = new Set(['poutch', 'wabbenstein3', 'wabbenstein5']), RM_VSA = new Set(['voleurRaid', 'monture', 'parachutiste', 'fumigene', 'saboteur', 'demenageur']); /* (le Poutch et les Docteurs a plusieurs joueurs simules : des outils d'essai) */
+const RM_HORS = new Set(['poutch', 'wabbenstein3', 'wabbenstein5', 'splinteratLeurre']), RM_VSA = new Set(['voleurRaid', 'monture', 'parachutiste', 'fumigene', 'saboteur', 'demenageur']); /* (le Poutch et les Docteurs a plusieurs joueurs simules : des outils d'essai) */
 function rmTypes() { /* tous les monstres : par palier (les boss en dernier), puis l'ile des boss, le laboratoire, la simu VSA, les invocations et demi-boss (05/12/2026, « il manque le palier 11 et les autres monstres comme le Scorpal », Mathieu) */
   const P = [], vus = new Set(); for (let k = 0; k < PALIERS_TOUS.length; k++) { const L = []; for (let n = k * VAGUES_PALIER + 1; n <= (k + 1) * VAGUES_PALIER; n++) { try { compoTotale(n).forEach(([t]) => { if (MONSTRES[t] && !L.includes(t)) L.push(t); }); } catch (e) { /* rien */ } }
     const b = PALIERS_TOUS[k].boss; if (MONSTRES[b] && !L.includes(b)) L.push(b); L.sort((a, b2) => (MONSTRES[a].boss ? 1 : 0) - (MONSTRES[b2].boss ? 1 : 0)); P.push({ nom: PALIERS_TOUS[k].nom, base: k * VAGUES_PALIER, types: L }); L.forEach((t) => vus.add(t)); }
@@ -259,7 +259,7 @@ function rmTypes() { /* tous les monstres : par palier (les boss en dernier), pu
   if (ile.length) P.push({ nom: 'l’île des boss', sous: 'leur version colossale', types: ile, ile: true });
   const reste = Object.keys(MONSTRES).filter((t) => !vus.has(t) && !RM_HORS.has(t) && typeof MONSTRES[t].pv === 'function');
   const groupe = (nom, sous, f) => { const L = reste.filter((t) => !vus.has(t) && f(t)); L.forEach((t) => vus.add(t)); L.sort((a, b) => (MONSTRES[a].boss ? 1 : 0) - (MONSTRES[b].boss ? 1 : 0)); if (L.length) P.push({ nom, sous, types: L }); };
-  groupe('le laboratoire de la Cawotte', 'Docteur Wabbenstein', (t) => t === 'wabbenstein' || /^wab[A-Z]/.test(t)); groupe('la simu VSA', 'les voleurs', (t) => RM_VSA.has(t)); groupe('invocations et demi-boss', 'sortis par un boss', () => true);
+  groupe('le laboratoire de la Cawotte', 'Docteur Wabbenstein', (t) => t === 'wabbenstein' || /^wab[A-Z]/.test(t)); groupe('le Repaire du Splinterat', 'le donjon des rats, niveau 120', (t) => !!MONSTRES[t].repaire && !MONSTRES[t].cacheRp); groupe('la simu VSA', 'les voleurs', (t) => RM_VSA.has(t)); groupe('invocations et demi-boss', 'sortis par un boss', () => true);
   return P;
 }
 const rmFmt = (v, f) => { const x = v * RM_FORMATS[f][1]; return String(Math.round(x * 1000) / 1000).replace('.', ','); };

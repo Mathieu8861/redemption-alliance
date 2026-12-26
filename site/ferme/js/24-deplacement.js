@@ -349,10 +349,12 @@ canvas.addEventListener('pointerup', (e) => {
   const hits = ray.intersectObjects(scene.children, true);
   if (!mode && !combat && window.MARCHANDE && MARCHANDE.touchee(ray, hits)) { MARCHANDE.ouvrir(); return; } /* (la marchande de l'HDV, 29zzzy : la toucher ouvre ses commandes du jour) */
   if (agir && !mode && !combat) S_.clicsDroits = (S_.clicsDroits || 0) + 1; /* l'habitude du clic droit se prend : voir rappelClicDroit */
+  if (combat && combat.genre === 'repaire') { clicRp(hits); return; } /* (le donjon des rats : son sol en relief, 29zzzzl) */
   for (const h of hits) {
     { let o = h.object; while (o && o !== paysanMesh) o = o.parent; if (o) continue; } /* le perso ne bloque pas le clic sur la case ou il se tient */
     if (h.object.userData.montgolfiere && combat) continue; /* (07/11/2026, « lors d'une vague on ne doit pas pouvoir cliquer sur la montgolfiere, un mauvais clic ouvre la page et t'es mort », Mathieu : pendant un combat, le ballon ne bloque plus le clic, on vise ce qu'il y a derriere) */
     if (h.object.userData.montgolfiere && !mode) { ouvrirMontgolfiere(); return; }
+    if (!mode && !combat && trappeTouchee(h.object)) { ouvrirPrepaRepaire(); return; } /* (la bouche d'egout du Repaire du Splinterat, 29zzzzl, compte de Mathieu et mode test, 26/12/2026) */
     if (h.object.userData.cabane && !mode && !combat) { clicCabaneDehors(h.point, agir); sauver(); return; }
     if (pontonActif && !mode && !combat && h.point.y < 0.3 && S_.peche && S_.peche.main && dansMare(h.point.x, h.point.z)) { demarrerPeche(h.point); return; } /* (une canne en main, toucher l'eau de la mare : on y lance sa ligne) */ /* (la cabane du pecheur : sa terrasse, sa porte) */
     if (combat) { /* pendant la vague : un monstre se cible, une case sert a se deplacer */
