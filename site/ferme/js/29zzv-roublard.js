@@ -247,12 +247,12 @@ function premierSurLigne(de, dx, dz, portee) { let best = null, bd = portee; if 
 function tirEventail(pt) {
   const E = ROUB.eventail, pp = paysanMesh.position, u = paysanMesh.userData, st = statsPerso(), c0 = combat, a0 = Math.atan2(pt.x - pp.x, pt.z - pp.z);
   combat.cdSort = E.recharge; chemin = []; arrivee = null; combat.ordre = false; u.angle = a0; paysanMesh.rotation.y = a0;
-  toast('Tir en éventail !', 'or'); { const D = dessin('eventail'); if (D) D(pp, a0, E); } { const R = ratonIci(); if (R) R.rafale(E.balles, E.ecart); }
+  toast('Tir en éventail !', 'or'); { const R = ratonIci(); if (R) R.rafale(E.balles, E.ecart); }
   for (let i = 0; i < E.balles; i++) setTimeout(() => {
     if (combat !== c0 || !c0 || c0.fin) return; const a = a0 + (i / (E.balles - 1) - 0.5) * 2 * E.ouv + (fxAlea() - 0.5) * 0.05, dx = Math.sin(a), dz = Math.cos(a), p0 = paysanMesh.position;
     const cib = premierSurLigne(p0, dx, dz, E.portee), dist = cib ? Math.hypot(cib.x - p0.x, cib.z - p0.z) : E.portee, x = p0.x + dx * dist, z = p0.z + dz * dist;
-    const pv = new T.Vector3(x, cib ? cib.m.position.y + cib.haut * 0.5 : sol(x, z) + 0.4, z);
-    tirerBalle(pv, (p, dir) => { eclatBalle(p, dir, {}); if (cib && cib.etat === 'actif' && combat === c0) blesserAvecJuice(cib, Math.max(1, Math.round(st.deg * E.part)), false); }, { droit: true, vol: 0.16 });
+    const pv = new T.Vector3(x, cib ? cib.m.position.y + cib.haut * 0.5 : dessin('balle') ? bouche().y : sol(x, z) + 0.4, z);
+    tirerBalle(pv, (p, dir) => { if (cib || !dessin('balle')) eclatBalle(p, dir, {}); /* (dessine : une balle perdue file a hauteur du flingue et s'efface, rien ne marque le sol ; « je comprend pas pourquoi on marque le sol avec des balles », Mathieu, 26/12/2026) */ if (cib && cib.etat === 'actif' && combat === c0) blesserAvecJuice(cib, Math.max(1, Math.round(st.deg * E.part)), false); }, { droit: true, vol: 0.16, salve: true });
   }, i * E.ecart * 1000);
   setTimeout(() => compterBalle(E.balles), E.balles * E.ecart * 1000);
 }
