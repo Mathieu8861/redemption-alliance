@@ -3780,7 +3780,7 @@ function majMonstre(mo, dt, s) {
   if (mo.d.pattes8) majPattes8(mo, dt); /* (les huit pattes du Chene Mou, 09/11/2026) */
   if (mo.brule > 0) { /* il brule : des degats toutes les demi-secondes, une flamme au-dessus de lui */
     mo.brule -= dt; mo.bruleT = (mo.bruleT || 0) + dt; if (mo.bruleT >= 0.5) { mo.bruleT = 0; const p0 = SRC_DEG; SRC_DEG = 'Brûlure'; blesser(mo, mo.bruleDeg); SRC_DEG = p0; }
-    if (!mo.flamme) { mo.flamme = new T.Mesh(new T.ConeGeometry(0.18, 0.5, 6), new T.MeshBasicMaterial({ color: '#ff7a1e', transparent: true, opacity: 0.85 })); m.add(mo.flamme); }
+    if (!mo.flamme) { mo.flamme = (typeof edFlammeTete === 'function' && edFlammeTete()) || new T.Mesh(new T.ConeGeometry(0.18, 0.5, 6), new T.MeshBasicMaterial({ color: '#ff7a1e', transparent: true, opacity: 0.85 })); m.add(mo.flamme); }
     mo.flamme.visible = true; mo.flamme.position.set(0, mo.haut - 0.1, 0); mo.flamme.scale.set(1, 0.8 + Math.abs(Math.sin(s * 14)) * 0.5, 1);
   } else if (mo.flamme) mo.flamme.visible = false;
   if (!combat || mo.etat !== 'actif') return;

@@ -636,7 +636,7 @@ function dotsReflet(mo, dt) { if (mo.etat !== 'actif') return; /* (le meme code 
   if (mo.venin) { const V = mo.venin; V.tic += dt; if (V.tic >= 0.5) { const p = V.tic; V.tic = 0; let d = 0; V.L.forEach((x) => { d += x[0] * Math.min(p, x[1]); x[1] -= p; }); V.L = V.L.filter((x) => x[1] > 0.001); if (d > 0) blesser(mo, Math.max(1, Math.round(d)), false, 'venin'); } if (mo.venin && !mo.venin.L.length) mo.venin = null; }
   if (mo.fumee && mo.etat === 'actif') { const F = mo.fumee; F.t -= dt; F.tic += dt; if (F.tic >= 1 && F.t > -0.05) { F.tic = 0; blesser(mo, Math.round(Math.max(FUMEE_LEG.min, Math.min(mo.pvMax * FUMEE_LEG.part, FUMEE_LEG.max)) * (F.m || 1)), false, 'fumee'); } if (F.t <= 0) mo.fumee = null; }
   if (mo.brule > 0 && mo.etat === 'actif') { mo.brule -= dt; mo.bruleT = (mo.bruleT || 0) + dt; if (mo.bruleT >= 0.5) { mo.bruleT = 0; const p0 = SRC_DEG; SRC_DEG = 'Brûlure'; try { blesser(mo, mo.bruleDeg); } finally { SRC_DEG = p0; } }
-    if (mo.m) { if (!mo.flamme) { mo.flamme = new T.Mesh(new T.ConeGeometry(0.18, 0.5, 6), new T.MeshBasicMaterial({ color: '#ff7a1e', transparent: true, opacity: 0.85 })); mo.m.add(mo.flamme); }
+    if (mo.m) { if (!mo.flamme) { mo.flamme = (typeof edFlammeTete === 'function' && edFlammeTete()) || new T.Mesh(new T.ConeGeometry(0.18, 0.5, 6), new T.MeshBasicMaterial({ color: '#ff7a1e', transparent: true, opacity: 0.85 })); mo.m.add(mo.flamme); }
       mo.flamme.visible = true; mo.flamme.position.set(0, (mo.haut || 1.5) - 0.1, 0); mo.flamme.scale.set(1, 0.8 + Math.abs(Math.sin(performance.now() / 1000 * 14)) * 0.5, 1); } }
   else if (mo.flamme) mo.flamme.visible = false; }
 { const mr0 = majReflet; majReflet = function (mo, dt) { const S = mo.__sn || (mo.__sn = {});

@@ -72,6 +72,8 @@ const canonIci = () => { const R = ratonIci(); return R && R.P_ ? R.P_.canon : n
 const bouche = () => { const R = ratonIci(), c = canonIci(); if (c && c.visible && c.userData.bouche) { if (R.G) { if (R.local && window.__suivi) window.__suivi(R.G, paysanMesh); R.G.updateMatrixWorld(true); } return c.localToWorld(c.userData.bouche.clone()); }   /* (13/12, « les balles partent pas toujours du canon », Mathieu : le raton et ses os remis a jour avant de lire la bouche, sinon une image de retard) */
   const p = paysanMesh.position, a = paysanMesh.rotation.y; return new T.Vector3(p.x + Math.sin(a) * 0.55 + Math.cos(a) * 0.2, p.y + 0.95, p.z + Math.cos(a) * 0.55 - Math.sin(a) * 0.2); };
 const axeCanon = (de, vers) => { const c = canonIci(); if (c && c.visible) return new T.Vector3(0, 0, 1).transformDirection(c.matrixWorld); return vers.clone().sub(de).normalize(); };
+/* (26/12/2026, « Oui, le Roublard », Mathieu) ses effets dessines : 29zzzzz-roub-dessine.js range ses dessins dans ROUB_DESSIN ; sans lui (ou hors du compte de Mathieu), les effets d'ici. Rien d'autre ne change */
+const dessin = (n) => (typeof feuDessineIci === 'function' && window.ROUB_DESSIN && feuDessineIci() && ROUB_DESSIN[n]) || null;
 /* la balle : une cartouche rouge au coeur orange, deux maillages partages (jamais recrees) */
 const GEO_BALLE = new T.SphereGeometry(1, 10, 6), MAT_BALLE = new T.MeshBasicMaterial({ color: '#c8321e' }), MAT_LUEUR = new T.MeshBasicMaterial({ color: '#ffb14a', transparent: true, opacity: 0.55, depthWrite: false, blending: T.AdditiveBlending });
 partager(GEO_BALLE, MAT_BALLE, MAT_LUEUR);
@@ -79,6 +81,7 @@ function balleMesh(gros) { const g = new T.Group(), c = new T.Mesh(GEO_BALLE, MA
 /* le depart du coup : flash a la bouche (en etoile, tourne vers la camera), gerbe d'etincelles vers l'avant, anneau d'air, petite fumee, lumiere, recul du flingue */
 function departCoup(de, dir, o) {
   const fort = !!(o && o.fort), feu = o && o.feu, gel = o && o.gel, c1 = gel ? '#bfe6ff' : feu ? '#ffcf3e' : '#ffe9a8', c2 = gel ? '#5fb4ef' : '#ff8a2e';
+  { const D = dessin('depart'); if (D) { D(de, dir, o || {}); flashLumiere(de.x, de.y, de.z, gel ? '#9fd8ff' : '#ffb24a', fort ? 0.8 : 0.45, 4, 0.12); reculFlingue(fort ? 1.6 : 1); return; } }
   emettre(FX_LUM, 1, { x: de.x, y: de.y, z: de.z, vie: [0.06, 0.07], taille: [fort ? 1.3 : 0.85, fort ? 1.8 : 1.2], c: ['#ffffff', c1], a: 1, entree: 0.01 });
   emettre(FX_LUM, 3, { x: de.x + dir.x * 0.12, y: de.y + dir.y * 0.12, z: de.z + dir.z * 0.12, v: [dir.x * 6, dir.y * 6, dir.z * 6], dv: 0.8, vie: [0.05, 0.08], taille: [fort ? 0.7 : 0.45, 0.1], c: [c1, c2], a: 0.95, frein: 8, etire: 0.03 });
   emettre(FX_VIF, fort ? 9 : 5, { x: de.x, y: de.y, z: de.z, v: [dir.x * 7, dir.y * 7 + 0.6, dir.z * 7], dv: 2.5, disperse: 0.3, vie: [0.1, 0.22], taille: [0.06, 0.015], c: ['#ffffff', c1, c2], grav: 6, frein: 4, etire: 0.05 });
@@ -93,6 +96,7 @@ function reculFlingue(f) { const c = canonIci(); if (!c || !c.userData.q0) retur
 /* l'eclat de la balle a l'impact : flash, etoile, une petite boule de feu, des etincelles en arcs dans le sens du tir, l'onde au sol, une brulure */
 function eclatBalle(p, dir, o) {
   const gros = !!(o && o.gros), ys = sol(p.x, p.z);
+  { const D = dessin('eclat'); if (D) { D(p, dir, o || {}, ys); flashLumiere(p.x, p.y + 0.3, p.z, '#ff8a2e', gros ? 0.5 : 0.3, 4, 0.16); return; } }
   etoileImpact(p, gros ? 0.95 : 0.62, '#ff8a2e');
   emettre(FX_LUM, 1, { x: p.x, y: p.y, z: p.z, vie: [0.1, 0.12], taille: [gros ? 1.6 : 1.1, gros ? 2.4 : 1.6], c: ['#fff6d0', '#ff9a2e'], a: 0.85, entree: 0.01 });
   emettre(FX_VIF, gros ? 16 : 10, { x: p.x, y: p.y, z: p.z, r: 0.1, dv: 1.6, haut: true, vie: [0.25, 0.42], taille: [gros ? 0.34 : 0.24, 0.08], c: ['#fff6c8', '#ffb02e', '#e8541e', '#5a2a16'], a: 0.95, frein: 3.5, grav: -1.5 });
@@ -104,6 +108,7 @@ function eclatBalle(p, dir, o) {
 /* une explosion de bombe, en couches, dans l'ordre : eclair blanc tres court, coeur jaune qui gonfle, boule de feu orange puis rouge, deux ondes au sol, debris
    et mottes en arcs, etincelles, poussiere, champignon de fumee qui reste ; secousse et arret sur image a la taille de la bombe. f : la taille (1 : la bombe du passif) */
 function explosion(x, y, z, f) {
+  { const D = dessin('explosion'); if (D) { D(x, y, z, f); flashLumiere(x, y + 1, z, '#ff9a3a', 0.45 + 0.2 * f, 5 + 2 * f, 0.35); secousse(0.06 + 0.1 * f, 0.18 + 0.16 * f); if (typeof arretImage === 'function') arretImage(0.03 + 0.025 * f); son('boum', f > 1.3 ? 'gros' : undefined, 0, typeof hasardCents === 'function' ? hasardCents(60) : 0); return; } }
   emettre(FX_LUM, 1, { x, y: y + 0.5 * f, z, vie: [0.05, 0.06], taille: [2.2 * f, 3 * f], c: ['#fff6d0', '#ffb02e'], a: 0.75, entree: 0.005 });   /* (13/12 : 4,5 f en blanc pur, l'arene claire virait au blanc) */
   bouleFeu(x, y + 0.45 * f, z, 1.05 * f);
   emettre(FX_VIF, Math.round(14 * f), { x, y: y + 0.35 * f, z, r: 0.35 * f, dv: 3 * f, haut: true, vie: [0.3, 0.55], taille: [0.55 * f, 0.15 * f], c: ['#ffd04a', '#ff6a1e', '#c22a10', '#3a1206'], a: 1, frein: 3.2, grav: -1 });   /* (des flammes en couleur pleine : elles restent orange sur un sol clair) */
@@ -131,6 +136,7 @@ function bouleFeu(x, y, z, r) {
    cercle, l'une apres l'autre (0 a 0,2 s) ; un rouleau de poussiere qui part du bord vers l'exterieur ; le sol fendu et brule sur toute la zone ; un
    champignon de fumee qui monte et reste ; grosse secousse, arret sur image plus long. Les memes particules partagees : rien de lourd. */
 function explosionDeZone(x, y, z, r) {
+  { const D = dessin('explosionZone'); if (D) { D(x, y, z, r); flashLumiere(x, y + 1.5, z, '#ff8a2e', 0.8, 10, 0.5); secousse(0.34, 0.55); if (typeof arretImage === 'function') arretImage(0.08); son('boum', 'gros', 0, typeof hasardCents === 'function' ? hasardCents(60) : 0); son('boum', 'gros', 3); return; } }
   explosion(x, y, z, 1.4); secousse(0.34, 0.55); if (typeof arretImage === 'function') arretImage(0.08);
   onde(x, y, z, r + 0.2, '#ffe08a', 0.32, 0.95); onde(x, y, z, r + 0.9, '#ff6a1e', 0.65, 0.8); onde(x, y, z, r * 0.55, '#ffd27a', 0.18, 0.75);
   const n = 7, t0 = performance.now(); let k = 0; const semis = Array.from({ length: n }, (_, i) => { const a = i / n * 6.283 + fxAlea() * 0.6, d = r * (0.42 + 0.42 * fxAlea()); return { x: x + Math.cos(a) * d, z: z + Math.sin(a) * d, t: 0.03 + 0.2 * (i / n) + 0.03 * fxAlea() }; });
@@ -153,9 +159,10 @@ function tirerBalle(pv, auImpact, o) {
   o = o || {}; const de = bouche(), dir0 = axeCanon(de, pv), d = pv.clone().sub(de), L = Math.max(0.3, d.length());
   const fin = pv.clone(); if (!o.droit) { fin.x += (fxAlea() - 0.5) * L * ROUB.disperse; fin.y += (fxAlea() - 0.5) * L * ROUB.disperse * 0.5; fin.z += (fxAlea() - 0.5) * L * ROUB.disperse; }
   departCoup(de, dir0, o); son('flingue', undefined, o.fort ? 2 : 0, typeof hasardCents === 'function' ? hasardCents(40) : 0);   /* (14/12/2026 : le tir enregistre de Mathieu, arme de western, a peine desaccorde) */
-  const b = balleMesh(o.fort), T0 = o.taille || 1, prec = de.clone(), vol = (o.vol || ROUB.vol) * Math.min(1.4, Math.max(0.6, L / 6)); scene.add(b); b.position.copy(de); b.scale.setScalar(T0); b.lookAt(fin); let t = 0;   /* (taille : une balle plus grosse, la balle incendiaire, 14/12/2026) */
+  const b = balleMesh(o.fort), T0 = o.taille || 1, prec = de.clone(), vol = (o.vol || ROUB.vol) * Math.min(1.4, Math.max(0.6, L / 6)); scene.add(b); b.position.copy(de); b.scale.setScalar(T0); b.lookAt(fin); let t = 0; const trait = dessin('balle'); if (trait) { b.visible = false; trait(de, fin, vol, o); }   /* (taille : une balle plus grosse, la balle incendiaire, 14/12/2026) */
   effets.push((dt) => {
     t += dt / vol; const k = Math.min(1, t); prec.copy(b.position); b.position.lerpVectors(de, fin, k); b.position.y += Math.sin(k * Math.PI) * L * 0.025; b.lookAt(fin); b.scale.z = T0 * (1 + 0.8 * Math.sin(k * Math.PI));
+    if (trait) { if (k < 1) return; jeter(b); auImpact(fin, fin.clone().sub(prec).normalize()); return true; }
     const c = o.gel ? ['#ffffff', '#bfe6ff'] : o.feu ? ['#ffffff', '#ff9a2e'] : ['#fff6d0', '#ffb14a'];
     for (let j = 1; j <= 3; j++) { const q = prec.clone().lerp(b.position, j / 3); emettre(FX_LUM, 1, { x: q.x, y: q.y, z: q.z, vie: [0.1, 0.16], taille: [(o.fort ? 0.5 : 0.34) * T0, 0.05], c, a: 0.9 }); }   /* (trois points par image : un trait continu) */
     { const v = b.position.clone().sub(prec).multiplyScalar(-1 / Math.max(dt, 0.008)); emettre(FX_VIF, 1, { x: b.position.x, y: b.position.y, z: b.position.z, v: [v.x * 0.15, v.y * 0.15, v.z * 0.15], vie: [0.07, 0.09], taille: [(o.fort ? 0.16 : 0.11) * T0, 0.04], c: [c[0], c[1]], a: 0.95, etire: 0.06 }); }   /* (un trait de lumiere etire derriere la balle) */
@@ -171,7 +178,7 @@ function tirerBalle(pv, auImpact, o) {
   const style = feu === true ? 'feu' : (feu || '');
   if (style === 'gel' || style === 'fatal') { tirerBalle(pv, (p) => { (style === 'gel' ? eclatGel : eclatBalle)(p, new T.Vector3(0, 0, 1), { gros: true }); auImpact(); }, { fort: true, gel: style === 'gel', feu: style === 'fatal', droit: true }); return; }
   const c0 = combat; tirerBalle(pv, (p, dir) => {
-    eclatBalle(p, dir, { gros: style === 'feu' });
+    eclatBalle(p, dir, { gros: style === 'feu', eclat: style === '' });
     let C = null; if (typeof JUICE_CRA !== 'undefined') { C = JUICE_CRA.coup = { style }; } try { auImpact(); } finally { if (C) JUICE_CRA.coup = null; }
     const mo = C && C.mo; if (mo) { if (typeof reactionJuicy === 'function') reactionJuicy(mo, false); if (typeof flashSansSquelette === 'function') flashSansSquelette(mo); }
     if (combat === c0 && c0 && !c0.fin && style === '') { const st = statsPerso(), n = Math.max(1, Math.round(st.deg * ROUB.partEclat)); autour(p.x, p.z, ROUB.eclat, mo).forEach((o) => blesser(o, n)); }
@@ -198,17 +205,17 @@ const GEO_CERCLE = new T.RingGeometry(0.92, 1, 48), GEO_REMPLI = new T.CircleGeo
 function bombeAuSol(x, z, meche, rayon, f, auBoum, gonfle, boum, declic) {   /* (declic : une mine, elle saute des qu'un monstre passe a moins de declic, 17/12/2026) */   /* (boum : l'explosion a jouer, explosion(f) sinon) */   /* (gonfle : la bombe grossit pendant sa meche jusqu'a gonfle fois sa taille, l'ulti, 13/12/2026, Mathieu) */
   const y = sol(x, z), r0 = 0.22 * f, { g, corps } = bombeModele(r0); g.position.set(x, y + r0 * 0.95, z); g.rotation.y = fxAlea() * 6.28;
   const cercle = new T.Mesh(GEO_CERCLE, fxMat('#ff3b2e', 0.75)), rempli = new T.Mesh(GEO_REMPLI, fxMat('#ff3b2e', 0.18)); cercle.renderOrder = rempli.renderOrder = 3; cercle.scale.setScalar(rayon); cercle.position.set(x, y + 0.06, z); rempli.position.set(x, y + 0.055, z);
-  const c0 = combat; let tic = 0, fini = false; scene.add(cercle, rempli);
+  const c0 = combat; let tic = 0, fini = false; scene.add(cercle, rempli); const D = dessin('meche'), cordon = D ? D(x, y, z, meche, rayon) : null; if (D) cercle.visible = rempli.visible = false;
   fxVie(g, meche, (k, m) => {
     if (fini) return; const t = k * meche, battement = 0.5 + 0.5 * Math.sin(t * (6 + 22 * k * k));
-    m.scale.setScalar((1 + ((gonfle || 1) - 1) * k * k * k) * (1 + (gonfle ? 0.12 : 0.07) * battement * (0.5 + k))); if (corps) { MAT_BOMBE.emissive = MAT_BOMBE.emissive || new T.Color(); corps.material = corps.userData.m || (corps.userData.m = MAT_BOMBE.clone()); corps.material.emissive.set('#ff2a1a').multiplyScalar(battement * k * 0.9); } else if (fxAlea() < 0.5 * k) emettre(FX_LUM, 1, { x, y: g.position.y, z, vie: [0.08, 0.12], taille: [r0 * 3.2 * m.scale.x, r0 * 2.4 * m.scale.x], c: ['#ff5a2a', '#ff2a1a'], a: 0.35 * battement * k });   /* (le modele du dos : une lueur rouge qui bat autour d'elle) */
+    m.scale.setScalar((1 + ((gonfle || 1) - 1) * k * k * k) * (1 + (gonfle ? 0.12 : 0.07) * battement * (0.5 + k))); if (corps) { MAT_BOMBE.emissive = MAT_BOMBE.emissive || new T.Color(); corps.material = corps.userData.m || (corps.userData.m = MAT_BOMBE.clone()); corps.material.emissive.set('#ff2a1a').multiplyScalar(battement * k * 0.9); } else if (!D && fxAlea() < 0.5 * k) emettre(FX_LUM, 1, { x, y: g.position.y, z, vie: [0.08, 0.12], taille: [r0 * 3.2 * m.scale.x, r0 * 2.4 * m.scale.x], c: ['#ff5a2a', '#ff2a1a'], a: 0.35 * battement * k });   /* (le modele du dos : une lueur rouge qui bat autour d'elle) */
     rempli.scale.setScalar(Math.max(0.01, rayon * k)); cercle.material.opacity = 0.45 + 0.4 * battement;
-    const bout = new T.Vector3(x, g.position.y + r0 * 1.45, z); emettre(FX_VIF, 1, { x: bout.x, y: bout.y, z: bout.z, dv: 1.6, haut: true, vie: [0.15, 0.3], taille: [0.05, 0.01], c: ['#ffffff', '#ffd36a', '#ff6a1e'], grav: 5, frein: 1, etire: 0.03 });
-    if (fxAlea() < 0.3) emettre(FX_LUM, 1, { x: bout.x, y: bout.y, z: bout.z, vie: [0.06, 0.1], taille: [0.3, 0.1], c: ['#fff1a8', '#ff8a2e'], a: 0.9 });
+    const bout = new T.Vector3(x, g.position.y + r0 * 1.45, z); if (!D) emettre(FX_VIF, 1, { x: bout.x, y: bout.y, z: bout.z, dv: 1.6, haut: true, vie: [0.15, 0.3], taille: [0.05, 0.01], c: ['#ffffff', '#ffd36a', '#ff6a1e'], grav: 5, frein: 1, etire: 0.03 });
+    if (!D && fxAlea() < 0.3) emettre(FX_LUM, 1, { x: bout.x, y: bout.y, z: bout.z, vie: [0.06, 0.1], taille: [0.3, 0.1], c: ['#fff1a8', '#ff8a2e'], a: 0.9 });
     tic -= 1 / 60; if (t > meche - 0.05) return; const pas = 0.55 - 0.42 * k; if ((t % pas) < 0.02 && tic <= 0) { tic = 0.05; son('meche'); }
     if (k >= 0.999) return;
   });
-  effets.push(function att(dt) { att.t = (att.t || 0) + dt; if (att.t < meche && !(declic && att.t > ROUB.bombe.arme && combat === c0 && autour(x, z, declic).length)) return; fini = true; g.visible = false; jeter(cercle, rempli);
+  effets.push(function att(dt) { att.t = (att.t || 0) + dt; if (att.t < meche && !(declic && att.t > ROUB.bombe.arme && combat === c0 && autour(x, z, declic).length)) return; fini = true; g.visible = false; jeter(cercle, rempli); if (cordon) cordon();
     if (corps && corps.userData.m) corps.userData.m.dispose(); if (boum) boum(x, y, z); else explosion(x, y, z, f); if (combat === c0 && c0 && !c0.fin) auBoum(c0); return true; });
 }
 function poserBombe() { const pp = paysanMesh.position, st = statsPerso(), B = ROUB.bombe, n = Math.max(1, Math.round(st.deg * B.part)), c0 = combat;
@@ -240,7 +247,7 @@ function premierSurLigne(de, dx, dz, portee) { let best = null, bd = portee; if 
 function tirEventail(pt) {
   const E = ROUB.eventail, pp = paysanMesh.position, u = paysanMesh.userData, st = statsPerso(), c0 = combat, a0 = Math.atan2(pt.x - pp.x, pt.z - pp.z);
   combat.cdSort = E.recharge; chemin = []; arrivee = null; combat.ordre = false; u.angle = a0; paysanMesh.rotation.y = a0;
-  toast('Tir en éventail !', 'or'); { const R = ratonIci(); if (R) R.rafale(E.balles, E.ecart); }
+  toast('Tir en éventail !', 'or'); { const D = dessin('eventail'); if (D) D(pp, a0, E); } { const R = ratonIci(); if (R) R.rafale(E.balles, E.ecart); }
   for (let i = 0; i < E.balles; i++) setTimeout(() => {
     if (combat !== c0 || !c0 || c0.fin) return; const a = a0 + (i / (E.balles - 1) - 0.5) * 2 * E.ouv + (fxAlea() - 0.5) * 0.05, dx = Math.sin(a), dz = Math.cos(a), p0 = paysanMesh.position;
     const cib = premierSurLigne(p0, dx, dz, E.portee), dist = cib ? Math.hypot(cib.x - p0.x, cib.z - p0.z) : E.portee, x = p0.x + dx * dist, z = p0.z + dz * dist;
@@ -252,9 +259,9 @@ function tirEventail(pt) {
 
 /* ---------- les ultis ---------- */
 /* un objet lance en cloche du flingue au point (la bombe, la grenade) ; il tourne sur lui-meme et laisse des etincelles */
-function lancerCloche(de, pa, duree, f, couleurMeche, arrive, autre) { const r0 = 0.22 * f, { g } = autre ? autre(r0) : bombeModele(r0); const H = Math.max(1.2, de.distanceTo(pa) * 0.35);
+function lancerCloche(de, pa, duree, f, couleurMeche, arrive, autre) { const r0 = 0.22 * f, { g } = autre ? autre(r0) : bombeModele(r0); const H = Math.max(1.2, de.distanceTo(pa) * 0.35), D = dessin('cloche'); if (D) D(de, pa, duree, H, r0, couleurMeche === '#bfe6ff');
   fxVie(g, duree, (k, m) => { m.position.lerpVectors(de, pa, k); m.position.y += Math.sin(k * Math.PI) * H; m.rotation.x = k * 9; m.rotation.z = k * 4;
-    emettre(FX_VIF, 1, { x: m.position.x, y: m.position.y + r0, z: m.position.z, dv: 1.2, vie: [0.15, 0.3], taille: [0.06, 0.01], c: ['#ffffff', couleurMeche, '#ff6a1e'], grav: 4, etire: 0.03 });
+    if (!D) emettre(FX_VIF, 1, { x: m.position.x, y: m.position.y + r0, z: m.position.z, dv: 1.2, vie: [0.15, 0.3], taille: [0.06, 0.01], c: ['#ffffff', couleurMeche, '#ff6a1e'], grav: 4, etire: 0.03 });
     if (k >= 1) arrive(); }); }
 /* LES VISUELS PROPRES AUX ULTIS DU ROUBLARD (14/12/2026, « bof, les animations ca change pas des autres trucs qu'on a deja », puis « il faut que la bombe ait
    un skin glace aussi », Mathieu ; pistes par defaut : givre C, sol gele et monstres pris dans la glace ; balle A, meche collee qui finit en petard).
@@ -282,7 +289,7 @@ function solGeleRoub(x, y, z, R, duree) {
       emettre(FX_LUM, 1, { x: x + Math.cos(t + 2) * d, y: y + 0.08, z: z + Math.sin(t + 2) * d, vie: [0.2, 0.35], taille: [0.25, 0.02], c: ['#ffffff', '#9fd8ff'], a: 0.9 }); } });
 }
 /* un monstre pris dans la glace : un bloc translucide autour de lui, qui le suit tant qu'il est ralenti, se fissure, puis eclate */
-function blocGlace(o, duree) { if (!o || !o.m) return; const r = 0.55 * ((o.d && o.d.ombre) || 1), h = Math.max(0.6, (o.haut || 1) * 1.05);
+function blocGlace(o, duree) { if (!o || !o.m) return; { const D = dessin('bloc'); if (D) { D(o, duree); return; } } const r = 0.55 * ((o.d && o.d.ombre) || 1), h = Math.max(0.6, (o.haut || 1) * 1.05);
   const g = new T.Group(), bloc = new T.Mesh(GEO_GLACON, matGlaceRoub('#9fd6ff', 0.62)); bloc.scale.set(r * 1.15, h * 0.62, r * 1.15); bloc.position.y = h * 0.5; g.add(bloc);
   for (let i = 0; i < 4; i++) { const k = new T.Mesh(GEO_CRISTAL, matGlaceRoub('#e6f7ff', 0.8)), a = i * 1.7; k.scale.set(r * 0.18, h * (0.35 + 0.15 * (i % 2)), r * 0.18); k.position.set(Math.cos(a) * r * 0.75, h * 0.15, Math.sin(a) * r * 0.75); k.rotation.z = Math.cos(a) * 0.5; k.rotation.x = -Math.sin(a) * 0.5; g.add(k); }
   const d = Math.max(0.5, duree); let fin = false;
@@ -292,7 +299,7 @@ function blocGlace(o, duree) { if (!o || !o.m) return; const r = 0.55 * ((o.d &&
       emettre(FX_VIF, 16, { x: p.x, y: p.y, z: p.z, r: r * 0.6, dv: 4.5, vie: [0.4, 0.8], taille: [0.16, 0.05], c: ['#ffffff', '#cfeeff', '#8fc8ee'], grav: 12, frein: 1, sol: true }); if (typeof son === 'function') son('glace'); } }); }
 /* la meche collee : la balle plante une meche allumee dans le monstre ; elle gresille pendant la brulure, puis tout part en gerbe de feu, comme un petard */
 /* l'impact de la balle incendiaire (14/12/2026, « plus violente l'explosion », Mathieu) : une grosse boule de feu, deux ondes, des debris et des braises, la camera qui tremble */
-function impactIncendiaire(p) { const y = sol(p.x, p.z); bouleFeu(p.x, p.y, p.z, 1.3); setTimeout(() => bouleFeu(p.x, p.y + 0.4, p.z, 0.9), 70);
+function impactIncendiaire(p) { const y = sol(p.x, p.z); if (dessin('incendie')) { secousse(0.32, 0.35); son('boum', 'gros'); return; } bouleFeu(p.x, p.y, p.z, 1.3); setTimeout(() => bouleFeu(p.x, p.y + 0.4, p.z, 0.9), 70);
   onde(p.x, y, p.z, 2.8, '#ff5a1e', 0.45, 0.9); onde(p.x, y, p.z, 1.6, '#ffd36a', 0.3, 0.9); secousse(0.32, 0.35); flashLumiere(p.x, p.y + 0.4, p.z, '#ff7a2a', 6, 10, 0.4);
   emettre(FX_VIF, 34, { x: p.x, y: p.y, z: p.z, r: 0.2, dv: 8, vie: [0.4, 0.9], taille: [0.2, 0.03], c: ['#ffffff', '#ffd36a', '#ff5a1e'], grav: 9, frein: 1, etire: 0.06, sol: true });
   emettre(FX_FUM, 10, { x: p.x, y: p.y + 0.3, z: p.z, r: 0.4, dv: 1.6, vie: [0.7, 1.2], taille: [0.6, 1.6], c: ['#5a3a2a', '#2a2420'], a: 0.6, grav: -1.5, frein: 2 });
@@ -301,9 +308,9 @@ function mecheCollee(o, duree) { if (!o || !o.m) return; const h = Math.max(0.6,
   /* (un baton de dynamite rouge plante dans le flanc du monstre, du cote de l'ecran, sa meche noire allumee au bout) */
   const g = new T.Group(), baton = new T.Mesh(GEO_MECHE, new T.MeshToonMaterial({ color: '#d8342a' })), bague = new T.Mesh(GEO_MECHE, new T.MeshToonMaterial({ color: '#f2e4c4' })), fil = new T.Mesh(GEO_MECHE, new T.MeshToonMaterial({ color: '#2a2420' }));
   baton.scale.set(0.11, 0.46, 0.11); bague.scale.set(0.115, 0.06, 0.115); bague.position.y = 0.3; fil.scale.set(0.025, 0.2, 0.025); fil.position.y = 0.46; g.add(baton, bague, fil);
-  let n = 0, fin = false, a = 0;
-  fxVie(g, Math.max(0.5, duree), (k) => { if (fin) return; a = Math.atan2(camera.position.x - o.x, camera.position.z - o.z) + 0.5;   /* (du cote de l'ecran, un peu de biais : toujours visible) */ g.position.set(o.x + Math.sin(a) * r, o.m.position.y + h * 0.5, o.z + Math.cos(a) * r); g.rotation.set(0, 0, 0); g.rotateY(a); g.rotateX(0.95);   /* (penche vers l'exterieur) */
-    fil.scale.y = 0.2 * (1 - 0.85 * k); g.updateMatrixWorld(true); const p = new T.Vector3(0, 0.46 + fil.scale.y, 0).applyMatrix4(g.matrixWorld);
+  let n = 0, fin = false, a = 0; const D = dessin('petard'), et = D ? D.etincelle(g) : null;
+  fxVie(g, Math.max(0.5, duree), (k) => { if (fin) return; a = Math.atan2(camera.position.x - o.x, camera.position.z - o.z) + 0.5;   /* (du cote de l'ecran, un peu de biais : toujours visible) */ const rq = D ? r * 0.72 : r; g.position.set(o.x + Math.sin(a) * rq, o.m.position.y + h * (D ? 0.66 : 0.5), o.z + Math.cos(a) * rq); g.rotation.set(0, 0, 0); g.rotateY(a); g.rotateX(D ? 0.7 : 0.95);   /* (penche vers l'exterieur) */
+    fil.scale.y = 0.2 * (1 - 0.85 * k); g.updateMatrixWorld(true); const p = new T.Vector3(0, 0.46 + fil.scale.y, 0).applyMatrix4(g.matrixWorld); if (D) { et(0.46 + fil.scale.y, k); if (k >= 1 || o.etat !== 'actif') { fin = true; D.bouquet(o.x, o.m.position.y + h * 0.6, o.z); son('boum'); } return; }
     emettre(FX_LUM, 1, { x: p.x, y: p.y, z: p.z, vie: [0.05, 0.08], taille: [0.32, 0.15], c: ['#fff3c0', '#ffb14a'], a: 0.9 });
     if ((n += 1) % 2 === 0) emettre(FX_VIF, 3, { x: p.x, y: p.y, z: p.z, dv: 3, vie: [0.2, 0.4], taille: [0.1, 0.02], c: ['#ffffff', '#ffd36a', '#ff6a1e'], grav: 5, etire: 0.03 });
     if (k >= 1 || o.etat !== 'actif') { fin = true; const q = new T.Vector3(o.x, o.m.position.y + h * 0.6, o.z);
@@ -313,7 +320,7 @@ function mecheCollee(o, duree) { if (!o || !o.m) return; const h = Math.max(0.6,
 /* la zone de la Bombe a retardement : une flaque ambree dans le cercle de l'explosion ; un monstre qui y passe est ralenti (17/12/2026 : colle, bloqueT ;
    20/12/2026 : ralenti seulement, la colle etait trop forte, Mathieu) */
 function collerZoneRoub(x, z, R, duree, c0) { const y = sol(x, z), pris = new Set(); let t = 0;   /* (20/12/2026 : plus de glu, un ralenti tant qu'il est dans le cercle : o.lent, -60 % de vitesse et coups deux fois moins vite, 21-combat.js ; il s'arrete 0,2 s apres la sortie) */
-  if (typeof tacheSol === 'function') tacheSol(x, y, z, R, '#6a4a1e', 0.45, duree, '#c98a2e');
+  if (typeof tacheSol === 'function' && !dessin('meche')) tacheSol(x, y, z, R, '#6a4a1e', 0.45, duree, '#c98a2e');
   effets.push((dt) => { t += dt; if (combat !== c0 || !c0 || c0.fin || t >= duree) return true;
     autour(x, z, R).forEach((o) => { o.lent = Math.max(o.lent || 0, Math.min(0.2, duree - t + 0.05));
       if (!pris.has(o)) { pris.add(o); if (typeof chiffre === 'function') { const q = o.m.position.clone(); q.y += (o.haut || 1.2) + 0.4; chiffre('Ralenti !', q, 'vol'); } } });
@@ -324,25 +331,25 @@ const ULTIS_ROUB = {
        19/12 : lancee sur le monstre le plus proche ; 20/12 : les monstres du cercle sont ralentis au lieu d'etre colles (collerZoneRoub), 2,5 fois ses degats */
     const U = ROUB.ulti.zone, st = statsPerso(), pp = paysanMesh.position, x = pt ? pt.x : pp.x, z = pt ? pt.z : pp.z, de = bouche(), y = sol(x, z), n = Math.max(1, Math.round(st.deg * U.part)), c0 = combat;
     son('flingue', undefined, 2, -300); const vol = Math.min(0.55, 0.3 + 0.025 * Math.hypot(x - pp.x, z - pp.z));   /* (19/12/2026 : lancee sur le monstre le plus proche, executerUlti plus bas) */
-    lancerCloche(de, new T.Vector3(x, y + 0.3, z), vol, 1.7, '#ffd36a', () => { if (combat !== c0 || !c0 || c0.fin) return; emettre(FX_FUM, 6, { x, y: y + 0.1, z, r: 0.3, plat: true, dv: 1.6, vie: [0.4, 0.7], taille: [0.3, 0.9], c: ['#b8a68a', '#8a7a66'], a: 0.5, frein: 3 });
+    lancerCloche(de, new T.Vector3(x, y + 0.3, z), vol, 1.7, '#ffd36a', () => { if (combat !== c0 || !c0 || c0.fin) return; if (!dessin('meche')) emettre(FX_FUM, 6, { x, y: y + 0.1, z, r: 0.3, plat: true, dv: 1.6, vie: [0.4, 0.7], taille: [0.3, 0.9], c: ['#b8a68a', '#8a7a66'], a: 0.5, frein: 3 });
       bombeAuSol(x, z, U.meche, U.rayon, 1.7, () => autour(x, z, U.rayon).forEach((o) => blesserAvecJuice(o, n, true)), 2.1, (bx, by, bz) => explosionDeZone(bx, by, bz, U.rayon));
       collerZoneRoub(x, z, U.rayon, U.meche, c0); }); },
   gel(pt, c) { const U = ROUB.ulti.gel, st = statsPerso(), q = c ? { x: c.x, z: c.z } : pt, de = bouche(), y = sol(q.x, q.z), c0 = combat;
     departCoup(de, axeCanon(de, new T.Vector3(q.x, y, q.z)), { fort: true, gel: true }); son('flingue', undefined, 1, 200);
-    lancerCloche(de, new T.Vector3(q.x, y + 0.25, q.z), 0.5, 1.1, '#bfe6ff', () => { if (combat !== c0 || !c0 || c0.fin) return; solGeleRoub(q.x, y, q.z, U.rayon, U.lent);
-      if (typeof explosionGelJuicy === 'function') explosionGelJuicy(q.x, y, q.z, U.rayon); else explosionGel(q.x, y, q.z, U.rayon); son('glace');
-      eclatGel(new T.Vector3(q.x, y + 0.4, q.z), null, { gros: true });
+    lancerCloche(de, new T.Vector3(q.x, y + 0.25, q.z), 0.5, 1.1, '#bfe6ff', () => { if (combat !== c0 || !c0 || c0.fin) return; const D = dessin('gel'); if (D) { D(q.x, y, q.z, U.rayon, U.lent); arretImage(JS_GEL.arret); flashLumiere(q.x, y + 1, q.z, '#9fd8ff', 0.9, U.rayon * 3, 0.5); son('glace'); } else solGeleRoub(q.x, y, q.z, U.rayon, U.lent);
+      if (D) { /* (dessine) */ } else if (typeof explosionGelJuicy === 'function') explosionGelJuicy(q.x, y, q.z, U.rayon); else explosionGel(q.x, y, q.z, U.rayon); son('glace');
+      if (!D) eclatGel(new T.Vector3(q.x, y + 0.4, q.z), null, { gros: true });
       autour(q.x, q.z, U.rayon).forEach((o) => { o.lent = U.lent; blesser(o, Math.max(1, Math.round(st.deg * U.part))); if (o.etat === 'actif') blocGlace(o, U.lent); }); }, bombeGlace); },
   mono(pt, c) { const U = ROUB.ulti.mono, st = statsPerso(), c0 = combat; if (!c) return; const pv = new T.Vector3(c.x, c.m.position.y + c.haut * 0.5, c.z);
     tirerBalle(pv, (p, dir) => { if (combat !== c0 || !c0 || c0.fin) return; eclatFeu(p, dir); impactIncendiaire(p); blesserAvecJuice(c, Math.max(1, Math.round(st.deg * U.part)), true);
       if (c.etat === 'actif') { c.brule = Math.max(c.brule || 0, U.brule); c.bruleDeg = Math.max(c.bruleDeg || 0, Math.max(1, Math.round(st.deg * U.partBrule / 2))); flammesSur(c, U.brule); mecheCollee(c, U.brule); } }, { fort: true, feu: true, droit: true, vol: 0.24, taille: 2.2 }); }
 };
-function eclatGel(p, dir, o) { if (typeof givre === 'function') givre(p); emettre(FX_LUM, 1, { x: p.x, y: p.y, z: p.z, vie: [0.1, 0.12], taille: [1.4, 2.2], c: ['#ffffff', '#9fd8ff'], a: 0.9, entree: 0.01 });
+function eclatGel(p, dir, o) { { const D = dessin('eclatGel'); if (D) { D(p); flashLumiere(p.x, p.y, p.z, '#9fd8ff', 0.8, 6, 0.3); return; } } if (typeof givre === 'function') givre(p); emettre(FX_LUM, 1, { x: p.x, y: p.y, z: p.z, vie: [0.1, 0.12], taille: [1.4, 2.2], c: ['#ffffff', '#9fd8ff'], a: 0.9, entree: 0.01 });
   emettre(FX_VIF, 14, { x: p.x, y: p.y, z: p.z, r: 0.1, dv: 4, vie: [0.3, 0.6], taille: [0.1, 0.03], c: ['#ffffff', '#cfeeff', '#8fc8ee'], grav: 8, frein: 1.5, etire: 0.03 }); flashLumiere(p.x, p.y, p.z, '#9fd8ff', 2.5, 6, 0.3); }
-function eclatFeu(p, dir) { etoileImpact(p, 1.2, '#ff5a1e'); bouleFeu(p.x, p.y, p.z, 0.75); onde(p.x, sol(p.x, p.z), p.z, 1.6, '#ff5a1e', 0.35, 0.85);
+function eclatFeu(p, dir) { { const D = dessin('incendie'); if (D) { D(p, dir, sol(p.x, p.z)); secousse(0.14, 0.25); if (typeof arretImage === 'function') arretImage(0.05); flashLumiere(p.x, p.y + 0.3, p.z, '#ff6a1e', 1.1, 7, 0.35); son('boum'); return; } } etoileImpact(p, 1.2, '#ff5a1e'); bouleFeu(p.x, p.y, p.z, 0.75); onde(p.x, sol(p.x, p.z), p.z, 1.6, '#ff5a1e', 0.35, 0.85);
   secousse(0.14, 0.25); if (typeof arretImage === 'function') arretImage(0.05); flashLumiere(p.x, p.y + 0.3, p.z, '#ff6a1e', 3.5, 7, 0.35); son('boum'); }
 /* la cible brule : des flammes qui lechent le monstre, des braises qui montent, tant qu'il brule */
-function flammesSur(mo, duree) { let t = 0; effets.push((dt) => { t += dt; if (t > duree || mo.etat !== 'actif' || !(mo.brule > 0)) return true; const p = mo.m.position, h = mo.haut || 1;
+function flammesSur(mo, duree) { { const D = dessin('brule'); if (D) { D(mo, duree); return; } } let t = 0; effets.push((dt) => { t += dt; if (t > duree || mo.etat !== 'actif' || !(mo.brule > 0)) return true; const p = mo.m.position, h = mo.haut || 1;
   emettre(FX_VIF, 4, { x: p.x, y: p.y + h * 0.3, z: p.z, r: 0.3 * ((mo.d && mo.d.ombre) || 1), plat: true, v: [0, 2.4, 0], dv: 0.7, vie: [0.3, 0.55], taille: [0.42, 0.08], c: ['#fff1a8', '#ffb02e', '#e8541e', '#5a1a06'], a: 0.95, frein: 1.5, grav: -1 });
   if (fxAlea() < 0.4) emettre(FX_FUM, 1, { x: p.x, y: p.y + h * 0.8, z: p.z, r: 0.2, v: [0, 1.2, 0], vie: [0.6, 1], taille: [0.25, 0.7], c: ['#3a2e28', '#7a706a'], a: 0.35, frein: 1, vrot: 1, entree: 0.2 }); }); }
 
