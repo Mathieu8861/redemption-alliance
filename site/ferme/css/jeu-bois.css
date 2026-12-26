@@ -4691,6 +4691,13 @@ body.hud-a.ui-b2 .haut .hd-cpt #b-nuit.b2c, body.hud-a.ui-b2 .haut .hd-cpt #b-nu
   .carte .seg.mini { overflow: visible; } .carte .seg.mini button:first-child { border-radius: 6px 0 0 6px; } .carte .seg.mini button:last-child { border-radius: 0 6px 6px 0; } .carte .suc-titres { row-gap: 13px; } .cp-calque .cp-hex { min-height: 40px; } .cp-calque :is(.cp-zones, .cp-groupe > div) { row-gap: 11px; }
   .carte .fp-filtres { row-gap: 10px; } .carte .fp-filtres button { padding-top: 8px; padding-bottom: 8px; } #carte.fiche-a .fp-filtres { gap: 10px 5px; } #carte.fiche-a .fp-filtres button { padding: 8px 9px; }
 }
+/* L'ILE AU TELEPHONE (26/12/2026) : les cinq petits boutons autour de la ferme (fleches, vie, Messages, jour et nuit, poignee « A faire ») se touchent sur 40 px au moins ; le dessin ne change pas,
+   seule la zone invisible deborde. (jour et nuit : ::after, son ::before est l'icone ; Messages : ::before, son ::after est le point rouge) */
+@media (pointer: coarse) and (max-width: 720px), (pointer: coarse) and (max-height: 520px) {
+  #fleches-stock, #b-vie, #b-journal, .hd-cpt #b-nuit, .hd-poignee { position: relative; } #fleches-stock::before, #b-vie::before, #b-journal::before, .hd-cpt #b-nuit::after, .hd-poignee::before { content: ''; position: absolute; }
+  #fleches-stock::before { inset: -12px 0 -7px; } #b-vie::before { inset: -9px 0 -6px; } #b-journal::before { inset: -8px 0; } .hd-cpt #b-nuit::after { inset: -4px -8px -4px 0; } .hd-poignee::before { inset: -4px 0 -10px; } .plie .hd-poignee::before { inset: -4px 0 -8px; }
+}
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 520px) { #fleches-stock::before { inset: -5px 0 -19px; } .hud:not(.en-combat) .plie .hd-poignee::before { inset: 0 -8px 0 -4px; } }   /* (couche, les fleches sont au bas de la barre, sous l'eau : la zone descend) */
 /* les petits telephones : la croix de la boutique sortait de l'ecran, le coup de coeur passait sous son prix, la croix de la grange etait poussee par « Coffre commun » */
 @media (max-width: 400px) {
   .ec-haut { gap: 4px; padding: 0 9px 12px 4px; } .carte .ec-enseigne { font-size: .86rem; padding: 7px 7px 8px; } .ec-solde { gap: 3px; padding: 3px 6px 3px 4px; font-size: .78rem; } .ec-bourse { gap: 3px; }
