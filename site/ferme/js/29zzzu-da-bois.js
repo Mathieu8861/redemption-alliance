@@ -77,3 +77,13 @@ setInterval(() => { try { daTour(); } catch (e) { if (!DA.dit2) { DA.dit2 = 1; c
   B.addEventListener('pointerdown', (e) => { const q = P.getBoundingClientRect(); tire = e.clientY >= q.top && e.clientY <= q.bottom ? e.clientY - q.top : q.height / 2; B.setPointerCapture(e.pointerId); B.classList.add('tire'); aller(e.clientY); e.preventDefault(); });
   B.addEventListener('pointermove', (e) => { if (tire !== null) aller(e.clientY); }); ['pointerup', 'pointercancel'].forEach((n) => B.addEventListener(n, () => { tire = null; B.classList.remove('tire'); }));
   B.addEventListener('click', (e) => e.stopPropagation()); }
+
+/* LA FENETRE DES ULTIS (26/12/2026, « pas tres jolie la presentation dans les bulles », Mathieu) : une carte de bois par ulti, la grande icone, le nom dore et son genre, ce qu'il fait, puis ses
+   chiffres dans une bande de cases egales (un gros chiffre, un petit mot) au lieu des bulles ; appelee par ouvrirUlti (22-sorts.js) quand la DA bois est la */
+function caseUlti(t) { t = String(t).trim(); const nb = (x) => x.replace(/\d{4,}/g, (n) => fmt(+n)); let m;
+  if (t === 'tout autour de la cible') return ['Autour', 'de la cible']; if (t === 'une seule cible') return ['1', 'seule cible']; if ((m = /^ralentit (.+)$/.exec(t))) return [m[1], 'ralentis']; if ((m = /^mur de (.+?), (.+)$/.exec(t))) return [m[1], 'de mur, ' + m[2]];
+  if (/^\d+ s$/.test(t)) return [t, 'de durée']; if ((m = /^([+-]?\d[\d\s\u00a0\u202f.,]*(?:\s?%|\s?s(?=\s))?)\s+(.+)$/.exec(t))) return [nb(m[1].trim()), m[2]]; if ((m = /^(.*[^\d\s])\s([+-]?\d+\s?(?:%|s))$/.exec(t))) return [m[2], m[1]]; return ['', nb(t)]; }
+function carteUltiBois(id, d, l) { const U = ULTIS[id], pris = S_.ulti === id, C = U.chiffres(d).map(caseUlti).concat([[rechargeUlti() + ' s', 'recharge']]);
+  const bout = S_.ulti ? (pris ? '<span class="ub-pris">Ton ulti</span>' : ultiLibre() ? '<button class="btn kamas" data-confirmer-ulti="' + id + '">Prendre</button>' : peutChangerUlti() ? (ultiPossede(id) ? '<button class="btn kamas" data-changer-ulti-pour="' + id + '">Prendre</button>' : '<span class="ub-lot">Dans le lot</span>') : '<span></span>') : '<button class="btn kamas" data-choisir-ulti="' + id + '"' + (l < NIV_ULTI ? ' disabled' : '') + '>Choisir</button>';
+  return '<div class="ub-carte' + (pris ? ' pris' : '') + '" style="--t:' + teinteUlti(id) + '"><span class="ub-ic"><img src="' + srcUlti(id) + '" alt=""></span><div class="ub-nom"><b>' + nomUlti(id) + '</b><i>' + genreUlti(id) + '</i></div>' + bout +
+    '<p class="ub-desc">' + descUlti(id).replace(/(\d) (?=(?:s|%|cases?|fois)(?![a-zà-ÿ]))/g, '$1\u00a0') + '</p><div class="ub-faits">' + C.map(([g, p]) => '<span>' + (g ? '<b>' + g + '</b>' : '') + '<small>' + p + '</small></span>').join('') + '</div></div>'; }

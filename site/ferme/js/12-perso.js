@@ -955,7 +955,7 @@ function attaquerVoleur() {
   }
   chemin = []; arrivee = null;
   const u = paysanMesh.userData; u.chasse = null; u.angle = Math.atan2(pv.x - pp.x, pv.z - pp.z); paysanMesh.rotation.y = u.angle;
-  u.attaque = { t: 0, classe, base: u.angle, contreVoleur: true };
+  u.attaque = { t: 0, classe, base: u.angle, contreVoleur: true, vers: pv };
 }
 /* LA POURSUITE DU VOLEUR (23/10/2026, « en Iop, quand on veut taper un mec de VSA, le perso est un peu debile : il court, passe a travers, puis fait demi-tour
    pour le rattraper a chaque fois », Mathieu) : avant, il courait vers la case ou ETAIT le voleur et ne frappait qu'au bout de son chemin. Maintenant il le suit :
@@ -1008,7 +1008,7 @@ function effetFrappe(classe, pv, auImpact, feu) {
 function frapper(classe) {
   if (!voleur) return;
   const pv = voleur.m.position.clone(); pv.y += 0.8;
-  const msg = { cra: 'Ta flèche siffle : le voleur de VSA détale, bredouille !', iop: 'Un grand coup d\'épée du Iop : le voleur de VSA détale, bredouille !', osa: 'Clac ! Un coup de fouet de l\'Osamodas : le voleur de VSA détale, bredouille !' }[classe];
+  const msg = { cra: 'Ta flèche siffle : le voleur de VSA détale, bredouille !', iop: 'Un grand coup d\'épée du Iop : le voleur de VSA détale, bredouille !', osa: 'Clac ! Un coup de fouet de l\'Osamodas : le voleur de VSA détale, bredouille !', roub: 'Pan ! Une balle du Roublard : le voleur de VSA détale, bredouille !', enu: 'Un kama en plein front : le voleur de VSA détale, bredouille !', sacri: 'Un coup de poing du Sacrieur : le voleur de VSA détale, bredouille !' }[classe]; /* (26/12/2026 : les classes recentes avaient le message passe-partout, sans ce que le voleur laisse) */
   const portee = () => Math.hypot(voleur.m.position.x - paysanMesh.position.x, voleur.m.position.z - paysanMesh.position.z) <= porteeClasse(classe) + 0.6; /* (au moment du coup : il a pu s'eloigner) */
   effetFrappe(classe, pv, () => { if (voleur && (classe === 'cra' || portee())) blesserVoleur(statsPerso().deg, msg, classe === 'iop' ? 1.2 : 0.6); }); /* le coup d'epee du Iop le sonne plus longtemps */
 }
@@ -1036,7 +1036,7 @@ function chasserDeLoin(p, fin, approche) {
   }
   chemin = []; arrivee = null; u.angle = Math.atan2(q.x - pp.x, q.z - pp.z);
   const cible = new T.Vector3(q.x, q.y + 0.6, q.z);
-  u.attaque = { t: 0, classe, base: u.angle, tour: false, surFrappe: () => effetFrappe(classe, cible, fin) };
+  u.attaque = { t: 0, classe, base: u.angle, tour: false, vers: cible, surFrappe: () => effetFrappe(classe, cible, fin) }; /* (vers : le geste de l'Enutrof change selon la distance, essai-enutrof.js) */
 }
 function chasserVoleur(parArbalete) {
   if (!voleur || voleur.etat === 'fuite' || voleur.etat === 'parti') return; /* (un voleur qui a deja vole se rattrape par blesserVoleur) */

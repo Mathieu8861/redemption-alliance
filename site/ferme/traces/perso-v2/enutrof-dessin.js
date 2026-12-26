@@ -34,10 +34,11 @@ window.enuDessin = window.enuDessin || (() => {
     G.userData.dessin = L; return peau; }
 
   /* les pieces : posees dans la pose du modele, chacune accrochee a son os par l'inverse de liaison */
-  const OS_PIECES = { coffre: 'mixamorigSpine2', cheveux: 'mixamorigHead', pelle: 'pioche' };
+  const OS_PIECES = { coffre: 'mixamorigSpine2', cheveux: 'mixamorigHead', pelle: 'pioche' }, TAILLE_COFFRE = 0.8;   /* (26/12/2026, « reduire la taille de notre coffre sac dans le dos de 20 % », Mathieu : il rapetisse contre le dos, sans s'en decoller) */
   function pieces(G, peau, gl, recul, P_) { const sk = peau.skeleton;
     for (const [n, b0] of Object.entries(OS_PIECES)) { const src = gl.scene.getObjectByName(n), i = sk.bones.findIndex((b) => b.name === b0); if (!src || i < 0) { console.warn('enutrof du dessin : piece ou os manquant', n); continue; }
-      const pc = src.clone(true), poser = (z) => new T.Matrix4().copy(sk.boneInverses[i]).multiply(new T.Matrix4().makeTranslation(0, 0, z)).multiply(src.matrixWorld);
+      const B = n === 'coffre' ? new T.Box3().setFromObject(src) : null, c = B && new T.Vector3((B.min.x + B.max.x) / 2, B.min.y + (B.max.y - B.min.y) * 0.28, B.max.z);
+      const pc = src.clone(true), poser = (z) => { const M = new T.Matrix4().copy(sk.boneInverses[i]).multiply(new T.Matrix4().makeTranslation(0, 0, z)); if (c) M.multiply(new T.Matrix4().makeTranslation(c.x, c.y, c.z)).multiply(new T.Matrix4().makeScale(TAILLE_COFFRE, TAILLE_COFFRE, TAILLE_COFFRE)).multiply(new T.Matrix4().makeTranslation(-c.x, -c.y, -c.z)); return M.multiply(src.matrixWorld); };
       pc.traverse((x) => { if (x.isMesh) { habiller(x, String(x.material.name || 'peau'), x.material.map); if (n === 'pelle') delete x.userData.matPiece; } });   /* (matPiece : ses couleurs a lui, 29zzx ; la pioche garde celles de l'arme) */ poser(0).decompose(pc.position, pc.quaternion, pc.scale);
       if (n === 'coffre') { pc.userData.pres = pc.position.clone(); pc.userData.loin = new T.Vector3().setFromMatrixPosition(poser(-recul)); }
       if (n === 'pelle') { /* la pointe de la lame et le bas du manche, dans le repere de la piece (l'os « pioche » : le manche le long de y, la lame du cote des x) */
@@ -50,14 +51,14 @@ window.enuDessin = window.enuDessin || (() => {
   /* UNE PIOCHE PAR PANOPLIE (25/12/2026, « pense a lui creer ses armes en jeu aussi, et l'Enutrof pareil », Mathieu) : tete et manche faits dans blender/armes-classes/pioches.py,
      dans le repere de l'os « pioche » (le poing a l'origine, le manche le long de y, la pointe du cote des x), aux mesures de la pioche d'origine : les mains, les gestes et
      l'appui au sol ne bougent pas. Un fichier par pioche, charge quand elle est portee ; en attendant (ou si le fichier manque), la pioche d'origine prend sa couleur. */
-  const PIOCHES = ['bouftou', 'chafer', 'bwork', 'craqueleur', 'dragoeuf', 'wabbit', 'boufcoul', 'dragoncochon', 'kanniboul', 'tortue', 'ecorce', 'croquevase', 'crachopaud', 'scieur', 'assassin',
-    'leg:wawabbit', 'leg:koulosse', 'leg:moon', 'leg:corail', 'leg:dcochon', 'leg:chene', 'leg:ancestral'], DOS_ARMES = 'assets/modeles/essais/persos/armes-classes/', VERSION_ARMES = '2';
+  const PIOCHES = ['base', 'bouftou', 'chafer', 'bwork', 'craqueleur', 'dragoeuf', 'wabbit', 'boufcoul', 'dragoncochon', 'kanniboul', 'tortue', 'ecorce', 'croquevase', 'crachopaud', 'scieur', 'assassin',
+    'leg:wawabbit', 'leg:koulosse', 'leg:moon', 'leg:corail', 'leg:dcochon', 'leg:chene', 'leg:ancestral'], DOS_ARMES = 'assets/modeles/essais/persos/armes-classes/', VERSION_ARMES = '3';
   const K_PIOCHE = { h: 1.0355, f: 1 };   /* (la pioche de l'homme est celle de la femme, un peu plus grande : mesure sur les deux pioches d'origine) */
   const NOM_P12 = { couverclard: 'scieur', mechecourte: 'assassin' };   /* (les deux panoplies du palier 12 : le nom de leurs icones) */
   function pioche(pc, couleur, leg, th) { if (!pc) return; th = NOM_P12[th] || th; const D = pc.userData, tour = D.tour = (D.tour || 0) + 1; teindrePioche(pc, couleur, leg);
     if (!D.deBase) D.deBase = { bout: D.bout, bas: D.bas, enfants: pc.children.slice(), seule: pc.isMesh ? pc.geometry : null };
     const rendre = () => { if (D.forme) pc.remove(D.forme); D.forme = null; D.deBase.enfants.forEach((x) => { x.visible = true; }); D.bout = D.deBase.bout; D.bas = D.deBase.bas; };
-    if (!PIOCHES.includes(th)) { rendre(); return; }
+    if (!PIOCHES.includes(th)) th = 'base'; /* (26/12/2026 : la pioche de depart a son fichier, la foreuse d'un cote et un vrai pic de mineur de l'autre ; « la lame est fine, on dirait plutot une faux », Mathieu) */
     chargerArme('pioche-' + th.replace('leg:', '')).then((gl) => { if (D.tour !== tour) return; const src = gl.scene.getObjectByName('pioche'); if (!src) return; rendre();
       const k = D.homme ? K_PIOCHE.h : K_PIOCHE.f, o = new T.Group(), f = src.clone(true); f.traverse((x) => { if (x.isMesh) { habiller(x, String(x.material.name || 'peau'), x.material.map); delete x.userData.matPiece; } });
       o.name = 'pioche-forme'; o.add(f); pc.updateMatrix(); const inv = pc.matrix.clone().invert(); inv.clone().multiply(new T.Matrix4().makeScale(k, k, k)).decompose(o.position, o.quaternion, o.scale); pc.add(o); D.forme = o; D.deBase.enfants.forEach((x) => { x.visible = false; });

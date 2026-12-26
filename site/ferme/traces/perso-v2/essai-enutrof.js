@@ -175,7 +175,7 @@ window.__suivi = window.__suivi || ((G, P) => {   /* (le suivi doux du perso, co
       const a = u.attaque || null;
       if (u.enVol && E.dessin && u.enuVol) { /* (la Galerie : « creuser » puis « sortir » gardent la main) */ }
       else if (u.enVol) { if (etat !== 'bond_1') { etat = null; jouer('bond_1', 0.08, 1.25); } occupeJusque = now + 120; }
-      else if (a && a !== attaqueVue) { attaqueVue = a; dernierCoup = now; if (a.enuGeste) a.enuGeste(I); else if (o.enu()) { const c = o.cibleCombat(), dd = c ? Math.hypot(c.x - p.x, c.z - p.z) : 99; (dd <= (typeof ENU !== 'undefined' ? ENU.melee + 0.6 : 3.6) ? I.coup : I.lancer)(); } }
+      else if (a && a !== attaqueVue) { attaqueVue = a; dernierCoup = now; if (a.enuGeste) a.enuGeste(I); else if (o.enu()) { const c = o.cibleCombat() || a.vers, dd = c ? Math.hypot(c.x - p.x, c.z - p.z) : 99; (dd <= (typeof ENU !== 'undefined' ? ENU.melee + 0.6 : 3.6) ? I.coup : I.lancer)(); } }
       if (now < occupeJusque) { an.mixer.update(dt); tenirPelle(etat, dt); if (window.capesSquelette && !E.dessin) capesSquelette.ressorts(G, dt); return; }
       /* LA MARCHE (« elle est lente ») : la marche de base ralentie, a petits pas ; elle ne court qu'au-dela de 3,6 */
       if (etat && /^(marche|course)/.test(etat) ? vit > 0.25 : vit > 0.5) {

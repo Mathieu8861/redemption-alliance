@@ -191,6 +191,6 @@ const MINEUR = (() => {
     90: { icone: 'sortbase-enu-90', nom: 'Ruée vers l\'or', niv: 90, recharge: R.recharge, teinte: '#ffe08a', desc: 'Pendant ' + R.duree + ' s, il court ' + pc(R.vitesse) + ' % plus vite et chacun de ses coups, pioche ou kama, ricoche sur ' + R.ricochets + ' autres monstres (' + pc(R.part) + ' % de ses dégâts à chaque rebond).',
       lancer: () => rueeOr() } }; }
   if (typeof SORTS_BASE !== 'undefined' && typeof ENU !== 'undefined') Object.defineProperty(SORTS_BASE, 'enu', { value: sorts(), enumerable: false, configurable: true });
-  return { charger, veine, lancerWagonnet, creuserGalerie, rueeOr, ricochet, eclatPlante, filonOuvert, fievre, grisou, dorer, PIECES, ROUES, pieces: { cristal, rail, wagonnet, tas, grandePioche } };
+  return { charger, veine, lancerWagonnet, creuserGalerie, rueeOr, ricochet, eclatPlante, filonOuvert, fievre, grisou, dorer, filet, PIECES, ROUES, pieces: { cristal, rail, wagonnet, tas, grandePioche } };
 })();
 window.MINEUR = MINEUR;
