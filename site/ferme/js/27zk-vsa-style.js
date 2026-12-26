@@ -5,18 +5,18 @@
    que montrer. Sur le seul compte de Mathieu (VSA_STYLE_ICI) ; les joueurs gardent les anciens modeles et ne chargent rien de tout cela. A la sortie : VSA_STYLE_ICI = STYLE_LA */
 const VSA_STYLE_ICI = P12_ICI;
 if (VSA_STYLE_ICI && window.ELANCES12) {
-const { matiereEl } = window.ELANCES12, VERSION_VS = '20261226c';
+const { matiereEl } = window.ELANCES12, VERSION_VS = '20261226d';
 /* f : ses fichiers (plusieurs : des gars differents) ; k : du fichier a sa taille en jeu ; e : l'echelle du modele d'avant (celle que lit le jeu) ; h : sa hauteur pour le jeu ;
    sac : la taille de son sac vide (large, haut, profond : la toile pend, plate), null sans sac ; v : la vitesse au sol de chaque allure, en cases du jeu par seconde (gestes.py glb) ; b : la boite que touche la souris (large, haut, profond) */
 const E_VS = 0.5 * TAILLE_VOLEUR, H_VS = 1.7 * TAILLE_VOLEUR;
 const VSA_FICHES = {
-  voleur: { f: ['voleur1', 'voleur2', 'voleur3'], k: [0.7662, 0.7513, 0.7139], e: E_VS, h: H_VS, b: [0.62, 1.22, 0.62], sac: [0.72, 0.96, 0.44], v: [{ marche_1: 0.798, course_1: 3.268, charge_1: 2.003, fuite_1: 3.268 }, { marche_1: 0.732, course_1: 3.054, charge_1: 1.897, fuite_1: 3.054 }, { marche_1: 0.759, course_1: 3.195, charge_1: 2.046, fuite_1: 3.195 }] },
-  voleurMonte: { f: ['voleurMonte'], k: [0.7934], e: 1, h: 2.4, b: [0.7, 2.1, 2.1], sac: [0.72, 0.96, 0.44], v: [{ marche_1: 1.368, course_1: 5.941, charge_1: 5.174 }] },
-  parachutiste: { f: ['parachutiste'], k: [0.7438], e: E_VS, h: H_VS, b: [0.62, 1.1, 0.62], sac: [0, 0, 0], v: [{ marche_1: 0.775, course_1: 3.063, charge_1: 1.944, fuite_1: 3.063 }] },
-  fumigene: { f: ['fumigene'], k: [0.7662], e: E_VS, h: H_VS, b: [0.62, 1.22, 0.62], sac: [0, 0, 0], v: [{ marche_1: 0.798, course_1: 3.22, charge_1: 2.003, fuite_1: 3.22 }] },
-  saboteur: { f: ['saboteur'], k: [0.744], e: E_VS, h: H_VS, b: [0.62, 1.15, 0.62], sac: [0, 0, 0], v: [{ marche_1: 0.775, course_1: 3.225, charge_1: 1.944, fuite_1: 3.225 }] },
-  demenageur: { f: ['demenageur'], k: [1.0061], e: 0.5, h: 1.85, b: [1.3, 1.8, 1.2], sac: [0.86, 0.84, 0.74], v: [{ marche_1: 0.671, course_1: 1.994, charge_1: 1.48, fuite_1: 1.994 }] },
-  omeho: { f: ['omeho'], k: [0.7838], e: 0.6, h: 1.75, b: [0.9, 1.7, 0.8], sac: null, v: [{ course_1: 3.193 }] } };
+  voleur: { f: ['b_voleur', 'b_voleur2', 'b_voleur3'], k: [0.7453, 0.8016, 0.7913], e: E_VS, h: H_VS, b: [0.62, 1.22, 0.62], sac: [0.72, 0.96, 0.44], v: [{ marche_1: 0.776, course_1: 3.178, charge_1: 1.948, fuite_1: 3.178 }, { marche_1: 0.781, course_1: 3.259, charge_1: 2.024, fuite_1: 3.259 }, { marche_1: 0.841, course_1: 3.542, charge_1: 2.268, fuite_1: 3.542 }] },
+  voleurMonte: { f: ['b_voleurMonte'], k: [0.7798], e: 1, h: 2.4, b: [0.7, 2.1, 2.1], sac: [0.72, 0.96, 0.44], v: [{ marche_1: 1.345, course_1: 5.839, charge_1: 5.086 }] },
+  parachutiste: { f: ['b_parachutiste'], k: [0.6898], e: E_VS, h: H_VS, b: [0.62, 1.1, 0.62], sac: [0, 0, 0], v: [{ marche_1: 0.719, course_1: 2.841, charge_1: 1.803, fuite_1: 2.841 }] },
+  fumigene: { f: ['b_fumigene'], k: [0.7643], e: E_VS, h: H_VS, b: [0.62, 1.22, 0.62], sac: [0, 0, 0], v: [{ marche_1: 0.796, course_1: 3.211, charge_1: 1.998, fuite_1: 3.211 }] },
+  saboteur: { f: ['b_saboteur'], k: [0.6925], e: E_VS, h: H_VS, b: [0.62, 1.15, 0.62], sac: [0, 0, 0], v: [{ marche_1: 0.721, course_1: 3.001, charge_1: 1.81, fuite_1: 3.001 }] },
+  demenageur: { f: ['b_demenageur'], k: [0.9784], e: 0.5, h: 1.85, b: [1.3, 1.8, 1.2], sac: [0.86, 0.84, 0.74], v: [{ marche_1: 0.652, course_1: 1.939, charge_1: 1.439, fuite_1: 1.939 }] },
+  omeho: { f: ['b_omeho'], k: [0.7696], e: 0.6, h: 1.75, b: [0.9, 1.7, 0.8], sac: null, v: [{ course_1: 3.135 }] } };
 /* LEURS TAILLES, calees sur le perso (26/12/2026, « il faudrait qu'ils fassent 90 % de la taille d'un Cra, les normaux, et les gros, deux fois ma taille », Mathieu ; ils etaient a 72 %
    d'un perso depuis le 17/10/2026, a sa demande aussi). Un Cra fait 1,60 sans coiffe : crane contre crane, un voleur est a 90 % (1,62 avec sa capuche), le voleur monte sur la meme echelle,
    le Demenageur a deux fois un Cra (3,27), Omeho, le chef, a peine plus grand que toi. Le modele, la zone ou l'on clique, la barre de vie, l'ombre et la carrure (les coups qui portent) suivent
