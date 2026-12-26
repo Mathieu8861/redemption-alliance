@@ -1,7 +1,9 @@
 'use strict';
 /* LES GARDIENS QUI GRANDISSENT (26/12/2026, « commence à créer de nouveaux gardiens aussi en plus de Newton et de Masdog, certains seront en boutique », « fais des créatures mignonnes
    qui évoluent », « en rapport avec le jeu et l'univers de monstres qu'on a déjà », Mathieu). Cinq lignées, trois stades chacune. Sur son compte seulement (P12_ICI, puis gevIci).
-   - Newton et Masdog ne changent pas : ils tiennent la maison. Un gardien qui grandit s'installe chez eux, un seul garde la ferme à la fois, on garde tous les siens ;
+   - un gardien qui grandit s'installe dans la maison de Newton ou de Masdog, un seul garde la ferme à la fois, on garde tous les siens ;
+   - NEWTON ET MASDOG AUSSI (26/12/2026, « on a 3 formes actuellement sur les nôtres ? », dessins validés « très bien », Mathieu) : chaton, chat, panthère ; chiot, jeune loup, Meulou (MAISON, plus bas).
+     Leur état reste dans S_.gardien (type, rassasie), avec s et xp en plus ; ceux qui en ont déjà un l'ont adulte, avec les mêmes chiffres et les mêmes pouvoirs qu'avant ;
    - l'expérience vient des repas, d'une caresse par jour et des voleurs chassés ; deux seuils, et une vraie scène d'évolution que le joueur lance ;
    - la sauvegarde : S_.gardienEvo, à part, créée seulement quand le premier arrive ; S_.gardien (Newton ou Masdog) reste valable si tout cela est refermé ;
    - rien de lourd n'est chargé avant d'en avoir un (un fichier par stade : blender/gardiens-v2, assets/modeles/jeu/gardiens). Chiffres et choix à valider : GARDIENS.md. */
@@ -47,23 +49,39 @@ const LIGNEES = {
     caresses: ['allume sa lampe en plein jour. C’est l’émotion.', 'te tend une patte pleine de terre. C’est un cadeau.', 'retrousse le nez et éternue.'],
     evolue: ['Les griffes ont poussé, la lampe aussi. Ta pelouse est prévenue.', 'Casque de chef, griffes d’acier : chaque galerie porte désormais sa signature.'] }
 };
+/* les deux de la maison (S_.gardien) : hors des listes (la boutique, « les cinq gardiens »), mais du même bois. Mêmes repas, mêmes chiffres et mêmes pouvoirs qu'avant à l'âge adulte (14c-gardien.js).
+   Adulte, il garde son allure de tous les jours sur la ferme (F.vue, au choix) et ne prend sa dernière forme que devant les voleurs. */
+const GEV_M = (l) => { const G = GARDIENS[l]; return { maison: true, nom: G.nom, deg: G.deg, cadence: G.cadence, vitesse: G.vitesse, heures: G.heures, force: [0.9, 0.95, 1], recharge: RECHARGE_POUVOIR, combien: [1, 1, 1], ou: 'maison', feu: null, mange: [[G.proie === 'Tofu' ? 'tofu' : 'bouftou', 1]],
+  pouvoir: G.pouvoirNom, pouvoirTxt: () => G.pouvoirTxt, cible: G.cible, texte: G.texte, caresses: G.caresses.map((t) => t.replace(/^(Newton|Masdog) /, '')), trouver: '', indice: () => '' }; };
+[['chat', { lignee: 'Newton, le chat', famille: 'ta maison', noms: ['Chaton', 'Chat', 'Panthère'], pas: [[0.723, 7.875], [0.903, 9.306], [1.178, 7.837]], teinte: '#c8ff6e', seTransforme: 'en panthère',
+    evolue: ['Il a pris du ventre et de l’assurance. Le canapé est à lui.', 'Les crocs ont poussé. Il réclame toujours ses caresses à la même heure.'] }],
+  ['chien', { lignee: 'Masdog, le chien', famille: 'ta maison', noms: ['Chiot', 'Jeune loup', 'Meulou'], pas: [[0.702, 8.062], [0.992, 10.256], [1.201, 8.388]], teinte: '#b9a2ff', seTransforme: 'en Meulou',
+    evolue: ['Les pattes ont poussé avant le reste. Il fait semblant que c’était prévu.', 'Les cornes ont tourné, la crinière a suivi. Les voleurs, eux, ont changé de trottoir.'] }]
+].forEach(([l, L]) => Object.defineProperty(LIGNEES, l, { value: Object.assign(GEV_M(l), L), enumerable: false }));
 const GEV_CHANCES = { loup: { p: 0.02, sur: 40 }, gelee: { p: 0.08, sur: 12 }, bois: { p: 0.005, sur: 120 } }; /* (la chance à chaque fois, et le nombre de fois où il vient à coup sûr) */
-const GEV_PRETS = { loup: [1, 2, 3], oeuf: [1, 2, 3], gelee: [1, 2, 3], bois: [1, 2, 3], taupe: [1, 2, 3] }; /* les stades dont le fichier du jeu existe (les lignées arrivent une par une ; les autres se voient dans la collection, pas encore à prendre) */
-['loup1', 'loup2', 'loup3', 'oeuf1', 'oeuf2', 'oeuf3', 'gelee1', 'gelee2', 'gelee3', 'bois1', 'bois2', 'bois3', 'taupe1', 'taupe2', 'taupe3'].forEach((n) => { VERSIONS_FICHIERS[n + '.glb'] = VERSION_GEV; });
+const GEV_PRETS = { loup: [1, 2, 3], oeuf: [1, 2, 3], gelee: [1, 2, 3], bois: [1, 2, 3], taupe: [1, 2, 3], chat: [1, 2, 3], chien: [1, 2, 3] }; /* les stades dont le fichier du jeu existe (les lignées arrivent une par une ; les autres se voient dans la collection, pas encore à prendre) */
+['loup1', 'loup2', 'loup3', 'oeuf1', 'oeuf2', 'oeuf3', 'gelee1', 'gelee2', 'gelee3', 'bois1', 'bois2', 'bois3', 'taupe1', 'taupe2', 'taupe3', 'chat1', 'chat2', 'chat3', 'chien1', 'chien2', 'chien3'].forEach((n) => { VERSIONS_FICHIERS[n + '.glb'] = VERSION_GEV; });
 
 /* ---------- l'état ---------- */
 const gevEtat = () => { const E = S_.gardienEvo || (S_.gardienEvo = { actif: null, L: {}, trouve: {} }); if (!E.L) E.L = {}; if (!E.trouve) E.trouve = {}; return E; };
 const gevLu = () => (S_ && S_.gardienEvo) || { actif: null, L: {}, trouve: {} }; /* (lire sans rien créer) */
-const gevActif = () => { if (!S_ || !S_.gardienEvo || !S_.gardienEvo.actif || !gevIci() || !S_.gardien) return null; const l = S_.gardienEvo.actif; return LIGNEES[l] && gevLu().L[l] && gevPret(l, gevLu().L[l].s) ? l : null; };
+const gevMaison = () => (S_ && S_.gardien && LIGNEES[S_.gardien.type] && gevIci() ? S_.gardien.type : null); /* (Newton ou Masdog, celui de la maison) */
+const gevActif = () => { if (!S_ || !S_.gardien || !gevIci()) return null; const l = gevLu().actif; return l && LIGNEES[l] && gevLu().L[l] && gevPret(l, gevLu().L[l].s) ? l : gevMaison(); };
 const gevPret = (l, s) => !!(GEV_PRETS[l] && GEV_PRETS[l].includes(s));
-const gevFiche = (l) => gevLu().L[l] || null, gevStade = (l) => { const F = gevFiche(l); return F ? Math.max(1, Math.min(3, F.s || 1)) : 1; };
-const gevNom = (l) => { const F = gevFiche(l); return (F && F.nom) || LIGNEES[l].noms[gevStade(l) - 1]; }; /* (sans nom à lui, il porte celui de son stade) */
+const gevFiche = (l) => { if (!LIGNEES[l] || !LIGNEES[l].maison) return gevLu().L[l] || null; const F = S_ && S_.gardien; if (!F || F.type !== l) return null; if (F.s === undefined) { F.s = 3; F.xp = GEV.seuils[2]; } return F; }; /* (adopté avant tout cela : il est déjà adulte) */
+const gevDouble = (l) => { const F = LIGNEES[l].maison && gevFiche(l); return !!F && F.s >= 3; }; /* (adulte, il a deux allures : celle de tous les jours et celle de la VSA) */
+const gevVue = (l) => { const F = gevFiche(l); return gevDouble(l) ? Math.max(1, Math.min(3, F.vue || 2)) : gevStade(l); }; /* (ce qu'on voit de lui au calme) */
+const gevForme = (l) => (gevDouble(l) && gev && gev.l === l && gev.eveil ? 3 : gevVue(l)); /* (ce qu'on voit de lui maintenant) */
+const gevGarder = (l) => (l ? (gevDouble(l) ? [l + gevVue(l), l + 3] : [l + gevStade(l)]) : []); /* (les fichiers à garder en mémoire) */
+const gevStade = (l) => { const F = gevFiche(l); return F ? Math.max(1, Math.min(3, F.s || 1)) : 1; };
+const gevNom = (l) => { if (LIGNEES[l].maison) return LIGNEES[l].nom; const F = gevFiche(l); return (F && F.nom) || LIGNEES[l].noms[gevStade(l) - 1]; }; /* (sans nom à lui, il porte celui de son stade) */
 const gevIco = (l, s) => 'assets/icones/gardien-' + l + s + '.webp?v=' + VERSION_GEV;
 const gevE = (l, m, f, s) => ((LIGNEES[l].elle || [])[(s || gevStade(l)) - 1] ? f : m); /* (il ou elle, selon le nom affiché : Tremblotin et Gelaquin, puis la Gelée Impériale ; Taupinet et Grattefond, puis la Taupe-Modèle) */
-const gevRepasMs = () => GEV.heures * 60 * MIN, gevRepas = (F) => Math.max(0, Math.ceil((F.rassasie - Date.now()) / gevRepasMs() - 1e-6)), gevFaim = (F) => Date.now() >= F.rassasie;
+const gevHeures = (l) => LIGNEES[l].heures || GEV.heures, gevRepasMs = (l) => gevHeures(l) * 60 * MIN, gevRepas = (F, l) => Math.max(0, Math.ceil((F.rassasie - Date.now()) / gevRepasMs(l) - 1e-6)), gevFaim = (F) => Date.now() >= F.rassasie;
 const gevPeutGrandir = (l) => { const F = gevFiche(l); return !!F && F.s < 3 && F.xp >= GEV.seuils[F.s] && gevPret(l, F.s + 1); };
-const gevDeg = (l) => Math.max(1, Math.round(statsPerso().deg * LIGNEES[l].deg * GEV.force[gevStade(l) - 1] * (1 + (typeof bonusArmureGardien === 'function' ? bonusArmureGardien() : 0))));
-const gevPct = (l, s) => Math.round(LIGNEES[l].deg * GEV.force[s - 1] * 100);
+const gevForce = (l) => LIGNEES[l].force || GEV.force;
+const gevDeg = (l) => Math.max(1, Math.round(statsPerso().deg * LIGNEES[l].deg * gevForce(l)[gevStade(l) - 1] * (1 + (typeof bonusArmureGardien === 'function' ? bonusArmureGardien() : 0))));
+const gevPct = (l, s) => Math.round(LIGNEES[l].deg * gevForce(l)[s - 1] * 100);
 const gevVitesse = (l) => LIGNEES[l].vitesse * (1 + (typeof statArmureGardien === 'function' ? statArmureGardien('vitesse') : 0));
 const gevRecharge = (l) => LIGNEES[l].recharge - (typeof statArmureGardien === 'function' ? statArmureGardien('recharge') : 0);
 const gevEch = (l) => LIGNEES[l].ech || GEV.ech;
@@ -83,7 +101,18 @@ function gevCharger(l, s) {
   }).catch((e) => { delete GEV_GLB[cle]; throw e; }));
 }
 /* (un stade qu'on ne montre plus rend sa mémoire à la carte graphique) */
-function gevOublier(sauf) { Object.keys(GEV_GLB).forEach((k) => { if (sauf.includes(k)) return; const P = GEV_GLB[k]; delete GEV_GLB[k]; P.then((K) => K.M.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); if (o.material.map) o.material.map.dispose(); o.material.dispose(); } })).catch(() => {}); }); }
+function gevOublier(sauf) { Object.keys(GEV_ARM).forEach((k) => { const [q, n] = k.split('-'); if (sauf.includes(q) && +n === gevArmureDe(q.replace(/\d$/, ''))) return; const P = GEV_ARM[k]; delete GEV_ARM[k]; P.then((m) => { m.geometry.dispose(); m.material.map.dispose(); m.material.dispose(); }).catch(() => {}); });
+  Object.keys(GEV_GLB).forEach((k) => { if (sauf.includes(k)) return; const P = GEV_GLB[k]; delete GEV_GLB[k]; P.then((K) => K.M.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); if (o.material.map) o.material.map.dispose(); o.material.dispose(); } })).catch(() => {}); }); }
+/* L'ARMURE DE NEWTON ET DE MASDOG (26/12/2026) : quatre niveaux coulés sur chacun de leurs six corps (blender/gardiens-v2/armure.py), un petit fichier chacun, chargé seulement quand il la porte. Ses pièces sont pesées sur
+   le même squelette : on les branche sur les os du corps, et elles suivent tous les gestes. Il la garde au calme comme en VSA (« la même, en petit », Mathieu, 23/11) */
+const GEV_ARM = {}, gevArmureDe = (l) => (LIGNEES[l].maison && typeof niveauArmureGardien === 'function' ? Math.min(4, niveauArmureGardien()) : 0);
+[1, 2, 3, 4].forEach((n) => ['chat', 'chien'].forEach((l) => [1, 2, 3].forEach((s) => { VERSIONS_FICHIERS['armure-' + l + s + '-' + n + '.glb'] = VERSION_GEV; })));
+function gevChargerArmure(cle) { return GEV_ARM[cle] || (GEV_ARM[cle] = new Promise((ok, ko) => chargeur.load(GEV_DOSSIER + 'armure-' + cle + '.glb?v=' + VERSION_MODELES, ok, undefined, ko)).then((gl) => { let m = null; gl.scene.traverse((o) => { if (o.isSkinnedMesh) m = o; }); const map = m.material.map; map.magFilter = map.minFilter = T.NearestFilter; map.generateMipmaps = false; map.encoding = T.LinearEncoding; map.needsUpdate = true; return m; }).catch((e) => { delete GEV_ARM[cle]; throw e; })); }
+function gevArmer(C, n) { /* C : un corps de gevCorps ; n : 0 à 4 */
+  if (C.armN === n) return; C.armN = n; if (C.arm) { C.arm.parent.remove(C.arm); C.arm.material.dispose(); C.arm = null; } if (!n) return;
+  gevChargerArmure(C.l + C.s + '-' + n).then((a) => { if (C.armN !== n || C.mort) return; let b = null; C.c.traverse((o) => { if (o.isSkinnedMesh) b = o; }); const os = a.skeleton.bones.map((x) => C.c.getObjectByName(x.name)); if (!b || os.some((x) => !x)) return;
+    const m = new T.SkinnedMesh(a.geometry, gevMatiere(a.material.map, C.U)); m.frustumCulled = false; m.castShadow = m.receiveShadow = false; m.raycast = () => {}; m.position.copy(b.position); m.quaternion.copy(b.quaternion); m.scale.copy(b.scale); b.parent.add(m); m.bind(new T.Skeleton(os, a.skeleton.boneInverses), a.bindMatrix); C.arm = m; }).catch(() => { setTimeout(() => { if (C.armN === n) C.armN = -1; }, 5000); });
+}
 /* la matière des bêtes dessinées (matiereEl : aplats, ombre franche), plus deux choses : la nuit de la ferme, et la silhouette de lumière d'une évolution */
 function gevMatiere(map, U) {
   const m = new T.MeshToonMaterial({ color: '#ffffff', map, gradientMap: grad, skinning: true, side: T.DoubleSide }); if (window.ELANCES12) window.ELANCES12.matiereEl(m); const f0 = m.onBeforeCompile;
@@ -108,17 +137,17 @@ function gevCorps(K, l, s) { /* un corps vivant : { g, jouer, maj, tete, U, jete
   c.traverse((o) => { if (o.isMesh) { o.material = gevMatiere(o.material.map, U); mats.push(o.material); o.frustumCulled = false; o.castShadow = o.receiveShadow = false; o.raycast = () => {}; } });
   const mx = new T.AnimationMixer(c), A = {}; Object.keys(K.clips).forEach((k) => { A[k] = mx.clipAction(K.clips[k]); });
   const os = (n) => c.getObjectByName(n), tete = os('tete'), F = K.feux.length && L.feu ? gevFeux(L.feu, K.feux.length) : null, FO = K.feux.map((f, i) => ({ o: os(f.os), f, g: (i * 7.31) % 10, d: new T.Vector3() })); if (F) g.add(F.m);
-  let enCours = null, nom = '', lacet = 0, t = Math.random() * 20;
+  let enCours = null, nom = '', lacet = 0, t = Math.random() * 20, tArm = 0;
   const C = { g, c, U, h: K.h, s, l, tete, regard: 0, clips: K.clips, get geste() { return nom; },
     jouer(n, o) { o = o || {}; const a = A[n] || A.repos; if (!a) return 0; if (n === nom && !o.repart) { a.timeScale = o.vit || 1; return a.getClip().duration / (o.vit || 1); }
       const av = enCours; a.reset(); a.setLoop(o.une ? T.LoopOnce : T.LoopRepeat, Infinity); a.clampWhenFinished = true; a.timeScale = o.vit || 1; a.enabled = true; a.setEffectiveWeight(1); a.play(); if (av && av !== a) a.crossFadeFrom(av, o.fondu == null ? 0.18 : o.fondu, false); enCours = a; nom = n; return a.getClip().duration / (o.vit || 1); },
     vit(v) { if (enCours) enCours.timeScale = v; },
-    maj(dt) { t += dt; mx.update(dt); if (tete) { lacet += (C.regard - lacet) * Math.min(1, dt * 5); if (Math.abs(lacet) > 0.002) tete.quaternion.premultiply(gevQ1.setFromAxisAngle(gevHaut, lacet)); }
+    maj(dt) { t += dt; if (t > tArm) { tArm = t + 0.5; gevArmer(C, gevArmureDe(l)); } mx.update(dt); if (tete) { lacet += (C.regard - lacet) * Math.min(1, dt * 5); if (Math.abs(lacet) > 0.002) tete.quaternion.premultiply(gevQ1.setFromAxisAngle(gevHaut, lacet)); }
       if (!F) return; F.m.visible = g.visible && U.blanc.value < 0.5; if (!F.m.visible) return; g.updateMatrixWorld(true); const e = g.getWorldScale(gevV2).x, P = F.A.iP.array, D = F.A.iD.array, Q = F.A.iQ.array; F.U.uT.value = t * 0.85;
       FO.forEach((x, i) => { if (!x.o) return; x.o.getWorldPosition(gevV1); P[i * 3] = gevV1.x; P[i * 3 + 1] = gevV1.y; P[i * 3 + 2] = gevV1.z; const d = gevV1.copy(x.f.d).applyQuaternion(x.o.getWorldQuaternion(gevQ1)); d.y += 0.5; d.normalize(); if (!x.d.lengthSq()) x.d.copy(d); x.d.lerp(d, Math.min(1, dt * 9));
         D[i * 3] = x.d.x; D[i * 3 + 1] = x.d.y; D[i * 3 + 2] = x.d.z; const v = 1 + 0.07 * Math.sin(t * 7 + i * 2.1); Q[i * 3] = x.f.L * 1.25 * e * v; Q[i * 3 + 1] = x.f.r * 2.5 * e; Q[i * 3 + 2] = x.g; }); Object.values(F.A).forEach((a) => { a.needsUpdate = true; }); },
-    jeter() { mx.stopAllAction(); mats.forEach((m) => m.dispose()); if (F) F.jeter(); if (g.parent) g.parent.remove(g); } };
-  C.jouer('repos', { fondu: 0 }); return C;
+    jeter() { C.mort = true; mx.stopAllAction(); mats.forEach((m) => m.dispose()); if (C.arm) C.arm.material.dispose(); if (F) F.jeter(); if (g.parent) g.parent.remove(g); } };
+  gevArmer(C, gevArmureDe(l)); C.jouer('repos', { fondu: 0 }); return C;
 }
 
 /* ---------- sur la ferme ---------- */
@@ -129,13 +158,17 @@ function gevCreer(l, s, K) {
   const ombre = new T.Mesh(new T.CircleGeometry(1, 24), new T.MeshBasicMaterial({ color: '#14301a', transparent: true, opacity: 0.26, depthWrite: false })); ombre.rotation.x = -Math.PI / 2; ombre.raycast = () => {}; scene.add(ombre);
   const e = gevEch(l), boite = new T.Mesh(new T.BoxGeometry(Math.max(0.7, (K.b.max.x - K.b.min.x) * e), Math.max(0.8, K.h * e), Math.max(0.9, (K.b.max.z - K.b.min.z) * e * 0.8)), new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); boite.userData.gardien = true; scene.add(boite); /* (pour le doigt : une peau animée se touche mal) */
   const bulle = document.createElement('div'); bulle.className = 'bulle ico rouge'; bulle.dataset.ancre = 'niche'; bulle.style.display = 'none'; bulle.innerHTML = icoB(LIGNEES[l].mange[0][0]); bulle.dataset.info = gevNom(l) + ' a faim : touche sa maison pour le nourrir'; bulle.dataset.cible = 'case:' + o.c0.id; zoneBulles.appendChild(bulle);
-  gev = { l, s, C, ombre, boite, bulle, rx: Math.max(0.3, (K.b.max.x - K.b.min.x) * e * 0.42), rz: Math.max(0.36, (K.b.max.z - K.b.min.z) * e * 0.34), x: p.x, y: p.y || 0, z: p.z, ry: p.ry || 0, etat: 'pause', t: 2 + Math.random() * 3, recharge: 0, mord: 0, geste: 0, bond: 0, k: 1, faimVue: false, horsVsa: 0, coups: [], evo: true };
-  gard = { evo: true, x: gev.x, y: gev.y, z: gev.z, ry: gev.ry }; C.jouer('assis', { fondu: 0 });
+  gev = { l, s, C, ombre, boite, bulle, av: K.b.max.z * e,  rx: Math.max(0.3, (K.b.max.x - K.b.min.x) * e * 0.42), rz: Math.max(0.36, (K.b.max.z - K.b.min.z) * e * 0.34), x: p.x, y: p.y || 0, z: p.z, ry: p.ry || 0, etat: 'pause', t: 2 + Math.random() * 3, recharge: 0, mord: 0, geste: 0, bond: 0, k: 1, faimVue: false, horsVsa: 0, coups: [], evo: true };
+  gard = { evo: true, x: gev.x, y: gev.y, z: gev.z, ry: gev.ry }; C.jouer('assis', { fondu: 0 }); if (gevDouble(l)) gevCharger(l, 3).catch(() => {}); /* (sa forme de combat attend, prête : aucun retard quand un voleur arrive) */
+}
+function gevHabiller(l, s, K) { /* il change d'allure sur place (Newton en panthère, Masdog en Meulou, et retour) */
+  const G = gev, e = gevEch(l), v = G.C.g.visible, C = gevCorps(K, l, s); G.C.jeter(); G.C = C; G.s = s; scene.add(C.g); C.g.visible = v; C.g.position.set(G.x, G.y, G.z); C.g.rotation.y = G.ry; G.boite.geometry.dispose(); G.boite.geometry = new T.BoxGeometry(Math.max(0.7, (K.b.max.x - K.b.min.x) * e), Math.max(0.8, K.h * e), Math.max(0.9, (K.b.max.z - K.b.min.z) * e * 0.8));
+  G.av = K.b.max.z * e; G.rx = Math.max(0.3, (K.b.max.x - K.b.min.x) * e * 0.42); G.rz = Math.max(0.36, (K.b.max.z - K.b.min.z) * e * 0.34); G.geste = 0; G.k = s === 3 ? 0.72 : 1.25; C.jouer('repos', { fondu: 0 });
 }
 function gevAssurer() { /* le bon corps, au bon stade ; false tant qu'il charge */
-  const l = gevActif(), s = gevStade(l), cle = l + s; if (gev && gev.l === l && gev.s === s) return true; if (!MODELES.maisonGardien) { chargerGardien(); return false; } if (gevAttend === cle) return !!gev && gev.l === l;
-  gevAttend = cle; gevCharger(l, s).then((K) => { if (gevAttend === cle) gevAttend = ''; if (gevActif() !== l || gevStade(l) !== s) return; gevCreer(l, s, K); if (!GEVP.can) gevOublier([cle]); }).catch(() => { setTimeout(() => { if (gevAttend === cle) gevAttend = ''; }, 4000); });
-  return false;
+  const l = gevActif(), s = gevForme(l), cle = l + s; if (gev && gev.l === l && gev.s === s) { gevAttend = ''; return true; } if (!MODELES.maisonGardien) { chargerGardien(); return false; } if (gevAttend === cle) return !!gev && gev.l === l;
+  gevAttend = cle; gevCharger(l, s).then((K) => { if (gevAttend === cle) gevAttend = ''; if (gevActif() !== l || gevForme(l) !== s) return; if (gev && gev.l === l && gevDouble(l)) gevHabiller(l, s, K); else gevCreer(l, s, K); if (!GEVP.can) gevOublier(gevGarder(l)); }).catch(() => { setTimeout(() => { if (gevAttend === cle) gevAttend = ''; }, 4000); });
+  return !!gev && gev.l === l && gevDouble(l); /* (il garde l'allure d'avant le temps de changer) */
 }
 const gevLoin = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 function gevTourner(a, v) { let d = a - gev.ry; d = Math.atan2(Math.sin(d), Math.cos(d)); gev.ry += d * Math.min(1, v); }
@@ -143,6 +176,7 @@ function gevChemin(c, fin) { const de = caseIci(gev.x, gev.z) || c, ch = c && de
 const gevNuit = () => { try { return Math.max(0, Math.min(1, typeof NUIT_J !== 'undefined' && NUIT_J ? NUIT_J.k || 0 : 0)); } catch (e) { return 0; } };
 function gevVoleurs() { return combat && combat.raid && !combat.fin ? combat.monstres.filter((mo) => mo.etat === 'actif' && mo.d.vole) : []; }
 function gevCible() {
+  if (gev && gev.l === 'chien') return cibleGardien(); /* (Masdog garde la grange : le voleur le plus près d'elle, 14c) */
   const V = gevVoleurs(); if (combat && combat.raid && !combat.fin) { if (!V.length) return null; const P = V.filter((mo) => mo.porte), Q = P.length ? P : V; return { mo: Q.reduce((a, b) => (gevLoin(b, gev) < gevLoin(a, gev) ? b : a)) }; }
   if (combat) return null; return voleur && voleurCiblable() ? { voleur: true } : null;
 }
@@ -160,21 +194,21 @@ function majGardienEvo(dt, s) {
   if (cible) { G.horsVsa = 0; if (!G.eveil) gevEveil(true); gevVsa(dt, s, cible, l); }
   else if (G.eveil) { G.horsVsa += dt; if (!(G.geste > 0)) C.jouer('repos'); G.geste -= dt; if (G.horsVsa > 1.2) gevEveil(false); }
   else gevCalme(dt, s, l);
-  const veut = G.eveil ? GEV.vsa[G.s - 1] : 1; G.k += (veut - G.k) * Math.min(1, dt * 6); C.g.scale.setScalar(gevEch(l) * G.k); C.g.visible = G.boite.visible = true; G.ombre.visible = !(G.sous > 0.4);
+  gevBond(dt); const veut = G.eveil && !gevDouble(l) ? GEV.vsa[G.s - 1] : 1; /* (la panthère et le Meulou ont déjà leur taille) */ G.k += (veut - G.k) * Math.min(1, dt * 6); C.g.scale.setScalar(gevEch(l) * G.k); C.g.visible = G.boite.visible = true; G.ombre.visible = !(G.sous > 0.4);
   C.g.position.set(G.x, G.y + G.bond - (G.sous || 0) * C.h * gevEch(l) * G.k * 1.08, G.z); C.g.rotation.y = G.ry; C.maj(dt);
   G.ombre.position.set(G.x, G.y + 0.035, G.z); G.ombre.rotation.z = G.ry; const kb = G.k * (1 - Math.min(0.5, G.bond * 0.3)); G.ombre.scale.set(G.rx * kb, G.rz * kb * 1.25, 1); G.boite.position.set(G.x, G.y + 0.4 * G.k * C.h * gevEch(l), G.z); G.boite.rotation.y = G.ry; gevCopie();
 }
 function gevCopie() { if (!gard || !gard.evo) gard = { evo: true }; gard.x = gev.x; gard.y = gev.y; gard.z = gev.z; gard.ry = gev.ry; }
 function gevEveil(oui) { /* VSA arrive : il grandit d'un coup, sa lumière monte autour de lui */
-  const G = gev, L = LIGNEES[G.l]; if (!!G.eveil === oui) return; G.eveil = oui; G.chemin = null; G.geste = 0; G.coups = []; G.tun = null; G.bond = 0;
-  if (oui) { pouf(G.x, G.y, G.z, 3.2, L.teinte); setTimeout(() => { if (gev === G) pouf(G.x, G.y, G.z, 2.2, '#ffffff'); }, 120); const t = Date.now(); if (!G.annonce || t - G.annonce > 20000) { G.annonce = t; toast(gevNom(G.l) + ' s’éveille et file sur les voleurs !', 'or'); } }
+  const G = gev, L = LIGNEES[G.l]; if (!!G.eveil === oui) return; G.eveil = oui; G.chemin = null; G.geste = 0; G.coups = []; G.tun = null; G.saut = null; G.bond = 0; if (gevDouble(G.l) && G.s !== gevForme(G.l)) gevAssurer(); /* (il change de corps) */
+  if (oui) { pouf(G.x, G.y, G.z, 3.2, L.teinte); setTimeout(() => { if (gev === G) pouf(G.x, G.y, G.z, 2.2, '#ffffff'); }, 120); const t = Date.now(); if (!G.annonce || t - G.annonce > 20000) { G.annonce = t; toast(gevNom(G.l) + (gevDouble(G.l) ? ' se transforme ' + L.seTransforme : ' s’éveille') + ' et file sur les voleurs !', 'or'); } }
   else { pouf(G.x, G.y, G.z, 1.6, '#fffaf0'); G.etat = 'retour'; G.t = 0; }
 }
 function gevVsa(dt, s, c, l) {
-  const G = gev, C = G.C, L = LIGNEES[l], q = gevPos(c), d = gevLoin(q, G), pt = 0.55 + 0.45 * G.k * gevEch(l) * 1.2; G.geste -= dt;
+  const G = gev, C = G.C, L = LIGNEES[l], q = gevPos(c), d = gevLoin(q, G), pt = L.maison ? 0.3 + 0.85 * G.av * G.k : 0.55 + 0.45 * G.k * gevEch(l) * 1.2; G.geste -= dt; if (G.saut) return; /* (en l'air : gevBond) */
   if (G.geste > 0 && G.fige) { const v = G.vise || q; gevTourner(Math.atan2(v.x - G.x, v.z - G.z), dt * (G.vise ? 16 : 8)); return; } /* (il pousse son cri) */
   G.fige = false;
-  if (!G.recharge && gevPouvoirPret(l, d)) { G.recharge = gevRecharge(l); GEV_POUVOIRS[l](l, L.combien[G.s - 1], c); return; }
+  if (!G.recharge && gevPouvoirPret(l, d, pt)) { G.recharge = gevRecharge(l); GEV_POUVOIRS[l](l, L.combien[G.s - 1], c); return; }
   if (d > pt) { const v = gevVitesse(l), w = prochainPas(G, q.x, q.z, dt), dx = w.x - G.x, dz = w.z - G.z, D = Math.hypot(dx, dz) || 1, pas = Math.min(D, v * dt); G.x += dx / D * pas; G.z += dz / D * pas; gevTourner(Math.atan2(dx, dz), dt * 11); G.y += (gevSolDe(G) - G.y) * Math.min(1, dt * 14);
     if (G.geste <= 0) C.jouer('course', { vit: v / (L.pas[G.s - 1][1] * gevEch(l) * G.k), fondu: 0.12 }); }
   else { gevTourner(Math.atan2(q.x - G.x, q.z - G.z), dt * 13);
@@ -189,9 +223,16 @@ const gevFrappe = avecSourceGev(function (c, n, l, sonne) {
 });
 function avecSourceGev(f) { return function () { const s0 = typeof SRC_DEG !== 'undefined' ? SRC_DEG : null; try { if (typeof SRC_DEG !== 'undefined') SRC_DEG = 'Gardien'; return f.apply(this, arguments); } finally { if (typeof SRC_DEG !== 'undefined') SRC_DEG = s0; } }; } /* (le bilan du combat compte ses morsures à son nom, 23-fin-combat.js) */
 /* les pouvoirs : un par lignée, de même force ; les dégâts et l'effet tombent avec le geste */
-const gevPouvoirPret = (l, d) => (l === 'taupe' ? !combat || gevVoleurs().some((mo) => gevLoin(mo, gev) > 3) : d < (l === 'bois' ? 9 : l === 'gelee' ? 3 : 4));
+const gevPouvoirPret = (l, d, pt) => (l === 'chien' ? d < pt + 0.15 : l === 'chat' ? !!gevLePlusLoin() : l === 'taupe' ? !combat || gevVoleurs().some((mo) => gevLoin(mo, gev) > 3) : d < (l === 'bois' ? 9 : l === 'gelee' ? 3 : 4));
+const gevLePlusLoin = () => { const V = gevVoleurs().filter((mo) => gevLoin(mo, gev) > 4); return V.length ? V.reduce((a, b) => (gevLoin(b, gev) > gevLoin(a, gev) ? b : a)) : null; };
 const gevProches = (n) => { const V = gevVoleurs().sort((a, b) => gevLoin(a, gev) - gevLoin(b, gev)).filter((mo) => gevLoin(mo, gev) < 6).slice(0, n).map((mo) => ({ mo })); return V.length ? V : voleur && voleurCiblable() && !combat ? [{ voleur: true }] : []; };
-function gevCri(l, quand, f) { const G = gev; G.fige = true; G.vise = null; G.geste = G.C.jouer('pouvoir', { une: true, repart: true, fondu: 0.08, vit: 1.35 }) * 0.86; G.mord = 0.2; G.coups.push({ t: quand, f }); chiffre(LIGNEES[l].pouvoir + ' !', new T.Vector3(G.x, G.y + 1.4 * G.k + 0.6, G.z), 'butin'); }
+function gevBond(dt) { /* le Bond de Newton : ramassé jusqu'à 0,15 s, en l'air jusqu'à 0,55 s, le coup tombe avec lui */
+  const G = gev, B = G.saut; if (!B) return; B.t += dt; const q = B.mo, T0 = 0.15, T1 = 0.55, u = Math.max(0, Math.min(1, (B.t - T0) / (T1 - T0))); if (combat && q.etat === 'actif') { B.qx = q.x; B.qz = q.z; } if (B.qx === undefined) { G.saut = null; G.bond = 0; return; }
+  const D = Math.hypot(B.qx - B.x, B.qz - B.z) || 1, k = Math.max(0, 1 - (0.3 + 0.55 * G.av) / D), a = Math.atan2(B.qx - B.x, B.qz - B.z); if (u < 1) gevTourner(a, dt * 18); G.x = B.x + (B.qx - B.x) * k * u; G.z = B.z + (B.qz - B.z) * k * u; G.y = B.y + (gevSolDe(G) - B.y) * u; G.bond = 1.6 * Math.sin(Math.PI * u);
+  if (u >= 1 && !B.fait) { B.fait = true; G.mord = 0.25; pouf(G.x, G.y, G.z, 1.5, '#fffaf0'); if (combat && q.etat === 'actif') { if (q.porte) lacherButin(q.porte, q.m, q.x, q.z, () => { q.porte = null; }); gevFrappe({ mo: q }, gevDeg(G.l), G.l); } }
+  if (B.t > 0.7) { G.saut = null; G.bond = 0; }
+}
+function gevCri(l, quand, f, vit) { const G = gev; G.fige = true; G.vise = null; G.geste = G.C.jouer('pouvoir', { une: true, repart: true, fondu: 0.08, vit: vit || 1.35 }) * 0.86; G.mord = 0.2; G.coups.push({ t: quand, f }); chiffre(LIGNEES[l].pouvoir + ' !', new T.Vector3(G.x, G.y + 1.4 * G.k + 0.6, G.z), 'butin'); }
 function gevOnde(x, y, z, R, coul, dur) { /* une onde au sol, qui s'arrête au bord de la zone du pouvoir */
   const m = new T.Mesh(new T.RingGeometry(0.80, 1, 48), new T.MeshBasicMaterial({ color: coul, transparent: true, opacity: 0.9, side: T.DoubleSide, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(x, y + 0.07, z); m.scale.setScalar(0.1); m.raycast = () => {}; scene.add(m); let t = 0;
   effets.push((dt) => { t += dt / (dur || 0.4); const k = Math.min(1, t); m.scale.setScalar(Math.max(0.1, R * (1 - (1 - k) * (1 - k)))); m.material.opacity = 0.9 * (1 - k * k); if (t >= 1) { jeter(m); return true; } }); }
@@ -241,6 +282,8 @@ const GEV_POUVOIRS = {
     const G = gev, P = gevVoleurs().filter((mo) => gevLoin(mo, G) < GEV_CONE.R), D = (mo) => Math.atan2(mo.x - G.x, mo.z - G.z), ec = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))); let mieux = null, k = 0; P.forEach((mo) => { const a = D(mo), m = P.filter((x) => ec(D(x), a) < GEV_CONE.a * 0.9).length + (c.mo === mo ? 0.5 : 0); if (m > k) { k = m; mieux = mo; } }); G.vise = mieux || gevPos(c); /* (le voleur lui-même : il le suit des yeux jusqu'au souffle, puis ne bouge plus) */ },
   gelee(l, n) { gevCri(l, 0.31, () => { const G = gev; if (!G) return; const V = gevProches(n), d = gevDeg(l), C = GEV_GELEES[G.s - 1]; gevFlaque(G.x, G.y, G.z, 2.7, C, 2.2); pouf(G.x, G.y, G.z, 1.6, C[1]); V.forEach((v) => { gevFrappe(v, Math.max(1, Math.round(d * 0.5)), l, v.mo ? 0 : 1); if (v.mo) { v.mo.lent = Math.max(v.mo.lent || 0, 2); gevColle(v.mo, C); } }); }); },
   bois(l, n, c) { gevCri(l, 0.31, () => { const G = gev; if (!G) return; const d = gevDeg(l), V = combat ? gevVoleurs().filter((mo) => gevLoin(mo, G) < 10).sort((a, b) => (b.porte ? 1 : 0) - (a.porte ? 1 : 0) || gevLoin(a, G) - gevLoin(b, G)).slice(0, n).map((mo) => ({ mo })) : [c]; gevOnde(G.x, G.y, G.z, 1.8, '#9bd35a', 0.3); V.forEach((v) => { gevFrappe(v, Math.max(1, Math.round(d * 0.6)), l, 1.4); gevRacines(v, 1.4); }); }); },
+  chat(l) { const mo = gevLePlusLoin(), G = gev; if (!mo) return; gevCri(l, 9, () => {}, 1.1); G.coups.pop(); G.fige = false; G.saut = { t: 0, mo, x: G.x, z: G.z, y: G.y }; }, /* (il se ramasse, il vole, il retombe dessus : gevBond) */
+  chien(l, n, c) { gevCri(l, 0.17, () => { if (gev) gevFrappe(c, gevDeg(l), l, 1.5); }, 1.1); const G = gev; G.vise = c.mo || null; G.coups.push({ t: 0.82, f: () => { if (gev) gevFrappe(c, gevDeg(l), l); } }); }, /* (les mâchoires se ferment, il secoue, il mord encore : les deux morsures qu'il donnait avant dans le même temps) */
   taupe(l, n, c) { gevCri(l, 0.5, () => {}); const G = gev; G.coups.pop(); G.tun = { t: 0, l, n, c, x: G.x, z: G.z }; }
 };
 const GEV_GELEES = [['#2b7fd6', '#4fb0ff', '#c9ecff'], ['#2f9f6d', '#52e0a0', '#d8ffe9'], ['#d9445c', '#ff6f83', '#ffd9de']]; /* (sa flaque a la couleur de son dernier étage) */
@@ -258,10 +301,10 @@ function gevTunnel(dt) { /* il creuse (0,26 s), il s'enfonce, la terre se soulè
 }
 /* au calme : un tour, une pause, une sieste ; il vient te voir quand il n'a pas eu sa caresse */
 /* devant sa maison, un peu plus loin quand il est grand : sa queue et ses ailes ne rentrent pas dans le tonneau */
-const GEV_DOS = { loup: [0, 0, 0.42], oeuf: [0, 0.15, 0.65], taupe: [0, 0.1, 0.2], bois: [0, 0.1, 0.4], gelee: [0.1, 0.2, 0.38] };
+const GEV_DOS = { loup: [0, 0, 0.42], oeuf: [0, 0.15, 0.65], taupe: [0, 0.1, 0.2], chat: [0, 0.1, 0.55], chien: [0, 0.15, 0.6], bois: [0, 0.1, 0.4], gelee: [0.1, 0.2, 0.38] };
 /* un jeune ou un adulte ne reste pas planté entre le perso et la caméra : ses bois ou ses ailes le cacheraient */
 function gevCouvre(x, z) { const p = paysanMesh && paysanMesh.position; if (!p || !gev || gev.s < 2) return false; let ux = camera.position.x - p.x, uz = camera.position.z - p.z; const n = Math.hypot(ux, uz) || 1; ux /= n; uz /= n; const dx = x - p.x, dz = z - p.z, av = dx * ux + dz * uz; return av > 0.35 && av < 3.4 && Math.abs(dx * uz - dz * ux) < 1.1; }
-function gevPorche() { const p = porcheGardien(), a = gevActif(), d = a ? (GEV_DOS[a] || [0, 0, 0])[gevStade(a) - 1] : 0; if (!d) return p; const x = p.x + Math.sin(p.ry) * d, z = p.z + Math.cos(p.ry) * d, c = caseIci(x, z); return c && c === p.c ? { x, y: p.y, z, ry: p.ry, c } : p; }
+function gevPorche() { const p = porcheGardien(), a = gevActif(), d = a ? (GEV_DOS[a] || [0, 0, 0])[gevForme(a) - 1] : 0; if (!d) return p; const x = p.x + Math.sin(p.ry) * d, z = p.z + Math.cos(p.ry) * d, c = caseIci(x, z); return c && c === p.c ? { x, y: p.y, z, ry: p.ry, c } : p; }
 function gevCalme(dt, s, l) {
   const G = gev, C = G.C, L = LIGNEES[l], F = gevFiche(l), pp = paysanMesh && paysanMesh.position, dp = pp ? gevLoin(pp, G) : 99; G.t -= dt;
   if (G.etat === 'scene') { if (G.t > 0) { if (G.vers) gevTourner(Math.atan2(G.vers.x - G.x, G.vers.z - G.z), dt * 7); return; } G.etat = 'pause'; G.t = 3; G.vers = null; }
@@ -287,7 +330,7 @@ function gevGamelle(id, duree) { /* ce qu'il mange, posé devant lui, qui diminu
 
 /* ---------- l'expérience, les repas, la caresse ---------- */
 function gevGagner(l, quoi, n) {
-  const F = gevFiche(l); if (!F) return 0; let x = quoi === 'repas' ? GEV.xpRepas : quoi === 'caresse' ? GEV.xpCaresse : GEV.xpVoleur * n;
+  const F = gevFiche(l); if (!F || F.s >= 3) return 0; let x = quoi === 'repas' ? GEV.xpRepas * gevHeures(l) / 24 : /* (un Bouftou tient 48 h : il compte double) */ quoi === 'caresse' ? GEV.xpCaresse : GEV.xpVoleur * n;
   if (quoi === 'voleur') { const j = cleJour(); if (F.jv !== j) { F.jv = j; F.nv = 0; } x = Math.min(x, GEV.maxVoleurs - (F.nv || 0)); if (x <= 0) return 0; F.nv = (F.nv || 0) + x; }
   const av = gevPeutGrandir(l); if (F.s < 3) F.xp += x; if (F.s < 3 && !av && gevPeutGrandir(l)) { toast(gevNom(l) + ' peut grandir ! Touche sa maison.', 'or'); son('niveau'); }
   if (F.s < 3 && gev && gev.l === l && gev.C.g.visible) setTimeout(() => { if (gev) gainFlottant('+' + x + ' pour ' + gevNom(l), gev.x, gev.y + 1.3, gev.z, null, 'gain-xp'); }, quoi === 'repas' ? 700 : 300);
@@ -295,8 +338,8 @@ function gevGagner(l, quoi, n) {
 }
 function gevNourrir(l, i) {
   const F = gevFiche(l), M = LIGNEES[l].mange[i || 0], R = M && PAR_ID[M[0]]; if (!F || !R) return; const G = S_.grange || {};
-  if (gevRepas(F) >= GEV.reserve) { toast(gevNom(l) + ' a assez mangé pour l’instant.'); return; } if ((G[M[0]] || 0) < M[1]) { toast('Il te faut ' + M[1] + ' ' + gevPluriel(R, M[1]) + ' dans ta grange.', 'alerte'); return; }
-  const t = Date.now(), d = gevRepasMs(), affame = gevFaim(F); G[M[0]] -= M[1]; F.rassasie = Math.min(Math.max(t, F.rassasie) + d, t + GEV.reserve * d); son('nourri'); compter('repasGardien');
+  if (gevRepas(F, l) >= GEV.reserve) { toast(gevNom(l) + ' a assez mangé pour l’instant.'); return; } if ((G[M[0]] || 0) < M[1]) { toast('Il te faut ' + M[1] + ' ' + gevPluriel(R, M[1]) + ' dans ta grange.', 'alerte'); return; }
+  const t = Date.now(), d = gevRepasMs(l), affame = gevFaim(F); G[M[0]] -= M[1]; F.rassasie = Math.min(Math.max(t, F.rassasie) + d, t + GEV.reserve * d); son('nourri'); compter('repasGardien');
   if (affame && gev && gev.l === l) { gev.etat = 'pause'; gev.t = 1; gev.C.g.visible = true; } if (gevActif() === l && gevScene('mange', 3.4)) gevGamelle(M[0], 3.2);
   gevGagner(l, 'repas'); toast(gevNom(l) + ' a mangé : de quoi tenir ' + GEV.heures + ' h de plus.', 'or'); rendreGrange(); rendreHaut(); sauver(); if (GEVP.C && modaleOuverte === 'gardien') gevGesteScene('mange', 3.2); if (modaleOuverte === 'gardien') gevOuvrir(l, true);
 }
@@ -309,7 +352,7 @@ function gevCaresser(l) {
 
 /* ---------- en avoir un, en changer ---------- */
 function gevRecevoir(l, d_ou) { /* il arrive au premier stade, un repas dans le ventre */
-  const E = gevEtat(); if (E.L[l] || !LIGNEES[l]) return false; E.L[l] = { s: 1, xp: 0, nom: '', depuis: secReel(), rassasie: Date.now() + gevRepasMs(), repos: Date.now(), ou: d_ou }; sauver(); return true; }
+  const E = gevEtat(); if (E.L[l] || !LIGNEES[l] || LIGNEES[l].maison) return false; E.L[l] = { s: 1, xp: 0, nom: '', depuis: secReel(), rassasie: Date.now() + gevRepasMs(l), repos: Date.now(), ou: d_ou }; sauver(); return true; }
 function gevChoisir(l) { /* l : une lignée, ou null pour rendre la maison à Newton (ou Masdog) ; au repos, un gardien n'a pas faim */
   if (combat) { toast('Finis ton combat d’abord.', 'alerte'); return false; } const E = gevEtat(), t = Date.now(); if (l && (!E.L[l] || !S_.gardien)) return false; if ((E.actif || null) === (l || null)) return true;
   if (E.actif && E.L[E.actif]) E.L[E.actif].repos = t; else E.reposMaison = t;
@@ -328,9 +371,18 @@ const gevPeutTrouver = () => gevIci() && !MODE_TEST && !!S_.gardien && niveau(S_
 { const f0 = creerGardien; creerGardien = function () { if (gevActif()) return; return f0.apply(this, arguments); }; }
 { const f0 = retirerGardien; retirerGardien = function () { if (gard && gard.evo) { gard = null; return; } return f0.apply(this, arguments); }; }
 { const f0 = caresserGardien; caresserGardien = function () { const l = gevActif(); return l ? gevCaresser(l) : f0.apply(this, arguments); }; }
-{ const f0 = ouvrirGardien; ouvrirGardien = function () { const l = gevActif(); if (l) { gevOuvrir(l); return; } f0.apply(this, arguments); if (gevIci() && S_.gardien && modaleOuverte === 'gardien') $('carte').insertAdjacentHTML('beforeend', '<div class="gev-chezlui"><h3 class="gev-titre">Mes gardiens</h3>' + gevCollection(null) + '</div>'); }; }
+{ const f0 = ouvrirGardien; ouvrirGardien = function () { const l = gevActif(); if (l) { gevOuvrir(l); return; } return f0.apply(this, arguments); }; }
+{ const f0 = chargerGardien; let maison = null; chargerGardien = function () { /* (avec leurs trois formes, l'ancien modèle ne sert plus : seule la maison se charge) */
+    const l = gevMaison(), G = l && GARDIENS[l]; if (!l) return f0.apply(this, arguments); if (MODELES.maisonGardien) return Promise.resolve();
+    return maison || (maison = chargerGlb('assets/modeles/jeu/niches.glb?v=' + VERSION_MODELES).then((sn) => { maison = null; versToon(sn, { normales: 0.012, sansContour: SC_BATI }); MODELES.maisonGardien = gabaritEchelle(sn, G.maison, 2 * ECHELLE_GARDIEN, new T.Vector3(0, 0, 0)); if (S_.cases.some((c) => c.type === 'niche')) construireBatiments(); }).catch(() => { maison = null; })); }; }
+if (typeof chargerArmureGardien === 'function') { const f0 = chargerArmureGardien; chargerArmureGardien = function () { if (gevMaison()) return; /* (gevArmer s'en charge) */ return f0.apply(this, arguments); }; }
+{ const f0 = adopterGardien; adopterGardien = function () { const avant = S_.gardien, r = f0.apply(this, arguments); if (!avant && S_.gardien && gevIci()) { S_.gardien.s = 1; S_.gardien.xp = 0; sauver(); gevArrivee(S_.gardien.type); } return r; }; } /* (un nouveau venu arrive petit) */
+{ const f0 = nourrirGardien; nourrirGardien = function () { const l = gevMaison(), F = l && gevFiche(l); if (!F) return f0.apply(this, arguments); const t0 = F.rassasie, affame = gevFaim(F), noir = l === 'chien' && (S_.bouftous[+arguments[0]] || {}).noir; f0.apply(this, arguments); if (F.rassasie === t0) return;
+    if (gevActif() === l) { if (affame && gev && gev.l === l) { gev.etat = 'pause'; gev.t = 1; gev.C.g.visible = true; } if (gevScene('mange', 3.4)) gevGamelle(l === 'chat' ? 'tofu' : noir ? 'bouftou-noir' : 'bouftou', 3.2); }
+    gevGagner(l, 'repas'); if (GEVP.C && modaleOuverte === 'gardien') gevGesteScene('mange', 3.2); if (modaleOuverte === 'gardien') gevOuvrir(l, true); }; }
+['chat', 'chien'].forEach((l) => { const G = GARDIENS[l], a = G.ico, b = G.icoVsa; Object.defineProperty(G, 'ico', { get: () => (gevIci() ? 'gardien-' + l + '2' : a) }); Object.defineProperty(G, 'icoVsa', { get: () => (gevIci() ? 'gardien-' + l + '3' : b) }); }); /* (ses nouvelles images partout où l'ancienne se montrait) */
 { const f0 = artGardien; artGardien = function () { const l = gevActif(); if (!l) return f0.apply(this, arguments); const F = gevFiche(l);
-    return '<div class="amel"><img class="a-ico" src="' + gevIco(l, F.s) + '" alt=""><h3>Gardien de la ferme</h3>' + crans(0, 0, LIGNEES[l].noms[F.s - 1]) + '<p class="a-desc">' + echapper(gevNom(l)) + ' garde ta ferme. ' + (gevFaim(F) ? gevE(l, 'Il a faim : il', 'Elle a faim : elle') + ' reste dans sa maison.' : gevE(l, 'Rassasié, ', 'Rassasiée, ') + gevRepas(F) + ' repas d’avance.') + '</p><div class="a-achat"><button class="btn" data-gardien="voir">Voir ' + echapper(gevNom(l)) + '</button></div></div>'; }; }
+    return '<div class="amel"><img class="a-ico" src="' + gevIco(l, gevVue(l)) + '" alt=""><h3>Gardien de la ferme</h3>' + crans(0, 0, LIGNEES[l].noms[gevVue(l) - 1]) + '<p class="a-desc">' + echapper(gevNom(l)) + ' garde ta ferme. ' + (gevFaim(F) ? gevE(l, 'Il a faim : il', 'Elle a faim : elle') + ' reste dans sa maison.' : gevE(l, 'Rassasié, ', 'Rassasiée, ') + gevRepas(F, l) + ' repas d’avance.') + '</p><div class="a-achat"><button class="btn" data-gardien="voir">Voir ' + echapper(gevNom(l)) + '</button></div></div>'; }; }
 { const P = PANCARTES.find((x) => x[0] === 'niche'); if (P) { const f0 = P[1]; P[1] = () => { const r = f0(), l = gevActif(); if (r && l) r[1] = gevNom(l); return r; }; } }
 
 /* ---------- le portrait en 3D (un seul rendu, rendu à la carte graphique dès que la fenêtre se ferme) ---------- */
@@ -343,7 +395,7 @@ function gevpPret() {
   can.addEventListener('pointerdown', (e) => { if (GEVP.evo) return; e.preventDefault(); try { can.setPointerCapture(e.pointerId); } catch (er) { /* rien */ } let x0 = e.clientX; GEVP.libre = true; const b = (ev) => { GEVP.a += (ev.clientX - x0) * 0.013; x0 = ev.clientX; }, f = () => { can.removeEventListener('pointermove', b); can.removeEventListener('pointerup', f); can.removeEventListener('pointercancel', f); }; can.addEventListener('pointermove', b); can.addEventListener('pointerup', f); can.addEventListener('pointercancel', f); });
 }
 function gevpFermer() { if (!GEVP.r) return; if (GEVP.C) GEVP.C.jeter(); if (GEVP.D) GEVP.D.jeter(); GEVP.socle.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); GEVP.r.dispose(); GEVP.r.forceContextLoss(); GEVP.can.remove(); Object.assign(GEVP, { r: null, sc: null, cam: null, can: null, C: null, D: null, socle: null, cle: '', evo: null, vit: false, libre: false, w: 0, h: 0, cad: null });
-  const l = gevActif(); gevOublier(l ? [l + gevStade(l)] : []); }
+  gevOublier(gevGarder(gevActif())); }
 function gevpMontrer(l, s) { const cle = l + s; if (GEVP.cle === cle) return; GEVP.cle = cle; GEVP.libre = false; GEVP.a = -0.5; if (GEVP.C) { GEVP.C.jeter(); GEVP.C = null; } gevCharger(l, s).then((K) => { if (GEVP.cle !== cle || !GEVP.sc) return; const C = GEVP.C = gevCorps(K, l, s); C.g.scale.setScalar(1); GEVP.sc.add(C.g); GEVP.cad = gevCadre(K); C.jouer('repos', { fondu: 0 }); }).catch(() => { if (GEVP.cle === cle) GEVP.cle = ''; }); }
 const gevCadre = (K) => ({ h: K.b.max.y, r: Math.max(Math.hypot(Math.max(-K.b.min.x, K.b.max.x), Math.max(-K.b.min.z, K.b.max.z)) * 0.88, K.b.max.y * 0.5) });
 let gevGesteFin = 0; function gevGesteScene(n, duree) { if (!GEVP.C) return; const d = GEVP.C.jouer(n, { une: !duree, repart: true }); gevGesteFin = GEVP.t + (duree || d); }
@@ -362,40 +414,45 @@ function gevpPoser(boite, l, s) { gevpPret(); boite.insertBefore(GEVP.can, boite
 /* ---------- la fenêtre ---------- */
 const GEVF = { onglet: 'lui', nomme: false };
 const gevBarre = (l) => { const F = gevFiche(l), s = F.s, a = GEV.seuils[s - 1], b = GEV.seuils[Math.min(2, s)], x = s >= 3 ? 1 : Math.max(0, Math.min(1, (F.xp - a) / (b - a))), L = LIGNEES[l];
-  const reste = Math.max(0, b - F.xp), phrase = s >= 3 ? gevE(l, 'Il', 'Elle') + ' a fini de grandir.' : gevPeutGrandir(l) ? gevE(l, 'Il est prêt', 'Elle est prête') + ' à grandir !' : F.xp >= b ? 'Le stade suivant arrive bientôt.' : 'Encore ' + fmt(reste) + ' points pour grandir.';
-  return '<div class="gev-stades">' + [1, 2, 3].map((k) => '<span class="' + (k === s ? 'ici' : k < s ? 'passe' : 'cache') + '"><img src="' + gevIco(l, k) + '" alt=""><b>' + (k <= s ? L.noms[k - 1] : '?') + '</b><small>' + GEV.stades[k - 1] + '</small></span>').join('<i></i>') + '</div><div class="gev-xp"><u style="width:' + Math.round(x * 100) + '%"></u><em>' + (s >= 3 ? 'Stade adulte' : fmt(F.xp) + ' / ' + fmt(b)) + '</em></div><p class="gev-phrase">' + nbs(phrase) + '</p>'; };
+  const reste = Math.max(0, b - F.xp), phrase = s >= 3 ? gevE(l, 'Il', 'Elle') + ' a fini de grandir.' + (L.maison ? ' Touche l’allure qu’il garde sur la ferme : devant les voleurs, il se transforme toujours ' + L.seTransforme + '.' : '') : gevPeutGrandir(l) ? gevE(l, 'Il est prêt', 'Elle est prête') + ' à grandir !' : F.xp >= b ? 'Le stade suivant arrive bientôt.' : 'Encore ' + fmt(reste) + ' points pour grandir.';
+  const vue = gevDouble(l) ? gevVue(l) : s, bal = gevDouble(l) ? ['button type="button" data-gev="allure-' + l + '-', 'button'] : ['span', 'span']; /* (adulte : on touche l'allure qu'il garde sur la ferme) */
+  return '<div class="gev-stades' + (gevDouble(l) ? ' choix' : '') + '">' + [1, 2, 3].map((k) => '<' + (gevDouble(l) ? bal[0] + k + '"' : 'span') + ' class="' + (k === vue ? 'ici' : k <= s ? 'passe' : 'cache') + '"><img src="' + gevIco(l, k) + '" alt=""><b>' + (k <= s ? L.noms[k - 1] : '?') + '</b><small>' + GEV.stades[k - 1] + '</small></' + bal[1] + '>').join('<i></i>') + '</div><div class="gev-xp"><u style="width:' + Math.round(x * 100) + '%"></u><em>' + (s >= 3 ? 'Stade adulte' : fmt(F.xp) + ' / ' + fmt(b)) + '</em></div><p class="gev-phrase">' + nbs(phrase) + '</p>'; };
 const gevCas = (t, v, e, c) => '<div class="arn-etat' + (c ? ' ' + c : '') + '"><small>' + t + '</small><b>' + v + '</b>' + (e ? '<em>' + e + '</em>' : '') + '</div>';
 const gevVirgule = (x) => String(x).replace('.', ',');
 const gevSucces = (l) => (window.GARDEVO.succesDe ? window.GARDEVO.succesDe(l) : null); /* (le succès qui le donne, 29zzzzs) */
-function gevCollection(vue) { const A = gevActif(), M = gardienDe(), ch = (c, img, nom, sous, cls) => '<button type="button" class="gev-col ' + cls + '" data-gev="' + c + '"><img src="' + img + '" alt="" loading="lazy"><b>' + nom + '</b><small>' + sous + '</small></button>';
-  return '<div class="gev-cols">' + (M ? ch('voir-maison', 'assets/icones/' + M.ico + '.png?v=' + VERSION_MODELES, M.nom, !A ? 'de garde' : 'au repos', (!A ? 'garde ' : '') + (vue === 'maison' ? 'choisi' : '')) : '') +
+function gevCollection(vue) { const A = gevActif(), M = gevMaison(), ch = (c, img, nom, sous, cls) => '<button type="button" class="gev-col ' + cls + '" data-gev="' + c + '"><img src="' + img + '" alt="" loading="lazy"><b>' + nom + '</b><small>' + sous + '</small></button>';
+  return '<div class="gev-cols">' + (M ? ch('voir-' + M, gevIco(M, gevVue(M)), gevNom(M), A === M ? 'de garde' : 'au repos', (A === M ? 'garde ' : '') + (vue === M ? 'choisi' : '')) : '') +
     Object.keys(LIGNEES).map((l) => { const F = gevFiche(l), s = F ? F.s : 1; return ch('voir-' + l, gevIco(l, s), F ? echapper(gevNom(l)) : '?', F ? (A === l ? 'de garde' : 'au repos') : LIGNEES[l].ou === 'boutique' ? (gevSucces(l) ? 'succès' : 'boutique') : 'à trouver', (F ? (A === l ? 'garde ' : '') : 'cache ') + (vue === l ? 'choisi' : '')); }).join('') + '</div>'; }
 const gevBlocSucces = (l) => { const X = gevSucces(l); return X ? '<p><b>Le succès « ' + X.I.nom + ' ».</b> ' + nbs(X.I.quoi + '.') + '</p><div class="gev-xp"><u style="width:' + Math.round(100 * X.a / X.b) + '%"></u><em>' + (X.fait ? 'Gagné !' : fmt(X.a) + ' / ' + fmt(X.b)) + '</em></div>' : ''; };
 function gevOuvrir(l, garde) { /* sa page : son portrait, son âge, ses repas, ce qu'il fait contre les voleurs, la collection */
-  if (!gevIci()) return; if (!garde) GEVF.nomme = false; const c0 = $('carte'), y = garde && c0.querySelector('.gev-droite') ? c0.querySelector('.gev-droite').scrollTop : 0; if (GEVP.can) GEVP.can.remove(); const maison = l === 'maison', L = LIGNEES[l], F = maison ? null : gevFiche(l), A = gevActif();
+  if (!gevIci()) return; if (!garde) GEVF.nomme = false; const c0 = $('carte'), y = garde && c0.querySelector('.gev-droite') ? c0.querySelector('.gev-droite').scrollTop : 0; if (GEVP.can) GEVP.can.remove(); const L = LIGNEES[l], maison = !!L.maison, F = gevFiche(l), A = gevActif(); if (maison && !F) return;
   let titre, scene_, boutons, blocs = '';
-  if (maison) { const G = gardienDe(); titre = G.nom; scene_ = '<img class="gev-image" src="assets/icones/' + G.ico + '.png?v=' + VERSION_MODELES + '" alt=""><span class="gev-puce">' + nbs(G.nom + ', le ' + G.espece) + '</span>';
-    boutons = A ? '<button type="button" class="btn kamas" data-gev="choisir-maison">En faire mon gardien</button>' : '<button type="button" class="btn" data-gev="fenetre-maison">Ses repas et ses chiffres</button>';
-    blocs = '<section class="gev-bloc"><h3 class="gev-titre">Le gardien de la maison</h3><p>' + nbs(G.texte) + '</p><p>' + nbs(A ? 'Il se repose. Au repos, il n’a pas faim.' : 'C’est lui qui garde ta ferme en ce moment.') + '</p></section>'; }
-  else if (!F) { titre = L.lignee; scene_ = '<img class="gev-image cache" src="' + gevIco(l, 1) + '" alt=""><span class="gev-puce">' + nbs('Pas encore à toi') + '</span>';
+  if (!F) { titre = L.lignee; scene_ = '<img class="gev-image cache" src="' + gevIco(l, 1) + '" alt=""><span class="gev-puce">' + nbs('Pas encore à toi') + '</span>';
     boutons = !gevPret(l, 1) ? '<p class="gev-note">' + nbs('Sa lignée arrive bientôt.') + '</p>' : L.ou === 'boutique' ? (gevSucces(l) ? '<button type="button" class="btn ' + (gevSucces(l).fait ? 'kamas' : 'eau') + '" data-gev="succes-' + l + '">' + (gevSucces(l).fait ? 'Réclamer mon gardien' : 'Voir le succès') + '</button>' : '') + '<button type="button" class="btn ' + (gevSucces(l) ? 'discret' : 'kamas') + '" data-gev="boutique-' + l + '">' + gevE(l, 'Le', 'La') + ' voir en boutique</button>' : '';
     blocs = '<section class="gev-bloc"><h3 class="gev-titre">' + L.lignee + '</h3><p>' + nbs('Sa famille : ' + L.famille + '.') + '</p><p><b>Où le trouver.</b> ' + nbs(L.trouver) + '</p>' + (L.indice(gevLu()) && gevPret(l, 1) ? '<p>' + nbs(L.indice(gevLu())) + '</p>' : '') + gevBlocSucces(l) + '</section>' + gevBlocVsa(l, 1); }
-  else { const s = F.s, faim = gevFaim(F), n = gevRepas(F), G = S_.grange || {}, neuf = F.caresse !== cleJour(), grandit = gevPeutGrandir(l);
-    titre = '<span class="gev-nom">' + echapper(gevNom(l)) + '</span><button type="button" class="gev-crayon" data-gev="nommer" aria-label="Changer son nom">✎</button>'; scene_ = '<span class="gev-puce">' + nbs(L.noms[s - 1]) + '</span><span class="gev-tourne">↔ glisse pour tourner</span>';
-    const repas = L.mange.map(([id, q], i) => { const R = PAR_ID[id], a = Math.floor(G[id] || 0); return '<button type="button" class="gev-plat" data-gev="nourrir-' + l + '-' + i + '"' + (n >= GEV.reserve || a < q ? ' disabled' : '') + '><img src="assets/icones/' + id + '.png?v=' + VERSION_MODELES + '" alt=""><span><b>' + q + ' ' + nbs(gevPluriel(R, q)) + '</b><small>' + fmt(a) + ' en stock</small></span></button>'; }).join('');
-    boutons = (grandit ? '<button type="button" class="btn gev-grandir" data-gev="grandir-' + l + '">' + gevE(l, 'Le', 'La') + ' faire grandir</button>' : '') + (A === l ? '<button type="button" class="btn eau" data-gev="caresser-' + l + '"' + (faim ? ' disabled' : '') + '>Caresser' + (neuf && !faim && s < 3 ? ' <small>+' + GEV.xpCaresse + '</small>' : '') + '</button>' : '<button type="button" class="btn kamas" data-gev="choisir-' + l + '">En faire mon gardien</button>');
+  else { const s = F.s, faim = gevFaim(F), n = gevRepas(F, l), G = S_.grange || {}, vue = gevVue(l), neuf = F.caresse !== cleJour(), grandit = gevPeutGrandir(l);
+    titre = '<span class="gev-nom">' + echapper(gevNom(l)) + '</span>' + (maison ? '' : '<button type="button" class="gev-crayon" data-gev="nommer" aria-label="Changer son nom">✎</button>'); scene_ = '<span class="gev-puce">' + nbs(L.noms[vue - 1]) + '</span><span class="gev-tourne">↔ glisse pour tourner</span>';
+    const repas = maison ? gevProies(l, n) : L.mange.map(([id, q], i) => { const R = PAR_ID[id], a = Math.floor(G[id] || 0); return '<button type="button" class="gev-plat" data-gev="nourrir-' + l + '-' + i + '"' + (n >= GEV.reserve || a < q ? ' disabled' : '') + '><img src="assets/icones/' + id + '.png?v=' + VERSION_MODELES + '" alt=""><span><b>' + q + ' ' + nbs(gevPluriel(R, q)) + '</b><small>' + fmt(a) + ' en stock</small></span></button>'; }).join('');
+    boutons = (grandit ? '<button type="button" class="btn gev-grandir" data-gev="grandir-' + l + '">' + gevE(l, 'Le', 'La') + ' faire grandir</button>' : '') + (A === l ? '<button type="button" class="btn eau" data-gev="caresser-' + l + '"' + (faim ? ' disabled' : '') + '>Caresser' + (neuf && !faim && s < 3 ? ' <small>+' + GEV.xpCaresse + '</small>' : '') + '</button>' : '<button type="button" class="btn kamas" data-gev="choisir-' + (maison ? 'maison' : l) + '">En faire mon gardien</button>');
+    const dodo = maison ? (A === l ? 0 : gevLu().reposMaison) : F.repos, points = GEV.xpRepas * gevHeures(l) / 24;
     blocs = (GEVF.nomme ? '<section class="gev-bloc gev-nommer"><h3 class="gev-titre">Son nom</h3><div><input id="gev-nom" class="gev-champ" maxlength="' + GEV.nomMax + '" value="' + echapper(gevNom(l)) + '" autocomplete="off" spellcheck="false" aria-label="Son nom"><button type="button" class="btn kamas" data-gev="nom-' + l + '">Garder</button></div></section>' : '') +
-      '<section class="gev-bloc"><h3 class="gev-titre">' + gevE(l, 'Il', 'Elle') + ' grandit</h3>' + gevBarre(l) + (s < 3 ? '<ul class="gev-sources"><li>Un repas <b>+' + GEV.xpRepas + '</b></li><li>Une caresse par jour <b>+' + GEV.xpCaresse + '</b></li><li>Un voleur chassé <b>+' + GEV.xpVoleur + '</b></li></ul>' : '') + '</section>' +
-      '<section class="gev-bloc"><h3 class="gev-titre">Ses repas<small>' + (faim ? gevE(l, 'il', 'elle') + ' a faim' : gevE(l, 'rassasié', 'rassasiée') + ' encore ' + dureeLisible((F.repos ? F.rassasie - F.repos : F.rassasie - Date.now()))) + '</small></h3>' + (faim ? '<p class="gev-alerte">' + nbs(gevE(l, 'Il', 'Elle') + ' reste dans sa maison et ne défend plus ta ferme.') + '</p>' : '') + '<div class="gev-plats">' + repas + '</div><p class="gev-note">' + nbs('Un repas dure ' + GEV.heures + ' h, ' + GEV.reserve + ' d’avance au plus' + (n ? ' : ' + gevE(l, 'il', 'elle') + ' en a ' + n + '.' : '.')) + '</p></section>' + gevBlocVsa(l, s); }
-  if (gevLu().actif || Object.keys(gevLu().L).length || !maison) blocs += '<section class="gev-bloc"><h3 class="gev-titre">Mes gardiens<small>un seul de garde à la fois</small></h3>' + gevCollection(maison ? 'maison' : l) + '</section>'; if (MODE_TEST && !maison) blocs += gevBlocTest(l);
-  ouvrirModale('gardien', entete(titre) + '<div class="gev-corps"><div class="gev-gauche"><div class="gev-scene">' + scene_ + '</div><div class="gev-boutons">' + boutons + '</div>' + (maison ? '' : '<p class="gev-mot">' + nbs(F ? (F.s > 1 ? L.evolue[F.s - 2] : L.texte) : L.ou === 'boutique' && !gevSucces(l) ? 'Pépito l’a en réserve.' : 'Il paraît que ça existe.') + '</p>') + '</div><div class="gev-droite">' + blocs + '</div></div>'); const c = $('carte'); c.classList.add('gev'); c.dataset.ton = 'vert'; c.querySelector('.gev-droite').scrollTop = y; GEVF.vue = l; const q = !maison && c.querySelector('[data-aide-lecon]'); if (q && LECONS.some((x) => x.id === 'gardienEvo')) q.dataset.aideLecon = 'gardienEvo';
-  if (F && gevPret(l, F.s)) gevpPoser(c.querySelector('.gev-scene'), l, F.s); else if (GEVP.r) gevpFermer(); if (GEVF.nomme) { const i = $('gev-nom'); if (i) { i.focus(); i.select(); } }
+      '<section class="gev-bloc"><h3 class="gev-titre">' + (gevDouble(l) ? 'Son allure' : gevE(l, 'Il', 'Elle') + ' grandit') + '</h3>' + gevBarre(l) + (s < 3 ? '<ul class="gev-sources"><li>Un repas <b>+' + points + '</b></li><li>Une caresse par jour <b>+' + GEV.xpCaresse + '</b></li><li>Un voleur chassé <b>+' + GEV.xpVoleur + '</b></li></ul>' : '') + '</section>' +
+      '<section class="gev-bloc"><h3 class="gev-titre">Ses repas<small>' + (faim ? gevE(l, 'il', 'elle') + ' a faim' : gevE(l, 'rassasié', 'rassasiée') + ' encore ' + dureeLisible(F.rassasie - (dodo || Date.now()))) + '</small></h3>' + (faim ? '<p class="gev-alerte">' + nbs(gevE(l, 'Il', 'Elle') + ' reste dans sa maison et ne défend plus ta ferme.') + '</p>' : '') + '<div class="gev-plats">' + repas + '</div><p class="gev-note">' + nbs('Un repas dure ' + gevHeures(l) + ' h, ' + GEV.reserve + ' d’avance au plus' + (n ? ' : ' + gevE(l, 'il', 'elle') + ' en a ' + n + '.' : '.')) + '</p></section>' + gevBlocVsa(l, s); }
+  blocs += '<section class="gev-bloc"><h3 class="gev-titre">Mes gardiens<small>un seul de garde à la fois</small></h3>' + gevCollection(l) + '</section>'; if (MODE_TEST) blocs += gevBlocTest(l);
+  ouvrirModale('gardien', entete(titre) + '<div class="gev-corps"><div class="gev-gauche"><div class="gev-scene">' + scene_ + '</div><div class="gev-boutons">' + boutons + '</div><p class="gev-mot">' + nbs(F ? (F.s > 1 ? L.evolue[F.s - 2] : L.texte) : L.ou === 'boutique' && !gevSucces(l) ? 'Pépito l’a en réserve.' : 'Il paraît que ça existe.') + '</p></div><div class="gev-droite">' + blocs + '</div></div>'); const c = $('carte'); c.classList.add('gev'); c.dataset.ton = 'vert'; c.querySelector('.gev-droite').scrollTop = y; GEVF.vue = l; const q = !maison && c.querySelector('[data-aide-lecon]'); if (q && LECONS.some((x) => x.id === 'gardienEvo')) q.dataset.aideLecon = 'gardienEvo';
+  if (F && gevPret(l, F.s)) gevpPoser(c.querySelector('.gev-scene'), l, gevVue(l)); else if (GEVP.r) gevpFermer(); if (GEVF.nomme) { const i = $('gev-nom'); if (i) { i.focus(); i.select(); } }
 }
-function gevBlocVsa(l, s) { const L = LIGNEES[l], d = gevDeg(l), eu = gevFiche(l); return '<section class="gev-bloc"><h3 class="gev-titre">Contre les voleurs de VSA</h3><div class="arn-etats gd-cases">' + gevCas('Sa morsure', eu ? fmt(d) : gevPct(l, s) + ' %', eu ? gevPct(l, s) + ' % de tes dégâts' : 'de tes dégâts') + gevCas('Cadence', gevVirgule(L.cadence) + ' s', 'par morsure') + gevCas(L.pouvoir, gevVirgule(gevRecharge(l)) + ' s', 'de recharge') + '</div><p><b>' + L.pouvoir + '</b> : ' + nbs(L.pouvoirTxt(L.combien[s - 1], gevE(l, 'il', 'elle', s)) + '.') + '</p>' +
+/* ce que mangent les deux de la maison : la même liste que toujours (proiesGardien, 14c), au choix du joueur */
+function gevProies(l, n) {
+  const P = proiesGardien(), tofu = l === 'chat'; if (!P.length) return '<p class="gev-alerte">' + nbs(proieGardien().txt) + '</p>';
+  return P.map((x) => { const dore = x.type === 'dore', noir = !tofu && x.b.noir; return '<button type="button" class="gev-plat' + (x.rare ? ' rare' : '') + (dore ? ' dore' : '') + '" data-gardien="nourrir" data-type="' + x.type + '"' + (n >= GEV.reserve ? ' disabled' : '') + '><img src="assets/icones/' + (tofu ? 'tofu' : noir ? 'bouftou-noir' : 'bouftou') + '.png?v=' + VERSION_MODELES + '" alt=""><span><b>' + (x.rare ? '★ ' : '') + (tofu ? (dore ? 'Un\u00a0Tofu\u00a0doré' : 'Un\u00a0Tofu') : echapper(x.nom)) + '</b><small>' + (tofu ? x.n + ' dans ta volière' : noir ? 'Bouftou noir, rare' : (x.b.laine || 0) + ' laine sur lui') + '</small></span></button>'; }).join('');
+}
+function gevBlocVsa(l, s) { const L = LIGNEES[l], d = gevDeg(l), eu = gevFiche(l); return '<section class="gev-bloc"><h3 class="gev-titre">Contre les voleurs de VSA</h3><div class="arn-etats gd-cases">' + gevCas('Sa morsure', eu ? fmt(d) : gevPct(l, s) + ' %', eu ? gevPct(l, s) + ' % de tes dégâts' : 'de tes dégâts') + gevCas('Cadence', gevVirgule(L.cadence) + ' s', 'par morsure') + gevCas(L.pouvoir, gevVirgule(gevRecharge(l)) + ' s', 'de recharge') + '</div>' + gevArmureTxt(l) + '<p><b>' + L.pouvoir + '</b> : ' + nbs(L.pouvoirTxt(L.combien[s - 1], gevE(l, 'il', 'elle', s)) + '.') + '</p>' +
   (eu && s < 3 ? '<p class="gev-note">' + nbs('Au stade suivant : morsure à ' + gevPct(l, s + 1) + ' %' + (L.combien[s] > L.combien[s - 1] ? ', et ' + L.combien[s] + ' voleurs pris par son pouvoir.' : '.')) + '</p>' : '') + '</section>'; }
-const gevBlocTest = (l) => '<section class="gev-bloc gev-test"><h3 class="gev-titre">Mode test</h3><div class="gev-boutons">' + (!gevFiche(l) ? (gevPret(l, 1) ? '<button type="button" class="btn discret" data-gev="testavoir-' + l + '">Me le donner</button>' : '') : '<button type="button" class="btn discret" data-gev="testxp-' + l + '">+200 points</button><button type="button" class="btn discret" data-gev="testfaim-' + l + '">Affamer</button><button type="button" class="btn discret" data-gev="testjour-' + l + '">Nouvelle journée</button>') + '</div></section>';
+const gevArmureTxt = (l) => { const n = LIGNEES[l].maison && typeof niveauArmureGardien === 'function' ? niveauArmureGardien() : 0; return n ? '<p><b>' + ARMURES_GARDIEN[n].nom + '</b> : ' + nbs(effetsArmure(ARMURES_GARDIEN[n]) + '.') + '</p>' : ''; };
+const gevBlocTest = (l) => '<section class="gev-bloc gev-test"><h3 class="gev-titre">Mode test</h3><div class="gev-boutons">' + (!gevFiche(l) ? (gevPret(l, 1) ? '<button type="button" class="btn discret" data-gev="testavoir-' + l + '">Me le donner</button>' : '') : '<button type="button" class="btn discret" data-gev="testxp-' + l + '">+200 points</button><button type="button" class="btn discret" data-gev="testfaim-' + l + '">Affamer</button><button type="button" class="btn discret" data-gev="testjour-' + l + '">Nouvelle journée</button>' + (LIGNEES[l].maison ? '<button type="button" class="btn discret" data-gev="testpetit-' + l + '">Redevenir petit</button><button type="button" class="btn discret" data-gev="testautre-' + l + '">Essayer ' + (l === 'chat' ? 'Masdog' : 'Newton') + '</button>' : '')) + '</div></section>';
 /* il arrive : on le découvre, on le nomme, on choisit qui garde la ferme */
-function gevArrivee(l) { const L = LIGNEES[l]; if (GEVP.can) GEVP.can.remove(); ouvrirModale('gardien-arrivee', entete(L.ou === 'boutique' ? nbs(gevE(l, 'Il', 'Elle', 1) + ' est à toi !') : l === 'loup' ? nbs('Un os qui remue…') : nbs('Un nouveau gardien !')) + '<div class="gev-arrivee"><div class="gev-scene"><i class="gev-rayons"></i></div><h3>' + L.noms[0] + '</h3><p>' + nbs(L.texte) + '</p><input id="gev-nom" class="gev-champ" maxlength="' + GEV.nomMax + '" value="' + L.noms[0] + '" autocomplete="off" spellcheck="false" aria-label="Son nom"><div class="gev-boutons"><button type="button" class="btn discret" data-gev="plustard-' + l + '">Plus tard</button><button type="button" class="btn kamas" data-gev="adopter-' + l + '">En faire mon gardien</button></div></div>');
+function gevArrivee(l) { const L = LIGNEES[l]; if (GEVP.can) GEVP.can.remove(); ouvrirModale('gardien-arrivee', entete(L.maison ? nbs(L.nom + ' s’installe chez toi !') : L.ou === 'boutique' ? nbs(gevE(l, 'Il', 'Elle', 1) + ' est à toi !') : l === 'loup' ? nbs('Un os qui remue…') : nbs('Un nouveau gardien !')) + '<div class="gev-arrivee"><div class="gev-scene"><i class="gev-rayons"></i></div><h3>' + gevNom(l) + '</h3><p>' + nbs(L.maison ? 'Il arrive tout petit : nourris-le, caresse-le, il grandira deux fois. Touche sa maison pour le retrouver.' : L.texte) + '</p>' + (L.maison ? '<div class="gev-boutons"><button type="button" class="btn kamas" data-gev="voir-' + l + '">Faire connaissance</button></div></div>' : '<input id="gev-nom" class="gev-champ" maxlength="' + GEV.nomMax + '" value="' + L.noms[0] + '" autocomplete="off" spellcheck="false" aria-label="Son nom"><div class="gev-boutons"><button type="button" class="btn discret" data-gev="plustard-' + l + '">Plus tard</button><button type="button" class="btn kamas" data-gev="adopter-' + l + '">En faire mon gardien</button></div></div>'));
   const c = $('carte'); c.classList.add('gev'); c.dataset.ton = 'vert'; gevpPoser(c.querySelector('.gev-scene'), l, 1); GEVP.vue = null; son('niveau'); confettis(40); setTimeout(() => gevGesteScene('fier'), 500); }
 const gevNomPropre = (t) => String(t || '').replace(/[^\p{L}\p{N} '’-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, GEV.nomMax);
 function gevNommer(l) { const i = $('gev-nom'), n = i ? gevNomPropre(i.value) : '', F = gevFiche(l); if (!F) return; F.nom = n.length >= 2 && !LIGNEES[l].noms.includes(n) ? n : ''; pancartesT = 0; sauver(); }
@@ -416,9 +473,9 @@ function gevEvoluer(l) {
     if (lueurs) { const Q = lueurs.userData.q, P = lueurs.geometry.attributes.position; lueurs.material.opacity = lisse(t / 0.6) * (1 - lisse((t - 3.4) / 0.5)); Q.forEach((q, i) => { const u = (q[2] + Math.max(0, t) * q[3] * 0.7) % 1, r = q[1] * GEVP.vue.r * (1 - 0.78 * u), a = q[0] + u * 3.4; P.setXYZ(i, Math.cos(a) * r, GEVP.vue.h * (0.05 + 0.75 * u), Math.sin(a) * r); }); P.needsUpdate = true; lueurs.material.size = 0.10 * GEVP.vue.h; }
     const bl = lisse((t - 0.9) / 1.1); C1.U.blanc.value = bl; C1.U.coul.value.set('#ffffff').lerp(gevC1.set(L.teinte), 0.35 * (1 - bl));
     if (t > 2.1 && t < 3.5) { const u = (t - 2.1) / 1.4, bat = Math.sin(u * u * 34) > 0.15 - u * 1.1, k = c2.h / c1.h, e1 = 1 + (k - 1) * (0.25 + 0.75 * u), e2 = 0.72 + 0.28 * u; C1.g.visible = !bat; C2.g.visible = bat; C1.g.scale.setScalar(e1); C2.g.scale.setScalar(e2); }
-    if (t >= 3.5 && !passe) { passe = true; dit.innerHTML = ''; C1.g.visible = false; C2.g.visible = true; C2.jouer('fier', { une: true, repart: true, fondu: 0 }); boite.classList.add('eclate'); F.s = s + 1; sauver(); son('niveau'); GEVP.C.jeter(); GEVP.C = C2; GEVP.D = null; GEVP.cle = l + (s + 1); GEVP.cad = c2; C1 = null; confettis(50); compter('evolutionsGardien'); if (gev && gev.l === l) gevAttend = ''; }
+    if (t >= 3.5 && !passe) { passe = true; dit.innerHTML = ''; C1.g.visible = false; C2.g.visible = true; C2.jouer('fier', { une: true, repart: true, fondu: 0 }); boite.classList.add('eclate'); F.s = s + 1; if (L.maison && s === 2) F.grandi = 1; sauver(); son('niveau'); GEVP.C.jeter(); GEVP.C = C2; GEVP.D = null; GEVP.cle = l + (s + 1); GEVP.cad = c2; C1 = null; confettis(50); compter('evolutionsGardien'); if (gev && gev.l === l) gevAttend = ''; }
     if (passe) { const u = t - 3.5; C2.U.blanc.value = 1 - lisse((u - 0.12) / 0.75); C2.g.scale.setScalar(1 + 0.13 * Math.exp(-u * 5) * Math.cos(u * 15)); if (u > 2.0 && !fini) { fini = true; C2.jouer('repos', { fondu: 0.3 }); if (lueurs) { GEVP.sc.remove(lueurs); lueurs.geometry.dispose(); lueurs.material.dispose(); lueurs = null; }
-          const p1 = gevPct(l, s), p2 = gevPct(l, s + 1), n1 = L.combien[s - 1], n2 = L.combien[s]; dit.innerHTML = '<b>' + echapper(F.nom || L.noms[s - 1]) + '\u00a0a grandi\u00a0!</b><strong>' + L.noms[s] + '</strong><span>' + nbs(L.evolue[s - 1]) + '</span><div class="gev-plus"><em>Morsure <b>' + p1 + ' % → ' + p2 + ' %</b></em>' + (n2 > n1 ? '<em>' + L.pouvoir + ' <b>' + n1 + ' → ' + n2 + ' voleurs</b></em>' : '') + '</div><button type="button" class="btn kamas" data-gev="continuer-' + l + '">Continuer</button>'; dit.classList.add('fin'); delete $('modale').dataset.aLire; } if (u > 2.6) { GEVP.evo = null; GEVP.vue = null; } }
+          const p1 = gevPct(l, s), p2 = gevPct(l, s + 1), n1 = L.combien[s - 1], n2 = L.combien[s]; dit.innerHTML = '<b>' + echapper(L.maison ? L.nom : F.nom || L.noms[s - 1]) + '\u00a0a grandi\u00a0!</b><strong>' + L.noms[s] + '</strong><span>' + nbs(L.evolue[s - 1]) + '</span><div class="gev-plus"><em>Morsure <b>' + p1 + ' % → ' + p2 + ' %</b></em>' + (n2 > n1 ? '<em>' + L.pouvoir + ' <b>' + n1 + ' → ' + n2 + ' voleurs</b></em>' : '') + '</div><button type="button" class="btn kamas" data-gev="continuer-' + l + '">Continuer</button>'; dit.classList.add('fin'); delete $('modale').dataset.aLire; } if (u > 2.6) { GEVP.evo = null; GEVP.vue = null; } }
   };
 }
 const gevC1 = new T.Color();
@@ -447,18 +504,20 @@ if (typeof LECONS_AIDE !== 'undefined') LECONS_AIDE.push({ id: 'gardienEvo', tit
 
 /* ---------- les boutons ---------- */
 function gevClic(a) {
-  const [q, l, i] = a.split('-'); if (q === 'voir') { if (l === 'maison') gevOuvrir('maison'); else gevOuvrir(l); return; } if (q === 'fenetre') { fermerModale(); ouvrirGardien(); return; }
+  const [q, l, i] = a.split('-'); if (q === 'voir') { gevOuvrir(l); return; }
+  if (q === 'allure') { const F = gevFiche(l); if (!F || !gevDouble(l)) return; F.vue = +i; sauver(); if (gev && gev.l === l && !gev.eveil && gev.C.g.visible) pouf(gev.x, gev.y, gev.z, 1.6, '#fffaf0'); gevOuvrir(l, true); return; }
   if (q === 'nommer') { GEVF.nomme = !GEVF.nomme; gevOuvrir(GEVF.vue, true); return; } if (q === 'nom') { gevNommer(l); GEVF.nomme = false; gevOuvrir(l, true); return; }
   if (q === 'nourrir') { gevNourrir(l, +i); return; } if (q === 'caresser') { gevCaresser(l); return; } if (q === 'grandir') { gevEvoluer(l); return; } if (q === 'continuer') { gevOuvrir(l); return; } if (q === 'acheter') { gevAcheter(l); return; }
   if (q === 'boutique') { BOUT.onglet = 'gardiens'; ECH.sel.gardiens = l; ouvrirBoutique(); return; }
   if (q === 'succes') { if (window.GARDEVO.voirSucces) window.GARDEVO.voirSucces(); return; }
-  if (q === 'choisir') { if (gevChoisir(l === 'maison' ? null : l)) { son('niveau'); toast((l === 'maison' ? gardienDe().nom : gevNom(l)) + ' garde maintenant ta ferme.', 'or'); gevOuvrir(l); } return; }
+  if (q === 'choisir') { if (gevChoisir(l === 'maison' ? null : l)) { son('niveau'); const m = l === 'maison' ? gevMaison() : l; toast(gevNom(m) + ' garde maintenant ta ferme.', 'or'); gevOuvrir(m); } return; }
   if (q === 'adopter' || q === 'plustard') { gevNommer(l); if (q === 'adopter' && gevChoisir(l)) toast(gevNom(l) + ' s’installe dans la maison du gardien.', 'or'); fermerModale(); return; }
-  if (!MODE_TEST) return; if (q === 'testavoir') { if (gevRecevoir(l, 'test')) gevArrivee(l); return; } const F = gevFiche(l); if (!F) return; if (q === 'testxp') F.xp += 200; if (q === 'testfaim') F.rassasie = Date.now(); if (q === 'testjour') { F.caresse = ''; F.jv = ''; } gevOuvrir(l, true);
+  if (!MODE_TEST) return; if (q === 'testavoir') { if (gevRecevoir(l, 'test')) gevArrivee(l); return; } const F = gevFiche(l); if (!F) return; if (q === 'testpetit') { F.s = 1; F.xp = 0; delete F.vue; } if (q === 'testautre') { const o = l === 'chat' ? 'chien' : 'chat'; gevRetirer(); S_.gardien.type = o; MODELES.maisonGardien = null; chargerGardien(); gevOuvrir(o); return; }
+  if (q === 'testxp') F.xp += 200; if (q === 'testfaim') F.rassasie = Date.now(); if (q === 'testjour') { F.caresse = ''; F.jv = ''; } gevOuvrir(l, true);
 }
 document.addEventListener('click', (e) => { const b = e.target && e.target.closest ? e.target.closest('[data-gev]') : null; if (!b || b.disabled || !gevIci()) return; e.stopPropagation(); son('clic'); gevClic(b.dataset.gev); });
 document.addEventListener('keydown', (e) => { if (e.target && e.target.id === 'gev-nom') { e.stopPropagation(); if (e.key === 'Enter') { const b = $('carte').querySelector('[data-gev^="nom-"],[data-gev^="adopter-"]'); if (b) b.click(); } } }, true);
 { const om = ouvrirModale; ouvrirModale = function (nom) { const c = $('carte'); if (c.classList.contains('gev')) { c.classList.remove('gev', 'gev-nuit'); if (c.dataset.ton === 'vert') delete c.dataset.ton; } return om.apply(this, arguments); }; }
 { const fm = fermerModale; fermerModale = function () { const c = $('carte'); if (c.classList.contains('gev')) { c.classList.remove('gev', 'gev-nuit'); if (c.dataset.ton === 'vert') delete c.dataset.ton; } return fm.apply(this, arguments); }; }
-window.GARDEVO = { gevPorche, gevCouvre, GEV, LIGNEES, GEV_PRETS, GEVP, gevEtat, gevLu, gevActif, gevFiche, gevStade, gevRecevoir, gevChoisir, gevOuvrir, gevEvoluer, gevArrivee, gevGagner, gevNourrir, gevCaresser, gevCharger, gevCorps, gevDeg, gevHasard, gevIci, gevEveil, gevRetirer, get gev() { return gev; } }; /* (les essais du banc) */
+window.GARDEVO = { gevMaison, gevVue, gevForme, gevPorche, gevCouvre, GEV, LIGNEES, GEV_PRETS, GEVP, gevEtat, gevLu, gevActif, gevFiche, gevStade, gevRecevoir, gevChoisir, gevOuvrir, gevEvoluer, gevArrivee, gevGagner, gevNourrir, gevCaresser, gevCharger, gevCorps, gevDeg, gevHasard, gevIci, gevEveil, gevRetirer, get gev() { return gev; } }; /* (les essais du banc) */
 }
