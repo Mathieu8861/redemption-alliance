@@ -129,8 +129,8 @@ function cpBloc(nom, Z) {
   const choix = CP.choix[nom] = CP.choix[nom] || {}, zones = cpEnsembles(nom, Z.zones); if (!CP.zone || !zones.some((z) => z.id === CP.zone)) CP.zone = zones[0].id;
   const cour = () => choix[CP.zone] || zones.find((z) => z.id === CP.zone).defaut;
   const groupes = []; zones.forEach((z) => { const g = groupes.find((x) => x[0] === (z.groupe || '')); if (g) g[1].push(z); else groupes.push([z.groupe || '', [z]]); });   /* (26/12/2026 : « Corps », « Tenue », « Accessoires » quand la classe range ses parties, COULEURS-PERSOS.md) */
-  const el = document.createElement('div'); el.className = 'cp-bloc' + (groupes.length > 1 ? ' cp-range' : '');
-  el.innerHTML = '<p class="cp-titre">Couleurs de ton perso</p><div class="cp-corps"><div class="cp-apercu"></div><div class="cp-reglages"><div class="cp-zones">'
+  const el = document.createElement('div'); el.className = 'cp-bloc' + (groupes.length > 1 ? ' cp-range' : ''); const RG = window.csRangs ? csRangs(nom, choix) : ''; if (RG) el.classList.add('cs-avec');   /* (sa tete et sa tenue, 29zzzzzj, 27/12/2026) */
+  el.innerHTML = '<p class="cp-titre">' + (RG ? 'L\'allure de ton perso' : 'Couleurs de ton perso') + '</p><div class="cp-corps"><div class="cp-apercu"></div><div class="cp-reglages">' + (RG ? '<div class="cs-rangs">' + RG + '</div><p class="cp-titre cs-coul">Ses couleurs</p>' : '') + '<div class="cp-zones">'
     + groupes.map(([g, L]) => '<div class="cp-groupe">' + (g ? '<b>' + g + '</b>' : '') + '<div>' + L.map((z) => '<span class="cp-zone" role="button" tabindex="0" data-cp-zone="' + z.id + '"><i style="background:' + (choix[z.id] || z.defaut) + '"></i>' + z.nom + '</span>').join('') + '</div></div>').join('') + '</div>'
     + '<div class="cp-palette"><div class="cp-carre"><span class="cp-curseur"></span></div><div class="cp-teinte"><span class="cp-curseur-t"></span></div></div>'
     + '<div class="cp-code"><input class="cp-hex" maxlength="7" spellcheck="false"><span class="cp-mini" role="button" tabindex="0" data-cp="copier">Copier</span><span class="cp-mini" role="button" tabindex="0" data-cp="coller">Coller</span><span class="cp-mini" role="button" tabindex="0" data-cp="origine">D\'origine</span></div>'
@@ -146,7 +146,7 @@ function cpBloc(nom, Z) {
   glisser(carre, (x, y) => poser(hsv2hex(hsv[0], x, 1 - y)));
   glisser(teinte, (x) => poser(hsv2hex(x * 360, Math.max(hsv[1], 0.05), Math.max(hsv[2], 0.05))));
   hex.addEventListener('input', () => { const c = hexValide(hex.value); if (c) poser(c); });
-  el.addEventListener('click', (e) => { const z = e.target.closest('[data-cp-zone]'); if (z) { CP.zone = +z.dataset.cpZone; montrer(); return; }
+  el.addEventListener('click', (e) => { if (RG && csClicRang(el, nom, e.target, choix)) { cpMajApercu(nom); return; } const z = e.target.closest('[data-cp-zone]'); if (z) { CP.zone = +z.dataset.cpZone; montrer(); return; }
     const a = e.target.closest('[data-cp]'); if (!a) return; const k = a.dataset.cp;
     if (k === 'copier') { CP.presse = cour(); try { navigator.clipboard.writeText(CP.presse).catch(() => {}); } catch (er) { /* rien */ } toast('Couleur ' + CP.presse + ' copiée.'); }
     else if (k === 'coller') { const fin = (t) => { const c = hexValide(t) || CP.presse; if (c) poser(c); else toast('Aucune couleur copiée.', 'alerte'); };
@@ -176,7 +176,7 @@ async function cpApercu(nom, hote) {
   if (A.nom === nom) { cpMajApercu(nom); return; } A.nom = nom; if (A.p) { A.sc.remove(A.p); A.g = null; A.p = null; A.mix = null; }
   const MP = CP_MODELES[nom] || null; { const [y, d] = (MP && MP.vue) || [0.78, 4.3]; A.cam.position.set(0, y + 0.17, d); A.cam.lookAt(0, y, 0); }   /* (vue : la hauteur du milieu et le recul, pour un perso plus grand que les autres) */
   const [gl, Z] = await Promise.all([MP ? MP.charger().catch(() => null) : new Promise((ok) => chargeur.load('assets/modeles/essais/persos/' + nom + '-anime.glb?v=' + (typeof VERSION_MODELES !== 'undefined' ? VERSION_MODELES : 1), ok, undefined, () => ok(null))), cpCharger(nom)]);
-  if (!gl || A.nom !== nom) return; A.Z = Z; const g = MP ? await MP.apercu(gl) : gl.scene; if (A.nom !== nom) return;
+  if (!gl || A.nom !== nom) return; A.Z = Z; const g = MP ? await MP.apercu(gl) : gl.scene; if (A.nom !== nom) return; if (window.csVariante) { await csVariante(nom, g, CP.choix[nom]); if (A.nom !== nom) return; }
   if (!MP) g.traverse((o) => { if (!o.isMesh) return; if (/epee|lame|arc|boucle|manche|fouet|canon|flingue/i.test(o.name)) { o.visible = false; return; } o.userData.matOrig = o.material.name; const map = o.material.map || null; if (map) { map.encoding = T.LinearEncoding; map.needsUpdate = true; }
     o.material = matiereB(new T.MeshToonMaterial({ color: map ? '#ffffff' : o.material.color.clone().convertLinearToSRGB(), map, gradientMap: grad, skinning: !!o.isSkinnedMesh, side: /^iop/.test(nom) ? T.FrontSide : T.DoubleSide }), cpRendu(nom));   /* (les deux faces comme en jeu, sauf le Iop : l'Osa en lambeaux sinon, 14/12/2026) */ o.frustumCulled = false; });   /* (14/12/2026, « l'eclairage est hyper fort sur la previsualisation », Mathieu : le meme rendu que le perso en jeu, essai-*.js) */
   const clip = (MP && MP.clip && gl.animations.find((c) => c.name === MP.clip)) || gl.animations.find((c) => /reposH_1$/.test(c.name)) || gl.animations.find((c) => /repos/.test(c.name)); if (clip) { A.mix = new T.AnimationMixer(g); A.mix.clipAction(clip).play(); }
@@ -202,7 +202,7 @@ async function cpPiecesRaton(g, nom) {
     os.attach(piece);
   }
 }
-function cpMajApercu(nom) { const A = CP.apercu; if (!A || !A.g || A.nom !== nom || !A.Z) return; cpTeindreGroupe(A.g, A.Z, CP.choix[nom] || {}); }
+function cpMajApercu(nom) { const A = CP.apercu; if (!A || !A.g || A.nom !== nom || !A.Z) return; if (window.csVariante) csVariante(nom, A.g, CP.choix[nom]); cpTeindreGroupe(A.g, A.Z, CP.choix[nom] || {}); }
 /* a chaque rendu de l'ecran de creation (30-boucle.js le refait a chaque clic) : le bloc des couleurs a la place des anciennes apparences */
 async function cpHabillerCreation() {
   if (!cpActif()) return; const carte = document.getElementById('accueil-carte'); if (!carte) return; const bas = carte.querySelector('.kc-bas'); if (!bas || bas.querySelector('.cp-bloc')) return;
@@ -287,25 +287,25 @@ function cpTeteBouton() {
 const CP_ILLIMITE = () => cpActif();   /* (14/12/2026, « remets-moi le fait de pouvoir modifier ma couleur comme je veux », Mathieu : sans limite sur son compte, pour ses essais ; a la sortie pour les joueurs, false : une seule fois) */
 const cpPeutChanger = () => cpActif() && typeof S_ !== 'undefined' && S_ && S_.perso && (CP.potion || CP_ILLIMITE() || !S_.perso.couleursFaites) && (!(typeof MODE_TEST !== 'undefined' && MODE_TEST) || CP_MODELES[cpNom(S_.perso.classe, S_.perso.sexe)]) && COULEURS_PERSO.fiches.includes(cpNom(S_.perso.classe, S_.perso.sexe));   /* (les classes nouvelles s'essaient en mode test, ou rien n'est garde) */
 function cpBoutonFiche() { if (!cpPeutChanger()) return; document.querySelectorAll('.fp-perso').forEach((v) => { if (v.querySelector('.cp-btn-fiche')) return;
-  const b = document.createElement('span'); b.className = 'cp-btn-fiche'; b.setAttribute('role', 'button'); b.textContent = CP_ILLIMITE() ? 'Changer les couleurs' : 'Changer les couleurs (une fois)';
+  const b = document.createElement('span'); b.className = 'cp-btn-fiche'; b.setAttribute('role', 'button'); const quoi = window.csRangs && csRangs(cpNom(S_.perso.classe, S_.perso.sexe), null) ? 'Changer l\'allure' : 'Changer les couleurs'; b.textContent = quoi + (CP_ILLIMITE() ? '' : ' (une fois)');
   b.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); cpOuvrirChangement(); }); v.appendChild(b); }); }
 async function cpOuvrirChangement() {
   if (!cpPeutChanger() || document.querySelector('.cp-calque')) return; const potion = !!CP.potion; CP.potion = false; /* (une Potion de couleur, 29zzzs : bue seulement a la validation) */ const nom = cpNom(S_.perso.classe, S_.perso.sexe), Z = await cpCharger(nom); if (!Z) return;
-  CP.choix[nom] = cpChoix(nom, S_.perso.couleurs); CP.zone = null;
+  CP.choix[nom] = cpChoix(nom, S_.perso.couleurs); CP.zone = null; const allure = !!(window.csRangs && csRangs(nom, null)), valider = allure ? 'Valider' : 'Valider mes couleurs';   /* (sa tete et sa tenue aussi, 29zzzzzj) */
   const k = document.createElement('div'); k.className = 'cp-calque';
-  k.innerHTML = '<div class="cp-boite"><p class="cp-gros">Les couleurs de ' + echapper(S_.perso.nom || 'ton perso') + '</p><p class="cp-note">' + (potion ? 'La potion est bue seulement quand tu valides.' : CP_ILLIMITE() ? 'Compte admin : tu peux les changer autant que tu veux.' : 'Gratuit une seule fois : une fois validées, ces couleurs ne pourront plus changer.') + '</p><div class="cp-ici"></div><div class="cp-boutons"><span class="cp-mini cp-ok" role="button" data-cp-v="ok">Valider mes couleurs</span><span class="cp-mini" role="button" data-cp-v="non">Annuler</span></div></div>';
+  k.innerHTML = '<div class="cp-boite"><p class="cp-gros">' + (allure ? 'L\'allure de ' : 'Les couleurs de ') + echapper(S_.perso.nom || 'ton perso') + '</p><p class="cp-note">' + (potion ? 'La potion est bue seulement quand tu valides.' : CP_ILLIMITE() ? 'Compte admin : tu peux les changer autant que tu veux.' : 'Gratuit une seule fois : une fois validées, ces couleurs ne pourront plus changer.') + '</p><div class="cp-ici"></div><div class="cp-boutons"><span class="cp-mini cp-ok" role="button" data-cp-v="ok">' + valider + '</span><span class="cp-mini" role="button" data-cp-v="non">Annuler</span></div></div>';
   document.body.appendChild(k); const bloc = cpBloc(nom, Z); const t = bloc.querySelector('.cp-titre'); if (t) t.remove(); k.querySelector('.cp-ici').appendChild(bloc); cpApercu(nom, bloc.querySelector('.cp-apercu'));
   k.addEventListener('click', (e) => { const a = e.target.closest('[data-cp-v]'); if (!a) { if (e.target === k) k.remove(); return; } const v = a.dataset.cpV, bas = k.querySelector('.cp-boutons');
     if (v === 'non') { k.remove(); return; }
     if (v === 'ok' && (potion || !CP_ILLIMITE())) { bas.innerHTML = '<span class="cp-note">' + (potion ? 'Sûr ? La potion sera bue.' : 'Sûr ? Tu ne pourras plus les changer.') + '</span><span class="cp-mini cp-ok" role="button" data-cp-v="oui">Oui, je valide</span><span class="cp-mini" role="button" data-cp-v="retour">Non</span>'; return; }
-    if (v === 'retour') { bas.innerHTML = '<span class="cp-mini cp-ok" role="button" data-cp-v="ok">Valider mes couleurs</span><span class="cp-mini" role="button" data-cp-v="non">Annuler</span>'; return; }
+    if (v === 'retour') { bas.innerHTML = '<span class="cp-mini cp-ok" role="button" data-cp-v="ok">' + valider + '</span><span class="cp-mini" role="button" data-cp-v="non">Annuler</span>'; return; }
     if (v === 'oui' || (v === 'ok' && CP_ILLIMITE())) {   /* (sans limite : pas de question) */
       if (potion) { if (!ppStock('couleur')) { k.remove(); return; } ppBue('couleur'); }
       const c = Object.assign({}, CP.choix[nom] || {}, cpMarque(nom)); S_.perso.couleurs = c; S_.perso.couleursFaites = 1; sauver();
       try { const L = JSON.parse(localStorage.getItem('ferme-portraits-refaits') || '{}') || {}; Object.keys(L).forEach((x) => { if (x.split('|')[0] === nom) delete L[x]; }); localStorage.setItem('ferme-portraits-refaits', JSON.stringify(L)); } catch (er) { /* rien */ }   /* (les cartes « Tes parties » reprennent une photo) */
-      const ps = []; if (typeof scene !== 'undefined') scene.children.forEach((o) => { if (o.userData && o.userData.nomSq === nom && o.userData.anim) ps.push(couleursPerso.habiller(o, nom, c)); });
+      const ps = []; if (typeof scene !== 'undefined') scene.children.forEach((o) => { if (o.userData && o.userData.nomSq === nom && o.userData.anim) ps.push(Promise.resolve(window.csChanger && csChanger(nom, o, c)).then(() => couleursPerso.habiller(o, nom, c))); });
       Promise.all(ps).then(() => setTimeout(cpRafraichirFiche, 60));   /* (14/12/2026, « quand on change la couleur il faudrait que ca mette a jour l'image du perso dans la fiche », Mathieu) */
-      k.remove(); if (potion && modaleOuverte === 'boutique') ouvrirBoutique(); if (!CP_ILLIMITE()) document.querySelectorAll('.cp-btn-fiche').forEach((b) => b.remove()); toast('Couleurs enregistrées.', 'or'); } });
+      k.remove(); if (potion && modaleOuverte === 'boutique') ouvrirBoutique(); if (!CP_ILLIMITE()) document.querySelectorAll('.cp-btn-fiche').forEach((b) => b.remove()); toast(allure ? 'C\'est enregistré.' : 'Couleurs enregistrées.', 'or'); } });
 }
 document.addEventListener('DOMContentLoaded', () => { const a = document.getElementById('accueil'); if (!a || !cpActif()) return;
   new MutationObserver(() => { cpHabillerCreation(); }).observe(a, { childList: true, subtree: true }); cpHabillerCreation(); });

@@ -345,7 +345,7 @@ window.coiffesSquelette = (() => {
   }
   async function porter(G, nomPerso, cle, R) {
     retirer(G); if (!cle) return null;
-    const tr = await trouver(nomPerso, cle); if (!tr) return { absente: cle }; const { sc, d, src, C } = tr, teinte = TEINTE[tr.k] && (!TEINTE[tr.k].essai || surSaPartie()) ? TEINTE[tr.k] : null;
+    const tr = await trouver(nomPerso, cle); if (!tr) return { absente: cle }; const { sc, src, C } = tr, d = window.csDon ? csDon(tr.d, G) : tr.d, teinte = TEINTE[tr.k] && (!TEINTE[tr.k].essai || surSaPartie()) ? TEINTE[tr.k] : null;
     const corps = corpsDe(G); if (!corps.length) return { absente: 'corps' };
     const o = corps[0], iT = o.skeleton.bones.findIndex((b) => /Head$/.test(b.name)); if (iT < 0) return { absente: 'os de la tete' };
     const vf = versFichier(o, d); R = R || R0;
