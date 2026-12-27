@@ -6,6 +6,10 @@
 const CS_CHOIX = {
   craElfe: { tete: [['2', 'Le chasseur'], ['1', 'Le jeune'], ['3', 'La barbe courte'], ['4', 'Le bouc'], ['5', 'Le vétéran'], ['6', 'Le guerrier'], ['7', 'L\'ancien'], ['8', 'Le pisteur']],
     tenue: [['C1', 'La sentinelle'], ['C2', 'Le laçage'], ['C3', 'Le médaillon']] },
+  iop: { tete: [['0', '']], tenue: [['B', 'Le chevalier'], ['A', 'Le costaud'], ['C', 'L\'athlète']] },
+  iopF: { tete: [['0', '']], tenue: [['B', 'La duelliste'], ['A', 'La chevalière'], ['C', 'La capitaine']] },
+  osa: { tete: [['0', '']], tenue: [['A', 'Le dompteur'], ['B', 'Le chaman'], ['C', 'Le chef de meute']] },
+  osaF: { tete: [['0', '']], tenue: [['C', 'La cheffe de meute'], ['A', 'La dompteuse'], ['B', 'La chamane']] },
 };
 const CS_VAR_VERSION = '1';   /* (a changer quand un fichier de variantes/ change) */
 if (typeof CLASSES_STYLE_ICI !== 'undefined' && CLASSES_STYLE_ICI) {
