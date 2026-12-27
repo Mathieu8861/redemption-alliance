@@ -19,6 +19,13 @@ const LN_ERREURS = { ferme: 'Les inscriptions sont fermées pour le moment.', ps
 const lnPropre = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim().replace(/\s+/g, ' ');
 const lnVal = (id) => { const e = document.getElementById(id); return e ? e.value : ''; };
 const lnOptions = (choisie) => '<option value="">Choisis ta question...</option>' + LN_QUESTIONS.map((q, k) => '<option value="' + (k + 1) + '"' + (+choisie === k + 1 ? ' selected' : '') + '>' + q + '</option>').join('');
+/* LE LIEN PERMANENT (27/12/2026, « cree moi un lien que je peux utiliser tout le temps, un lien unique avec mot de passe si tu veux », Mathieu : sur son telephone il n'arrive pas a passer par le bon Discord).
+   ?moi=1 ouvre tout de suite la page « adresse et mot de passe » ; la meme page marche sans le lien, depuis « J'ai deja un compte », en tapant une adresse mail (le jeu pose sur l'ecran d'accueil d'un iPhone part toujours
+   sans ?moi, et n'a pas la session de Safari). Le mot de passe est celui du compte du site (Supabase) : Mathieu le choisit lui-meme dans ses Options, il ne passe nulle part ailleurs. Le lien seul n'ouvre rien */
+const LIEN_MOI = (() => { try { return new URLSearchParams(location.search).has('moi'); } catch (err) { return false; } })();
+async function lnEntrerSite(mail, mdp) { if (!sb) return LN_ERREURS.identifiants; const r = await sb.auth.signInWithPassword({ email: mail, password: mdp }), s = r && r.data && r.data.session;
+  if (!s) { const c = r && r.error && r.error.status; if (!c || c >= 500) throw new Error('serveur'); return c === 429 ? 'Trop d’essais pour le moment : réessaie dans quelques minutes.' : 'Adresse ou mot de passe incorrect.'; }
+  try { localStorage.removeItem(JETON); } catch (err) { /* rien */ } location.reload(); return null; }
 function lnEntrer(jeton) { try { localStorage.setItem(JETON, jeton); } catch (err) { /* rien */ } location.reload(); }
 
 /* L'ECRAN DE CONNEXION : Discord et le compte de jeu au meme niveau ; creer un compte, se connecter, mot de passe oublie */
@@ -31,8 +38,8 @@ function ecranConnexion2(carte) {
       '<ul class="ln-atouts"><li>Cultive, élève tes bêtes et vends à l’HDV</li><li>4 classes : Iop, Cra, Osamodas, Roublard</li><li>Des vagues de monstres, des boss, une Arène</li><li>Gratuit, dans ton navigateur : PC, téléphone, manette</li></ul>' +
       '<button class="discord" data-cx-discord>Se connecter avec Discord</button><div class="ln-ou"><span>ou avec un compte de jeu</span></div>' +
       '<div class="ln-deux"><button class="btn" data-ln="entrer">J’ai déjà un compte</button><button class="btn kamas" data-ln="creer">Créer un compte</button></div>',
-    entrer: (msg) => retour('accueil') + ruban('Ton compte de jeu') + '<div class="bloc">' + champ('cx-pseudo', 'Ton identifiant', '', 'username', 30) + champ('cx-mdp', 'Ton mot de passe', 'password', 'current-password', 72) +
-      (msg ? '<p class="erreur">' + msg + '</p>' : '') + '<button class="btn grand kamas" data-ln-ok="entrer">Entrer dans la ferme</button></div><button class="lien" data-ln="oubli">Mot de passe oublié ?</button>',
+    entrer: (msg) => retour('accueil') + ruban('Ton compte de jeu') + '<div class="bloc">' + champ('cx-pseudo', LIEN_MOI ? 'Ton adresse mail <small>(celle de ton Discord)</small>' : 'Ton identifiant', '', 'username', 80) + champ('cx-mdp', 'Ton mot de passe', 'password', 'current-password', 72) +
+      (msg ? '<p class="erreur">' + msg + '</p>' : '') + '<button class="btn grand kamas" data-ln-ok="entrer">Entrer dans la ferme</button></div>' + (LIEN_MOI ? '' : '<button class="lien" data-ln="oubli">Mot de passe oublié ?</button>'),
     creer: (msg) => retour('accueil') + ruban('Créer ton compte') + '<div class="bloc">' + champ('cx-pseudo', 'Ton identifiant <small>(3 à 20 lettres ou chiffres)</small>', '', 'username', 20) +
       '<div class="ln-cote-a-cote"><div>' + champ('cx-mdp', 'Mot de passe <small>(6 au moins)</small>', 'password', 'new-password', 72) + '</div><div>' + champ('cx-mdp2', 'Encore une fois', 'password', 'new-password', 72) + '</div></div>' +
       '<div class="ln-cote-a-cote"><div><label for="cx-question">Ta question secrète</label><select id="cx-question">' + lnOptions(0) + '</select></div><div>' + champ('cx-reponse', 'Ta réponse', '', 'off', 60) + '</div></div>' +
@@ -55,7 +62,7 @@ function ecranConnexion2(carte) {
   const DOIGT_LN = matchMedia('(pointer: coarse)').matches; /* (au telephone, pas de clavier qui s'ouvre tout seul) */
   const mdpDouble = () => { const m = lnVal('cx-mdp'); if (m.length < 6) return [null, LN_ERREURS.mdp_court]; if (m !== lnVal('cx-mdp2')) return [null, 'Les deux mots de passe ne sont pas les mêmes.']; return [m, '']; };
   const ACTIONS = {
-    entrer: async () => { const p = lnVal('cx-pseudo').trim(), m = lnVal('cx-mdp'); if (!p || !m) return 'Donne ton identifiant et ton mot de passe.';
+    entrer: async () => { const p = lnVal('cx-pseudo').trim(), m = lnVal('cx-mdp'); if (!p || !m) return LIEN_MOI ? 'Donne ton adresse et ton mot de passe.' : 'Donne ton identifiant et ton mot de passe.'; if (p.includes('@')) return lnEntrerSite(p, m); if (p.length > 30) return LN_ERREURS.identifiants;
       const r = await rpc('ferme_connexion2', { p_pseudo: p, p_mdp: m }); if (!r.ok) return LN_ERREURS[r.erreur] || LN_ERREURS.identifiants; lnEntrer(r.jeton); return null; },
     creer: async () => { const p = lnVal('cx-pseudo').trim(), q = +lnVal('cx-question'), rep = lnPropre(lnVal('cx-reponse')), [m, e] = mdpDouble();
       if (!/^[\p{L}\p{N} _-]{3,20}$/u.test(p)) return LN_ERREURS.pseudo; if (e) return e; if (!q) return LN_ERREURS.question; if (rep.length < 2) return LN_ERREURS.reponse;
@@ -68,7 +75,7 @@ function ecranConnexion2(carte) {
       lnEntrer(r.jeton); return null; },
     demande: async () => { await rpc('ferme_oubli_demande', { p_pseudo: pseudo, p_message: lnVal('cx-message').trim() }); montrer('attente'); return null; },
   };
-  montrer('accueil');
+  montrer(LIEN_MOI ? 'entrer' : 'accueil');
   carte.onclick = async (e) => {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
     if (b.hasAttribute('data-cx-discord')) { b.disabled = true; b.textContent = 'Direction Discord...'; connexionDiscord(); }
@@ -79,6 +86,24 @@ function ecranConnexion2(carte) {
   };
   carte.onkeydown = (e) => { if (e.key === 'Enter' && e.target.closest('input')) { const b = carte.querySelector('[data-ln-ok]'); if (b) b.click(); } };
 }
+
+/* dans ses Options : choisir (ou changer) le mot de passe de ce lien. Sur son seul compte */
+const lmIci = () => typeof compteTest === 'function' && compteTest() && !enLigneSv.invite, LM_MINI = 10, lmLien = () => location.origin + location.pathname + '?moi=1';
+document.addEventListener('click', (e) => { if (!e.target.closest || !e.target.closest('#b-options, [data-retour-options]')) return; setTimeout(() => { const c = document.getElementById('carte'); if (!lmIci() || modaleOuverte !== 'options' || !c || c.querySelector('#b-lien-moi')) return;
+  const b = c.querySelector('#b-parties'), l = b && b.closest('.art'); if (!l) return; const d = document.createElement('div'); d.className = 'art'; d.innerHTML = ico('cadenas') + '<div><b>Jouer sans Discord</b><div class="desc">Ton lien permanent, avec un mot de passe que tu choisis. Pratique sur ton téléphone.</div></div><div class="act"><button class="btn" id="b-lien-moi">Mon lien</button></div>';
+  l.after(d); }, 0); });
+async function lmOuvrir(msg, ok) { await jetonSite(); const mail = (JWT_SITE.u && JWT_SITE.u.email) || '', champ = (id, t) => '<label for="' + id + '">' + t + '</label><input id="' + id + '" type="password" autocomplete="new-password" maxlength="72">';
+  ouvrirModale('options', entete('Mon lien permanent') + '<form class="lm-page"><p><b>1.</b> Ouvre ce lien sur ton téléphone :</p><div class="lm-lien"><span>' + echapper(lmLien()) + '</span><button type="button" class="btn discret" data-lm-copier>Copier</button></div><p><b>2.</b> Entre ton adresse et ton mot de passe :</p><div class="lm-lien"><span>' + echapper(mail || 'adresse inconnue') + '</span></div>'
+    + (ok ? '<p class="lm-ok">' + ok + '</p>' : '<h3>Ton mot de passe</h3><input type="text" autocomplete="username" value="' + echapper(mail) + '" hidden>' + champ('lm-mdp', 'Nouveau mot de passe <small>(' + LM_MINI + ' caractères au moins)</small>') + champ('lm-mdp2', 'Encore une fois') + (msg ? '<p class="lm-non">' + msg + '</p>' : '')) + '<div class="boutons"><button type="button" class="btn discret" data-retour-options>Retour</button>' + (ok ? '' : '<button type="submit" class="btn kamas">Enregistrer</button>') + '</div></form>'); }
+async function lmEnregistrer(mdp) { const j = await jetonSite(); if (!j) return 'Ta connexion a expiré : recharge la page.'; /* (droit au serveur, avec le jeton garde : la session de cette page n'est pas touchee) */
+  const r = await fetch(SB_URL + '/auth/v1/user', { method: 'PUT', headers: { apikey: SB_CLE, Authorization: 'Bearer ' + j, 'Content-Type': 'application/json' }, body: JSON.stringify({ password: mdp }) }); if (r.ok) return '';
+  const e = await r.json().catch(() => ({})), c = String(e.error_code || ''); return c === 'same_password' ? 'C’est déjà ton mot de passe : tu peux t’en servir.' : c === 'weak_password' ? 'Trop simple pour le serveur : allonge-le, ou ajoute un chiffre.' : c === 'reauthentication_needed' ? 'Reconnecte-toi avec Discord sur cet ordinateur, puis recommence.' : 'Ça n’a pas marché (' + r.status + '), réessaie.'; }
+document.addEventListener('click', (e) => { const t = e.target.closest ? e.target : null; if (!t) return; if (t.closest('#b-lien-moi')) { e.stopPropagation(); son('clic'); lmOuvrir(); return; }
+  const c = t.closest('[data-lm-copier]'); if (c) { e.stopPropagation(); const fait = () => { c.textContent = 'Copié'; }; if (navigator.clipboard) navigator.clipboard.writeText(lmLien()).then(fait, () => {}); } }, true);
+document.addEventListener('submit', async (e) => { if (!e.target.classList || !e.target.classList.contains('lm-page')) return; e.preventDefault(); const a = lnVal('lm-mdp'), b = lnVal('lm-mdp2'), k = e.target.querySelector('[type="submit"]'); if (!k || k.disabled) return;
+  if (a.length < LM_MINI) { lmOuvrir('Ton mot de passe : ' + LM_MINI + ' caractères au moins.'); return; } if (a !== b) { lmOuvrir('Les deux mots de passe ne sont pas les mêmes.'); return; }
+  k.disabled = true; k.textContent = 'Un instant...'; let m; try { m = await lmEnregistrer(a); } catch (err) { m = 'Pas de connexion au serveur, réessaie dans un moment.'; } if (m) lmOuvrir(m); else lmOuvrir('', 'C’est enregistré. Tes autres appareils connectés à ce compte te redemanderont de te connecter.'); });
+document.head.insertAdjacentHTML('beforeend', '<style id="style-lien-moi">.lm-page{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;padding:0 2px;max-width:460px;margin:0 auto}.lm-page p{margin:4px 0 0;font-size:.92rem;font-weight:700;line-height:1.4}.lm-page h3{margin:10px 0 0;font-size:1rem}.lm-page label{font-size:.8rem;font-weight:800}.lm-page input{width:100%;box-sizing:border-box;padding:10px 12px;font-size:16px;font-weight:700;border-radius:10px;border:2.5px solid #1d1006;background:#3a2210;color:#fff}.lm-page input:focus{outline:2px solid #ffc93a;outline-offset:1px}.lm-lien{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.28)}.lm-lien span{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:800;font-size:.86rem;user-select:all}.lm-page .lm-non{color:#ffb3a0}.lm-page .lm-ok{color:#a5e368}.lm-page .boutons{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}</style>');
 
 /* LE COMPTE DE JEU DEJA CONNECTE : un mot de passe provisoire (donne par un admin) se change tout de suite ; un compte d'avant sans question secrete en choisit une */
 const lnCompte = { vu: false, plusTard: false };
