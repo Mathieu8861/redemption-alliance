@@ -17,8 +17,9 @@ const AT2 = {
     { k: 'por', nom: 'Portée', picto: 'portee', max: 4, pas: 0.25 * S, desc: 'Chaque rang : +0,25 case de portée.' }],
   prix: (r) => Math.floor(50000 * Math.pow(1.4, r - 1) / 1000) * 1000, /* rang 1 : 50 000, rang 10 : 1 033 000 */
   niv: (r) => 80 + 2 * (r - 1), engrs: (r) => Math.ceil(r / 2),
-  speNivs: [{ niv: 80, kamas: 500000, res: [['couenne', 20]] }, { niv: 84, kamas: 800000, res: [['plume_kanniboul', 15]] }, { niv: 88, kamas: 1200000, res: [['ecaille_tortue', 15]] },
-    { niv: 92, kamas: 1800000, res: [['ecorce_abraknyde', 15]] }, { niv: 96, kamas: 2500000, res: [['soie_arakne', 15]] }],
+  /* (27/12/2026, « les specialisations, double voire triple le cout en ressources », Mathieu : x2 aux niveaux 1 et 2, x3 aux niveaux 3, 4 et 5 ; avant 20, 15, 15, 15, 15) */
+  speNivs: [{ niv: 80, kamas: 500000, res: [['couenne', 40]] }, { niv: 84, kamas: 800000, res: [['plume_kanniboul', 30]] }, { niv: 88, kamas: 1200000, res: [['ecaille_tortue', 45]] },
+    { niv: 92, kamas: 1800000, res: [['ecorce_abraknyde', 45]] }, { niv: 96, kamas: 2500000, res: [['soie_arakne', 45]] }],
   chargee: 4, /* une fleche chargee sur 4, sur chaque tour specialisee */
   spes: [
     { id: 'perce', nom: 'Perforante', picto: 'portee', couleur: '#f0d98a', tir: 'La flèche chargée traverse : 3 monstres derrière la cible prennent les mêmes dégâts.', ulti: 'Carreau-lance', ultiTxt: 'un carreau géant traverse tout sur 12 cases, 10 fois les dégâts de l\'arbalète.' },
