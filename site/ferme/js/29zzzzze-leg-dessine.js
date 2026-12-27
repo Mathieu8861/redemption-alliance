@@ -2,7 +2,7 @@
 /* LES SORTS DES ARMES LEGENDAIRES, DESSINES UN PAR UN (27/12/2026, « Oui, les légendaires », puis « fait moi valider sort après sort avant stp via discord », Mathieu) : chaque sort est montre avant / apres,
    et n'entre dans LEG_DESSINES.valides qu'apres SON oui ; tant qu'il n'y est pas, meme sur son compte, c'est l'ancien dessin (essai : true seulement dans les films et les controles).
    Memes degats, memes instants, memes sons. Sur le seul compte de Mathieu (feuDessineIci). */
-const LEG_DESSINES = { valides: ['tempete', 'volee', 'maudite', 'geyser', 'geyserTortue', 'cawottes', 'fendoir', 'lance', 'visee', 'boue', 'boueBoss', 'moon', 'moonBoss', 'faille', 'failleBoss', 'charge', 'chargeBoss', 'dash'], essai: false };
+const LEG_DESSINES = { valides: ['tempete', 'volee', 'maudite', 'geyser', 'geyserTortue', 'cawottes', 'fendoir', 'lance', 'visee', 'boue', 'boueBoss', 'moon', 'moonBoss', 'faille', 'failleBoss', 'charge', 'chargeBoss', 'dash', 'royalOsa'], essai: false };
 const legDessine = (nom) => typeof feuDessineIci === 'function' && feuDessineIci() && (LEG_DESSINES.essai || LEG_DESSINES.valides.includes(nom));
 const LEG_DESSIN = {};
 
@@ -513,6 +513,7 @@ const LEG_DESSIN = {};
   const FS_ECTT = ECT[1].split(OR).join(TER);
   const uVo = () => ({ uR: edV(1), uL: edV(99), uM: edV(0), uY: { value: new Array(NY).fill(0) } }), uSi = () => ({ uR: edV(1 / 30), uL: edV(99), uM: edV(19), uY: { value: new Array(NY).fill(0) }, uF: edV(0), uE: edV(0), uG: edV(0), uW: edV(1.1) });
   const B = LEG_DESSIN.chargeBoss = {
+    prets: () => [[GEO_SIL(), VS_SIL, FS_SIL, uSi()], [GEO_RUE(), VS_VOL, FS_VOL, uSi()], [GEO_GIC(), VS_VOL, FS_VOL, uVo()], [GEO_GER(), VS_GER, FS_VOL, uCh()]], /* (repris par le Bouftou Royal de l'Osamodas) */
     gratter(mo, a, prepa) { const U = uVo(), c0 = combat; U.uL.value = prepa * 0.9; const g = edJouer(mo.x, solA(mo.x, mo.z), mo.z, mo.d.ombre / 2.6, [[GEO_PRE(), VS_VOL, FS_VOL, U]], prepa + 0.7, (t) => { if (combat !== c0 || mo.etat !== 'actif') U.uL.value = Math.min(U.uL.value, t); }); g.rotation.y = a; },
     /* la ruee : ouverte a la premiere image, elle suit le boss ; si plus rien ne la nourrit (il meurt, le combat finit), elle se ferme toute seule */
     ruer(mo, a, dt) { const dx = Math.sin(a), dz = Math.cos(a), K = (mo.d.chargeLarg || 1.9) / 1.9, AV = mo.d.ombre * 0.15; let L = mo.labour; /* (K : la largeur de la bande qui blesse, pas celle du corps) */
@@ -571,4 +572,41 @@ const LEG_DESSIN = {};
   { const e0 = window.ED_PRETS_EN_PLUS; window.ED_PRETS_EN_PLUS = () => (classeDe() === 'cra' && legDessine('dash') && legDe('coiffe') === 'royal' ? e0().concat([[GEO_BAN(), VS_BAN, FS_FLE, uDa()], [GEO_VRI(), VS_VRI, FS_VRI, uDa()], [GEO_TAL(), VS_TAL, FS_TAL, { uF: edV(0) }], [GEO_PLU(), VS_PLU, FS_PLU, {}]]) : e0()); }
   /* la photo du perso et sa silhouette (les trois echos du Dash et de la Charge) : preparees aussi, sinon 50 ms au premier lancer */
   { const e0 = window.ED_PRETS_EN_PLUS; window.ED_PRETS_EN_PLUS = () => { if (legDe('coiffe') !== 'royal') return e0(); const d = classeDe() === 'cra' && legDessine('dash'), i = classeDe() === 'iop' && legDessine('charge'); if (!d && !i) return e0(); const t = edPhoto(paysanMesh).tex; return e0().concat([d ? [GEO_PLAN, ED_VS_SIL, FS_ECH, uEc(t)] : [GEO_PLAN, ED_VS_SIL, ED_FS_SIL, { uTex: { value: t }, uC1: edC('#ffffff'), uC2: edC('#ffffff'), uRonge: edV(0) }]]); }; }
+}
+
+/* ================= LE BOUFTOU ROYAL (Couronne du Bouftou Royal, Osamodas) : LA LAINE QUI GONFLE ================= : le fouet claque, et c'est sa laine qui enfle : des boucles grossissent tout autour de lui, le cachent,
+   puis s'ouvrent et retombent en touffes ; dessous, c'est le Royal. Tant qu'il l'est, sa couronne brille d'un eclat de temps en temps (a la place des paillettes). Sa charge : le meme labour que le boss, a sa taille.
+   A la fin sa laine se vide et il redevient un Bouftou. Le jeu ne change pas : 29zo-couronne-royal.js garde la duree, les degats, la charge, le recul et l'etourdissement */
+{
+  const LA = `const vec3 L0 = vec3(1.0, 0.99, 0.95), L1 = vec3(0.95, 0.89, 0.76), L2 = vec3(0.84, 0.72, 0.52), L3 = vec3(0.71, 0.56, 0.36), D0 = vec3(1.0, 0.97, 0.80), D1 = vec3(1.0, 0.80, 0.27), D2 = vec3(0.93, 0.60, 0.12);`;
+  /* les touffes : aA = (retard, duree, taille, graine), aV = la direction ; uG = le temps passe a gonfler sur place avant de s'ouvrir (0 : elles partent tout de suite), uK = la taille du corps */
+  const touffes = (nom, n, f) => edForme(nom, () => { const M = [], A = [], V = [], J = []; for (let i = 0; i < n; i++) { const q = f(i), b = i * 4, gr = edAlea(); [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach((c) => { M.push(c[0], c[1]); A.push(q.d, q.v, q.s, gr); V.push(...q.dir); }); J.push(b, b + 1, b + 2, b, b + 2, b + 3); } return edGeo({ position: [3, new Array(n * 12).fill(0)], aM: [2, M], aA: [4, A], aV: [3, V] }, J); });
+  const boule = (i, n, h) => { const y = h[0] + (h[1] - h[0]) * (i + 0.5) / n, r = Math.sqrt(Math.max(0, 1 - y * y)), a = i * 2.4 + edEntre(-0.25, 0.25); return [Math.cos(a) * r, y, Math.sin(a) * r]; };
+  const GEO_GON = () => touffes('legRoyalGonfle', 26, (i) => ({ d: (i % 5) * 0.012, v: edEntre(0.24, 0.38), s: i % 3 ? edEntre(0.42, 0.56) : edEntre(0.60, 0.74), dir: boule(i, 26, [-0.25, 1]) }));
+  const GEO_VID = () => touffes('legRoyalVide', 13, (i) => ({ d: (i % 4) * 0.015, v: edEntre(0.30, 0.48), s: edEntre(0.26, 0.42), dir: boule(i, 13, [-0.1, 0.9]) }));
+  const GEO_HEU = () => touffes('legRoyalHeurt', 6, (i) => ({ d: 0, v: edEntre(0.32, 0.46), s: edEntre(0.17, 0.27), dir: boule(i, 6, [0.1, 0.9]) }));
+  const VS_TOU = `uniform float uT, uG, uK; attribute vec2 aM; attribute vec4 aA; attribute vec3 aV; varying vec2 vQ; varying vec3 vG; void main(){ float t = uT - aA.x, g = uG > 0.0 ? clamp(t / uG, 0.0, 1.0) : 1.0, o = t - uG, k = clamp(o / aA.y, 0.0, 1.0), e = 1.0 - exp(-5.0 * max(0.0, o)), re = 1.0 - pow(1.0 - g, 2.0) * (1.0 - 1.6 * g);
+      vec3 p = aV * vec3(0.80, 0.70, 0.80) * uK * (0.25 + 0.75 * re) + vec3(0.0, 0.80 * uK, 0.0); p += aV * vec3(1.0, 0.55, 1.0) * uK * 0.62 * e; p.y += (1.5 * max(0.0, o) - 5.2 * o * abs(o)) * step(0.0, o) * uK * 0.55; p.y = max(p.y, 0.12); float s = t > 0.0 && k < 1.0 ? aA.z * uK * (0.25 + 0.75 * re) * (1.0 - 0.60 * k) : 0.0, r = (aA.w - 0.5) * (1.2 + 5.0 * e);
+      vQ = aM; vG = vec3(aA.w, k, g); vec4 m = modelViewMatrix * vec4(p, 1.0); m.xy += vec2(aM.x * cos(r) - aM.y * sin(r), aM.x * sin(r) + aM.y * cos(r)) * s; gl_Position = projectionMatrix * m; }`;
+  /* une touffe : un bord en festons, une boucle roulee, le dessous dans l'ombre ; en s'ouvrant elle s'effiloche */
+  const FS_TOU = LA + ` varying vec2 vQ; varying vec3 vG; void main(){ float s = vG.x > 0.5 ? 1.0 : -1.0, r = length(vQ), a = atan(vQ.y, vQ.x * s), f = fract(a / 6.28318 * 6.0 + vG.x * 5.0) * 2.0 - 1.0, R = 0.80 + 0.17 * sqrt(max(0.0, 1.0 - f * f)); if (r > R) discard; if (edN(vQ * 3.4 + vG.x * 20.0) < pow(vG.y, 4.0) * 1.05 - 0.05) discard;
+      float sp = fract(r * 2.1 - a / 6.28318 + vG.x * 3.0), l = 0.075 + 0.05 * r - abs(sp - 0.5); vec3 c = vQ.y + 0.35 * vQ.x < -0.30 ? L1 : L0; if (l > 0.0 && r < 0.70 && r > 0.07) c = L2; if (r > R - 0.075) c = vQ.y < -0.1 ? L3 : L2; gl_FragColor = vec4(c, 1.0); }`;
+  /* l'eclat de la couronne : une etoile a quatre branches, posee un instant a un endroit different a chaque fois (uP = le temps entre deux) */
+  const VS_BRI = `uniform float uT, uP; varying vec2 vQ; varying float vK; float h(float n){ return fract(sin(n * 12.9898) * 43758.5453); } void main(){ float n = floor(uT / uP), t = (uT - n * uP) / 0.34, s = t < 1.0 ? 0.40 * sin(3.14159 * sqrt(t)) : 0.0, a = 0.5 * t; vQ = position.xy * 2.0; vK = t; vec4 m = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0); m.xy += (vec2(h(n) - 0.5, h(n + 7.0) * 0.6 - 0.2) * 0.55 + vec2(vQ.x * cos(a) - vQ.y * sin(a), vQ.x * sin(a) + vQ.y * cos(a)) * s) * length(modelMatrix[0].xyz); m.z += 1.1; gl_Position = projectionMatrix * m; }`;
+  const FS_BRI = LA + ` varying vec2 vQ; varying float vK; void main(){ vec2 q = abs(vQ); float d = 0.98 - pow(pow(q.x, 0.52) + pow(q.y, 0.52), 1.92); if (d < 0.0) discard; gl_FragColor = vec4(d > 0.42 ? vec3(1.0) : d > 0.16 ? D0 : D2, 1.0); }`;
+  const uTo = (g, k) => ({ uG: edV(g), uK: edV(k) }), taille = (iv) => { const b = new T.Box3().setFromObject(iv.royalM3 || iv.m); return Math.max(0.8, b.max.y - b.min.y); }, GON = 0.17;
+  const B = LEG_DESSIN.royalOsa = {
+    gonfler(iv) { const c0 = combat, k = 0.78 * taille(iv) / 0.3 / 1.9; edJouer(iv.x, iv.m.position.y, iv.z, 1, [[GEO_GON(), VS_TOU, FS_TOU, uTo(GON, k)]], GON + 0.50, (t, g) => { if (t < GON + 0.1 && c0.invoc === iv) g.position.set(iv.x, iv.m.position.y, iv.z); }); this.briller(iv); },
+    briller(iv) { const c0 = combat, R3 = iv.royalM3; if (!R3) return; let h = null; edJouer(iv.x, iv.m.position.y, iv.z, 1, [[GEO_PLAN, VS_BRI, FS_BRI, { uP: edV(1.35) }]], iv.royal0 + 0.2, (t, g, M) => { const la = combat === c0 && c0.invoc === iv && iv.royalM3 === R3; M[0].visible = la && t > 0.45; if (!la) return 'fin'; if (h == null && t > 0.4) h = taille(iv) * 0.90; g.position.set(iv.x, iv.m.position.y + (h || 1), iv.z); }); },
+    vider(iv, k) { edJouer(iv.x, iv.m.position.y, iv.z, 1, [[GEO_VID(), VS_TOU, FS_TOU, uTo(0, k)]], 0.62); },
+    heurter(p) { LEG_DESSIN.charge.toucher(p, 1.0); edJouer(p.x, p.y - 0.7, p.z, 1, [[GEO_HEU(), VS_TOU, FS_TOU, uTo(0, 0.85)]], 0.5); },
+    /* la charge : le labour du boss suit le Bouftou (un faux boss a sa taille), jusqu'au bout de sa course */
+    foncer(iv, x0, z0, x1, z1, D) { const c0 = combat, L = LEG_DESSIN.chargeBoss, a = Math.atan2(x1 - x0, z1 - z0), lg = Math.hypot(x1 - x0, z1 - z0), mo = { x: x0, z: z0, d: { ombre: 1.9, chargeLarg: 1.35, chargeMax: Math.max(3, lg) }, labourDe: { x: x0, z: z0 } }; if (lg < 0.6) return; let t = 0;
+      effets.push((dt) => { t += dt; const la = combat === c0 && c0.invoc === iv && !c0.fin; if (la) { mo.x = iv.x; mo.z = iv.z; if (Math.hypot(mo.x - x0, mo.z - z0) > 0.05) L.ruer(mo, a, dt); } if (la && t < D) return false; L.finir(mo); return true; }); } };
+  const muet = (iv) => Object.assign({}, ED_SOURDINE, { flechesBonus: edRien, anneauChoc: edRien, etoileImpact: (p) => B.heurter(p), bandeCharge: (x0, z0, x1, z1, l, c, d) => B.foncer(iv, x0, z0, x1, z1, d), mottes: (x, y, z) => LEG_DESSIN.chargeBoss.gicler(x, z, iv.ry, 0.75) });
+  const oui = () => legDessine('royalOsa');
+  { const f0 = bouftouRoyalOsa; bouftouRoyalOsa = function () { if (!oui()) return f0.apply(this, arguments); const r = edMasque(muet(combat && combat.invoc), () => f0.apply(this, arguments)), iv = combat && combat.invoc; if (iv && iv.royal > 0 && iv.royalM3) B.gonfler(iv); return r; }; }
+  { const f0 = chargeBouftouRoyal; chargeBouftouRoyal = function (iv) { if (!oui()) return f0.apply(this, arguments); return edMasque(muet(iv), () => f0.call(this, iv)); }; }
+  { const f0 = oterRoyal; oterRoyal = function (iv) { if (!oui() || !iv.royalM3) return f0.apply(this, arguments); const r = edMasque(muet(iv), () => f0.call(this, iv)); B.vider(iv, 0.42 * taille(iv) + 0.35); return r; }; }
+  { const e0 = window.ED_PRETS_EN_PLUS; window.ED_PRETS_EN_PLUS = () => (classeDe() === 'osa' && oui() && legDe('coiffe') === 'royal' ? e0().concat([[GEO_GON(), VS_TOU, FS_TOU, uTo(GON, 1)], [GEO_PLAN, VS_BRI, FS_BRI, { uP: edV(1.35) }], [GEO_PLAN, LEG_DESSIN.charge.PIECES.ECT[0], LEG_DESSIN.charge.PIECES.ECT[1], { uG: edV(0.4) }]], LEG_DESSIN.chargeBoss.prets()) : e0()); }
 }

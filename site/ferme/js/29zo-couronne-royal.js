@@ -167,7 +167,7 @@ function chargeBouftouRoyal(iv) {
     try { if (!iv || !combat || combat.invoc !== iv || !(iv.royal > 0)) return r; iv.royal -= dt;
       if (iv.royalAttend > 0) { iv.royalAttend -= dt; if (iv.royalAttend <= 0) { const partie = chargeBouftouRoyal(iv); if (iv.royalRech > 0) iv.royalAttend = partie ? iv.royalRech : 0.5; } } /* (royalRech : la charge revient, dans la refonte) */
       const R3 = iv.royalM3; if (R3) { iv.royalT += dt; const t = iv.royalT, f = t < 0.3 ? 0.3 + 0.7 * (t / 0.3) + 0.18 * Math.sin(t / 0.3 * Math.PI) : 1, g = iv.royal < 0.25 ? Math.max(0.3, iv.royal / 0.25) : 1; R3.scale.setScalar(iv.royalK * f * g); }
-      if (Math.random() < dt * 10) emettre(FX_LUM, 1, { x: iv.x + (Math.random() - 0.5) * 1.2, y: iv.m.position.y + 0.3 + Math.random() * 0.8, z: iv.z + (Math.random() - 0.5) * 1.2, r: 0.04, v: [0, 1.0, 0], dv: 0.2, vie: [0.4, 0.7], taille: [0.12, 0.02], c: ['#fff6c8', '#ffd36a'], a: 0.9 }); /* (des paillettes d'or) */
+      if (!(typeof legDessine === 'function' && legDessine('royalOsa')) && Math.random() < dt * 10) emettre(FX_LUM, 1, { x: iv.x + (Math.random() - 0.5) * 1.2, y: iv.m.position.y + 0.3 + Math.random() * 0.8, z: iv.z + (Math.random() - 0.5) * 1.2, r: 0.04, v: [0, 1.0, 0], dv: 0.2, vie: [0.4, 0.7], taille: [0.12, 0.02], c: ['#fff6c8', '#ffd36a'], a: 0.9 }); /* (des paillettes d'or) */
       if (iv.royal <= 0) { iv.royal = 0; iv.royalD = 1; iv.royalV = 1; oterRoyal(iv); } } catch (e) { console.warn('Bouftou Royal', e); }
     return r; }; }
 /* L'ALLURE DU BOUFTOU INVOQUE (02/12/2026, l'allure commune des Bouftous, allureBouftou, 12-perso.js) : apres tout le reste de majInvoc, pour l'oeil seulement. Sa
