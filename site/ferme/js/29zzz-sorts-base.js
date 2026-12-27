@@ -1339,19 +1339,21 @@ function doseMutagene(c, mo) { /* une dose de mutagene sur le monstre ; les dose
   const V = VISEE_MUTA, par = Math.max(1, statsPerso().deg * V.part * (c.viseeMx || 1)), P = mo.mutagene || (mo.mutagene = { L: [], tic: 0 });
   if (P.L.length >= V.max) { P.L.sort((a, b) => a[1] - b[1]); P.L[0] = [par, V.poison]; } else P.L.push([par, V.poison]); /* (au-dela de 3 doses, la plus ancienne est remplacee : le poison est rafraichi, pas cumule) */
   if (c.mutagenes) { c.mutagenes.add(mo); return; } c.mutagenes = new Set([mo]);
+  const DV = (typeof legDessine === 'function' && legDessine('visee')); if (DV) LEG_DESSIN.visee.dose(c); /* (27/12/2026 : une cloque dessinee par dose, 29zzzzze) */
   effets.push((dt) => { if (combat !== c || c.fin) { c.mutagenes.forEach((o) => { o.mutagene = null; }); c.mutagenes = null; return true; }
     c.mutagenes.forEach((o) => { const Q = o.mutagene; if (!Q || o.etat !== 'actif') { o.mutagene = null; c.mutagenes.delete(o); return; }
       Q.tic += dt; if (Q.tic >= 0.5) { const p = Q.tic; Q.tic = 0; let n = 0; Q.L.forEach((x) => { n += x[0] * Math.min(p, x[1]); x[1] -= p; }); Q.L = Q.L.filter((x) => x[1] > 0.001); if (n > 0) blesser(o, Math.max(1, Math.round(n)), false, 'mutagene'); if (!Q.L.length || o.etat !== 'actif') { o.mutagene = null; c.mutagenes.delete(o); return; } }
-      const y = o.m ? o.m.position.y : 0; if (fxAlea() < dt * (3 + 3 * Q.L.length)) emettre(FX_VIF, 1, { x: o.x + (fxAlea() - 0.5) * 0.6, y: y + (o.haut || 1) * (0.3 + 0.5 * fxAlea()), z: o.z + (fxAlea() - 0.5) * 0.6, v: [0, 1.1, 0], dv: 0.3, vie: [0.4, 0.7], taille: [0.12, 0.03], c: ['#eaffc8', '#7fe33a'], a: 0.9, frein: 0.6 }); }); /* (des bulles vertes, plus nombreuses avec les doses) */
+      const y = o.m ? o.m.position.y : 0; if (!DV && fxAlea() < dt * (3 + 3 * Q.L.length)) emettre(FX_VIF, 1, { x: o.x + (fxAlea() - 0.5) * 0.6, y: y + (o.haut || 1) * (0.3 + 0.5 * fxAlea()), z: o.z + (fxAlea() - 0.5) * 0.6, v: [0, 1.1, 0], dv: 0.3, vie: [0.4, 0.7], taille: [0.12, 0.03], c: ['#eaffc8', '#7fe33a'], a: 0.9, frein: 0.6 }); }); /* (des bulles vertes, plus nombreuses avec les doses) */
     if (!c.mutagenes.size) { c.mutagenes = null; return true; } return false; }); }
 let FRAPPE_MUTA = false;
 { const bM = blesser; blesser = function (mo, n, gros, src) { const r = bM.apply(this, arguments); if (FRAPPE_MUTA && src == null && mo && mo.etat === 'actif' && combat && !combat.fin) { FRAPPE_MUTA = false; doseMutagene(combat, mo); } return r; }; } /* (la fleche de base du Cra : la premiere cible blessee a l'impact prend la dose) */
 { const eF = effetFrappe; effetFrappe = function (classe, pv, auImpact, feu) { if (classe === 'cra' && combat && !combat.fin && combat.viseeMuta > 0 && typeof auImpact === 'function') { const c0 = combat, f0 = auImpact;
-    auImpact = function () { FRAPPE_MUTA = true; try { return f0.apply(this, arguments); } finally { FRAPPE_MUTA = false; if (combat === c0 && pv) emettre(FX_VIF, 8, { x: pv.x, y: pv.y, z: pv.z, r: 0.12, v: [0, 1.6, 0], dv: 2.4, vie: [0.25, 0.45], taille: [0.13, 0.03], c: ['#eaffc8', '#8cff3a', '#4fae1a'], a: 1, grav: 6, frein: 1 }); } }; } /* (une giclee de mutagene a l'impact) */
+    auImpact = function () { FRAPPE_MUTA = true; try { return f0.apply(this, arguments); } finally { FRAPPE_MUTA = false; if (combat === c0 && pv && !(typeof legDessine === 'function' && legDessine('visee'))) emettre(FX_VIF, 8, { x: pv.x, y: pv.y, z: pv.z, r: 0.12, v: [0, 1.6, 0], dv: 2.4, vie: [0.25, 0.45], taille: [0.13, 0.03], c: ['#eaffc8', '#8cff3a', '#4fae1a'], a: 1, grav: 6, frein: 1 }); } }; } /* (une giclee de mutagene a l'impact) */
   return eF.call(this, classe, pv, auImpact, feu); }; }
 function viseeMutaCra() {
   const c = combat, pp = paysanMesh.position, y = solA(pp.x, pp.z), V = VISEE_MUTA; c.viseeMuta = V.duree; c.viseeMx = mxc(); son('sort'); gesteSB(['vise_1'], 0.55, { bloque: 0 });
-  chiffre(V.nom, new T.Vector3(pp.x, y + 2.1, pp.z), 'butin'); flashLumiere(pp.x, y + 1.6, pp.z, '#8cff3a', 2.6, 6, 0.4);
+  chiffre(V.nom, new T.Vector3(pp.x, y + 2.1, pp.z), 'butin'); const DV = (typeof legDessine === 'function' && legDessine('visee')); if (DV) { LEG_DESSIN.visee.lancer(c); vieFxSB((dt) => { c.viseeMuta -= dt; return !(c.viseeMuta > 0); }, () => { c.viseeMuta = 0; }); return; } /* (27/12/2026 : les verres dessines, 29zzzzze) */
+  flashLumiere(pp.x, y + 1.6, pp.z, '#8cff3a', 2.6, 6, 0.4);
   { const h = pointSB('Head', 1.45); emettre(FX_VIF, 20, { x: h.x, y: h.y, z: h.z, r: 0.15, v: [0, 1.2, 0], dv: 3, vie: [0.3, 0.55], taille: [0.16, 0.03], c: ['#ffffff', '#c8ff8a', '#7fe33a'], a: 1, frein: 2 }); } /* (les lunettes s'allument : un eclat vert au visage) */
   { const R = statsPerso().portee; anneauSolSB(pp.x, y, pp.z, R * 0.55, R, '#4fae1a', 0.9, 0.85, 0.03); onde(pp.x, y + 0.06, pp.z, 1.6, '#7fe33a', 0.35, 0.6); } /* (sa nouvelle portee au sol) */
   let t = 0; vieFxSB((dt) => { c.viseeMuta -= dt; t += dt; const h = pointSB('Head', 1.45);
