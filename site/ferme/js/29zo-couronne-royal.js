@@ -112,7 +112,7 @@ function dashCra(pt, st) {
 { const caracsCR = caracs; caracs = function () { const t = caracsCR.apply(this, arguments); try { if (combat && combat.dashCra > 0) t.agilite += combat.dashCraA || 0; } catch (e) { /* (avant la declaration de combat) */ } return t; }; }
 { const majCombatCR = majCombat; majCombat = function (dt) { const c = combat;
     if (c && !c.fin && c.dashCra > 0) { c.dashCra -= dt || 0; const p = paysanMesh.position;
-      if (Math.random() < (dt || 0) * 14) emettre(FX_VIF, 1, { x: p.x + (Math.random() - 0.5) * 0.7, y: p.y + 0.1, z: p.z + (Math.random() - 0.5) * 0.7, r: 0.04, v: [0, 1.3, 0], dv: 0.2, vie: [0.35, 0.6], taille: [0.1, 0.02], c: ['#ffffff', '#9fdcff'] }); /* (des eclats bleu clair qui montent de ses pieds tant que ca dure) */
+      if (!(typeof legDessine === 'function' && legDessine('dash')) && Math.random() < (dt || 0) * 14) emettre(FX_VIF, 1, { x: p.x + (Math.random() - 0.5) * 0.7, y: p.y + 0.1, z: p.z + (Math.random() - 0.5) * 0.7, r: 0.04, v: [0, 1.3, 0], dv: 0.2, vie: [0.35, 0.6], taille: [0.1, 0.02], c: ['#ffffff', '#9fdcff'] }); /* (des eclats bleu clair qui montent de ses pieds tant que ca dure) */
       if (c.dashCra <= 0) { c.dashCra = 0; c.dashCraV = 0; c.dashCraA = 0; } }
     return majCombatCR.apply(this, arguments); }; }
 
