@@ -68,9 +68,10 @@ const avecTouche = (E, f) => { const E0 = ENU_TOUCHE; ENU_TOUCHE = E; try { retu
 /* une piece d'or : un disque epais, une tranche plus sombre et le « K » des kamas, partagees */
 const GEO_PIECE = new T.CylinderGeometry(0.15, 0.15, 0.045, 18), GEO_PIECE_K = new T.BoxGeometry(0.035, 0.052, 0.13), MAT_PIECE = new T.MeshToonMaterial({ color: '#ffcf3a', emissive: '#7a4a00', emissiveIntensity: 0.35, gradientMap: grad }), MAT_PIECE_K = new T.MeshToonMaterial({ color: '#c98a12', gradientMap: grad });
 partager(GEO_PIECE, GEO_PIECE_K, MAT_PIECE, MAT_PIECE_K);
-function pieceOr(k) { const g = new T.Group(), d = new T.Mesh(GEO_PIECE, MAT_PIECE), b = new T.Mesh(GEO_PIECE_K, MAT_PIECE_K); b.position.y = 0.012; g.add(d, b); g.scale.setScalar(k || 1); g.traverse((x) => { x.raycast = () => {}; }); return g; }
+const dessinE = () => window.ENU_TRAITS || null;   /* (le rendu dessine, 29zzzzza-enu-dessine.js : null si on n'y a pas droit) */
+function pieceOr(k) { const D = dessinE(); if (D) return D.pieceOr(k); const g = new T.Group(), d = new T.Mesh(GEO_PIECE, MAT_PIECE), b = new T.Mesh(GEO_PIECE_K, MAT_PIECE_K); b.position.y = 0.012; g.add(d, b); g.scale.setScalar(k || 1); g.traverse((x) => { x.raycast = () => {}; }); return g; }
 /* des pieces qui jaillissent d'un point, tournoient, rebondissent une fois et s'effacent (pour l'oeil) */
-function giclePieces(p, n, force, taille) {
+function giclePieces(p, n, force, taille) { const D = dessinE(); if (D) return D.pieces(p, n, force, taille);
   for (let i = 0; i < n; i++) { const m = pieceOr((taille || 1) * fxEntre(0.8, 1.15)), a = fxAlea() * Math.PI * 2, v = fxEntre(0.8, 2) * (force || 1); let vx = Math.sin(a) * v, vz = Math.cos(a) * v, vy = fxEntre(3, 5.5) * (force || 1), pose = false, t = 0;
     const y0 = (typeof solA === 'function' ? solA(p.x, p.z) : p.y - 0.5) + 0.03; m.position.copy(p); m.rotation.set(fxAlea() * 6, fxAlea() * 6, 0); scene.add(m); const w = fxEntre(8, 16);
     effets.push((dt) => { t += dt; if (!pose) { vy -= 15 * dt; m.position.x += vx * dt; m.position.y += vy * dt; m.position.z += vz * dt; m.rotation.x += w * dt; m.rotation.z += w * 0.6 * dt;
@@ -78,7 +79,7 @@ function giclePieces(p, n, force, taille) {
       if (t > 0.9) m.scale.setScalar(Math.max(0.001, (taille || 1) * (1 - (t - 0.9) / 0.35))); if (t >= 1.25) { jeter(m); return true; } }); }
 }
 /* l'eclat d'or sur un monstre touche */
-function eclatOr(p, gros) { etoileImpact(p, gros ? 1.2 : 0.8, ENU_OR); emettre(FX_LUM, gros ? 10 : 6, { x: p.x, y: p.y, z: p.z, r: 0.15, dv: 2.5, vie: [0.25, 0.5], taille: [0.25, 0.04], c: [ENU_OR3, ENU_OR, ENU_OR2], a: 0.9, grav: -1, frein: 3 }); }
+function eclatOr(p, gros) { const D = dessinE(); if (D) return D.eclat(p, gros); etoileImpact(p, gros ? 1.2 : 0.8, ENU_OR); emettre(FX_LUM, gros ? 10 : 6, { x: p.x, y: p.y, z: p.z, r: 0.15, dv: 2.5, vie: [0.25, 0.5], taille: [0.25, 0.04], c: [ENU_OR3, ENU_OR, ENU_OR2], a: 0.9, grav: -1, frein: 3 }); }
 
 /* ---------- l'attaque : effetFrappe('enu') ; de pres la pioche, de loin les kamas ---------- */
 function coupPioche(pv, auImpact) {
@@ -100,7 +101,7 @@ let mainLibreOs = null; const mainLibre = () => { let a = mainLibreOs; for (let 
 function lancerKamas(pv, auImpact) {
   const I = enuI(), de = (I && (mainLibre() || I.pointe())) || paysanMesh.position.clone().add(new T.Vector3(0, 1, 0)), fin = pv.clone(), c0 = combat, L = Math.max(0.1, de.distanceTo(fin)), vol = Math.max(0.055, L / KAMA_V), dir = fin.clone().sub(de).normalize();
   son('kamas'); const m = pieceOr(1.7), g = new T.Group(); m.rotation.z = Math.PI / 2; g.add(m); g.position.copy(de); g.lookAt(fin); scene.add(g);
-  const trait = new T.Group(), t1 = new T.Mesh(GEO_TRAIT, fxMat(ENU_OR, 0.75)), t2 = new T.Mesh(GEO_TRAIT, fxMat('#ffffff', 0.95)); t2.scale.set(0.45, 0.45, 1); t1.renderOrder = 4; t2.renderOrder = 5; trait.add(t1, t2); trait.position.copy(de); trait.lookAt(fin); trait.scale.z = 0.001; scene.add(trait);
+  const trait = new T.Group(), t1 = new T.Mesh(GEO_TRAIT, fxMat(ENU_OR, 0.75)), t2 = new T.Mesh(GEO_TRAIT, fxMat('#ffffff', 0.95)); t2.scale.set(0.45, 0.45, 1); t1.renderOrder = 4; t2.renderOrder = 5; trait.add(t1, t2); trait.position.copy(de); trait.lookAt(fin); trait.scale.z = 0.001; scene.add(trait); { const D = dessinE(); if (D) { trait.visible = false; D.trait(de, fin, vol); } }
   flashLumiere(de.x, de.y, de.z, ENU_OR, 1.4, 3, 0.09); emettre(FX_VIF, fxLeger() ? 3 : 6, { x: de.x, y: de.y, z: de.z, r: 0.04, v: [dir.x * 3, 0.6, dir.z * 3], dv: 2, vie: [0.1, 0.2], taille: [0.09, 0.02], c: ['#ffffff', ENU_OR3], etire: 0.05 }); if (typeof anneauChoc === 'function') anneauChoc(de.clone().addScaledVector(dir, 0.25), dir, 0.08, 0.42, 0.13, ENU_OR3);
   let t = 0; effets.push((dt) => { t += dt / vol; const k = Math.min(1, t); g.position.lerpVectors(de, fin, k); g.rotation.z += dt * 40; trait.position.copy(g.position); trait.scale.z = Math.max(0.001, Math.min(3.2, L * k)); if (k < 1) return false; jeter(g);
     if (!c0) auImpact(); /* (hors combat : le Tofu ou le Wabbit d'un champ, le voleur de VSA ; 26/12/2026, « on tire un kamas mais ca les tue pas », Mathieu : le coup n'arrivait que pendant un combat) */
@@ -113,7 +114,7 @@ function lancerKamas(pv, auImpact) {
 { const effetFrappeE = effetFrappe; effetFrappe = function (classe, pv, auImpact) {
   if (classe !== 'enu') return effetFrappeE.apply(this, arguments);
   const pp = paysanMesh.position, d = Math.hypot(pv.x - pp.x, pv.z - pp.z);
-  if (d <= ENU.melee + 0.6) coupPioche(pv, auImpact); else lancerKamas(pv, auImpact);
+  const D = dessinE(), coup = (f) => { if (d <= ENU.melee + 0.6) coupPioche(pv, f); else lancerKamas(pv, f); }; if (D) D.frappe(() => coup(() => edSans(auImpact))); else coup(auImpact);
 }; }
 /* le son du geste : la pelle siffle de pres, les kamas tintent de loin (lancerKamas) ; jamais le bruit de l'epee du Iop pour les kamas */
 { const sonE = son; son = function (nom) { if (nom === 'epee' && combat && classeDe() === 'enu') { const c = combat.cible, pp = paysanMesh.position; if (c && Math.hypot(c.x - pp.x, c.z - pp.z) > ENU.melee + 0.6) return; } return sonE.apply(this, arguments); }; }
@@ -121,7 +122,7 @@ function lancerKamas(pv, auImpact) {
 /* ---------- les ralentis se voient : des paillettes d'or tombent des monstres alourdis ---------- */
 { let tP = 0, t0 = performance.now(); const paillettes = () => { requestAnimationFrame(paillettes); const now = performance.now(), dt = Math.min(0.1, (now - t0) / 1000); t0 = now; if (typeof combat === 'undefined' || !combat || classeDe() !== 'enu') return; tP += dt; if (tP < 0.12) return; tP = 0;
   combat.monstres.forEach((o) => { if (o.etat !== 'actif' || !(o.orT > 0) || !o.m) return; const h = (o.haut || 1), y = o.m.position.y;
-    emettre(FX_LUM, 1, { x: o.x + (fxAlea() - 0.5) * 0.6, y: y + h * fxEntre(0.4, 1), z: o.z + (fxAlea() - 0.5) * 0.6, v: [0, -0.8, 0], vie: [0.4, 0.7], taille: [0.16, 0.03], c: [ENU_OR3, ENU_OR], a: 0.85 }); }); };
+    const D = dessinE(); emettre(D ? FX_VIF : FX_LUM, 1, { x: o.x + (fxAlea() - 0.5) * 0.6, y: y + h * fxEntre(0.4, 1), z: o.z + (fxAlea() - 0.5) * 0.6, v: [0, -0.8, 0], vie: [0.4, 0.7], taille: D ? [0.12, 0.04] : [0.16, 0.03], c: D ? ['#fff0a6', ENU_OR2, '#c9780f'] : [ENU_OR3, ENU_OR], a: D ? 1 : 0.85 }); }); };
   requestAnimationFrame(paillettes); }
 
 /* ---------- le sort : la Veine d'or (29zzza-mineur.js) ---------- */
@@ -131,14 +132,14 @@ function lancerKamas(pv, auImpact) {
 /* ---------- les ultis ---------- */
 const ULTIS_ENU = {
   zone: (q) => { const U = ENU.ulti.zone, c0 = combat, y = typeof solA === 'function' ? solA(q.x, q.z) : 0;
-    onde(q.x, y, q.z, U.rayon, ENU_OR, 0.35, 0.8);
+    const dz = dessinE(); if (dz) dz.averseTombe(q, y, U.rayon, -1); else onde(q.x, y, q.z, U.rayon, ENU_OR, 0.35, 0.8);
     for (let a = 0; a < U.averses; a++) setTimeout(() => { if (combat !== c0 || !c0 || c0.fin) return;
-      const n = fxLeger() ? 10 : 22; for (let i = 0; i < n; i++) { const r = U.rayon * Math.sqrt(fxAlea()), an = fxAlea() * Math.PI * 2, px = q.x + Math.sin(an) * r, pz = q.z + Math.cos(an) * r, m = pieceOr(1.5), h = fxEntre(5, 8), w = fxEntre(10, 20), dl = fxAlea() * 0.12; let t = -dl;
+      if (dz) dz.averse(q, y, a); const n = dz ? 0 : fxLeger() ? 10 : 22; for (let i = 0; i < n; i++) { const r = U.rayon * Math.sqrt(fxAlea()), an = fxAlea() * Math.PI * 2, px = q.x + Math.sin(an) * r, pz = q.z + Math.cos(an) * r, m = pieceOr(1.5), h = fxEntre(5, 8), w = fxEntre(10, 20), dl = fxAlea() * 0.12; let t = -dl;
         m.position.set(px, y + h, pz); m.visible = false; scene.add(m);
         effets.push((dt) => { t += dt; if (t < 0) return false; m.visible = true; const k = Math.min(1, t / 0.2); m.position.y = y + h * (1 - k * k) + 0.05; m.rotation.x += w * dt; m.rotation.z += w * 0.5 * dt;
           if (k < 1) return false; jeter(m); emettre(FX_VIF, 2, { x: px, y: y + 0.1, z: pz, r: 0.05, dv: 2.5, haut: true, vie: [0.15, 0.3], taille: [0.07, 0.02], c: ['#ffffff', ENU_OR], grav: 9, frein: 2, etire: 0.04 }); return true; }); }
       setTimeout(() => { if (combat !== c0 || !c0 || c0.fin) return; const st = statsPerso(); avecTouche({ mult: 1, k: U.k, t: U.t }, () => autourEnu(q.x, q.z, U.rayon).forEach((o) => blesser(o, Math.round(st.deg * U.part), a === U.averses - 1)));
-        onde(q.x, y, q.z, U.rayon * 1.1, ENU_OR, 0.3, 0.7); giclePieces(new T.Vector3(q.x, y + 0.3, q.z), 6, 1, 1); secousse(0.15 + 0.08 * a, 0.2); son('kamas'); }, 200);
+        if (dz) dz.averseTombe(q, y, U.rayon, a); else { onde(q.x, y, q.z, U.rayon * 1.1, ENU_OR, 0.3, 0.7); giclePieces(new T.Vector3(q.x, y + 0.3, q.z), 6, 1, 1); } secousse(0.15 + 0.08 * a, 0.2); son('kamas'); }, 200);
     }, a * 380); },
   gel: () => MINEUR.fievre(), mono: (q, c) => MINEUR.grisou(q, c) };
 { const exE = executerUlti; executerUlti = function (id, c, pt) {

@@ -11,7 +11,7 @@
    Rien ici ne tourne tant que personne ne joue Enutrof ; la classe n'existe que dans le mode test de Mathieu et en local. Jamais de bonus de butin ni de kamas. */
 const MINEUR = (() => {
   const OR = '#ffd03a', OR2 = '#ffb21e', OR3 = '#fff3b0', TERRE = '#8a6a48';
-  const FX = () => window.ENU_FX || {};
+  const FX = () => window.ENU_FX || {}, DZ = () => window.ENU_TRAITS || null; /* (DZ : le rendu dessine, 29zzzzza-enu-dessine.js ; null si on n'y a pas droit) */
   /* ---------- les petits modeles (blender/mineur, assets/modeles/jeu/mineur.glb), charges au premier combat d'un Enutrof ; en attendant, des formes simples ---------- */
   const PIECES = {}; let charge = null;
   function charger() { if (charge) return charge; charge = new Promise((ok) => { chargeur.load('assets/modeles/jeu/mineur.glb?v=' + VERSION_MODELES, (g) => { try { g.scene.updateMatrixWorld(true);
@@ -36,9 +36,9 @@ const MINEUR = (() => {
   /* la grande pioche d'or, la pointe en bas a l'origine : or plein cerne de brun et un halo (une lumiere additive disparait sur les sols clairs) */
   function grandePioche(taille) {
     const g = new T.Group(), matC = new T.MeshToonMaterial({ color: '#ffd84a', emissive: '#ffb000', emissiveIntensity: 0.55, gradientMap: grad, transparent: true, opacity: 0.96 }), matB = new T.MeshBasicMaterial({ color: '#7a4300', transparent: true, opacity: 0.95, side: T.BackSide }), matH = new T.MeshBasicMaterial({ color: '#ffc83a', transparent: true, opacity: 0.3, depthWrite: false, blending: T.AdditiveBlending, side: T.BackSide }), k = new T.Group();
-    const poser = (geo, par, ep, gc) => { const m = new T.Mesh(geo, matC), c = gc ? new T.Mesh(gc, contourMat(0.014)) : new T.Mesh(geo, matB), h = new T.Mesh(geo, matH); if (!gc) c.scale.setScalar(ep || 1.07); h.scale.setScalar(1.25); m.add(h); if (TRAIT()) m.add(c); (par || k).add(m); return m; };
+    const poser = (geo, par, ep, gc) => { const m = new T.Mesh(geo, matC), c = gc ? new T.Mesh(gc, contourMat(0.014)) : new T.Mesh(geo, matB), h = new T.Mesh(geo, matH); if (!gc) c.scale.setScalar(ep || 1.07); h.scale.setScalar(1.25); if (!DZ()) m.add(h); if (TRAIT()) m.add(c); (par || k).add(m); return m; };
     const L = PIECES.grandepioche;
-    if (L) { matC.vertexColors = true; matC.color.set('#ffffff'); matC.emissive.set('#7a4a00'); matC.emissiveIntensity = 0.5; L.forEach(([geo, , gc]) => poser(geo, null, 0, gc)); }
+    if (L) { matC.vertexColors = true; matC.color.set('#ffffff'); matC.emissive.set('#7a4a00'); matC.emissiveIntensity = 0.5; if (DZ()) { matC.transparent = false; matC.opacity = 1; matC.emissiveIntensity = 0.22; } L.forEach(([geo, , gc]) => poser(geo, null, 0, gc)); }
     else { const manche = poser(new T.CylinderGeometry(0.035, 0.04, 0.85, 10)); manche.position.y = 0.72; manche.rotation.z = 0.0; const moyeu = poser(new T.CylinderGeometry(0.13, 0.13, 0.12, 12)); moyeu.position.y = 0.3; moyeu.rotation.x = Math.PI / 2; const pic = poser(new T.ConeGeometry(0.075, 0.42, 7)); pic.position.set(-0.27, 0.16, 0); pic.rotation.z = Math.PI - 0.85; const lame = poser(new T.TorusGeometry(0.34, 0.05, 6, 12, 1.25)); lame.position.set(0.02, -0.02, 0); lame.rotation.z = 0.35; }
     k.scale.setScalar(taille); g.add(k); g.userData.mats = [matC, matB, matH]; g.traverse((x) => { x.raycast = () => {}; x.renderOrder = 6; }); return g; }
 
@@ -158,11 +158,11 @@ const MINEUR = (() => {
 
   /* ---------- FIEVRE DE L'OR : les monstres se couvrent d'or tant qu'ils sont figes ---------- */
   function dorer(o) {
-    const an = o.m && o.m.userData.anim, L = an && an.peau; if (o.dore) return; o.dore = true; const c0 = combat, lu0 = L ? an.lueur : null, av = L ? L.map((m) => m.color && m.color.clone()) : null; let t = 0;
-    const mettre = () => { if (!L) return; an.lueur = { r: 0.42, g: 0.25, b: 0.02 }; an.eclat = Math.max(an.eclat || 0, 1e-4); L.forEach((m) => { if (m.color) m.color.setRGB(1.25, 0.86, 0.22); }); };
-    const oter = () => { o.dore = false; if (!L) return; an.lueur = lu0; an.eclat = Math.max(an.eclat || 0, 1e-4); L.forEach((m, i) => { if (m.color && av[i]) m.color.copy(av[i]); if (m.emissive) { const b = m.emissiveMap ? 1 : 0; m.emissive.setRGB(lu0 ? lu0.r : b, lu0 ? lu0.g : b, lu0 ? lu0.b : b); } }); };
-    mettre(); effets.push((dt) => { t += dt; if (combat === c0 && c0 && !c0.fin && o.etat === 'actif' && o.lent > 0) { if (o.m && fxAlea() < dt * 5) emettre(FX_LUM, 1, { x: o.x + (fxAlea() - 0.5) * 0.7, y: o.m.position.y + (o.haut || 1) * fxAlea(), z: o.z + (fxAlea() - 0.5) * 0.7, vie: [0.25, 0.4], taille: [0.2, 0.03], c: ['#ffffff', OR], a: 0.95 }); return false; }
-      oter(); if (o.m) emettre(FX_VIF, 10, { x: o.x, y: o.m.position.y + (o.haut || 1) * 0.5, z: o.z, r: 0.4, dv: 2.6, haut: true, vie: [0.3, 0.6], taille: [0.12, 0.03], c: [OR3, OR, OR2], grav: 9 }); return true; }); }
+    const an = o.m && o.m.userData.anim, L = an && an.peau; if (o.dore) return; o.dore = true; const dz = DZ(), c0 = combat, lu0 = L ? an.lueur : null, av = L ? L.map((m) => m.color && m.color.clone()) : null; let t = 0;
+    const mettre = () => { if (!L) return; an.lueur = dz ? dz.DORE.lueur : { r: 0.42, g: 0.25, b: 0.02 }; an.eclat = Math.max(an.eclat || 0, 1e-4); L.forEach((m) => { if (m.color) m.color.setRGB(...(dz ? dz.DORE.coul : [1.25, 0.86, 0.22])); }); };
+    const oter = () => { o.dore = false; if (dz && o.givre) { const G = o.givre; G.visible = false; let q = 0; effets.push((d) => { if ((q += d) < 0.3 || o.dore) return q > 0.3; G.material.color.set('#9fd8ff'); return true; }); } if (!L) return; an.lueur = lu0; an.eclat = Math.max(an.eclat || 0, 1e-4); L.forEach((m, i) => { if (m.color && av[i]) m.color.copy(av[i]); if (m.emissive) { const b = m.emissiveMap ? 1 : 0; m.emissive.setRGB(lu0 ? lu0.r : b, lu0 ? lu0.g : b, lu0 ? lu0.b : b); } }); };
+    mettre(); if (dz) dz.statue(o); effets.push((dt) => { t += dt; if (combat === c0 && c0 && !c0.fin && o.etat === 'actif' && o.lent > 0) { if (dz) { if (o.givre) o.givre.material.color.set('#e8941a'); const r = Math.max(0, 1 - Math.abs((t + o.x * 0.13) % 1.6 - 0.2) / 0.16), C = dz.DORE.coul; if (L) L.forEach((m) => { if (m.color) m.color.setRGB(C[0] + 0.35 * r, C[1] + 0.45 * r, C[2] + 0.5 * r); }); return false; } /* (un reflet passe sur la statue) */ if (o.m && fxAlea() < dt * 5) emettre(FX_LUM, 1, { x: o.x + (fxAlea() - 0.5) * 0.7, y: o.m.position.y + (o.haut || 1) * fxAlea(), z: o.z + (fxAlea() - 0.5) * 0.7, vie: [0.25, 0.4], taille: [0.2, 0.03], c: ['#ffffff', OR], a: 0.95 }); return false; }
+      oter(); if (dz && o.m) dz.brise(o); else if (o.m) emettre(FX_VIF, 10, { x: o.x, y: o.m.position.y + (o.haut || 1) * 0.5, z: o.z, r: 0.4, dv: 2.6, haut: true, vie: [0.3, 0.6], taille: [0.12, 0.03], c: [OR3, OR, OR2], grav: 9 }); return true; }); }
   function fievre() {
     const U = ENU.ulti.gel, pp = paysanMesh.position, y = solM(pp.x, pp.z), st = statsPerso(); charger();
     flashLumiere(pp.x, y + 1.2, pp.z, OR, 3, 10, 0.5); onde(pp.x, y, pp.z, U.rayon, OR, 0.5, 0.95); onde(pp.x, y, pp.z, U.rayon * 0.6, '#ffffff', 0.35, 0.8); FX().giclePieces(new T.Vector3(pp.x, y + 0.6, pp.z), 8, 1.3, 1); secousse(0.2, 0.3);
