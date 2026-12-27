@@ -22,7 +22,19 @@ window.coiffesSquelette = (() => {
   const SOURCES = ['-v2', '-v3', '-v4', '-v5', '-v6', ''];   /* (-v6, 22/12/2026 : les coiffes d'apparat, cles app..., blender/coiffes-apparats.py) */   /* (-v5, 18/12/2026 : le Bonnet de Noel, premier apparat, blender/bonnet-noel.py) */   /* (-v4, 12/12/2026 : les deux coiffes du labo, viseur du drone et lunettes du Docteur) */
   const NEUVES = { bouftou: 'v2bouftou', bwork: 'v2bwork', craqueleur: 'v2craqueleur', dragoeuf: 'v2dragoeuf', boufcoul: 'v2boufcoul', dragoncochon: 'v2porsalu', chafer: 'chafervisiere', wabbit: 'wabbitoreilles' };   /* (12/12 : le crane a visiere d'os et les oreilles de Wabbit remplacent les anciennes coiffes) */
   const NEUVES_PERSO = { osa: { craqueleur: 'v2craqheaume' } };
-  async function trouver(nom, cle) {
+  /* LES COIFFES BASSES (27/12/2026, « refaire certaines coiffes qui sont vachement hautes », Mathieu) : sept coiffes remodelees (blender/coiffes-basses/coiffes.py), plus basses et plus larges.
+     Chacune n'a qu'un fichier, dessine dans le repere du casque du Bwork (v2bwork) : elle prend la place de ce casque-la, deja reglee sur chaque perso. Validees par Mathieu le 27/12/2026 au soir (« oui c'est bien avec les nouvelles »), allumees sur sa partie seulement (surSaPartie).
+     places : le meme repere chez ceux qui ont leurs propres fichiers (l'Enutrof et le Sacrieur) : [taille x, y, z], [decalage], bascule vers la nuque en degres */
+  const BASSES = window.COIFFES_BASSES = { on: true, v: '1', leve: 0.03, dos: 'assets/modeles/essais/persos/coiffes-basses/', cles: ['tortue', 'kanniboul', 'arakne', 'ecorce', 'leg-royal', 'leg-chafer', 'labo-viseur'],
+    places: { enuDF: [[0.5528, 0.552, 0.6133], [0, 1.007, 0.0405]], enuDH: [[0.572, 0.5715, 0.6348], [0, 1.043, 0.0415]], sacri: [[0.379, 0.391, 0.416], [0, 1.528, 0.05], 7] } }, GBASSES = {};
+  const placeBasse = (qui) => { const [k, t, a] = BASSES.places[qui]; return new T.Matrix4().makeTranslation(t[0], t[1] + BASSES.leve * k[1], t[2]).multiply(new T.Matrix4().makeRotationX(-(a || 0) * Math.PI / 180)).scale(new T.Vector3(...k)); };
+  function basse(cle) { if (!(BASSES.on || window.COIFFES_BASSES_ESSAI || /[?&]basses=1/.test(location.search)) || !BASSES.cles.includes(cle) || !surSaPartie()) return null;
+    return GBASSES[cle] || (GBASSES[cle] = new Promise((ok, ko) => chargeur.load(BASSES.dos + cle + '.glb?v=' + BASSES.v, ok, undefined, ko)).then((g) => { g.scene.updateMatrixWorld(true); const o = g.scene.getObjectByName('coiffe_' + cle);
+      if (o) o.traverse((m) => { const c = m.isMesh && m.geometry.attributes.color; if (!c) return; const C = new Float32Array(c.count * 3), q = new T.Color(), b = m.material.color.clone(), N = !c.normalized ? 1 : c.array instanceof Uint8Array ? 255 : 65535; for (let i = 0; i < c.count; i++) { q.setRGB(c.getX(i) / N, c.getY(i) / N, c.getZ(i) / N).multiply(b).convertLinearToSRGB(); q.toArray(C, i * 3); } m.geometry.setAttribute('color', new T.BufferAttribute(C, 3)); m.material.color.set('#ffffff'); }); return o || null; }).catch((e) => { console.warn('coiffe basse', cle, e); GBASSES[cle] = null; return null; })); }   /* (sans le fichier, l'ancienne coiffe reste) */
+  const EN_FICHIER = new T.Matrix4().set(1, 0, 0, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1);
+  async function trouverBasse(nom, cle) { const o = await basse(cle); if (!o) return null; const t = await trouver(nom, 'bwork'), m = t && t.C.ajustement && t.C.ajustement.matrice; if (!m) return null;
+    return Object.assign({}, t, { src: o, k: cle + '-basse', C: Object.assign({}, t.C), adapte: EN_FICHIER.clone().multiply(new T.Matrix4().set(...m[0], ...m[1], ...m[2], ...m[3])).multiply(EN_FICHIER.clone().invert()).multiply(new T.Matrix4().makeTranslation(0, BASSES.leve, 0)) }); }
+  async function trouver(nom, cle) { const nb = await trouverBasse(nom, cle); if (nb) return nb;
     const sufs = window.__COIFFES_SUFFIXE != null ? [window.__COIFFES_SUFFIXE] : (/^p12/.test(cle) ? ['-p12'] : /^app/.test(cle) ? ['-v6'] : SOURCES.filter((x) => x !== '-v6' && (x !== '-v5' || cle === 'bonnetnoel'))),   /* (le fichier du bonnet n'est lu que pour lui) */ dons = await Promise.all(sufs.map((x) => chargerDon(nom, x)));
     const cles = [((NEUVES_PERSO[nom] || {})[cle]) || NEUVES[cle], cle].filter(Boolean);
     for (const k of cles) for (let i = 0; i < sufs.length; i++) { const d = dons[i], C = d && d.coiffes && d.coiffes[k]; if (!C) continue;   /* (le fichier 3D n'est charge que s'il a cette coiffe) */
@@ -243,11 +255,16 @@ window.coiffesSquelette = (() => {
       const SI = C.cacher_tete && o.geometry.attributes.skinIndex, SW = o.geometry.attributes.skinWeight, OS = SI ? o.skeleton.bones.map((b) => /(Head|HeadTop_End)$/.test(b.name)) : null, enTete = (i) => { let w = 0; for (let k = 0; k < 4; k++) if (OS[SI.array[i * SI.itemSize + k]]) w += SW.getComponent ? SW.getComponent(i, k) : SW.array[i * 4 + k] / (SW.normalized ? 255 : 1); return w > 0.5; };
       /* la pointe de cheveux du front : ce qui en reste sous le bord est trop petit pour se lire comme des cheveux (une tache entre les sourcils) : elle rentre toute */
       const ME = o.userData.meches, RG = (() => { const L = []; for (let i = 0; i < P.count; i++) if (S[i] === 1) { lire(i); L.push([ME[i], v.x, -v.z - CY, v.y - CZ]); } return rangees(carte, L); })();
+      /* LES OREILLES PLIEES SOUS LE BORD (27/12/2026, coiffes basses : le bout des oreilles de l'Osamodas homme percait le bord des sept) : chaque oreille penche, juste assez pour que son bout reste sous le bord */
+      const PLI = [null, null], pencher = (p, x, y, z) => z - p.k * Math.max(0, Math.min(1, (rho(x, y, z) - p.r0) / (p.r1 - p.r0))); if (d.plie && !C.cacher_oreilles && !SI) { const OR = [[], []]; for (let i = 0; i < P.count; i++) if (S[i] === 3) { lire(i); OR[v.x > 0 ? 1 : 0].push([v.x, -v.z - CY, v.y - CZ]); }
+        OR.forEach((L, c) => { if (!L.length) return; const R = L.map((q) => rho(...q)), p = PLI[c] = { b: Math.min(...L.map((q) => q[2])), f: 1, k: 0, r0: Math.min(...R), r1: Math.max(...R) }, bord = (x, y, z) => carte.sousBord(x, y, z) + z - 0.012, dehors = (q) => rho(...q) > carte.lim(...q) - 0.03;
+          L.forEach((q, n) => { const t = (R[n] - p.r0) / (p.r1 - p.r0); if (t > 0.6 && dehors(q)) p.k = Math.max(p.k, (q[2] - bord(...q)) / t); }); if (p.k > 0.2) { p.range = true; return; }   /* (elle penche d'abord ; ce qui reste trop haut se tasse ; sous une coiffe trop profonde, elle se range dans la tete) */
+          L.forEach((q) => { const z = pencher(p, ...q); if (z - p.b > 0.02 && dehors(q)) p.f = Math.min(p.f, Math.max(0.55, (bord(...q) - p.b) / (z - p.b))); }); }); }
       let pointe = 9; if (carte.bas != null) for (let i = 0; i < P.count; i++) if (S[i] === 1) { lire(i); if (Math.abs(v.x) < 0.03 && -v.z < CY - 0.5 * cr.r[1]) pointe = Math.min(pointe, v.y); } const courte = carte.bas != null && carte.bas - pointe < GARDE.front;
       for (let i = 0; i < P.count; i++) { const s = S[i]; if (!s) continue; lire(i); const x = v.x, y = -v.z - CY, z = v.y - CZ, r = rho(x, y, z);
         if (s !== 1 && SI) { if (enTete(i)) { ecrire(i, 0, 0, 0); cachees[i] = 1; } continue; }   /* (heaume ferme : la tete entiere rentre, les cheveux ressortent dessous) */
         if (s === 2) { if (cachees) { ecrire(i, 0, 0, 0); cachees[i] = 1; cornes++; } continue; }
-        if (s === 3) { if (C.cacher_oreilles) { const e = Math.min(1, 0.8 / Math.sqrt((x / cr.r[0]) ** 2 + (y / cr.r[1]) ** 2 + (z / cr.r[2]) ** 2)); ecrire(i, x * e, y * e, z * e); } continue; }
+        if (s === 3) { if (C.cacher_oreilles || (PLI[x > 0 ? 1 : 0] || {}).range) { const e = Math.min(1, 0.8 / Math.sqrt((x / cr.r[0]) ** 2 + (y / cr.r[1]) ** 2 + (z / cr.r[2]) ** 2)); ecrire(i, x * e, y * e, z * e); } else { const p = PLI[x > 0 ? 1 : 0]; if (p && (p.f < 1 || p.k)) ecrire(i, x, y, p.b + (pencher(p, x, y, z) - p.b) * p.f); } continue; }
         const poser = allonger;
         if (s === 1) { cheveux++; if (SI && z > 0) { ecrire(i, 0, 0, 0); cachees[i] = 1; continue; }
           if (courte && y < -0.45 * cr.r[1] && Math.abs(x) < 0.045 && r < 1.5 * cr.r[1]) { const e = 0.8 * Math.min(1, cr.r[1] / r); ecrire(i, x * e, y * e, z * e); continue; }
@@ -345,7 +362,7 @@ window.coiffesSquelette = (() => {
       const k = new T.Mesh(m.geometry, Array.isArray(m.material) ? faits : faits[0]); k.name = 'coiffe_sq_' + m.name; k.matrixAutoUpdate = false; k.matrix.copy(m.matrixWorld); if (tr.adapte) k.matrix.premultiply(tr.adapte); k.castShadow = false; k.frustumCulled = false; k.raycast = () => {};
       objet.add(k); morceaux++; });
     o.skeleton.bones[iT].add(objet); objet.updateMatrixWorld(true);
-    plein(G); const ch = GARDE.on && d.csPlace && !d.fourrure && !/^(wabbitoreilles|appaureole|leg-docteur)$/.test(tr.k || cle) ? garder(G, d, C, objet, o.skeleton.boneInverses[iT].clone().multiply(o.bindMatrix).multiply(vf.M.clone().invert()), tr.k || cle) : rentrer(G, d, C);
+    d.plie = nomPerso === 'osa' || nomPerso === 'craElfe'; plein(G); const ch = GARDE.on && d.csPlace && !d.fourrure && !/^(wabbitoreilles|appaureole|leg-docteur)$/.test(tr.k || cle) ? garder(G, d, C, objet, o.skeleton.boneInverses[iT].clone().multiply(o.bindMatrix).multiply(vf.M.clone().invert()), tr.k || cle) : rentrer(G, d, C);
     G.userData.coiffeSq = { cle, objet, dos: C.dos || null }; dosPoser(G); return { cle, morceaux, cheveux: ch.cheveux, rentres: ch.bouges, cornes: ch.cornes, frange: ch.frange, diagBL: ch.diagBL, nbCornes: ch.nbCornes, cacher: ch.cacher, retrouves: vf.n + '/' + vf.vus, ajustement: C.ajustement, mesures: C.mesures };
   }
   /* de l'objet porte (« bouftou-coiffe~1 », « leg-bworker ») a la cle du fichier */
@@ -362,5 +379,5 @@ window.coiffesSquelette = (() => {
     if (G.userData.coiffeVoulue === cle) return; G.userData.coiffeVoulue = cle;
     porter(G, G.userData.nomSq, cle).then((r) => { G.userData.coiffeInfo = r; }).catch((e) => console.warn('coiffe', e));
   }
-  return { charger, porter, retirer, maj, cleEquip, dosPoser, dosRetirer, trouver, sousCoiffe };   /* (trouver : le prechargement a l'accueil, 29zzw, 16/12/2026) */
+  return { charger, porter, retirer, maj, cleEquip, dosPoser, dosRetirer, trouver, sousCoiffe, basse, placeBasse };   /* (trouver : le prechargement a l'accueil, 29zzw, 16/12/2026) */
 })();
