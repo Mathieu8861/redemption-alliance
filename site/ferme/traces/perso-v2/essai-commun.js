@@ -152,8 +152,9 @@
     const r = document.createElement('canvas'); r.width = x1 - x0 + 1; r.height = y1 - y0 + 1; r.getContext('2d').drawImage(a, x0, y0, r.width, r.height, 0, 0, r.width, r.height); r.coupe = coupe; return r;
   };
   const RECUL_CARTE = 1 / (0.56 * 0.8) / (2 * Math.tan(12 * Math.PI / 180));   /* (27/12/2026 : la fiche est prise d'exactement le meme endroit que la carte de l'accueil, photoCarte : meme angle, meme hauteur, meme recul) */
-  const ficheDe = (G, pz) => { let r = null; for (const recul of [RECUL_CARTE, 6.6, 8.4, 11]) { r = photo(G, (t) => ({ W: 660, H: 836, fov: 24, dist: t.y * recul, h: 0.12 }), pz); if (!r || !r.coupe) break; } if (!r) return null;   /* (25/12/2026 : une coiffe ou une arme plus haute que l'image, les cornes de l'Enutrof : on recule et on reprend la photo) */
-    const LS = 300, HS = 360, M = 0.06, k = Math.min(LS * (1 - 2 * M) / r.width, HS * (1 - 2 * M) / r.height);
+  const ficheDe = (G, pz) => { const fin = (window.devicePixelRatio || 1) > 1.2 ? 2 : 1; let r = null; for (const recul of [RECUL_CARTE, 6.6, 8.4, 11]) { r = photo(G, (t) => ({ W: 660 * fin, H: 836 * fin, fov: 24, dist: t.y * recul, h: 0.12 }), pz); if (!r || !r.coupe) break; } if (!r) return null;   /* (25/12/2026 : une coiffe ou une arme plus haute que l'image, les cornes de l'Enutrof : on recule et on reprend la photo) */
+    const LS = 300 * fin, HS = 360 * fin, M = 0.06,   /* (27/12/2026 : deux fois plus fine sur les ecrans qui ont plus d'un point par pixel, elle y etait floue) */
+      k = Math.min(LS * (1 - 2 * M) / r.width, HS * (1 - 2 * M) / r.height);
     const s = document.createElement('canvas'); s.width = LS; s.height = HS; const cs = s.getContext('2d'); cs.imageSmoothingQuality = 'high';
     cs.drawImage(r, (LS - r.width * k) / 2, (HS - r.height * k) / 2, r.width * k, r.height * k); return s.toDataURL('image/png'); };
   window.photoPersoRefait = (G) => ficheDe(G);   /* (la photo d'un coequipier, sur l'ecran de depart a plusieurs, js/29zzzq, 22/12/2026) */

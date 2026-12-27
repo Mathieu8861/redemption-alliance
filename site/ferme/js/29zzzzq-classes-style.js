@@ -4,7 +4,7 @@
    <nom>-anime.glb. Memes gestes, memes armes, memes coiffes et capes. SUR LE SEUL COMPTE DE MATHIEU ; pour tout le monde : CLASSES_STYLE.tous = true. En local, ?classes-style=0 remet les anciens.
    Detail, commandes et etat de chaque perso : CLASSES-STYLE.md. */
 /* `prets` : la liste des persos allumes. Retirer un nom de cette liste remet son ancien modele a lui seul, sans rien changer aux autres. */
-const CLASSES_STYLE = { tous: false, prets: ['iop', 'iopF', 'craElfe', 'craElfeF', 'osa', 'osaF', 'raton', 'ratonF'], v:'20261227zf' };
+const CLASSES_STYLE = { tous: false, prets: ['iop', 'iopF', 'craElfe', 'craElfeF', 'osa', 'osaF', 'raton', 'ratonF'], v:'20261227zg' };
 const CLASSES_STYLE_LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const CLASSES_STYLE_ICI = !(CLASSES_STYLE_LOCAL && /[?&]classes-style=0/.test((window.ESSAI_Q || '') + location.search)) && (CLASSES_STYLE.tous || (typeof CLASSES_DESSIN_ICI !== 'undefined' && !!CLASSES_DESSIN_ICI) || !!window.CLASSES_STYLE_ESSAI);
 if (CLASSES_STYLE_ICI) {
@@ -23,9 +23,12 @@ if (CLASSES_STYLE_ICI) {
   /* DES OMBRES PLUS DOUCES (26/12/2026, « on en fait peut-etre un peu trop sur les ombrages / contrastes, qui nique un peu tout », Mathieu) : quatre tons tranches sur une peau en pans creusaient les visages et coupaient les bras.
      L'ombre passe maintenant en fondu et reste proche du ton clair ; l'ombre profonde et l'eclat ne sont plus qu'une nuance. x : la force de l'ombre, y : la moitie de son fondu, z : l'ombre profonde, w : l'eclat */
   window.CS_OMBRE = { value: new T.Vector4(0.5, 0.2, 0.18, 0.2) };
-  const csPalette = (m) => { m.side = T.DoubleSide; m.onBeforeCompile = (sh) => { sh.uniforms.uDirB = RENDU_B.dir; sh.uniforms.uOmbreCs = window.CS_OMBRE; sh.fragmentShader = 'uniform vec3 uDirB; uniform vec4 uOmbreCs;\n' + sh.fragmentShader.replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );',
-      'float kE = dot( normal, uDirB ) * 0.5 + 0.5; vec3 clE = texture2D( map, vec2( vUv.x, 0.625 ) ).rgb, omE = texture2D( map, vec2( vUv.x, 0.375 ) ).rgb;\nvec3 cE = mix( mix( clE, omE, uOmbreCs.x ), clE, smoothstep( 0.52 - uOmbreCs.y, 0.52 + uOmbreCs.y, kE ) );\ncE = mix( cE, texture2D( map, vec2( vUv.x, 0.125 ) ).rgb, uOmbreCs.z * ( 1.0 - smoothstep( 0.08, 0.34, kE ) ) ); cE = mix( cE, texture2D( map, vec2( vUv.x, 0.875 ) ).rgb, uOmbreCs.w * smoothstep( 0.86, 0.99, kE ) );\ngl_FragColor = vec4( cE + totalEmissiveRadiance, diffuseColor.a );'); };
-    m.customProgramCacheKey = () => 'classes-style-doux'; m.needsUpdate = true; return m; };
+  /* LE METAL (27/12/2026, « rajoute aux parties d'armure du iop un cote metalise, la boucle de ceinture aussi », Mathieu) : les points marques par blender/classes-style/metal.py (v au-dessus de 0,66) refletent un ciel clair et un sol
+     sombre, avec une ligne d'horizon nette et un eclat du cote de la lumiere. La couleur reste celle du joueur. x : ce qui reste de la matiere mate, y : l'eclat, z : sa lueur autour */
+  window.CS_METAL = { value: new T.Vector3(0.25, 0.55, 0.12) };
+  const csPalette = (m) => { m.side = T.DoubleSide; m.onBeforeCompile = (sh) => { sh.uniforms.uDirB = RENDU_B.dir; sh.uniforms.uOmbreCs = window.CS_OMBRE; sh.uniforms.uMetalCs = window.CS_METAL; sh.fragmentShader = 'uniform vec3 uDirB; uniform vec4 uOmbreCs; uniform vec3 uMetalCs;\n' + sh.fragmentShader.replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );',
+      'float kE = dot( normal, uDirB ) * 0.5 + 0.5; vec3 clE = texture2D( map, vec2( vUv.x, 0.625 ) ).rgb, omE = texture2D( map, vec2( vUv.x, 0.375 ) ).rgb;\nvec3 cE = mix( mix( clE, omE, uOmbreCs.x ), clE, smoothstep( 0.52 - uOmbreCs.y, 0.52 + uOmbreCs.y, kE ) );\ncE = mix( cE, texture2D( map, vec2( vUv.x, 0.125 ) ).rgb, uOmbreCs.z * ( 1.0 - smoothstep( 0.08, 0.34, kE ) ) ); cE = mix( cE, texture2D( map, vec2( vUv.x, 0.875 ) ).rgb, uOmbreCs.w * smoothstep( 0.86, 0.99, kE ) );\nif ( vUv.y > 0.66 ) { vec3 vM = normalize( vViewPosition ), rM = reflect( - vM, normal ); float hM = dot( rM, ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) + 0.2, sM = max( dot( rM, uDirB ), 0.0 );\nvec3 bM = mix( clE * 0.74, clE * 0.46, smoothstep( -0.75, 0.0, hM ) ), cM = mix( clE * 1.16 + 0.10, clE * 0.92, smoothstep( 0.05, 0.75, hM ) );\ncE = mix( mix( bM, cM, smoothstep( -0.03, 0.06, hM ) ), cE, uMetalCs.x ); cE += vec3( 1.0, 0.98, 0.92 ) * ( uMetalCs.y * smoothstep( 0.80, 0.97, sM ) + uMetalCs.z * smoothstep( 0.45, 0.9, sM ) ); }\ngl_FragColor = vec4( cE + totalEmissiveRadiance, diffuseColor.a );'); };
+    m.customProgramCacheKey = () => 'classes-style-metal'; m.needsUpdate = true; return m; };
   const matiereB_cs = matiereB; matiereB = function (m, R) { return m && m.map && m.map.csDessin ? csPalette(m) : matiereB_cs(m, R); };
   /* les mains : la main qui tient l'arme se ferme quand l'arme y est, et redevient une main ouverte quand elle est rangee */
   const csArmes = ['epee-iop', 'fouet-osa', 'fouet-osaF'];
