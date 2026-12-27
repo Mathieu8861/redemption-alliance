@@ -6,7 +6,7 @@
    vies, degats, sorts, delais, allures et tailles restent ceux d'avant. Seuls le corps et ses couleurs sont remplaces (le rendu de nos monstres, 27zb-style-dessin.js).
    Si un fichier manque, l'ancien modele est charge a la place. */
 if (P12_LA && window.ELANCES12) {
-const VERSION_TR = '20261227b', matiereTr = window.ELANCES12.matiereEl;
+const VERSION_TR = '20261227c', matiereTr = window.ELANCES12.matiereEl;
 const TRIBU_EL = { 'tetard-v2': 'tetard', 'crapaud-v2': 'crapaud', 'fouette-v2': 'fouette', 'triton-v2': 'triton', 'axolotl-v2': 'axolotl', 'croco-vase': 'crocovase', piranha: 'piranha', brochet: 'brochet', silure: 'silure', 'croco-boss': 'crocoboss' };
 const peauTr = (map) => { if (map) { map.encoding = T.LinearEncoding; map.magFilter = map.minFilter = T.NearestFilter; map.generateMipmaps = false; map.needsUpdate = true; } return map || null; };
 /* charge sous un nom a part, pour que les anciennes peintures (peindreV2, habillerB) ne le recouvrent pas, puis range sous son vrai nom */
