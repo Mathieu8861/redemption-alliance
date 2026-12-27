@@ -11,13 +11,14 @@
 const barresCristal = (k) => (k ? Math.min(10, Math.floor((cristauxDe(k).p || 0) / 10)) : 0);
 const multEffets = (k) => 1 + 0.1 * barresCristal(k);
 const multEffetsEmp = (emp) => multEffets(S_ && S_.equip && S_.equip[emp]);
+const MULT_DEDANS = {}; /* (les sorts qui comptent deja les cristaux dans leurs degats, ceux du Roublard : pas deux fois) */
 const MULT_SRC = {}; /* (nom de la source des degats -> multiplicateur de la piece qui a lance le sort) */
 const MX_EN_COURS = { v: 0 }; /* (le multiplicateur du sort legendaire pendant son lancement : les durees et les invocations posees tout de suite, mxc() dans 22-sorts.js) */
 const INVOC_LEG = { croc: { osa: 'Dragonnet' }, chene: { osa: 'Bouture' }, docteur: { tous: 'Tourelle à cawottes' } }; /* (les invocations des sorts legendaires : leurs coups ont leur propre source) */
 { const executerLegCx = executerLeg; executerLeg = function (emp) { let m = 1;
     try { const cle = legDe(emp), S = cle && sortLeg(cle); if (S) { m = multEffetsEmp(emp); MULT_SRC['Sort légendaire : ' + S.nom] = m; const I = INVOC_LEG[cle], nom = I && (I[classeDe()] || I.tous); if (nom) MULT_SRC[nom] = m; } } catch (e) { /* rien */ }
     const p = MX_EN_COURS.v; MX_EN_COURS.v = m > 1 ? m : 0; try { return executerLegCx.apply(this, arguments); } finally { MX_EN_COURS.v = p; } }; }
-{ const blesserCx = blesser; blesser = function (mo, n, gros, src) { if (src == null && typeof SRC_DEG === 'string' && typeof n === 'number' && n > 0) { const m = MULT_SRC[SRC_DEG]; if (m > 1) n = Math.round(n * m); }
+{ const blesserCx = blesser; blesser = function (mo, n, gros, src) { if (src == null && typeof SRC_DEG === 'string' && typeof n === 'number' && n > 0) { const m = MULT_DEDANS[SRC_DEG] ? 1 : MULT_SRC[SRC_DEG]; if (m > 1) n = Math.round(n * m); }
     return blesserCx.call(this, mo, n, gros, src); }; }
 /* LA FICHE (la maquette validee le 26/11/2026 au soir, « ok niquel esthetiquement », Mathieu) : sous la barre verte du jet (le palier 1), les 10 crans violets du
    palier 2 (une barre de 10 % par cran, le cran en cours rempli en partie), les effets du sort de la piece en trois colonnes (a 100 %, maintenant, a la prochaine
