@@ -9,7 +9,7 @@ window.enuDessin = window.enuDessin || (() => {
   const DOS = 'assets/modeles/essais/persos/enu-dessin/';
   /* les tenues faites pour lui et elle ; les autres panoplies : aucune piece montree, ses cheveux restent visibles */
   const FAITES = { coiffe: ['bouftou', 'bwork', 'chafer', 'dragoncochon', 'kanniboul', 'p12couvd', 'tortue', 'arakne', 'crachopaud', 'croquevase', 'leg-croc', 'leg-bworker', 'appcouronne',
-    'craqueleur', 'dragoeuf', 'wabbit', 'boufcoul', 'ecorce', 'p12mechd', 'apphaut', 'appflammes', 'bonnetnoel', 'apppirate', 'apptofu', 'leg-chafer', 'leg-cochon', 'leg-craq', 'leg-royal', 'appaureole', 'appbob', 'apppepito', 'appsorcier', 'apptoque'],
+    'craqueleur', 'dragoeuf', 'wabbit', 'boufcoul', 'ecorce', 'p12mechd', 'apphaut', 'appflammes', 'bonnetnoel', 'apppirate', 'apptofu', 'leg-chafer', 'leg-cochon', 'leg-craq', 'leg-royal', 'appaureole', 'appbob', 'apppepito', 'appsorcier', 'apptoque', 'leg-docteur', 'labo-viseur'],
     cape: ['bouftou', 'bwork', 'chafer', 'dragoncochon', 'kanniboul', 'p12couvD', 'tortue', 'arakne', 'crachopaud', 'croquevase', 'caperoyale', 'capenuit',
     'craqueleur', 'dragoeuf', 'wabbit', 'boufcoul', 'ecorce', 'p12mechD', 'labo', 'capefeu', 'capegivre', 'capepirate', 'capeplumes'] };
   const SORTIE = 'gl_FragColor = vec4( outgoingLight, diffuseColor.a );';
