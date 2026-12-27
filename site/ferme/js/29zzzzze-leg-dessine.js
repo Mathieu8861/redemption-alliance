@@ -2,7 +2,7 @@
 /* LES SORTS DES ARMES LEGENDAIRES, DESSINES UN PAR UN (27/12/2026, « Oui, les légendaires », puis « fait moi valider sort après sort avant stp via discord », Mathieu) : chaque sort est montre avant / apres,
    et n'entre dans LEG_DESSINES.valides qu'apres SON oui ; tant qu'il n'y est pas, meme sur son compte, c'est l'ancien dessin (essai : true seulement dans les films et les controles).
    Memes degats, memes instants, memes sons. Sur le seul compte de Mathieu (feuDessineIci). */
-const LEG_DESSINES = { valides: ['tempete', 'volee'], essai: false };
+const LEG_DESSINES = { valides: ['tempete', 'volee', 'maudite'], essai: false };
 const legDessine = (nom) => typeof feuDessineIci === 'function' && feuDessineIci() && (LEG_DESSINES.essai || LEG_DESSINES.valides.includes(nom));
 const LEG_DESSIN = {};
 
