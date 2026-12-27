@@ -71,9 +71,16 @@ function tickRelever(dt) {
     REL.t[id] = (REL.t[id] || 0) + dt; REL.par[id] = pres; barreRelever(id, P, REL.t[id] / RELEVER.duree);
     if (id === MULTI.moi && REL.t[id] >= RELEVER.duree) releverMoi(pres); });
 }
+/* COUCHE COMME PARTOUT AILLEURS (27/12/2026, essai a deux) : ici le perso etait couche sur le cote (rotation.z), alors que le reste du jeu le couche sur le dos (rotation.x, 23-fin-combat.js).
+   Les persos refaits de la 1.6.0 lisent ce signe pour jouer leur chute (persoAuSol, traces/perso-v2/jambes-en-marche.js) : a terre dans le labo ou l'Arene de Noel a plusieurs, on se voyait donc
+   debout, en garde, alors que les autres nous voyaient au sol */
+/* LE SIGNE EST TOUJOURS LA (27/12/2026, essai a deux) : persoAuSol ne vivait que dans jambes-en-marche.js, que seuls les Iop, Cra et Osamodas refaits chargent. Un Roublard, un Sacrieur ou un Enutrof
+   sans l'un d'eux a l'ecran n'avait donc aucun moyen de savoir qu'il etait a terre : il mourait debout, partout (vagues, Arene, ile, labo). La meme regle, posee par le jeu ; l'autre fichier la repose a l'identique */
+if (!window.persoAuSol) window.persoAuSol = (P) => !!P && (P.rotation.x < -0.8 || (typeof combat !== 'undefined' && !!combat && combat.pv != null && combat.pv <= 0));
+const coucherMoi = (la) => { paysanMesh.rotation.z = 0; paysanMesh.rotation.x = la ? -1.3 : 0; };
 function releverMoi(par) {
   const c = combat; if (!c || !MULTI_C.terre[MULTI.moi]) return; REL.t[MULTI.moi] = 0; barreRelever(MULTI.moi);
-  paysanMesh.rotation.z = 0; MULTI_C.terre[MULTI.moi] = false; c.pv = Math.max(1, Math.round(c.pvMax * RELEVER.vie)); invincibleMulti(c, 2); majCombatHud();
+  coucherMoi(false); MULTI_C.terre[MULTI.moi] = false; c.pv = Math.max(1, Math.round(c.pvMax * RELEVER.vie)); invincibleMulti(c, 2); majCombatHud();
   evtMulti({ k: 'debout', id: MULTI.moi, par }); const nom = echapper(((MULTI.presents[par] || {}).pseudo) || 'Un allié');
   toast(nom + ' t\'a relevé ! (' + Math.round(RELEVER.vie * 100) + ' % de ta vie)', 'or');
   try { const p = paysanMesh.position; emettre(FX_LUM, 24, { x: p.x, y: p.y + 0.4, z: p.z, r: 0.6, v: [0, 2.4, 0], dv: 0.6, vie: [0.5, 1.0], taille: [0.22, 0.04], c: ['#ffffff', '#b6ff7a', '#3fd14a'], a: 0.95, frein: 0.4 }); son('quete'); } catch (e) { /* rien */ }
@@ -84,12 +91,12 @@ aTerreMulti = function () {
   const c = combat; if (!c || MULTI_C.terre[MULTI.moi]) return; MULTI_C.terre[MULTI.moi] = true; c.pv = 1; c.invincible = RELEVER.auto + 1; chemin = []; arrivee = null; REL.t[MULTI.moi] = 0;
   const E0 = donjonEtat || (combat && combat.arene && combat.arene.noel ? combat.arene : null), seulOk = !(E0 && (E0.releveSeul || 0) >= RELEVER_SEUL.max); /* (29/11/2026 : se relever seul, une fois par partie du labo) */
   evtMulti({ k: 'terre', id: MULTI.moi }); toast(seulOk ? 'À terre ! Un allié peut te relever en restant 3 s près de toi, sinon tu te relèves seul dans ' + RELEVER.auto + ' s s\'il en reste un debout (une seule fois par partie).' : 'À terre ! Tu t\'es déjà relevé seul pendant cette partie : seul un allié peut te relever, en restant 3 s près de toi.', 'alerte');
-  paysanMesh.rotation.z = Math.PI / 2.2; const c0 = combat; let t = 0;
-  effets.push((dt) => { t += dt; if (combat !== c0 || c0.fin) { paysanMesh.rotation.z = 0; return true; } if (!MULTI_C.terre[MULTI.moi]) return true; /* (releve par un allie) */
-    chemin = []; arrivee = null; c0.cdAttaque = Math.max(c0.cdAttaque || 0, 0.3); c0.colle = Math.max(c0.colle || 0, 0.25); paysanMesh.rotation.z = Math.PI / 2.2; /* (29/11/2026, Mathieu en test avec Mada : « quand je suis mort je peux bouger, je dois rester au sol » : colle bloque la marche, au clavier comme a la manette, et il reste couche) */
-    if (t < RELEVER.auto || !seulOk) return false; const debout = joueursDeboutTous().length > 0; if (!debout) { if (t > RELEVER.auto + 30) { paysanMesh.rotation.z = 0; return true; } return false; }
+  coucherMoi(true); const c0 = combat; let t = 0;
+  effets.push((dt) => { t += dt; if (combat !== c0 || c0.fin) { coucherMoi(false); return true; } if (!MULTI_C.terre[MULTI.moi]) return true; /* (releve par un allie) */
+    chemin = []; arrivee = null; c0.cdAttaque = Math.max(c0.cdAttaque || 0, 0.3); c0.colle = Math.max(c0.colle || 0, 0.25); coucherMoi(true); /* (29/11/2026, Mathieu en test avec Mada : « quand je suis mort je peux bouger, je dois rester au sol » : colle bloque la marche, au clavier comme a la manette, et il reste couche) */
+    if (t < RELEVER.auto || !seulOk) return false; const debout = joueursDeboutTous().length > 0; if (!debout) { if (t > RELEVER.auto + 30) { coucherMoi(false); return true; } return false; }
     if (E0) E0.releveSeul = (E0.releveSeul || 0) + 1;
-    paysanMesh.rotation.z = 0; MULTI_C.terre[MULTI.moi] = false; c0.pv = Math.round(c0.pvMax * RELEVER.autoVie); invincibleMulti(c0, 2); majCombatHud(); barreRelever(MULTI.moi);
+    coucherMoi(false); MULTI_C.terre[MULTI.moi] = false; c0.pv = Math.round(c0.pvMax * RELEVER.autoVie); invincibleMulti(c0, 2); majCombatHud(); barreRelever(MULTI.moi);
     try { const E = donjonEtat, P = E && E.perso; if (P && P.mode === 'salle' && P.i != null) { const S = SALLES_LABO[P.i], re = S.R - 3.4; placerPersoDonjon(DONJON.x + S.x + Math.cos(ENTREE_SALLE) * re, Y_SALLE, DONJON.z + S.z + Math.sin(ENTREE_SALLE) * re); } } catch (e) { /* rien */ }
     evtMulti({ k: 'debout', id: MULTI.moi }); toast('Debout ! Retour au combat.', 'or'); return true; });
   if (chefMulti()) verifierDefaite();

@@ -24,7 +24,7 @@
     G.traverse((x) => { x.raycast = () => {};
       if (x.isSkinnedMesh && x.name === 'contour') { x.visible = false; return; }
       if (x.isSkinnedMesh) { const map = x.material.map || null; if (map) { map.encoding = T.LinearEncoding; map.needsUpdate = true; } x.material = toon(map ? '#ffffff' : '#888888', map, true); x.castShadow = true; if (!peau) peau = x; } });
-    if (NOEL && peau) new T.TextureLoader().load('assets/modeles/jeu/enutrof-femme-noel.jpg?v=' + VERSION_MODELES, (t) => { const m0 = peau.material.map; t.flipY = false; t.encoding = T.LinearEncoding; if (m0) { t.wrapS = m0.wrapS; t.wrapT = m0.wrapT; } peau.material.map = t; peau.material.needsUpdate = true; });
+    if (NOEL && peau) new T.TextureLoader().load('assets/modeles/jeu/enutrof-femme-noel.jpg?v=20261227a', (t) => { const m0 = peau.material.map; t.flipY = false; t.encoding = T.LinearEncoding; if (m0) { t.wrapS = m0.wrapS; t.wrapT = m0.wrapT; } peau.material.map = t; peau.material.needsUpdate = true; });
     const gl = await new Promise((ok, ko) => chargeur.load(URL_P + '?v=' + VERSION_MODELES, ok, undefined, ko)); gl.scene.updateMatrixWorld(true);
     const sk = peau.skeleton;
     for (const [n, o] of Object.entries(OS_PIECES)) {
@@ -34,7 +34,12 @@
       p.name = 'piece-' + n; b.add(p); if (n === 'bonnet') p.visible = NOEL; if (n === 'chignon') p.visible = !NOEL;
     }
     jouerAnim(an, 'repos_1', 0); const a = an.A.repos_1; if (a) { a.setLoop(T.LoopRepeat, Infinity); a.clampWhenFinished = false; }
+    an.mixer.update(0.01);   /* (sa pose d'attente des le depart : son portrait peut etre pris avant qu'elle passe a l'ecran) */
     E.G = G; E.an = an; let t0 = performance.now();
+    /* HORS DE L'ECRAN, ELLE N'EST PLUS DESSINEE (27/12/2026, « optimiser le cout en triangles », Mathieu) : ses 50 000 triangles (et son ombre) partaient a la carte
+       graphique a chaque image, partout, meme dans l'Arene ou au laboratoire. 3 m de marge autour d'elle : son ombre et un virage de camera. ?etaltoujours=1 : comme avant */
+    const TOUJOURS = /[?&]etaltoujours=1/.test(location.search), CONE = new T.Frustum(), MPV = new T.Matrix4(), BOULE = new T.Sphere(new T.Vector3(), 3);
+    const enVue = () => { MPV.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); CONE.setFromProjectionMatrix(MPV); BOULE.center.copy(G.position); BOULE.center.y += 0.7; return CONE.intersectsSphere(BOULE); };
     (function image() {
       requestAnimationFrame(image);
       const now = performance.now(), dt = Math.min(0.1, (now - t0) / 1000); t0 = now;
@@ -43,6 +48,7 @@
       if (m !== E.suivi) { E.suivi = m; m.traverse((x) => { if (x !== m && (x.isMesh || x.isSprite)) x.visible = false; }); if (G.parent !== scene) scene.add(G); }   /* (un nouvel etal, construireBatiments : l'ancien marchand redevient invisible) */
       G.visible = m.visible; if (!G.visible) return;
       m.getWorldPosition(G.position); { const a = (m.userData.ry0 || -0.5) + 0.5, [dx, dz] = tourne(E.place[0], E.place[1], a); G.position.x += dx; G.position.z += dz; } G.rotation.y = m.rotation.y + E.decal; G.scale.setScalar(E.echelle);
+      if (!TOUJOURS && !enVue()) { G.visible = false; return; }
       an.mixer.update(dt);
     })();
   }
@@ -56,7 +62,7 @@
   const att = (ms) => new Promise((r) => setTimeout(r, ms));
   (async () => {
     for (let k = 0; k < 900 && !(typeof MODELES !== 'undefined' && MODELES.hdv5 && typeof chargeur !== 'undefined' && typeof gabaritEchelle === 'function'); k++) await att(200);
-    if (!MODELES.hdv5) return;
+    if (!MODELES.hdv5 || window.ETAL_V2) return;   /* (27/12/2026 : l'etal refait est maintenant charge du premier coup, ETAL_NEUF dans 09-modeles.js ; ici, seulement avec ?etalneuf=0) */
     const gl = await new Promise((ok, ko) => chargeur.load('assets/modeles/jeu/etal-niveaux-v2.glb?v=' + VERSION_MODELES, ok, undefined, ko)), sc = gl.scene;
     versToon(sc, { normales: 0.01, sansContour: SC_BATI });
     const o = sc.getObjectByName('Etal1').clone(true); o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); o.updateMatrixWorld(true);

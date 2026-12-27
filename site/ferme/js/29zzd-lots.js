@@ -32,7 +32,7 @@ const PLAT_LOT = T.Material.prototype.onBeforeCompile;
 function classeLot(m) {
   const M = m.material, g = m.geometry; if (!M || Array.isArray(M) || !M.visible || !g || !g.attributes.position || !g.attributes.normal) return null;
   if (m.isSkinnedMesh || m.isInstancedMesh || m.renderOrder || m.customDepthMaterial || m.userData.lot || m.userData.sansLot || m.morphTargetInfluences) return null;
-  const C = M.userData && M.userData.contour; if (C) return C.sp == null && M.side === T.BackSide ? 'c' : null;
+  const C = M.userData && M.userData.contour; if (C) return C.sp == null && M.side === T.BackSide && !M.transparent ? 'c' : null; /* (27/12/2026 : un contour qui s'efface quitte son lot, comme le reste. Au labo, la tour s'effacait devant le perso mais son contour restait plein dans le lot : le perso, les coequipiers et les monstres derriere elle etaient invisibles, passerelle comprise) */
   if (M.map || M.transparent || M.opacity !== 1 || M.onBeforeCompile !== PLAT_LOT || M.alphaMap || M.alphaTest || M.wireframe || !M.depthTest || !M.depthWrite || !M.colorWrite || M.polygonOffset || M.clippingPlanes || (M.userData && M.userData.vitre)) return null;
   const cote = M.side === T.FrontSide ? 0 : M.side === T.BackSide ? 1 : 2;
   if (M.isMeshToonMaterial) { if (M.emissiveMap || M.emissive.getHex() !== 0 || M.gradientMap !== grad || M.flatShading || M.normalMap || M.bumpMap || M.aoMap || M.lightMap || M.displacementMap) return null; return 'tvu'[cote] + (m.castShadow ? 1 : 0) + (m.receiveShadow ? 1 : 0); }

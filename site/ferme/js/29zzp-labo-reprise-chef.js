@@ -201,7 +201,7 @@ function raccrocherInvite(P) {
   REPRISE_C.report = { B: typeof BILAN_L !== 'undefined' ? BILAN_L : null, st: Object.assign({}, c.st), moi: (E.salles || []).map((s, i) => (s && s.fini && s.moi ? i : -1)).filter((i) => i >= 0) };
   try { ramasserCoffresSol(); } catch (e) { /* rien */ } /* (un coffre de boss encore au sol : dans son sac) */
   try { (E.salles || []).forEach((s, i) => { if (s && s.cuveG) briserCuveLabo(i); }); } catch (e) { /* rien */ }
-  try { nettoyerCombat(c, true); } catch (e) { console.warn('raccrocher', e); } donjonEtat = null; try { effacerTourReset(); } catch (e) { /* rien */ } try { paysanMesh.rotation.z = 0; } catch (e) { /* rien */ }
+  try { nettoyerCombat(c, true); } catch (e) { console.warn('raccrocher', e); } donjonEtat = null; try { effacerTourReset(); } catch (e) { /* rien */ } try { coucherMoi(false); } catch (e) { /* rien */ }
   MULTI.role = 'invite'; MULTI.chefId = P.chef; MULTI.nDepart = Math.max(1, Math.min(5, +P.n || MULTI.nDepart || 1)); MULTI_C.terre = {}; MULTI_C.etats.clear(); MULTI_C.reflets.clear(); MULTI_C.vu = {}; MULTI_C.defaite = false;
   if (P.rn) REPRISE_C.rnVu = +P.rn;
   RETOUR.partie = P.r; RETOUR.offre = null; RETOUR.enCours = { r: P.r, chef: P.chef, t0: performance.now(), pose: false, tDem: 0, etat: null };

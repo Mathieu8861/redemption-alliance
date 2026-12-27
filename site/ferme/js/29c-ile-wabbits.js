@@ -649,7 +649,7 @@ function vieIleLabo(dt) {
   /* (24/11/2026, « un rond autour de nous qui vient effacer les elements de decor », Mathieu : le trou ne s'ouvre plus que si le perso est vraiment cache, vu de la
      camera, et plus petit, 1,7 au lieu de 2,7 ; on regarde 6 fois par seconde) */
   if ((V.cache = (V.cache || 0) - dt) <= 0) { V.cache = 0.16; V.cacheVu = persoCacheLabo(); }
-  TROU_LABO.uTrou.value = 0; fantomePerso(!!V.cacheVu); /* (24/11/2026, « pas besoin de ce truc de graffiti autour de nous ; comme sur Dofus, de la transparence » : plus de trou
+  TROU_LABO.uTrou.value = 0; fantomePerso(!!V.cacheVu || !!(donjonEtat && donjonEtat.voile > 0.3)); /* (27/12/2026 : derriere la tour aussi ; ses six parois a 28 % et ses portes le cachaient presque entierement) */ /* (24/11/2026, « pas besoin de ce truc de graffiti autour de nous ; comme sur Dofus, de la transparence » : plus de trou
      dans le decor ; le perso cache se voit en transparence a travers, fantomePerso) */
   if (P.mode === 'salle') { const S = I.salles[P.i]; if (!S) return false;
     S.lueurs.forEach((L) => { L.m.color.copy(L.c).multiplyScalar(0.82 + 0.22 * Math.sin(t * 2.3 + L.ph)); });

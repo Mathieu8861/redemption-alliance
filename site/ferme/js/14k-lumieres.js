@@ -38,17 +38,44 @@ function sourcesLumiere() { /* ce qui eclaire en ce moment : [cle, x, y, z, forc
   const vx = typeof VISEE !== 'undefined' ? VISEE.x : 0, vz = typeof VISEE !== 'undefined' ? VISEE.z : 0, servies = new Set((LUM_J.P || []).filter((p) => p.cle && p.o.intensity > 0.01).map((p) => p.cle));
   L.forEach((s) => { s[6] = s[5] * 0.7 + Math.hypot(s[1] - vx, s[3] - vz) - (servies.has(s[0]) ? 4 : 0); }); L.sort((a, b) => a[6] - b[6]); return L;
 }
+/* LES LAMPES CREEES DES L'ACCUEIL QUAND IL FAIT DEJA NUIT (27/12/2026, « check si on peut pas optimiser le chargement / lag », Mathieu) : le nombre de lampes de la
+   scene fait partie de chaque programme de la carte graphique. Creees une demi-seconde apres l'arrivee sur la ferme, elles faisaient tout compiler deux fois : une
+   fois avec une lampe, une fois avec vingt-cinq, d'un coup, la ferme figee plus de deux secondes (mesure sur le PC de Mathieu, traces/pf-arrivee-*). Creees
+   (eteintes) avant la premiere image de l'ile, derriere l'ecran de chargement, tout se compile une seule fois. ?lampestot=0 : comme avant. */
+const LAMPES_TOT = !/[?&]lampestot=0/.test(location.search);
+const nLampes = () => (typeof GRAPH !== 'undefined' && GRAPH.ombres === 'haute' ? VRAIES_LUMIERES.n : VRAIES_LUMIERES.nMoyen);
+function creerLampes() { const J = LUM_J, V = VRAIES_LUMIERES, n = nLampes(); J.teinte = new T.Color(V.couleur); J.P = []; for (let i = 0; i < n; i++) { const o = new T.PointLight(V.couleur, 0, V.portee, V.chute); o.castShadow = false; scene.add(o); J.P.push({ o, cle: null, cible: 0 }); } }
+/* LES LAMPES EN BOUCLE (27/12/2026, meme demande) : three.js recopie le calcul d'une lampe autant de fois qu'il y a de lampes (vingt-cinq) dans chaque programme
+   de la carte graphique, avec une lecture d'image chacune : longs a compiler (l'arrivee, chaque premiere vague, chaque lieu), et toutes les lampes sont calculees a
+   chaque point de l'ecran, meme eteintes, meme trop loin. Ici une vraie boucle, qui saute une lampe eteinte ou trop loin : elle n'ajoutait que zero, l'image est la
+   meme. La palette du dessin anime (grad, 3 couleurs, sans niveaux reduits) est lue a son niveau 0, comme avant. Aucune lampe du jeu ne fait d'ombre ; s'il en
+   venait une, le calcul de three.js reprend. ?lampesboucle=0 : comme avant. */
+const LAMPES_BOUCLE = (/[?&]lampesboucle=1/.test(location.search) || (!/[?&]lampesboucle=0/.test(location.search) && !DOIGT)) && !!rendu.capabilities.isWebGL2;   /* (au doigt : pas encore, jamais essaye sur un vrai telephone ; ?lampesboucle=1 pour l'essayer) */
+if (LAMPES_BOUCLE) { const C = T.ShaderChunk, L = C.lights_fragment_begin, i = L.indexOf('#if ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )'), j = L.indexOf('#if ( NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct )'), lu = 'return texture2D( gradientMap, coord ).rgb;';
+  if (i >= 0 && j > i && C.gradientmap_pars_fragment.includes(lu)) {
+    C.gradientmap_pars_fragment = C.gradientmap_pars_fragment.replace(lu, 'return textureLod( gradientMap, coord, 0.0 ).rgb;');
+    C.lights_fragment_begin = L.slice(0, i) + '#if NUM_POINT_LIGHT_SHADOWS > 0\n' + L.slice(i, j) + `#elif ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )
+	PointLight pointLight;
+	for ( int iLampe = 0; iLampe < NUM_POINT_LIGHTS; iLampe ++ ) {
+		pointLight = pointLights[ iLampe ];
+		if ( pointLight.color != vec3( 0.0 ) ) {
+			getPointDirectLightIrradiance( pointLight, geometry, directLight );
+			if ( directLight.visible ) { RE_Direct( directLight, geometry, material, reflectedLight ); }
+		}
+	}
+#endif
+` + L.slice(j); } }
+function lampesTot() { try { if (LAMPES_TOT && !LUM_J.P && GRAPH.lumieres !== false && !ETAT_TEST.sansLum && S_ && ilFaitNuit()) creerLampes(); } catch (e) { /* (elles se creeront a la premiere lanterne, comme avant) */ } } /* (aussi appelee par construireIle, 33-demarrage.js, avant la toute premiere image) */
 function majVraiesLumieres(dt) { /* a chaque image, apres les lanternes */
   const J = LUM_J, V = VRAIES_LUMIERES, la = vraiesLumieresLa();
-  if (!la && !J.actif) return;
+  if (!la && !J.actif) { if (enAccueil) lampesTot(); return; }
   /* (09/12/2026, « augmente le nombre de vraies lumieres », Mathieu : 24 en qualite Elevee, 12 en Moyenne ; changer de qualite refait les lumieres, et les matieres se
      refont une fois, un court arret) */
-  const nV = typeof GRAPH !== 'undefined' && GRAPH.ombres === 'haute' ? V.n : V.nMoyen;
+  const nV = nLampes();
   if (J.P && J.P.length !== nV) { J.P.forEach((p) => { scene.remove(p.o); if (p.o.dispose) p.o.dispose(); }); J.P = null; J.t = 0; }
   J.t -= dt; if (J.t <= 0 || !la) { J.t = V.relu; J.S = la ? sourcesLumiere().slice(0, nV) : []; }
   const S0 = J.S || [];
-  if (!J.P) { if (!S0.length) return; /* (creees a la premiere lanterne allumee) */
-    J.teinte = new T.Color(V.couleur); J.P = []; for (let i = 0; i < nV; i++) { const o = new T.PointLight(V.couleur, 0, V.portee, V.chute); o.castShadow = false; scene.add(o); J.P.push({ o, cle: null, cible: 0 }); } }
+  if (!J.P) { if (!S0.length) return; creerLampes(); } /* (creees a la premiere lanterne allumee) */
   /* chaque lumiere garde sa source tant qu'elle est voulue ; une lumiere libre (eteinte) prend une source pas encore servie */
   const sombre = Math.max(typeof NUIT_J !== 'undefined' && NUIT_J ? NUIT_J.k : 0, (typeof NUIT_F !== 'undefined' && NUIT_F && NUIT_F.actif) || (typeof NUIT !== 'undefined' && NUIT && NUIT.actif) ? 1 : 0), F = V.force * (V.jour + (1 - V.jour) * sombre); /* (sous la pluie en plein jour, elles eclairent bien moins : le soleil est encore la) */
   const voulues = new Map(S0.map((s) => [s[0], s]));

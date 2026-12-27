@@ -42,6 +42,7 @@ async function chargerIle(nuageP) {
 }
 function construireIle() {
   appliquerGraphismes(); /* les reglages graphiques du joueur, ou le niveau trouve par « Auto » a une visite precedente (08-scene.js) */
+  if (typeof lampesTot === 'function') lampesTot(); /* (il fait nuit : les lampes de la ferme avant la premiere image, 14k-lumieres.js, 27/12/2026) */
   arbresSurCases(); construireStatique(); poserMontgolfiere(); /* la montgolfiere du Casino, au bord de la ferme */
   S_.cases.forEach((p) => construireCase(p));
   bullesFixes();

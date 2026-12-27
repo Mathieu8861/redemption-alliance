@@ -224,7 +224,7 @@ function recevoirEvt(P) {
   if (P.k === 'terre' || P.k === 'debout') { if (P.id) MULTI_C.terre[P.id] = P.k === 'terre'; if (chefMulti()) verifierDefaite(); return; }
   if (P.k === 'ouvre') { if (chefMulti()) ouvrirSalleLabo(P.i, true); return; } /* (un invite a ouvert une porte le premier : le chef ouvre la salle, sans y entrer, 29/11/2026) */
   if (!inviteMulti()) return; MULTI_C.applique = true;
-  try { if (P.k === 'finie') salleFinieInvite(P.i); else if (P.k === 'salle') ouvrirSalleLabo(P.i, true); else if (P.k === 'sortie') sortirSalleLabo(P.i); else if (P.k === 'grille') ouvrirGrille(P.i); else if (P.k === 'specimen') specimenLabo(P.i); else if (P.k === 'fin') { if (P.f) toast('Le chef a quitté le laboratoire : fin de la partie.', 'alerte'); finDonjon(!!P.g, !!P.f); }; }
+  try { if (P.k === 'finie') salleFinieInvite(P.i); else if (P.k === 'salle') ouvrirSalleLabo(P.i, true); else if (P.k === 'sortie') sortirSalleLabo(P.i); else if (P.k === 'grille') ouvrirGrille(P.i); else if (P.k === 'specimen') specimenLabo(P.i); else if (P.k === 'fin') { if (P.f) toast('Le chef a quitté le laboratoire : fin de la partie.', 'alerte'); if (P.g && donjonEtat) (donjonEtat.salles[4] || (donjonEtat.salles[4] = { t: donjonEtat.t, dedans: false, n: 0 })).fini = true; /* (27/12/2026 : la salle du Docteur compte aussi dans le bilan de l'invite, « 4 sur 5 » sinon) */ finDonjon(!!P.g, !!P.f); }; }
   catch (e) { /* rien */ } finally { MULTI_C.applique = false; }
 }
 function finMulti() { MULTI_C.reflets.clear(); MULTI_C.etats.clear(); MULTI_C.vu = {}; MULTI_C.terre = {}; MULTI_C.coups.length = 0; MULTI_C.touches.length = 0; MULTI_C.dg.length = 0; MULTI_C.zones.length = 0; MULTI_C.sorts.length = 0; MULTI_C.defaite = false; MULTI.role = null; }
@@ -278,13 +278,19 @@ function chefPerduLabo() {
    Un joueur dont la tenue n'est pas encore arrivee garde l'onde a la couleur de sa classe (comme avant). */
 const COUL_MULTI = { iop: '#ffb02e', cra: '#7fd8ff', osa: '#b48cff' };
 const REJEU = { actif: null, n: 0, err: 0 };
+/* LE CORPS DE CELUI QUI LANCE (27/12/2026, essai a deux) : les persos refaits ne sont pas dans paysanMesh, le jeu les garde dans window.IOP2, CRA2, OSA2, RATON2, ENU2, SACRI2 (le perso de CET ecran).
+   Un sort rejoue y trouvait donc le perso de celui qui regarde : entre deux Osamodas, le coup de fouet de l'autre partait de notre main et notre laniere s'effacait (mainDe, coupDeFouet, 22b-effets.js) ;
+   les silhouettes des sorts dessines (edPhoto, 29zzzzu) etaient vides, ou les notres. Le temps du rejeu, ces noms donnent le corps du coequipier */
+const CORPS_REFAITS = { iop: 'IOP2', cra: 'CRA2', osa: 'OSA2', roub: 'RATON2', enu: 'ENU2', sacri: 'SACRI2' }, NOMS_CORPS = Object.values(CORPS_REFAITS);
+const corpsRefaitDe = (A) => { const I = A.refait || A.raton || A.dessin; return (I && (I.G || I.g)) || null; };
 function dansRejeu(ctx, f) {
   if (REJEU.actif) return f();
   const sv = { pm: paysanMesh, cb: combat, s: S_, ch: chemin, ar: arrivee, sil: window.silence, arret: ARRET.t };
   const ctl = window.__rejeuControle && sv.pm && sv.cb ? { x: sv.pm.position.x, z: sv.pm.position.z, pv: sv.cb.pv, cd: [sv.cb.cdSort, sv.cb.cdUlti, sv.cb.cdLegA, sv.cb.cdLegC, sv.cb.cdAttaque].join(), inv: sv.cb.invoc, at: sv.pm.userData.attaque, pvM: sv.cb.monstres.reduce((t, o) => t + (o.pv || 0), 0) } : null; /* (le banc : rien ne doit bouger chez celui qui regarde) */
+  const corps = NOMS_CORPS.map((n) => window[n]); NOMS_CORPS.forEach((n) => { window[n] = n === CORPS_REFAITS[ctx.A.classe] ? corpsRefaitDe(ctx.A) : null; });
   REJEU.actif = ctx; paysanMesh = ctx.A.g; combat = ctx.fc; S_ = ctx.S; window.silence = true;
   try { return f(); } catch (e) { REJEU.err++; (window.__erreursRejeu = window.__erreursRejeu || []).push(String(e && e.stack || e).slice(0, 400)); return true; } /* (un effet qui plante s'arrete, sans rien casser chez celui qui regarde) */
-  finally { paysanMesh = sv.pm; combat = sv.cb; S_ = sv.s; chemin = sv.ch; arrivee = sv.ar; window.silence = sv.sil; ARRET.t = sv.arret; REJEU.actif = null;
+  finally { NOMS_CORPS.forEach((n, i) => { window[n] = corps[i]; }); paysanMesh = sv.pm; combat = sv.cb; S_ = sv.s; chemin = sv.ch; arrivee = sv.ar; window.silence = sv.sil; ARRET.t = sv.arret; REJEU.actif = null;
     if (ctl) { const k = [], cb = sv.cb, pm = sv.pm; if (pm.position.x !== ctl.x || pm.position.z !== ctl.z) k.push('place'); if (cb.pv !== ctl.pv) k.push('vie'); if ([cb.cdSort, cb.cdUlti, cb.cdLegA, cb.cdLegC, cb.cdAttaque].join() !== ctl.cd) k.push('recharges');
       if (cb.invoc !== ctl.inv) k.push('invocation'); if (pm.userData.attaque !== ctl.at) k.push('geste'); if (cb.monstres.reduce((t, o) => t + (o.pv || 0), 0) !== ctl.pvM) k.push('vie des monstres'); if (k.length) (window.__fuitesRejeu = window.__fuitesRejeu || []).push(k.join(', ')); } }
 }
@@ -294,12 +300,19 @@ function dansRejeu(ctx, f) {
 /* les effets et minuteries lances pendant un rejeu continuent dans le meme rejeu, image apres image */
 { const pushR = effets.push; effets.push = function (...fs) { const ctx = REJEU.actif; return pushR.apply(this, ctx ? fs.map((f) => (typeof f === 'function' ? (dt) => dansRejeu(ctx, () => f(dt)) : f)) : fs); }; }
 { const stR = window.setTimeout; window.setTimeout = function (f, ...r) { const ctx = REJEU.actif; return stR.call(window, ctx && typeof f === 'function' ? (...a) => dansRejeu(ctx, () => f(...a)) : f, ...r); }; }
+/* LES MODELES QUI SE CHARGENT AU PREMIER LANCER (27/12/2026, essai a deux) : la suite (.then) arrivait hors du rejeu, ou combat est celui de l'ecran, et le sort la refusait. Chez les coequipiers, la premiere
+   Garde de Chafers de l'Osamodas, sa premiere Bouture, ses premieres Tetes de l'Ancestral et son premier Bwork de garde, et le premier Dragonnet de tous, restaient donc invisibles jusqu'au bout. La suite se joue maintenant dans son rejeu, comme les minuteries */
+{ const suiteRejeu = (f0) => function () { const ctx = REJEU.actif, p = f0.apply(this, arguments); if (!ctx || !p || !p.then) return p; const la = (f) => (typeof f === 'function' ? (v) => (ctx.fini ? undefined : dansRejeu(ctx, () => f(v))) : f); return { then: (f, g) => p.then(la(f), la(g)), catch: (g) => p.catch(la(g)) }; };
+  chargerSquelettes = suiteRejeu(chargerSquelettes); if (typeof chargerFamille === 'function') chargerFamille = suiteRejeu(chargerFamille); }
+/* UNE CLASSE QUI N'EXISTE PAS SUR CET ECRAN (27/12/2026, essai a deux) : l'Enutrof et le Sacrieur ne sont branches que sur le compte de Mathieu. Chez un joueur ordinaire du groupe, leur sort partait en fleche de Cra et
+   plantait en route (statsPerso sans chiffres, eclats d'or absents). Son sort est maintenant annonce par la petite onde de couleur (recevoirSort) ; son ulti et ses legendaires sont rejoues avec le corps qu'on lui voit, le Iop */
+const classeIci = (A) => !!STATS_CLASSE[A.classe];
 /* le contexte d'un avatar : son combat fantome, la copie de partie, les copies des monstres */
 function ctxAvatar(A) {
   if (A.ctx && !A.ctx.fini) return A.ctx; if (!A.habille) return null;
   const t = (typeof TENUES !== 'undefined' && TENUES.de[A.id]) || {};
   const fc = { fantome: true, genre: 'donjon', monstres: [], fin: false, pv: 1, pvMax: 1, n: combat ? combat.n : 51, cible: null, invoc: null, cdSort: 0, cdUlti: 0, cdLegA: 0, cdLegC: 0, cdAttaque: 0, invincible: 0, heros: { x: 0, z: 0 }, st: null, tirs: 0, joueurs: 1, ordre: false, histo: null };
-  const S = Object.assign({}, S_, { perso: { classe: A.classe, sexe: t.sexe === 'f' ? 'f' : 'm', look: t.look || '', nom: A.nom }, equip: { coiffe: t.coiffe || null, cape: t.cape || null, arme: t.arme || null }, jets: {}, eveils: {}, ulti: null, ultisTous: true });
+  const S = Object.assign({}, S_, { perso: { classe: classeIci(A) ? A.classe : 'iop', sexe: t.sexe === 'f' ? 'f' : 'm', look: t.look || '', nom: A.nom }, equip: { coiffe: t.coiffe || null, cape: t.cape || null, arme: t.arme || null }, jets: {}, eveils: {}, ulti: null, ultisTous: true });
   return (A.ctx = { A, fc, S, proxies: new WeakMap(), fini: false });
 }
 function majProxies(ctx) { /* les monstres du combat fantome : une copie de chaque vrai monstre actif (position, vie, gabarit), son modele partage pour l'oeil */
@@ -348,6 +361,7 @@ function annoncerSort(k, x, z) { annoncerMulti({ k, x: q2M(x), z: q2M(z) }); } /
 /* ---- le rejeu (chez celui qui regarde) ---- */
 function monstreDeUidM(u) { if (!u || !combat) return null; const o = inviteMulti() ? refletParUid(u) : monstreUid(u); return o && o.etat === 'actif' ? o : null; }
 function rejouer(A, P) {
+  if (!classeIci(A) && (P.k === 'sort' || P.k === 'base')) return false;
   const ctx = ctxAvatar(A); if (!ctx || ctx.fini) return false; ctx.osaRef = !!P.r; majProxies(ctx); if (!A.arme) armerAvatar(A);
   const cib = P.u ? monstreDeUidM(P.u) : null, prox = cib ? ctx.proxies.get(cib) : null, pt = { x: P.x, z: P.z }, g = A.g, gp = g.position; REJEU.n++;
   if (P.k === 'att') { const pv = prox ? new T.Vector3(prox.x, prox.m.position.y + ((prox.haut || 1.4) - ((prox.d && prox.d.vol) || 0)) * 0.5, prox.z) : new T.Vector3(P.x, isFinite(P.y) ? P.y : gp.y + 0.8, P.z);

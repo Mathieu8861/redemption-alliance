@@ -646,7 +646,10 @@ function blocMaFerme() {
   const html = groupes.map(([t, L]) => { const h = L.map(ligne).join(''); return h ? '<h4 class="fc-sorts">' + t + '</h4><div class="mf-grille">' + h + '</div>' : ''; }).join('');
   return '<p class="hdv-aide">Tout ce que ta ferme a déjà, et ce que ça te donne aujourd\'hui. Les niveaux suivants s\'achètent à l\'HDV.</p>' + (html || '<p class="hdv-aide">Rien encore : améliore ta ferme à l\'HDV.</p>');
 }
+/* (27/12/2026, « optimiser le lag », Mathieu : pour ranger et marquer un sac de 400 pieces, chacune etait relue et comparee jusqu'a vingt fois ; une seule fois par ouverture maintenant, le meme HTML) */
+const uneFois = (f) => { const M = new Map(); return (k) => { if (M.has(k)) return M.get(k); const v = f(k); M.set(k, v); return v; }; }, sacLu = () => (window.SAC_DIRECT ? { obj, comparer, qualiteJet } /* (le banc : comme avant) */ : { obj: uneFois(obj), comparer: uneFois(comparer), qualiteJet: uneFois(qualiteJet) });
 function ouvrirPerso(sel) {
+  const { obj, comparer, qualiteJet } = sacLu();
   if (modaleOuverte !== 'perso') { persoNeufs = Object.assign({}, S_.neufs || {}); S_.neufs = {}; persoOnglet = 'equip'; persoFiltre = 'tout'; persoSel = null; persoCarac = null; persoEmp = null; persoPano = null; persoPanoN = 6; }
   if (sel) persoPano = null;
   const dansSac = (k) => S_.sac[k] > 0 && obj(k), sacL = Object.keys(S_.sac).filter(dansSac), equipe = (k) => Object.values(S_.equip).includes(k);
