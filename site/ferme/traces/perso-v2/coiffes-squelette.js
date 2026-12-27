@@ -69,6 +69,17 @@ window.coiffesSquelette = (() => {
     const X = [Math.floor(x), Math.ceil(x)], Y = [Math.floor(y), Math.ceil(y)], Z = [Math.floor(z), Math.ceil(z)];
     for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) for (let k = 0; k < 2; k++) if (set.has(cleDe(X[i], Y[j], Z[k]))) return true; return false;
   }
+  /* (27/12/2026 : les deux pans du ruban du chapeau de Pepito traversaient le bord et depassaient en rouge au-dessus des oreilles : ces petits morceaux isoles (60 a 90 points,
+     derriere le noeud, tout en bas) sont retires, le ruban et son noeud restent) */
+  function sansPans(g) {
+    if (!g || !g.index || g.userData.sansPans) return; g.userData.sansPans = 1; const P = g.attributes.position, n = P.count, I = g.index.array, par = new Int32Array(n), vu = new Map();
+    const r = (a) => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; }; let bas = 1e9, haut = -1e9, large = 0;
+    for (let i = 0; i < n; i++) { const k = P.getX(i).toFixed(4) + ',' + P.getY(i).toFixed(4) + ',' + P.getZ(i).toFixed(4); if (vu.has(k)) par[i] = vu.get(k); else { vu.set(k, i); par[i] = i; } bas = Math.min(bas, P.getY(i)); haut = Math.max(haut, P.getY(i)); large = Math.max(large, P.getX(i)); }
+    for (let i = 0; i < I.length; i += 3) { par[r(I[i + 1])] = r(I[i]); par[r(I[i + 2])] = r(I[i]); }
+    const C = new Map(); for (let i = 0; i < n; i++) { const k = r(i), c = C.get(k) || { n: 0, x: 1e9, y: 1e9 }; c.n++; c.x = Math.min(c.x, P.getX(i)); c.y = Math.min(c.y, P.getY(i)); C.set(k, c); }
+    const J = []; for (let i = 0; i < I.length; i += 3) { const c = C.get(r(I[i])); if (c.n >= 60 && c.n <= 90 && c.x > large * 0.45 && c.y < bas + (haut - bas) * 0.05) continue; J.push(I[i], I[i + 1], I[i + 2]); }
+    if (J.length < I.length) g.setIndex(J);
+  }
   const corpsDe = (G) => { const L = []; G.traverse((o) => { if (o.isSkinnedMesh && o.name !== 'contour' && o.name !== 'cape_sq' && !o.userData.estTete && o.geometry.attributes.skinIndex) L.push(o); }); return L; };
   /* la matrice qui amene la geometrie d'un maillage dans le repere du fichier (pose de liaison, y vers le haut) : celle de la liaison, ou rien ; on garde
      celle qui retrouve le plus de points connus */
@@ -123,7 +134,7 @@ window.coiffesSquelette = (() => {
           const dy = by - piv[1], dz = bz - piv[2], y = c * dy + s * dz + piv[1], z = -s * dy + c * dz + piv[2], qx = bx / RX, qy = (y - CY) / RY, qz = (z - CZ) / RZ, r = Math.sqrt(qx * qx + qy * qy + qz * qz) * k;   /* (r : par rapport au crane nu, sans la marge de la coiffe, qui change de l'une a l'autre) */
           if (C.front && z < C.front && qy * k < -0.1 && d.setCrane && dans(d.setCrane, bx * 1000, by * 1000, bz * 1000)) continue;   /* (front : une coiffe qui laisse voir le front ; sa peau ne bouge pas, seuls les cheveux rentrent) */
           if (qy * k < (C.front && z > 1.2 ? -0.1 : -0.45) && r > 0.7 && z > C.bord[Math.floor(((Math.atan2(bx, -(y - CY)) + 2 * Math.PI) % (2 * Math.PI)) / (2 * Math.PI) * NS + 0.5) % NS] - d.csFront - (Math.abs(bx) < 0.055 ? 0.07 : 0) && (C.haut == null || z < C.haut)) { const e = Math.min(0.8, 0.52 / (r * r * r * r)), ny = CY + qy * e * RY, nz = CZ + qz * e * RZ, ey = ny - piv[1], ez = nz - piv[2], wy = c * ey - s * ez + piv[1], wz = s * ey + c * ez + piv[2]; v.set(bx * e, wz, -wy).applyMatrix4(Mi); A[i * 3] = v.x; A[i * 3 + 1] = v.y; A[i * 3 + 2] = v.z; bouges++; continue; } }
-        if (C.rentre_tout) {   /* (24/12/2026, relecture des coiffes sur les dix persos : des meches que la liste des cheveux ne connaissait pas restaient en place et percaient le devant de la coiffe ; tout ce qui est au-dessus du bord rentre sous elle) */
+        if (C.rentre_tout && !(C.sous_bord && dans(d.setCheveux, bx * 1000, by * 1000, bz * 1000))) {   /* (sous_bord, 27/12/2026 : sous un chapeau a bord large, une meche juste au-dessus du bord ne rentrait qu'a moitie et percait le bord derriere ; les cheveux suivent la regle de la nuque) */ /* (24/12/2026, relecture des coiffes sur les dix persos : des meches que la liste des cheveux ne connaissait pas restaient en place et percaient le devant de la coiffe ; tout ce qui est au-dessus du bord rentre sous elle) */
           const dy = by - piv[1], dz = bz - piv[2], x = bx, y = c * dy + s * dz + piv[1], z = -s * dy + c * dz + piv[2], qx = x / RX, qy = (y - CY) / RY, qz = (z - CZ) / RZ, r = Math.sqrt(qx * qx + qy * qy + qz * qz);
           const zb = C.bord[Math.floor(((Math.atan2(x, -(y - CY)) + 2 * Math.PI) % (2 * Math.PI)) / (2 * Math.PI) * NS + 0.5) % NS];
           if (z > zb + 0.005 && r < 2.2 && Math.abs(x) < RX * 1.25 && (C.rentre_arriere == null || y > CY + C.rentre_arriere)) { /* (rentre_arriere : l'arriere de la tete seulement, le visage visible par les orbites du Chafer ne bouge pas) */ const f = Math.min(1, (z - zb - 0.005) / 0.03), e = 1 + (Math.min(1, C.rentre_tout / r) - 1) * f, nx = x * e, ny = CY + qy * e * RY, nz = CZ + qz * e * RZ, ey = ny - piv[1], ez = nz - piv[2], wy = c * ey - s * ez + piv[1], wz = s * ey + c * ez + piv[2];
@@ -223,7 +234,7 @@ window.coiffesSquelette = (() => {
     /* la coiffe, rigide sous l'os de la tete : ses points sont dans le repere du fichier (pose de liaison) */
     const objet = new T.Group(); objet.name = 'coiffe_sq'; objet.matrixAutoUpdate = false;
     objet.matrix.copy(o.skeleton.boneInverses[iT]).multiply(o.bindMatrix).multiply(vf.M.clone().invert()); if (C.pose) objet.matrix.multiply(new T.Matrix4().makeTranslation(C.pose[0], C.pose[1], C.pose[2])); if (d.csPlace) objet.matrix.multiply(d.csPlace); if (C.csEch) { const e = C.csEch, h = C.csPied; objet.matrix.multiply(new T.Matrix4().makeTranslation(0, h + (e[3] || 0), -(e[4] || 0))).multiply(new T.Matrix4().makeRotationX((e[5] || 0) * Math.PI / 180)).multiply(new T.Matrix4().makeScale(e[0], e[1], e[2])).multiply(new T.Matrix4().makeTranslation(0, -h, 0)); }   /* (csPlace : la coiffe remise a la taille et a la place d'une tete refaite, csTete, 29zzzzq) */
-    src.updateMatrixWorld(true); let morceaux = 0;
+    src.updateMatrixWorld(true); let morceaux = 0; if (cle === 'apppepito') src.traverse((m) => { if (m.isMesh) sansPans(m.geometry); });
     src.traverse((m) => { if (!m.isMesh) return; const mats = Array.isArray(m.material) ? m.material : [m.material];
       const faits = mats.map((m0) => { const map = m0.map || null; if (map) { map.encoding = T.LinearEncoding; map.needsUpdate = true; if (BLANCHIR[cle]) blanchir(map, BLANCHIR[cle]); if (teinte) teinter(map, teinte); }
         const col = map ? new T.Color('#ffffff') : teinte ? new T.Color(teinte.gris) : (m0.color ? m0.color.clone().convertLinearToSRGB() : new T.Color('#ccc'));
