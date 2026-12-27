@@ -1915,6 +1915,7 @@ function capJet(mo, ctx) {
 }
 /* LA FAILLE du Craqueleur Legendaire (31/10/2026) : il frappe le sol, une bande s'annonce jusqu'a toi, puis le sol eclate en chapelet depuis ses pieds
    jusqu'au bout de la bande, rochers et braises, une eruption toutes les 0,09 s : tu as le temps d'en sortir de cote. Fiche : faille: { periode, L, x } */
+function failleSol(x0, z0, x2, z2, n) { if (typeof legDessine === 'function' && legDessine('failleBoss')) LEG_DESSIN.faille.boss(x0, z0, x2, z2, n); }
 function capFaille(mo, ctx) {
   const { pp, sortPret } = ctx, F = mo.d.faille; if (!F || (mo.ancre && !(F.poursuite && F.poursuite.ancre)) || mo.regard || mo.lance || combat.deroute != null) return; /* (poursuite.ancre : meme enracine, il lance ses racines a ta poursuite, 10/11/2026) */
   const dP = Math.hypot(pp.x - mo.x, pp.z - mo.z); if (!sortPret('failleT', F.periode)) return; /* (31/10/2026, par Discord, « la faille, ca te touche peu importe ou tu es et ou est le Craqueleur, faut esquiver, pas de portee minimum », Mathieu : plus de portee mini ni maxi, elle court jusqu'a toi et un peu au-dela) */
@@ -1926,11 +1927,11 @@ function capFaille(mo, ctx) {
   if (!c0.failleVu) { c0.failleVu = true; toast(leNom(mo.d) + (F.racines ? ' fait courir ses racines jusqu\'à toi : sors de la bande, elles jaillissent de lui vers toi !' : ' fend le sol jusqu\'à toi : sors de la bande, la faille éclate de lui vers toi !'), 'alerte'); }
   let touche = false; const dg = Math.max(1, Math.round(degSort(mo) * F.x));
   zoneDanger({ mo, x: x0, z: z0, x2: f.x, z2: f.z, larg: 1.6, duree: prepa, effet: () => {
-    const Lr = Math.hypot(f.x - x0, f.z - z0), n = Math.max(3, Math.round(Lr / 1.3)); secousse(0.2, 0.4);
+    const Lr = Math.hypot(f.x - x0, f.z - z0), n = Math.max(3, Math.round(Lr / 1.3)), DF = !F.racines && typeof legDessine === 'function' && legDessine('failleBoss'); secousse(0.2, 0.4); if (!F.racines) failleSol(x0, z0, f.x, f.z, n); /* (27/12/2026 : son dessin refait, 29zzzzze-leg-dessine.js ; un seul appel, rejoue chez les invites) */
     for (let i = 0; i <= n; i++) { const u = i / n, x = x0 + (f.x - x0) * u, z = z0 + (f.z - z0) * u; setTimeout(() => { if (combat !== c0 || c0.fin) return; const y = solA(x, z);
-      solFendu(x, y, z, 1.4, false); poussiere(x, y, z, 6, 0.8, F.racines ? '#8a6a48' : '#b89a72'); mottes(x, y, z, 3, 1.1); emettre(FX_VIF, 5, { x, y: y + 0.1, z, r: 0.4, dv: 3, haut: true, vie: [0.4, 0.6], taille: [0.1, 0.05], c: F.racines ? ['#5a4030', '#6f9a3a'] : ['#7a5a3a', '#9a7a52'], grav: 10 }); /* (la faille : de la terre et du gravier, plus de braises, 01/11/2026) */
+      if (!DF) { solFendu(x, y, z, 1.4, false); poussiere(x, y, z, 6, 0.8, F.racines ? '#8a6a48' : '#b89a72'); mottes(x, y, z, 3, 1.1); emettre(FX_VIF, 5, { x, y: y + 0.1, z, r: 0.4, dv: 3, haut: true, vie: [0.4, 0.6], taille: [0.1, 0.05], c: F.racines ? ['#5a4030', '#6f9a3a'] : ['#7a5a3a', '#9a7a52'], grav: 10 }); /* (la faille : de la terre et du gravier, plus de braises, 01/11/2026) */
       if (F.racines) racineJaillit(x, y, z, i);
-      else if (i % 2 === 0) { const r = new T.Mesh(new T.DodecahedronGeometry(0.3, 0), mat('#7d7468')); r.castShadow = true; fxVie(r, 0.7, (k) => { r.position.set(x + (k - 0.5) * 0.3, y + Math.sin(k * Math.PI) * 1.6, z); r.rotation.set(k * 8, k * 5, 0); }); }
+      else if (i % 2 === 0) { const r = new T.Mesh(new T.DodecahedronGeometry(0.3, 0), mat('#7d7468')); r.castShadow = true; fxVie(r, 0.7, (k) => { r.position.set(x + (k - 0.5) * 0.3, y + Math.sin(k * Math.PI) * 1.6, z); r.rotation.set(k * 8, k * 5, 0); }); } }
       const p2 = paysanMesh.position; if (!touche && Math.hypot(p2.x - x, p2.z - z) < 1.1) { touche = true; blesserPerso(dg, mo); } }, i * 90); }
   } });
 }
