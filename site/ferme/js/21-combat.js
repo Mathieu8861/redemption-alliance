@@ -1391,6 +1391,7 @@ function capCharge(mo, ctx) {
            du coup ca fausse nos deplacements », Mathieu) : il touchait dans un cercle autour de son corps (3,4 de rayon pour le Dragon Cochon, sa bande n'a que 1,14 de chaque cote) ;
            maintenant seulement dans la bande, plus la largeur du perso (0,3), et toujours pres de son corps dans le sens de la course */
         const demiB = (petit ? 1.3 : (mo.d.chargeLarg || 1.9)) / 2 + 0.3, Lc = Math.hypot(f.x - mo.x, f.z - mo.z), ux = Lc > 0.05 ? (f.x - mo.x) / Lc : Math.sin(a), uz = Lc > 0.05 ? (f.z - mo.z) / Lc : Math.cos(a);
+        const DC = tete && typeof legDessine === 'function' && legDessine('chargeBoss'); if (DC) mo.labourDe = { x: mo.x, z: mo.z }; /* (27/12/2026 : sa charge dessinee, 29zzzzze-leg-dessine.js) */
         const x0 = mo.x, z0 = mo.z, ruee = piq ? 0.4 : mo.d.chargeVitesse ? Math.max(0.18, Math.hypot(f.x - x0, f.z - z0) / mo.d.chargeVitesse) : 0.45; let t = 0, touche = false; /* (chargeVitesse : sa vitesse de ruee, 31/10/2026) */
         const entrave = () => mo.bloqueT > Math.max(0, 0.6 - t) + 0.2; /* (sa charge, partie, ne garde que ce qui reste de ses 0,6 s : au-dela, un joueur l'a entrave) */
         effets.push((dt2) => { t += dt2; const k = Math.min(1, t / ruee); if (!combat || combat.fin || mo.etat !== 'actif') { mo.hop = 0; return true; }
@@ -1399,9 +1400,9 @@ function capCharge(mo, ctx) {
           if (piq) mo.hop = 1.7 * (1 - k) * (1 - k); else if (tete) sillageCharge(mo, a, dt2); else if (Math.random() < 0.5) pouf(mo.x, solA(mo.x, mo.z), mo.z, 0.9, '#d8c8a8');
           const p2 = paysanMesh.position, rC = (petit ? 1.1 : 1.3 * (mo.d.chargeLarg || 1.9) / 1.9) * (tete ? Math.max(1, mo.d.ombre * 0.55) : 1), ex = p2.x - mo.x, ez = p2.z - mo.z;
           if (!touche && (!piq || k > 0.5) && Math.abs(ex * ux + ez * uz) < rC && Math.abs(ex * uz - ez * ux) < Math.min(rC, demiB)) { touche = true; blesserPerso(Math.round(degSort(mo) * ((mo.d.sortsX || {}).charge || 1)), mo); if (mo.d.menotte) coller(mo.d.menotte, 'Menotté !'); if (tete) chocCharge(mo, a, p2); else if (mo.d.chargeRepousse) repousserPerso(mo, mo.d.chargeRepousse); } /* (chargeRepousse : la Ruee de la vase du Croquevase repousse, 30/11/2026) */
-          if (k >= 1) { if (mo.sillon) { mo.sillon.finir(); mo.sillon = null; } mo.hop = 0; mo.bloqueT = Math.max(cleB ? 0.8 : 0.25, entrave() ? mo.bloqueT : 0); /* (01/12/2026 : la fin de sa charge n'efface plus une entrave) */ pouf(mo.x, solA(mo.x, mo.z), mo.z, 2.2, '#d8c8a8'); if (tete) finCharge(mo, a, !!cleB);
+          if (k >= 1) { if (mo.sillon) { mo.sillon.finir(); mo.sillon = null; } mo.hop = 0; mo.bloqueT = Math.max(cleB ? 0.8 : 0.25, entrave() ? mo.bloqueT : 0); /* (01/12/2026 : la fin de sa charge n'efface plus une entrave) */ if (!DC) pouf(mo.x, solA(mo.x, mo.z), mo.z, 2.2, '#d8c8a8'); if (tete) finCharge(mo, a, !!cleB);
             const an = mo.d.poings && mo.m.userData.anim; if (an && an.frappe) { const q = an.frappe().p; if (mo.d.element) impactElement(mo.d.element, q.x, q.z, 2.2); else impactMarteau(q.x, solA(q.x, q.z), q.z, mo.d.couleurSorts); } /* (le Gorille : ses poings au sol, 31/10/2026 ; son element, 01/11/2026) */
-            if (cleB && combat && !combat.fin) { pouf(f.x, solA(f.x, f.z) + 0.6, f.z, 3, '#8e7a5e'); blesserBat(cleB, degatsBatiment(1, mo)); if (!combat.chargeBatVu) { combat.chargeBatVu = true; chiffre('Bam !', new T.Vector3(mo.x, mo.m.position.y + mo.haut + 0.3, mo.z), 'gros'); } } /* sonne, il reste un instant sur place */
+            if (cleB && combat && !combat.fin) { if (!DC) pouf(f.x, solA(f.x, f.z) + 0.6, f.z, 3, '#8e7a5e'); blesserBat(cleB, degatsBatiment(1, mo)); if (!combat.chargeBatVu) { combat.chargeBatVu = true; chiffre('Bam !', new T.Vector3(mo.x, mo.m.position.y + mo.haut + 0.3, mo.z), 'gros'); } } /* sonne, il reste un instant sur place */
             return true; } });
       } });
     }
