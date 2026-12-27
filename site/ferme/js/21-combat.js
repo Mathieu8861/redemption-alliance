@@ -2276,18 +2276,18 @@ function capBain(mo, ctx) {
   const cx = (mo.x + pp.x) / 2, cz = (mo.z + pp.z) / 2, P = [{ x: mo.x, z: mo.z, r: 3.8 }, { x: pp.x, z: pp.z, r: 3.2 }]; /* (une sous lui, une sous toi : pas d'esquive au moment ou elle jaillit) */
   for (let e = 0; e < 60 && P.length < B.n; e++) { const a = fxAlea() * Math.PI * 2, d = Math.sqrt(fxAlea()) * B.R, q = pointValide(cx, cz, cx + Math.cos(a) * d, cz + Math.sin(a) * d);
     if (P.every((o) => Math.hypot(o.x - q.x, o.z - q.z) > 3.4)) P.push({ x: q.x, z: q.z, r: 2.6 + fxAlea() * 1.6 }); } /* (assez ecartees pour laisser des ilots secs) */
-  const F = []; c0.bain = { F, de: mo }; let t = 0, tic = 0, pas = 0;
+  const F = []; c0.bain = { F, de: mo }; let t = 0, tic = 0, pas = 0, dessin = false;
   effets.push((dt) => { t += dt; if (combat !== c0 || c0.fin) { F.forEach((f) => jeter(f.g)); mo.boueV = 0; return true; }
     if (!c0.bain.fin && mo.etat !== 'actif') c0.bain.fin = t + 1; /* (il meurt : sa boue seche en 1 s) */
     const fin = c0.bain.fin || prepa + B.duree + 1; if (t >= fin) { F.forEach((f) => jeter(f.g)); mo.boueV = 0; c0.bain = null; return true; }
     if (t < prepa) return false;
-    if (!F.length && mo.etat === 'actif') { secousse(0.22, 0.45); const y0 = solA(mo.x, mo.z); onde(mo.x, y0, mo.z, B.R, '#8e6640', 0.7, 1); mottes(mo.x, y0, mo.z, 12, 1.2);
-      P.forEach((p) => { const f = flaqueBoue(p.x, p.z, p.r); f.t0 = 0.1 * fxAlea() + Math.hypot(p.x - mo.x, p.z - mo.z) * 0.05; F.push(f); }); } /* (elle s'etale depuis lui) */
+    if (!F.length && mo.etat === 'actif') { secousse(0.22, 0.45); const y0 = solA(mo.x, mo.z), N = typeof legDessine === 'function' && legDessine('boueBoss') ? LEG_DESSIN.boue.nappe(P) : null; dessin = !!N; /* (la nappe dessinee, 29zzzzze) */ if (!N) onde(mo.x, y0, mo.z, B.R, '#8e6640', 0.7, 1); if (!N) mottes(mo.x, y0, mo.z, 12, 1.2);
+      P.forEach((p, i) => { const f = N ? N[i] : flaqueBoue(p.x, p.z, p.r); if (!f) return; f.t0 = 0.1 * fxAlea() + Math.hypot(p.x - mo.x, p.z - mo.z) * 0.05; F.push(f); }); } /* (elle s'etale depuis lui) */
     const u = t - prepa, finK = Math.min(1, fin - t), pp2 = paysanMesh.position; let dedans = false, lui = false;
-    F.forEach((f) => { const k = Math.max(0, Math.min(1, (u - f.t0) / 0.7)); if (k > 0 && !f.jailli) { f.jailli = true; emettre(FX_VIF, 14, { x: f.x, y: f.y + 0.2, z: f.z, r: 0.4, v: [0, 5, 0], dv: 2.5, vie: [0.5, 0.9], taille: [0.22, 0.08], c: ['#6a4524', '#4a2f18', '#8e6640'], grav: 11 }); pouf(f.x, f.y, f.z, f.r * 0.6, '#6a4524'); } /* (un geyser de boue, puis elle s'etale) */
-      f.g.scale.setScalar(Math.max(0.01, 1 - Math.pow(1 - k, 3))); f.mF.opacity = 0.85 * Math.min(1, finK); f.mB.opacity = 0.55 * Math.min(1, finK);
+    F.forEach((f) => { const k = Math.max(0, Math.min(1, (u - f.t0) / 0.7)); if (k > 0 && !f.jailli) { f.jailli = true; if (f.jaillir) f.jaillir(); else { emettre(FX_VIF, 14, { x: f.x, y: f.y + 0.2, z: f.z, r: 0.4, v: [0, 5, 0], dv: 2.5, vie: [0.5, 0.9], taille: [0.22, 0.08], c: ['#6a4524', '#4a2f18', '#8e6640'], grav: 11 }); pouf(f.x, f.y, f.z, f.r * 0.6, '#6a4524'); } } /* (un geyser de boue, puis elle s'etale) */
+      f.k = 1 - Math.pow(1 - k, 3); f.g.scale.setScalar(Math.max(0.01, 1 - Math.pow(1 - k, 3))); f.mF.opacity = 0.85 * Math.min(1, finK); f.mB.opacity = 0.55 * Math.min(1, finK);
       if (k >= 1 && finK > 0.3) { if (Math.hypot(pp2.x - f.x, pp2.z - f.z) < f.r * 0.95) dedans = true; if (mo.etat === 'actif' && Math.hypot(mo.x - f.x, mo.z - f.z) < f.r) lui = true; } });
-    if ((tic += dt) > 0.16 && finK > 0.5) { tic = 0; const f = F[Math.floor(fxAlea() * F.length)]; if (f) { const a = fxAlea() * Math.PI * 2, d = fxAlea() * f.r * 0.8; lueur(new T.Vector3(f.x + Math.cos(a) * d, f.y + 0.12, f.z + Math.sin(a) * d), '#3e2814', 1.8, 0.45); } } /* (des bulles crevent) */
+    if (!dessin && (tic += dt) > 0.16 && finK > 0.5) { tic = 0; const f = F[Math.floor(fxAlea() * F.length)]; if (f) { const a = fxAlea() * Math.PI * 2, d = fxAlea() * f.r * 0.8; lueur(new T.Vector3(f.x + Math.cos(a) * d, f.y + 0.12, f.z + Math.sin(a) * d), '#3e2814', 1.8, 0.45); } } /* (des bulles crevent) */
     if (dedans) { c0.lenteur = Math.max(c0.lenteur || 0, 0.15); } mo.boueV = lui ? B.v : 0;
     if ((pas += dt) > 0.14) { pas = 0; if (lui && !(mo.bloqueT > 0)) emettre(FX_VIF, 3, { x: mo.x, y: solA(mo.x, mo.z) + 0.15, z: mo.z, r: 0.6, v: [0, 2, 0], dv: 1.5, vie: [0.3, 0.5], taille: [0.16, 0.06], c: ['#6a4524', '#4a2f18'], grav: 10 }); /* (il patauge, ca gicle) */
       if (dedans) emettre(FX_VIF, 2, { x: pp2.x, y: pp2.y + 0.1, z: pp2.z, r: 0.25, v: [0, 1.5, 0], dv: 1, vie: [0.25, 0.4], taille: [0.12, 0.05], c: ['#6a4524', '#4a2f18'], grav: 10 }); }
