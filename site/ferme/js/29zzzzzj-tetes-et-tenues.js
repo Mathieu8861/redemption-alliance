@@ -5,13 +5,14 @@
    Le choix voyage avec les couleurs du perso (S_.perso.couleurs.tete et .tenue) : sauvegarde, cartes, fiche, coequipiers. SUR LE SEUL COMPTE DE MATHIEU, comme les persos refaits (CLASSES_STYLE_ICI). Detail : TENUES-CREATION.md */
 const CS_CHOIX = {
   craElfe: { tete: [['2', 'Le chasseur'], ['1', 'Le jeune'], ['3', 'La barbe courte'], ['4', 'Le bouc'], ['5', 'Le vétéran'], ['6', 'Le guerrier'], ['7', 'L\'ancien'], ['8', 'Le pisteur']],
-    tenue: [['C1', 'La sentinelle'], ['C2', 'Le laçage'], ['C3', 'Le médaillon']] },
+    tenue: [['C1', 'La sentinelle'], ['C2', 'Le laçage'], ['C3', 'Le médaillon'], ['A', 'Le forestier'], ['B', 'Le tireur d\'élite']] },
+  craElfeF: { tete: [['0', '']], tenue: [['B', 'La chasseresse'], ['A', 'L\'éclaireuse'], ['C', 'La sentinelle']] },
   iop: { tete: [['0', '']], tenue: [['B', 'Le chevalier'], ['A', 'Le costaud'], ['C', 'L\'athlète']] },
   iopF: { tete: [['0', '']], tenue: [['B', 'La duelliste'], ['A', 'La chevalière'], ['C', 'La capitaine']] },
   osa: { tete: [['0', '']], tenue: [['A', 'Le dompteur'], ['B', 'Le chaman'], ['C', 'Le chef de meute']] },
   osaF: { tete: [['0', '']], tenue: [['C', 'La cheffe de meute'], ['A', 'La dompteuse'], ['B', 'La chamane']] },
 };
-const CS_VAR_VERSION = '1';   /* (a changer quand un fichier de variantes/ change) */
+const CS_VAR_VERSION = '2';   /* (a changer quand un fichier de variantes/ change) */
 if (typeof CLASSES_STYLE_ICI !== 'undefined' && CLASSES_STYLE_ICI) {
   const DOS = 'assets/modeles/essais/persos/variantes/', LOCAL = CLASSES_STYLE_LOCAL, PARTS = new Map(), GEOS = new Map(), DONS = new Map(), v = () => (LOCAL ? CS_VAR_VERSION + '-' + (window.__csVarV = window.__csVarV || Date.now()) : CS_VAR_VERSION);
   const BITS = ['cheveux', 'crane', 'cornes', 'oreilles', 'frange', 'proteges'];   /* (les memes, dans le meme ordre, que ORDRE de variantes.py) */
