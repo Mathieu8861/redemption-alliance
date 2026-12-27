@@ -77,12 +77,16 @@ function picDePierre(x, y, z, i, h, duree) { /* un eclat de roche qui jaillit du
    au-dessus (la machoire d'un piege), le sol qui se fend en etoile depuis ses pieds (les memes fentes que la Faille du Cra), une braise au pied du mur qui clignote
    avant qu'il cede */
 function prisonDePierre(st) {
-  const C = COURONNE_CRAQ.iop, M = mxc(), c0 = combat, pp = paysanMesh.position, x = pp.x, z = pp.z, y = pp.y, R = C.rayon, dg = Math.round(st.deg * C.mult); let n = 0, dureeMax = 0.8;
+  const C = COURONNE_CRAQ.iop, M = mxc(), c0 = combat, pp = paysanMesh.position, x = pp.x, z = pp.z, y = pp.y, R = C.rayon, dg = Math.round(st.deg * C.mult), DP = typeof legDessine === 'function' && legDessine('prison') ? LEG_DESSIN.prison : null; /* (27/12/2026 : son dessin refait, 29zzzzze-leg-dessine.js) */ let n = 0, dureeMax = 0.8;
   c0.monstres.slice().forEach((o) => { if (o.etat !== 'actif') return; const d = Math.hypot(o.x - x, o.z - z), r = 0.3 * (o.d.ombre || 1); if (d > R + r || Math.abs((o.m ? o.m.position.y : y) - y) > 3.5) return;
     blesser(o, dg, true); if (o.etat !== 'actif' || o.ancre) return;
     const t = (o.d.boss ? C.boss : C.duree) * M; o.prisonT = Math.max(o.prisonT || 0, t); o.prisonX = x; o.prisonZ = z; o.prisonL = Math.max(R - PRISON_MUR, d); o.prisonV = Math.min(0.5, C.vuln * M); n++; dureeMax = Math.max(dureeMax, t);
-    etoileImpact(new T.Vector3(o.x, o.m.position.y + (o.haut || 1.4) * 0.5, o.z), 0.9, '#d8c6a0'); });
+    if (DP) DP.toucher(o); else etoileImpact(new T.Vector3(o.x, o.m.position.y + (o.haut || 1.4) * 0.5, o.z), 0.9, '#d8c6a0'); });
   const D = dureeMax, J = c0.prisonJ = { x, z, R, dedans: true, vol: false, bute: 0 }; /* (lui aussi : majCombat, plus bas) */
+  if (n) chiffre('Enfermé' + (n > 1 ? 's' : '') + ' !', new T.Vector3(x, y + 2.4, z), 'gros');
+  if (!c0.prisonVu && !enRejeuCq()) { c0.prisonVu = true; toast('Prison de pierre : les monstres pris dedans ne peuvent plus en sortir et prennent 20 % de dégâts en plus. Toi aussi tu es enfermé : pour sortir, saute par-dessus (Bond, Marteau de Moon).', 'or'); }
+  if (DP) { secousse(0.3, 0.45); DP.fermer(x, y, z, R, D, paysanMesh.rotation.y, c0); let td = 0;
+    effets.push((dt) => { td += dt; if (combat !== c0 || c0.fin) return true; if (c0.prisonJ === J) { if (td < D) majPrisonJoueur(J); else c0.prisonJ = null; } return td >= D; }); return; } /* (seul le dessin change : le mur du joueur, le meme) */
   /* le rempart : des blocs qui se chevauchent, un pic penche vers l'interieur un bloc sur deux, des cailloux au pied dehors */
   const g = new T.Group(), P = [], N = 22, a0 = paysanMesh.rotation.y, al = (i, k) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); }; g.position.set(x, y, z);
   for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2 + (al(i, 1) - 0.5) * 0.07, h = 1.05 + 0.55 * al(i, 2), ecart = Math.abs(Math.atan2(Math.sin(a - a0), Math.cos(a - a0))) / Math.PI, t0 = 0.12 * ecart;
@@ -97,8 +101,6 @@ function prisonDePierre(st) {
   for (let k = 0; k < 5; k++) fissureCq(x, z, a0 + 0.5 + k * Math.PI * 2 / 5, R - 0.7, y, c0, D, true); /* (le sol se fend en etoile depuis ses pieds, jusqu'au mur) */
   secousse(0.3, 0.45); mottes(x, y, z, 14, 1.3); poussiere(x, y, z, 10, R, '#9a8a78'); onde(x, y + 0.05, z, R, '#a08a6a', 0.4, 0.9, true); flashLumiere(x, y + 0.5, z, '#ff7a2e', 2.2, 6, 0.35);
   emettre(FX_LUM, 20, { x, y: y + 0.1, z, r: R * 0.9, plat: true, v: [0, 2, 0], dv: 1.4, vie: [0.4, 0.8], taille: [0.12, 0.02], c: ['#fff1a8', '#ff7a1e'], grav: 4, etire: 0.03 });
-  if (n) chiffre('Enfermé' + (n > 1 ? 's' : '') + ' !', new T.Vector3(x, y + 2.4, z), 'gros');
-  if (!c0.prisonVu && !enRejeuCq()) { c0.prisonVu = true; toast('Prison de pierre : les monstres pris dedans ne peuvent plus en sortir et prennent 20 % de dégâts en plus. Toi aussi tu es enfermé : pour sortir, saute par-dessus (Bond, Marteau de Moon).', 'or'); }
   let t = 0;
   effets.push((dt) => { t += dt; if (combat !== c0 || c0.fin) { jeter(g); return true; } /* (le gardien : la prison part avec le combat) */
     if (c0.prisonJ === J) { if (t < D) majPrisonJoueur(J); else c0.prisonJ = null; } /* (ici et pas dans majCombat : l'horloge du combat se fige pendant un Bond, celle des effets non) */
