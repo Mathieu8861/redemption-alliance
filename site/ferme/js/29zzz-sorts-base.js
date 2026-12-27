@@ -1225,32 +1225,32 @@ function flechePoison() { const g = new T.Group(), tige = boite(0.035, 0.035, 0.
   const goutte = new T.Mesh(new T.SphereGeometry(0.045, 8, 6), new T.MeshBasicMaterial({ color: '#b6ff5a' })); goutte.position.set(0, -0.05, 0.3); goutte.scale.set(0.8, 1.3, 0.8); g.add(goutte);
   [-1, 1].forEach((sg) => { const p = boite(0.005, 0.09, 0.13, '#c8f08a'); p.position.set(0, sg * 0.03, -0.3); p.rotation.x = sg * 0.5; g.add(p); });
   g.traverse((o) => { o.raycast = () => {}; }); return g; }
-function marquerPoison(c, mo, total) { mo.poisonX2 = performance.now() + VOLEE_POISON.marque * 1000; const P = mo.poisonVolee || (mo.poisonVolee = { L: [], tic: 0 }); P.L.push([total / VOLEE_POISON.duree, VOLEE_POISON.duree]); /* (chaque fleche ajoute son poison : 3 fois les degats en 3 s) */
+function marquerPoison(c, mo, total) { mo.poisonX2 = performance.now() + VOLEE_POISON.marque * 1000; const P = mo.poisonVolee || (mo.poisonVolee = { L: [], tic: 0 }); P.L.push([total / VOLEE_POISON.duree, VOLEE_POISON.duree]); const DV = typeof legDessine === 'function' && legDessine('volee'); if (DV) LEG_DESSIN.volee.bulles(mo, () => !!mo.poisonVolee); /* (DV : son dessin refait, 29zzzzze-leg-dessine.js) */ /* (chaque fleche ajoute son poison : 3 fois les degats en 3 s) */
   if (c.marquesPoison) { c.marquesPoison.add(mo); return; } c.marquesPoison = new Set([mo]); let t = 0;
   effets.push((dt) => { t += dt; if (combat !== c || c.fin) { c.marquesPoison.forEach((o) => oterTeteMort(o)); c.marquesPoison = null; return true; }
     const now = performance.now(); c.marquesPoison.forEach((o) => { const P = o.poisonVolee; if (P && o.etat === 'actif') { P.tic += dt; if (P.tic >= 0.5) { const p = P.tic; P.tic = 0; let d = 0; P.L.forEach((x) => { d += x[0] * Math.min(p, x[1]); x[1] -= p; }); P.L = P.L.filter((x) => x[1] > 0.001); if (d > 0) blesser(o, Math.max(1, Math.round(d)), false, 'volee'); if (!P.L.length) o.poisonVolee = null; } } /* (le poison de la volee, toutes les 0,5 s ; src 'volee' : il ne se double pas lui-meme) */
       if (o.etat !== 'actif' || (!((o.poisonX2 || 0) > now) && !o.poisonVolee)) { oterTeteMort(o); c.marquesPoison.delete(o); o.poisonVolee = null; return; }
       const sp = teteMortSur(o), y = o.m ? o.m.position.y : 0; sp.position.set(o.x, y + (o.haut || 1.2) + 0.55, o.z); sp.scale.setScalar(0.65 * (1 + 0.06 * Math.sin(t * 6)));
-      if (fxAlea() < dt * 5) emettre(FX_VIF, 1, { x: o.x + (fxAlea() - 0.5) * 0.6, y: y + (o.haut || 1) * 0.6, z: o.z + (fxAlea() - 0.5) * 0.6, v: [0, 1.2, 0], dv: 0.3, vie: [0.5, 0.8], taille: [0.12, 0.03], c: ['#eaffc8', '#7cc34a'], a: 0.9, frein: 0.6 }); });
+      if (!DV && fxAlea() < dt * 5) emettre(FX_VIF, 1, { x: o.x + (fxAlea() - 0.5) * 0.6, y: y + (o.haut || 1) * 0.6, z: o.z + (fxAlea() - 0.5) * 0.6, v: [0, 1.2, 0], dv: 0.3, vie: [0.5, 0.8], taille: [0.12, 0.03], c: ['#eaffc8', '#7cc34a'], a: 0.9, frein: 0.6 }); });
     if (!c.marquesPoison.size) { c.marquesPoison = null; return true; } return false; }); }
 function voleePoisonCra(pt) {
   const c0 = combat, st = statsPerso(), pp = paysanMesh.position, V = VOLEE_POISON, portee = st.portee + 0.5;
   let vise = pt ? new T.Vector3(pt.x, 0, pt.z) : null; if (!vise) { const m = monstresActifs().filter((o) => Math.hypot(o.x - pp.x, o.z - pp.z) <= portee + 2).sort((a, b) => Math.hypot(a.x - pp.x, a.z - pp.z) - Math.hypot(b.x - pp.x, b.z - pp.z))[0]; if (m) vise = new T.Vector3(m.x, 0, m.z); }
   if (!vise) { toast('Aucun monstre à portée.'); return false; }
   const a0 = Math.atan2(vise.x - pp.x, vise.z - pp.z); tournerBase(vise.x, vise.z); son('arc'); gesteSB(['tir_2', 'tir_1'], 0.4, { bloque: 0, debut: 0.25 });
-  const de = pointeArc(paysanMesh), touches = new Set(), y0 = de.y;
-  { const ys = solA(pp.x, pp.z); [-1, 0, 1].forEach((k) => { const a = a0 + k * V.angle; lueur(new T.Vector3(pp.x + Math.sin(a) * 1.2, ys + 0.1, pp.z + Math.cos(a) * 1.2), '#9bea4a', 0.9, 0.3); }); }
-  decocher(de, new T.Vector3(pp.x + Math.sin(a0) * 3, y0, pp.z + Math.cos(a0) * 3)); emettre(FX_FUM, 6, { x: de.x, y: de.y, z: de.z, r: 0.15, v: [Math.sin(a0) * 2, 0.4, Math.cos(a0) * 2], dv: 0.8, vie: [0.4, 0.7], taille: [0.2, 0.7], c: ['#7cc34a', '#a8e06a'], a: 0.55, frein: 2 });
+  const de = pointeArc(paysanMesh), touches = new Set(), y0 = de.y, DV = typeof legDessine === 'function' && legDessine('volee') ? LEG_DESSIN.volee : null, fils = DV ? DV.fils(de, [-1, 0, 1].map((k) => a0 + k * V.angle), V.vitesse, portee, solA(pp.x, pp.z)) : null;
+  if (!DV) { const ys = solA(pp.x, pp.z); [-1, 0, 1].forEach((k) => { const a = a0 + k * V.angle; lueur(new T.Vector3(pp.x + Math.sin(a) * 1.2, ys + 0.1, pp.z + Math.cos(a) * 1.2), '#9bea4a', 0.9, 0.3); }); }
+  if (!DV) decocher(de, new T.Vector3(pp.x + Math.sin(a0) * 3, y0, pp.z + Math.cos(a0) * 3)); if (!DV) emettre(FX_FUM, 6, { x: de.x, y: de.y, z: de.z, r: 0.15, v: [Math.sin(a0) * 2, 0.4, Math.cos(a0) * 2], dv: 0.8, vie: [0.4, 0.7], taille: [0.2, 0.7], c: ['#7cc34a', '#a8e06a'], a: 0.55, frein: 2 });
   [-1, 0, 1].forEach((k, i) => { const a = a0 + k * V.angle, dir = new T.Vector3(Math.sin(a), 0, Math.cos(a)), fl = flechePoison(); fl.scale.setScalar(1.5); fl.position.copy(de); scene.add(fl); fl.lookAt(de.clone().add(dir));
     let d = 0, fini = false;
-    vieFxSB((dt) => { if (fini) return true; d += V.vitesse * dt; const p = de.clone().addScaledVector(dir, d); p.y = y0 - 0.15 * (d / portee); fl.position.copy(p);
-      if (fxAlea() < 0.8) emettre(FX_VIF, 1, { x: p.x, y: p.y, z: p.z, r: 0.04, v: [0, -0.6, 0], dv: 0.3, vie: [0.25, 0.4], taille: [0.09, 0.03], c: ['#d8ff9a', '#7cc34a', '#3f7a1a'], a: 1, grav: 3 }); /* (des gouttes de poison qui tombent derriere) */
-      emettre(FX_LUM, 1, { x: p.x, y: p.y, z: p.z, vie: [0.1, 0.16], taille: [0.22, 0.05], c: ['#eaffc8', '#7cc34a'], a: 0.7 });
+    vieFxSB((dt) => { if (fini) return true; d += V.vitesse * dt; const p = de.clone().addScaledVector(dir, d); p.y = y0 - 0.15 * (d / portee); fl.position.copy(p); if (fils) fils.maj(i, Math.min(d, portee));
+      if (!DV && fxAlea() < 0.8) emettre(FX_VIF, 1, { x: p.x, y: p.y, z: p.z, r: 0.04, v: [0, -0.6, 0], dv: 0.3, vie: [0.25, 0.4], taille: [0.09, 0.03], c: ['#d8ff9a', '#7cc34a', '#3f7a1a'], a: 1, grav: 3 }); /* (des gouttes de poison qui tombent derriere) */
+      if (!DV) emettre(FX_LUM, 1, { x: p.x, y: p.y, z: p.z, vie: [0.1, 0.16], taille: [0.22, 0.05], c: ['#eaffc8', '#7cc34a'], a: 0.7 });
       const cib = monstresActifs().find((o) => !touches.has(o) && Math.hypot(o.x - p.x, o.z - p.z) <= V.rayon + (o.d.corps || 0.4));
       if (cib) { touches.add(cib); fini = true; const ym = cib.m ? cib.m.position.y : solA(cib.x, cib.z), hp = new T.Vector3(cib.x, ym + (cib.haut || 1.2) * 0.5, cib.z);
-        if (typeof coupClasse === 'function' && cib.etat === 'actif') coupClasse(cib, dir.clone(), { recul: 0.25, couleur: '#7cc34a', n: 8 });
-        pouf(hp.x, ym, hp.z, 1.3, '#7cc34a'); emettre(FX_VIF, 16, { x: hp.x, y: hp.y, z: hp.z, r: 0.2, v: [0, 2, 0], dv: 3.2, vie: [0.3, 0.55], taille: [0.16, 0.03], c: ['#eaffc8', '#9bea4a', '#3f7a1a'], a: 1, grav: 7, frein: 1 });
-        emettre(FX_FUM, 5, { x: hp.x, y: hp.y, z: hp.z, r: 0.3, v: [0, 0.8, 0], dv: 0.6, vie: [0.6, 0.9], taille: [0.4, 1.1], c: ['#6fae3a', '#9ad65e'], a: 0.5, frein: 1.4 }); onde(hp.x, ym + 0.05, hp.z, 1.1, '#7cc34a', 0.3, 0.45);
+        if (typeof coupClasse === 'function' && cib.etat === 'actif') { const cc = () => coupClasse(cib, dir.clone(), { recul: 0.25, couleur: '#7cc34a', n: 8 }); if (DV) edMasque(ED_SOURDINE, cc); else cc(); } if (DV) DV.impact(cib, ym, Math.min(1.7, 0.75 + 0.2 * (cib.haut || 1.2)));
+        if (!DV) { pouf(hp.x, ym, hp.z, 1.3, '#7cc34a'); emettre(FX_VIF, 16, { x: hp.x, y: hp.y, z: hp.z, r: 0.2, v: [0, 2, 0], dv: 3.2, vie: [0.3, 0.55], taille: [0.16, 0.03], c: ['#eaffc8', '#9bea4a', '#3f7a1a'], a: 1, grav: 7, frein: 1 });
+        emettre(FX_FUM, 5, { x: hp.x, y: hp.y, z: hp.z, r: 0.3, v: [0, 0.8, 0], dv: 0.6, vie: [0.6, 0.9], taille: [0.4, 1.1], c: ['#6fae3a', '#9ad65e'], a: 0.5, frein: 1.4 }); onde(hp.x, ym + 0.05, hp.z, 1.1, '#7cc34a', 0.3, 0.45); }
         if (cib.etat === 'actif') { marquerPoison(c0, cib, st.deg * V.mult); chiffre('Empoisonné',  new T.Vector3(hp.x, hp.y + 1.2, hp.z), 'vol'); }
         return true; }
       return d >= portee; }, () => jeter(fl)); });
