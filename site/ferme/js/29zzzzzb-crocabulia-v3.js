@@ -5,7 +5,7 @@
    derriere P12_ICI. Le temps d'une page : l'adresse ?croca=a (allume) ou ?croca=0 (l'ancien), ou dans la console window.CROCA_ESSAI = 'a', 'b' ou 'c' (b, c : le heaume seulement), 0 (eteint), ou
    { boss: true, heaume: 'c' }. Rien ne change au jeu : memes degats, au meme instant, memes zones, meme vie, meme vitesse. */
 if (P12_ICI && window.ELANCES12 && typeof edMat === 'function') {
-const VERSION_CR3 = '20261227c', DOSSIER_CR3 = 'assets/modeles/essais/crocabulia/';
+const VERSION_CR3 = '20261227d', DOSSIER_CR3 = 'assets/modeles/essais/crocabulia/';
 const CR3_DEFAUT = 'a'; /* ('' : eteint ; 'a' : allume sur le compte de Mathieu) */
 if (window.CROCA_ESSAI === undefined) { const q = /[?&]croca=([abc0])/.exec((window.ESSAI_Q || '') + location.search); window.CROCA_ESSAI = q ? (q[1] === '0' ? 0 : q[1]) : CR3_DEFAUT; }
 const cr3Heaume = () => { const e = window.CROCA_ESSAI; return !e ? '' : typeof e === 'string' ? e : e.heaume || ''; }, cr3Boss = () => { const e = window.CROCA_ESSAI; return !!e && (typeof e === 'string' ? e === 'a' : !!e.boss); };
@@ -110,6 +110,20 @@ function cr3Declarer() { if (cr3Pret) return; cr3Pret = true; SQUELETTES_A_CHARG
 { const I0 = MONSTRES.crocabulia.icone, vue = () => (cr3Boss() ? '../modeles/essais/crocabulia/portrait-a' : I0), poser = (o) => Object.defineProperty(o, 'icone', { get: vue, set: () => {}, enumerable: true, configurable: true }); poser(MONSTRES.crocabulia); PALIERS.filter((P) => P.icone === I0).forEach(poser); }
 /* l'icone de sa coiffe (le sac, la fiche, la forge et le bouton de son sort en combat : la meme image) suit aussi l'interrupteur : un rendu du heaume A, gueule ouverte sur la braise (traces/chargement/plans-cr3-icone.js puis traces/cr3-icone.py) */
 { const O = OBJETS['leg-croc'], I0 = O && O.icone; if (O) Object.defineProperty(O, 'icone', { get: () => (cr3Heaume() === 'a' ? '../modeles/essais/crocabulia/icone-heaume-a' : I0), set: () => {}, enumerable: true, configurable: true }); }
+/* ELLE VOLE DANS LA CARTE DE L'ACCUEIL (27/12/2026, « comme avant avec le croca en entier, fond transparent, qu'il soit dans la case propre ; tu le mets anime en train de voler et de temps en temps il crache du feu », Mathieu) :
+   une bande d'images prises dans le jeu (vole-a.webp, traces/chargement/plans-gg-croca-anime.js) : V images de vol qui bouclent, puis F images ou elle crache et reprend son vol. Rien a calculer pour la carte graphique ;
+   arretee quand on ne la voit pas ; une seule image pour qui a demande moins d'animations. Elle crache apres 6 a 9 battements d'ailes, ou quand on passe la souris (ou le doigt) sur la carte */
+if (typeof lnTuilesSemaine === 'function') {
+  const A = { img: null, L: 294, H: 210, col: 10, V: 17, F: 51, ips: 18.2, t: 0, i: 0, reste: 5, tourne: false, doux: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) };
+  const dessiner = (c) => { const x = c.getContext('2d'); x.clearRect(0, 0, A.L, A.H); x.drawImage(A.img, A.i % A.col * A.L, Math.floor(A.i / A.col) * A.H, A.L, A.H, 0, 0, A.L, A.H); c.dataset.i = A.i; };
+  const suivante = () => { A.i++; if (A.i === A.V) { if (A.reste-- > 0) A.i = 0; } else if (A.i >= A.V + A.F) { A.i = 0; A.reste = 6 + Math.floor(Math.random() * 4); } };
+  const boucle = (t) => { const c = document.querySelector('.ln-croca'); if (!c) { A.tourne = false; return; } requestAnimationFrame(boucle); if (!c.offsetParent) return; if (c.dataset.i === undefined) { dessiner(c); c.closest('.ln-tuile').classList.add('vole'); }
+    if (A.doux || t - A.t < 1000 / A.ips) return; A.t = Math.max(A.t + 1000 / A.ips, t - 200); suivante(); dessiner(c); };
+  const lancer = async () => { if (A.tourne) return; A.tourne = true; try { if (!A.img) { const m = new Image(); m.src = DOSSIER_CR3 + 'vole-a.webp?f=' + VERSION_CR3; await m.decode(); A.img = m; } requestAnimationFrame(boucle); } catch (e) { A.tourne = false; } };   /* (le fichier manque : son portrait reste) */
+  const f0 = lnTuilesSemaine; lnTuilesSemaine = function () { const h = f0.apply(this, arguments); if (!cr3Boss() || !/boss\"><img src=\"[^\"]*(crocabulia|portrait-a)/.test(h)) return h; setTimeout(lancer, 0); return h.replace('<div class="ln-tuile boss">', '<div class="ln-tuile boss croca"><canvas class="ln-croca" width="' + A.L + '" height="' + A.H + '" aria-hidden="true"></canvas>'); };
+  ['pointerover', 'pointerdown'].forEach((e) => document.addEventListener(e, (ev) => { if (ev.target.closest && ev.target.closest('.ln-tuile.croca')) A.reste = 0; }, { passive: true }));
+  document.head.insertAdjacentHTML('beforeend', '<style id="style-croca-vole">.ln-tuile.boss.croca{min-height:104px;padding-left:140px;overflow:hidden} .ln-tuile.boss.croca .ln-croca{position:absolute;left:2px;top:50%;translate:0 -50%;height:calc(100% - 6px);max-height:112px;aspect-ratio:294/210;pointer-events:none;opacity:0;transition:opacity .25s} .ln-tuile.boss.croca.vole .ln-croca{opacity:1} html .ln-tuile.boss.croca.vole img{display:none}</style>');
+}
 /* (allume, eteint : a chaud, le prochain Crocabulia qui arrive est le bon) */
 function cr3Veille() { const v = cr3Boss(); if (v === cr3La || cr3Attend || !MONSTRES.crocabulia) return; if (!v) { cr3La = false; MONSTRES.crocabulia.modele = 'crocabulia'; return; }
   cr3Declarer(); cr3Attend = chargerSquelettes([CLE_CR3]).then(() => { const M = MODELES[CLE_CR3]; if (!M) return; M.userData.cr3 = true; try { prechaufferSquelettes([CLE_CR3]); } catch (e) { /* (rien) */ } MONSTRES.crocabulia.modele = CLE_CR3; cr3La = true; }).catch((e) => console.warn('crocabulia v3', e)).finally(() => { cr3Attend = null; if (!cr3La) window.CROCA_ESSAI = { boss: false, heaume: cr3Heaume() }; }); } /* (fichier absent ou casse : l'ancien boss reste, on n'essaie pas en boucle ; le heaume, lui, garde son essai) */
