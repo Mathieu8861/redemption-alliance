@@ -19,8 +19,8 @@ var ZOOM_MAX = 2.2; /* (le plus pres ; les pages d'essai des persos refaits vont
 const ANGLE_DEPART = Math.PI / 4;
 let angleVise = null;
 const angleSauve = () => { try { const a = parseFloat(localStorage.getItem('ferme-angle-camera')); return isFinite(a) ? a : ANGLE_DEPART; } catch (e) { return ANGLE_DEPART; } };
-function garderAngle() { try { localStorage.setItem('ferme-angle-camera', String(angleVise != null ? angleVise : angleCam)); } catch (e) { /* rien */ } }
-const vueFixe = () => (typeof casinoDedans !== 'undefined' && casinoDedans && lieu === 'casino') || (typeof lieu !== 'undefined' && (lieu === 'cabane' || lieu === 'dedans')); /* (dedans : l'interieur de la grange, 14l-grange-dedans.js) */ /* (le hall du palais se regarde d'un seul cote : ses murs hauts cacheraient la salle, 08/11/2026) */
+function garderAngle() { if (typeof lieu !== 'undefined' && lieu === 'dedans') return; /* (la vue de l'interieur ne change pas celle de la ferme) */ try { localStorage.setItem('ferme-angle-camera', String(angleVise != null ? angleVise : angleCam)); } catch (e) { /* rien */ } }
+const vueFixe = () => (typeof casinoDedans !== 'undefined' && casinoDedans && lieu === 'casino') || (typeof lieu !== 'undefined' && lieu === 'cabane'); /* (27/12/2026, « dans le chateau fais en sorte qu'on soit pas en camera fixe », Mathieu : l'interieur de la grange et du chateau tourne et s'incline, 14l-grange-dedans.js) */ /* (le hall du palais se regarde d'un seul cote : ses murs hauts cacheraient la salle, 08/11/2026) */
 function tournerCamera(da) { if (vueFixe()) return; angleVise = null; angleCam += da; placerCamera(); garderAngle(); }
 function tournerCameraVers(a) { if (vueFixe()) return; angleVise = a; garderAngle(); }
 /* L'INCLINAISON (09/11/2026, « on peut pas faire glisser de haut en bas aussi ? », Mathieu ; puis Ctrl + clic droit, le clic droit seul servant aux actions, et Z / S au clavier) : le glisser de haut en bas incline la camera, de presque
@@ -30,7 +30,7 @@ function tournerCameraVers(a) { if (vueFixe()) return; angleVise = a; garderAngl
    1,55, a 89 degres, la met pile au-dessus. Le depart et le reste ne changent pas) */
 const DIST_CAM = Math.hypot(27, 42.4), ELEV_DEPART = Math.atan2(27, 42.4), ELEV_MIN = 0.3, ELEV_MAX = 1.55;
 let elevCam = (() => { try { const a = parseFloat(localStorage.getItem('ferme-elev-camera')); return isFinite(a) ? Math.min(ELEV_MAX, Math.max(ELEV_MIN, a)) : ELEV_DEPART; } catch (e) { return ELEV_DEPART; } })(), elevVise = null;
-function garderElev() { try { localStorage.setItem('ferme-elev-camera', String(elevVise != null ? elevVise : elevCam)); } catch (e) { /* rien */ } }
+function garderElev() { if (typeof lieu !== 'undefined' && lieu === 'dedans') return; try { localStorage.setItem('ferme-elev-camera', String(elevVise != null ? elevVise : elevCam)); } catch (e) { /* rien */ } }
 function inclinerCamera(d) { if (vueFixe()) return; elevVise = null; elevCam = Math.min(ELEV_MAX, Math.max(ELEV_MIN, elevCam + d)); placerCamera(); garderElev(); }
 function inclinerCameraVers(e) { if (vueFixe()) return; elevVise = e; garderElev(); }
 const elevActuelle = () => (vueFixe() ? ELEV_DEPART : elevCam);

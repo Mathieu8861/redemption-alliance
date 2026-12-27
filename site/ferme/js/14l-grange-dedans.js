@@ -114,6 +114,44 @@ function poserSalleDedans(nom) {
   g.userData.feux = C.feux.map(([x, y, z, h]) => { const m = new T.Mesh(GEO_PLAN, new T.ShaderMaterial({ uniforms: { uT: { value: 0 }, uS: { value: Math.random() * 10 } }, vertexShader: FEU_VS, fragmentShader: FEU_FS, transparent: true, depthWrite: false, side: T.DoubleSide })); m.raycast = () => {}; m.scale.set(h * 0.85, h, 1); m.position.set(x, y + h * 0.42, z); m.renderOrder = 6; g.add(m); return m; });
   construirePepito(g, C.pepito); g.userData.pepito = pepitoBout; g.visible = false; ombresTrait(g); scene.add(g); DEDANS_POSEES[nom] = dedansSalle = g;
 }
+/* LA CAMERA LIBRE (27/12/2026, « dans le chateau fais en sorte qu'on soit pas en camera fixe », Mathieu) : on tourne et on incline comme sur la ferme. Les murs du fond et de gauche sont hauts : celui qui passe
+   entre la camera et la salle se baisse et devient un muret, le meme que des deux autres cotes, avec ce qui est accroche dessus. Les fichiers des salles ne changent pas : leurs triangles sont tries a l'arrivee
+   (nord, ouest, l'angle des deux, le reste), sans copie des points. La vue choisie est gardee d'une entree a l'autre, a part de celle de la ferme */
+const vueDedans = { angle: ANGLE_DEPART, elev: ELEV_DEPART }, SANS_RAYON = () => {};
+function trierMurs(g, C) { /* g : la salle posee ; rend { nord, ouest, coin : ce qui se baisse, muretN, muretO } */
+  g.updateMatrixWorld(true); const inv = new T.Matrix4().copy(g.matrixWorld).invert(), R = { nord: new T.Group(), ouest: new T.Group(), coin: new T.Group(), muretN: new T.Group(), muretO: new T.Group() }, L = [], v = new T.Vector3(), n = -C.Z, o = -C.X;
+  g.children[0].traverse((m) => { if (!m.isMesh || !m.geometry.index && !m.geometry.attributes.position) return; let p = m, lot = ''; while (p && p !== g && !lot) { lot = (/-(sol|murs|meubles)$/.exec(p.name || '') || [])[1] || ''; p = p.parent; } if (lot && lot !== 'sol') L.push([m, lot]); });
+  L.forEach(([m, lot]) => { const G = m.geometry, P = G.attributes.position, N = P.count, M = new T.Matrix4().multiplyMatrices(inv, m.matrixWorld), X = new Float32Array(N * 3), I = G.index ? G.index.array : Uint32Array.from({ length: N }, (_, i) => i), nt = I.length / 3, ou = new Uint8Array(nt); let bout = 0; /* (0 le reste, 1 nord, 2 ouest, 3 l'angle, 4 le muret de l'est, a copier) */
+    for (let i = 0; i < N; i++) { v.fromBufferAttribute(P, i).applyMatrix4(M); X[i * 3] = v.x; X[i * 3 + 1] = v.y; X[i * 3 + 2] = v.z; }
+    if (lot === 'murs') for (let t = 0; t < nt; t++) { let xM = -1e9, zM = -1e9, xm = 1e9, ym = 1e9; for (let k = 0; k < 3; k++) { const i = I[t * 3 + k] * 3; xM = Math.max(xM, X[i]); xm = Math.min(xm, X[i]); zM = Math.max(zM, X[i + 2]); ym = Math.min(ym, X[i + 1]); } const e = ym > 1.2 ? 0.85 : 0.36, a = zM < n + e, b = xM < o + e; /* (plus haut : les enseignes et leurs clous dores, en avant du mur) */ ou[t] = a && b ? 3 : a ? 1 : b ? 2 : xm > C.X - 0.06 ? 4 : 0; if (ou[t] === 4) bout = Math.max(bout, zM - C.Z); }
+    else { /* les meubles : morceau par morceau, ce qui est accroche au mur */
+      const C0 = new Map(), id = new Int32Array(N), pa = []; const rac = (i) => { while (pa[i] !== i) { pa[i] = pa[pa[i]]; i = pa[i]; } return i; };
+      for (let i = 0; i < N; i++) { const c = Math.round(X[i * 3] * 400) + '_' + Math.round(X[i * 3 + 1] * 400) + '_' + Math.round(X[i * 3 + 2] * 400); let k = C0.get(c); if (k === undefined) { k = pa.length; pa.push(k); C0.set(c, k); } id[i] = k; }
+      for (let t = 0; t < nt; t++) { const a = rac(id[I[t * 3]]), b = rac(id[I[t * 3 + 1]]); if (a !== b) pa[b] = a; const c = rac(id[I[t * 3 + 2]]), d = rac(a); if (c !== d) pa[c] = d; }
+      const B = new Map(); for (let i = 0; i < N; i++) { const r = rac(id[i]); let b = B.get(r); if (!b) B.set(r, b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]); for (let k = 0; k < 3; k++) { const q = X[i * 3 + k]; if (q < b[k]) b[k] = q; if (q > b[k + 3]) b[k + 3] = q; } }
+      /* 1. ce qui est plaque au mur (vitrail, enseigne, ecu), sauf ce qui est range dans un meuble ; 2. ce qui tient au sol, de proche en proche (un livre sur son etagere, une chope sur la cheminee), reste ; 3. ce qui
+         ne tient a rien d'autre, ou qui est pose sur une piece plaquee (les lettres d'une enseigne), part avec le mur */
+      const E = [...B.entries()].map(([r, b]) => ({ r, b, sol: b[1] < 0.6 })), q = new Map(), jeu = 0.03, meu = E.filter((e) => e.sol && e.b[4] > 0.8), dans = (a, b, m, z) => a[0] > b[0] - m && a[3] < b[3] + m && a[1] > b[1] - m && a[4] < b[4] + m && a[2] > b[2] - z && a[5] < b[5] + z;
+      const plat = []; let hors = E.filter((e) => { if (e.sol) return false; const b = e.b, N1 = b[1] > 1 && b[5] < n + 0.25, O1 = b[1] > 1 && b[3] < o + 0.25; if ((N1 || O1) && !meu.some((m) => dans(b, m.b, 0.02, 0.02))) { q.set(e.r, N1 && O1 ? 3 : N1 ? 1 : 2); plat.push(e); return false; } return true; });
+      const pile = E.filter((e) => e.sol), tenus = [];
+      while (pile.length && hors.length) { const a = pile.pop().b; hors = hors.filter((e) => { const b = e.b; if (b[0] > a[3] + jeu || b[3] < a[0] - jeu || b[1] > a[4] + jeu || b[4] < a[1] - jeu || b[2] > a[5] + jeu || b[5] < a[2] - jeu) return true; pile.push(e); tenus.push(e); return false; }); }
+      hors.forEach((e) => { const b = e.b, a = b[2] < n + 1.1 && b[5] < n + 2, d = b[0] < o + 1.1 && b[3] < o + 2; if (a || d) { q.set(e.r, a && d ? (b[5] - n < b[3] - o ? 1 : 2) : a ? 1 : 2); plat.push(e); } });
+      tenus.forEach((e) => { const w = e.b[1] > 1.2 && plat.find((x) => { const v = q.get(x.r) === 2, m = v ? 0.45 : 0.08, z = v ? 0.08 : 0.45; return dans([e.b[0], e.b[1] + 0.1, e.b[2], e.b[3], e.b[4] - 0.1, e.b[5]], x.b, m, z); }); if (w) q.set(e.r, q.get(w.r)); });
+      for (let t = 0; t < nt; t++) ou[t] = q.get(rac(id[I[t * 3]])) || 0; }
+    const part = (k) => { let c = 0; for (let t = 0; t < nt; t++) if (ou[t] === k || (k === 0 && ou[t] === 4)) c++; if (!c) return null; const J = new (N > 65535 ? Uint32Array : Uint16Array)(c * 3); let j = 0; for (let t = 0; t < nt; t++) if (ou[t] === k || (k === 0 && ou[t] === 4)) { J[j++] = I[t * 3]; J[j++] = I[t * 3 + 1]; J[j++] = I[t * 3 + 2]; }
+      const q = new T.BufferGeometry(); Object.keys(G.attributes).forEach((a) => q.setAttribute(a, G.attributes[a])); q.setIndex(new T.BufferAttribute(J, 1)); return q; };
+    const poser = (q, dans) => { if (!q) return; const k = new T.Mesh(q, m.material); M.decompose(k.position, k.quaternion, k.scale); k.castShadow = m.castShadow; k.receiveShadow = m.receiveShadow; k.renderOrder = m.renderOrder; k.visible = m.visible; Object.assign(k.userData, m.userData); if (m.name) k.name = m.name; if (Object.prototype.hasOwnProperty.call(m, 'raycast') || dans === R.muretN || dans === R.muretO) k.raycast = SANS_RAYON; dans.add(k); };
+    poser(part(1), R.nord); poser(part(2), R.ouest); poser(part(3), R.coin); const E = part(4); if (E) { poser(E, R.muretN); poser(E, R.muretO); R.bout = Math.max(R.bout || 0, bout); } if (ou.some((k) => k > 0 && k < 4)) m.geometry = part(0) || new T.BufferGeometry(); });
+  R.muretO.rotation.y = Math.PI; { const th = R.bout || 0; R.muretO.scale.z = (2 * C.Z + 2 * th) / (2 * C.Z + th); R.muretO.position.z = C.Z + th - C.Z * R.muretO.scale.z; } /* (allonge d'une epaisseur de mur : il ferme aussi l'angle du bas) */ { const t = new T.Group(); R.muretN.rotation.y = Math.PI / 2; t.add(R.muretN); t.scale.set(C.X / C.Z, 1, C.Z / C.X); g.add(t); } g.add(R.muretO, R.nord, R.ouest, R.coin); R.lueurs = g.children.filter((s) => s.isSprite && s.position.y > 1.3).map((s) => [s, s.position.z < n + 0.6 ? 'kN' : s.position.x < o + 0.6 ? 'kO' : '']).filter((x) => x[1]); R.kN = R.kO = 1; R.muretN.visible = R.muretO.visible = false; return R;
+}
+function mursVus(k) { /* k : la part du chemin faite a cette image (1 : tout de suite) */
+  const g = dedansSalle, C = dedansC; if (!g) return; const M = g.userData.murs || (g.userData.murs = trierMurs(g, C)), vN = Math.sin(angleCam) < -0.1 ? 0 : 1, vO = Math.cos(angleCam) < -0.1 ? 0 : 1, sg = typeof intGroupe !== 'undefined' && intGroupe ? intGroupe.uuid + intGroupe.children.length : '';
+  if (M.kN === vN && M.kO === vO && M.sg === sg) return; const va = (a, b) => (Math.abs(b - a) < 0.02 ? b : a + (b - a) * k); M.kN = va(M.kN, vN); M.kO = va(M.kO, vO); M.sg = sg;
+  const regler = (G, h) => { G.visible = h > 0.03; G.scale.y = Math.max(0.03, h); G.children.forEach((m) => { if (h < 0.5) { if (!m.userData.sansRayon && !Object.prototype.hasOwnProperty.call(m, 'raycast')) { m.raycast = SANS_RAYON; m.userData.sansRayon = true; } } else if (m.userData.sansRayon) { delete m.raycast; delete m.userData.sansRayon; } }); };
+  regler(M.nord, M.kN); regler(M.ouest, M.kO); regler(M.coin, Math.max(M.kN, M.kO)); M.muretN.visible = M.kN < 0.9; M.muretO.visible = M.kO < 0.9;
+  M.lueurs.forEach(([s, k1]) => { s.visible = M[k1] > 0.6; });
+  if (sg) intGroupe.children.forEach((c) => { const i = c.userData.intI, a = i != null && posees()[i]; if (a && intGenre(a[0]) !== 'mur') return; if (!a && !c.isSprite) return; const p = c.position, nord = p.z < -C.Z + 0.45, ouest = p.x < -C.X + 0.45; if (nord || ouest) c.visible = nord ? M.kN > 0.6 : M.kO > 0.6; });
+}
 /* PEPITO, derriere son comptoir (21/12/2026, « il ressemble a Pepito quoi, un robot qui adore les pepites », Mathieu) : le Pepito-Tron de l'epouvantail
    (14-epouvantail.js), en marchand : sans canon, le sac de pepites a gauche, une pepite dans la main droite, ses pepites qui tournent autour de lui */
 let pepitoBout = null;
@@ -175,10 +213,10 @@ async function entrerGrange() {
   clearTimeout(attente); entrerGrange.enCours = false; setTimeout(() => barreVoile(''), 700);
   if (!MODELES['dedans-' + nom] || combat || lieu !== 'ferme') { $('voile').classList.remove('on'); if (!MODELES['dedans-' + nom]) toast('La porte est coincée (chargement), réessaie.', 'alerte'); return; }
   poserSalleDedans(nom); const C = dedansC;
-  const u = paysanMesh.userData; dedansAvant = { x: paysanMesh.position.x, y: u.y || 0, z: paysanMesh.position.z, angle: u.angle, cellule: u.cellule, angleCam, zoom };
+  const u = paysanMesh.userData; dedansAvant = { x: paysanMesh.position.x, y: u.y || 0, z: paysanMesh.position.z, angle: u.angle, cellule: u.cellule, angleCam, zoom, elevCam };
   lieu = 'dedans'; dedansMarche = null; dedansPas = null; montrerIles(); barreDedans(true);
   const O = GRANGE_DEDANS; paysanMesh.position.set(O.x, O.y, O.z + C.depart); u.y = O.y; u.angle = Math.PI; paysanMesh.rotation.y = u.angle;
-  angleCam = ANGLE_DEPART; zoom = C.zoom[innerWidth < innerHeight ? 0 : 1]; cadrer(); if (C.suivi) viserDedans(1); else VISEE.set(O.x + C.vue[0], 0.6, O.z + C.vue[1]); placerCamera(); soleilVers(O);
+  angleVise = elevVise = null; angleCam = vueDedans.angle; elevCam = vueDedans.elev; mursVus(1); zoom = C.zoom[innerWidth < innerHeight ? 0 : 1]; cadrer(); if (C.suivi) viserDedans(1); else VISEE.set(O.x + C.vue[0], 0.6, O.z + C.vue[1]); placerCamera(); soleilVers(O);
   Object.assign(soleil.shadow.camera, { left: -C.ombre, right: C.ombre, top: C.ombre, bottom: -C.ombre, far: 100 }); soleil.shadow.camera.updateProjectionMatrix(); suivreOmbres.r = null; rendu.shadowMap.needsUpdate = true;
   setTimeout(() => $('voile').classList.remove('on'), 120);
   if (!(S_.vuDedans)) { S_.vuDedans = 1; toast((aChateau() ? 'Le château' : 'La grange') + ' : le coffre commun au fond, la boutique de Pépito au comptoir, les réserves sur les étagères. La porte : sortir.', 'or'); }
@@ -189,10 +227,11 @@ function viserDedans(k) { const O = GRANGE_DEDANS, P = paysanMesh.position, [mx,
 async function sortirDedans() {
   if (lieu !== 'dedans') return;
   $('voile').classList.add('on'); fermerModale(); await attendreMs(450);
+  vueDedans.angle = angleVise != null ? angleVise : angleCam; vueDedans.elev = elevVise != null ? elevVise : elevCam; angleVise = elevVise = null;
   lieu = 'ferme'; dedansMarche = null; dedansPas = null; montrerIles(); barreDedans(false);
-  const u = paysanMesh.userData, A = dedansAvant || { x: 0, y: 0, z: 0, angle: 0, angleCam: ANGLE_DEPART, zoom: 1 };
+  const u = paysanMesh.userData, A = dedansAvant || { x: 0, y: 0, z: 0, angle: 0, angleCam: ANGLE_DEPART, zoom: 1, elevCam: ELEV_DEPART };
   if (A.cellule) u.cellule = A.cellule; u.y = A.y; paysanMesh.position.set(A.x, A.y, A.z); u.angle = A.angle || 0; paysanMesh.rotation.y = u.angle; chemin = []; arrivee = null;
-  angleCam = A.angleCam; zoom = A.zoom; dedansAvant = null;
+  angleCam = A.angleCam; elevCam = A.elevCam; zoom = A.zoom; dedansAvant = null;
   cadrer(); VISEE.set(A.x, 0.6, A.z); placerCamera(); soleilVers(new T.Vector3(0, 0, 0)); suivreOmbres.r = null; rendu.shadowMap.needsUpdate = true;
   setTimeout(() => $('voile').classList.remove('on'), 120); sauver(); rendreDedans();
 }
@@ -213,7 +252,7 @@ function agirDedans() { /* F, ou A a la manette : l'endroit le plus proche */
   if (!b) return false; dedansPas = null; allerPlace(b); return true;
 }
 function majDedans(dt) {
-  const u = paysanMesh.userData, P = paysanMesh.position, O = GRANGE_DEDANS; animerPepito(dt); if (dedansC.suivi) viserDedans(Math.min(1, dt * 4));
+  const u = paysanMesh.userData, P = paysanMesh.position, O = GRANGE_DEDANS; animerPepito(dt); mursVus(Math.min(1, dt * 9)); if (dedansC.suivi) viserDedans(Math.min(1, dt * 4));
   { const D = dedansSalle.userData, tf = performance.now() / 1000; D.feux.forEach((m) => { m.material.uniforms.uT.value = tf; m.quaternion.copy(camera.quaternion); }); const s = performance.now() / 1000; D.lueurs.forEach((l, i) => { const v = 0.9 + 0.06 * Math.sin(s * 5.3 + i * 2) + 0.04 * Math.sin(s * 12.7 + i); l.material.opacity = 0.75 * v; l.scale.setScalar(l.userData.t * v); }); }
   if (u.angle !== undefined) { let d = u.angle - paysanMesh.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); paysanMesh.rotation.y += d * Math.min(1, dt * 10); }
   if (dedansPas) { /* le pas au clavier : il glisse le long des meubles */
