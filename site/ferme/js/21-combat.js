@@ -1244,11 +1244,12 @@ function capGeyser(mo, ctx) { /* le geyser de la Tortue Corail (30/10/2026, « e
   lancerGeyser(mo, x0, z0, R, duree);
 }
 function lancerGeyser(mo, x0, z0, R, duree, petit) { /* un geyser : le cercle bleu, l'eau qui bouillonne de plus en plus fort, puis le jet (petit : ceux de sa rage, moitie moins de gouttes) */
-  const C = mo.d.couleurSorts, c0 = combat, y0 = solA(x0, z0), q = petit ? 0.5 : 1; let tb = 0, nb = 0;
+  const C = mo.d.couleurSorts, c0 = combat, y0 = solA(x0, z0), q = petit ? 0.5 : 1, eau = mo.d.element === 'eau', DG = eau && typeof legDessine === 'function' && legDessine('geyserTortue'); let tb = 0, nb = 0; /* (DG : son dessin refait, 29zzzzze-leg-dessine.js) */
+  if (DG) LEG_DESSIN.geyser.annonce(x0, y0, z0, R, duree, () => combat === c0 && !c0.fin && mo.etat !== 'mort'); else
   effets.push((dt) => { tb += dt; if (combat !== c0 || c0.fin || mo.etat !== 'actif' || tb >= duree) return true; nb += dt * (25 + 110 * tb / duree) * q;
     const n = Math.floor(nb); nb -= n; if (n) emettre(FX_VIF, n, { x: x0, y: y0 + 0.05, z: z0, r: R * 0.85, plat: true, v: [0, 1.3 + 2.4 * tb / duree, 0], dv: 0.6, vie: [0.25, 0.5], taille: [0.24, 0.07], c: ['#ffffff', C[1], C[0]], a: 0.9, grav: 4 }); });
   zoneDanger({ mo, x: x0, z: z0, r: R, duree, effet: (d) => { const y = solA(x0, z0);
-    geyserEau(x0, y, z0, R, C, petit); if (!petit) secousse(0.12, 0.3); if (!petit && mo.d.element === 'eau') impactEau(x0, z0, R); /* (l'eau couvre le cercle, 01/11/2026) */
+    geyserEau(x0, y, z0, R, C, petit, eau ? { dessin: 'geyserTortue' } : undefined); if (!petit) secousse(0.12, 0.3); if (!petit && eau && !DG) impactEau(x0, z0, R); /* (l'eau couvre le cercle, 01/11/2026) */
     const p2 = paysanMesh.position; if (dansDanger(d, p2.x, p2.z)) blesserPerso(Math.round(degSort(mo) * ((mo.d.sortsX || {}).geyser || 1)), mo); } });
 }
 /* SA RAGE (30/10/2026, « sous 30 % de sa vie elle envoie des geysers partout sur la map, a differents endroits, qu'il faut esquiver assez souvent ; ca nous
