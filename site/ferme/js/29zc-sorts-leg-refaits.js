@@ -33,6 +33,8 @@ function colleBoue(mo, duree) { /* un monstre colle : une tache de boue a ses pi
 function boueJuicy(x, z, r, st) {
   const c0 = combat, y = solA(x, z);
   son('plouf', undefined, 3, -350 + hasardCents(80)); secousse(0.14, 0.25);
+  if (typeof legDessine === 'function' && legDessine('boue')) { /* (27/12/2026 : la couronne de boue dessinee, 29zzzzze ; memes degats, meme colle) */
+    LEG_DESSIN.boue.jaillir(x, y, z, r); const L = []; c0.monstres.slice().forEach((o) => { if (o.etat !== 'actif' || Math.hypot(o.x - x, o.z - z) > r) return; blesser(o, Math.round(st.deg * 2), true); if (o.etat === 'actif') { const cb = (o.d.boss ? 1 : 2) * mxc(); o.bloqueT = Math.max(o.bloqueT || 0, cb); L.push([o, cb]); } }); LEG_DESSIN.boue.agripper(L); return; }
   const f = sansClic(new T.Mesh(new T.CircleGeometry(r * 1.05, 40), new T.MeshBasicMaterial({ map: TEX_BOUE, transparent: true, opacity: 0, depthWrite: false })));
   f.rotation.x = -Math.PI / 2; f.rotation.z = fxAlea() * 6; f.position.set(x, y + 0.06, z); f.renderOrder = 2; scene.add(f);
   for (let i = 0; i < 40; i++) { const a = i / 40 * 6.28 + fxAlea() * 0.2, v = 1.8 + fxAlea() * 1.8; /* la couronne qui gicle */
