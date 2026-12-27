@@ -523,7 +523,7 @@ function bondMoon(x0, z0, R, st) {
     if (!DM && (trace += dt) > 0.03 && k > 0.72 && !frappe) { trace = 0; lueur(mart.localToWorld(new T.Vector3(0, 1.17, 0)), '#ffd27a', 1.2, 0.25); }
     if (k < 1) return false;
     if (!frappe) { frappe = true; u.charge = false; u.enVol = false; if (cel && praticable(cel)) u.cellule = cel; P.y = u.y;
-      let colle = 0; if (!DM) { impactMarteau(cible.x, y, cible.z); solFendu(cible.x, y, cible.z, R); mottes(cible.x, y, cible.z, 12, 1.2); poussiere(cible.x, y, cible.z, 14, R, '#d8c6a0'); } else son('boom', undefined, 2);
+      let colle = 0; if (!DM) { impactMarteau(cible.x, y, cible.z); solFendu(cible.x, y, cible.z, R); mottes(cible.x, y, cible.z, 12, 1.2); poussiere(cible.x, y, cible.z, 14, R, '#d8c6a0'); }
       if (!c0.fin) c0.monstres.slice().forEach((o) => { if (o.etat !== 'actif' || Math.hypot(o.x - cible.x, o.z - cible.z) > R + 0.25 * (o.d.ombre || 1)) return;
         if (!DM) etoileImpact(new T.Vector3(o.x, o.m.position.y + o.haut * 0.5, o.z), 1.1, '#ffd27a'); blesser(o, Math.round(st.deg * 3), true); if (o.etat === 'actif') { const cb = (o.d.boss ? 0.5 : 1) * mxc(); o.bloqueT = Math.max(o.bloqueT || 0, cb); colle = Math.max(colle, cb); } }); if (DM) DM.impact(cible.x, y, cible.z, R, colle || 0.5); } /* (les cailloux flottent le temps de l'etourdissement) */
     const r = t - D; if (DM) { if (!DM.ranger(mart, r, V ? 1.9 : 1)) return false; ranger(); return true; } if (r > 0.35) mart.scale.multiplyScalar(Math.max(0, 1 - dt * 8)); /* (le marteau reste un instant, puis disparait) */

@@ -386,7 +386,7 @@ function coupMarteau(mo) {
     while (k < L.length && t >= L[k].t) { const imp = L[k++];
       if (combat !== c0 || c0.fin || mo.etat !== 'actif' || mo.faible || !an.frappe) return true;
       const p = an.frappe().p, y = mo.m.position.y;
-      if (imp.sol) { if (mo.d.element) impactElement(mo.d.element, p.x, p.z, 2.0); else impactMarteau(p.x, y, p.z, mo.d.couleurSorts); } /* (le Gorille : son element ; Moon : son marteau, 01/11/2026) */
+      if (imp.sol) { if (mo.d.element) impactElement(mo.d.element, p.x, p.z, 2.0); else if (!(typeof LEG_DESSIN !== 'undefined' && LEG_DESSIN.moon && LEG_DESSIN.moon.boss(mo, p.x, y, p.z, 1.9, 'coup'))) impactMarteau(p.x, y, p.z, mo.d.couleurSorts); } /* (le Gorille : son element ; Moon : son marteau, 01/11/2026) */
       else { secousse(0.16, 0.3); balayage(mo, x1, y, z1, ry, (imp.arc || 3.4) * e); poussiere(p.x, y, p.z, 12, 1.4, '#d8c6a0'); } }
     return t >= d || k >= L.length && t > L[L.length - 1].t + 0.1; });
 }
@@ -452,7 +452,7 @@ function bondMarteau(mo, cx, cz, o) { /* (o : le bond du Marteau de Moon, son on
     if (t > t0) { const k = Math.min(1, (t - t0) / (t1 - t0)), e2 = k * k * (3 - 2 * k); mo.x = x0 + (f.x - x0) * e2; mo.z = z0 + (f.z - z0) * e2; }
     const o = Math.max(0, Math.min(1, (t - t0) / (E - t0))); ombre.scale.setScalar(Math.max(0.01, R * (0.25 + 0.65 * o))); ombre.material.opacity = 0.2 + 0.4 * o;
     if (t >= E) { jeter(ombre); return true; } });
-  zoneDanger({ mo, x: c.x, z: c.z, r: R, duree: E, effet: (d) => { if (mo.faible) return; mo.frappe = 0.4; const y = solA(c.x, c.z); if (mo.d.element) { impactElement(mo.d.element, c.x, c.z, R * 1.1); secousse(0.3, 0.4); } else { impactMarteau(c.x, y, c.z, C); onde(c.x, y, c.z, 7.5, C[1], 0.7, 0.6);
+  zoneDanger({ mo, x: c.x, z: c.z, r: R, duree: E, effet: (d) => { if (mo.faible) return; mo.frappe = 0.4; const y = solA(c.x, c.z); if (mo.d.element) { impactElement(mo.d.element, c.x, c.z, R * 1.1); secousse(0.3, 0.4); } else if (!(typeof LEG_DESSIN !== 'undefined' && LEG_DESSIN.moon && LEG_DESSIN.moon.boss(mo, c.x, y, c.z, R, 'bond'))) { impactMarteau(c.x, y, c.z, C); onde(c.x, y, c.z, 7.5, C[1], 0.7, 0.6);
     pouf(c.x, y, c.z, 5, '#8e7a5e'); } /* (le Gorille : son element, 01/11/2026) */ const p2 = paysanMesh.position; if (o) { const dg = degatsOnde(mo, c.x, c.z, R, o.x); if (dg) blesserPerso(dg, mo); } else if (dansDanger(d, p2.x, p2.z)) blesserPerso(Math.round(degSort(mo) * ((mo.d.sortsX || {}).bond || 1)), mo); } });
   if (o) zoneDanger({ mo, x: c.x, z: c.z, r: R * 0.45, duree: E, fort: 1.6, effet: () => {} }); /* (son centre, plus fonce) */
 }
