@@ -52,7 +52,7 @@ window.coiffesSquelette = (() => {
     const M0 = C0.ajustement.matrice, doc = cle === 'leg-docteur', ap = (await chargerDon(nom, '-v6')), fl = ap && ap.coiffes.appflammes, e = d.crane.r[0] * (doc ? 2.247 : 2.52), ey = e * (doc ? 0.95 : 1) * d.crane.r[1] / d.crane.r[0];
     const siege = doc ? d.sourcil : (fl ? fl.ajustement.siege : d.sourcil) - 0.015, tz = siege - e * (doc ? 0.5756 : 0.27), sx = e / M0[0][0], sy = ey / M0[1][1], sz = e / M0[2][2];
     const adapte = new T.Matrix4().makeScale(sx, sz, sy).setPosition(0, tz - sz * M0[2][3], -(d.crane.c[1] - sy * M0[1][3]));
-    return { sc, d, src: o, k: cle, adapte, C: Object.assign({}, C0, { bord: C0.bord.map((z) => z * sz + tz - sz * M0[2][3]), cacher_cornes: !doc && !!(d.cornes && d.cornes.length), coupe: null, dos: null }) };
+    return { sc, d, src: o, k: cle, adapte, C: Object.assign({}, C0, { bord: C0.bord.map((z) => z * sz + tz - sz * M0[2][3]), cacher_cornes: !doc && !!(d.cornes && d.cornes.length), coupe: null, dos: null }, d.csEmprunt ? d.csEmprunt(cle, C0.bord.map((z) => z * sz + tz - sz * M0[2][3])) : null) };
   }
   const R0 = { ombre: { value: new T.Vector3(0.8, 0.79, 0.82) }, dir: RENDU_B.dir, cle: 'coiffe-sq', lisse: [-0.12, 0.32], contour: '#3b2a1c', ep: 0.0045 };
   const cleDe = (x, y, z) => x + ',' + y + ',' + z;
@@ -222,7 +222,7 @@ window.coiffesSquelette = (() => {
     const vf = versFichier(o, d); R = R || R0;
     /* la coiffe, rigide sous l'os de la tete : ses points sont dans le repere du fichier (pose de liaison) */
     const objet = new T.Group(); objet.name = 'coiffe_sq'; objet.matrixAutoUpdate = false;
-    objet.matrix.copy(o.skeleton.boneInverses[iT]).multiply(o.bindMatrix).multiply(vf.M.clone().invert()); if (C.pose) objet.matrix.multiply(new T.Matrix4().makeTranslation(C.pose[0], C.pose[1], C.pose[2])); if (d.csPlace) objet.matrix.multiply(d.csPlace);   /* (csPlace : la coiffe remise a la taille et a la place d'une tete refaite, csTete, 29zzzzq) */
+    objet.matrix.copy(o.skeleton.boneInverses[iT]).multiply(o.bindMatrix).multiply(vf.M.clone().invert()); if (C.pose) objet.matrix.multiply(new T.Matrix4().makeTranslation(C.pose[0], C.pose[1], C.pose[2])); if (d.csPlace) objet.matrix.multiply(d.csPlace); if (C.csEch) { const e = C.csEch, h = C.csPied; objet.matrix.multiply(new T.Matrix4().makeTranslation(0, h + (e[3] || 0), -(e[4] || 0))).multiply(new T.Matrix4().makeRotationX((e[5] || 0) * Math.PI / 180)).multiply(new T.Matrix4().makeScale(e[0], e[1], e[2])).multiply(new T.Matrix4().makeTranslation(0, -h, 0)); }   /* (csPlace : la coiffe remise a la taille et a la place d'une tete refaite, csTete, 29zzzzq) */
     src.updateMatrixWorld(true); let morceaux = 0;
     src.traverse((m) => { if (!m.isMesh) return; const mats = Array.isArray(m.material) ? m.material : [m.material];
       const faits = mats.map((m0) => { const map = m0.map || null; if (map) { map.encoding = T.LinearEncoding; map.needsUpdate = true; if (BLANCHIR[cle]) blanchir(map, BLANCHIR[cle]); if (teinte) teinter(map, teinte); }
