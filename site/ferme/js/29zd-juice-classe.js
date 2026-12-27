@@ -83,7 +83,7 @@ function flechePercanteJuicy(pt) {
     emettre(FX_VIF, 26, { x: de.x + dir.x * 0.5, y: de.y, z: de.z + dir.z * 0.5, r: 0.1, v: [dir.x * 13, 0.4, dir.z * 13], dv: 3.5, vie: [0.14, 0.26], taille: [0.1, 0.02], c: ['#ffffff', '#ffe08a', '#ff9a2e'], frein: 4, etire: 0.1 });
     const F = faisceau(de, fin, [['#fffaf0', '#ff6a14', 0.9, false], ['#ffffff', '#ffd27a', 0.42, true]]); parDessus(F.g, 8); const L = PORTEE_PERCANTE, aSol = Math.atan2(dir.x, dir.z), PAS_SOL = 0.7, perp = new T.Vector3(-dir.z, 0, dir.x);
     effets.push((dt) => {
-      t += dt / (0.45 * L / 10); temps += dt; const k = Math.min(1, t); fl.position.lerpVectors(de, fin, k); F.maj(k, 1, temps); const p = fl.position;
+      t += dt / (0.45 * L / 10) * (typeof VIT_PERCE === 'function' ? VIT_PERCE() : 1); temps += dt; const k = Math.min(1, t); fl.position.lerpVectors(de, fin, k); F.maj(k, 1, temps); const p = fl.position;
       vrilles.forEach((r, i) => { r.rotation.z = temps * (i ? -26 : 34); r.scale.setScalar(1 + 0.15 * Math.sin(temps * 40 + i)); });
       emettre(FX_VIF, 3, { x: p.x, y: p.y, z: p.z, r: 0.08, v: [-dir.x * 4, 0.8, -dir.z * 4], dv: 3.2, vie: [0.18, 0.34], taille: [0.12, 0.03], c: ['#ffffff', '#ffd36a', '#ff6a1e'], grav: 6, frein: 2, etire: 0.06 });
       emettre(FX_LUM, 1, { x: p.x, y: p.y, z: p.z, vie: [0.1, 0.14], taille: [1.8, 0.5], c: ['#ffffff', '#ffb347'], a: 0.95, entree: 0.01 }); /* (la tete de la comete) */
