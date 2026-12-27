@@ -11,6 +11,7 @@ if (BX_ICI) {
   const V = 'img[src*="icones/' + DBX + '/"]', st = document.createElement('style');
   const F = (a, b) => 'background: radial-gradient(circle at 50% 42%, ' + a + ', ' + b + ' 84%);', CLAIR = F('#f3e8d0', '#b89c73'), BOSS = F('#ffe79a', '#c4501f'); /* (les deux fonds du bestiaire : beige, et orange pour un boss) */
   st.textContent = V + ' { object-fit: cover; border-radius: 20%; ' + CLAIR + ' box-shadow: 0 0 0 2px #1d1006; filter: none; } .vg-mon.boss ' + V + ', .vg-revanche ' + V + ', .bv-ligne.boss ' + V + ' { ' + BOSS + ' }' + /* ailleurs (vagues, bilans) : sa petite carte */
+    ' .ln-tuile.boss ' + V + ' { left: 12px; width: 80px; height: 80px; ' + BOSS + ' }' + /* (l'accueil, « Ile des boss » : l'ancien portrait avait du vide autour et debordait expres ; une carte pleine mangeait le texte, 27/12/2026) */
     ' .bx-portrait { position: relative; ' + CLAIR + ' } .bx-portrait.boss { ' + BOSS + ' }' +
     ' .bx-case ' + V + ', .bx-portrait ' + V + ' { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 9px; background: none; box-shadow: none; }' + /* dans sa case : jusqu'au bord */
     ' .bx-case ' + V + ' { filter: none !important; } .bx-case.inconnu ' + V + ' { filter: brightness(0) opacity(.34) !important; } .bx-case.inconnu::after { color: #ffe9b0 !important; font-size: 1.6rem !important; } .bx-case ' + V + ' ~ i { right: 4px; bottom: 3px; color: #fff; }';
