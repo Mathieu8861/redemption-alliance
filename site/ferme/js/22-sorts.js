@@ -893,6 +893,7 @@ function enfouissementIop(pt, st) {
 const DUREE_MAUDIT = 9; /* (02/12/2026, Mathieu : « arc à tête maudite, marque pendant 9 secondes, il prend 25 % de dégâts en plus (de la part de nous et de toutes nos formes de dégâts, et les alliés aussi profitent de ce bonus) » : 9 s au lieu de 6 ; le +25 % vaut pour tout ce qui passe par blesser, la Fumée du Koulosse comprise depuis ce jour (21-combat.js) ; en groupe la marque part au chef, qui la pose sur le vrai monstre : les coups de tous les joueurs y gagnent, 29zs) */
 function maudire(o, M0) {
   const M = M0 || mxc(), deja = o.maudit > 0; o.maudit = DUREE_MAUDIT * M; o.mauditM = Math.max(deja ? o.mauditM || 1 : 1, M); if (deja) return; /* (M : les cristaux de l'arc, la duree et les degats en plus ; la malediction qui saute garde ceux du monstre mort) */ const c0 = combat;
+  if (typeof legDessine === 'function' && legDessine('maudite')) { LEG_DESSIN.maudite.serrer(o); chiffre('Maudit !', new T.Vector3(o.x, o.m.position.y + o.haut + 0.4, o.z), 'butin'); return; } /* (son dessin refait, 29zzzzze-leg-dessine.js) */
   const R = 0.45 * (o.d.ombre || 1) + 0.3, an = sansClic(new T.Mesh(new T.RingGeometry(R * 0.8, R, 32), new T.MeshBasicMaterial({ color: '#a64dff', transparent: true, opacity: 0.85, side: T.DoubleSide, depthWrite: false }))); an.rotation.x = -Math.PI / 2; scene.add(an);
   chiffre('Maudit !', new T.Vector3(o.x, o.m.position.y + o.haut + 0.4, o.z), 'butin'); onde(o.x, o.m.position.y + 0.05, o.z, R * 1.6, '#a64dff', 0.35, 0.8);
   let t = 0; effets.push((dt) => { t += dt; if (combat !== c0 || c0.fin || o.etat !== 'actif' || !(o.maudit > 0)) { jeter(an); return true; }
@@ -902,13 +903,13 @@ function maudire(o, M0) {
 }
 function propagerMalediction(mo) {
   const c = combat; if (!c || c.fin) return; const L = c.monstres.filter((o) => o !== mo && o.etat === 'actif' && Math.hypot(o.x - mo.x, o.z - mo.z) < 8).sort((a, b) => Math.hypot(a.x - mo.x, a.z - mo.z) - Math.hypot(b.x - mo.x, b.z - mo.z)).slice(0, 2);
-  L.forEach((o) => { const de = new T.Vector3(mo.x, mo.m.position.y + mo.haut * 0.6, mo.z), vers = new T.Vector3(o.x, o.m.position.y + o.haut * 0.6, o.z), g = sansClic(new T.Mesh(new T.SphereGeometry(0.18, 8, 6), new T.MeshBasicMaterial({ color: '#c77dff' }))); scene.add(g);
-    let t = 0; effets.push((dt) => { t += dt / 0.35; if (combat !== c) { jeter(g); return true; } const k = Math.min(1, t); g.position.lerpVectors(de, vers, k); g.position.y += Math.sin(k * Math.PI) * 1.2; emettre(FX_VIF, 1, { x: g.position.x, y: g.position.y, z: g.position.z, r: 0.05, vie: [0.25, 0.4], taille: [0.12, 0.03], c: ['#e3bcff', '#a64dff'] });
+  L.forEach((o) => { const de = new T.Vector3(mo.x, mo.m.position.y + mo.haut * 0.6, mo.z), vers = new T.Vector3(o.x, o.m.position.y + o.haut * 0.6, o.z), g = sansClic(new T.Mesh(new T.SphereGeometry(0.18, 8, 6), new T.MeshBasicMaterial({ color: '#c77dff' }))); scene.add(g); const DM = typeof legDessine === 'function' && legDessine('maudite'); if (DM) { g.visible = false; LEG_DESSIN.maudite.vol(de, vers, 0.35, 1.2); }
+    let t = 0; effets.push((dt) => { t += dt / 0.35; if (combat !== c) { jeter(g); return true; } const k = Math.min(1, t); g.position.lerpVectors(de, vers, k); g.position.y += Math.sin(k * Math.PI) * 1.2; if (!DM) emettre(FX_VIF, 1, { x: g.position.x, y: g.position.y, z: g.position.z, r: 0.05, vie: [0.25, 0.4], taille: [0.12, 0.03], c: ['#e3bcff', '#a64dff'] });
       if (k < 1) return false; jeter(g); if (o.etat === 'actif') maudire(o, mo.mauditM || 1); return true; }); });
 }
 function flecheMaudite(x, z, st) {
   const c = combat, cib = c.monstres.filter((o) => o.etat === 'actif' && Math.hypot(o.x - x, o.z - z) < 2.4 + 0.25 * (o.d.ombre || 1)).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0];
-  const y = solA(x, z); onde(x, y + 0.05, z, 1.2, '#a64dff', 0.35, 0.7); emettre(FX_VIF, 10, { x, y: y + 0.3, z, r: 0.3, dv: 2.5, haut: true, vie: [0.3, 0.5], taille: [0.12, 0.04], c: ['#e3bcff', '#a64dff'], grav: 6 });
+  if (!(typeof legDessine === 'function' && legDessine('maudite'))) { const y = solA(x, z); onde(x, y + 0.05, z, 1.2, '#a64dff', 0.35, 0.7); emettre(FX_VIF, 10, { x, y: y + 0.3, z, r: 0.3, dv: 2.5, haut: true, vie: [0.3, 0.5], taille: [0.12, 0.04], c: ['#e3bcff', '#a64dff'], grav: 6 }); }
   if (!cib) return; blesser(cib, Math.round(st.deg), true); if (cib.etat === 'actif') maudire(cib);
 }
 /* LES TETES DE L'ANCESTRAL (le Fouet de l'Orbe Maudit, Osa) : il part au clic. Deux tetes de l'Ancestral (son modele, teintees de violet) surgissent du sol de part et
