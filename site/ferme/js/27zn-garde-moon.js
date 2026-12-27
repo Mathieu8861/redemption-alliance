@@ -76,6 +76,8 @@ function capGongGM(mo, ctx) { const M = mo.d.bulleGM; if (!M || mo.etat !== 'act
   const kt = M.prepa / 0.95; [0.36, 0.6].forEach((t) => suitGeste(mo, 'sort_1', t * kt, () => sonGong(mo)));
   suitGeste(mo, 'sort_1', M.prepa, () => { sonGong(mo, true); onde(mo.x, mo.m.position.y + 0.1, mo.z, M.R * 0.7, BRONZE, 0.5, 0.8); autres(mo).forEach((o) => poserBulle(o, mo, M.duree)); }); }
 CAPACITES.push(capGongGM);
+/* (28/12/2026) ils s'ecartent les uns des autres selon leur carrure, en glissant : a l'ombre seule (la regle commune), deux gros gardes se recouvraient sur le perso et on ne lisait plus leurs coups */
+CAPACITES.push((mo, ctx) => { if (!garde(mo) || mo.hop || mo.etat !== 'actif' || !ctx.dt) return; for (const o of combat.monstres) { if (o === mo || !garde(o) || o.etat !== 'actif' || o.hop) continue; const dx = mo.x - o.x, dz = mo.z - o.z, L = Math.hypot(dx, dz), mn = (window.GARDE_MOON.ecart == null ? 0.98 : window.GARDE_MOON.ecart) * (mo.d.corps + o.d.corps); if (L < 0.001 || L >= mn) continue; const k = Math.min((mn - L) * 0.5, ctx.dt * 3.5), f = pointValide(mo.x, mo.z, mo.x + dx / L * k, mo.z + dz / L * k); mo.x = f.x; mo.z = f.z; } });
 
 /* ---------------- L'ANCRE DU CORSINGE ----------------
    Elle quitte vraiment ses mains : la meme ancre que celle qu'il porte, decoupee dans son modele, filee au bout d'une chaine ; elle plante au bout de la bande, puis il la ramene (et toi avec) */
