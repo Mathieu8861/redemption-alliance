@@ -408,12 +408,13 @@ function executerLeg(emp, pt, compter, tire) {
     const cl = classeDe();
     if (cl === 'osa') { if (osaRefonte()) lapinoOsa(pt, st, S); else cawotteGeante(pt, st, S); } /* (02/12/2026 : le Lapino remplace la Cawotte geante, a l'essai, 29zzg-osa-refonte.js) */
     else if (cl === 'iop' && typeof cc2Actif === 'function' && cc2Actif()) cawotteSoinIop(pt, S); /* (sur le compte de Mathieu seulement, 15/12/2026) */
-    else { const L = cl === 'cra' ? ciblesCawottes(S.portee) : [], N = cl === 'cra' ? Math.min(cawottesCra(), L.length * CAWOTTES_PAR_CIBLE) : 6, c0 = c, dg = Math.round(st.deg * 2);
+    else { const L = cl === 'cra' ? ciblesCawottes(S.portee) : [], N = cl === 'cra' ? Math.min(cawottesCra(), L.length * CAWOTTES_PAR_CIBLE) : 6, c0 = c, dg = Math.round(st.deg * 2), DC = cl === 'cra' && L.length && typeof legDessine === 'function' && legDessine('cawottes') ? [] : null; /* (DC : leur dessin refait, 29zzzzze-leg-dessine.js) */
       if (cl === 'iop') { onde(pp.x, solA(pp.x, pp.z) + 0.05, pp.z, 2.6, '#f08a24', 0.4, 0.7); chiffre('Pluie de cawottes', new T.Vector3(pp.x, pp.y + 2.4, pp.z), 'gros'); }
       for (let k = 0; k < N && (cl !== 'cra' || L.length); k++) { const o = cl === 'cra' ? L[k % L.length] : null, a = k / N * Math.PI * 2 + Math.random() * 0.5, ret = k * (cl === 'cra' ? 0.12 : 0.07);
-        const X = o ? o.x : pp.x + Math.sin(a) * 2.2, Z = o ? o.z : pp.z + Math.cos(a) * 2.2; pluieCawotte(X, solA(X, Z), Z, ret);
+        const X = o ? o.x : pp.x + Math.sin(a) * 2.2, Z = o ? o.z : pp.z + Math.cos(a) * 2.2; if (DC) DC.push({ o, X, Z, d: ret + 0.2 }); else pluieCawotte(X, solA(X, Z), Z, ret);
         setTimeout(() => { if (combat !== c0 || c0.fin) return; const R = 1.4; /* (chacune frappe autour de son point de chute ; la chercheuse touche toujours son monstre) */
-          c0.monstres.forEach((m) => { if (m.etat === 'actif' && (m === o || Math.hypot(m.x - X, m.z - Z) < R + 0.2 * (m.d.ombre || 1))) blesser(m, dg, true); }); }, (ret + 0.2) * 1000); } }
+          c0.monstres.forEach((m) => { if (m.etat === 'actif' && (m === o || Math.hypot(m.x - X, m.z - Z) < R + 0.2 * (m.d.ombre || 1))) blesser(m, dg, true); }); }, (ret + 0.2) * 1000); }
+      if (DC && DC.length) LEG_DESSIN.cawottes(new T.Vector3(pp.x + Math.sin(paysanMesh.userData.angle) * 2.5, pp.y + 9, pp.z + Math.cos(paysanMesh.userData.angle) * 2.5), DC); } /* (elles naissent la ou la fleche eclate) */
   } else if (cle === 'koulosse') nuageLeg(x, z); /* la fumee : un nuage la ou tu vises */
   else if (cle === 'cochon' || cle === 'dcochon') boueLeg(x, z, S.zone, st); /* le bain de boue : une flaque la ou tu vises, les monstres dedans restent colles */
   else if (cle === 'royal') chargeRoyale(pt, st); /* la charge : tete baissee vers ou tu vises */
