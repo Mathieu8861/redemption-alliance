@@ -170,6 +170,90 @@ window.coiffesSquelette = (() => {
       P.needsUpdate = true; });
     return { cheveux, bouges, cornes, frange, peau, diagBL, nbCornes: d.setCornes ? d.setCornes.size : -1, cacher: !!C.cacher_cornes };
   }
+  /* LES CHEVEUX SOUS LA COIFFE, PERSOS REFAITS (27/12/2026, « la coiffe retire une partie des cheveux devant, sur les cotes, derriere, je veux que ce soit clean », Mathieu).
+     L'ancienne regle (rentrer) plaquait les cheveux sur un crane theorique : au ras du bord, les meches passaient sous la peau (Iop chauve sous la laine du Bouftou). Ici on lit la VRAIE coiffe :
+     autour du crane, jusqu'ou va sa surface interieure. Le repere est une capsule : au-dessus du centre du crane, la distance au centre par azimut et elevation ; au-dessous, la distance a l'axe
+     par azimut et hauteur (sinon une queue de cheval serait tiree vers le haut, sous le casque, au lieu d'etre plaquee). Un cheveu qui depasse rentre juste dessous, un cheveu qui sort sous le bord
+     garde sa place, ecarte peu a peu (GARDE.pente en metres par radian, GARDE.pied en metres par metre). Toute l'epaisseur d'une meche se resserre dans l'ordre : rien n'est dechiquete ni sous la peau. */
+  const GARDE = window.CHEVEUX_SOUS || (window.CHEVEUX_SOUS = { on: true, na: 128, nh: 32, nb: 45, pas: 0.01, jeu: 0.006, fond: 0.026, serre: 0.012, pente: 1.1, pied: 1, chute: 0.9, tombe: 0.08, dos: 0.055, dome: 0.10, front: 0.028 }), GN = GARDE.nh + GARDE.nb, GT = GARDE.na * GN;
+  const V8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]], voisine = (i, k) => { const e = Math.floor(i / GARDE.na) + V8[k][1]; return e < 0 || e >= GN ? -1 : e * GARDE.na + (i % GARDE.na + V8[k][0] + GARDE.na) % GARDE.na; };
+  const rho = (x, y, z) => Math.sqrt(x * x + y * y + (z > 0 ? z * z : 0)) || 1e-6, ligne = (x, y, z) => GARDE.nb + (z > 0 ? Math.asin(z / rho(x, y, z)) / (Math.PI / 2) * GARDE.nh : z / GARDE.pas), azimut = (x, y) => (Math.atan2(x, -y) / (2 * Math.PI) + 1) * GARDE.na;
+  const caseDe = (x, y, z) => (Math.floor(azimut(x, y)) % GARDE.na) + GARDE.na * Math.max(0, Math.min(GN - 1, Math.floor(ligne(x, y, z))));
+  const lireCarte = (A, x, y, z) => { const fa = azimut(x, y) - 0.5, fe = Math.max(0, Math.min(GN - 1.001, ligne(x, y, z) - 0.5)), a1 = Math.floor(fa), e1 = Math.floor(fe), u = fa - a1, w = fe - e1, q = (i, j) => A[Math.min(GN - 1, e1 + j) * GARDE.na + ((a1 + i) % GARDE.na + GARDE.na) % GARDE.na]; return (q(0, 0) * (1 - u) + q(1, 0) * u) * (1 - w) + (q(0, 1) * (1 - u) + q(1, 1) * u) * w; };
+  /* la distance du crane dans la meme direction (dessous, il se resserre jusqu'au cou) */
+  const auCrane = (cr, x, y, z) => { const q = Math.sqrt((x / cr.r[0]) ** 2 + (y / cr.r[1]) ** 2 + (z > 0 ? (z / cr.r[2]) ** 2 : 0)) || 1e-6; return rho(x, y, z) / q * (z > 0 ? 1 : Math.max(0.5, Math.sqrt(Math.max(0, 1 - (z / cr.r[2]) ** 2)))); };
+  function carteCoiffe(d, objet, pre, cle, ferme) {
+    const NA = GARDE.na, L = new Float32Array(GT).fill(9), cr = d.crane, CY = cr.c[1], CZ = cr.c[2], a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(), M = new T.Matrix4(), inv = pre.clone().invert();
+    const poser = (x, y, z) => { if (z < -GARDE.nb * GARDE.pas) return; const r = rho(x, y, z); if (r < (ferme ? 0.35 : 0.93) * auCrane(cr, x, y, z) || (z <= 0 && r < (ferme ? 0.35 : 0.6) * cr.r[0])) return; const i = caseDe(x, y, z); if (r < L[i]) L[i] = r; };   /* (un fond de coiffe qui coupe le crane ne compte pas) */
+    objet.traverse((k) => { if (!k.isMesh || k.userData.horsCarte) return; const P = k.geometry.attributes.position, I = k.geometry.index ? k.geometry.index.array : null, n = I ? I.length : P.count; M.copy(k.matrix); for (let q = k; q !== objet; q = q.parent) M.premultiply(q.parent.matrix); M.premultiply(inv);
+      for (let t = 0; t < n; t += 3) { [a, b, c].forEach((v, q) => { v.fromBufferAttribute(P, I ? I[t + q] : t + q).applyMatrix4(M); v.set(v.x, -v.z - CY, v.y - CZ); });
+        const m = Math.max(1, Math.min(40, Math.ceil(Math.max(a.distanceTo(b), b.distanceTo(c), c.distanceTo(a)) / 0.006))); for (let i = 0; i <= m; i++) for (let j = 0; j <= m - i; j++) { const u = i / m, w = j / m, o = 1 - u - w; poser(a.x * o + b.x * u + c.x * w, a.y * o + b.y * u + c.y * w, a.z * o + b.z * u + c.z * w); } } });
+    const pris = new Uint8Array(GT); for (let i = 0; i < GT; i++) pris[i] = L[i] < 9 ? 1 : 0;
+    /* les petits jours de la coiffe se bouchent (entre la fourrure et le metal du casque des Bworks) ; puis, a combien de cases du bord est-on : au fond, les cheveux rentrent plus */
+    for (let tour = 0; tour < 4; tour++) { const N = []; for (let i = 0; i < GT; i++) if (!pris[i]) { let n = 0, m = 0, s = 0; for (let k = 0; k < 8; k++) { const j = voisine(i, k); if (j < 0) n++; else if (pris[j]) { n++; s++; m += L[j]; } } if (n >= 5 && s) N.push([i, m / s]); } N.forEach(([i, m]) => { pris[i] = 1; L[i] = m; }); }
+    /* une ouverture au milieu de la coiffe (la gueule du casque de Crocabulia, une orbite) : les cheveux y restent a la profondeur de ses bords au lieu d'en sortir */
+    for (let x = 0; x < NA; x++) { let av = -1; for (let e = 0; e < GN; e++) { const i = e * NA + x; if (!pris[i]) continue; if (av >= 0) for (let f = av + 1; f < e; f++) { const w = (f - av) / (e - av); pris[f * NA + x] = 2; L[f * NA + x] = L[av * NA + x] * (1 - w) + L[i] * w; } av = e; } }
+    const prof = new Float32Array(GT).fill(6); for (let i = 0; i < GT; i++) if (!pris[i]) prof[i] = 0; for (let tour = 1; tour <= 5; tour++) { const N = []; for (let i = 0; i < GT; i++) if (prof[i] === 6) for (let k = 0; k < 8; k++) { const j = voisine(i, k); if (j >= 0 && prof[j] < 6) { N.push(i); break; } } N.forEach((i) => { prof[i] = tour; }); }
+    /* la limite s'ouvre en s'eloignant du bord ; au-dessus d'une couronne ouverte elle s'ouvre peu : un dome de cheveux, pas une touffe qui noie les flammes */
+    const ouverte = /^(appflammes|leg-craq|apptofu)$/.test(cle), pE = Math.PI / 2 / GARDE.nh, pA = 2 * Math.PI / NA, pasA = (e) => pA * GARDE.pente * (e < GARDE.nb ? 1 : Math.max(0.12, Math.cos((e - GARDE.nb + 0.5) * pE))), pasE = (e) => (e < GARDE.nb ? GARDE.pas * GARDE.pied * (1 + 1.6 * Math.max(0, 1 - (GARDE.nb - e) * GARDE.pas / 0.12)) : pE * GARDE.pente);   /* (sous une coiffe haute, le bord est loin de la nuque : les cheveux reprennent vite leur place) */
+    for (let tour = 0; tour < 3; tour++) for (const s of [1, -1]) for (let e0 = 0; e0 < GN; e0++) for (let a0 = 0; a0 < NA * 2; a0++) { const e = s > 0 ? e0 : GN - 1 - e0, x = s > 0 ? a0 % NA : NA - 1 - a0 % NA, i = e * NA + x, h = pasA(e);
+      let m = Math.min(L[i], L[e * NA + (x + 1) % NA] + h, L[e * NA + (x + NA - 1) % NA] + h); if (e > 0) m = Math.min(m, L[i - NA] + (ouverte && e >= GARDE.nb ? pE * (d.dome || GARDE.dome) : pasE(e))); if (e < GN - 1) m = Math.min(m, L[i + NA] + pasE(e)); L[i] = m; }
+    /* la meme limite, adoucie (la plus petite des voisines, puis une moyenne) : les meches la suivent d'un bloc */
+    const LS = new Float32Array(GT); for (let i = 0; i < GT; i++) LS[i] = L[i] - GARDE.jeu - (GARDE.fond - GARDE.jeu) * Math.min(1, Math.max(0, prof[i] - 1) / 4);
+    let LD = LS; for (let t = 0; t < 4; t++) { const B = new Float32Array(GT); for (let i = 0; i < GT; i++) { let m = LD[i], n = 1; for (let k = 0; k < 8; k++) { const j = voisine(i, k); if (j < 0) continue; if (!t) m = Math.min(m, LD[j]); else { m += LD[j]; n++; } } B[i] = m / n; } LD = B; }
+    const lim = (x, y, z) => { const fa = Math.floor(azimut(x, y) - 0.5), fe = Math.max(0, Math.min(GN - 2, Math.floor(ligne(x, y, z) - 0.5))); let m = 9; for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) m = Math.min(m, LS[(fe + j) * NA + ((fa + i) % NA + NA) % NA]); return m; };
+    /* le bas de la coiffe au milieu du front (hauteur, repere Blender) */
+    let bas = null; for (let e = GARDE.nb - Math.round(0.6 * cr.r[2] / GARDE.pas); e < GN && bas == null; e++) { let n = 0; for (const x of [NA - 3, NA - 2, NA - 1, 0, 1, 2]) n += pris[e * NA + x]; if (n >= 4) bas = CZ + (e < GARDE.nb ? (e + 0.5 - GARDE.nb) * GARDE.pas : Math.sin((e - GARDE.nb + 0.5) * pE) * L[e * NA]); }
+    const couvert = (x, y, z) => { const fa = Math.floor(azimut(x, y) - 0.5), fe = Math.max(0, Math.min(GN - 2, Math.floor(ligne(x, y, z) - 0.5))); for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) if (pris[(fe + j) * NA + ((fa + i) % NA + NA) % NA]) return true; return false; };
+    return { lim, doux: (x, y, z) => lireCarte(LD, x, y, z), bas, couvert };
+  }
+  const etaler = (R, max, tours) => { for (let t = 0; t < tours; t++) { const B = R.slice(); for (let i = 0; i < GT; i++) { let m = R[i], n = m > 0 ? 1 : 0; for (let k = 0; k < 8; k++) { const j = voisine(i, k); if (j < 0 || !R[j]) continue; if (t < max) m = Math.max(m, R[j]); else { m += R[j]; n++; } } B[i] = t < max ? m : n ? m / n : 0; } R = B; } return R; };
+  /* une meche : ou va ce point, ou null s'il garde sa place (loin : jusqu'ou vont les cheveux ; auPeau : la peau dessous) */
+  const allonger = (X, Y, Z, r1, r0) => { const e = r1 / r0; return [X * e, Y * e, Z > 0 ? Z * e : Z]; };
+  function meche(carte, loin, auPeau, cr, x, y, z, r) { const poser = allonger;
+    const libre = (X, Y, Z, l) => (carte.couvert(X, Y, Z) ? l : Math.max(l, Math.min(auPeau(X, Y, Z), 0.24) + GARDE.dos)), l = libre(x, y, z, carte.doux(x, y, z)), R = Math.max(r, lireCarte(loin, x, y, z)); if (R <= l) return null;
+    /* toute l'epaisseur se resserre entre le crane et la coiffe ; ce qui depassait loin derriere tombe d'autant et ressort dessous, a la surface du crane, jamais dedans */
+    const b = Math.min(auPeau(x, y, z), l - GARDE.serre), t = r > b ? (r - b) / (R - b) : 0, w = GARDE.chute * Math.max(0, Math.min(1, (y / cr.r[1] + 0.05) / 0.35)) * t * t; let [X, Y, Z] = poser(x, y, z, r > b ? b + t * (l - b) : r, r); const r2 = rho(X, Y, Z), D = Math.min(GARDE.tombe, R - l) * w; if (D > 0.002) { let f = 1; while (f > 0.05 && auPeau(X, Y, Z - D * f) > r2 + 0.004) f -= 0.1; Z -= D * Math.max(0, f); }   /* (elle se pose sur l'epaule au lieu d'y entrer) */
+    const r2b = rho(X, Y, Z), l2 = libre(X, Y, Z, carte.doux(X, Y, Z)), m = l2 - 0.012, b2 = Math.min(auPeau(X, Y, Z), l2 - GARDE.serre); let r3 = Math.max(r2b > m ? m + 0.012 * (1 - Math.exp(-(r2b - m) / 0.012)) : r2b, r > b ? b2 + t * Math.min(l2 - b2, 0.035) : 0); if (r3 > r) r3 = Math.max(r2b, r); [X, Y, Z] = poser(X, Y, Z, r3, r2b);
+    const l3 = libre(X, Y, Z, carte.lim(X, Y, Z) + 0.003); r3 = rho(X, Y, Z); if (r3 > l3) [X, Y, Z] = poser(X, Y, Z, l3, r3);
+    return [X, Y, Z]; }
+  function garder(G, d, C, objet, pre, cle) {
+    const carte = carteCoiffe(d, objet, pre, cle, !!C.cacher_tete), cr = d.crane, CY = cr.c[1], CZ = cr.c[2], v = new T.Vector3(); let bouges = 0, cheveux = 0, cornes = 0;
+    corpsDe(G).forEach((o) => { const vf = versFichier(o, d); if (!vf || vf.n < 20) return; geometriePropre(G, o); const P = o.geometry.attributes.position, A = P.array, O = o.userData.posOrig, M = vf.M, Mi = M.clone().invert(); A.set(O); if (o.geometry.index && o.userData.indexOrig) { o.geometry.index.array.set(o.userData.indexOrig); o.geometry.index.needsUpdate = true; }
+      const lire = (i) => v.set(O[i * 3], O[i * 3 + 1], O[i * 3 + 2]).applyMatrix4(M);
+      if (!o.userData.sorte) { const S = o.userData.sorte = new Uint8Array(P.count), R0_ = new Float32Array(GT), Q0 = new Float32Array(GT);   /* (1 cheveu, 2 corne, 3 oreille, 4 le reste ; et jusqu'ou vont les cheveux dans chaque direction ; une fois par perso) */
+        for (let i = 0; i < P.count; i++) { lire(i); const x = v.x * 1000, y = -v.z * 1000, z = v.y * 1000; S[i] = v.y < CZ - GARDE.nb * GARDE.pas ? 0 : dans(d.setCheveux, x, y, z) ? 1 : dans(d.setCornes, x, y, z) ? 2 : d.setOreilles && dans(d.setOreilles, x, y, z) ? 3 : 4; if (S[i] === 1) { const X = v.x, Y = -v.z - CY, Z = v.y - CZ, k = caseDe(X, Y, Z), r = rho(X, Y, Z); if (r > R0_[k]) R0_[k] = r; } else if (S[i] === 4) { const X = v.x, Y = -v.z - CY, Z = v.y - CZ; if (Z > -0.5 * cr.r[2] && Math.sqrt((X / cr.r[0]) ** 2 + (Y / cr.r[1]) ** 2 + (Z / cr.r[2]) ** 2) > 1.12) continue; const k = caseDe(X, Y, Z), r = rho(X, Y, Z); if (r > Q0[k]) Q0[k] = r; } }
+        o.userData.loin = etaler(R0_, 2, 6); o.userData.pres = etaler(Q0, 1, 2); }   /* (pres : la peau, crane, nuque et dos, sous les cheveux) */
+      const S = o.userData.sorte, loin = o.userData.loin, pres = o.userData.pres, auPeau = (x, y, z) => { const p = lireCarte(pres, x, y, z); return p > 0.02 ? p + 0.003 : auCrane(cr, x, y, z); }, cachees = C.cacher_cornes || C.cacher_tete ? new Uint8Array(P.count) : null, ecrire = (i, x, y, z) => { v.set(x, z + CZ, -(y + CY)).applyMatrix4(Mi); A[i * 3] = v.x; A[i * 3 + 1] = v.y; A[i * 3 + 2] = v.z; bouges++; };
+      const SI = C.cacher_tete && o.geometry.attributes.skinIndex, SW = o.geometry.attributes.skinWeight, OS = SI ? o.skeleton.bones.map((b) => /(Head|HeadTop_End)$/.test(b.name)) : null, enTete = (i) => { let w = 0; for (let k = 0; k < 4; k++) if (OS[SI.array[i * SI.itemSize + k]]) w += SW.getComponent ? SW.getComponent(i, k) : SW.array[i * 4 + k] / (SW.normalized ? 255 : 1); return w > 0.5; };
+      /* la pointe de cheveux du front : ce qui en reste sous le bord est trop petit pour se lire comme des cheveux (une tache entre les sourcils) : elle rentre toute */
+      let pointe = 9; if (carte.bas != null) for (let i = 0; i < P.count; i++) if (S[i] === 1) { lire(i); if (Math.abs(v.x) < 0.03 && -v.z < CY - 0.5 * cr.r[1]) pointe = Math.min(pointe, v.y); } const courte = carte.bas != null && carte.bas - pointe < GARDE.front;
+      for (let i = 0; i < P.count; i++) { const s = S[i]; if (!s) continue; lire(i); const x = v.x, y = -v.z - CY, z = v.y - CZ, r = rho(x, y, z);
+        if (s !== 1 && SI) { if (enTete(i)) { ecrire(i, 0, 0, 0); cachees[i] = 1; } continue; }   /* (heaume ferme : la tete entiere rentre, les cheveux ressortent dessous) */
+        if (s === 2) { if (cachees) { ecrire(i, 0, 0, 0); cachees[i] = 1; cornes++; } continue; }
+        if (s === 3) { if (C.cacher_oreilles) { const e = Math.min(1, 0.8 / Math.sqrt((x / cr.r[0]) ** 2 + (y / cr.r[1]) ** 2 + (z / cr.r[2]) ** 2)); ecrire(i, x * e, y * e, z * e); } continue; }
+        const poser = allonger;
+        if (s === 1) { cheveux++; if (SI && z > 0) { ecrire(i, 0, 0, 0); cachees[i] = 1; continue; }
+          if (courte && y < -0.45 * cr.r[1] && Math.abs(x) < 0.045 && r < 1.5 * cr.r[1]) { const e = 0.8 * Math.min(1, cr.r[1] / r); ecrire(i, x * e, y * e, z * e); continue; }
+          const q1 = meche(carte, loin, auPeau, cr, x, y, z, r); if (q1) ecrire(i, ...q1); continue; }
+        const q = Math.sqrt((x / cr.r[0]) ** 2 + (y / cr.r[1]) ** 2 + (z / cr.r[2]) ** 2); if (q > 1.15 || q < 0.7 || z < -0.5 * cr.r[2]) continue; const R = lireCarte(loin, x, y, z), serres = R > carte.doux(x, y, z) && R > r + 0.01, visage = y < 0.1 * cr.r[1]; if (visage && !(serres && z > 0.45 * cr.r[2])) continue;   /* (le visage ne bouge pas) */
+        const l = visage ? 9 : Math.min(carte.lim(x, y, z), carte.doux(x, y, z)) - GARDE.serre - 0.003, k = serres ? Math.min(l, r - 0.007) : l;   /* (sous des cheveux resserres, le crane s'efface de quelques millimetres) */
+        if (r > k) ecrire(i, ...poser(x, y, z, k, r)); }
+      if (cachees) { const ix = o.geometry.index ? o.geometry.index.array : null, nT = ix ? ix.length : P.count, w = new T.Vector3(0, CZ, -CY).applyMatrix4(Mi); for (let t = 0; t < nT; t += 3) { const T3 = [0, 1, 2].map((q) => (ix ? ix[t + q] : t + q)); if (T3.some((q) => cachees[q] === 1)) T3.forEach((q) => { if (!cachees[q]) { A[q * 3] = w.x; A[q * 3 + 1] = w.y; A[q * 3 + 2] = w.z; cachees[q] = 2; } }); } }
+      P.needsUpdate = true; });
+    return { cheveux, bouges, cornes, frange: 0, diagBL: '', nbCornes: d.setCornes ? d.setCornes.size : -1, cacher: !!C.cacher_cornes };
+  }
+  /* UNE CHEVELURE A PART (l'Enutrof, elle et lui : ses cheveux sont une piece rigide sur la tete, que le jeu cachait des qu'une coiffe arrivait : elle devenait chauve). Meme regle, sur la piece :
+     cheveux, objet : poses dans l'os de la tete ; pre : l'inverse de liaison de cet os ; peau : le corps en pose de liaison. sousCoiffe(..., null) rend la chevelure entiere. */
+  function sousCoiffe(cheveux, peau, crane, objet, pre, cle) {
+    const L = []; cheveux.traverse((k) => { if (k.isMesh && k.visible) L.push(k); }); const CY = crane.c[1], CZ = crane.c[2], v = new T.Vector3(), inv = pre.clone().invert(); cheveux.updateMatrix();
+    L.forEach((k) => { if (!k.userData.posEntiere) { k.geometry = k.geometry.clone(); k.userData.posEntiere = k.geometry.attributes.position.array.slice(); } k.geometry.attributes.position.array.set(k.userData.posEntiere); k.geometry.attributes.position.needsUpdate = true; }); if (!objet) return 0;
+    const U = cheveux.userData, mats = L.map((k) => { const M = k.matrix.clone(); if (k !== cheveux) for (let q = k; q !== cheveux; q = q.parent) M.premultiply(q.parent.matrix); return M.premultiply(inv); });
+    if (!U.loin) { const R0 = new Float32Array(GT), Q0 = new Float32Array(GT), P = peau.geometry.attributes.position, dansCarte = (A) => { const X = v.x, Y = -v.z - CY, Z = v.y - CZ; if (Z < -GARDE.nb * GARDE.pas) return; if (A === Q0 && Z > -0.5 * crane.r[2] && Math.sqrt((X / crane.r[0]) ** 2 + (Y / crane.r[1]) ** 2 + (Z / crane.r[2]) ** 2) > 1.12) return; const k = caseDe(X, Y, Z), r = rho(X, Y, Z); if (r > A[k]) A[k] = r; };
+      L.forEach((k, n) => { const A = k.userData.posEntiere; for (let i = 0; i < A.length; i += 3) { v.set(A[i], A[i + 1], A[i + 2]).applyMatrix4(mats[n]); dansCarte(R0); } }); for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(peau.bindMatrix); dansCarte(Q0); } U.loin = etaler(R0, 2, 6); U.pres = etaler(Q0, 1, 2); }
+    objet.updateMatrix(); objet.traverse((k) => k.updateMatrix()); const carte = carteCoiffe({ crane, dome: 0.35 }, objet, pre, cle, false), auPeau = (x, y, z) => { const p = lireCarte(U.pres, x, y, z); return p > 0.02 ? p + 0.003 : auCrane(crane, x, y, z); }; let n = 0;
+    L.forEach((k, m) => { const A = k.geometry.attributes.position.array, O = k.userData.posEntiere, Mi = mats[m].clone().invert(); for (let i = 0; i < A.length; i += 3) { v.set(O[i], O[i + 1], O[i + 2]).applyMatrix4(mats[m]); const x = v.x, y = -v.z - CY, z = v.y - CZ, q = meche(carte, U.loin, auPeau, crane, x, y, z, rho(x, y, z)); if (!q) continue; v.set(q[0], q[2] + CZ, -(q[1] + CY)).applyMatrix4(Mi); A[i] = v.x; A[i + 1] = v.y; A[i + 2] = v.z; n++; } });
+    return n; }
   /* LES OBJETS DU DOS SOUS LA COIFFE (08/12/2026, la garde et la poignee de l'epee du Iop traversaient l'arriere du crane du Chafer) : comme avec une
      cape, l'objet change de place ; Blender l'a calculee pour chaque coiffe (json, coiffes[cle].dos : une matrice 4 x 4 par objet, dans son repere propre,
      colonnes d'abord), elle s'applique par-dessus sa place du moment (celle d'une cape comprise). La cape retire ce deplacement avant de poser le sien,
@@ -244,7 +328,7 @@ window.coiffesSquelette = (() => {
       const k = new T.Mesh(m.geometry, Array.isArray(m.material) ? faits : faits[0]); k.name = 'coiffe_sq_' + m.name; k.matrixAutoUpdate = false; k.matrix.copy(m.matrixWorld); if (tr.adapte) k.matrix.premultiply(tr.adapte); k.castShadow = false; k.frustumCulled = false; k.raycast = () => {};
       objet.add(k); morceaux++; });
     o.skeleton.bones[iT].add(objet); objet.updateMatrixWorld(true);
-    plein(G); const ch = rentrer(G, d, C);
+    plein(G); const ch = GARDE.on && d.csPlace && !d.fourrure && !/^(wabbitoreilles|appaureole|leg-docteur)$/.test(tr.k || cle) ? garder(G, d, C, objet, o.skeleton.boneInverses[iT].clone().multiply(o.bindMatrix).multiply(vf.M.clone().invert()), tr.k || cle) : rentrer(G, d, C);
     G.userData.coiffeSq = { cle, objet, dos: C.dos || null }; dosPoser(G); return { cle, morceaux, cheveux: ch.cheveux, rentres: ch.bouges, cornes: ch.cornes, frange: ch.frange, diagBL: ch.diagBL, nbCornes: ch.nbCornes, cacher: ch.cacher, retrouves: vf.n + '/' + vf.vus, ajustement: C.ajustement, mesures: C.mesures };
   }
   /* de l'objet porte (« bouftou-coiffe~1 », « leg-bworker ») a la cle du fichier */
@@ -261,5 +345,5 @@ window.coiffesSquelette = (() => {
     if (G.userData.coiffeVoulue === cle) return; G.userData.coiffeVoulue = cle;
     porter(G, G.userData.nomSq, cle).then((r) => { G.userData.coiffeInfo = r; }).catch((e) => console.warn('coiffe', e));
   }
-  return { charger, porter, retirer, maj, cleEquip, dosPoser, dosRetirer, trouver };   /* (trouver : le prechargement a l'accueil, 29zzw, 16/12/2026) */
+  return { charger, porter, retirer, maj, cleEquip, dosPoser, dosRetirer, trouver, sousCoiffe };   /* (trouver : le prechargement a l'accueil, 29zzw, 16/12/2026) */
 })();

@@ -82,11 +82,20 @@ window.enuDessin = window.enuDessin || (() => {
   /* les tenues : une coiffe et une cape a la fois, chargees quand elles sont portees */
   const VERSION_ENU = '20261225b'; /* (la version de ses modeles et de ses tenues, a changer quand l'un d'eux est refait : jamais VERSION_MODELES) */ const FICHIERS = {}, charger = (url) => FICHIERS[url] || (FICHIERS[url] = new Promise((ok, ko) => chargeur.load(url + '?v=' + VERSION_ENU, (gl) => { sansTrait(gl).scene.updateMatrixWorld(true); ok(gl); }, undefined, ko)).catch((e) => { FICHIERS[url] = null; throw e; }));
   const TOUR = { coiffe: 0, cape: 0 };
+  /* SES CHEVEUX SOUS UNE COIFFE (27/12/2026, « la coiffe retire une partie des cheveux, je veux que ce soit clean », Mathieu) : sa chevelure etait cachee des qu'une coiffe arrivait, il n'en restait
+     qu'un bout taille pour le bob, dans le fichier de la coiffe : elle avait l'air chauve. Ce bout s'en va (les derniers points de l'aplat, tous de la couleur des cheveux) et sa vraie chevelure
+     reste, resserree sous la coiffe (sousCoiffe, coiffes-squelette.js). Les oreilles de Wabbit, l'aureole et les lunettes portent deja la chevelure entiere. */
+  const ENTIERES = /^(wabbit|appaureole|leg-docteur)$/, CRANES = { enuDF: { c: [0, -0.05, 1.06], r: [0.27, 0.27, 0.25] }, enuDH: { c: [0, -0.06, 1.12], r: [0.28, 0.29, 0.25] } };
+  function oterReste(x) { const g = x.geometry, uv = g.attributes.uv, n = uv.count; let k = n; while (k > 0 && Math.abs(uv.getX(k - 1) - uv.getX(n - 1)) < 1e-6) k--; if (n - k < 400) return;
+    const I = Array.from(g.index.array), J = []; for (let t = 0; t < I.length; t += 3) if (I[t] < k) J.push(I[t], I[t + 1], I[t + 2]); if (!J.length) { x.visible = false; x.userData.horsCarte = true; return; }
+    const h = new T.BufferGeometry(); Object.entries(g.attributes).forEach(([a, b]) => h.setAttribute(a, b)); h.setIndex(J); x.geometry = h; }
+  function ranger(G, peau, sq, P_) { const D = G.userData, c = D.coiffeSq, ch = P_.cheveux; if (!ch || D.rangePour === c || !(window.coiffesSquelette && coiffesSquelette.sousCoiffe)) return; D.rangePour = c;
+    const sk = peau.skeleton, i = sk.bones.findIndex((b) => b.name === 'mixamorigHead'), sous = c && !ENTIERES.test(c.cle); try { coiffesSquelette.sousCoiffe(ch, peau, CRANES[sq] || CRANES.enuDF, sous ? c.objet : null, sk.boneInverses[i], c ? c.cle : ''); } catch (e) { console.warn('enutrof du dessin : cheveux', e); } D.cheveuxSous = sous; }
   async function porter(G, peau, sq, quoi, cle) { const ch = quoi + 'Sq', D = G.userData, mien = D['tour_' + quoi] = ++TOUR[quoi];
     if (!cle || !FAITES[quoi].includes(cle)) { retirer(G, quoi); D[quoi + 'Info'] = { absente: !!cle, cle: cle || '' }; if (cle && quoi === 'cape') D.capeSq = { pano: cle, absente: true, objets: [] }; return; }
     let gl; try { gl = await charger(DOS + sq + '-' + quoi + '-' + cle + '.glb'); } catch (e) { console.warn('enutrof du dessin : tenue', cle, e); D[quoi + 'Info'] = { absente: true, cle }; return; }
     if (D['tour_' + quoi] !== mien) return; retirer(G, quoi); const sk = peau.skeleton, objets = [];
-    if (quoi === 'coiffe') { const src = gl.scene.getObjectByName('coiffe'), i = sk.bones.findIndex((b) => b.name === 'mixamorigHead'), o = src.clone(true); o.traverse((x) => { if (x.isMesh) habiller(x, String(x.material.name), x.material.map); });
+    if (quoi === 'coiffe') { const src = gl.scene.getObjectByName('coiffe'), i = sk.bones.findIndex((b) => b.name === 'mixamorigHead'), o = src.clone(true), seul = !ENTIERES.test(cle) && window.coiffesSquelette && coiffesSquelette.sousCoiffe; o.traverse((x) => { if (x.isMesh && seul && x.material.name === 'aplat') oterReste(x); if (x.isMesh) habiller(x, String(x.material.name), x.material.map); });
       new T.Matrix4().copy(sk.boneInverses[i]).multiply(src.matrixWorld).decompose(o.position, o.quaternion, o.scale); o.name = 'enu-coiffe'; sk.bones[i].add(o); objets.push(o); D.coiffeSq = { cle, objet: o, objets }; }
     else { const parNom = {}; sk.bones.forEach((b) => { parNom[b.name] = b; });
       gl.scene.traverse((x) => { if (!x.isSkinnedMesh) return; const os = x.skeleton.bones.map((b) => parNom[b.name] || parNom['mixamorig' + b.name]); if (os.some((b) => !b)) { console.warn('enutrof du dessin : os de cape manquant', cle); return; }
@@ -105,7 +114,7 @@ window.enuDessin = window.enuDessin || (() => {
     if (D.coiffeVoulue !== coiffe) { D.coiffeVoulue = coiffe; porter(G, peau, sq, 'coiffe', coiffe); }
     if (D.capeVoulue !== cape) { D.capeVoulue = cape; porter(G, peau, sq, 'cape', cape); }
     const aCoiffe = !!D.coiffeSq, aCape = !!(D.capeSq && D.capeSq.objets.length), L = D.dessin;
-    if (P_.cheveux) P_.cheveux.visible = !aCoiffe; if (P_.coffre) P_.coffre.position.copy(aCape ? P_.coffre.userData.loin : P_.coffre.userData.pres);
+    ranger(G, peau, sq, P_); if (P_.cheveux) P_.cheveux.visible = !aCoiffe || !!D.cheveuxSous; if (P_.coffre) P_.coffre.position.copy(aCape ? P_.coffre.userData.loin : P_.coffre.userData.pres);
     L.bretelles.forEach((x) => { x.visible = !aCape; }); L.barbe.forEach((x) => { x.visible = !aCape; }); }   /* (sous une cape : les bretelles et la barbe taillees avec elle) */
   /* LA PIOCHE PENDANT UN FONDU (le repos vers la marche, un coup vers le repos) : ses os se melangent un par un, et le manche, au bout de la chaine, partait en grand
      cercle devant le visage. Le temps du fondu, le manche va tout droit de la ou il etait a la ou le nouveau geste le veut, et il se tourne sur lui-meme en meme temps */

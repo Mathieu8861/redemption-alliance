@@ -22,7 +22,9 @@ window.sacriArmes = window.sacriArmes || (() => {
   const matiere = (t, map) => MATS[t] || (MATS[t] = SACRI_MODELE.matiere(map, true));   /* (la matiere du Sacrieur : quatre tons a bords nets, le trait dans le maillage) */
   const femme = (I) => (I.femme != null ? !!I.femme : I.sexe ? I.sexe === 'f' : /-f\/?$/.test(String((window.SACRI_MODELE && SACRI_MODELE.dos) || '')));
   const SUIVIS = [];   /* les persos suivis : { I, etat(), theme, tour, L (les pieces), vu } */
-  function caler(s) { const C = CALAGE[femme(s.I) ? 'f' : 'h']; s.L.forEach((q) => { const c = C[q.quoi]; q.o.scale.set(c.k[0] * q.c, c.k[1], c.k[2]); q.o.position.set(c.p[0] * q.c, c.p[1], c.p[2]); q.o.updateMatrix(); }); }
+  /* (27/12/2026 : sa main a lui a ete reduite ; la piece de la main suit sa taille, lue sur le modele : du poignet a la base des doigts, 0,1914 quand le calage a ete fait) */
+  const tailleMain = (q) => { const d = q.quoi === 'main' && q.o.parent && q.o.parent.children.find((x) => /HandIndex1$/.test(x.name)); return d ? d.position.length() / 0.1914 : 1; };
+  function caler(s) { const f = femme(s.I), C = CALAGE[f ? 'f' : 'h']; s.L.forEach((q) => { const c = C[q.quoi], r = f ? 1 : tailleMain(q); q.o.scale.set(c.k[0] * q.c * r, c.k[1] * r, c.k[2] * r); q.o.position.set(c.p[0] * q.c, c.p[1], c.p[2]); q.o.updateMatrix(); }); }
   function retirer(s) { const an = s.I.G && s.I.G.userData.anim; if (an && s.mat && an.peau) an.peau = an.peau.filter((m) => m !== s.mat); s.L.forEach((q) => { if (q.o.parent) q.o.parent.remove(q.o); }); s.L = []; s.mat = null; if (s.I.G) s.I.G.userData.armeSq = ''; }
   async function porter(s, t) { const tour = ++s.tour; s.theme = t; if (!t) { retirer(s); return; }
     let gl; try { gl = await charger(t); } catch (e) { console.warn('gantelets : fichier absent', t, e); if (s.tour === tour) retirer(s); return; }
