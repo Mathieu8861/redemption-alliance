@@ -99,6 +99,21 @@
     const sv = []; G.traverse((o) => { if (o.isBone) sv.push([o, o.position.clone(), o.quaternion.clone(), o.scale.clone()]); });
     const mx = new T.AnimationMixer(G), ac = mx.clipAction(clip); ac.play(); mx.setTime(Math.min(0.999, Math.max(0, pz[1])) * clip.duration);
     return () => { ac.stop(); mx.uncacheRoot(G); sv.forEach(([o, p, q, k]) => { o.position.copy(p); o.quaternion.copy(q); o.scale.copy(k); }); }; };
+  /* LA PHOTO PRISE AVEC LE RENDU DU JEU (27/12/2026, « check si on peut pas optimiser le chargement / lag », Mathieu : un coup de 350 a 390 ms douze secondes apres l'arrivee, puis a chaque portrait) : un second
+     rendu recompilait tous les programmes du perso et renvoyait toutes ses images et ses points a la carte graphique. Le rendu du jeu les a deja. La photo se fait sur un calque a part (jamais sur l'ecran), dans une scene
+     vide, comme avant : les lumieres qu'on y met ont la meme forme que celles du jeu (memes programmes, rien a recompiler) mais eclairent zero, donc la photo sans lumiere reste la meme, au pixel pres.
+     window.PORTRAIT_JEU = false ou ?portraitjeu=0 : le second rendu, comme avant. */
+  const parLeJeu = () => window.PORTRAIT_JEU !== false && !/[?&]portraitjeu=0/.test(location.search) && typeof rendu !== 'undefined' && !!rendu.rendreBrut && rendu.capabilities.isWebGL2 && !!T.WebGLMultisampleRenderTarget && !rendu.getContext().isContextLost();
+  const LUMS = [], eteindre = (sc) => { let n = 0; scene.traverse((o) => { if (!o.isLight) return; let L = LUMS[n]; if (!L || L.type !== o.type) { L = LUMS[n] = new T[o.type](0x000000, 0); L.position.set(0, 1e4, 0); if (L.target) L.target.position.set(0, 0, 0); } L.castShadow = o.castShadow; L.visible = o.visible; if (!o.visible) return; for (let p = o.parent; p; p = p.parent) if (!p.visible) return; n++; sc.add(L); });
+    if (scene.fog) { const F = sc.fog = scene.fog.clone(); if (F.isFog) { F.near = 1e7; F.far = 2e7; } else F.density = 0; } };
+  const photoJeu = (sc, cam, W, H) => { const gl = rendu.getContext(), rt0 = rendu.getRenderTarget(), coul = rendu.getClearColor(new T.Color()), al = rendu.getClearAlpha(), au = rendu.shadowMap.autoUpdate, nu = rendu.shadowMap.needsUpdate, ac = rendu.autoClear; let rt = null;
+    const px = new Uint8Array(W * H * 4);
+    try { eteindre(sc); rendu.setRenderTarget(null); rt = new T.WebGLMultisampleRenderTarget(W, H, { stencilBuffer: true, depthBuffer: true, minFilter: T.NearestFilter, magFilter: T.NearestFilter, generateMipmaps: false }); rt.samples = Math.max(1, gl.getParameter(gl.SAMPLES) || 4); rt.texture.encoding = rendu.outputEncoding;
+      rendu.shadowMap.autoUpdate = false; rendu.shadowMap.needsUpdate = false; rendu.setClearColor(0x000000, 0); rendu.autoClear = true; rendu.setRenderTarget(rt); rendu.rendreBrut(sc, cam); rendu.readRenderTargetPixels(rt, 0, 0, W, H, px);
+    } finally { rendu.setRenderTarget(rt0); rendu.setClearColor(coul, al); rendu.autoClear = ac; rendu.shadowMap.autoUpdate = au; rendu.shadowMap.needsUpdate = nu; if (rt) rt.dispose(); LUMS.forEach((L) => { if (L.parent) L.parent.remove(L); }); sc.fog = null; }
+    const a = document.createElement('canvas'); a.width = W; a.height = H; const x = a.getContext('2d'), im = x.createImageData(W, H), d = im.data;   /* (la carte graphique rend les couleurs multipliees par leur transparence, de bas en haut) */
+    for (let y = 0; y < H; y++) for (let i = (H - 1 - y) * W * 4, j = y * W * 4, f = i + W * 4; i < f; i += 4, j += 4) { const A = px[i + 3]; if (!A) continue; if (A === 255) { d[j] = px[i]; d[j + 1] = px[i + 1]; d[j + 2] = px[i + 2]; } else { d[j] = Math.round(px[i] * 255 / A); d[j + 1] = Math.round(px[i + 1] * 255 / A); d[j + 2] = Math.round(px[i + 2] * 255 / A); } d[j + 3] = A; }
+    x.putImageData(im, 0, 0); a.px = d; return a; };
   const photo = (G, cadre, pz) => {
     const par = G.parent, pos = G.position.clone(), ry = G.rotation.y, sc = new T.Scene();
     const rendre = poser(G, pz !== undefined ? pz : POSES_PHOTO[G.userData.nomSq]);
@@ -108,14 +123,14 @@
     try {
       const os = []; G.traverse((o) => { if (o.isBone) os.push(o.getWorldPosition(new T.Vector3())); });
       const bb = new T.Box3().setFromPoints(os), t = bb.getSize(new T.Vector3()); q = cadre(t, G); const c = q.c || bb.getCenter(new T.Vector3());   /* (q.c : un autre centre, la tete pour le rond de la fiche) */
-      if (!R) { R = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true, stencil: true }); R.setPixelRatio(1); R.setClearColor(0x000000, 0); R.outputEncoding = rendu.outputEncoding; }
-      R.setSize(q.W, q.H, false);
       const cam = new T.PerspectiveCamera(q.fov, q.W / q.H, 0.05, 80); cam.position.copy(c).add(new T.Vector3(Math.sin(q.ang != null ? q.ang : window.__photoAngle != null ? window.__photoAngle : 0.4), q.h, Math.cos(q.ang != null ? q.ang : window.__photoAngle != null ? window.__photoAngle : 0.4)).normalize().multiplyScalar(q.dist)); cam.lookAt(c);
-      R.render(sc, cam);
-      a = document.createElement('canvas'); a.width = q.W; a.height = q.H; a.getContext('2d').drawImage(R.domElement, 0, 0);
+      if (parLeJeu()) try { a = photoJeu(sc, cam, q.W, q.H); } catch (e) { console.warn('photo par le rendu du jeu', e); a = null; }
+      if (!a) { if (!R) { R = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true, stencil: true }); R.setPixelRatio(1); R.setClearColor(0x000000, 0); R.outputEncoding = rendu.outputEncoding; }
+        R.setSize(q.W, q.H, false); R.render(sc, cam);
+        a = document.createElement('canvas'); a.width = q.W; a.height = q.H; a.getContext('2d').drawImage(R.domElement, 0, 0); }
     } finally { caches.forEach((o) => { o.visible = true; }); sc.remove(G); if (par) par.add(G); G.position.copy(pos); G.rotation.y = ry; if (rendre) rendre(); G.updateMatrixWorld(true); }
     if (q.brut) return a;   /* (sans recadrage) */
-    const W = a.width, H = a.height, px = a.getContext('2d').getImageData(0, 0, W, H).data; let x0 = W, y0 = H, x1 = -1, y1 = -1;
+    const W = a.width, H = a.height, px = a.px || a.getContext('2d').getImageData(0, 0, W, H).data; let x0 = W, y0 = H, x1 = -1, y1 = -1;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (px[(y * W + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     if (x1 < 0) return null;
     const coupe = y0 <= 0 || y1 >= H - 1 || x0 <= 0 || x1 >= W - 1, mg = Math.min(x0, W - 1 - x1); x0 = mg; x1 = W - 1 - mg;

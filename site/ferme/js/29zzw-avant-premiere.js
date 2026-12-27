@@ -83,16 +83,21 @@ if (typeof AP_ICI !== 'undefined' && AP_ICI) {
        adresses que le chargement du perso (essai-*.js, capesSquelette, coiffesSquelette), donc en ligne le cache sert ; en local les capes et coiffes gardent
        une adresse neuve a chaque fois (les essais de refonte), seul le modele du perso profite du prechargement. */
     let pre = '';
+    const unJs = (f) => { const L = window.persoJs || (window.persoJs = {}); return L[f] || (L[f] = js(f)); }; window.persoJsPris = async (f) => { const L = window.persoJs || {}, p = L[f]; if (!p) return false; delete L[f]; try { await p; } catch (e) { return false; } return true; };   /* (27/12/2026 : essai-*.js attend ces scripts-la au lieu de les relancer ; charges deux fois, ils relisaient la coiffe entiere) */
     const prechargerAP = async () => {
       if (typeof enAccueil === 'undefined' || !enAccueil || typeof S_ === 'undefined' || !S_ || !S_.perso || typeof classeDe !== 'function') return;
       const cl = classeDe(), f = typeof sexeDe === 'function' && sexeDe() === 'f', eq = S_.equip || {};
       const nom = cl === 'roub' ? (f ? 'ratonF' : 'raton') : (FICH[cl] ? FICH[cl][2][f ? 1 : 0] : null); if (!nom) return;
-      const k = nom + '|' + (eq.coiffe || '') + '|' + (eq.cape || ''); if (k === pre) return; pre = k; lireNormalesGardees();
-      fetch('assets/modeles/essais/persos/' + nom + '-anime.glb?v=' + VERSION_MODELES, { priority: 'low' }).then((r) => r.arrayBuffer()).catch(() => {});
+      /* (27/12/2026, le chargement, Mathieu : l'ancien prechargement demandait le corps sous une autre version que le jeu, et le fichier de capes de base meme avec une cape d'apparat ou des Sous-sols. Tout le monde
+         telechargeait 2 a 4 Mo de corps et 5,7 Mo de capes pour rien. Il demande maintenant les memes adresses que le jeu, ?prechargeold=1 : comme avant) */
+      const avant = /[?&]prechargeold=1/.test(location.search), coi = (!avant && typeof window.apparatCoiffe === 'function' && window.apparatCoiffe()) || '', pano = avant ? '' : (typeof window.apparatCape === 'function' && window.apparatCape()) || ((x) => (typeof window.lookP12 === 'function' && window.lookP12(x, 'cape')) || x)(eq.cape ? String(eq.cape).replace(/-cape.*$/, '') : '');
+      const k = nom + '|' + (eq.coiffe || '') + '|' + (eq.cape || '') + '|' + coi + '|' + pano; if (k === pre) return; pre = k; lireNormalesGardees();
+      const corps = nom + (!avant && typeof CLASSES_STYLE_ICI !== 'undefined' && CLASSES_STYLE_ICI && CLASSES_STYLE.prets.includes(nom) ? '-dessin.glb' : '-anime.glb');
+      fetch('assets/modeles/essais/persos/' + corps + '?v=' + ((!avant && VERSIONS_FICHIERS[corps]) || VERSION_MODELES), { priority: 'low' }).then((r) => r.arrayBuffer()).catch(() => {});
       if (cl === 'roub') return;   /* (le raton : ses pieces viennent avec lui, essai-raton.js) */
-      if (eq.cape) { if (!window.capesSquelette) await js('capes-squelette.js'); try { if (window.capesSquelette) capesSquelette.charger(nom).catch(() => {}); } catch (e) { /* rien */ } }
-      if (eq.coiffe) { if (!window.coiffesSquelette) await js('coiffes-squelette.js');
-        try { const C = window.coiffesSquelette, c = C && C.cleEquip(eq.coiffe); if (c && C.trouver) C.trouver(nom, c).catch(() => {}); } catch (e) { /* rien */ } }
+      if (avant ? eq.cape : pano) { if (!window.capesSquelette) await unJs('capes-squelette.js'); try { if (window.capesSquelette) capesSquelette.charger(nom + (/^p12/.test(pano) ? '-p12' : /^cape[a-z]/.test(pano) ? '-app' : '')).catch(() => {}); } catch (e) { /* rien */ } }   /* (le meme fichier que poserCape, capes-squelette.js) */
+      if (eq.coiffe || coi) { if (!window.coiffesSquelette) await unJs('coiffes-squelette.js');
+        try { const C = window.coiffesSquelette, c = C && (coi || C.cleEquip(eq.coiffe)); if (c && C.trouver) C.trouver(nom, c).catch(() => {}); } catch (e) { /* rien */ } }
     };
     /* (16/12/2026) le lissage des normales du perso refait, garde par le navigateur d'une entree a l'autre (traces/perso-v2/normales-lissees.js), relu ici
      pendant l'accueil : l'entree en partie n'a plus a le recalculer (3 s sur un telephone) */

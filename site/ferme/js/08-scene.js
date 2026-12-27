@@ -4,6 +4,7 @@ const T = THREE;
 const canvas = document.getElementById('scene');
 const rendu = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: /[?&]fluide=0/.test(location.search), powerPreference: 'high-performance' }); /* (02/12/2026 : Yannick et Dino jouent sur la puce graphique intégrée d'un PC qui a sans doute une vraie carte : on demande la plus forte, là où le navigateur veut bien choisir ; 22/12/2026 : l'image n'est plus gardée d'une image à l'autre, une puce de tablette ou de téléphone devait la recopier en entier à chaque fois ; la capture de « Signaler un bug » redessine avant de lire) */
 rendu.setClearColor(0x000000, 0); rendu.setPixelRatio(Math.min(matchMedia('(pointer: coarse)').matches ? 1.5 : 2, window.devicePixelRatio || 1));
+rendu.rendreBrut = rendu.render; /* (27/12/2026 : le rendu de three.js sans ce que le jeu y ajoute ensuite, pour la photo du perso, traces/perso-v2/essai-commun.js) */
 rendu.shadowMap.enabled = true; rendu.shadowMap.type = T.PCFSoftShadowMap;
 rendu.shadowMap.autoUpdate = false; /* la carte des ombres (le tiers du temps de chaque image) n'est redessinee qu'une image sur deux, voir la boucle */
 const scene = new T.Scene();

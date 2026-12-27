@@ -81,6 +81,9 @@ function cpCharger(nom) {   /* la fiche d'un perso et l'image des parties de cha
     const mats = {}; for (const [m, x] of Object.entries(F.materiaux || {})) { if (x.uni) mats[m] = { uni: x.uni }; else { const t = await tex(x.image); if (t) mats[m] = { tex: t, lum: x.lum }; } }
     return { zones: F.zones, mats }; }).catch(() => null));
 }
+/* (27/12/2026, le chargement, Mathieu) : le jeu vient de lire ce corps (chargerSquelette) ; ses parties se lisent dessus, sur une copie de ses noeuds, au lieu de relire et decompresser le fichier entier. ?corpspartage=0 : comme avant */
+window.cpDejaLu = (nom, gl) => { const M = CP_MODELES[nom]; if (!M || !M.devant || COULEURS_PERSO.cache[nom] || !COULEURS_PERSO.fiches.includes(nom) || /[?&]corpspartage=0/.test(location.search)) return;
+  try { COULEURS_PERSO.cache[nom] = Promise.resolve(cpPalette(M, M.devant({ scene: T.SkeletonUtils.clone(gl.scene), animations: gl.animations }))); } catch (e) { console.warn('couleurs ' + nom, e); COULEURS_PERSO.cache[nom] = null; } };
 /* (14/12/2026, « le jaune de ma tenue est pas le meme que IG », puis « le mieux », Mathieu : l'ombre et la lumiere du jeu rendent une couleur choisie environ 22 % plus
    sombre que sa pastille ; elle est relevee d'autant, et ce qui depasse est ramene sans changer la teinte (un jaune vif reste jaune, il ne tourne plus au citron) */
 const CP_GAIN = 1.28;

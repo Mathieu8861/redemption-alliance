@@ -199,7 +199,8 @@ function sansTrait(gl) { if (window.PERSO_SANS_CONTOUR === false || !gl || gl.sa
   vides.forEach((x) => { if (x.parent) x.parent.remove(x); x.geometry.dispose(); }); return gl; }
 async function chargerSquelette(nom, url, h) {
   {
-    try { const gl = await new Promise((ok, ko) => chargeur.load(url + '?v=' + VERSION_MODELES, ok, undefined, ko)); if (/^enuD[FH]/.test(nom)) sansTrait(gl); preparerSquelette(gl.scene, nom);
+    try { const lu = window.corpsLu && window.corpsLu.url === url ? window.corpsLu.gl : null; window.corpsLu = null; const gl = lu || await new Promise((ok, ko) => chargeur.load(url + '?v=' + VERSION_MODELES, ok, undefined, ko)); /* (corpsLu, 27/12/2026 : le corps que essai-*.js vient de lire pour ses couleurs, sans y toucher ; il etait lu et decompresse trois fois a chaque arrivee) */
+      if (typeof window.cpDejaLu === 'function') window.cpDejaLu(nom, gl); if (/^enuD[FH]/.test(nom)) sansTrait(gl); preparerSquelette(gl.scene, nom);
       gl.scene.updateMatrixWorld(true); const hips = gl.scene.getObjectByName('mixamorigHips');
       const vit = {}, impacts = {}, trajets = {}; gl.animations.forEach((c) => { if (familleDe(c.name) === 'roulade') trajets[c.name] = trajet(c, hips); vit[c.name] = surPlace(c, hips); });
       if (ALLURES[nom]) gl.animations.forEach((c) => { const x = ALLURES[nom][familleDe(c.name)]; if (x) vit[c.name] = x; });
