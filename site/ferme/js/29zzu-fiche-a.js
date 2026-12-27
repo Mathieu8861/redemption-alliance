@@ -48,7 +48,11 @@ function ficheAPoser() {
    sous les filtres, sept facons de trier et le sens (fleche) ; le choix est garde dans ce navigateur. « Conseille » garde l'ordre du jeu (nouvelles pieces,
    puis celles qui sont mieux que les tiennes, puis le niveau). Les objets de quete restent en tete, les cases vides au bout. */
 const TRI_SAC = [['conseil', 'Conseillé'], ['niveau', 'Niveau'], ['prix', 'Prix'], ['nom', 'A à Z'], ['rarete', 'Rareté'], ['jet', 'Jet'], ['type', 'Type']]; /* (« par niveau, prix, A a Z etc », Mathieu ; Prix : ce que rapporte la revente) */
-const triSacLire = () => { try { const t = JSON.parse(localStorage.getItem('ferme-tri-sac') || '{}'); return { m: TRI_SAC.some(([k]) => k === t.m) ? t.m : 'conseil', inv: !!t.inv }; } catch (e) { return { m: 'conseil', inv: false }; } };
+/* PAR NIVEAU, PUIS PAR JET, SANS RIEN TOUCHER (27/12/2026, « de base, fais en sorte que ce soit automatique, le niveau et le jet qui fassent remonter un item dans l'inventaire, et ensuite on trie par type d'item, sa rarete etc », Mathieu) :
+   le tri de depart n'est plus l'ordre du jeu ; les autres tris gardent cet ordre a l'interieur de chaque groupe. Avec la DA bois (son compte) ; chez les joueurs, « Conseille » comme avant. */
+const triAuto = () => { const ici = typeof DA !== 'undefined' && !!DA.on; if (ici && TRI_SAC[0][1] === 'Conseillé') TRI_SAC.splice(0, TRI_SAC.length, ['conseil', 'Niveau et jet'], ['type', 'Type'], ['rarete', 'Rareté'], ['jet', 'Jet'], ['prix', 'Prix'], ['nom', 'A à Z']); return ici; };
+const triJet = (k) => Math.round(qualiteJet(k) * 100) + Math.round((typeof cristauxDe === 'function' ? cristauxDe(k).p : 0) || 0);
+const triSacLire = () => { triAuto(); try { const t = JSON.parse(localStorage.getItem('ferme-tri-sac') || '{}'); return { m: TRI_SAC.some(([k]) => k === t.m) ? t.m : 'conseil', inv: !!t.inv }; } catch (e) { return { m: 'conseil', inv: false }; } };
 function ficheATrier(carte) {
   const sac = carte.querySelector('.fp-sac'), filtres = carte.querySelector('.fp-filtres'); if (!sac || !filtres) return;
   const t = triSacLire();
@@ -66,10 +70,10 @@ function ficheATrier(carte) {
 function ficheARanger(sac) {
   const t = triSacLire(), pleines = [...sac.querySelectorAll('.fp-case.plein')], quete = pleines.filter((c) => (c.dataset.fpSel || '').startsWith('q:')), pieces = pleines.filter((c) => !quete.includes(c));
   pieces.forEach((c, i) => { if (c.dataset.rang === undefined) c.dataset.rang = i; }); /* (l'ordre du jeu, pour « Conseille ») */
-  const EMP = EMPLACEMENTS_PERSO.map(([e]) => e), rar = (o) => (o.leg ? 2 : o.rare ? 1 : 0);
-  const cle = { conseil: () => 0, nom: () => 0, niveau: (o) => o.niv, rarete: (o) => rar(o) * 1000 + o.niv, jet: (o, k) => qualiteJet(k), type: (o) => -EMP.indexOf(o.emp) * 1000 + o.niv, prix: (o, k) => reventeObjet(k) }[t.m];
+  const auto = triAuto(), EMP = EMPLACEMENTS_PERSO.map(([e]) => e), rar = (o) => (o.leg ? 2 : o.rare ? 1 : 0);
+  const cle = { conseil: () => 0, nom: () => 0, niveau: (o) => o.niv, rarete: (o) => rar(o) * 1000 + o.niv, jet: (o, k) => (auto ? triJet(k) : qualiteJet(k)), type: (o) => -EMP.indexOf(o.emp) * 1000 + o.niv, prix: (o, k) => reventeObjet(k) }[t.m];
   pieces.sort((a, b) => { const ka = a.dataset.fpSel, kb = b.dataset.fpSel, oa = obj(ka), ob = obj(kb); let d = 0;
-    if (t.m === 'nom' && oa && ob) d = String(oa.nom).localeCompare(String(ob.nom), 'fr', { sensitivity: 'base' }); else if (t.m !== 'conseil' && oa && ob) d = cle(ob, kb) - cle(oa, ka); if (!d) d = (+a.dataset.rang) - (+b.dataset.rang); return t.inv ? -d : d; });
+    if (t.m === 'nom' && oa && ob) d = String(oa.nom).localeCompare(String(ob.nom), 'fr', { sensitivity: 'base' }); else if (t.m !== 'conseil' && oa && ob) d = cle(ob, kb) - cle(oa, ka); if (!d && auto && oa && ob) d = ob.niv - oa.niv || triJet(kb) - triJet(ka) || rar(ob) - rar(oa) || EMP.indexOf(oa.emp) - EMP.indexOf(ob.emp); if (!d) d = (+a.dataset.rang) - (+b.dataset.rang); return t.inv ? -d : d; });
   const vides = [...sac.querySelectorAll('.fp-case:not(.plein)')]; sac.append(...quete, ...pieces, ...vides);
 }
 (() => {
