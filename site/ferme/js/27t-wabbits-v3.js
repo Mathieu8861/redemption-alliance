@@ -14,9 +14,11 @@ const WAB_V3 = { wabbit: ['wabbit', 1.35], wabbitFonceur: ['wabbit', 1.35], wabb
   wabbitSorciere: ['wabbit-sorciere', 1.75], gwandWabbit: ['gwand-wabbit', 2.3], waWabbit: ['wa-wabbit', 2.7] };
 /* (la vitesse naturelle de leur dandinement par unite de hauteur, imprimee par wabbits-anime.py ; le jeu la multiplie par la hauteur en jeu) */
 const ALLURE_W3 = { wabbit: [0.2258, 0.4457], 'wabbit-noir': [0.2258, 0.4457], 'wabbit-squelette': [0.2092, 0.4131], 'wo-wabbit': [0.2211, 0.4366], 'wabbit-sorciere': [0.1924, 0.3799], 'gwand-wabbit': [0.2258, 0.4457], 'wa-wabbit': [0.2103, 0.4152] };
+/* (27/12/2026, « le chapeau du Wa Wabbit, il faut lui mettre sur la tete », Mathieu : la couronne-coussin tenait sur la pointe du crane ; elle descend jusqu'aux sourcils, blender/chapeau-wa.py. Sur son compte d'abord ; true pour tous) */
+const CHAPEAU_WA = P12_ICI;
 const NOMS_WB3 = new Set(Object.values(WAB_V3).map(([n]) => n + '-v3'));
 for (const [n, h] of new Map(Object.values(WAB_V3).map((x) => [x[0], x]))) {
-  SQUELETTES_A_CHARGER.push([n + '-v3', 'assets/modeles/jeu/' + n + '-anime.glb?f=' + VERSION_FW3, h[1]]); VITESSE_FAMILLE[n + '-v3'] = 1.0;
+  SQUELETTES_A_CHARGER.push([n + '-v3', 'assets/modeles/jeu/' + n + (n === 'wa-wabbit' && CHAPEAU_WA ? '-anime-b.glb?f=' : '-anime.glb?f=') + VERSION_FW3, h[1]]); VITESSE_FAMILLE[n + '-v3'] = 1.0;
   ALLURES[n + '-v3'] = { marche: ALLURE_W3[n][0] * h[1], course: ALLURE_W3[n][1] * h[1] }; ALLURE_MAX_PAR[n + '-v3'] = 2.0;
 }
 const chargerSquelette_wb3 = chargerSquelette; chargerSquelette = async function (nom, url, h) { await chargerSquelette_wb3(nom, url, h); const M = MODELES[nom];

@@ -6,11 +6,15 @@
    vies, degats, sorts, delais, allures et tailles restent ceux d'avant. Seuls le corps et ses couleurs sont remplaces (le rendu de nos monstres, 27zb-style-dessin.js).
    Si un fichier manque, l'ancien modele est charge a la place. */
 if (P12_LA && window.ELANCES12) {
-const VERSION_TR = '20261227g', matiereTr = window.ELANCES12.matiereEl;
+const VERSION_TR = '20261227h', matiereTr = window.ELANCES12.matiereEl;
 const TRIBU_EL = { 'tetard-v2': 'tetard', 'crapaud-v2': 'crapaud', 'fouette-v2': 'fouette', 'triton-v2': 'triton', 'axolotl-v2': 'axolotl', 'croco-vase': 'crocovase', piranha: 'piranha', brochet: 'brochet', silure: 'silure', 'croco-boss': 'crocoboss' };
 const peauTr = (map) => { if (map) { map.encoding = T.LinearEncoding; map.magFilter = map.minFilter = T.NearestFilter; map.generateMipmaps = false; map.needsUpdate = true; } return map || null; };
+/* LE MACHEFANGE (27/12/2026, Mathieu). « Remets-le » : son coup de queue a 360 degres ne partait jamais, il se bat a 4,6 cases et n'attendait qu'a 3,5 ; il part maintenant
+   quand tu es a moins de 4,7 cases, et sa queue tendue atteint le cercle. « Courir a 4 pattes comme un guepard, 2 par 2, comme une bete acharnee qui te fonce dessus » : son
+   galop (blender/tribu-mare/galop.py, a relancer apres chaque export du corps), a sa vraie vitesse, en poursuite, a l'assaut de sa ronde et en frenesie. */
+const GALOP_TR = 7.143; MONSTRES.crocoBoss.queue360 = Object.assign({}, KIT_CROCO.queue, { R: 5, avance: true }); MONSTRES.crocoBoss.galop = GALOP_TR; ALLURES['tr-crocoboss'] = Object.assign({}, ALLURES['croco-boss'], { course: GALOP_TR });
 /* charge sous un nom a part, pour que les anciennes peintures (peindreV2, habillerB) ne le recouvrent pas, puis range sous son vrai nom */
-const chTr = chargerSquelette; chargerSquelette = async function (nom, url, h) { const f = TRIBU_EL[nom]; if (!f) return chTr(nom, url, h); const q = 'tr-' + f; if (ALLURES[nom]) ALLURES[q] = ALLURES[nom];
+const chTr = chargerSquelette; chargerSquelette = async function (nom, url, h) { const f = TRIBU_EL[nom]; if (!f) return chTr(nom, url, h); const q = 'tr-' + f; if (ALLURES[nom] && !ALLURES[q]) ALLURES[q] = ALLURES[nom];
   await chTr(q, 'assets/modeles/jeu/' + f + '-elance.glb?f=' + VERSION_TR, h); const M = MODELES[q]; delete MODELES[q]; if (!M) return chTr(nom, url, h);
   M.traverse((o) => { if (o.isSkinnedMesh && o.name !== 'contour') o.material = matiereTr(new T.MeshToonMaterial({ color: '#ffffff', map: peauTr(o.material.map), gradientMap: grad, skinning: true, side: T.DoubleSide })); });
   M.userData.tribuEl = true; MODELES[nom] = M; };

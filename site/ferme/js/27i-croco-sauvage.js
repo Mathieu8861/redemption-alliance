@@ -152,15 +152,16 @@ const blesserPersoCroco = blesserPerso; blesserPerso = function (n, mo) {
 /* le coup de queue a 360 degres */
 function capQueue(mo, ctx) {
   const Q = mo.d.queue360; if (!Q || mo.etat !== 'actif' || mo.plonge || mo.geste || mo.rueeOn) return; const { pp, sortPret } = ctx;
+  if (Q.avance && (ctx.bloque || mo.bloqueT > 0)) { mo.queueT = (mo.queueT == null ? Q.periode - 3 : mo.queueT) + ctx.dt; return; } /* (sa recharge court aussi pendant ses autres sorts : sinon il ne partait qu'une fois par combat, 27/12/2026) */
   if (!sortPret('queueT', Q.periode * (mo.frenesie ? mo.d.frenesie.sorts : 1)) || Math.hypot(pp.x - mo.x, pp.z - mo.z) > Q.R - 0.3) return; /* (pret, il attend que tu sois tout pres) */
   const an = mo.m.userData.anim, c0 = combat, x0 = mo.x, z0 = mo.z; mo.queueT = 0; mo.ry = Math.atan2(pp.x - mo.x, pp.z - mo.z);
   mo.bloqueT = Q.prepa + Q.tour + 0.3; mo.cd = Math.max(mo.cd || 0, Q.prepa + Q.tour + 0.2);
   if (an && an.F.queue) { jouerAnim(an, an.F.queue[0], 0.12); mo.geste = { t: 0, d: Q.prepa + Q.tour + 0.2 }; }
   if (!c0.queueVu) { c0.queueVu = true; toast(leNom(mo.d) + ' arme sa queue pour tout faucher autour de lui : sors du cercle bleu !', 'alerte'); }
-  let t = 0; const fin = () => { mo.tourne = 0; mo.hop = 0; return true; };
+  let t = 0; const T0 = Q.prepa - (Q.avance ? Q.tour * 0.5 : 0), fin = () => { mo.tourne = 0; mo.hop = 0; return true; }; /* (avance, 27/12/2026 : le tour part plus tot, sa queue passe sur toi a l'instant ou le cercle frappe ; le cercle, lui, ne change pas) */
   effets.push((dt) => { t += dt; if (combat !== c0 || c0.fin || mo.etat !== 'actif') return fin();
-    if (t < Q.prepa) { const a = Math.min(1, t / Q.prepa), e = a * a * (3 - 2 * a); mo.tourne = -1.2 * e; return false; } /* (il arme, le corps tourne en arriere) */
-    const u = Math.min(1, (t - Q.prepa) / Q.tour), e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2; mo.tourne = -1.2 + e * (Math.PI * 2 + 1.2); mo.hop = 0.3 * Math.sin(u * Math.PI); /* (il accelere puis freine : un vrai tour, lisible) */
+    if (t < T0) { const a = Math.min(1, t / T0), e = a * a * (3 - 2 * a); mo.tourne = -1.2 * e; return false; } /* (il arme, le corps tourne en arriere) */
+    const u = Math.min(1, (t - T0) / Q.tour), e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2; mo.tourne = -1.2 + e * (Math.PI * 2 + 1.2); mo.hop = 0.3 * Math.sin(u * Math.PI); /* (il accelere puis freine : un vrai tour, lisible) */
     const b = mo.ry + mo.tourne + Math.PI, r = Q.R * 0.85, q = { x: mo.x + Math.sin(b) * r, z: mo.z + Math.cos(b) * r }, yq = solA(q.x, q.z); /* (le bout de la queue rase le sol) */
     if (Math.random() < dt * 40) poussiere(q.x, yq, q.z, 2, 0.6, '#b8a888');
     emettre(FX_VIF, 2, { x: q.x, y: yq + 0.6, z: q.z, r: 0.3, v: [Math.cos(b) * 7, 0.5, -Math.sin(b) * 7], vie: [0.15, 0.3], taille: [0.08, 0.03], c: ['#ffffff', '#dfefff'], a: 0.8, etire: 0.05 });
@@ -296,7 +297,7 @@ function capRode(mo, ctx) {
       if (!c0.rodeVu) { c0.rodeVu = true; toast(leNom(mo.d) + ' te tourne autour... puis se jette sur toi !', 'alerte'); } }
     if (phase === 1 && t < T1 + T2) { const u = (t - T1) / T2; th += sens * R.vTour * dt; const r = r0 + (R.R - r0) * Math.min(1, u * 2.5); let gx = p.x + Math.sin(th) * r, gz = p.z + Math.cos(th) * r; { const ex = gx - mo.x, ez = gz - mo.z, el = Math.hypot(ex, ez), mx = R.vAssaut * dt; if (el > mx) { gx = mo.x + ex / el * mx; gz = mo.z + ez / el * mx; } } /* (il te suit a sa vitesse d'assaut : un bond du perso le faisait sauter avec lui d'une image a l'autre, 12/12/2026) */ const q = pointValide(mo.x, mo.z, gx, gz); mo.x = q.x; mo.z = q.z;
       mo.ry = Math.atan2(p.x - mo.x, p.z - mo.z); /* (il te tourne autour en te fixant) */ return false; }
-    if (phase === 1) { phase = 2; const co = an && an.F.course && (an.F.course[1] || an.F.course[0]), a3 = co ? jouerAnim(an, co, 0.15) : null; if (a3) a3.timeScale = 1.6; }
+    if (phase === 1) { phase = 2; const co = an && an.F.course && (an.F.course[1] || an.F.course[0]), a3 = co ? jouerAnim(an, co, 0.15) : null; if (a3) a3.timeScale = mo.d.galop ? R.vAssaut / mo.d.galop : 1.6; }
     const d = Math.hypot(p.x - mo.x, p.z - mo.z), arret = (mo.d.portee || 4.6) - 0.2; mo.ry = Math.atan2(p.x - mo.x, p.z - mo.z); /* (il fonce sur toi) */
     if (d > arret && t < T1 + T2 + 1.2) { const pas = Math.min(d - arret, R.vAssaut * dt), q = pointValide(mo.x, mo.z, mo.x + Math.sin(mo.ry) * pas, mo.z + Math.cos(mo.ry) * pas); mo.x = q.x; mo.z = q.z;
       if (Math.random() < dt * 14) poussiere(mo.x, solA(mo.x, mo.z), mo.z, 1, 0.6, '#9a8a70'); return false; }
