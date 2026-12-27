@@ -507,23 +507,26 @@ function bondMoon(x0, z0, R, st) {
   const L0 = Math.hypot(cible.x - de.x, cible.z - de.z), a = L0 > 0.05 ? Math.atan2(cible.x - de.x, cible.z - de.z) : paysanMesh.rotation.y, dx = Math.sin(a), dz = Math.cos(a), recul = Math.min(2.0, L0);
   const x = cible.x - dx * recul, z = cible.z - dz * recul, y = solA(cible.x, cible.z); /* (il retombe un peu avant : c'est la caisse du marteau qui tombe au centre) */
   chemin = []; arrivee = null; combat.ordre = false; u.angle = a; paysanMesh.rotation.y = a; u.charge = true; u.enVol = true; /* (en l'air : rien ne l'atteint, 07/11/2026) */
-  const V = VISUELS['equipements-moon'] && VISUELS['equipements-moon'].getObjectByName('Arme_epee_moon'), propre = !V, mart = V ? V.clone(true) : armeJet('hache', 1.1);
+  const DM = typeof legDessine === 'function' && legDessine('moon') ? LEG_DESSIN.moon : null; /* (27/12/2026 : son dessin refait, 29zzzzze-leg-dessine.js ; memes degats, meme saut) */
+  const V = VISUELS['equipements-moon'] && VISUELS['equipements-moon'].getObjectByName('Arme_epee_moon'), propre = !V, mart = V ? (DM ? DM.marteau(V) : V.clone(true)) : armeJet('hache', 1.1);
   const ranger = () => { if (propre) jeter(mart); else scene.remove(mart); }; /* (le clone partage les maillages du modele charge : on ne les libere pas) */
   mart.rotation.order = 'YXZ'; mart.scale.setScalar(V ? 1.9 : 1); mart.traverse((o) => { o.raycast = () => {}; }); scene.add(mart);
-  poussiere(de.x, de.y, de.z, 8, 0.9, '#d8c6a0'); onde(de.x, de.y, de.z, 1.4, '#f4e2b0', 0.3, 0.7); secousse(0.06, 0.15);
+  const abat = (k) => k < 0.72 ? -0.45 - 0.25 * Math.sin(k / 0.72 * Math.PI) : -0.45 + 2.2 * Math.min(1, (k - 0.72) / 0.28) ** 2; let lance = false;
+  if (DM) DM.envol(de); else { poussiere(de.x, de.y, de.z, 8, 0.9, '#d8c6a0'); onde(de.x, de.y, de.z, 1.4, '#f4e2b0', 0.3, 0.7); } secousse(0.06, 0.15);
   let t = 0, frappe = false, trace = 0;
   effets.push((dt) => { t += dt; if (combat !== c0) { ranger(); u.charge = false; u.enVol = false; return true; }
     const k = Math.min(1, t / D), X = de.x + (x - de.x) * k, Z = de.z + (z - de.z) * k, cel = caseIci(X, Z); u.y = hauteurSol(X, Z, cel);
     if (!frappe) { paysanMesh.position.set(X, u.y + hauteurBondMoon(k) * BOND_MOON.haut, Z); paysanMesh.rotation.y = a; }
-    const sw = k < 0.72 ? -0.45 - 0.25 * Math.sin(k / 0.72 * Math.PI) : -0.45 + 2.2 * Math.min(1, (k - 0.72) / 0.28) ** 2; /* (leve au-dessus de la tete, un peu en arriere, puis abattu vers l'avant) */
+    const sw = abat(k); /* (leve au-dessus de la tete, un peu en arriere, puis abattu vers l'avant) */
     const P = paysanMesh.position; mart.position.set(P.x + dx * 0.25, P.y + 1.0, P.z + dz * 0.25); mart.rotation.set(Math.min(1.75, sw), a, 0);
-    if ((trace += dt) > 0.03 && k > 0.72 && !frappe) { trace = 0; lueur(mart.localToWorld(new T.Vector3(0, 1.17, 0)), '#ffd27a', 1.2, 0.25); }
+    if (DM && !lance && k >= DM.T0) { lance = true; const m1 = V ? 1.17 * 1.9 : 1.17, yF = solA(x, z); DM.croissant(D, (q) => { const px = de.x + (x - de.x) * q + dx * 0.25, pz = de.z + (z - de.z) * q + dz * 0.25, py = yF + hauteurBondMoon(q) * BOND_MOON.haut + 1, w = Math.min(1.75, abat(q)), h = Math.sin(w) * m1; return [new T.Vector3(px + dx * h, py + Math.cos(w) * m1, pz + dz * h), new T.Vector3(px, py, pz)]; }); } /* (le chemin de la caisse, du haut jusqu'au sol) */
+    if (!DM && (trace += dt) > 0.03 && k > 0.72 && !frappe) { trace = 0; lueur(mart.localToWorld(new T.Vector3(0, 1.17, 0)), '#ffd27a', 1.2, 0.25); }
     if (k < 1) return false;
     if (!frappe) { frappe = true; u.charge = false; u.enVol = false; if (cel && praticable(cel)) u.cellule = cel; P.y = u.y;
-      impactMarteau(cible.x, y, cible.z); solFendu(cible.x, y, cible.z, R); mottes(cible.x, y, cible.z, 12, 1.2); poussiere(cible.x, y, cible.z, 14, R, '#d8c6a0');
+      let colle = 0; if (!DM) { impactMarteau(cible.x, y, cible.z); solFendu(cible.x, y, cible.z, R); mottes(cible.x, y, cible.z, 12, 1.2); poussiere(cible.x, y, cible.z, 14, R, '#d8c6a0'); } else son('boom', undefined, 2);
       if (!c0.fin) c0.monstres.slice().forEach((o) => { if (o.etat !== 'actif' || Math.hypot(o.x - cible.x, o.z - cible.z) > R + 0.25 * (o.d.ombre || 1)) return;
-        etoileImpact(new T.Vector3(o.x, o.m.position.y + o.haut * 0.5, o.z), 1.1, '#ffd27a'); blesser(o, Math.round(st.deg * 3), true); if (o.etat === 'actif') o.bloqueT = Math.max(o.bloqueT || 0, (o.d.boss ? 0.5 : 1) * mxc()); }); }
-    const r = t - D; if (r > 0.35) mart.scale.multiplyScalar(Math.max(0, 1 - dt * 8)); /* (le marteau reste un instant, puis disparait) */
+        if (!DM) etoileImpact(new T.Vector3(o.x, o.m.position.y + o.haut * 0.5, o.z), 1.1, '#ffd27a'); blesser(o, Math.round(st.deg * 3), true); if (o.etat === 'actif') { const cb = (o.d.boss ? 0.5 : 1) * mxc(); o.bloqueT = Math.max(o.bloqueT || 0, cb); colle = Math.max(colle, cb); } }); if (DM) DM.impact(cible.x, y, cible.z, R, colle || 0.5); } /* (les cailloux flottent le temps de l'etourdissement) */
+    const r = t - D; if (DM) { if (!DM.ranger(mart, r, V ? 1.9 : 1)) return false; ranger(); return true; } if (r > 0.35) mart.scale.multiplyScalar(Math.max(0, 1 - dt * 8)); /* (le marteau reste un instant, puis disparait) */
     if (r > 0.6) { ranger(); return true; } return false; });
 }
 function majLegendaire(dt) { /* la recharge des deux sorts legendaires */
