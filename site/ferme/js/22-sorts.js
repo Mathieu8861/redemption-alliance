@@ -1033,9 +1033,9 @@ function sortCorail(x, y, z, S, st) {
       if (Math.random() < dt * 10) emettre(FX_LUM, 1, { x: P.x + (Math.random() - 0.5) * 1.6, y: P.y + 0.2, z: P.z + (Math.random() - 0.5) * 1.6, r: 0.05, v: [0, 1.4, 0], dv: 0.2, vie: [0.5, 0.9], taille: [0.12, 0.03], c: ['#ffffff', '#9fe4ff'], a: 0.85 }); /* des bulles qui montent */
       return false; });
   } else if (cl === 'cra') { /* le geyser : le cercle bleu, 0,6 s, puis le jet ; les monstres touches projetes et sonnes */
-    const c0 = c; onde(x, y + 0.05, z, S.zone, '#5cc8f0', 0.6, 0.5); let t = 0, parti = false;
+    const c0 = c, DG = typeof legDessine === 'function' && legDessine('geyser'); if (DG) LEG_DESSIN.geyser.lancer(x, y, z, S.zone); else onde(x, y + 0.05, z, S.zone, '#5cc8f0', 0.6, 0.5); let t = 0, parti = false; /* (DG : son dessin refait, 29zzzzze-leg-dessine.js) */
     effets.push((dt) => { t += dt; if (combat !== c0 || c0.fin) return true; if (t < 0.6) return false;
-      if (!parti) { parti = true; geyserEau(x, y, z, S.zone * 0.55, ['#2aa8e0', '#bdf0ff', '#16608f']); secousse(0.08, 0.2); son('sort');
+      if (!parti) { parti = true; if (!DG) geyserEau(x, y, z, S.zone * 0.55, ['#2aa8e0', '#bdf0ff', '#16608f']); secousse(0.08, 0.2); son('sort');
         c0.monstres.forEach((o) => { if (o.etat === 'actif' && Math.hypot(o.x - x, o.z - z) < S.zone) { blesser(o, Math.round(st.deg * 2.5), true); if (o.etat === 'actif') { o.bloqueT = Math.max(o.bloqueT || 0, (o.d.boss ? 0.5 : 1) * mxc()); } } }); }
       return true; });
   } else if (cl === 'osa') { /* la galvanisation : un filet d'eau file en arc de sa main vers son Bouftou, qui grossit, chevrons de bonus, bulles autour
