@@ -11,7 +11,7 @@
 function typesDeVague(n) {
   const T0 = new Set(); try { compoTotale(n).forEach(([t]) => T0.add(t)); } catch (e) { /* rien */ }
   try { (PHASES_BOSS[n] || []).forEach((p) => p.L.forEach(([t]) => T0.add(t))); } catch (e) { /* rien */ }
-  [...T0].forEach((t) => { const M = MONSTRES[t]; if (!M) return; [].concat(M.renforts ? [M.renforts[0]] : [], M.renfortsRage ? [M.renfortsRage[0]] : [], M.invoque ? M.invoque.types || [] : [], M.affaibli ? [M.affaibli.invoque] : [], M.enracine ? (M.enracine.types || []) : []).forEach((x) => { if (MONSTRES[x]) T0.add(x); }); });
+  [...T0].forEach((t) => { const M = MONSTRES[t]; if (!M) return; [].concat(M.renforts ? [M.renforts[0]] : [], M.renfortsRage ? [M.renfortsRage[0]] : [], M.invoque ? M.invoque.types || [] : [], M.affaibli ? [].concat(M.affaibli.invoque) : [], M.enracine ? (M.enracine.types || []) : []).forEach((x) => { if (MONSTRES[x]) T0.add(x); }); });
   return [...T0];
 }
 const PRECH_FEU = { fait: false };
