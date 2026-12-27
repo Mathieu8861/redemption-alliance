@@ -60,22 +60,24 @@ function lanceOsJuicy(pt, st) {
   const pp = paysanMesh.position, u = paysanMesh.userData, c0 = combat, a = Math.hypot(pt.x - pp.x, pt.z - pp.z) > 0.05 ? Math.atan2(pt.x - pp.x, pt.z - pp.z) : paysanMesh.rotation.y, dir = new T.Vector3(Math.sin(a), 0, Math.cos(a));
   chemin = []; arrivee = null; combat.ordre = false; u.angle = a; paysanMesh.rotation.y = a; u.attaque = { t: 0, classe: classeDe(), base: a, tour: false, surFrappe: () => {} }; /* (le geste de lancer) */
   const p0 = pp.clone(), de = pp.clone().addScaledVector(dir, 0.5), fin = pp.clone().addScaledVector(dir, porteeLance()); de.y += 1.8; fin.y = solA(fin.x, fin.z) + 0.3; /* (elle part plus haut : a 1,15, elle passait cachee derriere les monstres) */
-  const os = lanceOs(), touches = new Set(), vol = 0.45, avant = new T.Vector3(); os.scale.setScalar(1.0); os.position.copy(de); os.lookAt(fin); sansClic(os); scene.add(os);
-  secousse(0.06, 0.14); flashLumiere(de.x, de.y, de.z, '#bfffe8', 2, 5, 0.25); anneauSouffle(de.clone().addScaledVector(dir, 0.4), dir, 0.08, 0.7, 0.16, '#c8fff0', 0.85); son('arc', undefined, 0, -400);
+  const DL = classeDe() === 'cra' && typeof legDessine === 'function' && legDessine('lance') ? LEG_DESSIN.lance : null; /* (DL : son dessin refait, 29zzzzze-leg-dessine.js) */
+  const os = DL ? DL.lance() : lanceOs(), touches = new Set(), vol = 0.45, avant = new T.Vector3(); os.scale.setScalar(1.0); os.position.copy(de); os.lookAt(fin); sansClic(os); scene.add(os);
+  secousse(0.06, 0.14); if (DL) DL.lancer(de, fin, vol); else { flashLumiere(de.x, de.y, de.z, '#bfffe8', 2, 5, 0.25); anneauSouffle(de.clone().addScaledVector(dir, 0.4), dir, 0.08, 0.7, 0.16, '#c8fff0', 0.85); } son('arc', undefined, 0, -400);
   let t = 0, sillage = 0; effets.push((dt) => { t += dt; if (combat !== c0) { jeter(os); return true; } const k = Math.min(1, t / vol); avant.copy(os.position); os.position.lerpVectors(de, fin, k); os.position.y += Math.sin(k * Math.PI) * 0.35;
     if (os.position.distanceToSquared(avant) > 1e-6) os.lookAt(os.position.clone().multiplyScalar(2).sub(avant));
-    const P = os.position; emettre(FX_LUM, 1, { x: P.x, y: P.y, z: P.z, vie: [0.05, 0.06], taille: [1.0, 0.7], c: ['#bfffe8', '#2fbf8a'], a: 0.6 }); /* (l'aura) */
+    const P = os.position; if (DL) DL.vol(os, Math.hypot(P.x - p0.x, P.z - p0.z) / 2, k, solA(P.x, P.z)); else { emettre(FX_LUM, 1, { x: P.x, y: P.y, z: P.z, vie: [0.05, 0.06], taille: [1.0, 0.7], c: ['#bfffe8', '#2fbf8a'], a: 0.6 }); /* (l'aura) */
     for (let i = 0; i < 3; i++) { const q = (i + 0.5) / 3, x = avant.x + (P.x - avant.x) * q, y = avant.y + (P.y - avant.y) * q, z = avant.z + (P.z - avant.z) * q; /* (la trainee) */
       emettre(FX_VIF, 1, { x, y, z, vie: [0.18, 0.28], taille: [0.24, 0.04], c: ['#7fe8c0', '#1f8a6a'], a: 0.95 }); emettre(FX_VIF, 1, { x, y, z, vie: [0.1, 0.16], taille: [0.1, 0.02], c: ['#ffffff', '#5fe8b0'], a: 1 }); } /* (une trainee opaque vert d'eau : en lumiere, elle disparaissait sur le sable clair) */
     for (let i = 0; i < 2; i++) { const s = t * 38 + i * Math.PI, r = 0.3; emettre(FX_VIF, 1, { x: P.x + Math.cos(a) * Math.cos(s) * r, y: P.y + Math.sin(s) * r, z: P.z - Math.sin(a) * Math.cos(s) * r, vie: [0.2, 0.3], taille: [0.12, 0.03], c: ['#dfffee', '#2fbf8a'], a: 1 }); } /* (la spirale) */
     if (fxAlea() < 0.5) emettre(FX_FUM, 1, { x: P.x, y: P.y, z: P.z, vie: [0.3, 0.5], taille: [0.25, 0.6], c: ['#9fdcc4', '#5fa88c'], a: 0.45 });
-    if ((sillage += dt) > 0.03) { sillage = 0; tacheSol(P.x, solA(P.x, P.z), P.z, 0.32, '#3fd8a0', 0.4, 0.8); } /* (le sillage au sol) */
+    if ((sillage += dt) > 0.03) { sillage = 0; tacheSol(P.x, solA(P.x, P.z), P.z, 0.32, '#3fd8a0', 0.4, 0.8); } } /* (le sillage au sol) */
     if (!c0.fin) c0.monstres.slice().forEach((o) => { if (o.etat !== 'actif' || touches.has(o) || Math.hypot(o.x - os.position.x, o.z - os.position.z) > 0.7 + 0.25 * (o.d.ombre || 1)) return; touches.add(o);
       const f = multLance(Math.hypot(o.x - p0.x, o.z - p0.z) / 2), q = new T.Vector3(o.x, o.m.position.y + o.haut * 0.5, o.z); /* (les degats : a l'identique de lanceOsPerso, 22-sorts.js) */
-      etoileImpact(q, 1.2, '#c8fff0'); anneauSouffle(q, dir, 0.9, 0.12, 0.18, '#9ff0d0', 0.9); eclatsRoche(o.x, solA(o.x, o.z), o.z, 4, 0.6, MATS_OS); ameEnvol(o.x, o.m.position.y + o.haut * 0.4, o.z, 0.55, 0.05);
+      if (DL) DL.touche(q, dir, f); else { etoileImpact(q, 1.2, '#c8fff0'); anneauSouffle(q, dir, 0.9, 0.12, 0.18, '#9ff0d0', 0.9); eclatsRoche(o.x, solA(o.x, o.z), o.z, 4, 0.6, MATS_OS); ameEnvol(o.x, o.m.position.y + o.haut * 0.4, o.z, 0.55, 0.05); }
       blesser(o, Math.round(st.deg * f), true);
       if (f >= 2) chiffre('De loin ×' + String(Math.round(f * 10) / 10).replace('.', ','), new T.Vector3(o.x, o.m.position.y + o.haut + 0.6, o.z), 'gros'); });
     if (k < 1) return false;
+    if (DL) { DL.planter(os, fin, dir, c0); return true; }
     impactElement('esprit', fin.x, fin.z, 1.6); secousse(0.1, 0.2); flashLumiere(fin.x, fin.y + 0.5, fin.z, '#5fffc0', 2.4, 6, 0.4); const y0 = os.position.y; let s2 = 0;
     effets.push((d3) => { s2 += d3; if (combat !== c0) { jeter(os); return true; } if (s2 > 1.0) os.position.y = y0 - (s2 - 1.0) * 1.5; if (s2 > 1.6) { jeter(os); return true; } return false; }); /* (plantee au sol, puis elle s'enfonce) */
     return true; });
