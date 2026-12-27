@@ -170,14 +170,14 @@ function fissureCq(x0, z0, a, L, y0, c0, tenue, nue) { /* (nue : sans la crete d
 
 function failleCra(pt, st) {
   const C = COURONNE_CRAQ.cra, M = mxc(), c0 = combat, pp = paysanMesh.position, u0 = paysanMesh.userData, a = Math.hypot(pt.x - pp.x, pt.z - pp.z) > 0.05 ? Math.atan2(pt.x - pp.x, pt.z - pp.z) : paysanMesh.rotation.y, dx = Math.sin(a), dz = Math.cos(a);
-  const x0 = pp.x, z0 = pp.z, y0 = pp.y, L = C.portee, dg = Math.round(st.deg * C.mult); u0.angle = a; paysanMesh.rotation.y = a; let n = 0;
+  const x0 = pp.x, z0 = pp.z, y0 = pp.y, L = C.portee, dg = Math.round(st.deg * C.mult), DF = typeof legDessine === 'function' && legDessine('faille') ? LEG_DESSIN.faille : null; /* (27/12/2026 : son dessin refait, 29zzzzze-leg-dessine.js) */ u0.angle = a; paysanMesh.rotation.y = a; let n = 0;
   c0.monstres.slice().forEach((o) => { if (o.etat !== 'actif') return; const rx = o.x - x0, rz = o.z - z0, le = rx * dx + rz * dz, cote = Math.abs(rx * dz - rz * dx), r = 0.3 * (o.d.ombre || 1);
     if (le < -r || le > L + r || cote > C.largeur / 2 + r || Math.abs((o.m ? o.m.position.y : y0) - y0) > 3.5) return;
     blesser(o, dg, true); if (o.etat !== 'actif') return; o.bloqueT = Math.max(o.bloqueT || 0, (o.d.boss ? C.boss : C.racine) * M); n++;
-    const yo = o.m.position.y; for (let i = 0; i < 3; i++) picDePierre(o.x + Math.sin(i * 2.1 + a) * (0.45 + r), yo, o.z + Math.cos(i * 2.1 + a) * (0.45 + r), i, 0.7, 0.9 * Math.max(0.6, M)); });
+    if (DF) { DF.serrer(o, o.bloqueT); return; } const yo = o.m.position.y; for (let i = 0; i < 3; i++) picDePierre(o.x + Math.sin(i * 2.1 + a) * (0.45 + r), yo, o.z + Math.cos(i * 2.1 + a) * (0.45 + r), i, 0.7, 0.9 * Math.max(0.6, M)); });
   let Lv = 0.6; for (let d = 0.6; d <= L + 0.01; d += 0.4) if (solSort(x0 + dx * d, z0 + dz * d)) Lv = d; /* (jusqu'ou il y a du sol : rien ne se dessine au-dessus du vide) */
-  secousse(0.22, 0.4); fissureCq(x0, z0, a, Lv, y0, c0, C.racine * M);
-  flashLumiere(x0 + dx * Math.min(Lv, 3), y0 + 0.6, z0 + dz * Math.min(Lv, 3), '#ff7a2e', 2, 7, 0.3);
+  secousse(DF ? 0.16 : 0.22, 0.4); if (DF) DF.ouvrir(x0, z0, a, Lv, y0, C.racine * M); else { fissureCq(x0, z0, a, Lv, y0, c0, C.racine * M);
+  flashLumiere(x0 + dx * Math.min(Lv, 3), y0 + 0.6, z0 + dz * Math.min(Lv, 3), '#ff7a2e', 2, 7, 0.3); }
   if (n) chiffre('Enraciné' + (n > 1 ? 's' : '') + ' !', new T.Vector3(x0 + dx * Math.min(L, 4), y0 + 2.3, z0 + dz * Math.min(L, 4)), 'gros');
 }
 
