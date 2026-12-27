@@ -266,8 +266,8 @@ const lnLirePortraits = () => { try { const L = JSON.parse(localStorage.getItem(
    Iop). Leur photo faite en jeu (essai-commun.js : cette tenue, sinon la derniere de cette partie), sinon le portrait de leur classe */
 const PORTRAITS_DESSIN = { sacri: ['sacriD', 'sacriF'], enu: ['enuDH', 'enuDF'] };
 const portraitDessin = (e) => { const c = e && e.perso && e.perso.classe, f = !!c && e.perso.sexe === 'f', N = PORTRAITS_DESSIN[c] && PORTRAITS_DESSIN[c][f ? 1 : 0], q = (e && e.equip) || {}; if (!N) return null;
-  try { const L = JSON.parse(localStorage.getItem('ferme-portraits-refaits') || '{}') || {}, P = JSON.parse(localStorage.getItem('ferme-portraits-refaits-p') || '{}') || {}, k = [N, q.coiffe || '', q.cape || '', '', q.arme || ''].join('|'), kp = P[c + '|' + e.perso.nom];
-    if (L[k]) return L[k]; if (kp && L[kp] && kp.split('|')[0] === N) return L[kp]; } catch (err) { /* rien */ }
+  try { const L = JSON.parse(localStorage.getItem('ferme-portraits-refaits') || '{}') || {}, P = JSON.parse(localStorage.getItem('ferme-portraits-refaits-p') || '{}') || {}, a = e.apparat, fin = '|' + (q.arme || '') + (a && (a.coiffe || a.cape) ? '|s:' + (a.coiffe || '') + ':' + (a.cape || '') : ''), deb = [N, q.coiffe || '', q.cape || '', ''].join('|'), k = Object.keys(L).filter((x) => x.startsWith(deb) && x.endsWith(fin)).pop(), kp = P[c + '|' + e.perso.nom];
+    if (k && L[k]) return L[k]; if (kp && L[kp] && kp.split('|')[0] === N) return L[kp]; } catch (err) { /* rien */ }
   return 'assets/icones/heros-' + (f ? 'feminin-' : '') + c + '.png'; };
 function lnPortraitGarde(e) { /* { src, exact } : le portrait de cette apparence, sinon le dernier de cette partie */
   if (e && e.perso && e.perso.classe === 'roub' && window.portraitRoub) return { src: window.portraitRoub(e), exact: true }; /* (le Roublard a l'essai en local, 29zzv-roublard.js) */

@@ -63,7 +63,7 @@ function socleCarteB(classe, c2) {
 function carteBTaille(im, h) {
   const he = im.closest('.heros'), cl = he && he.dataset.cl, sc = im.closest('.scene'); if (!h || !sc) return; im.dataset.cbH = h; /* (gardee pour le recalcul quand la fenetre change de taille, plus bas) */
   /* (14/12/2026 : la carte plus basse sur PC, css) : la place se lit sur la carte, entre le bas du niveau et la ligne des pieds, au lieu de chiffres fixes */
-  const niv = he && he.querySelector('.niv'), pieds = parseFloat(getComputedStyle(im).bottom) || CARTE_B.pieds, hautLib = niv && niv.offsetHeight ? niv.offsetTop + niv.offsetHeight + 6 : 116;
+  const niv = he && he.querySelector('.niv'), pieds = parseFloat(getComputedStyle(im).bottom) || CARTE_B.pieds, enBas = !!niv && niv.offsetTop > sc.clientHeight / 2, nomCl = enBas && he.querySelector('.cl'), hautLib = nomCl ? nomCl.offsetTop + nomCl.offsetHeight + 32 : niv && niv.offsetHeight ? niv.offsetTop + niv.offsetHeight + 6 : 116;   /* (enBas, 27/12/2026 : le niveau en plaque sur le socle ; le perso garde sa taille, sa coiffe monte dans la place liberee) */
   const dispo = sc.clientHeight - pieds - hautLib, cible = Math.min(CARTE_B.hauteur, dispo > 60 ? dispo : CARTE_B.hauteur);
   /* (27/12/2026, « le Cra il est tout petit dans sa carte mdr », Mathieu, sous le casque de Crocabulia : la hauteur commune comptait les cornes, le corps rapetissait. Pour les persos
      photographies en jeu, tous a la meme echelle, c'est le corps qui a la hauteur commune ; une coiffe tres haute monte derriere le niveau, d'un quart de la hauteur au plus) */

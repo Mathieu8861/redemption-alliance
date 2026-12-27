@@ -220,7 +220,7 @@ function cpPersoEnJeu() { let G = null; if (typeof scene === 'undefined') return
 function cpVitrineImage(G, can, angle) {
   if (!CPV.r) { CPV.r = new T.WebGLRenderer({ canvas: can, alpha: true, antialias: true }); CPV.r.setClearColor(0x000000, 0); if (typeof rendu !== 'undefined') { CPV.r.outputEncoding = rendu.outputEncoding; CPV.r.toneMapping = rendu.toneMapping; CPV.r.toneMappingExposure = rendu.toneMappingExposure; } CPV.sc = new T.Scene(); CPV.cam = new T.PerspectiveCamera(24, 1, 0.05, 80); }
   const W = can.clientWidth || 300, H = can.clientHeight || 360, pr = Math.min(2, window.devicePixelRatio || 1); CPV.r.setPixelRatio(pr); CPV.r.setSize(W, H, false); CPV.cam.aspect = W / H; CPV.cam.updateProjectionMatrix();
-  const par = G.parent, pos = G.position.clone(), ry = G.rotation.y; CPV.sc.add(G); G.position.set(0, 0, 0); G.rotation.y = 0; G.updateMatrixWorld(true);
+  const par = G.parent, pos = G.position.clone(), ry = G.rotation.y; CPV.sc.add(G); const remettre = window.figerPersoPhoto ? figerPersoPhoto(G) : null; G.position.set(0, 0, 0); G.rotation.y = 0; G.updateMatrixWorld(true);   /* (la meme pose que sa photo, 27/12/2026) */
   try { const co = G.userData.coiffeSq, cleC = (co ? co.cle : '') + '|' + W + 'x' + H;
     if (!CPV.cadre || CPV.cadre.g !== G || CPV.cadre.k !== cleC) {   /* (14/12/2026, « ma coiffe depasse un cadre invisible qui coupe l'image », Mathieu : le haut et le bas comptent la coiffe et les pieces, pas seulement les os ; le perso tourne sur lui-meme sans sortir du cadre) */
       let y0 = 1e9, y1 = -1e9, rx = 0; const v = new T.Vector3(); G.traverse((o) => { if (o.isBone) { o.getWorldPosition(v); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); rx = Math.max(rx, Math.hypot(v.x, v.z)); } });
@@ -230,9 +230,14 @@ function cpVitrineImage(G, can, angle) {
       CPV.cadre = { g: G, k: cleC, y0, y1, rx: rx + hO * 0.12 }; }
     G.rotation.y = angle; G.updateMatrixWorld(true); const K = CPV.cadre, t12 = Math.tan(12 * Math.PI / 180), haut = (K.y1 - K.y0) * 1.12, c = new T.Vector3(0, (K.y0 + K.y1) / 2, 0);
     const d = Math.max(haut / (2 * t12), (2 * K.rx * 1.04) / (2 * t12 * CPV.cam.aspect)) + K.rx * 0.3;
-    CPV.cam.position.copy(c).add(new T.Vector3(0, 0.06, 1).normalize().multiplyScalar(d)); CPV.cam.lookAt(c); CPV.r.render(CPV.sc, CPV.cam);
-  } finally { CPV.sc.remove(G); if (par) par.add(G); G.position.copy(pos); G.rotation.y = ry; G.updateMatrixWorld(true); }
+    CPV.cam.position.copy(c).add(new T.Vector3(0, 0.12, 1).normalize().multiplyScalar(d)); CPV.cam.lookAt(c); CPV.r.render(CPV.sc, CPV.cam);
+  } finally { CPV.sc.remove(G); if (par) par.add(G); G.position.copy(pos); G.rotation.y = ry; if (remettre) remettre(); G.updateMatrixWorld(true); }
 }
+/* la vue qui tourne prend exactement la place de la photo (27/12/2026 : le perso rapetissait et descendait des qu'on le touchait) : meme hauteur, memes pieds, a l'angle de la photo */
+function cpCalerVitrine(can, img) {
+  const cadre = (el, H) => { const c = document.createElement('canvas'); c.width = 90; c.height = 216; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(el, 0, 0, 90, 216); const d = x.getImageData(0, 0, 90, 216).data; let a = 216, b = -1; for (let y = 0; y < 216; y++) for (let i = 0; i < 90; i++) if (d[(y * 90 + i) * 4 + 3] > 60) { if (y < a) a = y; b = y; break; } return b < 0 ? null : [a * H / 216, (b + 1) * H / 216]; };
+  const H = can.clientHeight, P = img.complete && img.naturalWidth && cadre(img, H), C = cadre(can, H); if (!P || !C || !H) return; const k = Math.max(0.8, Math.min(1.3, (P[1] - P[0]) / (C[1] - C[0]))), m = H / 2;
+  can.style.transform = 'translateY(' + (P[1] - (m + (C[1] - m) * k)).toFixed(1) + 'px) scale(' + k.toFixed(3) + ')'; }
 function cpVitrineTournante() {
   if (!cpActif()) return; document.querySelectorAll('.fp-perso').forEach((v) => { if (v.dataset.cpTourne) return; const img = v.querySelector('img'); if (!img) return; v.dataset.cpTourne = '1';
     v.style.touchAction = 'pan-y'; v.style.cursor = 'grab'; const aide = document.createElement('span'); aide.className = 'cp-aide-tourne'; aide.textContent = '↔ glisse pour tourner'; v.appendChild(aide);
@@ -243,7 +248,7 @@ function cpVitrineTournante() {
       const dessiner = () => { attend = false; const g = cpPersoEnJeu(); if (g && can.isConnected) cpVitrineImage(g, can, angle); };
       const bouge = (ev) => { angle += (ev.clientX - x0) * 0.014; can._angle = angle; x0 = ev.clientX; if (!attend) { attend = true; requestAnimationFrame(dessiner); } };
       const fin = () => { v.removeEventListener('pointermove', bouge); v.removeEventListener('pointerup', fin); v.style.cursor = 'grab'; };
-      v.addEventListener('pointermove', bouge); v.addEventListener('pointerup', fin); dessiner(); }); }); }
+      v.addEventListener('pointermove', bouge); v.addEventListener('pointerup', fin); dessiner(); if (!can._cale) { can._cale = true; try { cpCalerVitrine(can, img); } catch (er) { console.warn('vitrine calee', er); } } }); }); }
 /* les images de la fiche apres un changement de couleur : la photo, la vitrine tournante si elle est ouverte, le rond du haut */
 function cpRafraichirFiche() {
   document.querySelectorAll('.fp-perso img').forEach((im) => { try { const src = portraitPerso(); if (src) im.src = src; } catch (e) { /* rien */ } });

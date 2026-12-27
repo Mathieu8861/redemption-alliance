@@ -62,7 +62,7 @@
   const clActuel = () => { const c = clS(); if (apIci0() && c && NOMS[c]) return c; return clU0() || (c === 'roub' ? 'roub' : null); },
     nomActuel = () => { const c = clActuel(); if (!c) return null; if (!apIci0() && c === clU0()) return nomU0(); return NOMS[c][S_.perso.sexe === 'f' ? 1 : 0]; };   /* (le Roublard du mode test ; sur le compte de Mathieu (AP_ICI, 14/12/2026), la classe et le sexe du moment : plusieurs persos refaits peuvent etre charges) */
   const nomDe = (e) => { const c = e && e.perso && e.perso.classe; if (!NOMS[c]) return null; return c === clU0() ? nomU0() : NOMS[c][e.perso.sexe === 'f' ? 1 : 0]; };
-  const cleDe = (nom, eq) => nom + '|' + ((eq && eq.coiffe) || '') + '|' + ((eq && eq.cape) || '') + '|' + ((window.POSES_PHOTO || {})[nom] || []).join(':') + (/^(sacri|enu)/i.test(nom) ? '|' + ((eq && eq.arme) || '') : ''); /* (l'arme du Sacrieur et de l'Enutrof : une par panoplie, 25/12/2026) (la pose aussi : une carte par pose essayee) */
+  const cleSkin = (e) => { const a = e && e.apparat; return a && (a.coiffe || a.cape) ? '|s:' + (a.coiffe || '') + ':' + (a.cape || '') : ''; }, cleDe = (nom, eq, e) => nom + '|' + ((eq && eq.coiffe) || '') + '|' + ((eq && eq.cape) || '') + '|' + ((window.POSES_PHOTO || {})[nom] || []).join(':') + (/^(sacri|enu)/i.test(nom) ? '|' + ((eq && eq.arme) || '') : '') + cleSkin(e); /* (les skins portes, 27/12/2026) (l'arme du Sacrieur et de l'Enutrof : une par panoplie, 25/12/2026) (la pose aussi : une carte par pose essayee) */
   const lire = () => { try { return JSON.parse(localStorage.getItem(CLE_REF) || '{}') || {}; } catch (e) { return {}; } };
   /* LA PHOTO DIT DE QUEL MODELE ELLE VIENT (26/12/2026, « c'est les nouvelles versions des perso que j'ai la ? », Mathieu, devant ses cartes : c'etaient les photos d'avant la refonte de la nuit, une tenue deja
      photographiee ne l'etait plus jamais). Un perso refait change de version (CS_VERSION_PHOTO, 29zzzzq-classes-style.js) : sa photo est reprise */
@@ -76,7 +76,7 @@
   const CLE_P = 'ferme-portraits-refaits-p', clePartie = (e) => e.perso.classe + '|' + e.perso.nom;
   const lireP = () => { try { return JSON.parse(localStorage.getItem(CLE_P) || '{}') || {}; } catch (e) { return {}; } };
   const baseId = (id) => String(id || '').replace(/~.*$/, '').replace(/-rare$/, '');
-  const refaitDe = (e) => { const n = nomDe(e); if (!n) return null; const L = lire(), s = L[cleDe(n, e.equip)]; if (s || !apIci()) return s || null;
+  const refaitDe = (e) => { const n = nomDe(e); if (!n) return null; const L = lire(), s = L[cleDe(n, e.equip, e)]; if (s || !apIci()) return s || null;
     const kp = lireP()[clePartie(e)]; if (kp && L[kp] && kp.split('|')[0] === n) return L[kp];
     const eq = e.equip || {}; let best = null, sc0 = 0;
     Object.keys(L).forEach((k) => { const x = k.split('|'); if (x[0] !== n) return; const sc = (eq.coiffe && baseId(x[1]) === baseId(eq.coiffe) ? 2 : !eq.coiffe && !x[1] ? 2 : 0) + (eq.cape && baseId(x[2]) === baseId(eq.cape) ? 1 : !eq.cape && !x[2] ? 1 : 0);
@@ -94,11 +94,27 @@
   /* La pose de la photo (12/12/2026, « le Cra, on peut pas l'avoir sous une autre pose ? », Mathieu) : POSES_PHOTO[nom] = [animation, moment de 0 a 1] ;
      le perso prend cette image le temps de la photo, puis ses os reviennent ou ils etaient. Sans entree : la pose du moment. */
   const POSES_CRA = { 11: ['tir_1', 0.1], 8: ['ranger_1', 0.7] }, pCra = POSES_CRA[(location.search.match(/[?&]posecra=(\d+)/i) || [])[1]] || POSES_CRA[11];
-  const POSES_PHOTO = window.POSES_PHOTO || (window.POSES_PHOTO = { craElfe: /[?&]posecra=/i.test(location.search) ? pCra : ['reposH_1', 0.3], craElfeF: /[?&]posecra=/i.test(location.search) ? pCra : ['reposH_1', 0.3], raton: ['reposH_1', 0.15], ratonF: ['reposH_1', 0.15] });   /* (13/12/2026, « la pose qu'il a, il est de travers bras tendu dans la fiche perso », Mathieu : le Roublard pose a l'attente, sans son flingue) */ /* (12/12 : le Cra au debut de son tir, pose 11 de la planche ; &posecra=8 : debout, arc range ; les deux a l'essai, Mathieu) */
-  const poser = (G, pz) => { const clips = G.userData.clips || [], clip = pz && clips.find((c) => c.name.replace(/.*\//, '') === pz[0]); if (!clip) return null;
-    const sv = []; G.traverse((o) => { if (o.isBone) sv.push([o, o.position.clone(), o.quaternion.clone(), o.scale.clone()]); });
-    const mx = new T.AnimationMixer(G), ac = mx.clipAction(clip); ac.play(); mx.setTime(Math.min(0.999, Math.max(0, pz[1])) * clip.duration);
-    return () => { ac.stop(); mx.uncacheRoot(G); sv.forEach(([o, p, q, k]) => { o.position.copy(p); o.quaternion.copy(q); o.scale.copy(k); }); }; };
+  const POSES_PHOTO = window.POSES_PHOTO || (window.POSES_PHOTO = { craElfe: /[?&]posecra=/i.test(location.search) ? pCra : ['reposH_1', 0.3], craElfeF: /[?&]posecra=/i.test(location.search) ? pCra : ['reposH_1', 0.3], raton: ['reposH_1', 0.15], ratonF: ['reposH_1', 0.15] });
+  ['iop', 'iopF', 'osa', 'osaF', 'enuH', 'enuF', 'enuDH', 'enuDF'].forEach((n) => { POSES_PHOTO[n] = POSES_PHOTO[n] || ['reposH_1', 0.3]; }); ['sacriD', 'sacriF'].forEach((n) => { POSES_PHOTO[n] = POSES_PHOTO[n] || ['repos', 0.3]; });   /* (27/12/2026, « ca prend le moment ou le perso est quand on clique sur perso ... toujours la meme pose tu vois ? », Mathieu, son Osamodas accroupi dans sa fiche : une pose pour tous, plus jamais celle du moment) */   /* (13/12/2026, « la pose qu'il a, il est de travers bras tendu dans la fiche perso », Mathieu : le Roublard pose a l'attente, sans son flingue) */ /* (12/12 : le Cra au debut de son tir, pose 11 de la planche ; &posecra=8 : debout, arc range ; les deux a l'essai, Mathieu) */
+  /* LE PERSO FIGE POUR SES IMAGES (27/12/2026, Mathieu : « que fiche perso ou la carte dans le launcher soit identique ... toujours la meme pose ») : la fiche, la carte de l'accueil, le rond du haut et la vue qu'on fait tourner
+     (29zzx) passent toutes par la. Rien de l'instant n'y reste : la pose de POSES_PHOTO, la cape retombee, l'arme rangee (l'epee au dos, le fouet a la hanche, pas de flingue), la gueule du heaume de Crocabulia fermee, et
+     ce que chaque perso range lui-meme (G.userData.pourPhoto : le Sacrieur sans sa rage ni ses armes de sang). Rend la fonction qui remet tout comme avant. La pose calculee est gardee avec le perso tant que sa tenue ne change pas */
+  const RANGES = { 'epee-iop': false, 'epee-iop-dos': true, 'fouet-osa': false, 'fouet-osa-hanche': true, 'fouet-osaF': false, 'fouet-osaF-hanche': true, 'piece-canon': false };
+  const figer = (G, pz) => { const U = G.userData, P0 = pz !== undefined ? pz : POSES_PHOTO[U.nomSq], clip = P0 && (U.clips || []).find((c) => c.name.replace(/.*\//, '') === P0[0]), os = [], vus = [];
+    G.traverse((o) => { if (o.isBone) os.push([o, o.position.clone(), o.quaternion.clone(), o.scale.clone()]); const v = RANGES[o.name]; if (v !== undefined && o.visible !== v) { vus.push([o, o.visible]); o.visible = v; } if (o.name === 'piece-queue' && o.userData.q0) { os.push([o, o.position.clone(), o.quaternion.clone(), o.scale.clone()]); o.quaternion.copy(o.userData.q0); } });
+    const rend = U.pourPhoto ? U.pourPhoto() : null, H = U.coiffeSq && U.coiffeSq.crocaH, h0 = H && H.haut ? [H.haut.rotation.x, H.braise && H.braise.visible, H.yeux && H.yeux.material.emissive.getHex()] : null;
+    if (h0) { H.haut.rotation.x = 0; if (H.yeux) { H.yeux.rotation.x = 0; H.yeux.material.emissive.setHex(0); } if (H.braise) H.braise.visible = false; }
+    const remettre = () => { os.forEach(([o, p, q, k]) => { o.position.copy(p); o.quaternion.copy(q); o.scale.copy(k); }); vus.forEach(([o, v]) => { o.visible = v; }); if (rend) rend(); if (h0) { H.haut.rotation.x = h0[0]; if (H.yeux) { H.yeux.rotation.x = h0[0]; H.yeux.material.emissive.setHex(h0[2]); } if (H.braise) H.braise.visible = h0[1]; } };
+    if (!clip) return remettre;
+    const cle = P0.join(':') + '|' + os.length, C = U.photoPose; if (C && C.cle === cle && C.cape === U.capeSq) { C.os.forEach(([o, p, q, k]) => { o.position.copy(p); o.quaternion.copy(q); o.scale.copy(k); }); return remettre; }
+    try { const M0 = typeof MODELES !== 'undefined' && MODELES[U.nomSq], suivis = new Set(clip.tracks.map((k) => k.name.replace(/\.\w+$/, ''))); if (M0) os.forEach(([o]) => { if (!o.isBone || suivis.has(o.name) || /^cape_/.test(o.name)) return; const b = M0.getObjectByName(o.name); if (b && b.isBone) { o.position.copy(b.position); o.quaternion.copy(b.quaternion); o.scale.copy(b.scale); } });   /* (les os que la pose ne dit pas, les orteils : comme dans le fichier du perso, sinon ils gardaient l'angle de la derniere foulee) */
+      const mx = new T.AnimationMixer(G), ac = mx.clipAction(clip); ac.play(); mx.setTime(Math.min(0.999, Math.max(0, P0[1])) * clip.duration); const S = window.capesSquelette && U.capeSq && !U.capeSq.absente && U.osCape ? U : null;
+      if (S) { const R0 = U.ressorts, av = R0 && R0.joints.map((J) => [J.bout && J.bout.clone(), J.avant && J.avant.clone(), J.local && J.local.clone()]), acc = R0 && R0.acc; capesSquelette.poser(G, 1.6);   /* (le tissu retombe sur la pose, puis reprend son mouvement ou il en etait) */
+        if (av) { R0.joints.forEach((J, i) => { [J.bout, J.avant, J.local] = av[i]; }); R0.acc = acc; } else if (U.ressorts) { U.ressorts.joints.forEach((J) => { J.bout = J.avant = J.local = null; }); U.ressorts.acc = 0; } }
+      U.photoPose = { cle, cape: U.capeSq, os: os.map(([o]) => [o, o.position.clone(), o.quaternion.clone(), o.scale.clone()]) }; const L = U.photoPose.os; ac.stop(); mx.uncacheRoot(G); L.forEach(([o, p, q, k]) => { o.position.copy(p); o.quaternion.copy(q); o.scale.copy(k); });
+    } catch (e) { console.warn('pose de la photo', e); }
+    return remettre; };
+  window.figerPersoPhoto = figer;   /* (la vue qu'on fait tourner dans la fiche, js/29zzx-couleurs-perso.js) */
   /* LA PHOTO PRISE AVEC LE RENDU DU JEU (27/12/2026, « check si on peut pas optimiser le chargement / lag », Mathieu : un coup de 350 a 390 ms douze secondes apres l'arrivee, puis a chaque portrait) : un second
      rendu recompilait tous les programmes du perso et renvoyait toutes ses images et ses points a la carte graphique. Le rendu du jeu les a deja. La photo se fait sur un calque a part (jamais sur l'ecran), dans une scene
      vide, comme avant : les lumieres qu'on y met ont la meme forme que celles du jeu (memes programmes, rien a recompiler) mais eclairent zero, donc la photo sans lumiere reste la meme, au pixel pres.
@@ -116,8 +132,7 @@
     x.putImageData(im, 0, 0); a.px = d; return a; };
   const photo = (G, cadre, pz) => {
     const par = G.parent, pos = G.position.clone(), ry = G.rotation.y, sc = new T.Scene();
-    const rendre = poser(G, pz !== undefined ? pz : POSES_PHOTO[G.userData.nomSq]);
-    const caches = []; G.traverse((o) => { if (o.name === 'piece-canon' && o.visible) { o.visible = false; caches.push(o); } });   /* (le flingue du Roublard ne pose pas) */
+    const remettre = figer(G, pz);
     sc.add(G); G.position.set(0, 0, 0); G.rotation.y = 0; G.updateMatrixWorld(true);
     let a, q;
     try {
@@ -128,7 +143,7 @@
       if (!a) { if (!R) { R = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true, stencil: true }); R.setPixelRatio(1); R.setClearColor(0x000000, 0); R.outputEncoding = rendu.outputEncoding; }
         R.setSize(q.W, q.H, false); R.render(sc, cam);
         a = document.createElement('canvas'); a.width = q.W; a.height = q.H; a.getContext('2d').drawImage(R.domElement, 0, 0); }
-    } finally { caches.forEach((o) => { o.visible = true; }); sc.remove(G); if (par) par.add(G); G.position.copy(pos); G.rotation.y = ry; if (rendre) rendre(); G.updateMatrixWorld(true); }
+    } finally { sc.remove(G); if (par) par.add(G); G.position.copy(pos); G.rotation.y = ry; remettre(); G.updateMatrixWorld(true); }
     if (q.brut) return a;   /* (sans recadrage) */
     const W = a.width, H = a.height, px = a.px || a.getContext('2d').getImageData(0, 0, W, H).data; let x0 = W, y0 = H, x1 = -1, y1 = -1;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (px[(y * W + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
@@ -136,7 +151,8 @@
     const coupe = y0 <= 0 || y1 >= H - 1 || x0 <= 0 || x1 >= W - 1, mg = Math.min(x0, W - 1 - x1); x0 = mg; x1 = W - 1 - mg;
     const r = document.createElement('canvas'); r.width = x1 - x0 + 1; r.height = y1 - y0 + 1; r.getContext('2d').drawImage(a, x0, y0, r.width, r.height, 0, 0, r.width, r.height); r.coupe = coupe; return r;
   };
-  const ficheDe = (G, pz) => { let r = null; for (const recul of [4.4, 5.6, 7.2, 9]) { r = photo(G, (t) => ({ W: 600, H: 760, fov: 24, dist: t.y * recul, h: 0.22 }), pz); if (!r || !r.coupe) break; } if (!r) return null;   /* (25/12/2026 : une coiffe ou une arme plus haute que l'image, les cornes de l'Enutrof : on recule et on reprend la photo) */
+  const RECUL_CARTE = 1 / (0.56 * 0.8) / (2 * Math.tan(12 * Math.PI / 180));   /* (27/12/2026 : la fiche est prise d'exactement le meme endroit que la carte de l'accueil, photoCarte : meme angle, meme hauteur, meme recul) */
+  const ficheDe = (G, pz) => { let r = null; for (const recul of [RECUL_CARTE, 6.6, 8.4, 11]) { r = photo(G, (t) => ({ W: 660, H: 836, fov: 24, dist: t.y * recul, h: 0.12 }), pz); if (!r || !r.coupe) break; } if (!r) return null;   /* (25/12/2026 : une coiffe ou une arme plus haute que l'image, les cornes de l'Enutrof : on recule et on reprend la photo) */
     const LS = 300, HS = 360, M = 0.06, k = Math.min(LS * (1 - 2 * M) / r.width, HS * (1 - 2 * M) / r.height);
     const s = document.createElement('canvas'); s.width = LS; s.height = HS; const cs = s.getContext('2d'); cs.imageSmoothingQuality = 'high';
     cs.drawImage(r, (LS - r.width * k) / 2, (HS - r.height * k) / 2, r.width * k, r.height * k); return s.toDataURL('image/png'); };
@@ -171,7 +187,7 @@
     if ((typeof enAccueil !== 'undefined' && enAccueil) || typeof S_ === 'undefined' || !S_ || !S_.perso || (typeof combat !== 'undefined' && combat)) { vuDepuis = 0; return; }
     const G = persoSq(); if (!G || !pret(G) || G.userData.nomSq !== nomActuel()) { vuDepuis = 0; return; }
     if (!vuDepuis) vuDepuis = performance.now(); if (performance.now() - vuDepuis < 6000) return;
-    const k = cleDe(G.userData.nomSq, S_.equip); if (rates[k] > 9 || fraiche(k)) return;
+    const k = cleDe(G.userData.nomSq, S_.equip, S_); if (rates[k] > 9 || fraiche(k)) return;
     try { const src = photoCarte(G); if (src) { garder(k, src); if (!(typeof MODE_TEST !== 'undefined' && MODE_TEST) && G.userData.nomSq === nomDe(S_)) { const P = lireP(); P[clePartie(S_)] = k; localStorage.setItem(CLE_P, JSON.stringify(P)); } } else rates[k] = (rates[k] || 0) + 1; } catch (e) { console.warn('carte refaite', e); }   /* (la photo de cette partie, hors mode test : pas une tenue d'essai) */
   }, 2500);
   if (typeof portraitDePartie === 'function') { const ancienPdp = portraitDePartie; portraitDePartie = async function (e) { const s = refaitDe(e); if (s) return s; if (e && e.perso && e.perso.classe === clActuel() && persoSq()) return null; return apIci() && nomDe(e) ? AP_VIDE : ancienPdp.apply(this, arguments); }; } /* (la classe de la page deja en jeu : son ancien modele est retouche par l'essai, le redessiner donne un perso coupe ; on garde l'ancien portrait enregistre) */
