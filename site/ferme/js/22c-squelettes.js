@@ -477,8 +477,8 @@ function entrerFaible(mo) {
     return true; });
   /* la bulle : il est invulnerable tant qu'elle est la */
   const g = new T.Group(), plein = new T.Mesh(GEO_BOUCLIER, fxMat(C[1], 0.16)), fil = new T.Mesh(GEO_BOUCLIER, new T.MeshBasicMaterial({ color: C[1], wireframe: true, transparent: true, opacity: 0.6, depthWrite: false })); g.add(plein, fil); scene.add(g);
-  effets.push((dt) => { if (combat !== c0 || !mo.faible || mo.etat !== 'actif') { jeter(g); return true; } const k = Math.min(1, mo.faible.t / 0.4), s = mo.faible.t;
-    g.position.set(mo.x, mo.m.position.y + 1.4, mo.z); g.scale.setScalar(2.7 * k * (1 + 0.03 * Math.sin(s * 5))); g.rotation.y = s * 0.4; plein.material.opacity = 0.16 * k; fil.material.opacity = (0.45 + 0.15 * Math.sin(s * 5)) * k; });
+  effets.push((dt) => { if (combat !== c0 || !mo.faible || mo.etat !== 'actif') { jeter(g); return true; } const k = Math.min(1, mo.faible.t / 0.4), s = mo.faible.t, eB = Math.min(1, echelleSq(mo)); /* (eB : la bulle a la taille de Moon, 28/12/2026) */
+    g.position.set(mo.x, mo.m.position.y + 1.4 * eB, mo.z); g.scale.setScalar(2.7 * eB * k * (1 + 0.03 * Math.sin(s * 5))); g.rotation.y = s * 0.4; plein.material.opacity = 0.16 * k; fil.material.opacity = (0.45 + 0.15 * Math.sin(s * 5)) * k; });
 }
 function majFaible(mo, an, dt) {
   const F = mo.faible, A = mo.d.affaibli, FAIBLE_ = mo.m.userData.faibleT || FAIBLE, a = an.F.faible && an.A[an.F.faible[0]]; F.t += dt; mo.bloqueT = 1e9; mo.cd = 1e9;

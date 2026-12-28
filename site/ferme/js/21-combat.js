@@ -1024,7 +1024,7 @@ function etourdir(duree) {
     E.forEach((m, i) => { const a = t * 9 + i / 3 * Math.PI * 2; m.position.set(p.x + Math.sin(a) * 0.45, p.y + 2.05 + 0.06 * Math.sin(t * 14 + i), p.z + Math.cos(a) * 0.45); m.lookAt(camera.position); m.material.opacity = Math.min(1, (duree + 0.1 - t) / 0.15); }); return false; });
 }
 function attirerPerso(mo) { /* l'appel du Koulosse : le perso glisse jusqu'a lui */
-  const p = paysanMesh.position, a = Math.atan2(p.x - mo.x, p.z - mo.z), f = pointValide(mo.x, mo.z, mo.x + Math.sin(a) * 2.4, mo.z + Math.cos(a) * 2.4), x0 = p.x, z0 = p.z, c0 = combat; let t = 0;
+  const p = paysanMesh.position, a = Math.atan2(p.x - mo.x, p.z - mo.z), dL = mo.d.appelLoin || 2.4, /* (appelLoin : le Corsinge, plus petit que le Koulosse, te ramene plus pres, 28/12/2026) */ f = pointValide(mo.x, mo.z, mo.x + Math.sin(a) * dL, mo.z + Math.cos(a) * dL), x0 = p.x, z0 = p.z, c0 = combat; let t = 0;
   chemin = []; arrivee = null; pouf(x0, p.y, z0, 1.4, '#7ad04a'); const q = p.clone(); q.y += 2.1; chiffre('Attiré !', q, 'vol');
   effets.push((dt) => { t += dt / 0.35; if (combat !== c0) return true; const k = Math.min(1, t); paysanMesh.position.x = x0 + (f.x - x0) * k; paysanMesh.position.z = z0 + (f.z - z0) * k; if (k >= 1) { const c = caseIci(f.x, f.z); if (c) paysanMesh.userData.cellule = c; etourdir(mo.d.appelStun || 0.5);
     if (mo.d.appelX && mo.etat === 'actif') { blesserPerso(Math.max(1, Math.round(degSort(mo) * mo.d.appelX)), mo); secousse(0.14, 0.25); pouf(f.x, paysanMesh.position.y, f.z, 2.2, '#7ad04a'); } return true; } }); /* (puis etourdi ; le Koulosse : 1,5 s et un gros coup, 05/11/2026) */

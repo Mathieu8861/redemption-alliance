@@ -1,11 +1,12 @@
 'use strict';
 /* LA GARDE DE MOON (27/12/2026, « il faudra aussi refaire la garde (les 4 gorilles du moon), repars d'une base neuve, on part sur 4 gardes differents un peu cool avec des specificites
    differentes, pas trop dur non plus mais que ce soit quand meme un peu plus complique que ce que c'etait », puis « ok ca me va les 4 que t'as fait la, mets en place ca, fais-leur des
-   tailles differentes en fonction de ce qu'ils font, mais pas plus grand que le Moon », Mathieu). Sous 30 % de vie, Moon (4,6 de haut) n'appelle plus quatre Gorilles pareils, mais sa garde :
-   - le MANDRIGONG (4,1), le protecteur : son gong couvre les trois autres d'une bulle de bronze ; c'est lui qu'il faut abattre en premier ;
-   - le GIBBONZE (4,0 plumes comprises), l'acrobate : il te saute dessus de loin et fait tourner son baton ;
-   - le CORSINGE (2,9), celui qui attrape : il lance son ancre, te ramene a lui, et la fait tourner a bout de bras ;
-   - le OUISTITUEUR (2,2), l'assassin : il disparait, frappe deux fois dans ton dos, puis se met hors de portee.
+   tailles differentes en fonction de ce qu'ils font, mais pas plus grand que le Moon », Mathieu ; le 28/12, « reduis la taille du Moon et de ses 4 gardiens de 25 % » :
+   tailles, portees et cercles autour d'eux x 0,75, les cercles qui tombent sur toi un peu moins). Sous 30 % de vie, Moon (3,45 de haut) n'appelle plus quatre Gorilles pareils, mais sa garde :
+   - le MANDRIGONG (3,1), le protecteur : son gong couvre les trois autres d'une bulle de bronze ; c'est lui qu'il faut abattre en premier ;
+   - le GIBBONZE (3,0 plumes comprises), l'acrobate : il te saute dessus de loin et fait tourner son baton ;
+   - le CORSINGE (2,2), celui qui attrape : il lance son ancre, te ramene a lui, et la fait tourner a bout de bras ;
+   - le OUISTITUEUR (1,65), l'assassin : il disparait, frappe deux fois dans ton dos, puis se met hors de portee.
    Modeles et gestes faits a la main (blender/gardes-moon/, moteur.py pour les gestes) ; rendu des rats elances (27zb), sorts par leur moteur (27z). Charge seulement sur le compte de
    Mathieu (P12_LA) : les joueurs gardent les quatre Gorilles, ce fichier ne fait rien chez eux. */
 if (P12_LA && window.ELANCES12 && window.RATS12) {
@@ -15,13 +16,13 @@ const { EL_MODELE } = window.ELANCES12, V_GM = '20261227a', X = window.EXT_RATS1
 const MAIN_GM = { mandrigong: [1.279, 0.267, 0.201], gibbonze: [1.271, 0.299, 0.233], corsinge: [1.246, 0.202, 0.198], ouistitueur: [0.989, 0.166, 0.196] };
 const long = (t, cote, u) => { const c = MAIN_GM[t], s = cote === 'G' ? 1 : -1; return [s * c[0], c[1] + 0.221 * u, c[2] + 0.975 * u]; }, lame = (t, cote, a, b) => ['arme' + cote, long(t, cote, a), long(t, cote, b)];
 const GM = {
-  mandrigong: { h: 4.1, h0: 2.3, vif: 1.2, marche: 0.727, course: 1.889, allure: 1.0, teinte: '#ff9d6a', lames: [lame('mandrigong', 'D', 0.42, 0.88)],
+  mandrigong: { h: 3.075, h0: 2.3, vif: 1.2, marche: 0.727, course: 1.889, allure: 1.0, teinte: '#ff9d6a', lames: [lame('mandrigong', 'D', 0.42, 0.88)],
     impacts: { coup_1: 0.57, coup_2: 0.53, coup_3: 0.4, sort_1: 0.95, sort_2: 0.66, rugir_1: 1.02 }, par: { coup_3: [], sort_1: [], sort_2: [], rugir_1: [] }, choc: { coup_1: 'terre' } },
-  gibbonze: { h: 4.0, h0: 2.49, vif: 1.3, marche: 1.25, course: 3.467, allure: 1.0, teinte: '#7fe0a8', lames: [lame('gibbonze', 'D', 0.75, 1.2), lame('gibbonze', 'D', -1.45, -2.0)],
+  gibbonze: { h: 3.0, h0: 2.49, vif: 1.3, marche: 1.25, course: 3.467, allure: 1.0, teinte: '#7fe0a8', lames: [lame('gibbonze', 'D', 0.75, 1.2), lame('gibbonze', 'D', -1.45, -2.0)],
     impacts: { coup_1: 0.48, coup_2: 0.44, coup_3: 0.49, sort_1: 0.77, sort_2: 0.86, rugir_1: 0.6 }, par: { coup_1: [0], coup_2: [0], coup_3: [1], sort_1: [0], rugir_1: [] }, sillage: { sort_2: [0.3, 1.42] }, choc: { coup_1: 'terre' } },
-  corsinge: { h: 2.9, h0: 1.93, vif: 1.2, marche: 0.826, course: 2.133, allure: 1.0, teinte: '#cfe0ea', lames: [lame('corsinge', 'D', 0.55, 1.1)],
+  corsinge: { h: 2.175, h0: 1.93, vif: 1.2, marche: 0.826, course: 2.133, allure: 1.0, teinte: '#cfe0ea', lames: [lame('corsinge', 'D', 0.55, 1.1)],
     impacts: { coup_1: 0.57, coup_2: 0.52, sort_1: 0.88, sort_2: 0.94, rugir_1: 1.18 }, par: { sort_1: [], rugir_1: [] }, sillage: { sort_2: [0.36, 1.44] }, choc: { coup_1: 'terre', rugir_1: 'terre' } },
-  ouistitueur: { h: 2.2, h0: 1.98, vif: 1.35, marche: 1.333, course: 3.238, allure: 1.0, teinte: '#8fd8ff', lames: [lame('ouistitueur', 'G', 0.25, 0.86), lame('ouistitueur', 'D', 0.25, 0.86)],
+  ouistitueur: { h: 1.65, h0: 1.98, vif: 1.35, marche: 1.333, course: 3.238, allure: 1.0, teinte: '#8fd8ff', lames: [lame('ouistitueur', 'G', 0.25, 0.86), lame('ouistitueur', 'D', 0.25, 0.86)],
     impacts: { coup_1: 0.33, coup_2: 0.33, coup_3: 0.4, sort_1: 0.52, sort_2: 0.3, rugir_1: 0.58 }, par: { coup_1: [1], coup_2: [0], sort_2: [], rugir_1: [] }, sillage: { sort_1: [0.42, 0.84] } } };
 const GARDE_MOON = Object.keys(GM), garde = (mo) => !!(mo && GM[mo.type]);
 GARDE_MOON.forEach((t) => { const E = GM[t], cle = CLE_GM(t), k = E.h / E.h0; EL_MODELE[cle] = Object.assign(E, { type: t, petit: false, modele: cle, n: t }); SQUELETTES_A_CHARGER.push([cle, 'assets/modeles/jeu/' + cle + '.glb?f=' + V_GM, E.h]);
@@ -30,22 +31,22 @@ GARDE_MOON.forEach((t) => { const E = GM[t], cle = CLE_GM(t), k = E.h / E.h0; EL
 /* ---------------- LEURS FICHES ----------------
    Leur vie est comptee pour Moon a la vague 90 (PV_GARDE) ; ailleurs elle suit la vague, comme un monstre du palier */
 const PV_GARDE = { mandrigong: 14000, corsinge: 13000, gibbonze: 11000, ouistitueur: 8500 }, BRONZE = '#ffb83a', BRONZE2 = '#fff0b8';
-const BULLE_GM = { periode: 11, prepa: 1.0, R: 9, duree: 5, part: 0.5 }, DOS_GM = { x2: 0.55, portee: 2.3, repli: 4.6 };
+const BULLE_GM = { periode: 11, prepa: 1.0, R: 9, duree: 5, part: 0.5 }, DOS_GM = { x2: 0.55, portee: 2.0, repli: 4.6 };
 const commun = { element: 'terre', chute: 'arriere', res: 'couenne', degSort: 10, sansSaut: true };
-MONSTRES.mandrigong = Object.assign({}, commun, { nom: 'Mandrigong', modele: CLE_GM('mandrigong'), icone: 'garde-mandrigong', deg: () => 34, cadence: 2.5, vitesse: 2.3, portee: 2.7, ombre: 2.6, corps: 1.35, armure: 0.2, couleurSorts: [BRONZE, BRONZE2, '#8a5414'], couleurNom: ['doré', 'dorée'],
+MONSTRES.mandrigong = Object.assign({}, commun, { nom: 'Mandrigong', modele: CLE_GM('mandrigong'), icone: 'garde-mandrigong', deg: () => 34, cadence: 2.5, vitesse: 2.3, portee: 2.1, ombre: 1.95, corps: 1.0, armure: 0.2, couleurSorts: [BRONZE, BRONZE2, '#8a5414'], couleurNom: ['doré', 'dorée'],
   desc: 'le protecteur de la garde de Moon, armure (-20 %) : il frappe son gong trois fois et couvre les autres gardes d’une bulle de bronze, qui leur retire la moitié des dégâts ; elle éclate dès qu’il tombe, alors abats-le en premier. De près, il te repousse d’un grand coup de gong', bulleGM: BULLE_GM,
-  sortsR: [{ nom: 'Le mur de bronze', pic: 'bouclier', texte: 'Il se tasse derrière son gong, puis le pousse droit devant lui. Pris dans l’éventail, tu es repoussé.', forme: 'cone', R: 4.2, ouv: 0.75, periode: 6.5, prepa: 0.9, max: 4, x: 0.9, repousse: 3, geste: 'sort_2', fx: 'gongGM' }] });
-MONSTRES.corsinge = Object.assign({}, commun, { nom: 'Corsinge', modele: CLE_GM('corsinge'), icone: 'garde-corsinge', deg: () => 36, cadence: 2.3, vitesse: 2.6, portee: 2.5, ombre: 2.1, corps: 1.05, armure: 0.1, appelStun: 0.35, couleurSorts: ['#e2553a', '#ffd9c0', '#7a2a18'],
+  sortsR: [{ nom: 'Le mur de bronze', pic: 'bouclier', texte: 'Il se tasse derrière son gong, puis le pousse droit devant lui. Pris dans l’éventail, tu es repoussé.', forme: 'cone', R: 3.3, ouv: 0.75, periode: 6.5, prepa: 0.9, max: 3.1, x: 0.9, repousse: 3, geste: 'sort_2', fx: 'gongGM' }] });
+MONSTRES.corsinge = Object.assign({}, commun, { nom: 'Corsinge', modele: CLE_GM('corsinge'), icone: 'garde-corsinge', deg: () => 36, cadence: 2.3, vitesse: 2.6, portee: 1.95, ombre: 1.6, corps: 0.8, armure: 0.1, appelStun: 0.35, appelLoin: 1.9, couleurSorts: ['#e2553a', '#ffd9c0', '#7a2a18'],
   desc: 'le corsaire de la garde de Moon, armure (-10 %) : il lance son ancre au bout de sa chaîne et te ramène contre lui (sors de la bande), puis la fait tourner à bout de bras (éloigne-toi)',
-  sortsR: [{ nom: 'Le lancer d’ancre', pic: 'pique', texte: 'Il lance son ancre droit devant lui. Si elle t’accroche, il te ramène à lui. Écarte-toi de la bande.', forme: 'ligne', L: 9, larg: 1.2, periode: 6, prepa: 0.95, min: 3, max: 8.5, x: 0.9, attire: 1, geste: 'sort_1', fx: 'ancreGM' },
-    { nom: 'Le moulinet', pic: 'casse', texte: 'Il fait deux tours avec son ancre : un coup par tour. Sors du cercle.', forme: 'autour', R: 3.4, puis: [{ R: 3.4, dans: 0.5 }], periode: 7, prepa: 1.0, max: 3.6, x: 0.7, geste: 'sort_2', fx: 'ventGM' }] });
-MONSTRES.gibbonze = Object.assign({}, commun, { nom: 'Gibbonze', modele: CLE_GM('gibbonze'), icone: 'garde-gibbonze', deg: () => 32, cadence: 2.0, vitesse: 3.2, portee: 2.9, ombre: 2.0, corps: 1.15, couleurSorts: ['#3fbf7a', '#d8ffe6', '#1c6a44'], couleurNom: ['vert', 'verte'],
+  sortsR: [{ nom: 'Le lancer d’ancre', pic: 'pique', texte: 'Il lance son ancre droit devant lui. Si elle t’accroche, il te ramène à lui. Écarte-toi de la bande.', forme: 'ligne', L: 9, larg: 1.0, periode: 6, prepa: 0.95, min: 3, max: 8.5, x: 0.9, attire: 1, geste: 'sort_1', fx: 'ancreGM' },
+    { nom: 'Le moulinet', pic: 'casse', texte: 'Il fait deux tours avec son ancre : un coup par tour. Sors du cercle.', forme: 'autour', R: 2.6, puis: [{ R: 2.6, dans: 0.5 }], periode: 7, prepa: 1.0, max: 2.8, x: 0.7, geste: 'sort_2', fx: 'ventGM' }] });
+MONSTRES.gibbonze = Object.assign({}, commun, { nom: 'Gibbonze', modele: CLE_GM('gibbonze'), icone: 'garde-gibbonze', deg: () => 32, cadence: 2.0, vitesse: 3.2, portee: 2.25, ombre: 1.5, corps: 0.87, couleurSorts: ['#3fbf7a', '#d8ffe6', '#1c6a44'], couleurNom: ['vert', 'verte'],
   desc: 'l’acrobate de la garde de Moon : dès que tu t’éloignes, il saute et abat son bâton là où tu vas (sors du cercle), et de près il le fait tournoyer autour de lui (éloigne-toi)',
-  sortsR: [{ nom: 'Le grand saut', pic: 'saut', texte: 'Il s’élance et abat son bâton là où tu vas. Change de direction et sors du cercle.', forme: 'cercle', R: 2.3, saut: 3, devant: 2.0, periode: 5.2, prepa: 0.95, min: 3.2, max: 11, x: 1.1, geste: 'sort_1', fx: 'batonGM' },
-    { nom: 'Le bâton qui tourne', pic: 'casse', texte: 'Son bâton fait deux tours autour de lui : un coup par tour. Sors du cercle.', forme: 'autour', R: 3.7, puis: [{ R: 3.7, dans: 0.53 }], periode: 7.5, prepa: 0.95, max: 4, x: 0.7, geste: 'sort_2', fx: 'ventGM' }] });
-MONSTRES.ouistitueur = Object.assign({}, commun, { nom: 'Ouistitueur', modele: CLE_GM('ouistitueur'), icone: 'garde-ouistitueur', deg: () => 24, cadence: 1.5, vitesse: 3.5, portee: 1.9, ombre: 1.3, corps: 0.8, couleurSorts: ['#4a7be0', '#d8e6ff', '#22366e'], couleurNom: ['bleu', 'bleue'], dosGM: DOS_GM,
+  sortsR: [{ nom: 'Le grand saut', pic: 'saut', texte: 'Il s’élance et abat son bâton là où tu vas. Change de direction et sors du cercle.', forme: 'cercle', R: 2.0, saut: 3, devant: 1.5, periode: 5.2, prepa: 0.95, min: 3.2, max: 11, x: 1.1, geste: 'sort_1', fx: 'batonGM' },
+    { nom: 'Le bâton qui tourne', pic: 'casse', texte: 'Son bâton fait deux tours autour de lui : un coup par tour. Sors du cercle.', forme: 'autour', R: 2.8, puis: [{ R: 2.8, dans: 0.53 }], periode: 7.5, prepa: 0.95, max: 3.1, x: 0.7, geste: 'sort_2', fx: 'ventGM' }] });
+MONSTRES.ouistitueur = Object.assign({}, commun, { nom: 'Ouistitueur', modele: CLE_GM('ouistitueur'), icone: 'garde-ouistitueur', deg: () => 24, cadence: 1.5, vitesse: 3.5, portee: 1.5, ombre: 1.0, corps: 0.6, couleurSorts: ['#4a7be0', '#d8e6ff', '#22366e'], couleurNom: ['bleu', 'bleue'], dosGM: DOS_GM,
   desc: 'l’assassin de la garde de Moon, petit et très vif : il disparaît dans un nuage bleu, surgit dans ton dos et frappe deux fois (avance pour sortir du cercle), puis bondit hors de portée ; il a peu de vie, attrape-le quand il revient',
-  sortsR: [{ nom: 'Dans ton dos', pic: 'rage', texte: 'Il disparaît et surgit derrière toi pour frapper deux fois. Avance aussitôt, sors du cercle.', forme: 'dos', R: 2.0, periode: 5.8, prepa: 0.7, min: 1.5, max: 12, x: 1, geste: 'sort_1', fx: 'lameGM' }] });
+  sortsR: [{ nom: 'Dans ton dos', pic: 'rage', texte: 'Il disparaît et surgit derrière toi pour frapper deux fois. Avance aussitôt, sors du cercle.', forme: 'dos', dosLoin: 1.45, R: 1.8, periode: 5.8, prepa: 0.7, min: 1.5, max: 12, x: 1, geste: 'sort_1', fx: 'lameGM' }] });
 /* (la vie de la fiche tombe juste a la vague 90, celle de Moon) */
 GARDE_MOON.forEach((t) => { let f = null; MONSTRES[t].pv = () => { if (f == null) { f = 1; const v = pvMonstre(t, 90, true) / PV_GARDE[t]; f = v > 0 && isFinite(v) ? v : 1; } return PV_GARDE[t] / f; }; });
 
@@ -108,7 +109,7 @@ const nuageGM = (x, z) => { const y = solA(x, z); emettre(FX_FUM, 9, { x, y: y +
     if (mo.type === 'corsinge' && fam === 'sort_1') { const p = paysanMesh.position, S = mo.d.sortsR[0]; volAncre(mo, mo.ry, Math.min(S.L, Math.hypot(p.x - mo.x, p.z - mo.z) + 2)); }
     else if (mo.type === 'ouistitueur' && fam === 'sort_1') { nuageGM(mo.x, mo.z); let vu = false; const c0 = combat; effets.push(() => { if (combat !== c0 || vu) return true; vu = true; nuageGM(mo.x, mo.z); return true; });
       suitGeste(mo, fam, dans + 0.22 / va, () => { const p = paysanMesh.position; secousse(0.05, 0.1); if (Math.hypot(p.x - mo.x, p.z - mo.z) < DOS_GM.portee) blesserPerso(Math.max(1, Math.round(degSort(mo) * DOS_GM.x2)), mo); }); suitGeste(mo, fam, dans + 0.5 / va, () => repliGM(mo)); }
-    else if (mo.type === 'mandrigong' && fam === 'sort_2') suitGeste(mo, fam, dans, () => { sonGong(mo, true); const s = Math.sin(mo.ry), c = Math.cos(mo.ry); poussiere(mo.x + s * 2.2, solA(mo.x, mo.z), mo.z + c * 2.2, 6, 0.8, '#e0c890'); });
+    else if (mo.type === 'mandrigong' && fam === 'sort_2') suitGeste(mo, fam, dans, () => { sonGong(mo, true); const s = Math.sin(mo.ry), c = Math.cos(mo.ry); poussiere(mo.x + s * 1.7, solA(mo.x, mo.z), mo.z + c * 1.7, 6, 0.7, '#e0c890'); });
     else if (mo.type === 'mandrigong' && fam === 'rugir_1') suitGeste(mo, fam, dans, () => sonGong(mo, true));
     return r; };
   /* ils arrivent chacun a sa facon : le gong, l'ancre levee, le baton plante, les lames qu'on frotte */
