@@ -457,7 +457,7 @@ function marquerRoub(cib, D) { const c0 = combat; cib.marqueRoub = Math.max(cib.
   c[cdLeg(emp)] = S2.recharge; if (compter && c.st) c.st.sorts++; if (Math.hypot(pt.x - pp.x, pt.z - pp.z) > 0.05) { u.angle = Math.atan2(pt.x - pp.x, pt.z - pp.z); paysanMesh.rotation.y = u.angle; } chemin = []; arrivee = null; c.ordre = false; /* (un sort sans visee part de la ou il est : il ne se retourne pas) */
   { const R = ratonIci(); if (R) R.tir(); } toast(S2.nom + ' !', 'or');
   if (!tire && typeof annoncerMulti === 'function') try { annoncerMulti({ k: 'leg', e: emp, o: (S_.equip && S_.equip[emp]) || null, x: q2M(pt.x), z: q2M(pt.z) }); } catch (e) { /* rien */ }   /* (les autres le voient, 29zs : son sort rejoue sur son avatar) */
-  setTimeout(() => { if (combat === c && !c.fin) LEG_ROUB_FX[cle](pt, st, c); }, 120); }; }
+  setTimeout(() => { if (combat === c && !c.fin) (window.roubLegDessin || ((k, f) => f()))(cle, () => LEG_ROUB_FX[cle](pt, st, c), pt, st, c); }, 120); }; }   /* (roubLegDessin : ses dessins, 29zzzzze-roub.js) */
 window.legRoubEssai = (cle, pt, st) => LEG_ROUB_FX[cle](pt, st, combat);   /* (pour le banc) */
 
 /* ---------- LES SORTS DES COIFFES LEGENDAIRES (13/12/2026, propositions validees par Discord, Mathieu : « Ok faisons ca ») : les trois coiffes qui ont un sort
