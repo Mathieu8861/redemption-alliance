@@ -4,7 +4,7 @@
    Blender (blender/foret/, un fichier par monstre). Sur le compte de Mathieu seulement (P12_LA). RIEN NE CHANGE AU COMBAT : chaque corps est pose sur le meme squelette, avec les memes
    gestes, sous le meme nom de modele (la methode de 27zl-tribu-elancee.js). Si un fichier manque, l'ancien modele est charge a la place. */
 if (P12_LA && window.ELANCES12) {
-const VERSION_FO = '20261228m';
+const VERSION_FO = '20261228n';
 /* L'ECORCE (28/12/2026, « manque de detail, faut qu'on ressente un peu le cote bois », Mathieu) : une seule image dessinee pour toute la foret (blender/foret/ecorce.py), posee dans le sens de chaque
    branche par la seconde carte de coordonnees des modeles (uv2, blender/foret/fil.py). R = les sillons, G = l'arete claire (1) ou une planche plus sombre (.25), B = le fil du bois nu.
    x < -50 ou uv2 absente : pas d'ecorce ; x > 32, et le visage (la deuxieme teinte du corps) : le bois nu. Une lecture d'image de plus, aucun triangle */
@@ -113,6 +113,7 @@ const p8Fo = creerPattes8; creerPattes8 = function (mo) { const M = MODELES[mo.d
 function postureFo(mo) { const R = mo.racine, g = mo.geste, m = mo.pattesMode, H = PORTE.haut; if (mo.etat !== 'actif') return [-0.05, 3.2, 0.05]; if (R && R.phase === 'enfonce') return [0, 6, 0];
   if (R && R.phase === 'replonge') return [0, 3.5, 0]; if (R && R.phase === 'arrache') { const an = mo.m.userData.anim, a = an && an.A[an.cour], k = a ? a.time / a.getClip().duration : 1; return k < 0.45 ? [0, 5, 0] : [H * Math.min(1, (k - 0.45) / 0.4), 7, 0]; }
   if (m === 'plante' || m === 'vrille') return [H * 0.72, 5, 0]; if (m === 'arrache') return [H * 0.45, 12, 0]; if (m === 'saut') return [H * 0.9, 9, -0.06]; /* (il se ramasse, puis il bondit) */
+  if (g && window.GESTES_CHENE) { const h = window.GESTES_CHENE.hauteur(mo); if (h != null) return [H * h, g.coup ? 19 : 15, 0]; } /* (ses gestes refaits disent eux-memes a quelle hauteur il se tient, 27zp-gestes-chene.js) */
   if (g && (g.coup || g.fam === 'coup')) { const ti = g.ti != null ? g.ti : g.d * 0.45; return g.t < ti * 0.55 ? [H * 1.08, 9, -0.07] : g.t < ti + 0.16 ? [H * 0.30, 17, 0.15] : [H * 0.8, 6, 0.03]; } /* (il se dresse, puis s'abat de tout son poids) */
   if (g && g.fam === 'avale') return g.t < g.d * 0.42 ? [H * 0.32, 7, 0.12] : [H, 5, -0.04]; if (g && g.fam === 'sort') return [H * 0.72, 6, 0.05]; if (g && g.fam === 'rugir') return [H * 1.12, 6, -0.08]; return [H, 5, 0]; }
 const mp8Fo = majPattes8; majPattes8 = function (mo, dt) { const m = mo.m; if (!m) return; const M = MODELES[mo.d.modele]; if (!(M && M.userData.pattesFo)) return mp8Fo(mo, dt); const P = PORTE, S = mo.p8 || (mo.p8 = creerPattes8(mo)); if (!S.por) { if (S.L[0] && S.L[0].genou) return mp8Fo(mo, dt); return; }
