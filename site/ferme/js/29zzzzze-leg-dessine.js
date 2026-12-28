@@ -136,7 +136,9 @@ const LEG_DESSIN = {};
     /* ceux de la Tortue Corail (« pense a mettre a jour les sorts de la tortue aussi car elle fait des geysers », Mathieu, 27/12/2026) : l'annonce dure ce que dure son cercle de danger, qui reste celui du jeu ; elle s'arrete si
        la Tortue tombe (tient). Puis le jet, un quart plus vif pour ne pas cacher la suite, plus large, avec l'ecume qui balaie tout son cercle des l'impact (tout le cercle blesse) : l'eau retombee, le danger est passe */
     annonce(x, y, z, R, duree, tient) { let fini = false; edJouer(x, y, z, 1, PIECES(R, 3, PROFONDE, 0, 0.3).slice(0, 2), duree, (t, g, M) => { fini = fini || !tient(); M.forEach((m) => { m.material.uniforms.uT.value = Math.min(AN - 0.002, t * AN / duree); m.visible = !fini; }); }); },
-    jet(x, y, z, R) { const V = 1.25, L = PIECES(R, 2.6 + R * 0.35, PROFONDE, 0); edJouer(x, y, z, 1, [L[0], L[2], L[3]], 1.4 / V, (t, g, M) => { const h = AN + t * V; M.forEach((m, i) => { m.material.uniforms.uT.value = h; m.visible = i !== 1 || h < AN + 0.86; }); }); } };
+    pieces: (R, C) => { const L = PIECES(R, 2.6 + R * 0.35, C || PROFONDE, 0); return [L[0], L[2], L[3]]; },
+    /* (autre : la meme forme dans une autre matiere, le petrole de l'Enutrof) */
+    jet(x, y, z, R, autre) { const V = 1.25, L = autre ? autre(R) : LEG_DESSIN.geyser.pieces(R); edJouer(x, y, z, 1, L, 1.4 / V, (t, g, M) => { const h = AN + t * V; M.forEach((m, i) => { m.material.uniforms.uT.value = h; m.visible = i !== 1 || h < AN + 0.86; }); }); } };
   { const e0 = window.ED_PRETS_EN_PLUS; window.ED_PRETS_EN_PLUS = () => ((classeDe() === 'cra' && legDessine('geyser')) || legDessine('geyserTortue') ? e0().concat(PIECES(3, 3.3).map((q) => q.slice(0, 4))) : e0()); }
 }
 
