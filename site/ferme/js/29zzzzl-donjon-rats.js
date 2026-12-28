@@ -286,7 +286,7 @@ async function partirRepaire() {
     const E = RP.E = { t: 0, camps: [], salles: [], salle: null, porteQ: null, porteNon: null, gagne: null, potions: POTIONS_RP.n, potionT: -1e9, coffres: [], caches: [], arrivee: true, passage: false, calme: 0, depart: photoGainsLabo(), gagnes: {}, tuyau: true, releves: RELEVES_RP, tombe: 0 };
     combat.tenir = true; preparerCampsRp(E); preparerCachesRp(E); zoom = VOYAGES.repaire.zoom(); cadrer(); ouvrirHudCombat(); majCombatHud(); majPotionRp();
     effets.push((dt) => (RP.E !== E ? true : tickRp(dt))); descendreRp(E); cacheNetRp(); setTimeout(() => { if (RP.E === E) prechargerSalleRp(1); }, 9000);
-    toast(TEL_RP() ? 'Vide le quartier, puis passe la porte !' : 'Le Repaire du Splinterat ! Vide chaque quartier pour ouvrir sa porte, puis sa grille.', 'or'); noterVisiteRp();
+    toast(TEL_RP() ? 'Les rats arrivent par vagues !' : 'Le Repaire du Splinterat ! Les rats arrivent par vagues : abats-les tous pour ouvrir la porte du quartier.', 'or'); noterVisiteRp();
   } finally { partirRepaire.enCours = false; }
 }
 function descendreRp(E) { /* le wagonnet arrive par ses rails, le perso debout dedans, puis il saute sur le quai (environ 4 s) */
@@ -360,7 +360,7 @@ function dormirIleRp(on) { /* pendant une salle, les rats de l'île ne sont ni d
   if (on) { (combat.dangers || []).length = 0; combat.cible = null; }
 }
 
-const titreRp = (c) => { const E = RP.E, S = E && E.salle ? SALLES_RP[E.salle.i] : null, court = innerWidth < 600; if (S) return S.court && court ? S.court : S.nom; if (!E || !E.camps.length) return 'Le Repaire du Splinterat'; const q = quartierRp(E), n = resteQuartierRp(E, q).n; void c; return (court ? 'Quartier' : QUARTIERS_RP[q].nom) + ' : ' + (n ? n + ' rat' + (n > 1 ? 's' : '') : court ? 'vide' : 'la porte est ouverte'); };
+const titreRp = (c) => { const E = RP.E, S = E && E.salle ? SALLES_RP[E.salle.i] : null, court = innerWidth < 600; if (S) return S.court && court ? S.court : S.nom; if (!E || (!E.camps.length && !E.flots)) return 'Le Repaire du Splinterat'; const q = quartierRp(E), n = resteQuartierRp(E, q).n; void c; return (court ? 'Quartier' : QUARTIERS_RP[q].nom) + ' : ' + (n ? n + ' rat' + (n > 1 ? 's' : '') : court ? 'vide' : 'la porte est ouverte'); };
 
 /* =====================================================================================================================
    6. LA BOUCLE : la caméra, les groupes, les portes, les raccourcis, les coffres
