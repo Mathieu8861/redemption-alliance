@@ -97,7 +97,8 @@ setInterval(() => { try { const c = combat; if (!c || c.fin || !c.attenteGroupe 
       else if (P.k === 'nt' && inviteMulti() && combatNoel()) { const c = combat; c.arene.k = +P.n || c.arene.k; NOEL_M.applique = true; try { vagueAreneTenue(c); } finally { NOEL_M.applique = false; } }
       else if (P.k === 'nfin' && inviteMulti() && combatNoel()) finNoelRecue(P.d ? 'Tout le groupe est à terre : fin de la partie.' : 'Ton chef a quitté l\'Arène de Noël : fin de la partie.'); } catch (e) { console.warn('Arène de Noël, événement', e); }
     return r; }; }
-function finNoelRecue(txt) { toast(txt, 'alerte'); NOEL_M.applique = true; try { finArene(false); } finally { NOEL_M.applique = false; } }
+function finNoelRecue(txt) { const debout = !MULTI_C.terre[MULTI.moi]; toast(txt, 'alerte'); NOEL_M.applique = true; try { finArene(false); } finally { NOEL_M.applique = false; }
+  if (debout) document.querySelectorAll('#carte h2').forEach((h) => { h.innerHTML = h.innerHTML.replace('À terre dans l\'Arène !', 'Fin de la partie'); }); } /* (28/12/2026 : quand le chef s'en va, un invite debout lisait « A terre » sur son bilan) */
 /* la fin : le chef l'annonce aux autres ; tout le groupe a terre (verifierDefaite, 29zs) passe par finDonjon : ici, c'est la fin de l'Arene */
 { const fdN = finDonjon; finDonjon = function (gagne, fuite) { if (combatNoel() && noelGroupe()) { if (chefMulti()) NOEL_M.defaite = !gagne && !fuite; finArene(!!fuite); return; } return fdN.apply(this, arguments); }; }
 { const faN = finArene; finArene = function (abandon) {
