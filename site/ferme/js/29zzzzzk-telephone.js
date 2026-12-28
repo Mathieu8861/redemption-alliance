@@ -20,7 +20,15 @@ function perdre3d() { if (PERTE3D.la || (typeof enAccueil !== 'undefined' && enA
   if (!enAccueil && !enPause && !groupe) { mettrePause(true, true); PERTE3D.pause = enPause; }
   setTimeout(() => { if (PERTE3D.la) perte3dHtml('Ton appareil a repris la carte graphique un instant. Le jeu est en pause, on la redemande.', false); }, 250);
   const t = PERTE3D.t; setTimeout(() => { if (!PERTE3D.la || PERTE3D.t !== t) return; const v = typeof combat !== 'undefined' && combat && combat.genre === 'vague' && PERTE3D.depart; perte3dHtml(v ? 'Ton appareil ne la rend pas. Relance le jeu : ta ferme revient comme juste avant la vague, et tu pourras la relancer.' : 'Ton appareil ne la rend pas. Relance le jeu : ta ferme est enregistrée.', true); }, 4000); }
-function retrouver3d() { if (!PERTE3D.la) return; requestAnimationFrame(() => requestAnimationFrame(() => { if (rendu.getContext().isContextLost()) return; PERTE3D.la = false; const e = document.getElementById('perte-3d'); if (e) e.hidden = true;
+/* L'IPHONE PEUT TOUT REPRENDRE D'UN COUP (28/12/2026, capture de Mathieu au chateau : meme le ciel, un dessin a part, etait efface) : les images que le jeu a redessinees lui-meme (reduites, dorees, repeintes) sont alors
+   vides, et la 3D rendue afficherait des choses noires ou transparentes. Un petit dessin temoin le dit : s'il est vide au retour, le jeu se relance tout seul (deux fois par dix minutes au plus, sinon le bouton) */
+const TEMOIN3D = document.createElement('canvas'); TEMOIN3D.width = TEMOIN3D.height = 300; { const x = TEMOIN3D.getContext('2d'); if (x) { x.fillStyle = '#ff8800'; x.fillRect(0, 0, 300, 300); } }
+function dessinsPerdus() { try { const x = document.createElement('canvas'); x.width = x.height = 4; const c = x.getContext('2d', { willReadFrequently: true }); c.drawImage(TEMOIN3D, 100, 100, 4, 4, 0, 0, 4, 4); return c.getImageData(1, 1, 1, 1).data[3] < 128; } catch (e) { return false; } }
+function relancerSeul() { let L = []; try { L = JSON.parse(sessionStorage.getItem('ferme-3d-relances') || '[]').filter((t) => vraiTemps3d() - t < 600000); } catch (e) { L = []; } const seul = L.length < 2 && !(typeof combat !== 'undefined' && combat && combat.genre === 'donjon');
+  perte3dHtml(seul ? 'Ton appareil a repris la carte graphique. Je relance le jeu, ta ferme est enregistrée.' : 'Ton appareil a repris la carte graphique. Relance le jeu : ta ferme est enregistrée.', !seul); if (!seul) return;
+  L.push(vraiTemps3d()); try { sessionStorage.setItem('ferme-3d-relances', JSON.stringify(L)); } catch (e) { /* rien */ } setTimeout(relancer3d, 1500); }
+const vraiTemps3d = () => performance.timeOrigin + performance.now(); /* (Date.now suit la vitesse du jeu) */
+function retrouver3d() { if (!PERTE3D.la) return; requestAnimationFrame(() => requestAnimationFrame(() => { if (rendu.getContext().isContextLost()) return; if (dessinsPerdus()) { relancerSeul(); return; } PERTE3D.la = false; dessinerCiel.sig = null; suivreOmbres.r = null; rendu.shadowMap.needsUpdate = true; const e = document.getElementById('perte-3d'); if (e) e.hidden = true;
   if (PERTE3D.pause) { PERTE3D.pause = false; mettrePause(false); } if (typeof cadrer === 'function') cadrer(); })); }
 rendu.domElement.addEventListener('webglcontextlost', perdre3d); rendu.domElement.addEventListener('webglcontextrestored', retrouver3d);
 document.addEventListener('visibilitychange', () => { if (document.hidden) return; setTimeout(() => { try { if (rendu.getContext().isContextLost()) perdre3d(); else retrouver3d(); } catch (e) { /* rien */ } }, 600); }); /* (de retour d'une autre application) */
@@ -32,6 +40,15 @@ try { if (sessionStorage.getItem('ferme-3d-coupee')) { sessionStorage.removeItem
 /* ---------------- 2. LA MEMOIRE ET LA BATTERIE ---------------- */
 if (TEL) {
   MEMOIRE.texMax = 512; /* (les images des monstres : quatre fois moins de memoire ; un monstre fait 60 a 120 points de haut sur l'ecran d'un telephone) */
+  /* LES GRANDES IMAGES (28/12/2026, « sur telephone le chateau, je suis reste bloque ») : le chateau demandait 130 Mo de plus a la carte graphique d'un coup, dont 65 pour ses trois images de 2 048 points. Au telephone,
+     aucun modele ne depasse 1 024 (les persos gardent les leurs : on les voit de pres sur l'accueil), et une deco de l'interieur 256 : elle fait 40 a 100 points a l'ecran */
+  { const plafond = (l1) => function (u, ok, ...r) { const max = /\/decos\//.test(u) ? 256 : /\/essais\/persos\//.test(u) ? 0 : 1024;
+      return l1.call(this, u, ok && max ? (g) => { try { plafonnerTextures(g.scene, max); } catch (e) { console.warn('images', e); } return ok(g); } : ok, ...r); };
+    T.GLTFLoader.prototype.load = plafond(T.GLTFLoader.prototype.load); chargeur.load = plafond(chargeur.load); } /* (le chargeur du jeu a sa propre fonction, 09-modeles.js) */
+  /* et la salle part a la carte graphique image par image, derriere l'ecran noir, au lieu d'un seul bloc a la premiere vue */
+  { const ad = assurerDedans; assurerDedans = async function (nom) { const r = await ad.apply(this, arguments), vues = new Set(), G = [MODELES['dedans-' + nom]].concat(decosVoulues().map((id) => PRETS_INT[id])).filter(Boolean);
+    for (const g of G) { const L = []; g.traverse((m) => (Array.isArray(m.material) ? m.material : m.material ? [m.material] : []).forEach((M) => Object.values(M).forEach((v) => { if (v && v.isTexture && v.image && !vues.has(v)) { vues.add(v); L.push(v); } })));
+      for (const t of L) { if (rendu.getContext().isContextLost()) return r; try { rendu.initTexture(t); } catch (e) { /* rien */ } await new Promise((f) => setTimeout(f, 30)); } } return r; }; }
   GRAPH_NIVEAUX.moyen.contours = false; appliquerGraphismes(); /* (le reglage de depart au telephone : sans les contours, 900 000 triangles de moins par image) */
 }
 /* LES IMAGES PAR SECONDE, EN « AUTO » AU DOIGT : 30 a la ferme, dans les lieux et dans les fenetres (rien n'y va vite, et c'est ce qui vide la batterie), 60 en combat, a la course et a la peche ; un appareil qui ne tient
@@ -64,6 +81,8 @@ function telNeuf() {
 }
 /* le panneau du mode test, replie en pastille (css/telephone.css) : son titre l'ouvre et le ferme, toucher un de ses boutons le referme */
 document.addEventListener('click', (e) => { const p = e.target && e.target.closest && e.target.closest('#bandeau-test'); if (!p || !document.documentElement.classList.contains('tel-neuf')) return; if (!p.classList.contains('ouvert')) p.classList.add('ouvert'); else if (e.target.closest('button') || e.target.closest('b')) setTimeout(() => p.classList.remove('ouvert'), 60); });
+/* l'annonce d'une simu VSA, en une barre (css/telephone.css) : toucher son titre ouvre ou ferme le detail */
+document.addEventListener('click', (e) => { const t = e.target && e.target.closest && e.target.closest('#raid-annonce .ra-tete'); if (t && document.documentElement.classList.contains('tel-neuf')) t.parentNode.classList.toggle('ouvert'); });
 /* « FUIR » EN DEUX TOUCHERS (28/12/2026) : il est a un doigt des reglages, et la vague partait au premier toucher ; le bouton demande « Sûr ? » pendant 2,5 s. La souris et le clavier gardent un seul clic */
 window.addEventListener('click', (e) => { const b = e.target && e.target.closest && e.target.closest('#b-fuir'); if (!b || !combat || combat.fin || !document.documentElement.classList.contains('tel-neuf') || b.dataset.sur) return; e.preventDefault(); e.stopImmediatePropagation();
   const t = b.textContent; b.dataset.sur = '1'; b.textContent = 'Sûr ?'; setTimeout(() => { delete b.dataset.sur; if (b.textContent === 'Sûr ?') b.textContent = t; }, 2500); }, true);

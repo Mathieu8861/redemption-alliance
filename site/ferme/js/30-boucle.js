@@ -97,6 +97,10 @@ function mettrePause(oui, sansEcran) { /* (sansEcran : une lecon de Pepito fige 
 function erreurBoucle(err) { const m = String(err && err.stack || err).slice(0, 400), L = (window.__erreursBoucle = window.__erreursBoucle || []); if (!L.includes(m) && L.length < 20) { L.push(m); console.error('boucle', err); } }
 function boucle(t) {
   if (GRAPH.ips === 30) { if (boucle.tr != null && t - boucle.tr < 30) { requestAnimationFrame(boucle); return; } boucle.tr = Math.max(t - 25, (boucle.tr || 0) + 33.3); /* (une image en retard se rattrape sur la suivante : 30 par seconde en moyenne, au lieu de 20 a 25 des qu'une image depassait, 22/12/2026) */ } else if (DOIGT) { if (boucle.tr != null && t - boucle.tr < 14) { requestAnimationFrame(boucle); return; } boucle.tr = Math.max(t - 12, (boucle.tr || 0) + 16.6); } boucle.quand = performance.now(); /* (une tablette a 120 images par seconde s'arrete a 60 : deux fois moins de travail, 22/12/2026) */ /* (reglages graphiques : une image sur deux, pour les petits appareils et la batterie) */
+  requestAnimationFrame(boucle); /* LA SUITE EST DEMANDEE D'ABORD (28/12/2026, Mathieu, sur son iPhone, en entrant au chateau : « je suis reste bloque »). Avant, elle l'etait tout a la fin : une seule erreur pendant une image (la 3D reprise par le telephone au milieu du dessin) arretait le jeu pour de bon, salle vide et boutons sans effet */
+  try { dessinerImage(t); } catch (err) { erreurBoucle(err); boucle.t1 = t; boucle.ratees = (boucle.ratees || 0) + 1; try { rendu.setRenderTarget(null); } catch (e) { /* rien */ } } /* (une image coupee pendant les ombres laissait la suite se dessiner dans les ombres) */
+}
+function dessinerImage(t) {
   const s = (t - t0) / 1000;
   if (enAccueil && !reduit) { angleCam = Math.PI / 4 + (t - departAngle) / 1000 * 0.12; placerCamera(); }
   else if (angleVise != null) { const d = angleVise - angleCam; if (Math.abs(d) < 0.002) { angleCam = angleVise; angleVise = null; } else angleCam += d * 0.18; placerCamera(); } /* (le quart de tour au clavier, en douceur) */
@@ -122,7 +126,7 @@ function boucle(t) {
   if (lieu === 'ferme') suivreOmbres();
   majPancartes(dtb); /* (meme en pause : un batiment pose ou refait recoit sa pancarte) */
   if (typeof animerCouronnes === 'function') animerCouronnes(dtb); /* (la couronne du sanctuaire de l'eveil, 27g-eveil-concasseur.js) */
-  if (SECOUSSE.v.lengthSq()) { camera.position.add(SECOUSSE.v); rendu.render(scene, camera); camera.position.sub(SECOUSSE.v); camera.updateMatrixWorld(); } else rendu.render(scene, camera); if (apercuDu()) envoyerApercu(); placerBulles(); /* (la secousse des gros coups : le temps du rendu seulement ; la matrice de la camera est remise d'aplomb, sinon les clics et la visee partaient de la vue secouee, 22b-effets.js) */ placerBarresBat(); requestAnimationFrame(boucle);
+  if (SECOUSSE.v.lengthSq()) { camera.position.add(SECOUSSE.v); rendu.render(scene, camera); camera.position.sub(SECOUSSE.v); camera.updateMatrixWorld(); } else rendu.render(scene, camera); if (apercuDu()) envoyerApercu(); placerBulles(); /* (la secousse des gros coups : le temps du rendu seulement ; la matrice de la camera est remise d'aplomb, sinon les clics et la visee partaient de la vue secouee, 22b-effets.js) */ placerBarresBat();
 }
 /* PLUSIEURS PARTIES (13/10/2026, « qu'un joueur puisse avoir plusieurs parties, la j'ai celle de l'Osa, si je veux faire une partie Iop que je ne sois pas
    oblige de supprimer celle de l'Osa ; limite a 3 pour le moment », Mathieu) : la partie en cours EST la sauvegarde ; les autres y sont rangees

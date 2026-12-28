@@ -142,3 +142,25 @@ html.tel-neuf #bandeau-test:not(.ouvert), html.tel-neuf body:has(.hud.en-combat.
 html.tel-neuf #bandeau-test:not(.ouvert) > *:not(b) { display: none; }
 html.tel-neuf #bandeau-test.ouvert, html.tel-neuf body:has(.hud.en-combat.doigt) #bandeau-test.ouvert { left: var(--tg); z-index: 45; }
 html.tel-neuf #bandeau-test.ouvert > b { padding: 7px 0; }
+
+/* « Decorer » et « Sortir du chateau » passaient par-dessus la fenetre d'une simu VSA et cachaient « Defendre la ferme » (28/12/2026, tous les appareils) */
+body:has(#simu-pop:not([hidden])) :is(#dedans-sortir, #dedans-deco, #cabane-sortir) { visibility: hidden; }
+
+/* L'ANNONCE D'UNE SIMU VSA (28/12/2026) : elle prenait la moitie de l'ecran pendant 30 secondes. Au telephone, une barre : le nombre de voleurs, « Lancer maintenant » et le compte a rebours ; la toucher ouvre le detail */
+html.tel-neuf .raid-annonce { width: max-content; max-width: calc(100vw - 16px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); display: flex; flex-wrap: wrap; align-items: stretch; border-radius: 14px; overflow: hidden; }
+html.tel-neuf .raid-annonce[hidden] { display: none; }
+html.tel-neuf .raid-annonce .ra-tete { border-bottom: 0; padding: 4px 8px 4px 6px; gap: 7px; flex: 0 0 auto; cursor: pointer; }
+html.tel-neuf .raid-annonce .ra-tete img { width: 28px; height: 28px; }
+html.tel-neuf .raid-annonce .ra-tete b { font-size: 1rem; white-space: nowrap; }
+html.tel-neuf .raid-annonce .ra-tete span { display: none; }
+html.tel-neuf .raid-annonce .ra-rebours { width: 34px; height: 34px; margin-left: 4px; }
+html.tel-neuf .raid-annonce .ra-rebours em { font-size: .84rem; }
+html.tel-neuf .raid-annonce .ra-puces { padding: 0 0 0 8px; align-items: center; }
+html.tel-neuf .raid-annonce .ra-puces span { font-size: .76rem; padding: 1px 8px; white-space: nowrap; }
+html.tel-neuf .raid-annonce:not(.ouvert) .ra-puces span:not(:first-child) { display: none; }
+html.tel-neuf .raid-annonce .ra-actions { padding: 4px 8px; gap: 6px; flex-wrap: nowrap; flex: 1 0 auto; }
+html.tel-neuf .raid-annonce .ra-arb { font-size: .76rem; margin-right: 0; } html.tel-neuf .raid-annonce .ra-arb:not(.vide) { display: none; } html.tel-neuf .raid-annonce .ra-arb img { width: 20px; height: 20px; }
+html.tel-neuf .raid-annonce .ra-actions .btn { min-height: 36px; padding: 4px 11px; font-size: .8rem; white-space: nowrap; margin-left: auto; } html.tel-neuf .raid-annonce .ra-actions .btn ~ .btn { margin-left: 0; }
+html.tel-neuf .raid-annonce.ouvert .ra-puces { order: 3; flex: 1 1 100%; padding: 6px 8px 8px; } html.tel-neuf .raid-annonce.ouvert { max-width: min(430px, 100vw - 16px); }
+@media (orientation: landscape) { html.tel-neuf .raid-annonce { top: calc(50px + env(safe-area-inset-top, 0px)); } }
+@media (orientation: portrait) { html.tel-neuf .raid-annonce { width: calc(100vw - 16px); } html.tel-neuf .raid-annonce .ra-tete { flex: 1 1 100%; } html.tel-neuf .raid-annonce .ra-rebours { margin-left: auto; } html.tel-neuf .raid-annonce .ra-puces { flex: 0 0 auto; } }

@@ -211,7 +211,7 @@ async function entrerGrange() {
   const nom = salleVoulue(); Object.assign(AVANCE_DEDANS, { n: 0, fait: 0 }); const attente = setTimeout(() => barreVoile(aChateau() ? 'On entre dans le château…' : 'On entre dans la grange…'), 750); /* (rien a l'ecran si c'est deja charge) */
   try { await Promise.all([assurerDedans(nom), attendreMs(600)]); } catch (e) { /* (le modele n'a pas pu se charger) */ }
   clearTimeout(attente); entrerGrange.enCours = false; setTimeout(() => barreVoile(''), 700);
-  if (!MODELES['dedans-' + nom] || combat || lieu !== 'ferme') { $('voile').classList.remove('on'); if (!MODELES['dedans-' + nom]) toast('La porte est coincée (chargement), réessaie.', 'alerte'); return; }
+  if (!MODELES['dedans-' + nom] || combat || simuEnAttente || lieu !== 'ferme') { $('voile').classList.remove('on'); if (!MODELES['dedans-' + nom]) toast('La porte est coincée (chargement), réessaie.', 'alerte'); return; }
   poserSalleDedans(nom); const C = dedansC;
   const u = paysanMesh.userData; dedansAvant = { x: paysanMesh.position.x, y: u.y || 0, z: paysanMesh.position.z, angle: u.angle, cellule: u.cellule, angleCam, zoom, elevCam };
   lieu = 'dedans'; dedansMarche = null; dedansPas = null; montrerIles(); barreDedans(true);
