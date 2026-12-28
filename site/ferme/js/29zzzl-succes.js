@@ -20,7 +20,7 @@ const piecesPortees = () => Object.values(S_.equip || {}).filter((k) => k && obj
 let SUC_BETES = null; const betesDuJeu = () => { if (!SUC_BETES) { const T0 = new Set(); for (let n = 1; n <= VAGUES_MAX; n++) { try { compoTotale(n).forEach(([t]) => T0.add(t)); } catch (e) { /* rien */ } } SUC_BETES = [...T0]; } return SUC_BETES; };
 const classes50 = () => { const C = {}; const voir = (p) => { if (p && p.perso && niveau(p.xp || 0) >= 50) C[p.perso.classe] = 1; }; voir(S_); Object.values(S_.parties || {}).forEach(voir); return Object.keys(C).length; };
 const jetEntier = (k) => Math.round(qualiteJet(k) * 100) + Math.round(cristauxDe(k).p || 0);
-const culturesDuJeu = () => CULTURES.filter((c) => c.niv <= 110);
+const culturesDuJeu = () => CULTURES.filter((c) => c.niv <= 110 && !c.retire);
 const rangsTours = () => { let m = 0; try { const f = (o) => { if (o && typeof o === 'object') Object.entries(o).forEach(([k, v]) => { if (k === 'deg' && typeof v === 'number') m = Math.max(m, v); else f(v); }); }; f((S_.at2 || {}).r || {}); Object.entries((S_.at2 || {}).r || {}).forEach(([k, v]) => { if (/deg/.test(k) && typeof v === 'number') m = Math.max(m, v); }); } catch (e) { /* rien */ } return m; };
 const SUC_MES = {
   1: () => [stS('vagues'), 1], 2: () => [stS('recoltes'), 100], 3: () => [stS('laines'), 50], 4: () => [stS('tofusChasses'), 25], 5: () => [stS('repas'), 50], 6: () => [panoMaxPorte(), 6],

@@ -13,7 +13,7 @@ function feterNiveau(n, nouveautes, avant) { /* (avant : le niveau d'avant ; les
   document.body.appendChild(f); const fin = () => f.remove(); f.querySelector('.btn').addEventListener('click', fin); setTimeout(fin, 8000);
 }
 function nouveautesNiveau(avant, apres) {
-  const L = CULTURES.filter((c) => c.niv > avant && c.niv <= apres && !(c.nuit && !nuitDebloquee()) && !(S_.cultAcquises || []).includes(c.id)).map((c) => 'Nouvelle culture : ' + c.nom); /* (pas celles deja acquises avant le 12/10) */
+  const L = CULTURES.filter((c) => !c.retire && c.niv > avant && c.niv <= apres && !(c.nuit && !nuitDebloquee()) && !(S_.cultAcquises || []).includes(c.id)).map((c) => 'Nouvelle culture : ' + c.nom); /* (pas celles deja acquises avant le 12/10) */
   AMELIOS.filter((a) => nivRequis(a, 0) > avant && nivRequis(a, 0) <= apres).forEach((a) => L.push('Amélioration débloquée : ' + a.nom));
   if (avant < NIV_TOUR && apres >= NIV_TOUR) L.push('Tours de défense débloquées');
   if (avant < NIV_ULTI && apres >= NIV_ULTI) L.push('Ton ulti est à choisir !');
@@ -48,11 +48,11 @@ const OBJECTIFS = [
   ['tofusChasses', 1, 'Chasse un Tofu qui picore tes champs.', 40, 8, 'filets'],
   ['amelios', 1, 'Achète ta première amélioration (HDV, onglet Améliorer).', 80, 10],
   ['vagueMax', 3, 'Gagne la vague 3.', 150, 15, 'fleches'],
-  ['recolte_orge', 1, 'Récolte de l\'Orge (niveau 5).', 100, 10],
+  CULT_DIX ? ['niveau', 5, 'Atteins le niveau 5.', 100, 10] : ['recolte_orge', 1, 'Récolte de l\'Orge (niveau 5).', 100, 10],
   ['vagueMax', 5, 'Gagne la vague 5.', 200, 20, 'fraises'],
   ['mets', 1, 'Mange une Fraise avant de lancer une vague (bouton Vagues, colonne Manger) : tu trouveras plus de butin.', 100, 10],
   ['terrainsAchetes', 1, 'Achète un terrain pour agrandir ta ferme.', 250, 20],
-  ['recolte_cawotte', 1, 'Récolte tes premières Cawottes (niveau 9) : mangées avant une vague, elles donnent +20 % de dégâts.', 150, 15, 'cawottes'],
+  ['recolte_cawotte', 1, 'Récolte tes premières Cawottes (niveau ' + PAR_ID.cawotte.niv + ') : mangées avant une vague, elles donnent +20 % de dégâts.', 150, 15, 'cawottes'],
   ['vagueMax', 10, 'Bats le Bouftou Royal à la vague 10.', 500, 40, 'panoBouftou'],
   ['equipes', 1, 'Équipe une pièce d\'équipement (bouton Perso).', 200, 20],
   ['naissances', 1, 'Fais naître un petit Bouftou (' + COUT_REPRO + ' Houblon, dans l\'enclos).', 600, 40],
@@ -138,7 +138,7 @@ function migrerObjectifs() {
   if ((S_.objV || 1) < 2) { const i = k; k = i < OBJ_V1.length ? OBJ_V2.indexOf(OBJ_V1[i]) : OBJ_V2.length; if (k < 0) k = i; if (k > 0 && niveau(S_.xp) <= NIV_RATTRAPAGE_PEPITO) S_.rattrapagePepito = 1; }
   const F = S_.objFaits = {}; OBJ_V2.slice(0, k).forEach((c) => { F[c] = 1; });
   OBJECTIFS.forEach((o) => { const c = cleObj(o); if (!OBJ_V2.includes(c) && valeurCompteur(o[0]) >= o[1]) F[c] = 2; });
-  S_.objV = 3; S_.obj = 99;
+  if (CULT_DIX && F['recolte_orge:1'] && !F['niveau:5']) F['niveau:5'] = F['recolte_orge:1']; S_.objV = 3; S_.obj = 99;
 }
 /* le rattrapage : les cadeaux des objectifs deja passes, d'un coup, pour un joueur de niveau 30 ou moins (hors combat et hors tuto) */
 function rattraperCadeauxPepito() {

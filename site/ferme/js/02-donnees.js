@@ -112,6 +112,15 @@ const CULTURES = [
 /* « reduis de 10 % la rentabilite de toutes les recoltes » (Mathieu, 14/10/2026) : le prix de vente des cultures baisse de 10 %.
    Les graines, la laine, les plumes et les ressources des monstres ne bougent pas. */
 const RENTA_RECOLTES = 0.9;
+/* UNE CULTURE A VENDRE TOUS LES 10 NIVEAUX (28/12/2026, par Discord : « je trouve qu'on a trop de sortes de graines, en avoir a bas niveau tous les 5 niveaux c'est bof, il faudrait que ce soit comme les autres
+   tous les 10 niveaux [...] garder les cereales qu'on utilise deja pour les tofus, bouftous [...] revoir les kamas et l'xp », Mathieu ; tableau valide, « tres bien »). L'Orge, le Lin, le Riz, le Malt et le Chanvre
+   s'en vont (retire : plus de graines ni de niveau, mais les champs deja plantes se recoltent, le stock se vend) ; le Houblon passe au niveau 20, le Seigle au 30, le Mais au 40, la Cawotte au 10 et la Fraise au 20.
+   Celles qui restent prennent la moyenne des deux qu'elles remplacent : sur dix niveaux, les memes kamas, la meme XP et le meme temps qu'avant (2 % pres). Les recettes a cereales coutent pareil (Houblon 15 -> 10,
+   Avoine 20 -> 16, 8 -> 6). A L'ESSAI sur le compte de Mathieu (comme le palier 12) ; pour tous : CULT_DIX_TOUS = true */
+const CULT_DIX_TOUS = false, CULT_DIX = CULT_DIX_TOUS || P12_ICI;
+if (CULT_DIX) {
+  const D = { ble: { prix: 3.5 }, cawotte: { niv: 10 }, avoine: { graine: 30, temps: 12, prix: 28, xp: 2.8 }, fraise: { niv: 20 }, houblon: { niv: 20, graine: 108, temps: 30, rendement: 5, prix: 68, xp: 7.1 }, seigle: { niv: 30, graine: 250, temps: 50, rendement: 6, prix: 116, xp: 12.2 }, mais: { niv: 40 } };
+  CULTURES.forEach((c) => { if (['orge', 'lin', 'riz', 'malt', 'chanvre'].includes(c.id)) c.retire = true; else Object.assign(c, D[c.id] || {}); }); CULTURES.sort((a, b) => a.niv - b.niv || (b.mange ? 1 : 0) - (a.mange ? 1 : 0)); }
 CULTURES.forEach((c) => { c.prix = +(c.prix * RENTA_RECOLTES).toFixed(2); });
 /* les niveaux d'avant le 12/10/2026 : une culture deja debloquee le reste (on ne retire rien aux joueurs) */
 const ANCIEN_NIV = { ble: 1, orge: 3, avoine: 5, houblon: 8, cawotte: 9, lin: 11, fraise: 12, seigle: 14 };
@@ -215,7 +224,7 @@ const TEST = /[?&]test=1/.test(location.search) && /^(localhost|127\.0\.0\.1|192
 const RAPIDE = TEST && /[?&]rapide=1/.test(location.search), MIN = RAPIDE ? 20000 : 60000, SEC = MIN / 60; /* (rapide=1 : les tests automatiques, trois fois plus vite) */
 const REPERE_TEMPS = RAPIDE ? 60 : 20; /* le repere ecrit dans chaque sauvegarde (S_.rythme), a ne jamais changer : convertirRythme recale les parties d'avant le 13/10/2026 */
 const DUREE_GESTATION = 60 * MIN; /* (15/10/2026 : la gestation, 1 h) */
-const DUREE_CROISSANCE = 60 * MIN, DUREE_CROISSANCE_NOIR = 120 * MIN, /* (1 h le ventre plein, 2 h pour un noir, depuis le 14/10/2026 ; 12 min avant) */ REPOS_REPRO = 24 * MIN, COUT_REPRO = 15, CHANCE_NOIR = { aucun: 1 / 20, deja: 1 / 40, deuxParents: 1 / 2 }, REPAS_BEBE = 6; /* l'elevage (voir plus haut) ; COUT_REPRO en Houblon (15 depuis le 14/10/2026, « met 15 houblons au lieu de 10 », Mathieu ; 10 avant) */
+const DUREE_CROISSANCE = 60 * MIN, DUREE_CROISSANCE_NOIR = 120 * MIN, /* (1 h le ventre plein, 2 h pour un noir, depuis le 14/10/2026 ; 12 min avant) */ REPOS_REPRO = 24 * MIN, COUT_REPRO = CULT_DIX ? 10 : 15, CHANCE_NOIR = { aucun: 1 / 20, deja: 1 / 40, deuxParents: 1 / 2 }, REPAS_BEBE = 6; /* l'elevage (voir plus haut) ; COUT_REPRO en Houblon (15 depuis le 14/10/2026, « met 15 houblons au lieu de 10 », Mathieu ; 10 avant) */
 const CAPACITE_EAU = 10; /* l'arrosoir de depart : 10 arrosages, puis il faut retourner au puits */
 const capaciteCiterne = () => [0, 6, 12, 20, 32, 50, 70][Math.min(6, niv('arrosoir'))]; /* (50 : le puits niveau 6, mode test, 29h-puits6.js) */ /* la citerne d'arrosage (amelioration 'arrosoir') */
 const citernePleine = () => !niv('arrosoir') || (S_.citerne || 0) >= capaciteCiterne();

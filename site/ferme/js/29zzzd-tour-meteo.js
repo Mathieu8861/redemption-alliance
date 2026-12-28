@@ -12,7 +12,7 @@ const METEO_T = {
   ballons: [
     { id: 'pluie', nom: 'Ballon nuageux', picto: 'eau', couleur: '#8fb8e8', kamas: 25000, il: [['g', 'tourbe', 5], ['g', 'plume', 20]], desc: 'Il fait pleuvoir 30 min sur ta ferme : la pluie arrose tes cultures et ton Lotus pousse plus vite.' },
     { id: 'soleil', nom: 'Ballon soleil', picto: 'etoile', couleur: '#f2c53d', kamas: 25000, il: [['g', 'tourbe', 5], ['g', 'ecaille_drag', 10]], desc: 'Il chasse la pluie : beau temps pendant 30 min, même si une averse arrive.' },
-    { id: 'engrais', nom: 'Ballon d\'engrais', picto: 'pousse', couleur: '#9bc45a', kamas: 15000, il: [['g', 'os_chafer', 10], ['f', 'poisson', 2], ['g', 'avoine', 20]], desc: 'Os de Chafer moulus, poisson et avoine : toutes tes cultures poussent 50 % plus vite pendant 30 min.' }]
+    { id: 'engrais', nom: 'Ballon d\'engrais', picto: 'pousse', couleur: '#9bc45a', kamas: 15000, il: [['g', 'os_chafer', 10], ['f', 'poisson', 2], ['g', 'avoine', CULT_DIX ? 16 : 20]], desc: 'Os de Chafer moulus, poisson et avoine : toutes tes cultures poussent 50 % plus vite pendant 30 min.' }]
 };
 const meteoIci = () => { try { return typeof AP_ICI !== 'undefined' && AP_ICI && !!S_ && !!S_.perso; } catch (e) { return false; } };
 const tourMeteoBatie = () => meteoIci() && (MODE_TEST || niv('tourMeteo') > 0);

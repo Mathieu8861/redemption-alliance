@@ -41,7 +41,7 @@ const XP_FERME = 0.35; /* (14/10/2026, « faut nerf l'xp des plantes, j'suis dej
 function xpFerme(n) { return gagnerXp(Math.max(1, Math.round(n * XP_FERME))); }
 const duree = (c) => c.temps * MIN * Math.pow(0.85, niv('engrais')); /* (temps : en vraies minutes, 1,5 = 1 min 30) */
 const capacite = () => Math.min([2, 3, 4, 5, 6, 7][nivBat('enclos') - 1], Math.floor(S_.cases.filter((c) => c.type === 'enclos').length / 2)); /* et 2 cases d'enclos par Bouftou */
-const debloquee = (c) => { if (c.nuit && !nuitDebloquee()) return false; /* (la plante de nuit : avec le jour et la nuit du palier 10, 14i-nuit.js) */ if (niveau(S_.xp) >= c.niv) return true; if (!S_.cultAcquises) S_.cultAcquises = Object.keys(ANCIEN_NIV).filter((id) => niveau(S_.xp) >= ANCIEN_NIV[id]); return S_.cultAcquises.includes(c.id); };
+const debloquee = (c) => { if (c.retire) return false; /* (les cultures retirees, 02-donnees.js, CULT_DIX) */ if (c.nuit && !nuitDebloquee()) return false; /* (la plante de nuit : avec le jour et la nuit du palier 10, 14i-nuit.js) */ if (niveau(S_.xp) >= c.niv) return true; if (!S_.cultAcquises) S_.cultAcquises = Object.keys(ANCIEN_NIV).filter((id) => niveau(S_.xp) >= ANCIEN_NIV[id]); return S_.cultAcquises.includes(c.id); };
 const champVide = () => ({ c: null, pousse: 0, arrose: false, pretDepuis: 0, tofu: 0, vole: 0, tofuParti: 0, picore: false, poudre: 0 }); /* (poudre : la poudre d'os de cette culture, 29e-combustible.js, 25/11/2026) */
 const recolte = (p) => Math.max(1, PAR_ID[p.c].rendement + (PAR_ID[p.c].arbre ? 0 : niv('faux')) - (p.vole || 0) - (p.picore ? Math.floor(PAR_ID[p.c].rendement / 2) : 0)); /* picore : anciennes sauvegardes ; un arbre, le bananier : son regime ne grossit pas avec la Faux (04/11/2026) */
 /* (06/11/2026, « il a pu acheter 30 arbres banana, la limite devrait etre a 2 max et l'arbre coute 50k », Mathieu) : le bananier a un prix fixe, et on n'en possede
@@ -79,7 +79,7 @@ function etatInitial() {
   Object.assign(champs[0], { c: 'ble', pousse: 78 * SEC, arrose: true }); /* (presque mur : 78 s sur 1 min 30) */
   Object.assign(champs[1], { c: 'ble', pousse: 18 * SEC, arrose: false });
   return {
-    kamas: 100, xp: 0, graine: 'ble', vu: t, replanter: false /* (14/12/2026, « decoche-la de base », Mathieu : un nouveau perso ne replante pas tout seul apres la recolte ; les fermes d'avant gardent leur choix, ou « Oui » si elles n'y ont jamais touche) */, rythme: REPERE_TEMPS, courbeXp: 3, cultures: 2, panosProfil: 1, prosDose: 1 /* (nee apres la Prospection divisee par deux : rien a convertir, 23/11/2026) */, pots: { petit: POTS_DEPART }, gelees: [], cases, terrains: {}, graines: { ble: 5 }, filets: 0, tofus: 0, peche: { cannes: [1], main: 0 }, gardien: null, perso: null, eau: CAPACITE_EAU, voliere: { plumes: 0, accu: 0 }, sauvage: null, prochainVoleur: t + 1.5 * MIN, prochainRaid: t + 6 * MIN, fleches: 0, arbaleteArmee: false, carreaux: 0, vague: { num: 1, repos: 0 },
+    kamas: 100, xp: 0, graine: 'ble', cultDix: CULT_DIX ? 1 : 0, vu: t, replanter: false /* (14/12/2026, « decoche-la de base », Mathieu : un nouveau perso ne replante pas tout seul apres la recolte ; les fermes d'avant gardent leur choix, ou « Oui » si elles n'y ont jamais touche) */, rythme: REPERE_TEMPS, courbeXp: 3, cultures: 2, panosProfil: 1, prosDose: 1 /* (nee apres la Prospection divisee par deux : rien a convertir, 23/11/2026) */, pots: { petit: POTS_DEPART }, gelees: [], cases, terrains: {}, graines: { ble: 5 }, filets: 0, tofus: 0, peche: { cannes: [1], main: 0 }, gardien: null, perso: null, eau: CAPACITE_EAU, voliere: { plumes: 0, accu: 0 }, sauvage: null, prochainVoleur: t + 1.5 * MIN, prochainRaid: t + 6 * MIN, fleches: 0, arbaleteArmee: false, carreaux: 0, vague: { num: 1, repos: 0 },
     grange: { ble: 4 }, bouftous: [{ nom: 'Bêêrnard', rassasie: t, laine: 1, accu: 0 }],
     amelio: {}, citerne: 0, bats: {}, equip: {}, sac: {}, cours, coursAvant: Object.assign({}, cours), prochainCours: t + CADENCE_COURS, crise: null, parcellesAchetees: 0, ileRonde: 1, niveauxBat: 1, cultAcquises: [] /* (nee sur l'ile ronde, aux niveaux de batiments et aux cultures d'aujourd'hui : rien a convertir ; sans niveauxBat, le premier rechargement remettait les batiments ameliores au niveau 1, bug corrige le 16/10/2026) */
   };
@@ -126,7 +126,7 @@ function completerSauvegarde(e) {
   if (!e.pots) e.pots = { petit: POTS_DEPART }; /* (13/10/2026 : les pots de gelee, 3 petits pour commencer) */
   if (!Array.isArray(e.gelees)) e.gelees = [];
 }
-const MIGRATIONS = [convertirNiveaux, convertirRythme, convertirXp, convertirCultures, convertirPanos, convertirP10, convertirProspection, convertirMelanges, nerfTortue3011, crachopaudP11_3011, couronneCraqPv0212, jetsDansFourchette, plafonnerArbres, cadeauRevancheMada, cadeauDoreMathieu, cadeauPotsMathieu, rendreRevancheDragon, cadeauRuneMada, renommerFermiers, cadeauUltisMoonsbir, figerEveilsAnciens]; /* (les niveaux des batiments le 11/10, le rythme fixe le 13/10, la courbe d'XP le 13/10 puis le 16/10, les temps de pousse le 16/10) */
+const MIGRATIONS = [convertirNiveaux, convertirRythme, convertirXp, convertirCultures, convertirPanos, convertirP10, convertirProspection, convertirMelanges, nerfTortue3011, crachopaudP11_3011, couronneCraqPv0212, jetsDansFourchette, plafonnerArbres, cadeauRevancheMada, cadeauDoreMathieu, cadeauPotsMathieu, rendreRevancheDragon, cadeauRuneMada, renommerFermiers, cadeauUltisMoonsbir, figerEveilsAnciens, cultDix]; /* (les niveaux des batiments le 11/10, le rythme fixe le 13/10, la courbe d'XP le 13/10 puis le 16/10, les temps de pousse le 16/10) */
 function charger() {
   try { const e = JSON.parse(localStorage.getItem(CLE)); if (e && Array.isArray(e.cases) && typeof e.kamas === 'number') { completerSauvegarde(e); MIGRATIONS.forEach((f) => f(e)); return e; } } catch (err) { /* rien */ }
   return null;
@@ -205,6 +205,15 @@ function cadeauPotsMathieu(e) {
     p.pots = p.pots || {}; Object.keys(POTS).forEach((t) => { p.pots[t] = (p.pots[t] || 0) + 50; });
     p.grange = p.grange || {}; p.grange.bananagrume = (p.grange.bananagrume || 0) + 50;
     if (p === e) setTimeout(() => { if (typeof toast === 'function') toast('Cadeau : 50 pots de chaque gelée (Royale comprise) et 50 Bananagrumes sont dans ta grange.', 'or'); }, 9000); });
+}
+/* LES CULTURES TOUS LES 10 NIVEAUX (28/12/2026, 02-donnees.js, CULT_DIX), une fois par partie : une culture deja debloquee le reste (le Houblon des le niveau 15, le Seigle des le 25...), les graines des cultures
+   retirees sont rendues a leur prix d'achat, et la graine choisie change si elle n'existe plus */
+function cultDix(e) {
+  if (!CULT_DIX) return; [e].concat(Object.values(e.parties || {})).forEach((p) => { if (!p || !p.perso || !p.graines || p.cultDix) return; p.cultDix = 1; const n = niveau(p.xp || 0), A = p.cultAcquises || Object.keys(ANCIEN_NIV).filter((id) => n >= ANCIEN_NIV[id]);
+    [['cawotte', 9], ['fraise', 12], ['houblon', 15], ['seigle', 25]].forEach(([id, nv]) => { if (n >= nv && !A.includes(id)) A.push(id); }); p.cultAcquises = A; let rendu = 0;
+    CULTURES.filter((c) => c.retire).forEach((c) => { const g = p.graines[c.id] || 0; if (g > 0) rendu += g * c.graine; delete p.graines[c.id]; }); p.kamas = (p.kamas || 0) + rendu; if (PAR_ID[p.graine] && PAR_ID[p.graine].retire) p.graine = 'ble';
+    const F = p.objFaits; if (F && F['recolte_orge:1'] && !F['niveau:5']) F['niveau:5'] = F['recolte_orge:1'];
+    if (p === e && rendu > 0) setTimeout(() => { if (typeof toast === 'function') toast('Une culture à vendre tous les 10 niveaux : les graines retirées te sont remboursées, +' + fmt(rendu) + ' kamas.', 'or'); }, 9500); });
 }
 function plafonnerArbres(e) {
   [e].concat(Object.values(e.parties || {})).forEach((p) => { if (!p || !p.graines || !Array.isArray(p.cases)) return;

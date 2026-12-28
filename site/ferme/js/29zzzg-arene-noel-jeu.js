@@ -15,7 +15,7 @@ const etatNoel = () => { S_.areneNoel = S_.areneNoel || { record: 0, parties: 0,
 const noelFaite = (n) => !!n.faite && !(pepiActif() && (n.nb || 1) < PEPI.entrees); /* (le Pepipass, 29zzzs : deux fois par jour ; nb : combien aujourd'hui) */
 
 /* ---------- ce qu'il y a dans un cadeau : [poids sur 1000, rang, le lot] ---------- */
-const CULTURES_NOEL = ['ble', 'orge', 'avoine', 'lin', 'seigle', 'riz', 'malt', 'chanvre', 'mais', 'millet', 'houblon', 'quisnoa'];
+const CULTURES_NOEL = ['ble', 'orge', 'avoine', 'lin', 'seigle', 'riz', 'malt', 'chanvre', 'mais', 'millet', 'houblon', 'quisnoa'].filter((id) => !PAR_ID[id].retire);
 const RARES_NOEL = ['plume_doree', 'soie_arakne', 'ecorce_abraknyde', 'dent_bwork', 'os_chafer', 'ecaille_drag', 'ecaille_tortue', 'eclat_craq', 'couenne', 'plume_kanniboul', 'poil_wabbit', 'kaliptus'];
 const POTS_NOEL = ['grand', 'menthe', 'fraise', 'citron', 'royale'];
 const hasardN = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), unDe = (L) => L[Math.floor(Math.random() * L.length)];
