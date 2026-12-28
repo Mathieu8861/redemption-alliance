@@ -109,3 +109,21 @@ html.tel-neuf #hud .bandeau { left: 50%; right: auto; top: calc(var(--th) + 40px
 @media (orientation: portrait) { html.tel-neuf #hud.hud.en-combat.doigt.dg-a .combat-haut:has(.boss-barre:not([hidden])) ~ .dg-cam { top: calc(var(--th) + 92px); } }
 @media (orientation: landscape) and (max-width: 740px) { html.tel-neuf body.hud-a.ui-b2 #hud .hd-cpt .pastille.b2c { padding: 0 5px 0 2px; } html.tel-neuf #hud:not(.en-combat) .tel-etat { gap: 4px; } html.tel-neuf .tel-etat .vie-bas { min-width: 98px; } html.tel-neuf .tel-etat .vie-bas .coeur { display: none; } html.tel-neuf .tel-etat .vie-barre em { font-size: .56rem; } html.tel-neuf .tel-etat .stock { padding: 0 5px 0 3px; font-size: .66rem; }
   html.tel-neuf #hud.hud.en-combat.doigt.dg-a .combat-haut { left: calc(var(--tg) + 176px); } html.tel-neuf #hud.hud.en-combat.doigt.dg-a .combat-perso { width: 168px; } }
+
+/* 3. LES FENETRES AU TELEPHONE. Pour tout le monde : le titre de la Grange tient dans la fenetre (la croix sortait du cadre). Compte de Mathieu : un article de l'HDV sur deux lignes au lieu de quatre, quatre pieces par ligne au coffre commun */
+@media (max-width: 480px) and (pointer: coarse) {
+  #carte.grange h2 { gap: 8px; } #carte.grange h2 .gr-valeur { font-size: .66rem; min-width: 0; flex: 1 1 0; } #carte.grange h2 .cc-ouvrir { padding-inline: 9px; font-size: .74rem; white-space: normal; line-height: 1.1; flex: 0 1 auto; } #carte.grange h2 > [data-fermer], #carte.grange h2 > .aide-lecon { flex: none; }
+  html.tel-neuf #carte .cc-grille { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  html.tel-neuf #carte .art:has(> .act .seg) { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 7px 10px; padding: 9px 11px; align-items: center; }
+  html.tel-neuf #carte .art > .act:has(.seg) { grid-column: 1 / -1; display: flex; flex-flow: row wrap; align-items: center; justify-content: flex-end; gap: 6px 8px; width: auto; margin: 0; } html.tel-neuf #carte .art > .act:has(.seg) > small { margin: 0 auto 0 2px; }
+}
+html.tel-neuf #carte > h2 { position: sticky; top: -14px; z-index: 7; } /* (le titre et la croix restent en haut quand la fenetre defile : au doigt, pas de touche Echap) */
+.ecran-pause p { text-wrap: balance; } /* (jamais un mot tout seul sur la derniere ligne) */
+/* couche : la fenetre prend la hauteur de l'ecran, un titre moins haut, et l'HDV met deux articles cote a cote */
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  html.tel-neuf .modale { padding: 5px calc(6px + env(safe-area-inset-right, 0px)) 5px calc(6px + env(safe-area-inset-left, 0px)); grid-template-columns: minmax(0, 1fr); } html.tel-neuf .modale > #carte { max-height: calc(100vh - 14px); max-width: 100%; }
+  html.tel-neuf #carte > h2 { padding-block: 5px; font-size: 1.15rem; } html.tel-neuf #carte > h2 > button[data-fermer] { width: 34px; height: 34px; } html.tel-neuf #carte > h2 > .aide-lecon { width: 26px; height: 26px; font-size: .9rem; }
+  html.tel-neuf #carte.hdv { width: min(100%, 800px); height: calc(100vh - 14px); display: flex; flex-flow: row wrap; align-content: flex-start; gap: 7px 8px; } html.tel-neuf #carte.hdv > * { flex: 0 0 100%; margin-block: 0; } html.tel-neuf #carte.hdv > h2 { flex-basis: calc(100% + 22px); margin: -11px -11px 0; } html.tel-neuf #carte.hdv > .art { flex: 0 1 calc(50% - 4px); min-width: 0; padding: 8px 10px; }
+  html.tel-neuf #carte.hdv > .mch-bandeau { padding-block: 4px; min-height: 0; }
+}
+@media (orientation: portrait) { html.tel-neuf #tuto .tuto-carte:not(.centre) { bottom: calc(134px + env(safe-area-inset-bottom, 0px)); } } /* (l'etiquette du bouton montre passait sous la carte) */

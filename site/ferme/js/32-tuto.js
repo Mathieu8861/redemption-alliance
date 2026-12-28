@@ -64,7 +64,7 @@ const ETAPES_TUTO = [
     texte: () => 'L\'onglet <em>Construire</em> : les bâtiments à poser sur ta ferme (arbalète, tours, Gelière...), qui se débloquent avec ton niveau. Ceux que tu as déjà montent de niveau dans <em>Améliorer</em>. Jette un œil !',
     fait: () => modaleOuverte === 'hdv' && ouvrirHdv.dernier === 'construire', garder: true },
   { id: 'fin', anneaux: () => [$('objectif'), $('b-vagues')], suivant: 'À toi de jouer !',
-    texte: () => 'C\'est tout pour les bases ! Mes <em>objectifs</em>, en haut à gauche, te guident pour la suite. Quand tu te sens prêt, le bouton <em>Vagues</em> : des monstres grimpent par les bords de l\'île. Défends la ferme pour gagner kamas et équipement : je t\'explique le combat à ta première vague, et chaque nouveauté au moment où tu la découvres.' + (tutoClavier() ? ' Tu préfères tout faire à la souris, ou d\'autres touches ? <em>Options</em>, puis <em>Commandes</em> : la façon de jouer et chaque touche s\'y règlent.' : '') }
+    texte: () => 'C\'est tout pour les bases ! Mes <em>objectifs</em>, ' + (document.documentElement.classList.contains('tel-neuf') ? 'dans le coffre en haut à droite' : 'en haut à gauche') + ', te guident pour la suite. Quand tu te sens prêt, le bouton <em>Vagues</em> : des monstres grimpent par les bords de l\'île. Défends la ferme pour gagner kamas et équipement : je t\'explique le combat à ta première vague, et chaque nouveauté au moment où tu la découvres.' + (tutoClavier() ? ' Tu préfères tout faire à la souris, ou d\'autres touches ? <em>Options</em>, puis <em>Commandes</em> : la façon de jouer et chaque touche s\'y règlent.' : '') }
 ];
 function demarrerTuto(depuis, revoir) {
   if (!S_ || !S_.perso || combat) return; tuto.revoir = !!revoir;
