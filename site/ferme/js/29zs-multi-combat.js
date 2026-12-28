@@ -16,7 +16,7 @@
    Seulement dans le labo lance a plusieurs (MULTI.role), donc seulement pour ceux qui voient les Contacts. Le labo seul ne change pas. */
 const MULTI_C = { morts: [], tick: 0, seq: 0, ids: new WeakMap(), etats: new Map(), reflets: new Map(), dg: [], coups: [], touches: [], terre: {}, cible: null, rejeu: false, applique: false, tEtat: 0, nEtat: 0, octets: 0, auteur: null, chefPerdu: 0, vu: {}, env: {}, rec: {}, sEvt: 0, sVu: {}, defaite: false, zones: [], sorts: [], tCoups: 0 };
 const MC_PAS = { pres: 35, complet: 20, etat: 50, aggro: 3000, choix: 1000, terre: 10, perdu: 4000, glisse: 6 };
-const multiCombat = () => !!(MULTI.role && typeof lieu !== 'undefined' && lieuGroupe() && combat && (combat.genre === 'donjon' || !!(combat.arene && combat.arene.noel)) && !combat.fin && MULTI.canal);
+const multiCombat = () => !!(MULTI.role && typeof lieu !== 'undefined' && lieuGroupe() && combat && (combat.genre === 'donjon' || combat.genre === 'repaire' || !!(combat.arene && combat.arene.noel)) && !combat.fin && MULTI.canal);
 const chefMulti = () => multiCombat() && MULTI.role === 'chef';
 const inviteMulti = () => multiCombat() && MULTI.role === 'invite';
 const ST_NATIF = window.setTimeout.bind(window); /* (avant l'habillage plus bas) */
@@ -462,7 +462,7 @@ document.addEventListener('click', (ev) => {
   ch.on('broadcast', { event: 'relance' }, ({ payload }) => recevoirRelance(payload)); ch.on('broadcast', { event: 'relance-rep' }, ({ payload }) => recevoirReponseRelance(payload)); }; }
 /* le bouton du chef sous la barre du combat (quelqu'un a terre), et dans la fin du labo */
 function majBoutonRelance() {
-  const voir = chefMulti() && Object.keys(MULTI_C.terre).some((k) => MULTI_C.terre[k]), txt = RELANCE.id ? 'Réponses : ' + Math.max(0, Math.ceil((RELANCE.fin - horlogeJeu.reel()) / 1000)) + ' s' : null; let b = document.getElementById('b-relance-groupe');
+  const voir = chefMulti() && MULTI.genre !== 'repaire' && Object.keys(MULTI_C.terre).some((k) => MULTI_C.terre[k]), txt = RELANCE.id ? 'Réponses : ' + Math.max(0, Math.ceil((RELANCE.fin - horlogeJeu.reel()) / 1000)) + ' s' : null; let b = document.getElementById('b-relance-groupe');
   if (voir || RELANCE.id) {
     if (!b) { const haut = document.querySelector('#hud .combat-haut') || document.querySelector('.combat-haut'); if (haut) { haut.insertAdjacentHTML('beforeend', '<button class="btn kamas" id="b-relance-groupe" data-relance-proposer data-info="Propose au groupe de relancer le labo du début : chacun dit oui ou non">Relancer</button>'); b = document.getElementById('b-relance-groupe'); } }
     if (b) { b.hidden = !(voir || (RELANCE.id && combat)); b.disabled = !!RELANCE.id; b.textContent = txt || 'Relancer'; }

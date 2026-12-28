@@ -18,7 +18,7 @@
     try { const fab = await (pretes[A.classe] || (pretes[A.classe] = FABRIQUE[A.classe]())); if (!fab) { delete pretes[A.classe]; throw new Error('fabrique ' + A.classe); } if (!la()) return;
       for (let k = 0; k < 15 && !(typeof TENUES !== 'undefined' && TENUES.de[A.id]); k++) await att(200);   /* (sa tenue dit homme ou femme) */
       const femme = tenue(A).perso.sexe === 'f', I = await fab({ local: false, femme, cible: () => A.g, etat: () => tenue(A), sacri: () => true, enu: () => true,
-        enCombat: () => !!(typeof combat !== 'undefined' && combat && !combat.fin && typeof lieu !== 'undefined' && lieu === 'donjon'), aTerre: () => !!(A.cible && A.cible.tr),
+        enCombat: () => !!(typeof combat !== 'undefined' && combat && !combat.fin && typeof lieu !== 'undefined' && lieuGroupe()), aTerre: () => !!(A.cible && A.cible.tr),
         combat: () => (A.ctx ? A.ctx.fc : null), cibleCombat: () => (A.ctx ? A.ctx.fc.cible : null), etape: () => (A.ctx && A.ctx.fc.sacriE) || 1 });
       if (!la()) { I.fin(); return; } A.dessin = I;
     } catch (e) { console.warn('coequipier du dessin', e); if (A.g) A.g.visible = true; } finally { A.dessinEnCours = false; } }   /* (il ne vient pas : son avatar de base plutot que personne) */

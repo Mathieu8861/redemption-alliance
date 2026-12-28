@@ -89,7 +89,7 @@ function releverMoi(par) {
 const RELEVER_SEUL = { max: 1 }; /* (se relever seul : une fois par partie du labo, 29/11/2026, Mathieu) */
 aTerreMulti = function () {
   const c = combat; if (!c || MULTI_C.terre[MULTI.moi]) return; MULTI_C.terre[MULTI.moi] = true; c.pv = 1; c.invincible = RELEVER.auto + 1; chemin = []; arrivee = null; REL.t[MULTI.moi] = 0;
-  const E0 = donjonEtat || (combat && combat.arene && combat.arene.noel ? combat.arene : null), seulOk = !(E0 && (E0.releveSeul || 0) >= RELEVER_SEUL.max); /* (29/11/2026 : se relever seul, une fois par partie du labo) */
+  const E0 = donjonEtat || (combat && combat.genre === 'repaire' ? RP.E : combat && combat.arene && combat.arene.noel ? combat.arene : null), seulOk = !(E0 && (E0.releveSeul || 0) >= RELEVER_SEUL.max); /* (29/11/2026 : se relever seul, une fois par partie du labo) */
   evtMulti({ k: 'terre', id: MULTI.moi }); toast(seulOk ? 'À terre ! Un allié peut te relever en restant 3 s près de toi, sinon tu te relèves seul dans ' + RELEVER.auto + ' s s\'il en reste un debout (une seule fois par partie).' : 'À terre ! Tu t\'es déjà relevé seul pendant cette partie : seul un allié peut te relever, en restant 3 s près de toi.', 'alerte');
   coucherMoi(true); const c0 = combat; let t = 0;
   effets.push((dt) => { t += dt; if (combat !== c0 || c0.fin) { coucherMoi(false); return true; } if (!MULTI_C.terre[MULTI.moi]) return true; /* (releve par un allie) */
@@ -207,7 +207,7 @@ function recevoirCle(P) {
    la pause d'un joueur (bouton, touche P, barre espace, manette) met tout le groupe en pause, avec un message qui dit qui ; « Reprendre », chez n'importe qui,
    relance pour tous. Les pauses sans ecran (la question d'une porte, une lecon de Pepito) restent a chacun ---------- */
 const PAUSE_M = { recu: false };
-const multiLabo = () => !!MULTI.role && !!MULTI.canal && typeof lieu !== 'undefined' && lieuGroupe() && !!combat && (combat.genre === 'donjon' || !!(combat.arene && combat.arene.noel));
+const multiLabo = () => !!MULTI.role && !!MULTI.canal && typeof lieu !== 'undefined' && lieuGroupe() && !!combat && (combat.genre === 'donjon' || combat.genre === 'repaire' || !!(combat.arene && combat.arene.noel));
 { const mpM = mettrePause; mettrePause = function (oui, sansEcran) { const avant = enPause, r = mpM.apply(this, arguments);
     try { if (!sansEcran && !PAUSE_M.recu && enPause !== avant && multiLabo()) MULTI.canal.send({ type: 'broadcast', event: 'pause', payload: { oui: enPause, n: pseudoMulti(), j: MULTI.moi } }).catch(() => {}); } catch (e) { /* rien */ }
     return r; }; }
@@ -291,13 +291,13 @@ function recevoirCage(P) {
 const MORTS_M = { file: [], rejeu: false };
 { const butM = butin; butin = function (mo) {
     const r = butM.apply(this, arguments);
-    try { if (!MORTS_M.rejeu && mo && !mo.refletM && chefMulti()) MORTS_M.file.push({ t: mo.type, x: +(+mo.x).toFixed(2), y: +((mo.m ? mo.m.position.y : 0)).toFixed(2), z: +(+mo.z).toFixed(2), h: +(mo.haut || 2).toFixed(2), nom: mo.d && mo.d.nom, ch: mo.chef ? 1 : 0, sp: mo.specimen ? 1 : 0, iv: mo.invoque ? 1 : 0, rf: mo.renfort ? 1 : 0 }); } catch (e) { /* rien */ }
+    try { if (!MORTS_M.rejeu && mo && !mo.refletM && chefMulti()) MORTS_M.file.push({ t: mo.type, x: +(+mo.x).toFixed(2), y: +((mo.m ? mo.m.position.y : 0)).toFixed(2), z: +(+mo.z).toFixed(2), h: +(mo.haut || 2).toFixed(2), nom: mo.d && mo.d.nom, ch: mo.chef ? 1 : 0, sp: mo.specimen ? 1 : 0, iv: mo.invoque ? 1 : 0, rf: mo.renfort ? 1 : 0, fr: mo.flotRp ? 1 : 0 }); } catch (e) { /* rien */ }
     return r; }; }
 setInterval(() => { try { if (!MORTS_M.file.length) return; if (!chefMulti()) { MORTS_M.file.length = 0; return; } const l = MORTS_M.file.splice(0, 40); envoyerMulti('morts', { l }); } catch (e) { /* rien */ } }, 250);
 function recevoirMorts(P) {
   if (!P || !Array.isArray(P.l) || !inviteMulti()) return; const c = combat;
   P.l.forEach((Q) => { const D = MONSTRES[Q.t]; if (!D) return;
-    const mo = { type: Q.t, d: Object.assign({}, D, Q.nom ? { nom: Q.nom } : {}, { flaqueMort: null }), x: Q.x, z: Q.z, haut: Q.h || 2, m: { position: new T.Vector3(Q.x, Q.y || 0, Q.z) }, chef: !!Q.ch, specimen: !!Q.sp, invoque: !!Q.iv, renfort: !!Q.rf, pv: 0, etat: 'mort' };
+    const mo = { type: Q.t, d: Object.assign({}, D, Q.nom ? { nom: Q.nom } : {}, { flaqueMort: null }), x: Q.x, z: Q.z, haut: Q.h || 2, m: { position: new T.Vector3(Q.x, Q.y || 0, Q.z) }, chef: !!Q.ch, specimen: !!Q.sp, invoque: !!Q.iv, renfort: !!Q.rf, flotRp: !!Q.fr, pv: 0, etat: 'mort' };
     try { if (c.st && !D.sansButin) c.st.tues++; if (!D.sansButin) { noterTue(Q.t); compter('monstres'); } } catch (e) { /* rien */ }
     MORTS_M.rejeu = true; try { if (!D.sansButin) butin(mo); } catch (e) { console.warn('butin rejoue', e); } finally { MORTS_M.rejeu = false; } });
   try { rendreHaut(); rendreGrange(); } catch (e) { /* rien */ }

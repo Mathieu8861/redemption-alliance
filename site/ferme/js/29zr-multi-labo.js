@@ -13,7 +13,7 @@
 const MULTI = { sb: null, canal: null, groupe: null, moi: null, pret: false, presents: {}, etatEnvoye: '', avatars: new Map(), essai: false, dernier: null, tEnvoi: 0, nEnvoi: 0, nRecu: 0, boucle: false, depart: 0 };
 const MULTI_PAS = { envoi: 100, battement: 2000, perdu: 8000, saut: 8 }; /* (envoi : 10 par seconde au plus ; battement : a l'arret ; perdu : plus de nouvelles ; saut : au-dela, il se pose d'un coup) */
 const multiOk = () => typeof contactsVisibles === 'function' && contactsVisibles() && !!window.supabase;
-const lieuGroupe = () => typeof lieu !== 'undefined' && (lieu === 'donjon' || (lieu === 'arene' && MULTI.genre === 'arene')); /* (le lieu ou joue le groupe : le labo, ou l'Arene de Noel, 18/12/2026, 29zzzh) */
+const lieuGroupe = () => typeof lieu !== 'undefined' && (lieu === 'donjon' || (lieu === 'arene' && MULTI.genre === 'arene') || (lieu === 'repaire' && MULTI.genre === 'repaire')); /* (le lieu ou joue le groupe : le labo, ou l'Arene de Noel, 18/12/2026, 29zzzh) */
 const etatMulti = () => (lieuGroupe() ? 'donjon' : combat ? 'combat' : typeof lieu !== 'undefined' && lieu === 'ferme' ? 'ferme' : 'ailleurs');
 const pseudoMulti = () => (CONTACTS.data && CONTACTS.data.moi && CONTACTS.data.moi.pseudo) || (S_ && S_.perso && S_.perso.nom) || 'Joueur';
 function clientTempsReel() { if (!MULTI.sb) MULTI.sb = window.supabase.createClient(SB_URL, SB_CLE, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'ferme-temps-reel' }, realtime: { params: { eventsPerSecond: 20 } } }); return MULTI.sb; }
