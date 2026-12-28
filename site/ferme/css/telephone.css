@@ -127,3 +127,12 @@ html.tel-neuf #carte > h2 { position: sticky; top: -14px; z-index: 7; } /* (le t
   html.tel-neuf #carte.hdv > .mch-bandeau { padding-block: 4px; min-height: 0; }
 }
 @media (orientation: portrait) { html.tel-neuf #tuto .tuto-carte:not(.centre) { bottom: calc(134px + env(safe-area-inset-bottom, 0px)); } } /* (l'etiquette du bouton montre passait sous la carte) */
+html.tel-neuf #b-fuir[data-sur] { background: #c8342b; color: #fff; border-color: #2a1a0c; }
+/* La potion du laboratoire (28/12/2026) : elle se glissait sous la barre de vie ; elle devient un vrai bouton de 46 px, au-dessus du joystick, sous le pouce gauche. (!important : l'ancien bouton du haut, 29u, a une regle !important sous 720 px) */
+html.tel-neuf #hud.hud.en-combat.doigt.dg-a .combat-perso .pot-labo { position: fixed; left: calc(var(--tg) + 6px) !important; right: auto !important; top: auto !important; bottom: calc(196px + env(safe-area-inset-bottom, 0px)); width: 46px; height: 46px; min-height: 0; margin: 0; border-radius: 14px; border: 3px solid #2a1a0c; background: #6b4423; box-shadow: 0 3px 0 #2a1a0c; z-index: 6; }
+html.tel-neuf #hud.hud.en-combat.doigt.dg-a .combat-perso:has(> .pot-labo:not([hidden])) .pvb { width: 100%; }
+@media (orientation: landscape) { html.tel-neuf #hud.hud.en-combat.doigt.dg-a .combat-perso .pot-labo { bottom: calc(180px + env(safe-area-inset-bottom, 0px)); } }
+/* La fiche du poisson, telephone couche (28/12/2026, pour tous) : elle depassait en bas, « Relancer » et « Ranger la canne » etaient coupes ; l'image est plus basse, tout tient. */
+@media (max-height: 500px) { .pf-carte { padding: 24px 14px 12px; } .pf-image { height: 84px; } .pf-image img { width: 100px; height: 78px; } .pf-carte.rate .pf-image { height: 66px; } .pf-carte.rate .pf-image img { width: 76px; height: 58px; } }
+@media (orientation: landscape) { html.tel-neuf #peche-bouton { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); } }
+@media (orientation: portrait) { html.tel-neuf #peche-bouton { bottom: calc(112px + env(safe-area-inset-bottom, 0px)); } }

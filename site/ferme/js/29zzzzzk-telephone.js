@@ -62,6 +62,9 @@ function telNeuf() {
   const sig = TEL_NEUF.tiroir.some((id) => { const x = $(id), n = x && !x.hidden && x.querySelector('.tuile b'); return n && !n.hidden && n.textContent.trim() && n.textContent.trim() !== '0'; }); $('b-plus').classList.toggle('signal', !!sig);
   if ($('tuto') && $('tuto').offsetParent) telPlus(true); /* (le tuto montre du doigt des boutons du tiroir) */
 }
+/* « FUIR » EN DEUX TOUCHERS (28/12/2026) : il est a un doigt des reglages, et la vague partait au premier toucher ; le bouton demande « Sûr ? » pendant 2,5 s. La souris et le clavier gardent un seul clic */
+window.addEventListener('click', (e) => { const b = e.target && e.target.closest && e.target.closest('#b-fuir'); if (!b || !combat || combat.fin || !document.documentElement.classList.contains('tel-neuf') || b.dataset.sur) return; e.preventDefault(); e.stopImmediatePropagation();
+  const t = b.textContent; b.dataset.sur = '1'; b.textContent = 'Sûr ?'; setTimeout(() => { delete b.dataset.sur; if (b.textContent === 'Sûr ?') b.textContent = t; }, 2500); }, true);
 function telPlus(oui) { const h = $('hud'), b = $('b-plus'); if (!b) return; h.classList.toggle('plus-ouvert', oui); b.setAttribute('aria-expanded', String(!!oui)); }
 if (TEL) { setInterval(() => { try { telNeuf(); } catch (e) { if (!TEL_NEUF.dit) { TEL_NEUF.dit = 1; console.warn('telephone', e); } } }, 700);
   document.addEventListener('click', (e) => { const t = e.target.closest ? e.target : null; if (!t || !TEL_NEUF.fait) return; if (t.closest('#b-plus')) { son('clic'); telPlus(!$('hud').classList.contains('plus-ouvert')); } else if (!t.closest('#b-amenager')) telPlus(false); }); }
