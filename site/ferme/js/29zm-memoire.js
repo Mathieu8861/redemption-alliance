@@ -38,9 +38,9 @@ function viderGroupes(L) { L = L.filter(Boolean); if (!L.length) return; L.forEa
 function retirerBlocLabo(o) { BLOCS_LABO.forEach((L) => { const i = L.indexOf(o); if (i >= 0) L.splice(i, 1); }); }
 function viderLabo() {
   if (typeof ileWabbits === 'undefined' || !ileWabbits || lieu === 'donjon' || (combat && combat.genre === 'donjon')) return false;
-  const g = ileWabbits; ileWabbits = null; ileWabbitsPromesse = null; viderGroupes([g]);
+  const g = ileWabbits; ileWabbits = null; ileWabbitsPromesse = null; viderGroupes([g]); SALLES_LABO.forEach((S) => { if (S.prisonniers) S.prisonniers = []; }); /* (28/12/2026 : cette liste gardait les Wabbits en cage du Docteur, donc toute l'ile quittee : 149 Mo) */
   try { butinLabo.coffres.forEach((C) => { if (C.ob) retirerBlocLabo(C.ob); }); butinLabo.coffres.length = 0; butinLabo.recoltes.length = 0; } catch (e) { /* rien */ }
-  try { contoursTrou.clear(); } catch (e) { /* rien */ }
+  try { contoursTrou.clear(); } catch (e) { /* rien */ } try { if (sallesNeuvesLD.commun) { jeterTout(sallesNeuvesLD.commun); sallesNeuvesLD.commun = null; } } catch (e) { /* rien */ } /* (les cuves des salles refaites, 29c3) */
   try { if (CUVE_WAB) { clearInterval(CUVE_WAB.userData.bulles); scene.remove(CUVE_WAB); jeterTout(CUVE_WAB); CUVE_WAB = null; } } catch (e) { /* rien */ }
   { const N = MUTANTS_LABO.map(([n]) => n).concat(['wabbenstein']).filter((n) => MODELES[n] && !SQ_EN_COURS[n]), M = N.map((n) => MODELES[n]); N.forEach((n) => { delete MODELES[n]; }); const G = ressourcesGardees([]); M.forEach((x) => jeterTout(x, G)); } /* (ils se rechargent au depart vers l'ile, ou a l'arrivee du Docteur) */
   try { if (DRONE_GLB) { jeterTout(DRONE_GLB); DRONE_GLB = null; chargerDrone.p = null; } } catch (e) { /* rien */ }
@@ -59,6 +59,17 @@ function viderLieux() { const R = {}; if (VOYAGE.depart) return R; /* (03/12/202
 /* en rentrant a la ferme : on vide ce qu'on quitte (une seconde apres, le voile leve) */
 { const rentrerMem = rentrerFerme; rentrerFerme = async function () { const r = await rentrerMem.apply(this, arguments);
     setTimeout(() => { if (lieu === 'ferme' && !combat) viderLieux(); }, 1200); return r; }; }
+/* LA FERME DORT PENDANT LE LABO (28/12/2026, « essai de reduire au max le cout de la memoire stp », Mathieu) : ses modeles restaient sur la carte graphique, alors que
+   l'ile est trop loin pour la voir. Seuls leurs tampons sont rendus : les tableaux restent, three.js les renvoie tout seul au premier dessin, sous le voile du retour.
+   Laisse tel quel : ce que l'ile, le perso ou les monstres dessinent aussi (geometries et tableaux communs) */
+function endormirFerme() { if (lieu !== 'donjon' || !ileWabbits) return 0; const garde = new Set(), L = new Set(), o = new T.Vector3();
+  scene.children.forEach((r) => { r.traverse((m) => { const g = m.geometry; if (!g || !g.attributes) return; o.setFromMatrixPosition(m.matrixWorld); const loin = !r.isLight && !m.isSkinnedMesh && r !== ileWabbits && r !== paysanMesh && Math.hypot(o.x - DONJON.x, o.z - DONJON.z) > 150;
+    if (loin) L.add(g); else { garde.add(g); Object.values(g.attributes).forEach((x) => garde.add(x.data || x)); if (g.index) garde.add(g.index); } }); });
+  let n = 0; L.forEach((g) => { if (garde.has(g) || (g.index && garde.has(g.index)) || Object.values(g.attributes).some((x) => garde.has(x.data || x))) return; g.dispose(); n++; }); MEMOIRE.dort = n; return n; }
+if (typeof partirDonjon === 'function') { const partirMem = partirDonjon; partirDonjon = async function () { const r = await partirMem.apply(this, arguments); if (LABO_NEUF && lieu === 'donjon') setTimeout(() => { try { endormirFerme(); } catch (e) { console.warn('la ferme dort', e); } }, 2500); return r; }; }
+/* LES MUTANTS DU LABO A 512 (28/12/2026) : a la taille ou on les voit, l'image est la meme qu'a 1024 (compare au pixel, traces/labo-mem/tex) et ils pesent quatre fois moins. Le Docteur garde 1024 */
+{ const chargerSqLabo = chargerSquelettes; chargerSquelettes = async function () { const r = await chargerSqLabo.apply(this, arguments);
+    if (LABO_NEUF && typeof MUTANTS_LABO !== 'undefined') MUTANTS_LABO.forEach(([k]) => { const M = MODELES[k]; if (k === 'wabbenstein' || !M || M.userData.petit) return; M.userData.petit = true; try { plafonnerTextures(M, 512); } catch (e) { console.warn('textures', k, e); } }); return r; }; }
 /* LES NIVEAUX DEPASSES DES BATIMENTS (27/11/2026) : tous les niveaux de la grange, de l'HDV, du puits et de la geliere etaient gardes (52 Mo de batiments sur
    la ferme) ; seul le niveau actuel s'affiche, et un batiment ne redescend jamais : les niveaux en dessous sont rendus. Gardes : le niveau actuel et ceux au-dessus
    (les ameliorations), la geliere 1 (le jeu s'en sert pour savoir que les gelieres sont chargees), les granges 5 et 6 avec le chateau. Si un niveau rendu est

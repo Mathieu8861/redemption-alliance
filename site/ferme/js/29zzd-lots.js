@@ -290,10 +290,10 @@ function majLotPlans() {
    cases qui range ses triangles ; un rayon ne regarde que les cases qu'il traverse. Même réponse (les faces tournées vers le perso, à plus de 0,35, plus haut que
    1,2 au-dessus de ses pieds), des centaines de fois moins de triangles essayés. */
 function grilleDeRayon(m) {
-  const g = m.geometry; if (g.userData.grilleR) return g.userData.grilleR; const P = g.attributes.position, A = P.array, I = g.index ? g.index.array : null, nt = Math.floor((I ? I.length : P.count) / 3);
+  const g = m.geometry; if (g.userData.grilleR) return g.userData.grilleR; const P = g.attributes.position, A = P.array, S = P.data ? P.data.stride : 3, D = P.offset || 0, /* (S, D : le pas et le depart des sommets ranges avec leur remplissage, les modeles compresses du labo ; lus de 3 en 3, la grille etait fausse et pesait dix fois trop, 28/12/2026) */ I = g.index ? g.index.array : null, nt = Math.floor((I ? I.length : P.count) / 3);
   if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox, N = 24, x0 = b.min.x, z0 = b.min.z, dx = Math.max(1e-9, (b.max.x - x0) / N), dz = Math.max(1e-9, (b.max.z - z0) / N);
   const ci = (x) => Math.min(N - 1, Math.max(0, Math.floor((x - x0) / dx))), cj = (z) => Math.min(N - 1, Math.max(0, Math.floor((z - z0) / dz))), debut = new Uint32Array(N * N + 1);
-  const cases = (t, f) => { const a = (I ? I[t * 3] : t * 3) * 3, bq = (I ? I[t * 3 + 1] : t * 3 + 1) * 3, c = (I ? I[t * 3 + 2] : t * 3 + 2) * 3;
+  const cases = (t, f) => { const a = (I ? I[t * 3] : t * 3) * S + D, bq = (I ? I[t * 3 + 1] : t * 3 + 1) * S + D, c = (I ? I[t * 3 + 2] : t * 3 + 2) * S + D;
     const i0 = ci(Math.min(A[a], A[bq], A[c])), i1 = ci(Math.max(A[a], A[bq], A[c])), j0 = cj(Math.min(A[a + 2], A[bq + 2], A[c + 2])), j1 = cj(Math.max(A[a + 2], A[bq + 2], A[c + 2]));
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) f(j * N + i, t); };
   for (let t = 0; t < nt; t++) cases(t, (c) => { debut[c + 1]++; }); for (let c = 0; c < N * N; c++) debut[c + 1] += debut[c];
@@ -302,7 +302,7 @@ function grilleDeRayon(m) {
 }
 const RAY_L = { inv: new T.Matrix4(), o: new T.Vector3(), d: new T.Vector3(), w: new T.Vector3() };
 function rayonCache(m, origine, dir, loin, yMin) { /* vrai si une face du maillage tournée vers l'origine coupe le rayon à plus de 0,35, plus haut que yMin */
-  const G = grilleDeRayon(m), g = m.geometry, A = g.attributes.position.array, I = g.index ? g.index.array : null, R = RAY_L, o = R.o, d = R.d;
+  const G = grilleDeRayon(m), g = m.geometry, A = g.attributes.position.array, S = g.attributes.position.data ? g.attributes.position.data.stride : 3, D = g.attributes.position.offset || 0, I = g.index ? g.index.array : null, R = RAY_L, o = R.o, d = R.d;
   R.inv.copy(m.matrixWorld).invert(); o.copy(origine).applyMatrix4(R.inv); d.copy(origine).addScaledVector(dir, loin).applyMatrix4(R.inv).sub(o);
   const N = G.N; G.tic++; if (G.tic > 4e9) { G.tic = 1; G.vu.fill(0); }
   /* (01/12/2026, le soir de la sortie : « j'ai crash salle 1, je peux plus cliquer nulle part », « la page ne répond pas », Mathieu. Le nombre de pas suivait
@@ -315,7 +315,7 @@ function rayonCache(m, origine, dir, loin, yMin) { /* vrai si une face du mailla
   const dt = t1 - t0, n = Math.min(8 * N, Math.max(1, Math.ceil(Math.max(Math.abs(d.x) * dt / G.dx, Math.abs(d.z) * dt / G.dz) * 2)));
   for (let k = 0; k <= n; k++) { const tk = t0 + dt * k / n, x = o.x + d.x * tk, z = o.z + d.z * tk;
     for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const i = G.ci(x) + di, j = G.cj(z) + dj; if (i < 0 || j < 0 || i >= N || j >= N) continue; const c = j * N + i; if (G.vu[c] === G.tic) continue; G.vu[c] = G.tic;
-      for (let q = G.debut[c]; q < G.debut[c + 1]; q++) { const t = G.tris[q], a = (I ? I[t * 3] : t * 3) * 3, b = (I ? I[t * 3 + 1] : t * 3 + 1) * 3, cc = (I ? I[t * 3 + 2] : t * 3 + 2) * 3;
+      for (let q = G.debut[c]; q < G.debut[c + 1]; q++) { const t = G.tris[q], a = (I ? I[t * 3] : t * 3) * S + D, b = (I ? I[t * 3 + 1] : t * 3 + 1) * S + D, cc = (I ? I[t * 3 + 2] : t * 3 + 2) * S + D;
         const e1x = A[b] - A[a], e1y = A[b + 1] - A[a + 1], e1z = A[b + 2] - A[a + 2], e2x = A[cc] - A[a], e2y = A[cc + 1] - A[a + 1], e2z = A[cc + 2] - A[a + 2];
         const px = d.y * e2z - d.z * e2y, py = d.z * e2x - d.x * e2z, pz = d.x * e2y - d.y * e2x, det = e1x * px + e1y * py + e1z * pz; if (det < 1e-12) continue; /* (det > 0 : la face regarde l'origine) */
         const tx = o.x - A[a], ty = o.y - A[a + 1], tz = o.z - A[a + 2], u = (tx * px + ty * py + tz * pz) / det; if (u < 0 || u > 1) continue;

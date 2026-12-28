@@ -543,11 +543,12 @@ function texturesLampeLabo() { /* le faisceau (fort en haut, nul en bas) et la f
   return (texturesLampeLabo.t = { faisceau: new T.CanvasTexture(fais), flaque: new T.CanvasTexture(fl) });
 }
 async function construireSallesLabo(g, F) {
-  const sc = await chargerGlb('assets/modeles/jeu/ile-labo-salles.glb?v=' + (VERSIONS_FICHIERS['ile-labo-salles.glb'] || VERSION_MODELES));
-  const nomB = (m) => m.name.replace(/\.?\d+$/, '').replace(/_\d+$/, ''), NV = typeof chargerSallesNeuves === 'function' ? await chargerSallesNeuves() : {}; /* (28/12/2026, les salles refaites, 29c3-labo-salles.js : un plus grand rayon, leurs obstacles a elles) */
-  return SALLES_LABO.map((S, i) => {
+  const NV = typeof chargerSallesNeuves === 'function' ? await chargerSallesNeuves() : {}; /* (28/12/2026, les salles refaites, 29c3-labo-salles.js : un plus grand rayon, leurs obstacles a elles) */
+  const sc = SALLES_LABO.every((S) => NV[S.theme]) ? null : await chargerGlb('assets/modeles/jeu/ile-labo-salles.glb?v=' + (VERSIONS_FICHIERS['ile-labo-salles.glb'] || VERSION_MODELES)); /* (l'ancien fichier seulement s'il sert) */
+  const nomB = (m) => m.name.replace(/\.?\d+$/, '').replace(/_\d+$/, '');
+  const LS = SALLES_LABO.map((S, i) => {
     if (S.R0 == null) S.R0 = S.R; const nv = NV[S.theme]; S.neuve = !!nv; S.R = nv ? SALLES_LD[S.theme].R : S.R0; delete GRILLES_CH['s' + i];
-    const n = nv ? null : sc.getObjectByName('Salle_' + S.theme), s = new T.Group(); s.position.set(S.x, Y_SALLE, S.z); g.add(s); const blocs = [], reperes = []; let mobiles = null; if (nv) { const O = poserSalleLD(S.theme, nv, s); blocs.push(...O.blocs); reperes.push(...O.reperes); mobiles = O.mobiles; const V = VIE_SALLE_LD[S.theme]; if (V && V.poser) V.poser(mobiles); }
+    const n = nv ? null : sc.getObjectByName('Salle_' + S.theme), s = new T.Group(); s.position.set(S.x, Y_SALLE, S.z); g.add(s); const blocs = [], reperes = []; let mobiles = null; if (nv) { const O = ficheSalleLD(S.theme); blocs.push(...O.blocs); reperes.push(...O.reperes); } /* (son decor se charge a part, une salle a la fois : chargerSalleLD) */
     if (n) { n.parent.remove(n); n.position.set(0, 0, 0); const retirer = [];
       n.traverse((m) => { if (!m.isMesh) return; const b = nomB(m); if (b !== 'bloc' && !b.startsWith('repere')) return; m.geometry.computeBoundingBox(); const B = m.geometry.boundingBox, c = B.getCenter(new T.Vector3()); if (b === 'bloc') blocs.push({ x: c.x, z: c.z, r: (B.max.x - B.min.x) / 2 }); else reperes.push({ nom: b, x: c.x, y: c.y, z: c.z }); retirer.push(m); });
       retirer.forEach((m) => m.parent.remove(m));
@@ -591,6 +592,7 @@ async function construireSallesLabo(g, F) {
     bobines.forEach(() => { const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(new Float32Array(10 * 3), 3)); const l = new T.Line(geo, new T.LineBasicMaterial({ color: '#d8f6ff', transparent: true, opacity: 0.9 })); l.visible = false; s.add(l); arcs.push(l); });
     S.blocs = blocs; return { grp: s, mobiles, sortie, clic, lueurs, bobines, arcs, cages, bulles: reperes.filter((q) => q.nom === 'repere_bulles') };
   });
+  if (SALLES_LABO[0].neuve) await chargerSalleLD(0, LS); return LS;
 }
 let ileWabbitsPromesse = null;
 async function chargerIleWabbits() { if (ileWabbits && ileWabbits.userData.sallesNeuves !== (typeof sallesNeuvesLD === 'function' && sallesNeuvesLD()) && lieu !== 'donjon' && typeof viderLabo === 'function') viderLabo(); /* (seul ou a plusieurs : pas les memes salles) */ if (!ileWabbits) ileWabbits = await (ileWabbitsPromesse || (ileWabbitsPromesse = construireIleWabbits())); return ileWabbits; }
@@ -736,8 +738,8 @@ function vieCampsLabo(dt, c, E, p) {
     if (REPOP_LABO.actif && E.t - st.vide > REPOP_LABO.apres && Math.hypot(p.x - DONJON.x - K.x, p.z - DONJON.z - K.z) > REPOP_LABO.loin && E.gagne == null) { st.vide = null; st.actif = false; posterCamp(c, k, 0, true); } });
 }
 /* le passage d'une porte : un fondu au noir, le perso de l'autre cote */
-function fonduDonjon(fn) { let d = document.getElementById('fondu-donjon'); if (!d) { d = document.createElement('div'); d.id = 'fondu-donjon'; d.style.cssText = 'position:fixed;inset:0;background:#05070a;opacity:0;pointer-events:none;transition:opacity .28s;z-index:60'; document.body.appendChild(d); }
-  d.style.opacity = '1'; setTimeout(() => { try { fn(); } finally { setTimeout(() => { d.style.opacity = '0'; }, 140); } }, 300); }
+function fonduDonjon(fn, attendre) { let d = document.getElementById('fondu-donjon'); if (!d) { d = document.createElement('div'); d.id = 'fondu-donjon'; d.style.cssText = 'position:fixed;inset:0;background:#05070a;opacity:0;pointer-events:none;transition:opacity .28s;z-index:60'; document.body.appendChild(d); }
+  const suite = () => { try { fn(); } finally { setTimeout(() => { d.style.opacity = '0'; }, 140); } }; d.style.opacity = '1'; setTimeout(() => { if (attendre) attendre.then(suite, suite); else suite(); }, 300); } /* (attendre : le decor de la salle, s'il n'est pas encore la) */
 function placerPersoDonjon(x, y, z) { const u = paysanMesh.userData; paysanMesh.position.set(x, y, z); u.y = y; chemin = []; arrivee = null; if (combat) { combat.tenir = true; combat.ordre = false; combat.poursuite = false; combat.cible = null; } /* (de l'autre cote de la porte, il tient sa position : sinon il repartait vers un mutant reste au pied de la tour) */ VISEE.set(x, y + 0.6, z); placerCamera(); suivreOmbres(); }
 /* la question devant une porte (24/11/2026) */
 function demanderPorteLabo(i) {
@@ -755,12 +757,12 @@ document.addEventListener('click', (e) => { const b = e.target.closest('[data-po
    salle ») : ouvrirSalleLabo(i, sansMoi) ouvre la salle (son etat, sa cuve, ses mutants chez le chef) ; sans sansMoi, le perso y entre aussi. Une salle deja ouverte
    par un coequipier : on y entre seulement (entrerSalleSeul). Le jeu a plusieurs (29zs-multi-combat.js) ouvre la salle chez tous sans y faire entrer personne. */
 function placerDansSalle(i) {
-  const E = donjonEtat, S = SALLES_LABO[i], P = E.perso; P.mode = 'salle'; P.i = i; if (E.salles[i]) { E.salles[i].moi = true; E.salles[i].dedans = true; } /* (moi : ce joueur y est entre, sa porte ne le redemande plus) */
+  const E = donjonEtat, S = SALLES_LABO[i], P = E.perso; P.mode = 'salle'; P.i = i; if (S.neuve) garderSalleLD(i); if (E.salles[i]) { E.salles[i].moi = true; E.salles[i].dedans = true; } /* (moi : ce joueur y est entre, sa porte ne le redemande plus) */
   try { const So = ileWabbits.userData.salles[i]; if (So && So.sortie && E.salles[i] && E.salles[i].fini && i < 4) So.sortie.visible = true; } catch (e) { /* rien */ } /* (deja nettoyee par un coequipier : la sortie est la) */ const re = S.R - 3.4; zoom = i === 4 ? 0.7 : 0.82; cadrer(); placerPersoDonjon(DONJON.x + S.x + Math.cos(ENTREE_SALLE) * re, Y_SALLE, DONJON.z + S.z + Math.sin(ENTREE_SALLE) * re);
   paysanMesh.userData.angle = Math.atan2(-Math.cos(ENTREE_SALLE), -Math.sin(ENTREE_SALLE)); paysanMesh.rotation.y = paysanMesh.userData.angle;
   toast(i === 4 ? 'Le labo du Docteur Wabbenstein. Il ne t\'a pas encore vu...' : 'Tu entres dans ' + S.nom + ' : ses mutants t\'attendent !', 'alerte'); son('vague', null, 2);
 }
-function entrerSalleSeul(i) { const E = donjonEtat; if (!E || !E.salles[i]) return; E.salles[i].dedans = true; fonduDonjon(() => placerDansSalle(i)); }
+function entrerSalleSeul(i) { const E = donjonEtat; if (!E || !E.salles[i]) return; E.salles[i].dedans = true; fonduDonjon(() => placerDansSalle(i), chargerSalleLD(i)); }
 function ouvrirSalleLabo(i, sansMoi) {
   const c = combat, E = donjonEtat, S = SALLES_LABO[i]; if (!c || !E) return;
   if (E.salles[i]) { if (!sansMoi) entrerSalleSeul(i); return; } /* (deja ouverte par un coequipier : on y entre) */
@@ -774,7 +776,8 @@ function ouvrirSalleLabo(i, sansMoi) {
     if (i === 4) gardesDocteur(c);
   };
   if (sansMoi) { peupler(); return; }
-  fonduDonjon(() => { placerDansSalle(i); peupler(); });
+  const prete = chargerSalleLD(i); if (prete) E.salles[i].t = Infinity; /* (le decor arrive : la salle ne peut pas etre finie avant ses mutants) */
+  fonduDonjon(() => { if (combat !== c || donjonEtat !== E) return; E.salles[i].t = E.t; placerDansSalle(i); peupler(); }, prete);
 }
 /* LES DEUX GARDES DU DOCTEUR (02/12/2026, « rajoute-lui 2 gardes aussi au début qui rentrent dans la salle », Mathieu) : peu après le début du combat, deux
    Gardes lapins-machines entrent par la porte, derrière le joueur, un de chaque côté. Ce sont ses créatures (comme le Garou géant) : pas de butin, et ils
@@ -824,7 +827,7 @@ function specimenLabo(i) {
 /* la salle nettoyee : on ressort par la sortie verte, sur la passerelle devant la porte, et la grille s'ouvre */
 function sortirSalleLabo(i) { const E = donjonEtat; if (!E || E.sortie) return; E.sortie = true;
   fonduDonjon(() => { const P = E.perso, ta = angleRampe(LABO.PORTES[i]) + 0.05, rr = LABO.R_IN + 1.0; P.mode = 'rampe'; P.theta = ta; P.i = null; E.salles[i].dedans = false; E.sortie = false;
-    zoom = VOYAGES.donjon.zoom(); cadrer(); placerPersoDonjon(DONJON.x + rr * Math.cos(ta), hautRampe(ta), DONJON.z + rr * Math.sin(ta)); const S = ileWabbits.userData.salles[i]; if (S && S.sortie) S.sortie.visible = false; ouvrirGrille(i); }); }
+    zoom = VOYAGES.donjon.zoom(); cadrer(); placerPersoDonjon(DONJON.x + rr * Math.cos(ta), hautRampe(ta), DONJON.z + rr * Math.sin(ta)); const S = ileWabbits.userData.salles[i]; if (S && S.sortie) S.sortie.visible = false; ouvrirGrille(i); if (SALLES_LABO[i].neuve) { viderSalleLD(i); chargerSalleLD(i + 1); } }); } /* (la salle finie est rendue, la suivante se charge pendant qu'on monte) */
 function ouvrirGrille(i) { const E = donjonEtat; if (!E || E.grilles[i]) return; E.grilles[i] = true; const G = ileWabbits && ileWabbits.userData.grilles[i]; son('quete');
   toast('Tu ressors avec la clé : la grille de la passerelle s\'ouvre. Monte !', 'or');
   if (G) { let t = 0; effets.push((dt) => { t += dt; G.position.y = -Math.min(1, t / 1.1) * 2.8; if (t >= 1.1) { G.visible = false; return true; } return false; }); } }
@@ -932,7 +935,7 @@ function finDonjon(gagne, fuite) { /* (fuite : « Fuir » dans le labo, 28/11/20
   const m = Math.floor(E.t / 60), sec = Math.round(E.t % 60), salles = E.salles.filter((s) => s && s.fini).length;
   if (ileWabbits) effacerTourReset();
   son(gagne ? 'victoire' : 'defaite'); if (gagne) confettis(60);
-  ouvrirModale('donjon-fin', entete(gagne ? 'Le Docteur Wabbenstein est tombé !' : fuite ? 'Tu quittes le laboratoire' : 'À terre !') +
+  ouvrirModale('donjon-fin', entete(gagne ? 'Le Docteur Wabbenstein est tombé\u00a0!' : fuite ? 'Tu quittes le laboratoire' : 'À terre !') +
     '<div class="recap-combat">' + ligneRecap('cadence', 'Temps', (m ? m + ' min ' : '') + sec + ' s') + ligneRecap('renfort', 'Salles nettoyées', salles + ' sur 5') + ligneRecap('renfort', 'Monstres abattus', c.st.tues) +
     ligneRecap('degats', 'Tes dégâts', fmt(Math.round(c.st.inflige))) + ligneRecap('vita', 'Dégâts reçus', fmt(Math.round(c.st.recus))) + '</div>' + detailCombat(c) +
     '<p class="hdv-aide">' + (gagne ? 'Les Wabbits sont libres !' : 'Ce que tu as ramassé est à toi : les coffres pris sont dans ton sac (Perso).') + '</p>' +
