@@ -97,8 +97,17 @@ document.addEventListener('click', (e) => { const b = e.target && e.target.close
 const mchA = new T.Vector3(), mchB = new T.Vector3(), mchP = new T.Vector3();
 /* le rayon de la souris passe-t-il par elle ? (ses maillages ne se touchent pas, on prend une colonne ; ce qui est nettement devant la cache) */
 function mchTouchee(rayon, hits) { const E = window.ENUTROF_HDV; if (!mchIci() || !E || !E.G || !E.G.visible) return false; mchA.copy(E.G.position); mchB.copy(mchA); mchA.y += 0.15; mchB.y += 1.4 * E.G.scale.y; const d2 = rayon.ray.distanceSqToSegment(mchA, mchB, mchP); if (d2 > 0.1) return false; const t = mchP.distanceTo(rayon.ray.origin); return !(hits[0] && hits[0].distance < t - 1.6); }
-function mchBulle() { const E = window.ENUTROF_HDV; if (typeof retirerBulle !== 'function') return; if (!mchIci() || combat || !E || !E.G || !E.G.visible || lieu !== 'ferme' || enRuine('hdv')) { retirerBulle('marchande'); return; }
-  const J = mchJour(), n = mchPret(); if (J.vu && !n) { retirerBulle('marchande'); return; } const g = E.G.position; bulle('marchande', mchTete(), 'or', [g.x, g.y + 1.95 * E.G.scale.y, g.z], 'marchande:1', J.vu ? n : '', J.vu ? 'La marchande t\'achète ' + n + ' chose' + (n > 1 ? 's' : '') + ' que tu as en grange' : 'La marchande a une nouvelle liste : va lui parler'); }
-setInterval(() => { try { mchBulle(); } catch (e) { /* rien */ } }, 1500);
+/* SA BULLE, A LA PREMIERE CONNEXION DU JOUR SEULEMENT (28/12/2026, « la notif de la vendeuse, on l'a a la premiere connexion du jour, apres elle disparait, c'est chiant qu'elle reste », Mathieu) :
+   elle annonce la nouvelle liste une minute, le temps de la voir (une fenetre ouverte ou la pause ne comptent pas), puis s'en va jusqu'au lendemain ; lui parler la retire tout de suite. Avant, elle restait tant
+   qu'on avait en grange de quoi remplir une commande. S_.marchande.bulle : deja montree aujourd'hui, dans cette partie ; le bandeau en haut de l'HDV, lui, dit toujours ce qu'elle achete */
+const MCH_BULLE = { duree: 60, pas: 1.5 };
+function mchAnnonce(J) {
+  if (J.vu) return false; const cle = J.date + '|' + S_.perso.nom + '|' + S_.perso.classe;
+  if (MCH.bulleDe !== cle) { if (J.bulle) return false; MCH.bulleDe = cle; MCH.bulleT = 0; }
+  J.bulle = 1; if (!modaleOuverte && !enPause && !document.hidden) MCH.bulleT += MCH_BULLE.pas; return MCH.bulleT <= MCH_BULLE.duree;
+}
+function mchBulle() { const E = window.ENUTROF_HDV; if (typeof retirerBulle !== 'function') return; if (!mchIci() || combat || enAccueil || !E || !E.G || !E.G.visible || lieu !== 'ferme' || enRuine('hdv')) { retirerBulle('marchande'); return; }
+  if (!mchAnnonce(mchJour())) { retirerBulle('marchande'); return; } const g = E.G.position; bulle('marchande', mchTete(), 'or', [g.x, g.y + 1.95 * E.G.scale.y, g.z], 'marchande:1', '', 'La marchande a une nouvelle liste : va lui parler'); }
+setInterval(() => { try { mchBulle(); } catch (e) { /* rien */ } }, MCH_BULLE.pas * 1000);
 { const oh0 = ouvrirHdv0; ouvrirHdv0 = function () { const r = oh0.apply(this, arguments); try { if (mchIci() && !enRuine('hdv') && modaleOuverte === 'hdv') { const t = document.querySelector('#carte .hdv-tete'), n = mchPret(); if (t) t.insertAdjacentHTML('afterend', '<button type="button" class="mch-bandeau" data-mch-ouvrir>' + mchTete() + '<span><b>Parler à la marchande</b><small>' + (n ? 'Elle t\'achète ' + n + ' chose' + (n > 1 ? 's' : '') + ' de ta grange, à prix d\'or' : 'Ses commandes et ses offres du jour') + '</small></span><i>›</i></button>'); } } catch (e) { console.warn('marchande', e); } return r; }; }
 window.MARCHANDE = { ouvrir: ouvrirMarchande, touchee: mchTouchee, tirage: mchTirage };

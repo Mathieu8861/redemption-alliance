@@ -182,3 +182,15 @@ body.hud-a.ui-b2 .haut .hd-cpt #b-nuit.b2c, body.hud-a.ui-b2 .haut .hd-cpt #b-nu
 body.da-bois .cd .cc2-carte .cc2-etiq { margin-left: -5px; margin-right: -5px; } body.da-bois .cd .cc2-carte .cc2-etiq i { padding-left: 6px; padding-right: 6px; }
 @media (min-width: 760px) and (max-width: 1100px) { body.da-bois .cd .cc2-carte .cc2-jauges { margin-left: -4px; margin-right: -4px; padding-left: 5px; padding-right: 5px; } body.da-bois .cd .cc2-carte .cc2-crans { gap: 2px; } body.da-bois .cd .cc2-carte .cc2-crans i { min-width: 4px; } }   /* (le mot « Portée » passait sous son premier cran) */
 #b-perso .tuile img.tete { width: 100%; height: 100%; border-radius: 9px; object-fit: cover; }
+/* le gardien qui dort (29zzzzw-vie-gardiens.js) : un petit « z » qui monte */
+.degat.vg-z { color: #dff1ff; font-size: 1.05rem; opacity: .9; }
+/* LES BULLES POSEES SUR LA FERME, 10 % PLUS PETITES (28/12/2026, « on peut reduire la taille des notifs de 10 % aussi, enfin de toutes les bulles stp », Mathieu) : recoltes, laine, vendeuse, noms, prix... La pointe reste a sa place
+   (translate). Pas en combat, ou elles sont deja reduites, ni au telephone (telephone.css : 0,74). --bk : la battue des bulles d'action (bulle-bd) anime scale, elle doit partir de la meme taille */
+@keyframes bulle-bd { 0%, 100% { scale: var(--bk, 1); } 50% { scale: calc(var(--bk, 1) * 1.06); } }
+html:not(.tel-neuf) .hud:not(.en-combat) .bulle { --bk: .9; scale: .9; translate: -5% -5%; } html:not(.tel-neuf) .hud:not(.en-combat) .bulle.ico { translate: -5% -12%; }
+/* LES MESSAGES, TOUT EN BAS A GAUCHE (28/12/2026, « la partie message la mettre plus en bas a gauche aussi, et que les messages texte s'affichent en dessous de Messages, pas au-dessus », Mathieu) : le bouton en tete, les textes
+   dessous, le bloc cale dans le coin. Il s'arrete avant la barre du bas (826 px de large) ; ecran trop etroit pour tenir a cote d'elle : il reste au-dessus, comme avant */
+@media (min-width: 721px) and (min-height: 481px) { .toasts .b-journal { order: -1; }
+  .hud:not(.en-combat) .toasts .b-journal { margin-bottom: 2px; } }
+@media (min-width: 1260px) and (min-height: 481px) { .hud:not(.en-combat):not(.en-tuto) .toasts { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); width: min(300px, calc(50vw - 436px)); } .hud:not(.en-combat):not(.en-tuto) .toasts.ouvert { width: 300px; } }
+@media (min-width: 1260px) and (max-width: 1480px) and (min-height: 481px) { .hud:not(.en-combat):not(.en-tuto) .toasts.ouvert { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); } /* (l'historique ouvert : sous le panneau « A faire », pas dessus) */ .hud:not(.en-combat) .chat .journal { max-height: clamp(150px, calc(100vh - 606px), 340px); } .hud:not(.en-combat) .toasts.ouvert .b-journal { display: none; } /* (sa croix le referme) */ }
