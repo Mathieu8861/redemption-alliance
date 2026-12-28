@@ -36,8 +36,10 @@ function dgCreer() {
   return el;
 }
 const dgEncoche = (() => { let p = null, garde = null, tG = 0; const lire = () => { if (!p) { p = document.createElement('div'); p.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)'; document.body.appendChild(p); } const s = getComputedStyle(p); return { h: parseFloat(s.paddingTop) || 0, d: parseFloat(s.paddingRight) || 0, b: parseFloat(s.paddingBottom) || 0, g: parseFloat(s.paddingLeft) || 0 }; }; addEventListener('resize', () => { garde = null; }); return () => { const t = performance.now(); if (!garde || t - tG > 1000) { garde = lire(); tG = t; } return garde; }; })(); /* (22/12/2026, fluidite : l'encoche ne se relit plus a chaque image) */ /* (l'encoche du telephone couche) */
-const dgBande = () => (dgReglages.disp === 'c' ? 140 : 0);
-function dgCentreJoy() { const e = dgEncoche(); return dgReglages.disp === 'c' ? { x: e.g + 70, y: innerHeight - e.b - 80 } : { x: e.g + 98, y: innerHeight - e.b - 92 }; }
+/* la disposition C (deux bandes de 140 px sur les cotes) n'a de sens que couche : debout, il ne restait qu'une bande de jeu d'un doigt de large ; la A prend le relais, et la C revient quand on recouche le telephone (28/12/2026) */
+const dgDisp = () => (dgReglages.disp === 'c' && innerWidth > innerHeight ? 'c' : 'a');
+const dgBande = () => (dgDisp() === 'c' ? 140 : 0);
+function dgCentreJoy() { const e = dgEncoche(); return dgDisp() === 'c' ? { x: e.g + 70, y: innerHeight - e.b - 80 } : { x: e.g + 98, y: innerHeight - e.b - 92 }; }
 
 /* ----- le joystick ----- */
 function dgPlacerJoy(x, y, kx, ky) { const el = dg.el; el.base.style.left = x + 'px'; el.base.style.top = y + 'px'; el.bouton.style.left = (x + (kx || 0)) + 'px'; el.bouton.style.top = (y + (ky || 0)) + 'px'; }
@@ -113,7 +115,7 @@ function dgPointGlisse(v, nx, ny) { /* glisser : le petit rond dans l'anneau = l
   { const r = v.rayon < 1 ? 2.2 : 0.9; let m = null, md = r; dgActifs().forEach((o) => { const dd = Math.hypot(o.x - x, o.z - z); if (dd < md) { md = dd; m = o; } }); if (m) { x = m.x; z = m.z; } } /* (l'aimant : le cercle s'accroche au monstre qu'il frole) */
   return new T.Vector3(x, pp.y, z);
 }
-function dgPlacerCroix() { const el = dg.el, e = dgEncoche(), c = dgReglages.disp === 'c'; const x = innerWidth - e.d - (c ? 70 : 32), y = c ? innerHeight - e.b - (document.querySelector('.combat-sort.base:not([hidden])') ? 300 : 178) : e.h + 118; /* (300 : au-dessus des sorts de base, 29zzz-sorts-base.js) */ /* (en A : a la place des boutons de camera, caches pendant la visee) */ el.croix.style.left = x + 'px'; el.croix.style.top = y + 'px'; return { x, y }; }
+function dgPlacerCroix() { const el = dg.el, e = dgEncoche(), c = dgDisp() === 'c'; const x = innerWidth - e.d - (c ? 70 : 32), y = c ? innerHeight - e.b - (document.querySelector('.combat-sort.base:not([hidden])') ? 300 : 178) : e.h + 118; /* (300 : au-dessus des sorts de base, 29zzz-sorts-base.js) */ /* (en A : a la place des boutons de camera, caches pendant la visee) */ el.croix.style.left = x + 'px'; el.croix.style.top = y + 'px'; return { x, y }; }
 function dgBrancherSorts() {
   const z = dgId('combat-sorts');
   z.addEventListener('pointerdown', (e) => { if (!dg.on || dg.sort) return; const b = e.target.closest('.combat-sort'); if (!b || b.hidden || !DG_BOUTONS[b.id]) return; e.preventDefault();
@@ -154,7 +156,7 @@ function dgCamera(dt) {
   if (dgReglages.suivi === 'libre') return;
   const pp = paysanMesh.position, a = angleCam, drx = Math.sin(a), drz = -Math.cos(a), avx = -Math.cos(a), avz = -Math.sin(a);
   const ox = (pp.x - VISEE.x) * drx + (pp.z - VISEE.z) * drz, oz = (pp.x - VISEE.x) * avx + (pp.z - VISEE.z) * avz;
-  const centre = dgReglages.suivi === 'centre', l = (camera.right - camera.left) / 2 * (dgReglages.disp === 'c' ? (innerWidth - 2 * dgBande()) / innerWidth : 1), h = (camera.top - camera.bottom) / 2 / Math.max(0.3, Math.sin(elevActuelle()));
+  const centre = dgReglages.suivi === 'centre', l = (camera.right - camera.left) / 2 * (dgDisp() === 'c' ? (innerWidth - 2 * dgBande()) / innerWidth : 1), h = (camera.top - camera.bottom) / 2 / Math.max(0.3, Math.sin(elevActuelle()));
   const kx = centre ? 0 : DG_CADRE * l, kz = centre ? 0 : DG_CADRE * h, mx = Math.abs(ox) > kx ? ox - Math.sign(ox) * kx : 0, mz = Math.abs(oz) > kz ? oz - Math.sign(oz) * kz : 0;
   if (!mx && !mz) return; const k = Math.min(1, dt * (dg.retour || centre ? 6 : 14)); VISEE.x += (drx * mx + avx * mz) * k; VISEE.z += (drz * mx + avz * mz) * k; placerCamera();
 }
@@ -178,7 +180,7 @@ function dgFleches() {
 }
 
 /* ----- entrer et sortir du mode, chaque image ----- */
-function dgClasses() { const h = dgId('hud'); h.classList.toggle('doigt', dg.on); h.classList.toggle('dg-a', dg.on && dgReglages.disp !== 'c'); h.classList.toggle('dg-c', dg.on && dgReglages.disp === 'c'); h.classList.toggle('dg-flottant', dg.on && dgReglages.joy === 'flottant'); h.classList.toggle('dg-sans-tour', !dgReglages.tour); h.classList.toggle('dg-h1', dg.on); } /* (dg-h1 : le haut de l'ecran fin, la version 1 retenue par Mathieu le 14/11/2026) */
+function dgClasses() { const h = dgId('hud'); dg.dispVue = dgDisp(); h.classList.toggle('doigt', dg.on); h.classList.toggle('dg-a', dg.on && dgDisp() !== 'c'); h.classList.toggle('dg-c', dg.on && dgDisp() === 'c'); h.classList.toggle('dg-flottant', dg.on && dgReglages.joy === 'flottant'); h.classList.toggle('dg-sans-tour', !dgReglages.tour); h.classList.toggle('dg-h1', dg.on); } /* (dg-h1 : le haut de l'ecran fin, la version 1 retenue par Mathieu le 14/11/2026) */
 function dgCamReglages() { const libre = !DG_ZOOM[dgReglages.dist]; dg.zoomJeu = libre ? zoom : DG_ZOOM[dgReglages.dist]; dg.retour = !libre; inclinerCameraVers(DG_ELEV[dgReglages.incl] != null ? DG_ELEV[dgReglages.incl] : ELEV_DEPART); }
 function dgEntrer() {
   dgCreer(); dg.on = true; dg.avant = { zoom, elev: elevCam }; dgClasses(); dgCamReglages(); const c = dgCentreJoy(); dgPlacerJoy(c.x, c.y);
@@ -207,7 +209,7 @@ function dgAlertes() { /* les alertes : couche, en bas entre les pouces (le CSS)
   t.style.top = debout ? Math.round(bas + 6) + 'px' : '';
   Object.keys(DG_BOUTONS).forEach((id) => { const b = dgId(id); if (!b || b.hidden) return; const r = b.querySelector('.rond'), sm = b.querySelector('small'); if (!r || !sm) return; let sp = r.querySelector('.dg-cd'); if (!sp) { sp = document.createElement('i'); sp.className = 'dg-cd'; r.appendChild(sp); }
     const m = /(\d+)\s*s\b/.exec(sm.textContent || ''), txt = m && !b.classList.contains('pret') ? m[1] : ''; if (sp.textContent !== txt) sp.textContent = txt; }); /* (le decompte, en chiffre dans le bouton) */ }
-function dgBoucle(t) { const dt = Math.min(0.05, Math.max(0, (t - dg.t) / 1000)); dg.t = t; try { dgMaj(dt); } catch (e) { console.error(e); } requestAnimationFrame(dgBoucle); }
+function dgBoucle(t) { if (dg.on && dg.dispVue !== dgDisp()) dgClasses(); /* (le telephone tourne : la disposition suit ; l'evenement resize, lui, arrive avant les nouvelles mesures) */ const dt = Math.min(0.05, Math.max(0, (t - dg.t) / 1000)); dg.t = t; try { dgMaj(dt); } catch (e) { console.error(e); } requestAnimationFrame(dgBoucle); }
 
 /* ----- les Options (section visible du seul admin) ----- */
 function dgChoixHtml() { /* (tous les choix, sur leur page : ouvrirDoigt) */
