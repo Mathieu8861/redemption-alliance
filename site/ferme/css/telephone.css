@@ -1,0 +1,111 @@
+/* LE JEU AU TELEPHONE (28/12/2026, Mathieu, sur son iPhone : « l'affichage a l'ecran de tout ca prend trop de place, on voit rien », « le format vertical est catastrophique »).
+   1. L'ACCUEIL, pour tout le monde : la barre sous l'heure, le telephone couche (les cartes tiennent avec « Jouer » sur l'ecran), sans les effets de lumiere qui coutent cher.
+   2. LE JEU (html.tel-neuf, pose par 29zzzzzk-telephone.js) : une interface a la taille d'un telephone, couche puis debout. */
+@media (pointer: coarse) {
+  .accueil.lanceur { overflow-anchor: none; } .accueil.lanceur::before { display: none; } .accueil.lanceur { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .accueil.lanceur .carte:not(:has(.classes)) { max-height: none; }
+  #accueil-carte .carte-b .heros:not(.choisie) .perso.rendu { animation: none; } /* (un seul perso respire : celui qu'on va jouer) */
+}
+@media (max-width: 1180px) and (pointer: coarse) {
+  .accueil.lanceur { --ln-w: min(860px, 100% - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); }
+  .ln-barre { padding-top: calc(8px + env(safe-area-inset-top, 0px)); }
+  .accueil.lanceur { padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
+  .ln-barre { min-height: 0; padding-block: 4px; } .ln-titre { font-size: 1.15rem; }
+  .accueil.lanceur .carte:not(:has(.classes)) { margin-top: 20px; padding: 0 12px 12px; }
+  .accueil.lanceur .carte .parties-titre { padding: 4px 12px 3px; font-size: .95rem; margin: -14px 0 0; }
+  .accueil.lanceur .ln-defile .heros-grille, .accueil.lanceur .heros-grille { padding-top: 8px; gap: 10px; }
+  .accueil.lanceur .ln-defile .heros-grille { grid-auto-columns: max(136px, calc((100% - 56px) / 5)); }
+  #accueil-carte .carte-b .heros { zoom: .57; }
+  #accueil-carte .carte-b .heros .nom { font-size: 2.1rem; top: 26px; } #accueil-carte .carte-b .heros .cl { font-size: 1.15rem; top: 70px; }
+  #accueil-carte .carte-b .heros .niv { font-size: 1.15rem; } #accueil-carte .carte-b .heros .encours { font-size: 1.1rem; }
+  #accueil-carte .carte-b .heros .partie-suppr { scale: 1.35; transform-origin: 100% 0; }
+  #accueil-carte .carte-b .heros .stats .pil { font-size: 1.05rem; } #accueil-carte .carte-b .heros .stats .pil b { font-size: 1.45rem; }
+  .accueil.lanceur .carte .ln-gros { margin-top: 8px; padding-block: 8px; font-size: 1.3rem; } .accueil.lanceur .carte .ln-sous { margin-top: 6px; font-size: .74rem; }
+  .ln-fleche { scale: .8; } .ln-semaine { margin-top: 18px; }
+  .ln-video { height: calc(min(860px, 100vw - 24px) * .3); }
+}
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 386px) { #accueil-carte .carte-b .heros { zoom: .5; } }
+
+/* ---------------- 2. LE JEU, A LA TAILLE D'UN TELEPHONE (html.tel-neuf) ----------------
+   Tout ce qui se lit tient dans une bande fine en haut (monnaies, vie, pots, eau, fleches, messages), tout ce qui se touche dans une seule barre en bas ; l'ile a le reste de l'ecran. */
+html.tel-neuf { --th: calc(6px + env(safe-area-inset-top, 0px)); --tg: max(8px, env(safe-area-inset-left, 0px)); --td: max(8px, env(safe-area-inset-right, 0px)); --tb: max(6px, calc(env(safe-area-inset-bottom, 0px) - 12px)); }
+html.tel-neuf #hud:not(.en-combat) .haut { left: var(--tg); right: var(--td); top: var(--th); width: auto; max-width: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+html.tel-neuf body.hud-a #hud:not(.en-combat) .hd-cpt { height: 32px; padding: 0 3px; border-width: 3px; border-radius: 12px; box-shadow: inset 0 0 0 1px #d99a2b, 0 3px 0 var(--bois0); }
+html.tel-neuf body.hud-a.ui-b2 .hd-cpt .pastille.b2c { height: 24px; min-width: 0; padding: 0 7px 0 3px; }
+html.tel-neuf body.hud-a.ui-b2 .hd-cpt .pastille.b2c::before, html.tel-neuf body.hud-a.ui-b2 .hd-cpt .pastille.b2-or img.kama { width: 22px; height: 22px; }
+html.tel-neuf body.hud-a.ui-b2 .hd-cpt #cases b, html.tel-neuf body.hud-a.ui-b2 .hd-cpt #niv, html.tel-neuf body.hud-a.ui-b2 .hd-cpt .pastille { font-size: .84rem; }
+html.tel-neuf #hud .hd-cpt .xp { display: none; }
+html.tel-neuf #hud .hd-menu { margin-left: auto; }
+html.tel-neuf #hud .hd-bouton { height: 34px; width: 34px; padding: 0; justify-content: center; border-radius: 11px; box-shadow: inset 0 2px 0 rgba(255, 225, 170, .4), 0 3px 0 var(--bois0); } html.tel-neuf #hud .hd-bouton span { display: none; } html.tel-neuf #hud .hd-bouton img { width: 24px; height: 24px; } html.tel-neuf #hud .hd-bouton em { position: absolute; top: -7px; right: -5px; }
+/* la bande d'etat : vie, pots, eau, fleches, messages */
+.tel-etat { display: contents; }
+html.tel-neuf #hud.en-combat .tel-etat { display: none; }
+html.tel-neuf #hud:not(.en-combat) .tel-etat { display: flex; align-items: center; gap: 5px; pointer-events: auto; min-width: 0; }
+html.tel-neuf .tel-etat .vie-ligne { position: static; display: contents; } html.tel-neuf .tel-etat .buffs { display: none; }
+html.tel-neuf .tel-etat .vie-bas { position: relative; flex: 1 1 130px; min-width: 74px; max-width: 190px; width: auto; height: 26px; margin: 0; padding: 0 5px 0 3px; border: 2px solid var(--bois0); border-radius: 10px; box-shadow: 0 2px 0 var(--bois0); gap: 3px; }
+html.tel-neuf .tel-etat .vie-bas .coeur { width: 15px; height: 15px; } html.tel-neuf .tel-etat .vie-barre { height: 13px; flex: 1; min-width: 0; } html.tel-neuf .tel-etat .vie-barre em { font-size: .62rem; line-height: 13px; }
+html.tel-neuf .tel-etat .b-pots { position: relative; flex: none; width: 30px; height: 26px; margin: 0; padding: 0; border: 2px solid var(--bois0); border-radius: 10px; box-shadow: 0 2px 0 var(--bois0); display: grid; place-items: center; } html.tel-neuf .tel-etat .b-pots img { width: 19px; height: 19px; } html.tel-neuf .tel-etat .b-pots b { top: -7px; right: -7px; font-size: .56rem; padding: 1px 4px; border-width: 1px; }
+html.tel-neuf .tel-etat .stocks { position: static; display: flex; flex-direction: row; gap: 5px; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+html.tel-neuf .tel-etat .stock { height: 26px; padding: 0 7px 0 5px; font-size: .72rem; border: 2px solid var(--bois0); border-radius: 10px; box-shadow: 0 2px 0 var(--bois0); display: inline-flex; align-items: center; gap: 3px; }
+html.tel-neuf .tel-etat .b-journal { position: relative; flex: none; left: auto; bottom: auto; top: auto; right: auto; width: 30px; height: 26px; min-width: 0; margin: 0; padding: 0; border: 2px solid var(--bois0); border-radius: 10px; box-shadow: 0 2px 0 var(--bois0); font-size: 0; display: grid; place-items: center; } html.tel-neuf .tel-etat .b-journal svg { width: 17px; height: 17px; margin: 0; } html.tel-neuf .tel-etat .b-journal[hidden] { display: none; }
+/* « A faire » : un bouton a cote du menu ; ouvert, la liste complete */
+html.tel-neuf body #hud:not(.en-combat) #objectif.hd-dock:not([hidden]) { position: absolute; top: var(--th) !important; left: auto; right: calc(var(--td) + 40px); bottom: auto; margin: 0; }
+html.tel-neuf body #hud:not(.en-combat) #objectif.hd-dock.plie:not([hidden]) { display: block; width: 34px; height: 34px; border-width: 3px; border-radius: 11px; background: linear-gradient(180deg, #a86a34, #6b3e1c); box-shadow: inset 0 2px 0 rgba(255, 225, 170, .4), 0 3px 0 var(--bois0); }
+html.tel-neuf #hud:not(.en-combat) .plie .hd-lignes { display: none; } html.tel-neuf #hud:not(.en-combat) .plie .hd-poignee { width: 100%; height: 100%; padding: 0; border: 0; border-radius: 8px; background: url(../assets/icones/coffre-rare.png) center / 23px 23px no-repeat; } html.tel-neuf .plie .hd-poignee svg { display: none; }
+html.tel-neuf #objectif.hd-dock.plie:has(.pret)::after { content: ''; position: absolute; top: -6px; right: -6px; width: 12px; height: 12px; border: 2px solid var(--bois0); border-radius: 50%; background: #f0452e; }
+html.tel-neuf body #hud:not(.en-combat) #objectif.hd-dock:not(.plie) { z-index: 6; width: min(262px, 100vw - 60px); right: var(--td); max-height: calc(100vh - var(--th) - 12px); overflow-y: auto; }
+/* la barre du bas */
+html.tel-neuf #hud .actions { left: 50%; right: auto; bottom: var(--tb); transform: translateX(-50%); width: auto; max-width: calc(100vw - var(--tg) - var(--td)); margin: 0; padding: 4px 6px 3px; gap: 1px; display: flex; flex-wrap: nowrap; justify-content: center; border-width: 3px; border-radius: 15px; box-shadow: inset 0 0 0 1px #d99a2b, inset 0 4px 0 rgba(255, 215, 150, .16), 0 3px 0 var(--bois0); }
+html.tel-neuf #hud .action { width: 50px; min-width: 0; height: auto; margin: 0; padding: 0; font-size: .6rem; line-height: 1.15; gap: 1px; } html.tel-neuf #hud .action .tuile { width: 34px; height: 34px; margin: 0 auto 1px; border-width: 2px; border-radius: 10px; } html.tel-neuf #hud .action .tuile img { width: 27px; height: 27px; }
+html.tel-neuf #hud .action .tuile b { top: -6px; right: -9px; font-size: .56rem; padding: 1px 4px; }
+#b-plus { display: none; }
+@media (orientation: landscape) { html.tel-neuf #hud:not(.en-combat) .haut { flex-wrap: nowrap; padding-right: 40px; } html.tel-neuf #hud:not(.en-combat) .haut .hd-menu { position: absolute; right: 0; } html.tel-neuf #hud:not(.en-combat) .tel-etat { flex: 1 1 0; padding-right: 40px; } }
+@media (orientation: portrait) {
+  html.tel-neuf #hud:not(.en-combat) .tel-etat { order: 5; flex: 1 1 100%; } html.tel-neuf .tel-etat .vie-bas { max-width: none; }
+  /* debout : les quatre boutons de tous les jours en grand, les autres derriere « Plus » */
+  html.tel-neuf #hud .actions { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); width: calc(100vw - 16px); max-width: 440px; padding: 6px 6px 5px; row-gap: 7px; border-radius: 18px; }
+  html.tel-neuf #hud .action { width: auto; font-size: .7rem; } html.tel-neuf #hud .action .tuile { width: 44px; height: 44px; border-radius: 13px; margin-bottom: 2px; } html.tel-neuf #hud .action .tuile img { width: 35px; height: 35px; } html.tel-neuf #hud .action .tuile b { font-size: .64rem; }
+  html.tel-neuf #hud #b-plus { display: block; } html.tel-neuf #hud .actions .tel-tiroir { order: -1; } html.tel-neuf #hud:not(.plus-ouvert) .actions .tel-tiroir { display: none; }
+  html.tel-neuf #b-plus .tuile { --t1: #7a4a20; --t2: #c98a45; position: relative; } html.tel-neuf #b-plus .tuile svg { width: 26px; height: 26px; color: #fff3d6; transition: rotate .16s; } html.tel-neuf .plus-ouvert #b-plus .tuile svg { rotate: 45deg; }
+  html.tel-neuf #b-plus.signal .tuile::after { content: ''; position: absolute; top: -6px; right: -6px; width: 13px; height: 13px; border: 2px solid var(--bois0); border-radius: 50%; background: #f0452e; }
+}
+/* les bulles posees sur l'ile (recoltes, laine, animaux) : elles la couvraient presque toute */
+html.tel-neuf #bulles .bulle { scale: .74; transform-origin: 50% 100%; }
+html.tel-neuf #hud .action .tuile .pastille-coffres { left: -9px; right: auto; top: -8px; min-width: 20px; height: 20px; padding: 0 4px 0 1px; } html.tel-neuf #hud .action .tuile .pastille-coffres:has(i:empty) { padding: 0; } html.tel-neuf #hud .action .tuile .pastille-coffres img { width: 14px; height: 14px; margin: 0; }
+html.tel-neuf #b-plus .tuile { margin-bottom: 4px !important; }
+
+/* ---- en combat (la disposition de base, .dg-a) : une ligne pour la vie, une pour la vague, et tout le reste au bord ---- */
+html.tel-neuf #hud.hud.en-combat.doigt .haut { top: var(--th); right: var(--td); gap: 5px; } html.tel-neuf #hud.hud.en-combat.doigt .haut > #b-bug.pastille.bug { display: none !important; } /* (il reste dans le menu de la ferme et dans la pause) */
+html.tel-neuf body.ui-b2 #hud.hud.en-combat.doigt .haut #b-pause.pastille, html.tel-neuf body.ui-b2 #hud.hud.en-combat.doigt .haut #b-options.pastille { width: 34px; min-width: 0; height: 32px; margin: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 3px solid var(--bois0); border-image: none; border-radius: 11px; background: linear-gradient(180deg, #a86a34, #6b3e1c); box-shadow: inset 0 2px 0 rgba(255, 225, 170, .4), 0 3px 0 var(--bois0); font-size: 0; filter: none; color: #fff3d6; }
+html.tel-neuf body.ui-b2 #hud.hud.en-combat.doigt .haut #b-options.pastille { background: url(../assets/icones/hud-engrenage.png) center / 22px 22px no-repeat, linear-gradient(180deg, #a86a34, #6b3e1c); } html.tel-neuf body.ui-b2 #hud.hud.en-combat.doigt .haut #b-options.pastille > *, html.tel-neuf body.ui-b2 #hud.hud.en-combat.doigt .haut #b-options.pastille::before { display: none; }
+html.tel-neuf #hud.hud.en-combat.doigt.dg-a .combat-perso { left: var(--tg); top: var(--th); width: min(206px, 100vw - var(--tg) - var(--td) - 84px); height: 32px; padding: 0 7px 0 3px; border-width: 3px; border-radius: 12px; display: flex; align-items: center; gap: 5px; }
+html.tel-neuf #hud.hud.en-combat.doigt.dg-a .combat-perso > img { width: 24px; height: 24px; border-radius: 7px; } html.tel-neuf #hud.hud.en-combat.doigt.dg-a .combat-perso > div:not(.buffs) { flex: 1; min-width: 0; } html.tel-neuf #hud.hud.en-combat.doigt.dg-a .combat-perso .pvb { width: 100%; }
+html.tel-neuf #hud.hud.en-combat.doigt.dg-a .combat-haut { left: var(--tg); right: var(--td); top: calc(var(--th) + 38px); width: auto; transform: none; min-height: 0; padding: 3px 5px 3px 9px; border-width: 3px; border-radius: 11px; gap: 2px 7px; }
+html.tel-neuf #hud.hud.en-combat.doigt.dg-a .combat-haut > b { font-size: .74rem; } html.tel-neuf #hud.hud.en-combat.doigt.dg-a .combat-haut .btn { padding: 1px 9px; font-size: .68rem; }
+html.tel-neuf #hud.hud.en-combat.doigt.dg-a .combat-haut:has(.boss-barre:not([hidden])) { padding-bottom: 5px; }
+/* les boosts : de petites vignettes sous la vague, sans encart */
+html.tel-neuf #hud.hud.en-combat.doigt.dg-a .combat-perso .buffs { padding: 0; border: 0; background: none; box-shadow: none; } html.tel-neuf #hud.hud.en-combat.doigt.dg-a .combat-perso .buffs-liste { gap: 4px; max-width: min(270px, 100vw - 130px); flex-wrap: wrap; }
+html.tel-neuf #hud.hud.en-combat.doigt.dg-a .buffs .buff { position: relative; width: 25px; height: 25px; padding: 0; display: grid; place-items: center; border: 2px solid #ffb02e; border-radius: 8px; background: #3a2412; } html.tel-neuf #hud.hud.en-combat.doigt.dg-a .buffs .buff img { width: 19px; height: 19px; margin: 0; border-radius: 4px; }
+html.tel-neuf #hud.hud.en-combat.doigt.dg-a .buffs .buff-n { position: absolute; left: 50%; right: auto; top: auto; bottom: -6px; transform: translateX(-50%); padding: 0 3px; font: 800 .54rem/1.25 var(--f-texte); white-space: nowrap; border-width: 1px; border-radius: 5px; } html.tel-neuf #hud.hud.en-combat.doigt.dg-a .buffs .buff:has(.buff-n:not(:empty)) { margin-right: 5px; }
+/* la camera : trois petits boutons, discrets */
+html.tel-neuf #hud.hud.en-combat.doigt.dg-a .dg-cam { right: var(--td); top: calc(var(--th) + 74px); gap: 6px; } html.tel-neuf #hud.hud.en-combat.doigt.dg-a .dg-cam button { width: 32px; height: 32px; border-width: 2px; border-radius: 10px; opacity: .82; } html.tel-neuf #hud.hud.en-combat.doigt.dg-a .dg-cam button svg { width: 17px; height: 17px; }
+/* le message : deux lignes au besoin, jamais coupe */
+html.tel-neuf #hud.hud.en-combat.doigt .toast { max-width: 100%; white-space: normal; overflow: visible; text-overflow: clip; text-wrap: balance; font-size: .7rem; line-height: 1.22; padding: 4px 10px; text-align: center; }
+html.tel-neuf #hud.hud.en-combat.doigt .toasts { justify-items: center; }
+@media (orientation: portrait) { html.tel-neuf #hud.hud.en-combat.doigt .toasts { width: calc(100vw - 104px); } }
+@media (orientation: landscape) {
+  html.tel-neuf #hud.hud.en-combat.doigt.dg-a .combat-haut { left: calc(var(--tg) + 214px); right: calc(var(--td) + 82px); top: var(--th); width: auto; max-width: 430px !important; min-height: 32px; align-items: center; } html.tel-neuf #hud.hud.en-combat.doigt.dg-a .dg-cam { top: calc(var(--th) + 42px); }
+  html.tel-neuf #hud.hud.en-combat.doigt.dg-a .combat-perso .buffs-liste { max-width: 330px; }
+}
+/* les chiffres et les barres au-dessus des monstres, a l'echelle du petit ecran */
+html.tel-neuf #combat-zone > * { font-size: 86%; }
+html.tel-neuf #hud.hud.en-combat.doigt.dg-a .combat-perso { background: linear-gradient(180deg, #5e3a1c, #452914); }
+html.tel-neuf #bats-pv > * { scale: .82; transform-origin: 50% 100%; }
+/* le bandeau d'un mode (Amenager, planter un champ...) : une a deux lignes, sous la bande du haut */
+html.tel-neuf #hud .bandeau { left: 50%; right: auto; top: calc(var(--th) + 40px); transform: translateX(-50%); width: max-content; max-width: min(620px, 100vw - var(--tg) - var(--td)); margin: 0; padding: 5px 8px 6px 10px; gap: 5px 7px; border-width: 3px; border-radius: 12px; font-size: .7rem; line-height: 1.22; } html.tel-neuf #hud .bandeau .btn { padding: 4px 10px; font-size: .72rem; border-width: 2px; }
+@media (orientation: portrait) { html.tel-neuf #hud .bandeau { top: calc(var(--th) + 72px); } }
+@media (orientation: portrait) { html.tel-neuf #hud.hud.en-combat.doigt.dg-a .combat-haut:has(.boss-barre:not([hidden])) ~ .dg-cam { top: calc(var(--th) + 92px); } }
+@media (orientation: landscape) and (max-width: 740px) { html.tel-neuf body.hud-a.ui-b2 #hud .hd-cpt .pastille.b2c { padding: 0 5px 0 2px; } html.tel-neuf #hud:not(.en-combat) .tel-etat { gap: 4px; } html.tel-neuf .tel-etat .vie-bas { min-width: 98px; } html.tel-neuf .tel-etat .vie-bas .coeur { display: none; } html.tel-neuf .tel-etat .vie-barre em { font-size: .56rem; } html.tel-neuf .tel-etat .stock { padding: 0 5px 0 3px; font-size: .66rem; }
+  html.tel-neuf #hud.hud.en-combat.doigt.dg-a .combat-haut { left: calc(var(--tg) + 176px); } html.tel-neuf #hud.hud.en-combat.doigt.dg-a .combat-perso { width: 168px; } }

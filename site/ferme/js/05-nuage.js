@@ -150,7 +150,7 @@ function infoCompte() {
     ' Connecte-toi sur n\'importe quel appareil pour la retrouver.';
 }
 const echapper = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-setInterval(() => { if (enLigneSv.bloque) { if (!modaleOuverte) conflitNuage(); return; } nuageEnvoyer(); }, 15000);
+setInterval(() => { if (enLigneSv.bloque) { if (!modaleOuverte) conflitNuage(); return; } if (DOIGT && performance.now() - nuageTel < 45000) return; nuageTel = performance.now(); nuageEnvoyer(); }, 15000); let nuageTel = 0; /* (28/12/2026 : au doigt, toutes les 45 s au lieu de 15 ; une grosse ferme envoie 300 Ko a chaque fois, la 4G et la batterie n'avaient pas de repos ; quitter la page l'envoie toujours aussitot) */
 document.addEventListener('visibilitychange', () => { if (document.hidden) nuageEnvoyer(true); });
 addEventListener('pagehide', () => nuageEnvoyer(true));
 /* plus de champ fixe : l'ile est en herbe, toute parcelle (y compris celles du depart) se deplace ou se remet en herbe */

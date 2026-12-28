@@ -35,7 +35,12 @@ async function finirChargement() {
    sur une image de l'ile (#ln-fond), et l'ile se charge derriere (ILE_FOND) : quand elle est prete, elle apparait en fondu sous l'accueil et les portraits des
    parties sont dessines. « Jouer » avant la fin rouvre l'ecran de chargement la ou il en est, et la partie se lance des que l'ile est prete (lancer, attendreIle).
    Sans le lanceur, le demarrage d'avant, inchange : tout se charge, puis l'accueil. */
-const ILE_FOND = { attend: false, pret: null, resoudre: null, p: null, charge: false, ok: false, suite: null, erreur: false };
+/* AU TELEPHONE ET SUR TABLETTE, L'ILE ATTEND « JOUER » (28/12/2026, « sur telephone le launcher il galere de malade, ca lag, les persos chargent pas », Mathieu, sur son iPhone) : mesure
+   au processeur d'un telephone, l'accueil gelait par morceaux de 1 a 5 s pendant tout le chargement de l'ile, puis tombait a 2 a 4 images par seconde, l'ile entiere etant redessinee sous
+   l'accueil. Maintenant : l'image de l'ile reste sous l'accueil, rien n'est construit ni dessine en 3D avant « Jouer » (la batterie et la memoire aussi) ; en attendant, les fichiers
+   de l'ile, releves a la visite precedente, sont seulement telecharges, sans etre ouverts : « Jouer » les trouve dans le cache. ?ilefond=1 : comme avant */
+const CLE_FICHIERS_ILE = 'ferme-fichiers-ile';
+const ILE_FOND = { attend: false, partir: null, pret: null, resoudre: null, p: null, charge: false, ok: false, suite: null, erreur: false };
 async function chargerIle(nuageP) {
   try { await chargerModeles(); } catch (err) { document.getElementById('chargement-texte').textContent = 'Le chargement de l’île a échoué, recharge la page.'; window.__erreur = String(err); ILE_FOND.erreur = true; throw err; }
   if (nuageP) { const n = await nuageP; if (n) choisirVersion(n); } /* le compte et sa ferme en ligne, si elle est plus recente */
@@ -56,6 +61,7 @@ function construireIle() {
 }
 function attendreIle(suite) { /* « Jouer » avant que l'ile soit prete : l'ecran de chargement revient, et la partie part des qu'elle l'est (la derniere demande compte) */
   const ch = document.getElementById('chargement'); ILE_FOND.suite = suite; ch.hidden = false; ch.classList.remove('fini'); /* (le texte et le pourcentage sont ceux du chargement en cours, ou son erreur) */
+  if (ILE_FOND.partir) requestAnimationFrame(() => setTimeout(ILE_FOND.partir, 0)); /* (telephone : c'est « Jouer » qui lance le chargement, une fois l'ecran de chargement affiche) */
 }
 function imagesAccueil(max) { /* les images de l'accueil (balises et fonds), max millisecondes au plus */
   if (!max) return Promise.resolve(); const U = new Set(), A = document.getElementById('accueil'), f = document.getElementById('ln-fond');
@@ -63,6 +69,12 @@ function imagesAccueil(max) { /* les images de l'accueil (balises et fonds), max
   [A, f].concat(A ? [...A.querySelectorAll('*')] : []).forEach((e) => { if (!e) return; const b = getComputedStyle(e).backgroundImage || ''; for (const m of b.matchAll(/url\("?(.*?)"?\)/g)) U.add(m[1]); });
   const une = (u) => new Promise((r) => { const i = new Image(); i.onload = i.onerror = r; i.src = u; });
   return Promise.race([new Promise((r) => setTimeout(r, max)), Promise.all([...U].map(une))]);
+}
+function releverFichiersIle() { try { const L = performance.getEntriesByType('resource').map((e) => e.name).filter((u) => u.startsWith(location.origin) && /\/assets\/modeles\/.*\.glb/.test(u)).map((u) => u.slice(location.origin.length)); localStorage.setItem(CLE_FICHIERS_ILE, JSON.stringify({ v: VERSION_MODELES, L: [...new Set(L)].slice(0, 90) })); } catch (e) { /* rien */ } }
+async function telechargerFichiersIle() { /* deux fichiers a la fois, sans rien garder en memoire ; s'arrete a « Jouer » */
+  let L = []; try { const d = JSON.parse(localStorage.getItem(CLE_FICHIERS_ILE) || 'null'); if (d && d.v === VERSION_MODELES) L = d.L; } catch (e) { return; }
+  const c = navigator.connection; if (!L.length || (c && c.saveData)) return;
+  const suite = async () => { while (L.length && !ILE_FOND.p) { try { const r = await fetch(L.shift(), { priority: 'low' }); if (r.body && r.body.getReader) { const b = r.body.getReader(); while (!(await b.read()).done); } else await r.arrayBuffer(); } catch (e) { return; } } }; suite(); suite();
 }
 function cacherChargement() { const ch = document.getElementById('chargement'); ch.classList.add('fini'); setTimeout(() => { if (ch.classList.contains('fini')) ch.hidden = true; }, 700); }
 async function demarrer() {
@@ -76,15 +88,18 @@ async function demarrer() {
     let repart = false; try { repart = sessionStorage.getItem('ferme-lancer') === '1'; } catch (err) { /* rien */ }
     if (!repart) { document.getElementById('accueil-carte').innerHTML = '<div class="ln-attente"><span></span><span></span><span></span></div>'; lanceurHabiller(); cacherChargement(); }
     const compte = (async () => { const n = await nuageP; if (n) choisirVersion(n); })(); /* (la ferme du compte, si elle est plus recente : avant de construire l'ile) */
-    await compte; ouvrirAccueil(); if (repart && !ILE_FOND.suite) cacherChargement(); /* (la partie est deja partie, ou il n'y en avait pas : l'ecran s'en va ; sinon il attend l'ile) */
-    await imagesAccueil(ILE_FOND.suite ? 0 : 2500); /* (les images de l'accueil d'abord, 2,5 s au plus : l'ile prendrait tout le debit, et l'accueil resterait vide sur une connexion lente) */
-    ILE_FOND.p = (async () => {
+    const chargerDerriere = () => (ILE_FOND.p = ILE_FOND.p || (async () => {
       await chargerIle(null); ILE_FOND.charge = true; { const tx = document.getElementById('chargement-texte'); if (tx) tx.textContent = 'On prépare ta ferme...'; }
       await new Promise((r) => setTimeout(r, 30)); /* (une image de l'accueil passe entre le chargement et la construction) */
-      construireIle(); ILE_FOND.ok = true; ILE_FOND.resoudre(); window.__pret = true; requestAnimationFrame(boucle); setTimeout(prechargerIcones, 4000);
+      construireIle(); ILE_FOND.ok = true; ILE_FOND.resoudre(); window.__pret = true; requestAnimationFrame(boucle); setTimeout(prechargerIcones, 4000); setTimeout(releverFichiersIle, 25000);
       requestAnimationFrame(() => requestAnimationFrame(() => { document.body.classList.remove('ile-attente'); setTimeout(() => { const f = document.getElementById('ln-fond'); if (f) f.remove(); }, 1500); })); /* (l'ile apparait en fondu sous l'accueil) */
       const suite = ILE_FOND.suite; ILE_FOND.suite = null; if (suite) { suite(); requestAnimationFrame(() => requestAnimationFrame(cacherChargement)); }
-    })();
+    })());
+    if (ILE_TARD) ILE_FOND.partir = () => { GLB_ATTENTE.ouvrir(); return chargerDerriere().catch(() => { /* (le message est sur l'ecran de chargement) */ }); };
+    await compte; ouvrirAccueil(); if (repart && !ILE_FOND.suite) cacherChargement(); /* (la partie est deja partie, ou il n'y en avait pas : l'ecran s'en va ; sinon il attend l'ile) */
+    if (ILE_TARD) { await imagesAccueil(2500); if (!ILE_FOND.p) setTimeout(telechargerFichiersIle, 1500); return; }
+    await imagesAccueil(ILE_FOND.suite ? 0 : 2500); /* (les images de l'accueil d'abord, 2,5 s au plus : l'ile prendrait tout le debit, et l'accueil resterait vide sur une connexion lente) */
+    chargerDerriere();
     ILE_FOND.p.catch(() => { /* (le message est sur l'ecran de chargement, qui revient a « Jouer ») */ });
     return;
   }

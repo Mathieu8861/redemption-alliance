@@ -56,6 +56,10 @@ const contre = new T.DirectionalLight('#bfe2ff', 0.22); contre.position.set(18, 
    Mesure du jour sur une grande ferme (PERF.md) : les ombres pesent 18 % d'une image, les contours 3 % (et 900 000 triangles), la meteo et les lumieres de nuit
    presque rien sur un ordinateur, la resolution rien sur une bonne carte (elle compte sur telephone et sur les petites cartes). Le reste est le nombre d'objets. */
 const DOIGT = matchMedia('(pointer: coarse)').matches; /* tablette, telephone */
+/* AU DOIGT, RIEN DE 3D AVANT « JOUER » (28/12/2026 ; ILE_FOND, 33-demarrage.js) : beaucoup de fichiers du jeu demandent leurs modeles des leur lecture (cultures, puits, pieges, PNJ, chateau...) ; 13 Mo partaient
+   et s'ouvraient pendant l'accueil. Ils attendent ici, dans l'ordre, et partent avec l'ile ; seuls passent les persos (la photo des cartes, « Changer l'allure ») */
+const ILE_TARD = DOIGT && !/[?&]ilefond=1/.test(location.search), GLB_ATTENTE = { ouvert: !ILE_TARD, file: [], ouvrir() { if (this.ouvert) return; this.ouvert = true; this.file.splice(0).forEach(([l, a]) => l.load(...a)); } };
+if (ILE_TARD && T.GLTFLoader) { const l0 = T.GLTFLoader.prototype.load; T.GLTFLoader.prototype.load = function (u) { if (GLB_ATTENTE.ouvert || /\/essais\/persos\//.test(u)) return l0.apply(this, arguments); GLB_ATTENTE.file.push([this, arguments]); }; }
 const GRAPH_NIVEAUX = {
   eleve: { ombres: 'haute', contours: true, resolution: 1, meteo: 'complete', lumieres: true, particules: 1, decor: true, ips: 60 },
   moyen: { ombres: 'basse', contours: true, resolution: 0.85, meteo: 'legere', lumieres: true, particules: 0.5, decor: true, ips: 60 },
@@ -89,7 +93,7 @@ function surveillerFluidite(dt) {
   if (reglagesGraph.niveau !== 'auto' || enAccueil || dt > 0.25) return; /* (un chargement, un onglet qui revient : pas une mesure) */
   AUTO_G.n++; AUTO_G.somme += dt; if (AUTO_G.somme < 6) return;
   const moy = AUTO_G.somme / AUTO_G.n, k = GRAPH_ORDRE.indexOf(reglagesGraph.auto); AUTO_G.n = 0; AUTO_G.somme = 0;
-  if (moy <= 1 / 33 || k < 0 || k >= GRAPH_ORDRE.length - 1) return;
+  if (moy <= (GRAPH.ips === 30 ? 1 / 24 : 1 / 33) || k < 0 || k >= GRAPH_ORDRE.length - 1) return; /* (a 30 images par seconde voulues, 33 ms est normal : 28/12/2026) */
   reglagesGraph.auto = GRAPH_ORDRE[k + 1]; garderGraph(); appliquerGraphismes();
   try { toast('Qualité réglée sur « ' + GRAPH_NOMS[reglagesGraph.auto] + ' » pour que le jeu reste fluide sur cet appareil (Options, Graphismes).', 'or'); if (typeof rendreReglagesGraph === 'function') rendreReglagesGraph(); } catch (e) { /* rien */ }
 }

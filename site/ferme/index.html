@@ -35,7 +35,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
 <link rel="preload" as="image" href="assets/icones/chargement-fond.jpg?v=20261115b"><!-- (le fond de l'ecran de chargement, demande tout de suite) -->
-<link rel="stylesheet" href="css/jeu.css?v=afaa359f88">
+<link rel="stylesheet" href="css/jeu.css?v=4976c8c729">
+<link rel="stylesheet" href="css/telephone.css?v=69d5e6c831">
 </head>
 <body>
 <canvas id="ciel" aria-hidden="true"></canvas>
@@ -113,12 +114,12 @@
 <script src="js/02-donnees.js?v=f91846d4b3"></script>
 <script src="js/03-equipements.js?v=868fe7ea52"></script>
 <script src="js/04-etat.js?v=9d80e99217"></script>
-<script src="js/05-nuage.js?v=bc2240f12e"></script>
-<script src="js/05b-lanceur.js?v=c71a1fed29"></script>
-<script src="js/05c-carte-b.js?v=2050713fac"></script>
+<script src="js/05-nuage.js?v=2fa36ba7a8"></script>
+<script src="js/05b-lanceur.js?v=d2fcc8e872"></script>
+<script src="js/05c-carte-b.js?v=1b926e7959"></script>
 <script src="js/06-temps.js?v=1c83cc22f2"></script>
 <script src="js/07-actions.js?v=1bde767d76"></script>
-<script src="js/08-scene.js?v=0b943ef198"></script>
+<script src="js/08-scene.js?v=85d350410f"></script>
 <script src="js/09-modeles.js?v=b0a5e9c600"></script>
 <script src="js/10-ciel.js?v=56233fcbb7"></script>
 <script src="js/11-ferme-3d.js?v=404b9be03e"></script>
@@ -129,7 +130,7 @@
 <script src="js/14c-gardien.js?v=acd7057cf8"></script>
 <script src="js/14d-pancartes.js?v=14fce7da8a"></script>
 <script src="js/14e-filet.js?v=afc433f113"></script>
-<script src="js/14f-tofus.js?v=48664f5ad0"></script>
+<script src="js/14f-tofus.js?v=334110e48a"></script>
 <script src="js/14g-cabane.js?v=b4261a32ca"></script>
 <script src="js/14h-peche.js?v=c283d19b69"></script>
 <script src="js/14i-nuit.js?v=dab1a91f93"></script>
@@ -140,7 +141,7 @@
 <script src="js/16-progression.js?v=fa557aba17"></script>
 <script src="js/17-vagues.js?v=9c9b51c7ed"></script>
 <script src="js/18-geliere.js?v=17d022d9dc"></script>
-<script src="js/19-raids.js?v=10d67f566f"></script>
+<script src="js/19-raids.js?v=b86e78cc12"></script>
 <script src="js/20-monstres.js?v=9336fa45cf"></script>
 <script src="js/21-combat.js?v=eb8a522bbc"></script>
 <script src="js/22-sorts.js?v=b0e8b78e9f"></script>
@@ -235,7 +236,7 @@
 <script src="js/29zg-coffres-sac.js?v=b2707cceb4"></script> <!-- (les coffres dans le sac du perso, a ouvrir quand on veut, 26/11/2026) -->
 <script src="js/29zi-vagues-combats.js?v=c8ef44c414"></script> <!-- (les vagues 101 a 110 en 5 combats, 4 a gagner, version dev, 26/11/2026) -->
 <script src="js/29zj-gantelet-gorgouille.js?v=483db06307"></script> <!-- (le Gantelet de la Gorgouille, anneau niveau 75, sort avec le palier 11, 26/11/2026) -->
-<script src="js/30-boucle.js?v=44e45c1cdd"></script>
+<script src="js/30-boucle.js?v=638fd9ab4e"></script>
 <script src="js/29zk-geliere.js?v=e3127d2f58"></script> <!-- (la Geliere : l'eau de ses mares et flaques qui bouge, 26/11/2026) -->
 <script src="js/29zl-vagues-refaites.js?v=bf52de68fd"></script> <!-- (trois vagues a refaire chaque jour, le butin seul, 27/11/2026) -->
 <script src="js/29zm-memoire.js?v=707884e878"></script> <!-- (la memoire : textures a 1024, le labo vide en rentrant a la ferme, 27/11/2026) -->
@@ -275,7 +276,7 @@
 <script src="js/29zzu-fiche-a.js?v=ebd76edaf2"></script>
 <script src="js/29zzv-roublard.js?v=8ed762d9e8"></script> <!-- (13/12/2026 : le Roublard, 4e classe, a l'essai en local seulement : TEST) --> <!-- (13/12/2026 : la fiche perso refaite, piste A, a l'essai sur le compte admin) -->
 <script src="js/29zzvb-enutrof.js?v=165ea6b3fa"></script> <!-- (l'Enutrof jouable, a l'essai : local et mode test, 18/12/2026) -->
-<script src="js/29zzw-avant-premiere.js?v=b69c0e98af"></script> <!-- (14/12/2026 : les avant-premieres sur le compte de Mathieu, sa vraie partie : persos refaits, icones toon, AP_ICI) -->
+<script src="js/29zzw-avant-premiere.js?v=546518413a"></script> <!-- (14/12/2026 : les avant-premieres sur le compte de Mathieu, sa vraie partie : persos refaits, icones toon, AP_ICI) -->
 <script src="js/29zzx-couleurs-perso.js?v=24687aa267"></script> <!-- (14/12/2026 : les couleurs du perso a la creation, compte de Mathieu) -->
 <script src="js/29zzz-sorts-base.js?v=3d4370e68c"></script> <!-- (15/12/2026 : les sorts de base des niveaux 30, 60 et 90, avec la refonte des persos) -->
 <script src="js/29zzza-mineur.js?v=01e3e5f302"></script> <!-- (le kit du chercheur d or de l Enutrof : Veine d or, Wagonnet, Galerie, Ruee vers l or, 24/12/2026) -->
@@ -331,16 +332,17 @@
 <script src="js/29zzzzzc-sacri-dessine.js?v=609dc62a12"></script>
 <script src="js/29zzzzze-leg-dessine.js?v=78510d7db0"></script>
 <script src="js/29zzzzp-cartes-dessin.js?v=73a146145c"></script>
-<script src="js/29zzzzq-classes-style.js?v=a65ae13e7b"></script>
-<script src="js/29zzzzzb-crocabulia-v3.js?v=62e4ef5329"></script>
+<script src="js/29zzzzq-classes-style.js?v=807a2abc3e"></script>
+<script src="js/29zzzzzb-crocabulia-v3.js?v=2e51154261"></script>
 <script src="js/29zzzzzf-vignettes-bestiaire.js?v=d2f439e8b6"></script>
 <script src="js/29zzzzzd-sac-colonne.js?v=a7016298be"></script>
 <script src="js/29zzzzzg-fiche-piece.js?v=c82209d2ca"></script>
 <script src="js/29zzzzzh-cristaux-refaits.js?v=3cc23d6b73"></script>
 <script src="js/29zzzzzj-tetes-et-tenues.js?v=0255816116"></script>
 <script src="js/29zzzzzi-coiffes-basses.js?v=b9170cc149"></script>
+<script src="js/29zzzzzk-telephone.js?v=bd51903d8c"></script>
 <script src="js/31-pepito.js?v=d5a751cb87"></script>
 <script src="js/32-tuto.js?v=063f35332d"></script>
-<script src="js/33-demarrage.js?v=a56d1a7336"></script>
+<script src="js/33-demarrage.js?v=59347ef60b"></script>
 </body>
 </html>

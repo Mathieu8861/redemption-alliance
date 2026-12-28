@@ -205,6 +205,7 @@ function ouvrirAccueil() {
     if (choix) { carte.innerHTML = '<h1>Ferme d\'Incarnam</h1>' + bandeauCompte() + '<p class="parties-titre">Tes parties (' + maxParties(sauve) + ' au plus)</p><div class="heros-grille">' + Array.from({ length: maxParties(sauve) }, (_, i) => i + 1).map(ligneP).join('') + '</div>';
       carte.querySelectorAll('img[data-portrait]').forEach((im) => { const e = partieDe(+im.dataset.portrait); if (!e) return;
         const poser = (src) => { if (!src || !im.isConnected) return; const n = new Image(); n.onload = () => { if (!im.isConnected) return; im.style.width = (n.naturalWidth * ECHELLE_HEROS).toFixed(1) + 'px'; im.src = src; if (LANCEUR) lnTaillePortrait(im, n.naturalHeight * ECHELLE_HEROS); im.classList.add('rendu'); }; n.src = src; };
+        { const fixe = LANCEUR && lnPersoFixe(e); if (fixe) poser(fixe); } /* (le perso des la premiere image, 28/12/2026 : lnPersoFixe, 05b-lanceur.js) */
         const garde = LANCEUR ? lnPortraitGarde(e) : null; if (garde) { poser(garde.src); if (garde.exact) return; } /* (le portrait garde dans ce navigateur, tout de suite : 05b-lanceur.js) */
         PORTRAITS_ACCUEIL[PORTRAITS_ACCUEIL.push(ILE_FOND.attend && !ILE_FOND.ok ? ILE_FOND.pret.then(() => portraitDePartie(e)) : portraitDePartie(e)) - 1].then((src) => { poser(src); if (LANCEUR && src) lnGarderPortrait(e, src); }).catch(() => {}); });
       return; }

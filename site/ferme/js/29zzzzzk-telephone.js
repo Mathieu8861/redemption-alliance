@@ -1,0 +1,80 @@
+'use strict';
+/* LE JEU AU TELEPHONE (28/12/2026, Mathieu, premiere partie sur son iPhone : « sur telephone le launcher il galere de malade », « j'ai lance une vague, voici l'affichage, c'est dur dur dur » et « ca bouffe une
+   energie folle, j'ai perdu 7 % de batterie en quelques minutes »). Ce fichier : 1. la 3D coupee par l'appareil ; 2. la memoire et la batterie ; 3. la page de l'icone de l'ecran d'accueil. L'accueil lui-meme :
+   ILE_TARD (08-scene.js, 33-demarrage.js) et lnPersoFixe (05b-lanceur.js). L'affichage du jeu, couche et debout : css/telephone.css (compte de Mathieu d'abord) */
+const TEL = DOIGT && Math.min(screen.width || innerWidth, screen.height || innerHeight) < 600; /* un telephone (une tablette garde les reglages de tablette) */
+if (TEL) document.documentElement.classList.add('tel');
+
+/* ---------------- 1. LA 3D COUPEE PAR L'APPAREIL ----------------
+   Un telephone peut reprendre la carte graphique au jeu (memoire pleine, on est passe sur une autre application) : plus rien ne se dessine, ni l'ile ni les monstres, il ne reste que les barres de vie, et le combat
+   continuait a l'aveugle. Maintenant : le jeu se met en pause et le dit ; si l'appareil rend la 3D (three.js renvoie alors tout), il reprend ou il en etait ; sinon « Relancer le jeu » recharge la page et rouvre la
+   partie. Une vague coupee n'a pas eu lieu : la ferme repart de l'etat garde a son lancement (repas, potions, fleches et batiments compris) */
+const PERTE3D = { la: false, pause: false, depart: null, t: 0, essais: 0 };
+function perte3dHtml(texte, bouton) { let e = document.getElementById('perte-3d'); if (!e) { e = document.createElement('div'); e.id = 'perte-3d'; e.innerHTML = '<div class="p3-carte"><b>L’image s’est coupée</b><p></p><button type="button" class="btn kamas" hidden>Relancer le jeu</button></div>'; e.querySelector('button').addEventListener('click', relancer3d); document.body.appendChild(e); }
+  e.querySelector('p').textContent = texte; e.querySelector('button').hidden = !bouton; e.hidden = false; }
+function relancer3d() {
+  try { if (PERTE3D.depart && typeof combat !== 'undefined' && combat && combat.genre === 'vague' && !combat.fin && !MODE_TEST) S_ = JSON.parse(PERTE3D.depart); if (S_ && S_.perso && !MODE_TEST) sauver(); sessionStorage.setItem('ferme-lancer', '1'); sessionStorage.setItem('ferme-3d-coupee', '1');
+    if (reglagesGraph.niveau === 'auto' && GRAPH_ORDRE.indexOf(reglagesGraph.auto) < 2) { reglagesGraph.auto = 'bas'; garderGraph(); } } catch (e) { /* rien */ } location.reload(); }
+function perdre3d() { if (PERTE3D.la || (typeof enAccueil !== 'undefined' && enAccueil && !(ILE_FOND && ILE_FOND.ok))) return; PERTE3D.la = true; PERTE3D.t = performance.now(); PERTE3D.essais++;
+  const groupe = typeof MULTI !== 'undefined' && MULTI.canal && typeof lieu !== 'undefined' && lieu === 'donjon'; /* (a plusieurs, le combat des autres ne s'arrete pas) */
+  if (!enAccueil && !enPause && !groupe) { mettrePause(true, true); PERTE3D.pause = enPause; }
+  setTimeout(() => { if (PERTE3D.la) perte3dHtml('Ton appareil a repris la carte graphique un instant. Le jeu est en pause, on la redemande.', false); }, 250);
+  const t = PERTE3D.t; setTimeout(() => { if (!PERTE3D.la || PERTE3D.t !== t) return; const v = typeof combat !== 'undefined' && combat && combat.genre === 'vague' && PERTE3D.depart; perte3dHtml(v ? 'Ton appareil ne la rend pas. Relance le jeu : ta ferme revient comme juste avant la vague, et tu pourras la relancer.' : 'Ton appareil ne la rend pas. Relance le jeu : ta ferme est enregistrée.', true); }, 4000); }
+function retrouver3d() { if (!PERTE3D.la) return; requestAnimationFrame(() => requestAnimationFrame(() => { if (rendu.getContext().isContextLost()) return; PERTE3D.la = false; const e = document.getElementById('perte-3d'); if (e) e.hidden = true;
+  if (PERTE3D.pause) { PERTE3D.pause = false; mettrePause(false); } if (typeof cadrer === 'function') cadrer(); })); }
+rendu.domElement.addEventListener('webglcontextlost', perdre3d); rendu.domElement.addEventListener('webglcontextrestored', retrouver3d);
+document.addEventListener('visibilitychange', () => { if (document.hidden) return; setTimeout(() => { try { if (rendu.getContext().isContextLost()) perdre3d(); else retrouver3d(); } catch (e) { /* rien */ } }, 600); }); /* (de retour d'une autre application) */
+{ const lv = lancerVague; lancerVague = function () { let p = null; if (DOIGT && !combat && !MODE_TEST) try { p = JSON.stringify(S_); } catch (e) { p = null; } const c0 = combat, r = lv.apply(this, arguments); if (combat && combat !== c0 && p) PERTE3D.depart = p; return r; }; }
+setInterval(() => { if (PERTE3D.depart && !combat) PERTE3D.depart = null; }, 3000);
+try { if (sessionStorage.getItem('ferme-3d-coupee')) { sessionStorage.removeItem('ferme-3d-coupee'); const i = setInterval(() => { if (enAccueil) return; clearInterval(i); setTimeout(() => toast('L’image s’était coupée : le jeu est relancé, en qualité plus légère.', 'or'), 2500); }, 500); } } catch (e) { /* rien */ }
+{ const st = document.createElement('style'); st.dataset.da = '1'; st.textContent = '#perte-3d{position:fixed;inset:0;z-index:9000;display:grid;place-items:center;padding:18px;background:rgba(20,12,5,.72)}#perte-3d[hidden]{display:none}#perte-3d .p3-carte{width:min(340px,100%);padding:18px 18px 16px;border:4px solid #2a1a0c;border-radius:20px;background:linear-gradient(180deg,#7a4f2a,#55361b);color:#fff3d6;text-align:center;box-shadow:0 7px 0 #2a1a0c}#perte-3d b{display:block;font:400 1.35rem/1.1 var(--f-titre);color:#ffd23f;text-shadow:0 2px 0 #2a1a0c}#perte-3d p{margin:10px 0 0;font:700 .95rem/1.35 var(--f-texte);text-wrap:pretty}#perte-3d .btn{margin-top:14px;width:100%}'; document.head.appendChild(st); }
+
+/* ---------------- 2. LA MEMOIRE ET LA BATTERIE ---------------- */
+if (TEL) {
+  MEMOIRE.texMax = 512; /* (les images des monstres : quatre fois moins de memoire ; un monstre fait 60 a 120 points de haut sur l'ecran d'un telephone) */
+  GRAPH_NIVEAUX.moyen.contours = false; appliquerGraphismes(); /* (le reglage de depart au telephone : sans les contours, 900 000 triangles de moins par image) */
+}
+/* LES IMAGES PAR SECONDE, EN « AUTO » AU DOIGT : 30 a la ferme, dans les lieux et dans les fenetres (rien n'y va vite, et c'est ce qui vide la batterie), 60 en combat, a la course et a la peche ; un appareil qui ne tient
+   pas les 60 en combat passe a 30 bien regulieres jusqu'a la fin de la partie. Un reglage choisi a la main reste tel quel */
+const CADENCE = { lent: false, n: 0, somme: 0 };
+if (DOIGT) {
+  const vif = () => (typeof combat !== 'undefined' && combat && !combat.fin) || (typeof course !== 'undefined' && !!course) || document.body.classList.contains('en-peche');
+  const regler = () => { if (reglagesGraph.niveau !== 'auto' || (typeof FLUIDE !== 'undefined' && FLUIDE.essai)) return; const v = GRAPH_NIVEAUX[reglagesGraph.auto].ips === 30 || CADENCE.lent || !vif() || modaleOuverte || enPause ? 30 : 60; if (GRAPH.ips !== v) { GRAPH.ips = v; CADENCE.n = CADENCE.somme = 0; } };
+  setInterval(regler, 400);
+  const sf = surveillerFluidite; surveillerFluidite = function (dt) { if (reglagesGraph.niveau === 'auto' && GRAPH.ips === 60 && dt > 0 && dt < 0.25 && vif()) { CADENCE.n++; CADENCE.somme += dt; if (CADENCE.somme > 5) { if (CADENCE.somme / CADENCE.n > 1 / 45) CADENCE.lent = true; CADENCE.n = CADENCE.somme = 0; } } return sf.apply(this, arguments); };
+  /* LA QUALITE AUTOMATIQUE se jugeait pendant que les fichiers de la ferme s'ouvraient encore : elle tombait a « Minimale » en vingt secondes et n'en revenait jamais. Elle ne mesure plus pendant les 25 premieres secondes
+     de la ferme ni les 5 premieres d'un combat, et repart une fois de « Moyenne » avec cette version allegee */
+  let tF = 0, tC = 0; { const sa = surveillerFluidite; surveillerFluidite = function () { const t = performance.now(); if (enAccueil) tF = 0; else if (!tF) tF = t; if (!combat) tC = 0; else if (!tC) tC = t; if ((tF && t - tF < 25000) || (tC && t - tC < 5000)) { AUTO_G.n = 0; AUTO_G.somme = 0; } return sa.apply(this, arguments); }; }
+  try { if (!localStorage.getItem('ferme-graph-doigt')) { localStorage.setItem('ferme-graph-doigt', '1'); if (reglagesGraph.niveau === 'auto' && GRAPH_ORDRE.indexOf(reglagesGraph.auto) > 1) { reglagesGraph.auto = 'moyen'; garderGraph(); appliquerGraphismes(); } } } catch (e) { /* rien */ }
+  /* LE CIEL : un dessin plein ecran, refait a chaque image alors que les nuages avancent a peine. Il se refait quand la vue bouge, sinon dix fois par seconde */
+  const dc = dessinerCiel; let vue = '', quand = 0; dessinerCiel = function (s) { const t = performance.now(), v = angleCam.toFixed(3) + elevCam.toFixed(3) + zoom.toFixed(3) + VISEE.x.toFixed(2) + VISEE.z.toFixed(2) + innerWidth + innerHeight + lieu; if (v === vue && t - quand < 100) return; if (v !== vue && t - quand < 30) return; vue = v; quand = t; return dc.apply(this, arguments); };
+}
+
+/* ---------------- 4. L'AFFICHAGE DU JEU, COUCHE ET DEBOUT (compte de Mathieu, interface en bois ; dessin : css/telephone.css) ----------------
+   La vie, les pots, l'eau, les fleches et les messages montent dans la bande du haut ; debout, la barre du bas garde quatre grands boutons et « Plus » ouvre les autres */
+const TEL_NEUF = { fait: false, tiroir: ['b-amelio', 'b-grange', 'b-amenager', 'b-bestiaire', 'b-contacts'] };
+function telNeuf() {
+  if (!TEL || enAccueil || typeof DA === 'undefined' || !DA.on || !document.body.classList.contains('da-bois') || !compteTest()) return; const hud = $('hud'), nav = hud.querySelector('.actions'), haut = hud.querySelector('.haut'); if (!nav || !haut || !haut.querySelector('.hd-cpt')) return;
+  if (!TEL_NEUF.fait) { TEL_NEUF.fait = true; document.documentElement.classList.add('tel-neuf');
+    const e = document.createElement('div'); e.className = 'tel-etat'; haut.querySelector('.hd-cpt').after(e); [nav.querySelector('.vie-ligne'), nav.querySelector('.stocks'), $('b-journal')].forEach((x) => { if (x) e.appendChild(x); });
+    const b = document.createElement('button'); b.className = 'action'; b.id = 'b-plus'; b.type = 'button'; b.setAttribute('aria-expanded', 'false'); b.innerHTML = '<span class="tuile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v15M4.5 12h15" fill="none" stroke="currentColor" stroke-width="4.4" stroke-linecap="round"/></svg></span>Plus'; nav.appendChild(b); }
+  TEL_NEUF.tiroir.forEach((id) => { const x = $(id); if (x && !x.classList.contains('tel-tiroir')) x.classList.add('tel-tiroir'); });
+  const sig = TEL_NEUF.tiroir.some((id) => { const x = $(id), n = x && !x.hidden && x.querySelector('.tuile b'); return n && !n.hidden && n.textContent.trim() && n.textContent.trim() !== '0'; }); $('b-plus').classList.toggle('signal', !!sig);
+  if ($('tuto') && $('tuto').offsetParent) telPlus(true); /* (le tuto montre du doigt des boutons du tiroir) */
+}
+function telPlus(oui) { const h = $('hud'), b = $('b-plus'); if (!b) return; h.classList.toggle('plus-ouvert', oui); b.setAttribute('aria-expanded', String(!!oui)); }
+if (TEL) { setInterval(() => { try { telNeuf(); } catch (e) { if (!TEL_NEUF.dit) { TEL_NEUF.dit = 1; console.warn('telephone', e); } } }, 700);
+  document.addEventListener('click', (e) => { const t = e.target.closest ? e.target : null; if (!t || !TEL_NEUF.fait) return; if (t.closest('#b-plus')) { son('clic'); telPlus(!$('hud').classList.contains('plus-ouvert')); } else if (!t.closest('#b-amenager')) telPlus(false); }); }
+
+/* ---------------- 3. L'ICONE DE L'ECRAN D'ACCUEIL (iPhone) ----------------
+   Une icone posee avec l'ancienne page (barre du haut transparente) donne une page plus courte que l'ecran, de la hauteur de l'heure : une bande vide restait en bas. La page reprend cette hauteur. Une icone
+   posee depuis le 28/12/2026 (barre noire) n'en a pas besoin */
+if (typeof navigator !== 'undefined' && navigator.standalone === true) {
+  const sonde = document.createElement('div'); sonde.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none'; document.body.appendChild(sonde);
+  const vraie = Object.getOwnPropertyDescriptor(window, 'innerHeight'), brute = () => (vraie && vraie.get ? vraie.get.call(window) : document.documentElement.clientHeight); let manque = 0;
+  const mesurer = () => { const h = sonde.offsetHeight, m = innerWidth < brute() ? Math.max(screen.width, screen.height) - brute() : 0, v = h > 10 && Math.abs(m - h) <= 3 ? m : 0; if (v === manque) return; manque = v; document.documentElement.style.setProperty('--manque', v + 'px'); document.documentElement.classList.toggle('app-courte', v > 0); dispatchEvent(new Event('resize')); };
+  try { Object.defineProperty(window, 'innerHeight', { configurable: true, get: () => brute() + manque }); } catch (e) { /* rien */ }
+  const st = document.createElement('style'); st.dataset.da = '1'; st.textContent = '@media (orientation:portrait){html{min-height:calc(100% + env(safe-area-inset-top,0px));overflow:hidden}}html.app-courte :is(.hud,.modale,.accueil,.chargement,.ecran-pause,#ln-fond,#perte-3d,.ln-plein){bottom:calc(-1 * var(--manque))}html.app-courte #ciel{height:calc(100% + var(--manque))}html.app-courte body{height:calc(100% + var(--manque))}html.app-courte.tel-neuf{--tb:calc(var(--manque) + 2px)}'; /* (la hauteur en plus sur la page suffit souvent a iOS pour rendre la bande ; sinon les ecrans fixes descendent d'autant, et la barre du bas reste au-dessus, par prudence) */ document.head.appendChild(st);
+  addEventListener('scroll', () => { const e = document.scrollingElement; if (e && e.scrollTop && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) e.scrollTop = 0; }); /* (la page ne glisse jamais ; le clavier, lui, la remonte le temps d'ecrire) */
+  mesurer(); addEventListener('orientationchange', () => setTimeout(mesurer, 350)); addEventListener('resize', () => setTimeout(mesurer, 50)); setTimeout(mesurer, 1500);
+}

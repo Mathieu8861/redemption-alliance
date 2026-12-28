@@ -73,7 +73,7 @@ const FIN_TOFU_DORE = Date.parse('2026-11-12T00:00:00+01:00');
    le samedi et le dimanche, heure de Paris, aux memes conditions qu'avant (1 h 20 a 1 h 40 de vrai jeu, attente doublee a chaque capture, filet obligatoire) ;
    son temps de jeu ne compte que le week-end, et repart de zero a son retour (il avait continue de compter apres la fin du 11/11). */
 const TOFU_WE = { force: null }; /* (true / false pour les essais) */
-const weekEndParis = () => { if (TOFU_WE.force != null) return TOFU_WE.force; const j = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Paris' })).getDay(); return j === 0 || j === 6; };
+const weekEndParis = () => { if (TOFU_WE.force != null) return TOFU_WE.force; const t = performance.now(); if (TOFU_WE.t == null || t - TOFU_WE.t > 20000) { TOFU_WE.t = t; const j = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Paris' })).getDay(); TOFU_WE.oui = j === 0 || j === 6; } return TOFU_WE.oui; }; /* (relu toutes les 20 s, 28/12/2026 : calcule a chaque image, il coutait autant que tous les monstres) */
 const doresPris = () => (S_.stats && S_.stats.tofusDores) || 0;
 const seuilDore = () => (DORE_TOUTES[0] + Math.random() * (DORE_TOUTES[1] - DORE_TOUTES[0])) * 60000 * Math.pow(2, doresPris());
 function majTofuDore() {

@@ -67,7 +67,7 @@ function carteBTaille(im, h) {
   const dispo = sc.clientHeight - pieds - hautLib, cible = Math.min(CARTE_B.hauteur, dispo > 60 ? dispo : CARTE_B.hauteur);
   /* (27/12/2026, « le Cra il est tout petit dans sa carte mdr », Mathieu, sous le casque de Crocabulia : la hauteur commune comptait les cornes, le corps rapetissait. Pour les persos
      photographies en jeu, tous a la meme echelle, c'est le corps qui a la hauteur commune ; une coiffe tres haute monte derriere le niveau, d'un quart de la hauteur au plus) */
-  const corpsB = typeof PORTRAIT_HEROS !== 'undefined' && /^(iop|cra|osa|roub)$/.test(cl) && window.PHOTOS_CARTES && PHOTOS_CARTES.est && PHOTOS_CARTES.est(im.src) ? PORTRAIT_HEROS.h * PORTRAIT_HEROS.corps * 0.8 * ECHELLE_HEROS * CARTE_B.corps : 0;
+  const corpsB = typeof PORTRAIT_HEROS !== 'undefined' && /^(iop|cra|osa|roub)$/.test(cl) && lnPhotoRefaite(im.src) ? PORTRAIT_HEROS.h * PORTRAIT_HEROS.corps * 0.8 * ECHELLE_HEROS * CARTE_B.corps : 0;
   if (corpsB) { im.style.scale = (cible / Math.max(Math.min(h, corpsB), h * 0.72) * (typeof CLASSES_STYLE_ICI !== 'undefined' && CLASSES_STYLE_ICI ? 1 : CARTE_B.echelle[cl] || 1)).toFixed(3); im.style.translate = ((CARTE_B.decalage[cl] || 0)) + 'px 0'; return; }
   im.style.scale = (cible / h * (CARTE_B.echelle[cl] || 1)).toFixed(3); im.style.translate = ((CARTE_B.decalage[cl] || 0)) + 'px 0';
 }
