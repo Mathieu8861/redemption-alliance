@@ -3,8 +3,9 @@
    sort, tiree de son geste a lui (la poudre, la meche, le barillet) :
    - la balle de base : LES ECLATS (un trait de poudre, puis la balle se fend : une comete de poudre saute sur chaque voisin qui prend l'eclat) ;
    - le Tir en eventail : LA RAFALE (six traits de feu qui se deploient cote a cote dans l'air ; rien au sol : l'eventail de papier peint par terre est retire, Mathieu, 26/12/2026) ;
-   - la mine et la Bombe a retardement : LE CORDON (la meche est posee au sol, un tour autour de la zone puis en spirale jusqu'a la bombe : l'etincelle qui court dessus EST le compte a rebours ;
-     a la fin les explosions refont le chemin a l'envers, du centre vers le bord) ;
+   - la mine et la Bombe a retardement : LA BOMBE QUI ENFLE (28/12/2026, « la meche je suis pas fan, ca devrait jeter que la bombe et pas la plaque de bois qui va avec, la bombe doit grossir au fur
+     et a mesure et devenir de plus en plus rouge », Mathieu) : la boule seule, sa petite meche qui brule sur elle ; elle EST le compte a rebours. Au sol, un anneau a la taille exacte de la
+     zone, qui ne bouge pas ; a la fin les explosions partent du centre vers le bord ;
    - la Grenade de givre : L'EXPLOSION GELEE (tout gicle, puis tout se fige en plein vol : une couronne d'eclaboussures de glace, une vague gelee au bord, les monstres dans leur glacon ; ca casse
      quand le ralentissement finit) ;
    - la Balle incendiaire : LE PETARD (la gerbe de feu a l'impact, le baton de dynamite qui gresille, puis un bouquet d'artifice).
@@ -27,20 +28,39 @@ const ED_BOUCHE = () => edForme('bouche', () => { const f = (c) => edGeoPics([{ 
 const ED_IMPB = () => edForme('impb', () => ({ boules: edGeoBoules([{ n: 5, r: [0.28, 0.46], s: [0.09, 0.16], y: 0.15, d: [0.05, 0.09], v: 0.34 }]), pics: edGeoPics([{ n: 9, el: [-0.2, 0.95], l: [0.55, 0.9], w: 0.1, d: [0, 0.015], v: 0.13, c: ['#fff3b8', '#ffae2e', '#e8480f'] }]) }));
 const edStyleBalle = (o) => (o.gel ? 'gel' : o.feu ? 'feu' : '');
 
-/* ================= LE CORDON ================= : un tour complet au bord, puis une spirale jusqu'a la bombe ; l'etincelle le mange a vitesse constante */
+/* ================= LA BOMBE QUI ENFLE ================= (la spirale ne sert plus qu'au chemin des explosions, ED_GRAND) */
 const ED_CORDON = { tours: 1.6, r0: 0.34 }, edCordon = (R) => { const P = ED_CORDON.tours * 2 * Math.PI, c = (R - ED_CORDON.r0) / P, L0 = 2 * Math.PI * R, L = L0 + R * P - c * P * P / 2; return { P, c, L0, L, lieu(s) { let a, r; if (s < L0) { a = s / R; r = R; } else { a = (R - Math.sqrt(Math.max(0, R * R - 2 * c * (s - L0)))) / c; r = R - c * a; } return [Math.sin(a) * r, Math.cos(a) * r]; } }; };
-const ED_FS_CORDON = `uniform float uT, uTete, uR, uC, uPhi, uL0; varying vec2 vP; void main(){ float r = length(vP), a = atan(vP.x, vP.y); if (a < 0.0) a += 6.28318; if (r > uR + 0.12) discard; float d = abs(r - uR), s = a * uR, dr = r - uR; for (int n = 0; n < 3; n++) { float p = a + 6.28318 * float(n), q = uR - uC * p; if (p < uPhi && abs(r - q) < d) { d = abs(r - q); dr = r - q; s = uL0 + uR * p - uC * p * p * 0.5; } }
-    float pose = uR * (1.15 - uT / 0.13); if (r < pose) discard; float e = uTete - s, w = 0.066; vec3 c;
-    if (e < 0.0 && d < w) { float br = fract((s + dr * 1.6) * 3.4); c = d > w * 0.74 ? vec3(0.50, 0.27, 0.13) : br < 0.5 ? vec3(0.99, 0.90, 0.68) : vec3(0.87, 0.62, 0.32); }
-    else if (e >= 0.0 && d < w * (0.62 + 0.55 * edN(vec2(s * 5.0, 1.0)))) { c = e < 0.35 ? vec3(1.0, 0.95, 0.68) : e < 1.1 ? vec3(1.0, 0.66, 0.16) : e < 2.6 ? vec3(0.90, 0.32, 0.08) : vec3(0.62, 0.24, 0.13); }
-    else { vec2 g = vP * (1.0 + 0.10 * uT) * 3.1, i = floor(g), h = fract(g) - 0.5; vec2 o = vec2(edH(i), edH(i + 7.0)) - 0.5; float t = 0.05 + 0.10 * edH(i + 3.0); if (r > uR || edH(i + 11.0) < 0.42 || length(h - o * 0.6) > t) discard; c = edH(i + 5.0) < 0.3 ? vec3(0.95, 0.60, 0.22) : vec3(0.47, 0.35, 0.33); } /* (la poudre semee dans la zone : elle glisse vers la bombe) */
-    gl_FragColor = vec4(c, 1.0); }`;
 /* l'etincelle : une etoile franche tournee vers la camera, redessinee douze fois par seconde */
 const ED_VS_ETINC = `varying vec2 vP; void main(){ vP = position.xy * 2.0; vec4 m = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0); m.xy += vP * length(modelMatrix[0].xyz); m.z += 0.6; gl_Position = projectionMatrix * m; }`;
 const ED_FS_ETINC = `uniform float uT; varying vec2 vP; void main(){ float t = floor(uT * 14.0), r = length(vP), a = atan(vP.y, vP.x) / 6.28318 * 8.0 + edH(vec2(t, 1.0)) * 3.0, i = floor(a), f = abs(fract(a) - 0.5) * 2.0, l = 0.34 + 0.62 * edH(vec2(mod(i, 8.0), t)), e = mix(l, 0.20, pow(f, 0.55)); if (r > e) discard; float q = e - r; gl_FragColor = vec4(r < 0.17 || q > 0.24 ? vec3(1.0, 0.99, 0.90) : q > 0.09 ? vec3(1.0, 0.82, 0.30) : vec3(0.97, 0.46, 0.10), 1.0); }`;
-function edPoserCordon(x, y, z, meche, R) { const Q = edCordon(R), tour = Math.atan2(camera.position.x - x, camera.position.z - z); let fini = false;
-  const g = edJouer(x, y, z, 1, [[edGeoPlat(R + 0.15), ED_VS_PLAT, ED_FS_CORDON, { uTete: edV(0), uR: edV(R), uC: edV(Q.c), uPhi: edV(Q.P), uL0: edV(Q.L0) }], [GEO_PLAN, ED_VS_ETINC, ED_FS_ETINC, {}]], meche + 0.3, (t, g_, M) => { g_.visible = !fini; const s = Q.L * Math.min(1, t / meche), p = Q.lieu(s), k = t / meche; M[0].material.uniforms.uTete.value = s; M[1].position.set(p[0], 0.16, p[1]); M[1].scale.setScalar(0.42 + 0.2 * k); });
-  g.rotation.y = tour; ED_DERNIER_CORDON.tour = tour; return () => { fini = true; g.visible = false; }; }
+/* la bombe du dos sans son support : dans bombe-raton-dessin.glb la planche et les sangles sont a la teinte .25 de la palette, les clous et les boucles a .917 ; on ne garde que la boule, le goulot, la meche
+   et la tete de mort. Ramenee a une boule de rayon 1 centree en 0. aC : 0 la boule, 1 le goulot, 2 la meche, 3 la tete, 4 ses yeux. Un autre modele (l'ancien, d'un seul tenant) : null, rien ne change */
+const ED_BOMBE_C = { c: [0, -0.075, -0.41], r: 0.357 }, edGeoBombe = (src) => { let geo = null; src.traverse((o) => { if (o.isMesh && !geo) geo = o.geometry; }); if (!geo || !geo.attributes.uv || !geo.index) return null; const cle = 'bombe' + geo.uuid; if (cle in ED_CACHE) return ED_CACHE[cle];
+  const P = geo.attributes.position, N = geo.attributes.normal, U = geo.attributes.uv, X = geo.index, A = [], B = [], C = [], n = X.count, { c, r } = ED_BOMBE_C, ent = U.normalized && U.array ? (U.array instanceof Uint16Array ? 65535 : U.array instanceof Uint8Array ? 255 : 1) : 1; let ote = 0;
+  for (let i = 0; i < n; i += 3) { const a = X.getX(i), u = U.getX(a) / ent; if (Math.abs(u - 0.25) < 0.03 || Math.abs(u - 0.917) < 0.03) { ote++; continue; } const y = (P.getY(a) + P.getY(X.getX(i + 1)) + P.getY(X.getX(i + 2))) / 3, k = Math.abs(u - 0.417) < 0.03 ? 2 : Math.abs(u - 0.75) < 0.03 ? 3 : Math.abs(u - 0.583) < 0.03 ? 4 : y > 0.24 ? 1 : 0;
+    for (let j = 0; j < 3; j++) { const v = X.getX(i + j); A.push((P.getX(v) - c[0]) / r, (P.getY(v) - c[1]) / r, (P.getZ(v) - c[2]) / r); B.push(N.getX(v), N.getY(v), N.getZ(v)); C.push(k); } }
+  if (!ote || !A.length) return (ED_CACHE[cle] = null); const L = []; for (let h = 0; h < 7; h++) { const q = [0, 0, 0, 0], y0 = 1.22 + h * 0.075; C.forEach((k, i) => { if (k === 2 && Math.abs(A[i * 3 + 1] - y0) < 0.09) { q[0] += A[i * 3]; q[1] += A[i * 3 + 1]; q[2] += A[i * 3 + 2]; q[3]++; } }); if (q[3]) L.push(new T.Vector3(q[0] / q[3], q[1] / q[3], q[2] / q[3])); } /* (le chemin de la meche, du goulot au bout) */
+  return (ED_CACHE[cle] = { geo: edGeo({ position: [3, A], aN: [3, B], aC: [1, C] }), meche: L }); };
+const ED_VS_BOMBE = `attribute vec3 aN; attribute float aC; varying vec3 vN, vQ; varying float vC; void main(){ vN = normalize(normalMatrix * aN); vQ = position; vC = aC; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+const ED_FS_BOMBE = `uniform float uChaud, uBat, uBrule; varying vec3 vN, vQ; varying float vC; void main(){ if (vC > 1.5 && vC < 2.5 && vQ.y > uBrule) discard; float l = dot(normalize(vN), normalize(vec3(-0.45, 0.75, 0.5))), h = uChaud; vec3 a, b, c;
+    if (vC > 3.5) { a = b = c = mix(vec3(0.10, 0.08, 0.12), vec3(0.36, 0.03, 0.03), h); }
+    else if (vC > 2.5) { a = vec3(1.0, 0.97, 0.88); b = vec3(0.90, 0.84, 0.74); c = vec3(0.70, 0.62, 0.58); }
+    else if (vC > 1.5) { a = vec3(0.98, 0.88, 0.66); b = vec3(0.85, 0.66, 0.40); c = vec3(0.60, 0.42, 0.26); if (vQ.y > uBrule - 0.09) a = b = c = vec3(1.0, 0.55, 0.12); }
+    else { a = mix(vec3(0.40, 0.39, 0.50), vec3(1.0, 0.33, 0.22), h); b = mix(vec3(0.20, 0.19, 0.27), vec3(0.90, 0.07, 0.07), h); c = mix(vec3(0.11, 0.10, 0.16), vec3(0.62, 0.04, 0.06), h); if (vC > 0.5) { a *= 0.82; b *= 0.82; c *= 0.82; } if (l > 0.955) a = vec3(1.0, 0.93, 0.86); }
+    vec3 k = l > 0.52 ? a : l > -0.08 ? b : c; if (vC < 1.5) k = mix(k, vec3(1.0, 0.36, 0.24), uBat * h * 0.42); gl_FragColor = vec4(k, 1.0); }`;
+/* rend { g, etincelle, vit } ; vit(k, t, bat, gonfle, sol) : k de 0 a 1 le long de la meche, gonfle la taille finale. Elle pose toujours sur le sol, jamais dedans */
+function edBombe(r0, src) { const G = edGeoBombe(src); if (!G || !G.meche.length) return null;
+  const mat = edMat(ED_VS_BOMBE, ED_FS_BOMBE, { uChaud: edV(0), uBat: edV(0), uBrule: edV(9) }), U = mat.uniforms, corps = edMesh(G.geo, mat), et = edMesh(GEO_PLAN, edMat(ED_VS_ETINC, ED_FS_ETINC, {}), 6), g = new T.Group(), n = G.meche.length - 1, t0 = performance.now(); mat.color = new T.Color('#ffffff'); /* (lue par bombeGlace) */
+  corps.scale.setScalar(r0); g.add(corps, et); et.onBeforeRender = () => { et.material.uniforms.uT.value = (performance.now() - t0) / 1000; };
+  const place = (u, k) => { const q = Math.min(0.999, Math.max(0, 1 - u)) * n, i = Math.floor(q); et.position.lerpVectors(G.meche[i], G.meche[Math.min(n, i + 1)], q - i); U.uBrule.value = u > 0 ? et.position.y : 9; et.position.multiplyScalar(r0); et.scale.setScalar(0.34 + 0.2 * k); }; place(0, 0); let tourne = false;
+  return { g, corps: null, etincelle: et, vit(k, t, bat, gonfle, y, m) { if (!tourne) { tourne = true; m.rotation.y = Math.atan2(camera.position.x - m.position.x, camera.position.z - m.position.z) + Math.PI + 0.45; } /* (la tete de mort vers nous, de trois quarts) */
+    const fin = Math.max(0, (k - 0.94) / 0.06), s = 1 + ((gonfle || 1.35) - 1) * Math.pow(k, 1.25) + 0.16 * fin, a = t < 0.24 ? -0.26 * Math.sin(t / 0.24 * Math.PI) * (1 - t / 0.24) * 2 : 0, e = 0.09 * bat * (0.35 + 0.65 * k) + a; m.scale.set(s * (1 - e * 0.5), s * (1 + e), s * (1 - e * 0.5)); m.position.y = y + r0 * 0.97 * m.scale.y;
+    U.uChaud.value = Math.pow(k, 1.1); U.uBat.value = Math.max(bat, fin); place(k, k); et.scale.setScalar((0.34 + 0.2 * k) / s); } }; }
+/* la zone : un anneau dessine, a la taille exacte des degats du debut a la fin, et une teinte legere dedans ; il passe de l'orange au rouge avec la bombe */
+const ED_FS_ZONEB = `uniform float uT, uR, uK; varying vec2 vP; void main(){ float t = floor(uT * 9.0), a = atan(vP.x, vP.y), pose = 1.0 - pow(1.0 - clamp(uT / 0.16, 0.0, 1.0), 3.0), R = uR * (0.55 + 0.45 * pose), r = length(vP) + (edN(vec2(a * 5.0 + 20.0, t)) - 0.5) * 0.05; if (r > R + 0.02) discard; float d = R - r; vec3 c = mix(vec3(1.0, 0.62, 0.16), vec3(0.93, 0.16, 0.08), uK);
+    if (d < 0.10) gl_FragColor = vec4(c, 1.0); else if (d > 0.17 && d < 0.205) gl_FragColor = vec4(c, 0.75); else gl_FragColor = vec4(c, 0.12 + 0.13 * uK); }`;
+function edZoneBombe(x, y, z, meche, R) { let fini = false; ED_DERNIER_CORDON.tour = edEntre(0, 6.28);
+  const g = edJouer(x, y, z, 1, [[edGeoPlat(R + 0.15), ED_VS_PLAT, ED_FS_ZONEB, { uR: edV(R), uK: edV(0) }]], meche + 0.3, (t, g_, M) => { g_.visible = !fini; M[0].material.uniforms.uK.value = Math.min(1, t / meche); }), m = g.children[0]; m.material.transparent = true; m.material.depthWrite = false; m.renderOrder = 2; return () => { fini = true; g.visible = false; }; }
 const ED_DERNIER_CORDON = { tour: 0 };
 
 /* les explosions */
@@ -99,7 +119,7 @@ window.ROUB_DESSIN = {
     const a0 = Math.atan2(dir.x, dir.z), n = (o.gros ? 6 : 5) - L.length; edGerbe(Math.max(0, n), o.gros ? 1.35 : 0.95, 0.55, Math.max(-0.7, ys - p.y + 0.1), a0).forEach((e) => L.push(e));
     const v = new T.Vector3(0, 0, 0.7).applyQuaternion(camera.quaternion); edJouer(p.x + v.x, p.y + v.y, p.z + v.z, 1, [[G.pics, ED_VS_PICS, ED_FS_UNI, {}, 0, 0.24], [G.boules, ED_VS_BOULES, ED_FS_BOULES, { uTon: edTon(...ED_POUSSIERE) }], edCometes(L, o.gros ? 0.15 : 0.115, 0.17)], 0.46, (t, g, M) => { M[0].scale.setScalar(k); M[1].scale.setScalar(k); M[2].position.set(-v.x, -v.y, -v.z); }); },
   cloche(de, pa, duree, H, r0, gel) { const d = pa.clone().sub(de); edJouer(de.x, de.y + r0 * 0.4, de.z, 1, [[edGeoTrait(), ED_VS_TRAIT, ED_FS_TRAIT, edTrait(d, H, Math.min(0.3, r0 * 0.75), ED_TIR_C[gel ? 'gel' : ''])]], duree + 0.14, (t, g, M) => { const u = M[0].material.uniforms, k = Math.min(1, t / duree), f = Math.max(0, (t - duree) / 0.12); u.uTete.value = k; u.uQueue.value = Math.min(1, Math.max(0, k - 0.36) + f * 0.36); if (f >= 1) M[0].visible = false; }); },
-  meche: (x, y, z, meche, R) => edPoserCordon(x, y + 0.05, z, meche, R),
+  meche: (x, y, z, meche, R) => edZoneBombe(x, y + 0.05, z, meche, R), bombe: edBombe,
   explosion(x, y, z, f) { const G = ED_BOUM(); if (f >= 0.9) edChoc(x, y + 0.7 * f, z, G.impact, f); edJouer(x, y, z, f, [[G.sol, ED_VS_SOL, ED_FS_SOL, { uVie: edV(1.1) }], [G.pics, ED_VS_PICS, ED_FS_UNI, {}, 0, 0.42], [G.boules, ED_VS_BOULES, ED_FS_BOULES, {}, 0, 0.9], [G.gouttes, ED_VS_GOUTTES, ED_FS_UNI, {}, 0, 0.7], edCometes(edGerbe(6, 1.85, 1.15, 0.05, edEntre(0, 6)), 0.2, 0.26)], 1.12); },
   explosionZone(x, y, z, r) { const G = ED_GRAND(), k = r / 2.8; edChoc(x, y + 1, z, G.impact, k); edJouer(x, y, z, k, [[G.sol, ED_VS_SOL, ED_FS_SOL, { uVie: edV(1.4) }], [G.pics, ED_VS_PICS, ED_FS_UNI, {}, 0, 0.5], [G.feu, ED_VS_BOULES, ED_FS_BOULES, {}, 0, 1.2], [G.fumee, ED_VS_BOULES, ED_FS_BOULES, { uFixe: edV(1), uTon: edTon(...ED_POUSSIERE) }, 0, 1.0], [G.claque, ED_VS_CLAQUE, ED_FS_UNI, {}, 0, 0.6], [G.gouttes, ED_VS_GOUTTES, ED_FS_UNI, {}, 0, 0.75], [G.langues, ED_VS_LANGUES, ED_FS_LANGUES, {}, 0, 1.0], edCometes(edGerbe(6, 2.6, 2.0, 0.05, edEntre(0, 6)), 0.3, 0.34)], 1.45, (t, g) => { g.rotation.y = ED_DERNIER_CORDON.tour; }); },
   gel(x, y, z, R, duree) { const G = ED_GELEE(), k = R / 3, c0 = combat; edChoc(x, y + 0.9, z, G.impact, 1);
@@ -115,7 +135,7 @@ window.ROUB_DESSIN = {
 
 /* prets d'avance (edPrechauffer) */
 { const e0 = window.ED_PRETS_EN_PLUS; window.ED_PRETS_EN_PLUS = () => { if (classeDe() !== 'roub') return e0(); if (ED_PRET.g) ED_PRET.g.add(new T.Mesh(new T.BoxGeometry(0.1, 0.1, 0.1), new T.MeshToonMaterial({ color: '#d8342a' }))); /* (la matiere du baton de dynamite : 157 ms au premier petard) */ const n = () => edV(1), z = () => edV(0), B = ED_BOUM(), G = ED_GELEE(), Z = ED_GRAND(), I = ED_INCEND(); ED_BOUCHE(); ED_IMPB(); ED_BOUQ(); ED_CLAC();
-  const c = edCometes(edGerbe(6, 1, 1, 0, 0), 0.1, 0.4); return e0().concat([c.slice(0, 4), [edGeoPlat(1), ED_VS_PLAT, ED_FS_CORDON, { uTete: n(), uR: n(), uC: edV(0.05), uPhi: n(), uL0: n() }], [GEO_PLAN, ED_VS_ETINC, ED_FS_ETINC, {}],
+  const c = edCometes(edGerbe(6, 1, 1, 0, 0), 0.1, 0.4); return e0().concat([c.slice(0, 4), [edGeoPlat(1), ED_VS_PLAT, ED_FS_ZONEB, { uR: n(), uK: z() }], [B.boules, ED_VS_BOMBE, ED_FS_BOMBE, { uChaud: z(), uBat: z(), uBrule: edV(9) }], [GEO_PLAN, ED_VS_ETINC, ED_FS_ETINC, {}],
     [G.bras, ED_VS_GELE, ED_FS_GELE, { uVie: edV(5) }], [edGeoPlat(1), ED_VS_PLAT, ED_FS_FLAQUE, { uF: z(), uFente: z() }], [G.nait, ED_VS_ECLATS, ED_FS_UNI, {}], [Z.claque, ED_VS_CLAQUE, ED_FS_UNI, {}], [B.boules, ED_VS_BOULES, ED_FS_BOULES, {}], [I.langues, ED_VS_LANGUES, ED_FS_LANGUES, {}]]); }; }
 
 /* la marque d'un monstre qui brule (toutes les brulures du jeu) : une petite flamme dessinee sur la tete, a la place du cone orange. 21-combat.js et 29zs-multi-combat.js la demandent ici. */

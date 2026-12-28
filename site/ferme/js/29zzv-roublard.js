@@ -196,6 +196,7 @@ partager(GEO_BOMBE, GEO_GOULOT, MAT_BOMBE, MAT_GOULOT);
    centree ; sans raton charge, l'ancienne sphere et son goulot. Rend { g, corps } : corps est la sphere de secours (elle seule rougeoie). */
 let TAILLE_BOMBE = null;
 function bombeModele(r0) { const R = ratonIci(), src = (R && R.P_ && R.P_.bombe) || (window.RATON_PIECES && RATON_PIECES.bombe);
+  { const D = src && dessin('bombe'), q = D && D(r0, src); if (q) return q; }   /* (28/12/2026 : la boule seule, sans la planche du dos, 29zzzzz) */
   if (!src) { const g = new T.Group(), corps = new T.Mesh(GEO_BOMBE, MAT_BOMBE), goulot = new T.Mesh(GEO_GOULOT, MAT_GOULOT); g.add(corps, goulot); corps.scale.setScalar(r0); goulot.scale.setScalar(r0); goulot.position.y = r0 * 1.05; return { g, corps }; }
   const m = src.clone(true); m.position.set(0, 0, 0); m.quaternion.identity(); m.scale.setScalar(1); m.updateMatrixWorld(true);
   if (!TAILLE_BOMBE) { const bb = new T.Box3().setFromObject(m), t = bb.getSize(new T.Vector3()); TAILLE_BOMBE = { d: Math.max(t.x, t.z, 1e-3), c: bb.getCenter(new T.Vector3()), h: t.y }; }
@@ -203,12 +204,12 @@ function bombeModele(r0) { const R = ratonIci(), src = (R && R.P_ && R.P_.bombe)
   const g = new T.Group(); g.add(m); return { g, corps: null }; }
 const GEO_CERCLE = new T.RingGeometry(0.92, 1, 48), GEO_REMPLI = new T.CircleGeometry(1, 48); GEO_CERCLE.rotateX(-Math.PI / 2); GEO_REMPLI.rotateX(-Math.PI / 2); partager(GEO_CERCLE, GEO_REMPLI);
 function bombeAuSol(x, z, meche, rayon, f, auBoum, gonfle, boum, declic) {   /* (declic : une mine, elle saute des qu'un monstre passe a moins de declic, 17/12/2026) */   /* (boum : l'explosion a jouer, explosion(f) sinon) */   /* (gonfle : la bombe grossit pendant sa meche jusqu'a gonfle fois sa taille, l'ulti, 13/12/2026, Mathieu) */
-  const y = sol(x, z), r0 = 0.22 * f, { g, corps } = bombeModele(r0); g.position.set(x, y + r0 * 0.95, z); g.rotation.y = fxAlea() * 6.28;
+  const y = sol(x, z), r0 = 0.22 * f, { g, corps, vit } = bombeModele(r0); g.position.set(x, y + r0 * 0.95, z); g.rotation.y = fxAlea() * 6.28;
   const cercle = new T.Mesh(GEO_CERCLE, fxMat('#ff3b2e', 0.75)), rempli = new T.Mesh(GEO_REMPLI, fxMat('#ff3b2e', 0.18)); cercle.renderOrder = rempli.renderOrder = 3; cercle.scale.setScalar(rayon); cercle.position.set(x, y + 0.06, z); rempli.position.set(x, y + 0.055, z);
   const c0 = combat; let tic = 0, fini = false; scene.add(cercle, rempli); const D = dessin('meche'), cordon = D ? D(x, y, z, meche, rayon) : null; if (D) cercle.visible = rempli.visible = false;
   fxVie(g, meche, (k, m) => {
     if (fini) return; const t = k * meche, battement = 0.5 + 0.5 * Math.sin(t * (6 + 22 * k * k));
-    m.scale.setScalar((1 + ((gonfle || 1) - 1) * k * k * k) * (1 + (gonfle ? 0.12 : 0.07) * battement * (0.5 + k))); if (corps) { MAT_BOMBE.emissive = MAT_BOMBE.emissive || new T.Color(); corps.material = corps.userData.m || (corps.userData.m = MAT_BOMBE.clone()); corps.material.emissive.set('#ff2a1a').multiplyScalar(battement * k * 0.9); } else if (!D && fxAlea() < 0.5 * k) emettre(FX_LUM, 1, { x, y: g.position.y, z, vie: [0.08, 0.12], taille: [r0 * 3.2 * m.scale.x, r0 * 2.4 * m.scale.x], c: ['#ff5a2a', '#ff2a1a'], a: 0.35 * battement * k });   /* (le modele du dos : une lueur rouge qui bat autour d'elle) */
+    if (vit) vit(k, t, battement, gonfle, y, m); else m.scale.setScalar((1 + ((gonfle || 1) - 1) * k * k * k) * (1 + (gonfle ? 0.12 : 0.07) * battement * (0.5 + k))); if (corps) { MAT_BOMBE.emissive = MAT_BOMBE.emissive || new T.Color(); corps.material = corps.userData.m || (corps.userData.m = MAT_BOMBE.clone()); corps.material.emissive.set('#ff2a1a').multiplyScalar(battement * k * 0.9); } else if (!D && fxAlea() < 0.5 * k) emettre(FX_LUM, 1, { x, y: g.position.y, z, vie: [0.08, 0.12], taille: [r0 * 3.2 * m.scale.x, r0 * 2.4 * m.scale.x], c: ['#ff5a2a', '#ff2a1a'], a: 0.35 * battement * k });   /* (le modele du dos : une lueur rouge qui bat autour d'elle) */
     rempli.scale.setScalar(Math.max(0.01, rayon * k)); cercle.material.opacity = 0.45 + 0.4 * battement;
     const bout = new T.Vector3(x, g.position.y + r0 * 1.45, z); if (!D) emettre(FX_VIF, 1, { x: bout.x, y: bout.y, z: bout.z, dv: 1.6, haut: true, vie: [0.15, 0.3], taille: [0.05, 0.01], c: ['#ffffff', '#ffd36a', '#ff6a1e'], grav: 5, frein: 1, etire: 0.03 });
     if (!D && fxAlea() < 0.3) emettre(FX_LUM, 1, { x: bout.x, y: bout.y, z: bout.z, vie: [0.06, 0.1], taille: [0.3, 0.1], c: ['#fff1a8', '#ff8a2e'], a: 0.9 });
@@ -270,7 +271,7 @@ const GEO_GLACON = new T.IcosahedronGeometry(1, 1), GEO_CRISTAL = new T.ConeGeom
 partager(GEO_GLACON, GEO_CRISTAL, GEO_MECHE);
 const matGlaceRoub = (c, a) => new T.MeshPhongMaterial({ color: c, emissive: '#2a6e9e', emissiveIntensity: 0.35, specular: '#ffffff', shininess: 90, transparent: true, opacity: a, flatShading: true, depthWrite: a > 0.8 });
 /* la bombe du Roublard prise dans la glace : la meme forme, repeinte en glace (le sombre en bleu profond, le clair en blanc de givre), avec des cristaux qui en sortent */
-function bombeGlace(r0) { const { g } = bombeModele(r0);
+function bombeGlace(r0) { const { g, etincelle } = bombeModele(r0); if (etincelle) g.remove(etincelle);
   g.traverse((o) => { if (!o.isMesh) return; const c0 = (o.material && o.material.color) ? o.material.color : new T.Color('#333'), l = c0.r * 0.3 + c0.g * 0.59 + c0.b * 0.11;
     o.material = matGlaceRoub(new T.Color('#5fa9dc').lerp(new T.Color('#eaf8ff'), Math.min(1, l * 1.6)), 0.92); });
   for (let i = 0; i < 6; i++) { const k = new T.Mesh(GEO_CRISTAL, matGlaceRoub('#d8f2ff', 0.85)), a = i / 6 * Math.PI * 2 + 0.4, e = 0.3 + (i % 3) * 0.35;
