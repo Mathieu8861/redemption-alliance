@@ -524,7 +524,7 @@ async function construireIleWabbits() {
     [[5.3, 27, '#c8f0b0'], [5.55, 34, '#c8f0b0'], [5.2, 38, '#c8f0b0'], [5.75, 31, '#c8f0b0'], [5.45, 24, '#d8f5c8'], [2.1, 30, '#b9a0d8'], [2.5, 38, '#b9a0d8'], [2.0, 41, '#c4b0e0'], [2.75, 33, '#b9a0d8'], [1.75, 35, '#b9a0d8'], [3.0, 42, '#b9a0d8'], [4.2, 38, '#cfc8d8'], [0.9, 37, '#d8e8c8']].forEach(([a, r, c], k) => { if (NEUF && k % 2) return; /* (moitie moins de brume : le sol est net maintenant) */
       const q = polL(a, r), m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: tx, color: c, transparent: true, opacity: 0.3, depthWrite: false })); m.rotation.x = -Math.PI / 2; const s = 9 + (k % 3) * 3; m.scale.set(s, s * 0.7, 1);
       m.position.set(q.x, Math.max(-0.1, hTerrainLabo(q.x, q.z)) + 0.45, q.z); m.renderOrder = 2; g.add(m); brumes.push({ m, x: q.x, z: q.z, ph: k * 1.3 }); }); }
-  g.userData.protos = { cage: F.cage, cageOuverte: F.cage_ouverte, cawotte: F.cawotte }; /* (cawotte : les Cawottes mures a recolter, 29u-labo-ile.js) */ g.userData.salles = await construireSallesLabo(g, F);
+  g.userData.protos = { cage: F.cage, cageOuverte: F.cage_ouverte, cawotte: F.cawotte }; /* (cawotte : les Cawottes mures a recolter, 29u-labo-ile.js) */ g.userData.sallesNeuves = (typeof sallesNeuvesLD === 'function' && sallesNeuvesLD()); g.userData.salles = await construireSallesLabo(g, F);
   g.userData.flaques = flaques; g.userData.brumes = brumes; sansClic(g);
   g.userData.salles.forEach((S) => { if (S.clic) delete S.clic.raycast; (S.cages || []).forEach((C) => [C.grp, C.wab].forEach((o) => o.traverse((q) => { if (q.isMesh) delete q.raycast; }))); }); /* (les cages des salles se touchent : on les ouvre, 29s-fin-labo.js) */ sol.raycast = T.Mesh.prototype.raycast; mer.raycast = T.Mesh.prototype.raycast;
   if (g.userData.passerelle) g.userData.passerelle.traverse((q) => { if (q.isMesh) delete q.raycast; }); /* (la mer, le sol, la passerelle et le sol des salles restent cliquables : on y va) */
@@ -544,9 +544,10 @@ function texturesLampeLabo() { /* le faisceau (fort en haut, nul en bas) et la f
 }
 async function construireSallesLabo(g, F) {
   const sc = await chargerGlb('assets/modeles/jeu/ile-labo-salles.glb?v=' + (VERSIONS_FICHIERS['ile-labo-salles.glb'] || VERSION_MODELES));
-  const nomB = (m) => m.name.replace(/\.?\d+$/, '').replace(/_\d+$/, '');
+  const nomB = (m) => m.name.replace(/\.?\d+$/, '').replace(/_\d+$/, ''), NV = typeof chargerSallesNeuves === 'function' ? await chargerSallesNeuves() : {}; /* (28/12/2026, les salles refaites, 29c3-labo-salles.js : un plus grand rayon, leurs obstacles a elles) */
   return SALLES_LABO.map((S, i) => {
-    const n = sc.getObjectByName('Salle_' + S.theme), s = new T.Group(); s.position.set(S.x, Y_SALLE, S.z); g.add(s); const blocs = [], reperes = [];
+    if (S.R0 == null) S.R0 = S.R; const nv = NV[S.theme]; S.neuve = !!nv; S.R = nv ? SALLES_LD[S.theme].R : S.R0; delete GRILLES_CH['s' + i];
+    const n = nv ? null : sc.getObjectByName('Salle_' + S.theme), s = new T.Group(); s.position.set(S.x, Y_SALLE, S.z); g.add(s); const blocs = [], reperes = []; let mobiles = null; if (nv) { const O = poserSalleLD(S.theme, nv, s); blocs.push(...O.blocs); reperes.push(...O.reperes); mobiles = O.mobiles; const V = VIE_SALLE_LD[S.theme]; if (V && V.poser) V.poser(mobiles); }
     if (n) { n.parent.remove(n); n.position.set(0, 0, 0); const retirer = [];
       n.traverse((m) => { if (!m.isMesh) return; const b = nomB(m); if (b !== 'bloc' && !b.startsWith('repere')) return; m.geometry.computeBoundingBox(); const B = m.geometry.boundingBox, c = B.getCenter(new T.Vector3()); if (b === 'bloc') blocs.push({ x: c.x, z: c.z, r: (B.max.x - B.min.x) / 2 }); else reperes.push({ nom: b, x: c.x, y: c.y, z: c.z }); retirer.push(m); });
       retirer.forEach((m) => m.parent.remove(m));
@@ -577,9 +578,9 @@ async function construireSallesLabo(g, F) {
        doux (un cone ouvert qui s'efface vers le bas) et une flaque de lumiere au sol, en lumiere ajoutee */
     const TEINTES_LAMPE = { repere_lampe: ['#ffe2a6', '#ffd994'], repere_lampe_violet: ['#d29bff', '#c27dff'], repere_lampe_froid: ['#dff6ff', '#cfeefa'] }; /* (les lampes de culture de la serre, violettes) */
     reperes.filter((q) => TEINTES_LAMPE[q.nom]).forEach((q) => { const T2 = texturesLampeLabo(), h = Math.max(1, q.y), [c1, c2] = TEINTES_LAMPE[q.nom];
-      const cone = new T.Mesh(new T.CylinderGeometry(0.2, 2.1, h, 24, 1, true), new T.MeshBasicMaterial({ map: T2.faisceau, color: c1, transparent: true, opacity: 0.22, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide }));
+      const cone = new T.Mesh(new T.CylinderGeometry(0.2, 2.1, h, 24, 1, true), new T.MeshBasicMaterial({ map: T2.faisceau, color: c1, transparent: true, opacity: nv ? 0.07 : 0.22, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide }));
       cone.position.set(q.x, h / 2, q.z); cone.renderOrder = 3; cone.raycast = () => {}; s.add(cone);
-      const flaque = new T.Mesh(new T.CircleGeometry(2.4, 32), new T.MeshBasicMaterial({ map: T2.flaque, color: c2, transparent: true, opacity: 0.5, depthWrite: false, blending: T.AdditiveBlending }));
+      const flaque = new T.Mesh(new T.CircleGeometry(2.4, 32), new T.MeshBasicMaterial({ map: nv ? flaqueNetteLD() : T2.flaque, color: c2, transparent: true, opacity: nv ? 0.24 : 0.5, depthWrite: false, blending: T.AdditiveBlending }));
       flaque.rotation.x = -Math.PI / 2; flaque.position.set(q.x, 0.04, q.z); flaque.renderOrder = 2; flaque.raycast = () => {}; s.add(flaque); saufTrou.push(cone, flaque); });
     /* la brume au ras du sol (repere_brume : la serre), une nappe douce verte */
     reperes.filter((q) => q.nom === 'repere_brume').forEach((q, k) => { const m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: texturesLampeLabo().flaque, color: '#b8f0a0', transparent: true, opacity: 0.28, depthWrite: false }));
@@ -588,11 +589,11 @@ async function construireSallesLabo(g, F) {
     /* les arcs des bobines : une ligne brisee qui saute d'une bobine a l'autre, ou vers le sol */
     const bobines = reperes.filter((q) => q.nom === 'repere_bobine').map((q) => new T.Vector3(q.x, q.y, q.z)), arcs = [];
     bobines.forEach(() => { const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(new Float32Array(10 * 3), 3)); const l = new T.Line(geo, new T.LineBasicMaterial({ color: '#d8f6ff', transparent: true, opacity: 0.9 })); l.visible = false; s.add(l); arcs.push(l); });
-    S.blocs = blocs; return { grp: s, sortie, clic, lueurs, bobines, arcs, cages, bulles: reperes.filter((q) => q.nom === 'repere_bulles') };
+    S.blocs = blocs; return { grp: s, mobiles, sortie, clic, lueurs, bobines, arcs, cages, bulles: reperes.filter((q) => q.nom === 'repere_bulles') };
   });
 }
 let ileWabbitsPromesse = null;
-async function chargerIleWabbits() { if (!ileWabbits) ileWabbits = await (ileWabbitsPromesse || (ileWabbitsPromesse = construireIleWabbits())); return ileWabbits; }
+async function chargerIleWabbits() { if (ileWabbits && ileWabbits.userData.sallesNeuves !== (typeof sallesNeuvesLD === 'function' && sallesNeuvesLD()) && lieu !== 'donjon' && typeof viderLabo === 'function') viderLabo(); /* (seul ou a plusieurs : pas les memes salles) */ if (!ileWabbits) ileWabbits = await (ileWabbitsPromesse || (ileWabbitsPromesse = construireIleWabbits())); return ileWabbits; }
 VOYAGES.donjon = { centre: DONJON, charger: () => chargerIleWabbits(), zoom: () => 1.0 };
 /* le perso est-il cache, vu de la camera ? deux rayons, de sa poitrine et de sa tete vers la camera, contre le decor proche (les morceaux du dehors a moins de 30,
    ou les meubles de la salle) */
@@ -657,6 +658,7 @@ function vieIleLabo(dt) {
      dans le decor ; le perso cache se voit en transparence a travers, fantomePerso) */
   if (P.mode === 'salle') { const S = I.salles[P.i]; if (!S) return false;
     S.lueurs.forEach((L) => { L.m.color.copy(L.c).multiplyScalar(0.82 + 0.22 * Math.sin(t * 2.3 + L.ph)); });
+    if (S.mobiles) { const Vs = VIE_SALLE_LD[SALLES_LABO[P.i].theme]; if (Vs && Vs.bouger) Vs.bouger(S.mobiles, t, dt); }
     if ((V.arc -= dt) <= 0) { V.arc = 0.07; S.arcs.forEach((l, k) => { if (Math.random() < 0.45) { l.visible = false; return; } const A = S.bobines[k], B = k + 1 < S.bobines.length && Math.random() < 0.6 ? S.bobines[k + 1] : new T.Vector3(A.x + (Math.random() - 0.5) * 5, 0.1, A.z + (Math.random() - 0.5) * 5), a = l.geometry.attributes.position;
       for (let i = 0; i < 10; i++) { const u = i / 9, j = i === 0 || i === 9 ? 0 : 0.55; a.setXYZ(i, A.x + (B.x - A.x) * u + (Math.random() - 0.5) * j, A.y + (B.y - A.y) * u + Math.sin(u * Math.PI) * 1.2 + (Math.random() - 0.5) * j, A.z + (B.z - A.z) * u + (Math.random() - 0.5) * j); }
       a.needsUpdate = true; l.visible = true; }); }
@@ -804,6 +806,7 @@ function cuveSpecimenLabo(i) {
   const liq = new T.Mesh(new T.CylinderGeometry(1.48, 1.48, 3.5, 24), jus); liq.position.y = 2.3; liq.renderOrder = 3; g.add(liq);
   [1.2, 3.4].forEach((y) => { const r = new T.Mesh(new T.TorusGeometry(1.58, 0.07, 6, 28), cuivre); r.rotation.x = Math.PI / 2; r.position.y = y; g.add(r); });
   try { const m = clonerSquelette(MONSTRES[t].modele); if (m) { m.scale.multiplyScalar(0.85); m.position.y = 0.6; m.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a)); m.traverse((q) => { if (q.isMesh && q.material) { q.material = q.material.clone(); if (q.material.emissive) { q.material.emissive.set('#2fd12f'); q.material.emissiveIntensity = 0.25; } } }); g.add(m); g.userData.mutant = m; } } catch (e) { /* (sans modele : la cuve seule) */ }
+  if (SALLES_LABO[i].neuve) habillerCuveLD(g, i);
   scene.add(g); E.salles[i].cuveG = g;
   g.userData.bulles = setInterval(() => { if (!g.parent) { clearInterval(g.userData.bulles); return; } if (enPause || typeof emettre !== 'function') return; emettre(FX_LUM, 1, { x: x + (Math.random() - 0.5) * 2.2, y: Y_SALLE + 0.7, z: z + (Math.random() - 0.5) * 2.2, r: 0.05, v: [0, 1.3, 0], dv: 0.15, vie: [1.6, 2.4], taille: [0.12, 0.05], c: ['#c8ffd8', '#7dff5a'], a: 0.6, frein: 0 });
     if (g.userData.mutant) g.userData.mutant.position.y = 0.6 + 0.08 * Math.sin(performance.now() / 700); }, 120);
