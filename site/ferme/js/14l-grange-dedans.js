@@ -277,7 +277,11 @@ function clicDedans(hits) {
     allerDedans(lx, lz, null, null, null); return;
   }
 }
-/* toucher la grange sur la ferme : on entre (sur le compte de Mathieu) ; le bouton Grange de la barre du bas ouvre toujours la fenetre */
+/* toucher la grange sur la ferme : on entre, apres un oui (sur le compte de Mathieu) ; le bouton Grange de la barre du bas ouvre toujours la fenetre */
+/* (28/12/2026, « une pop-up, rentrer dans le chateau, oui non, car si on missclick souvent ca peut devenir relou », Mathieu) : Non, la croix ou un toucher a cote laissent sur la ferme */
+function demanderEntree() { if (entrerGrange.enCours || modaleOuverte) return; ouvrirModale('entree-grange', entete(aChateau() ? 'Entrer dans le château ?' : 'Entrer dans la grange ?') + '<div class="entree-on"><button class="btn discret" data-fermer>Non</button><button class="btn kamas" data-entree-oui>Oui</button></div>');
+  if (!DOIGT) { const b = document.querySelector('#carte [data-entree-oui]'); if (b) b.focus({ preventScroll: true }); } } /* (au clavier : Entree dit oui, Echap dit non) */
+document.addEventListener('click', (e) => { if (!(e.target.closest && e.target.closest('[data-entree-oui]'))) return; fermerModale(); entrerGrange(); });
 { const agO = ACTIONS.agirSurCase; ACTIONS.agirSurCase = function (p) {
-    if (p && p.type === 'grange' && dedansIci() && !combat && lieu === 'ferme') { const k = cleDeCase(p); if (!(k && enRuine(k))) { entrerGrange(); return; } }
+    if (p && p.type === 'grange' && dedansIci() && !combat && lieu === 'ferme') { const k = cleDeCase(p); if (!(k && enRuine(k))) { demanderEntree(); return; } }
     return agO.apply(this, arguments); }; }

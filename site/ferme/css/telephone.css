@@ -164,3 +164,7 @@ html.tel-neuf .raid-annonce .ra-actions .btn { min-height: 36px; padding: 4px 11
 html.tel-neuf .raid-annonce.ouvert .ra-puces { order: 3; flex: 1 1 100%; padding: 6px 8px 8px; } html.tel-neuf .raid-annonce.ouvert { max-width: min(430px, 100vw - 16px); }
 @media (orientation: landscape) { html.tel-neuf .raid-annonce { top: calc(50px + env(safe-area-inset-top, 0px)); } }
 @media (orientation: portrait) { html.tel-neuf .raid-annonce { width: calc(100vw - 16px); } html.tel-neuf .raid-annonce .ra-tete { flex: 1 1 100%; } html.tel-neuf .raid-annonce .ra-rebours { margin-left: auto; } html.tel-neuf .raid-annonce .ra-puces { flex: 0 0 auto; } }
+
+/* « Entrer dans le chateau ? » Oui / Non (28/12/2026, tous les appareils) : une petite fenetre, deux gros boutons */
+#carte:has(.entree-on) { width: min(100%, 360px); }
+.entree-on { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; } .entree-on .btn { min-height: 52px; font-size: 1.15rem; justify-content: center; }

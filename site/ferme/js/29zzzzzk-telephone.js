@@ -102,3 +102,9 @@ if (typeof navigator !== 'undefined' && navigator.standalone === true) {
   addEventListener('scroll', () => { const e = document.scrollingElement; if (e && e.scrollTop && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) e.scrollTop = 0; }); /* (la page ne glisse jamais ; le clavier, lui, la remonte le temps d'ecrire) */
   mesurer(); addEventListener('orientationchange', () => setTimeout(mesurer, 350)); addEventListener('resize', () => setTimeout(mesurer, 50)); setTimeout(mesurer, 1500);
 }
+
+/* LE CLIC FANTOME (28/12/2026, tous) : au doigt, un toucher sur l'ile est suivi d'un clic au meme endroit. Si le toucher vient d'ouvrir une fenetre, ce clic tombait sur elle :
+   sur « Non » pour le chateau (la question se refermait seule), sur un bouton d'achat ailleurs. Un clic plus vieux que l'ouverture de la fenetre n'est pas pour elle.
+   (e.timeStamp est l'heure du doigt : un vrai toucher sur la fenetre est toujours plus recent, meme si l'appareil rame) */
+{ const om = ouvrirModale; let t = -1; ouvrirModale = function () { if (!$('modale').classList.contains('ouverte')) t = performance.now(); return om.apply(this, arguments); };
+  window.addEventListener('click', (e) => { if (!e.isTrusted || e.timeStamp > t || !(e.target.closest && e.target.closest('#modale'))) return; e.preventDefault(); e.stopImmediatePropagation(); ouvrirModale.fantomes = (ouvrirModale.fantomes || 0) + 1; }, true); }
