@@ -4,7 +4,7 @@
    Blender (blender/foret/, un fichier par monstre). Sur le compte de Mathieu seulement (P12_LA). RIEN NE CHANGE AU COMBAT : chaque corps est pose sur le meme squelette, avec les memes
    gestes, sous le meme nom de modele (la methode de 27zl-tribu-elancee.js). Si un fichier manque, l'ancien modele est charge a la place. */
 if (P12_LA && window.ELANCES12) {
-const VERSION_FO = '20261228h';
+const VERSION_FO = '20261228i';
 /* L'ECORCE (28/12/2026, « manque de detail, faut qu'on ressente un peu le cote bois », Mathieu) : une seule image dessinee pour toute la foret (blender/foret/ecorce.py), posee dans le sens de chaque
    branche par la seconde carte de coordonnees des modeles (uv2, blender/foret/fil.py). R = les sillons, G = l'arete claire (1) ou une planche plus sombre (.25), B = le fil du bois nu.
    x < -50 ou uv2 absente : pas d'ecorce ; x > 32, et le visage (la deuxieme teinte du corps) : le bois nu. Une lecture d'image de plus, aucun triangle */
@@ -35,9 +35,21 @@ const peauFo = (map) => { if (map) { map.encoding = T.LinearEncoding; map.magFil
 function lueurFo(map) { const im = map && map.image; if (!im) return null; const c = document.createElement('canvas'), W = c.width = im.width, H = c.height = im.height, x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
   x.globalAlpha = 0.2; x.drawImage(im, 0, H / 4, W, H / 4, 0, H / 4, W, H / 4); const t = new T.CanvasTexture(c); t.flipY = false; return peauFo(t); }
 const habilleFo = (map, emi, plus) => matiereFo(new T.MeshToonMaterial(Object.assign({ color: '#ffffff', map, gradientMap: grad, side: T.DoubleSide }, emi ? { emissiveMap: emi, emissive: new T.Color('#ffffff') } : {}, plus || {})));
+/* L'ARCHER (28/12/2026, « attention a l'arc de l'araknotron », Mathieu) : l'arc de bois et les deux mains fermees sont dans son modele (blender/foret/araknotron.py) ; ici, la corde tendue jusqu'a sa main droite et la
+   fleche a pointe de venin, portees par le meme os. Au tir, la fleche part et la corde se redresse, puis il rebande. Les points viennent de la ligne « ARC » du script. */
+const ARC_FO = { bas: [0.142, 0.87, 0.109], haut: [0.345, 1.884, 0.109], main: [0.19, 1.32, -0.2], sens: [0.139, 0.02, 0.99], poignee: [0.26, 1.33, 0.36], repos: 0.42 };
+function archerFo(M) { M.updateMatrixWorld(true); let sk = null; M.traverse((o) => { if (o.isSkinnedMesh && !sk && o.name !== 'contour') sk = o; }); if (!sk) return; const i = sk.skeleton.bones.findIndex((b) => b.name === 'cavalier'); if (i < 0) return;
+  const V3 = (q) => new T.Vector3(...q), bas = V3(ARC_FO.bas), haut = V3(ARC_FO.haut), main = V3(ARC_FO.main), sens = V3(ARC_FO.sens).normalize(), h = new T.Vector3(0, 1, 0), g = new T.Group(); g.applyMatrix4(new T.Matrix4().copy(sk.skeleton.boneInverses[i]).multiply(sk.bindMatrix)); sk.skeleton.bones[i].add(g);
+  const baton = (a, b, r0, r1, m, n) => { const d = b.clone().sub(a), q = new T.Mesh(new T.CylinderGeometry(r1, r0, d.length(), n || 4), m); q.position.copy(a).addScaledVector(d, 0.5); q.quaternion.setFromUnitVectors(h, d.normalize()); return q; }, fil = mat('#f4ecd2'), venin = new T.MeshBasicMaterial({ color: '#9dff4a' });
+  const T1 = new T.Group(), T0 = new T.Group(); T1.name = 'cordeTendue'; T0.name = 'cordeLache'; T0.visible = false; T1.add(baton(bas, main, 0.008, 0.008, fil), baton(main, haut, 0.008, 0.008, fil)); T0.add(baton(bas, haut, 0.008, 0.008, fil));
+  const p = (t) => main.clone().addScaledVector(sens, t); T1.add(baton(p(-0.03), p(0.80), 0.014, 0.014, mat('#e2c894'), 5), baton(p(0.78), p(0.94), 0.044, 0.002, venin, 5)); const X = sens.clone().cross(h).normalize(); /* la fleche et ses deux plumes */
+  [h, X].forEach((d) => { const w = 0.05, P = [p(0).addScaledVector(d, w), p(0.13).addScaledVector(d, w * 0.6), p(0.13).addScaledVector(d, -w * 0.6), p(0).addScaledVector(d, -w)], G = new T.BufferGeometry(); G.setAttribute('position', new T.Float32BufferAttribute([0, 1, 2, 0, 2, 3].flatMap((k) => P[k].toArray()), 3)); G.computeVertexNormals(); const m = new T.Mesh(G, new T.MeshBasicMaterial({ color: '#7fbf3a', side: T.DoubleSide })); T1.add(m); });
+  const lien = new T.Object3D(); lien.name = 'mainG'; lien.position.set(...ARC_FO.poignee); g.add(T1, T0, lien); }
+const tirFo = tirMonstre; tirMonstre = function (mo) { const r = tirFo.apply(this, arguments), a = mo && mo.m && mo.m.getObjectByName('cordeTendue'); if (!a) return r; const b = mo.m.getObjectByName('cordeLache'); let t = 0; a.visible = false; b.visible = true;
+  effets.push((dt) => { t += dt; if (t < ARC_FO.repos) return false; a.visible = true; b.visible = false; return true; }); return r; };
 const chFo = chargerSquelette; chargerSquelette = async function (nom, url, h) { if (!VERSIONS_P10.has(nom)) return chFo(nom, url, h); const q = 'fo-' + nom; if (ALLURES[nom] && !ALLURES[q]) ALLURES[q] = ALLURES[nom];
   if (YEUX_FO[nom]) YEUX_P10[q] = YEUX_FO[nom].map((e) => { e = e.slice(); e[6] *= 0.55; return e; }); await chFo(q, 'assets/modeles/jeu/' + nom + '-elance.glb?f=' + VERSION_FO, h); const M = MODELES[q]; delete MODELES[q]; if (!M) return chFo(nom, url, h);
-  M.traverse((o) => { if (!o.isSkinnedMesh || o.name === 'contour') return; const map = peauFo(o.material.map); o.material = habilleFo(map, lueurFo(map), { skinning: true }); }); if (nom === 'araknotron') armerAraknotron(M);
+  M.traverse((o) => { if (!o.isSkinnedMesh || o.name === 'contour') return; const map = peauFo(o.material.map); o.material = habilleFo(map, lueurFo(map), { skinning: true }); }); if (nom === 'araknotron') archerFo(M);
   M.userData.foretEl = true; MODELES[nom] = M; if (nom === 'ancestral') TETES_ANC = null; };
 const clFo = clonerSquelette; clonerSquelette = function (nom) { const g = clFo(nom), M = MODELES[nom]; if (M && M.userData.foretEl) g.traverse((o) => { if (o.isSkinnedMesh && o.name !== 'contour') matiereFo(o.material); }); return g; }; /* (la copie d'une matiere perd son rendu) */
 const habFo = habillerP10; habillerP10 = function (nom, mats) { const M = MODELES[nom]; if (!(M && M.userData.foretEl)) habFo(nom, mats); }; /* (les deux anciennes peintures, A et B, ne les recouvrent pas) */
