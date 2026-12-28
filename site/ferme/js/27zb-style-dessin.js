@@ -15,7 +15,7 @@ function matiereEl(m) { m.extensions = { derivatives: true };
     tE = mix(tE, vec3(1.0), smoothstep(0.54, 0.57, kE)); tE = mix(tE, mix(vec3(1.13), vec3(1.03), blancE), smoothstep(0.92, 0.94, kE));
     if (vUv.y > 0.25 && vUv.y < 0.5) tE = vec3(1.08);
     gl_FragColor = vec4(min(cE * tE, vec3(1.0)) + totalEmissiveRadiance, diffuseColor.a);`); };
-  m.customProgramCacheKey = () => 'rat-elance'; m.needsUpdate = true; return m; }
+  m.customProgramCacheKey = () => 'rat-elance'; m.clone = function () { return matiereEl(Object.getPrototypeOf(this).clone.call(this)); }; m.needsUpdate = true; return m; } /* (clone, 28/12/2026 : la nuit, pres d'une lanterne, le jeu copie la matiere d'un monstre pour l'eclairer, 21-combat.js ; la copie perdait ce rendu) */
 { const ch = chargerSquelette; chargerSquelette = async function (nom, url, h) { await ch(nom, url, h); const E = EL_MODELE[nom], M = MODELES[nom]; if (!E || !M || M.userData.habilleEl) return; const k = E.h / E.h0;
     M.children.forEach((c) => { c.scale.multiplyScalar(k); c.position.multiplyScalar(k); }); M.updateMatrixWorld(true); const v = new T.Vector3();
     M.traverse((o) => { if (!o.isSkinnedMesh || o.name === 'contour') return; const map = o.material.map; if (map) { map.magFilter = map.minFilter = T.NearestFilter; map.generateMipmaps = false; map.needsUpdate = true; }
