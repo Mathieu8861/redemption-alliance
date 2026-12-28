@@ -511,6 +511,10 @@ function ouvrirForge() {
 }
 /* le choix de la caracteristique pour une rune de forgemagie : celles qui peuvent encore monter, avant -> apres */
 const gainRune = (R, a, b) => Math.max(1, Math.ceil(R.gain * (b - a) - 1e-9));
+/* (28/12/2026, « quand on clique sur forger, que ça nous renvoie pas automatiquement à la page précédente, parfois on doit utiliser 5/10 runes », Mathieu) : apres une rune on reste sur
+   la page de l'objet, a la meme hauteur ; le « es-tu sur ? » n'est pose qu'a la premiere rune de l'objet, la page montre deja l'avant et l'apres ; il revient des qu'on quitte la page */
+let FORGE_SUITE = null;
+function resterForge(k) { const L = [$('modale'), $('carte')], Y = L.map((e) => e.scrollTop); ouvrirChoixForge(k); FORGE_SUITE = k; L.forEach((e, i) => { e.scrollTop = Y[i]; }); }
 function ouvrirChoixForge(k) {
   const B = OBJETS[baseObjet(k)], o = objBrut(k), R = RUNES.forge; if (!B || !o) return;
   const L = Object.entries(B.stats).map(([c, v]) => { const [a, b] = fourchette(v, B.id, c), cur = o.stats[c] != null ? o.stats[c] : v, apres = Math.min(b, cur + gainRune(R, a, b)), q = (x) => Math.round(100 * (b > a ? (x - a) / (b - a) : 1));
