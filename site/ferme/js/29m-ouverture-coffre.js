@@ -164,6 +164,6 @@ function omBoucle(now) {
   if (E.compte) { const C = E.compte; C.t += dt; const k = Math.min(1, C.t / C.d), v = C.n * (1 - Math.pow(1 - k, 3)); C.el.textContent = (C.plus ? '+' : '') + fmt(Math.round(v)); if (k >= 1) E.compte = null; }
   /* le recapitulatif : la camera recule et le coffre monte, au-dessus des cartes */
   const rk = E.phase === 'recap' ? Math.min(1, E.tp / 0.5) : 0, e2 = rk * rk * (3 - 2 * rk);
-  if (rk !== E.rk) { E.rk = rk; OM.cam.fov = OM.fov * (1 + 0.7 * e2); if (e2 > 0) OM.cam.setViewOffset(OM.vue[0], OM.vue[1], 0, OM.vue[1] * 0.3 * e2, OM.vue[0], OM.vue[1]); else OM.cam.clearViewOffset(); OM.cam.updateProjectionMatrix(); }
+  if (rk !== E.rk) { E.rk = rk; OM.cam.fov = OM.fov * (1 + 0.7 * e2); if (e2 > 0) OM.cam.setViewOffset(OM.vue[0], OM.vue[1], 0, OM.vue[1] * (E.recapY || 0.3) * e2, OM.vue[0], OM.vue[1]); else OM.cam.clearViewOffset(); OM.cam.updateProjectionMatrix(); }
   OM.r.render(OM.sc, OM.cam);
 }
