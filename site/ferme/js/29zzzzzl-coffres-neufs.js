@@ -9,7 +9,7 @@
    - 3. leurs images (assets/icones/cn/), prises sur ces modèles par traces/chargement/cn-photo.js.
    Un coffre pas encore chargé, ou qui ne charge pas : l'ancien sert de secours.
    ===================================================================================================================== */
-const V_COFFRES_NEUFS = '20261228a', CFN = { src: {}, charge: {}, envol: null, chEnvol: null, neuf: true };
+const V_COFFRES_NEUFS = '20261228b', CFN = { src: {}, charge: {}, envol: null, chEnvol: null, neuf: true };
 const cfnIci = () => { try { return CFN.neuf && typeof compteTest === 'function' && compteTest(); } catch (e) { return false; } };
 /* larg : la largeur du modèle ramenée à 0,82 ; haut : la charnière ; p : son recul ; cri, noeud : la hauteur des pièces qui vivent ; bouf : ce qui s'échappe à chaque toucher */
 const OR_CF = ['#fff3c4', '#ffd24a', '#ffffff'], NEIGE_CF = ['#ffffff', '#e4f2ff', '#cfe6fa'], BULLES_CF = (a, b) => [a, b, '#ffffff'];
@@ -26,8 +26,23 @@ const CLE_ILE = { rare: 'corare', epique: 'coepique', legendaire: 'colegendaire'
 /* =====================================================================================================================
    1. LES COFFRES
    ===================================================================================================================== */
-const chargerCfn = (k) => (CFN.charge[k] = CFN.charge[k] || chargerGlb('assets/modeles/jeu/coffre-neuf-' + k + '.glb?v=' + V_COFFRES_NEUFS).then((G) => (CFN.src[k] = habillerButin(G))).catch((e) => { delete CFN.charge[k]; throw e; }));
-const chargerEnvol = () => (CFN.chEnvol = CFN.chEnvol || chargerGlb('assets/modeles/jeu/envol-coffres.glb?v=' + V_COFFRES_NEUFS).then((G) => { habillerButin(G); const O = {}; G.updateMatrixWorld(true);
+/* LE METAL BRILLE (28/12/2026, « faire briller un peu les parties métalliques, et les pièces kamas en métal aussi », Mathieu). Les ferrures et les kamas sont marqués dans les modèles (blender/coffres/_outils.py : leur
+   texture est décalée d'un tour, u au-delà de 1) : eux seuls reçoivent un reflet, à leur propre couleur. Un ciel clair au-dessus d'un sol plus sombre, qui glissent quand le coffre ou la pièce tourne, un éclat du côté de la
+   lumière, et un trait de lumière qui passe de temps en temps. x : la force du reflet, y : l'éclat, z : le trait qui passe */
+window.CF_METAL = { value: new T.Vector3(1, 1, 1) }; const CF_TEMPS = { get value() { return (performance.now() / 1000) % 3600; } };
+function metalCf(G) { G.traverse((o) => { const m = o.isMesh && !o.userData.feu && o.material; if (!m || !m.map || m.userData.metalCf || !m.onBeforeCompile) return; m.userData.metalCf = true; const prec = m.onBeforeCompile, cle = m.customProgramCacheKey(); let n = ''; for (let p = o; p && !n; p = p.parent) if (/^pan/i.test(p.name || '')) n = nomPan(p.name); const pas = n === 'kama' ? 6.5 : n === 'tresor' ? 4.5 : n === 'serrure' ? 2.8 : 1.7; /* (l'écart entre deux traits de lumière : serrés sur une petite pièce) */
+    const fin = 'gl_FragColor = vec4(mix(diffuseColor.rgb * uOmbreB, diffuseColor.rgb, lB) + totalEmissiveRadiance, diffuseColor.a);';
+    m.onBeforeCompile = (sh) => { prec(sh); sh.uniforms.uMetalCf = window.CF_METAL; sh.uniforms.uTempsCf = CF_TEMPS; sh.uniforms.uPasCf = { value: pas }; sh.fragmentShader = 'uniform vec3 uMetalCf; uniform float uTempsCf, uPasCf;\n' + sh.fragmentShader.replace(fin, fin + `
+      if (vUv.x > 1.0) { vec3 vM = normalize(vViewPosition), nM = normalize(normal), rM = reflect(-vM, nM), bA = gl_FragColor.rgb; float orM = smoothstep(0.15, 0.40, bA.r - bA.b); vec3 b0 = bA * mix(vec3(1.0), vec3(1.10, 0.97, 0.76), orM * (1.0 - lB)); b0.g *= 1.0 - 0.10 * orM * smoothstep(0.80, 0.95, b0.g / max(b0.r, 0.01)); vec3 clairM = min(b0 * 1.22 + mix(vec3(0.15, 0.16, 0.18), vec3(0.13, 0.17, 0.02), orM), vec3(1.0)), fonceM = b0 * (0.40 + 0.38 * b0), eclatM = mix(clairM, mix(vec3(1.0), vec3(1.0, 0.98, 0.80), orM), 0.72 * smoothstep(0.35, 0.85, max(b0.r, b0.b)));
+        float hM = dot(rM, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz) + 0.18 * rM.x, eM = max(dot(rM, normalize(uDirB)), 0.0);
+        vec3 cM = mix(mix(b0, fonceM, 0.75 * smoothstep(-1.0, -0.12, hM)), mix(clairM, b0, smoothstep(0.25, 0.95, hM)), smoothstep(-0.08, 0.04, hM));
+        float dM = dot(vViewPosition.xy, vec2(0.80, 0.60)), sM = fract(dM * uPasCf + 0.9 * rM.x + 0.5 * rM.y), kM = smoothstep(0.0, 0.05, sM) * (1.0 - smoothstep(0.17, 0.22, sM)) + 0.7 * smoothstep(0.27, 0.29, sM) * (1.0 - smoothstep(0.32, 0.34, sM));
+        cM = mix(cM, clairM, 0.62 * kM); cM = mix(cM, eclatM, uMetalCf.y * (0.85 * smoothstep(0.84, 0.92, eM) + 0.22 * smoothstep(0.45, 0.85, eM)));
+        float qM = fract(dM * 0.34 - uTempsCf * 0.36), tM = smoothstep(0.0, 0.008, qM) * (1.0 - smoothstep(0.026, 0.034, qM)) + 0.6 * smoothstep(0.044, 0.049, qM) * (1.0 - smoothstep(0.054, 0.059, qM)); cM = mix(cM, eclatM, 0.6 * uMetalCf.z * tM);
+        cM = mix(bA, cM, uMetalCf.x); gl_FragColor.rgb = min(cM, vec3(1.0)); }`); };
+    m.customProgramCacheKey = () => cle + '-metal-cf'; m.needsUpdate = true; }); return G; }
+const chargerCfn = (k) => (CFN.charge[k] = CFN.charge[k] || chargerGlb('assets/modeles/jeu/coffre-neuf-' + k + '.glb?v=' + V_COFFRES_NEUFS).then((G) => (CFN.src[k] = metalCf(habillerButin(G)))).catch((e) => { delete CFN.charge[k]; throw e; }));
+const chargerEnvol = () => (CFN.chEnvol = CFN.chEnvol || chargerGlb('assets/modeles/jeu/envol-coffres.glb?v=' + V_COFFRES_NEUFS).then((G) => { metalCf(habillerButin(G)); const O = {}; G.updateMatrixWorld(true);
   const L = []; G.traverse((o) => { if (/^pan/i.test(o.name || '')) L.push(o); }); L.forEach((o) => { const b = new T.Box3().setFromObject(o), c = b.getCenter(new T.Vector3()), t = b.getSize(new T.Vector3()), g = new T.Group(); g.add(o); o.position.sub(c); g.userData.haut = t.y; O[nomPan(o.name)] = g; }); if (O.kama) O.kama.traverse((o) => { if (!o.isMesh) return; const v = o.material, m = o.material = v.clone(); m.onBeforeCompile = v.onBeforeCompile; m.customProgramCacheKey = v.customProgramCacheKey; m.emissive = new T.Color(0.16, 0.08, 0); m.emissiveMap = m.map; }); /* (l'or garde sa chaleur à l'ombre, au lieu de tourner au vert) */ return (CFN.envol = O); }).catch((e) => { CFN.chEnvol = null; throw e; }));
 const chargerCfnEtEnvol = (k) => Promise.all([chargerCfn(k), chargerEnvol().catch(() => null)]);
 /* le coffre prêt à servir, au même contrat que coffreIA (29k) : { g, ch, lum, L, P, H, R, couleur, niv, anim, ia } ; ch est son vrai couvercle */
