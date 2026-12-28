@@ -409,6 +409,9 @@ function couleurDessous(V, t, x, y, z, out) { /* la couleur de la roche du desso
   return out;
 }
 couleurDessous.c = new T.Color();
+/* (28/12/2026, la tablette) un seul contour par palette, et il suit le reglage « Contours » : une copie par morceau restait dessinee quand les contours etaient coupes, 180 000 triangles pour rien */
+const CONTOURS_DESSOUS = {};
+function contourDessous(V) { let m = CONTOURS_DESSOUS[V]; if (!m) { m = CONTOURS_DESSOUS[V] = new T.MeshBasicMaterial({ color: DESSOUS_PAL[V].contour, side: T.BackSide }); } m.visible = GRAPH.contours !== false; return m; }
 function majDessous() {
   const V = DESSOUS.variante, act = CIEL_PEINT.actif, cle = V + '|' + (act ? 1 : 0); if (DESSOUS.pose === cle || !MODELES.ileMorceaux || !MODELES.ileMorceaux.length || !MODELES.ileMorceaux[0].parent) return;
   if (act && !DETACHE.blocs) { chargerBlocsIle(); return; } /* (avec le ciel peint, des morceaux du socle se detachent : on attend les blocs du dessous) */
@@ -416,7 +419,7 @@ function majDessous() {
   const c = new T.Color(), c0 = new T.Color(), sl = (e0, e1, x) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); }, pts = [], v = new T.Vector3(), nm = new T.Vector3(), N3 = new T.Matrix3();
   MODELES.ileMorceaux.forEach((m) => { m.updateMatrixWorld(true); m.traverse((o) => {
     if (!o.isMesh) return;
-    if (o.material.side === T.BackSide) { if (!o.userData.contour0) o.userData.contour0 = o.material; o.material = V ? (o.userData['contour' + V] || (o.userData['contour' + V] = new T.MeshBasicMaterial({ color: DESSOUS_PAL[V].contour, side: T.BackSide }))) : o.userData.contour0; return; }
+    if (o.material.side === T.BackSide) { if (!o.userData.contour0) o.userData.contour0 = o.material; o.material = V ? contourDessous(V) : o.userData.contour0; return; }
     const ca = o.geometry.attributes.color; if (!ca) return; if (!o.userData.couleurs0) o.userData.couleurs0 = ca.array.slice(); const A0 = o.userData.couleurs0, A = ca.array, f = ca.normalized ? (A instanceof Uint8Array ? 255 : A instanceof Uint16Array ? 65535 : 1) : 1, p = o.geometry.attributes.position, no = o.geometry.attributes.normal, M = o.matrixWorld; N3.getNormalMatrix(M);
     for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(M); const w = V ? sl(-0.8, -2.6, v.y) : 0;
       if (w <= 0) { A[i * 3] = A0[i * 3]; A[i * 3 + 1] = A0[i * 3 + 1]; A[i * 3 + 2] = A0[i * 3 + 2]; continue; }

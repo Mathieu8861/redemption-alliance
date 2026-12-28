@@ -168,3 +168,14 @@ html.tel-neuf .raid-annonce.ouvert .ra-puces { order: 3; flex: 1 1 100%; padding
 /* « Entrer dans le chateau ? » Oui / Non (28/12/2026, tous les appareils) : une petite fenetre, deux gros boutons */
 #carte:has(.entree-on) { width: min(100%, 360px); }
 .entree-on { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; } .entree-on .btn { min-height: 52px; font-size: 1.15rem; justify-content: center; }
+/* LA TABLETTE EN COMBAT (28/12/2026) : la grange et « Tes betes » restaient affichees par-dessus les boutons d'attaque (la regle ne valait que pour la souris, et le telephone les cachait par sa petite taille) */
+.hud.en-combat.doigt .panneau { display: none !important; }
+/* et ses messages en entier, un peu plus grands : la regle du telephone les coupait sur une ligne (« sors de la b... ») alors que la place ne manque pas */
+@media (min-width: 721px) and (min-height: 600px) {
+  #hud.hud.en-combat.doigt #toasts { justify-items: center; }
+  #hud.hud.en-combat.doigt #toasts > .toast { white-space: normal; overflow: visible; text-overflow: clip; max-width: 360px; font-size: .76rem; line-height: 1.25; text-wrap: balance; text-align: center; padding: 5px 12px; }
+}
+/* la phrase de Pepito mordait de quelques points sur la barre du bas aux largeurs moyennes (tablette couchee, petite fenetre) */
+@media (min-width: 1061px) and (max-width: 1480px) { .commis { bottom: calc(112px + env(safe-area-inset-bottom, 0px)); } }
+/* dans le chateau et la cabane, au doigt : la grange et « Tes betes » cachaient un quart de la salle, et on n'y recolte rien (le telephone les cachait deja) */
+@media (pointer: coarse) { #hud.en-cabane .panneau { display: none !important; } }

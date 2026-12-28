@@ -36,7 +36,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
 <link rel="preload" as="image" href="assets/icones/chargement-fond.jpg?v=20261115b"><!-- (le fond de l'ecran de chargement, demande tout de suite) -->
 <link rel="stylesheet" href="css/jeu.css?v=4976c8c729">
-<link rel="stylesheet" href="css/telephone.css?v=91d799bb6c">
+<link rel="stylesheet" href="css/telephone.css?v=2ae1ed5d97">
 </head>
 <body>
 <canvas id="ciel" aria-hidden="true"></canvas>
@@ -119,9 +119,9 @@
 <script src="js/05c-carte-b.js?v=1b926e7959"></script>
 <script src="js/06-temps.js?v=1c83cc22f2"></script>
 <script src="js/07-actions.js?v=1bde767d76"></script>
-<script src="js/08-scene.js?v=85d350410f"></script>
+<script src="js/08-scene.js?v=72e2bc517c"></script>
 <script src="js/09-modeles.js?v=b1ce91c854"></script>
-<script src="js/10-ciel.js?v=56233fcbb7"></script>
+<script src="js/10-ciel.js?v=b6ad3cfe9c"></script>
 <script src="js/11-ferme-3d.js?v=404b9be03e"></script>
 <script src="js/12-perso.js?v=010393cbbf"></script>
 <script src="js/13-batiments-pv.js?v=59fd2e8473"></script>
@@ -151,10 +151,10 @@
 <script src="js/23b-journal-vagues.js?v=f223977026"></script>
 <script src="js/24-deplacement.js?v=b2a6449cad"></script>
 <script src="js/24b-doigt.js?v=bfe82c6039"></script>
-<script src="js/24c-manette.js?v=8fa1e3acd8"></script>
+<script src="js/24c-manette.js?v=f9d470f048"></script>
 <script src="js/24d-clavier.js?v=50e02e6979"></script>
 <script src="js/24e-touches.js?v=d4c82b4fb4"></script> <!-- (02/12/2026 : toutes les touches se reglent, camera, pause, marche, boutons de souris) --> <!-- (02/12/2026 : le jeu au clavier, ZQSD et les sorts a l'appui) -->
-<script src="js/25-interface.js?v=d590deabe5"></script>
+<script src="js/25-interface.js?v=6edf80dbca"></script>
 <script src="js/25b-ensembles.js?v=769a713cbe"></script>
 <script src="js/26-casino.js?v=7d52827103"></script>
 <script src="js/26b-casino-decor.js?v=285e3e9758"></script>
@@ -259,7 +259,7 @@
 <script src="js/29zzb-calendrier.js?v=7e13b44303"></script> <!-- (le calendrier de connexion du mois, des le 1er decembre 2026 : une case par jour de suite, la serie repart a 1 si l'on manque un jour ; 30/11/2026) -->
 <script src="js/29zzc-hud-b2.js?v=fe17c4615b"></script> <!-- (la barre du haut B2 : compteurs peints, icones toon, calendrier sans rond, carte des defis ; partie de Rorschach puis palier 11, 30/11/2026) -->
 <script src="js/29zzd-lots.js?v=7722b0f069"></script> <!-- (chantier fluidite, 01/12/2026 : les lots statiques, tout ce qui ne bouge pas regroupe en quelques gros maillages ; allume pour tous le 01/12/2026, se coupe par ?lots=0 dans l'adresse) -->
-<script src="js/29zze-mesure.js?v=dcb647177e"></script> <!-- (01/12/2026 : la mesure chez les joueurs, images par seconde lieu par lieu, dans la sauvegarde) -->
+<script src="js/29zze-mesure.js?v=500e6b42b9"></script> <!-- (01/12/2026 : la mesure chez les joueurs, images par seconde lieu par lieu, dans la sauvegarde) -->
 <script src="js/29zzf-souris.js?v=f090d68af6"></script> <!-- (01/12/2026 : la souris sans a-coup : plus de rayon a travers toute la scene a chaque mouvement de souris) -->
 <script src="js/29zzg-osa-refonte.js?v=1b1842794c"></script> <!-- (02/12/2026 : la refonte des invocations de l'Osamodas, a l'essai dans le mode test : le Lapino, les textes) -->
 <script src="js/29zzh-couronne-craq.js?v=27da57a0eb"></script> <!-- (02/12/2026 : la Couronne du Craqueleur Legendaire, un sort par classe, a l'essai dans le mode test) -->
@@ -322,7 +322,7 @@
 <script src="js/29zzzzr-donjon-butin.js?v=ca2efada30"></script>
 <script src="js/29zzzzw-vie-gardiens.js?v=51b363d54f"></script>
 <script src="js/29zzzy-marchande.js?v=6da363c0cf"></script> <!-- (la marchande de l'HDV : commandes et offres du jour, 23/12/2026) -->
-<script src="js/29zzzx-fluide.js?v=0b2f0acfb6"></script> <!-- (le jeu leger sur tablette et telephone, 22/12/2026) -->
+<script src="js/29zzzx-fluide.js?v=e361c6f0df"></script> <!-- (le jeu leger sur tablette et telephone, 22/12/2026) -->
 <script src="js/29zzzu-da-bois.js?v=304274fed4"></script> <!-- (la DA bois, le menu du haut et la barre de gauche, compte de Mathieu, 22/12/2026) -->
 <script src="js/29zzzzs-succes-gardiens.js?v=3ac695bfef"></script>
 <script src="js/29zzzzt-effets-dessines.js?v=cf12a080da"></script>
@@ -350,7 +350,7 @@
 <script src="js/29zzzzzh-cristaux-refaits.js?v=3cc23d6b73"></script>
 <script src="js/29zzzzzj-tetes-et-tenues.js?v=b258838d3d"></script>
 <script src="js/29zzzzzi-coiffes-basses.js?v=b9170cc149"></script>
-<script src="js/29zzzzzk-telephone.js?v=27a0c9c5bc"></script>
+<script src="js/29zzzzzk-telephone.js?v=7a986fdec2"></script>
 <script src="js/29zzzzzl-coffres-neufs.js?v=d30cf87ec4"></script>
 <script src="js/31-pepito.js?v=d5a751cb87"></script>
 <script src="js/32-tuto.js?v=e019907967"></script>

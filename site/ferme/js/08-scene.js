@@ -81,6 +81,7 @@ function appliquerGraphismes() {
   soleil.castShadow = G.ombres !== 'non';
   if (soleil.shadow.mapSize.x !== cote) { soleil.shadow.mapSize.set(cote, cote); if (soleil.shadow.map) { soleil.shadow.map.dispose(); soleil.shadow.map = null; } } /* (la carte d'ombres est refaite a sa nouvelle taille) */
   if (typeof contours !== 'undefined') Object.values(contours).forEach((m) => { m.visible = G.contours; }); /* les contours doublent presque tout le dessin */
+  if (typeof CONTOURS_DESSOUS !== 'undefined') Object.values(CONTOURS_DESSOUS).forEach((m) => { m.visible = G.contours; }); /* (ceux du dessous de l'ile, 10-ciel.js) */
   if (typeof CONTOUR !== 'undefined') CONTOUR.visible = G.contours; /* et ceux des pieces faites dans la page (Bouftous, arbaletes...) */
   if (typeof animerLanternes === 'function') animerLanternes.t = 0; if (typeof majLumieresBat === 'function') majLumieresBat.t = 0; /* (les lumieres de nuit se reposent tout de suite) */
   if (typeof cadrer === 'function') cadrer();

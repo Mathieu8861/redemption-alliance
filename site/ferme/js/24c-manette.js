@@ -317,7 +317,7 @@ const cmdResume = () => 'Automatique, en ce moment : ' + (commandesJeu.mode === 
 function commandesOptionsHtml() {
   const doigt = (typeof dg !== 'undefined' && dg.on) || matchMedia('(pointer: coarse)').matches, actif = doigt && commandesJeu.mode !== 'manette' ? 'doigt' : commandesJeu.mode;
   const t = (cle, attr, img, nom) => '<button class="cmd-tuile" ' + attr + ' aria-pressed="' + (actif === cle) + '"><img src="assets/icones/' + img + '.png" alt=""><b>' + nom + '</b><small>' + (actif === cle ? 'en ce moment' : 'régler') + '</small></button>';
-  return '<div id="dg-opt"><div class="hdv-section">Commandes</div><div class="cmd-tuiles">' + t('doigt', 'data-dg-ouvrir', 'opt-telephone', 'Téléphone') + t('manette', 'data-cmd-ouvrir="manette"', 'opt-manette', 'Manette') + t('souris', 'data-cmd-ouvrir="souris"', 'opt-souris', 'Souris et clavier') + '</div>' +
+  return '<div id="dg-opt"><div class="hdv-section">Commandes</div><div class="cmd-tuiles">' + t('doigt', 'data-dg-ouvrir', 'opt-telephone', DOIGT && !TEL ? 'Tablette' : 'Téléphone') + t('manette', 'data-cmd-ouvrir="manette"', 'opt-manette', 'Manette') + t('souris', 'data-cmd-ouvrir="souris"', 'opt-souris', 'Souris et clavier') + '</div>' +
     '<p class="hdv-aide" style="margin:6px 2px 0">Touche ce avec quoi tu joues pour régler tes commandes. Le jeu passe tout seul de la souris à la manette.</p></div>';
 }
 function cmdOptionsHtml() { return '<div id="cmd-opt"><div class="hdv-section">Commandes</div><div class="art">' + ico('opt-doigt') + '<div><b>Souris et clavier, ou manette</b><div class="desc">' + cmdResume() + '</div></div><div class="act"><button class="btn discret" data-cmd-ouvrir>Régler</button></div></div></div>'; }

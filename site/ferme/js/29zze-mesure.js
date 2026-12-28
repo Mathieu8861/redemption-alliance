@@ -7,13 +7,14 @@
    outils/fluidite_joueurs.py. Les compteurs repartent de zéro à chaque nouvelle version du jeu, pour ne pas mêler l'avant et l'après d'une mise à jour ;
    au-delà d'une heure dans un lieu ils sont divisés par deux (ce sont les dernières parties qui comptent).
    Les lieux : ferme, arene, ile, casino, donjon, cabane ; en combat, le genre du combat est ajouté (ferme:vague, arene:arene, donjon:donjon...). */
+const MESURE_REV = '.2812'; /* (28/12/2026 : le jeu a ete allege au doigt sans changer de version ; les compteurs repartent de zero, pour voir l'avant et l'apres. A changer a chaque allegement) */
 const MESURE = { t0: 0, note: 0, sauve: 0, L: null, ver: '', pret: false, periode: 30000 };
 function carteGraphique() { try { const gl = rendu.getContext(), e = gl.getExtension('WEBGL_debug_renderer_info'); return String(e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)).replace(/^ANGLE \((.*)\)$/, '$1').replace(/ \(0x[0-9a-fA-F]+\)/g, '').replace(/ Direct3D11 vs_5_0 ps_5_0/, '').slice(0, 90); } catch (e) { return '?'; } }
 function mesurerJoueur() {
   const t = performance.now(), dt = t - (MESURE.t0 || t); MESURE.t0 = t;
   if (typeof S_ === 'undefined' || !S_ || !S_.cases || (typeof MODE_TEST !== 'undefined' && MODE_TEST && !window.__mesureEnTest) || enAccueil || document.hidden || !(dt > 0) || dt > 1000 || enPause) return; /* (un onglet qui revient, une pause, l'accueil : pas une mesure) */
   if (!MESURE.pret) { /* (au premier passage dans une partie : reprendre les compteurs de la sauvegarde s'ils sont de cette version du jeu) */
-    MESURE.pret = true; const meta = document.querySelector('meta[name="version-jeu"]'); MESURE.ver = meta ? meta.content : '';
+    MESURE.pret = true; const meta = document.querySelector('meta[name="version-jeu"]'); MESURE.ver = (meta ? meta.content : '') + MESURE_REV;
     const m = S_.mesure; MESURE.L = m && m.ver === MESURE.ver && m.L && typeof m.L === 'object' ? m.L : {}; MESURE.note = t; MESURE.sauve = t; }
   const cle = lieu + (typeof combat !== 'undefined' && combat ? ':' + (combat.genre || 'combat') : '');
   let c = MESURE.L[cle]; if (!c) c = MESURE.L[cle] = [0, 0, 0, 0]; /* (secondes, images, images de plus de 33 ms, à-coups de plus de 100 ms) */
