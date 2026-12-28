@@ -136,3 +136,9 @@ html.tel-neuf #hud.hud.en-combat.doigt.dg-a .combat-perso:has(> .pot-labo:not([h
 @media (max-height: 500px) { .pf-carte { padding: 24px 14px 12px; } .pf-image { height: 84px; } .pf-image img { width: 100px; height: 78px; } .pf-carte.rate .pf-image { height: 66px; } .pf-carte.rate .pf-image img { width: 76px; height: 58px; } }
 @media (orientation: landscape) { html.tel-neuf #peche-bouton { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); } }
 @media (orientation: portrait) { html.tel-neuf #peche-bouton { bottom: calc(112px + env(safe-area-inset-bottom, 0px)); } }
+/* Le panneau « Mode test » de Mathieu (28/12/2026) : il prenait un tiers de l'ecran et cachait le joystick ; replie en pastille, un toucher l'ouvre, un bouton touche le referme (29zzzzzk-telephone.js). */
+html.tel-neuf #bandeau-test > b { font-size: .68rem; line-height: 1; white-space: nowrap; text-align: center; cursor: pointer; }
+html.tel-neuf #bandeau-test:not(.ouvert), html.tel-neuf body:has(.hud.en-combat.doigt) #bandeau-test:not(.ouvert) { left: var(--tg); top: 34%; width: auto; padding: 8px 9px; border-radius: 11px; transform: translateY(-50%); }
+html.tel-neuf #bandeau-test:not(.ouvert) > *:not(b) { display: none; }
+html.tel-neuf #bandeau-test.ouvert, html.tel-neuf body:has(.hud.en-combat.doigt) #bandeau-test.ouvert { left: var(--tg); z-index: 45; }
+html.tel-neuf #bandeau-test.ouvert > b { padding: 7px 0; }

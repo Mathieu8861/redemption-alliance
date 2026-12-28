@@ -62,6 +62,8 @@ function telNeuf() {
   const sig = TEL_NEUF.tiroir.some((id) => { const x = $(id), n = x && !x.hidden && x.querySelector('.tuile b'); return n && !n.hidden && n.textContent.trim() && n.textContent.trim() !== '0'; }); $('b-plus').classList.toggle('signal', !!sig);
   if ($('tuto') && $('tuto').offsetParent) telPlus(true); /* (le tuto montre du doigt des boutons du tiroir) */
 }
+/* le panneau du mode test, replie en pastille (css/telephone.css) : son titre l'ouvre et le ferme, toucher un de ses boutons le referme */
+document.addEventListener('click', (e) => { const p = e.target && e.target.closest && e.target.closest('#bandeau-test'); if (!p || !document.documentElement.classList.contains('tel-neuf')) return; if (!p.classList.contains('ouvert')) p.classList.add('ouvert'); else if (e.target.closest('button') || e.target.closest('b')) setTimeout(() => p.classList.remove('ouvert'), 60); });
 /* « FUIR » EN DEUX TOUCHERS (28/12/2026) : il est a un doigt des reglages, et la vague partait au premier toucher ; le bouton demande « Sûr ? » pendant 2,5 s. La souris et le clavier gardent un seul clic */
 window.addEventListener('click', (e) => { const b = e.target && e.target.closest && e.target.closest('#b-fuir'); if (!b || !combat || combat.fin || !document.documentElement.classList.contains('tel-neuf') || b.dataset.sur) return; e.preventDefault(); e.stopImmediatePropagation();
   const t = b.textContent; b.dataset.sur = '1'; b.textContent = 'Sûr ?'; setTimeout(() => { delete b.dataset.sur; if (b.textContent === 'Sûr ?') b.textContent = t; }, 2500); }, true);
