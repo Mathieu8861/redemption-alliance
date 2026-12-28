@@ -29,7 +29,7 @@ const CADEAU_NOEL = [
   [90, 'normal', () => resN(RARES_NOEL, 3, 8)],
   [70, 'normal', () => { const t = unDe(POTS_NOEL.filter((x) => POTS[x])), n = hasardN(3, 5); S_.pots = S_.pots || {}; S_.pots[t] = (S_.pots[t] || 0) + n; return { ico: 'pot-' + t, n, t: (n > 1 ? POTS[t].court : POTS[t].nom).toLowerCase() }; }],
   [50, 'normal', () => { const d = hasardN(0, 2); if (d === 0) { S_.pieges = (S_.pieges || 0) + 3; return { ico: 'deco-piege_dents', n: 3, t: 'pièges à dents' }; }
-    if (d === 1) { S_.acier = (S_.acier || 0) + 20; return { ico: 'carreaux-acier', n: 20, t: 'carreaux d\'acier' }; } S_.boucliers = (S_.boucliers || 0) + 1; return { ico: 'bouclier-ecailles', n: 1, t: 'bouclier de carapace' }; }],
+    if (d === 1 && !sansAcier()) { S_.acier = (S_.acier || 0) + 20; return { ico: 'carreaux-acier', n: 20, t: 'carreaux d\'acier' }; } S_.boucliers = (S_.boucliers || 0) + 1; return { ico: 'bouclier-ecailles', n: 1, t: 'bouclier de carapace' }; }],
   [30, 'normal', () => { if (Math.random() < 0.5) { S_.charbon = (S_.charbon || 0) + 10; return { ico: 'charbon-bois', n: 10, t: 'charbons de bois' }; } S_.poudreOs = (S_.poudreOs || 0) + 10; return { ico: 'poudre-os', n: 10, t: 'poudres d\'os' }; }],
   [30, 'normal', () => resN(['brassard_vsa'], 1, 1)],
   /* les lots moyens (32 %) */

@@ -327,7 +327,7 @@ const ACTIONS = {
       caseForge.type = id; const u = paysanMesh.userData; if (u.cellule === caseForge || caseIci(paysanMesh.position.x, paysanMesh.position.z) === caseForge) { const v = voisins(caseForge).find((c) => PASSABLE[c.type]); if (v) { const q = posCase(v); paysanMesh.position.set(q.x, q.y, q.z); u.cellule = v; } }
       rendreCase(caseForge.id); construireBatiments(); sauver(); fermerModale(); rendreHaut(); if (id === 'atelier') { toast('L\'atelier est construit, près de ta grange : touche-le pour fabriquer.', 'or'); ouvrirAtelier(); return; }
       if (id === 'tourMeteo' && typeof ouvrirTourMeteo === 'function') { toast('La tour météo est construite : touche-la pour fabriquer et lancer tes ballons.', 'or'); ouvrirTourMeteo(); return; }
-      if (id === 'atelierTours' && typeof ouvrirAtelierTours === 'function') { toast('L\'atelier des tours est construit, près de ta grange : touche-le pour améliorer les tours de ton château.', 'or'); ouvrirAtelierTours('fab'); return; }
+      if (id === 'atelierTours' && typeof ouvrirAtelierTours === 'function') { toast('L\'atelier des tours est construit, près de ta grange : touche-le pour ' + ((typeof tsIci === 'function' && tsIci()) ? 'choisir la spécialisation de tes tours.' : 'améliorer les tours de ton château.'), 'or'); ouvrirAtelierTours('fab'); return; }
       if (id === 'eveil') { toast('Le sanctuaire de l\'éveil est construit, près de ta grange : touche-le pour éveiller tes légendaires.', 'or'); ouvrirEveil(); return; }
       if (id === 'concasseur') { toast('Le concasseur est construit, près de ta grange : touche-le pour broyer tes pièces contre des runes.', 'or'); ouvrirConcasseur(); return; }
       if (id === 'tourFilet') { toast('La tour à filets est construite, près de ta grange. Elle est froide : touche-la pour lui verser du charbon de bois ou de la tourbe. Tu peux la déplacer avec Aménager.', 'or'); ouvrirFeuTour(); return; } toast('L\'atelier de forgemagie est construit, près de ta grange : touche-le pour forger tes pièces avec tes runes.', 'or'); ouvrirForge(); return; }
@@ -402,7 +402,7 @@ const ACTIONS = {
       if (cible.type !== 'libre' || (S_.sauvage && S_.sauvage.id === cible.id)) { toast('Il faut une case d\'herbe libre.', 'alerte'); return; }
       const deja = inaccessibles(), avant = avantCases([src, cible]); src.type = 'libre'; cible.type = 'tour'; if (refuserSiBloque(deja, avant)) return;
       if (S_.bats && S_.bats['tour:' + src.id]) { S_.bats['tour:' + cible.id] = S_.bats['tour:' + src.id]; delete S_.bats['tour:' + src.id]; } /* ses degats le suivent */
-      cible.prixPaye = src.prixPaye; delete src.prixPaye; cible.niv = src.niv; delete src.niv; if (src.slot != null) { cible.slot = src.slot; delete src.slot; } /* (son emplacement de l'atelier des tours la suit) */ rendreCase(src.id); rendreCase(cible.id); construireTours(); toast('La tour a déménagé.', 'or'); aDeplacer = { tour: cible }; majBandeau(); sauver(); return;
+      cible.prixPaye = src.prixPaye; delete src.prixPaye; cible.niv = src.niv; delete src.niv; if (src.ts) { cible.ts = src.ts; delete src.ts; } /* (son niveau et ses specialisations, 29zzzzzo) */ if (src.slot != null) { cible.slot = src.slot; delete src.slot; } /* (son emplacement de l'atelier des tours la suit) */ rendreCase(src.id); rendreCase(cible.id); construireTours(); toast('La tour a déménagé.', 'or'); aDeplacer = { tour: cible }; majBandeau(); sauver(); return;
     }
     const type = aDeplacer && aDeplacer.bat; if (!type) return;
     const o = blocBati(type), cote = type === 'grange' && aChateau() ? COTE_CHATEAU : 0, cells = essaiPose(type, cible, cote, cote); /* (le chateau se pose toujours en 5 x 5 : un ancien de 4 x 4 s'agrandit en demenageant) */
@@ -419,7 +419,7 @@ const ACTIONS = {
     const cells = essaiChateau(p); majApercuChateau(cells); chateauVise = cells;
     if (!cells) { toast('Pas la place ici : il faut ' + coteChateau() + ' x ' + coteChateau() + ' cases d\'herbe libres, au même niveau (ta grange et tes tours comptent comme libres : elles fusionnent).', 'alerte'); return; }
     const cout = AMELIOS.find((x) => x.id === 'qg').couts[4];
-    ouvrirModale('chateau', entete('Le château de Redemption') + '<p class="hdv-aide">Ta grange et tes 4 tours de défense fusionnent ici, sur les cases en vert : 12 000 PV, et ses 4 tours tirent comme des tours niveau 6. Tu pourras le déplacer et le tourner avec Aménager.</p>' +
+    ouvrirModale('chateau', entete('Le château de Redemption') + '<p class="hdv-aide">Ta grange et tes 4 tours de défense fusionnent ici, sur les cases en vert : 12 000 PV, et ' + ((typeof tsIci === 'function' && tsIci()) ? 'tes tours gardent leur niveau et leurs spécialisations' : 'ses 4 tours tirent comme des tours niveau 6') + '. Tu pourras le déplacer et le tourner avec Aménager.</p>' +
       '<div class="act-bas"><button class="btn discret" data-chateau="ailleurs">Choisir ailleurs</button><button class="btn kamas" data-chateau="batir"' + (S_.kamas < cout ? ' disabled' : '') + '>Bâtir · ' + fmt(cout) + ' ' + KAMA + '</button></div>');
   },
   batirChateau() {
@@ -434,7 +434,7 @@ const ACTIONS = {
     anciennes.concat(cells).forEach((c) => rendreCase(c.id));
     mode = null; chateauVise = null; majApercuChateau(null); fermerModale(); majBandeau();
     construireBatiments(); rendreCasesBulles(); rendreHaut(); sauver();
-    toast('Le château de Redemption est bâti ! Ta grange et tes 4 tours ne font plus qu\'un : 12 000 PV, et ses 4 tours tirent comme des tours niveau 6.', 'or');
+    toast('Le château de Redemption est bâti ! Ta grange et tes 4 tours ne font plus qu\'un : 12 000 PV' + ((typeof tsIci === 'function' && tsIci()) ? '.' : ', et ses 4 tours tirent comme des tours niveau 6.'), 'or');
   },
   rangerDeco() { /* Ranger : la decoration (ou l'arbre) choisie part dans « Mes décorations », sa case redevient de l'herbe */
     S_.decos = S_.decos || {};

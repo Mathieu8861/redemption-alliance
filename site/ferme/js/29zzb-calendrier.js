@@ -113,7 +113,7 @@ function calObjet(R) { const [type, a, b] = R;
     case 'kamas': { const v = calKamasNiv(a); return { ico: 'kama', q: calCourt(v), t: fmt(v) + ' kamas' }; }
     case 'res': return { ico: a, q: '×' + b, t: b + ' ' + nomRessources(a, b) };
     case 'pot': return { ico: 'pot-' + a, q: '×' + b, t: b + ' ' + (CAL_POTS[a] || 'pots') };
-    case 'acier': return { ico: 'carreaux-acier', q: '×' + a, t: a + ' carreaux d\'acier' };
+    case 'acier': if (sansAcier()) return { ico: 'kama', q: fmt(a * 400), t: fmt(a * 400) + ' kamas' }; return { ico: 'carreaux-acier', q: '×' + a, t: a + ' carreaux d\'acier' };
     case 'boucliers': return { ico: 'bouclier-ecailles', q: '×' + a, t: a > 1 ? a + ' boucliers de carapace' : 'un bouclier de carapace' };
     case 'boucliersVsa': return { ico: 'bouclier-vsa', q: '×' + a, t: a > 1 ? a + ' boucliers anti-VSA' : 'un bouclier anti-VSA' };
     case 'coffre': { const C = COFFRES_CAL[a]; return { ico: C.ico, q: ({ commun: 'Coffre', rare: 'Rare', precieux: 'Précieux', legendaire: 'Légendaire', ressources: 'Ressources' })[a], t: C.nom.replace(/^Coffre/, 'un coffre').replace('un coffre de l\'Avent', 'un coffre de l\'Avent') }; }
@@ -129,7 +129,7 @@ function calDonner(R) { const [type, a, b] = R; S_.grange = S_.grange || {}; S_.
     case 'kamas': S_.kamas += calKamasNiv(a); break;
     case 'res': S_.grange[a] = (S_.grange[a] || 0) + b; break;
     case 'pot': S_.pots[a] = (S_.pots[a] || 0) + b; break;
-    case 'acier': S_.acier = (S_.acier || 0) + a; break;
+    case 'acier': if (sansAcier()) { S_.kamas += a * 400; break; } S_.acier = (S_.acier || 0) + a; break;
     case 'boucliers': S_.boucliers = (S_.boucliers || 0) + a; break;
     case 'boucliersVsa': S_.boucliersVsa = (S_.boucliersVsa || 0) + a; break;
     case 'coffre': rangerCoffre('calendrier', { rang: a }, true); break;

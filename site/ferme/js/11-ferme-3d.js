@@ -503,7 +503,7 @@ function assurerChateau() {
   }).catch((e) => { console.warn('Château', e); chateauCharge = null; });
   return chateauCharge;
 }
-const manqueChateau = () => { const L = S_.cases.filter((c) => c.type === 'tour'); return L.length < TOURS_MAX ? 'Construis d\'abord tes ' + TOURS_MAX + ' tours de défense' : L.some((c) => nivTour(c) < 4) ? 'Monte d\'abord tes ' + TOURS_MAX + ' tours au niveau 5' : ''; };
+const manqueChateau = () => { const L = S_.cases.filter((c) => c.type === 'tour'); return L.length < TOURS_MAX ? 'Construis d\'abord tes ' + TOURS_MAX + ' tours de défense' : L.some((c) => nivTour(c) < 4) ? 'Monte d\'abord tes ' + TOURS_MAX + ' tours au niveau ' + (typeof tsIci === 'function' && tsIci() ? 50 : 5) : ''; };
 function essaiChateau(cible) { /* 5 x 5 cases autour de la case touchee (le carre centre sur elle d'abord) : herbe libre, ou la grange et les tours, au meme niveau */
   const ok = (c) => c && (c.type === 'libre' || c.type === 'grange' || c.type === 'tour') && !(S_.sauvage && S_.sauvage.id === c.id) && memeNiveau(c, cible);
   const N = coteChateau(), m = (N - 1) / 2; let decal = []; for (let a = 0; a < N; a++) for (let b = 0; b < N; b++) decal.push([a, b]); decal.sort((p, q) => Math.hypot(p[0] - m, p[1] - m) - Math.hypot(q[0] - m, q[1] - m));

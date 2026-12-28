@@ -21,9 +21,6 @@ if (P12_LA) {
     [RES_MONSTRES, VENDABLES].forEach((L) => { const i = L.indexOf(PAR_ID.brassard_vsa); L.splice(i >= 0 ? i : L.length, 0, t); }); if (S_ && S_.cours && !S_.cours[id]) S_.cours[id] = 1; }); };
   if (SORTIE_P12) ouvrirRes12();
   { const entrer12 = entrerModeTest; entrerModeTest = function () { const r = entrer12.apply(this, arguments); if (MODE_TEST) ouvrirRes12(); return r; }; }
-  /* la suie et la cire brulent bien : un charbon pour la tour a filets, sans kamas (29e-combustible.js) */
-  RECETTES_DEV_ATELIER.push({ id: 'charbon_suie', nom: 'Charbon de suie', donne: 10, stock: 'charbon', il: [['suie_grasse', 3], ['cire_cave', 2]], ico: 'charbon-bois', minuscule: 'charbons de bois',
-    apres: '. Verse-les dans ta tour à filets : touche-la.', desc: 'De la suie des Sous-sols liée à la cire : le même feu que le charbon de bois pour ta tour à filets, sans dépenser un kama.' });
 
   /* ---- les bonus en combat (une fois par combat : l'equipement ne change pas en plein combat) ---- */
   const p12 = () => { if (!combat) return {}; if (!combat.p12b) { const c = caracs(); combat.p12b = { parade: c.parade, riposte: c.riposte, meche: c.meche, n: 0, cd: 0, rip: 0 }; } return combat.p12b; };

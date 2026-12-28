@@ -96,14 +96,15 @@ const nomAt2 = (id, q) => (id === 'laine' ? (q > 1 ? 'Laines' : 'Laine') + ' (au
 const prendreAt2 = (id, q) => { if (id !== 'laine') { S_.grange[id] -= q; return; } LAINES_AT2.forEach((l) => { const n = Math.min(q, S_.grange[l] || 0); if (n > 0) { S_.grange[l] -= n; q -= n; } }); };
 const manqueRes = (res) => res.filter(([id, q]) => !MODE_TEST && stockAt2(id) < q);
 const ligneRes = (res) => { const m = manqueRes(res); return m.length ? 'Il te manque : <span style="color:var(--rouge)">' + m.map(([id, q]) => fmt(q - stockAt2(id)) + ' ' + nomAt2(id, q - stockAt2(id))).join(', ') + '</span>' : 'Tes ressources sont dans ta grange ✓'; };
-{ const etatAv = etatAmelio; etatAmelio = function (id) { if (id === 'atelierTours' && niv(id) === 0 && (!aChateau() || niveau(S_.xp) < AT2.bati.niv) && !MODE_TEST) return { e: 'bloque' }; const r = etatAv.apply(this, arguments); if (id === 'atelierTours' && r.e === 'dispo' && manqueRes(AT2.bati.res).length) r.ok = false; return r; }; }
+{ const etatAv = etatAmelio; etatAmelio = function (id) { if (id === 'atelierTours' && niv(id) === 0 && ((!AT2.bati.libre && !aChateau()) || niveau(S_.xp) < AT2.bati.niv) && !MODE_TEST) return { e: 'bloque' }; const r = etatAv.apply(this, arguments); if (id === 'atelierTours' && r.e === 'dispo' && manqueRes(AT2.bati.res).length) r.ok = false; return r; }; }
 { const artAv = artAmelio; artAmelio = function (a) { let h = artAv.apply(this, arguments); if (a.id !== 'atelierTours' || niv(a.id)) return h;
+  if (AT2.bati.libre) return h; /* (les tours sans plafond, 29zzzzzo : ni chateau ni ressources) */
   const res = '<p class="a-desc">Et 10 ressources de chaque palier, du 1 au 8 (laine au choix). ' + ligneRes(AT2.bati.res) + '</p>';
   if (!aChateau() && !MODE_TEST) h = h.replace(/<div class="a-achat">[\s\S]*<\/div><\/div>$/, '<div class="a-achat"><span class="a-etat">' + picto('cadenas', GRIS_PICTO) + 'Le château d\'abord</span></div></div>');
   else if (manqueRes(AT2.bati.res).length) h = h.replace(/(<button class="btn kamas" data-amelio="atelierTours")/, '$1 disabled');
   return h.replace('<div class="a-achat">', res + '<div class="a-achat">'); }; }
 { const amAv = ACTIONS.amelio; ACTIONS.amelio = function (id) { if (id !== 'atelierTours') return amAv.apply(this, arguments);
-  if (niv(id) === 0 && !MODE_TEST) { if (!aChateau()) { toast('Il faut d\'abord le château.', 'alerte'); return; } if (manqueRes(AT2.bati.res).length) { toast('Il te manque des ressources dans ta grange.', 'alerte'); return; } }
+  if (niv(id) === 0 && !MODE_TEST) { if (!AT2.bati.libre && !aChateau()) { toast('Il faut d\'abord le château.', 'alerte'); return; } if (manqueRes(AT2.bati.res).length) { toast('Il te manque des ressources dans ta grange.', 'alerte'); return; } }
   const n0 = niv(id), r = amAv.apply(this, arguments); if (n0 === 0 && niv(id) > 0 && !MODE_TEST) { AT2.bati.res.forEach(([rid, q]) => prendreAt2(rid, q)); rendreGrange(); sauver(); } return r; }; }
 /* ---------- LES CARTES DE FABRICATION AU STYLE DE L'ATELIER (17/12/2026, « les nouveaux batiments / nouvelles recettes / créations, tu les as fait dans
    l'ancien style, faut les faire dans le nouveau comme l'atelier d'aujourd'hui », Mathieu) : la carte d'une recette de l'atelier (ouvrirAtelier, 03-equipements.js,
@@ -214,11 +215,11 @@ function carreauVolant(de, vers, coul, k, fin) { const fl = boite(0.07 * k, 0.07
   effets.push((dt) => { u += dt * 22 / Math.max(4, L); fl.position.lerpVectors(de, vers, Math.min(1, u)); if (u >= 1) { jeter(fl); if (fin) fin(); return true; } }); }
 function lancerUltiArb() {
   if (!ultiArbPret()) return; const A = at2(), c0 = combat; if (c0.ultiArb) { toast('L\'ulti de l\'arbalète est déjà parti pendant cette vague.'); return; }
-  if (A.fsp <= 0 && !MODE_TEST) { toast('Il te faut une flèche spéciale (atelier des tours).', 'alerte'); return; }
+  const libre = MODE_TEST || sansAcier(); if (A.fsp <= 0 && !libre) { toast('Il te faut une flèche spéciale (atelier des tours).', 'alerte'); return; }
   const sp = speAt(), D = Math.max(80, degatsArbalete() || 0), O = origineArb(), ok = () => combat === c0 && !c0.fin;
   const cible = sp.id === 'geants' ? (actifsAt().filter((m) => m.d.boss).sort((a, b) => b.pv - a.pv)[0] || actifsAt().sort((a, b) => b.pv - a.pv)[0]) : groupeAtelierTours(2 * S);
   if (!cible && sp.id !== 'givre') { toast('Aucun monstre à viser.'); return; }
-  c0.ultiArb = true; if (!MODE_TEST) A.fsp--; sauver(); son('quete'); chiffre(sp.ulti + ' !', new T.Vector3(O.x, O.y + 1.2, O.z), 'perso');
+  c0.ultiArb = true; if (!libre) A.fsp--; sauver(); son('quete'); chiffre(sp.ulti + ' !', new T.Vector3(O.x, O.y + 1.2, O.z), 'perso');
   const P = cible ? new T.Vector3(cible.x, cible.m.position.y + 0.5, cible.z) : null;
   if (sp.id === 'perce') { const dx = P.x - O.x, dz = P.z - O.z, L0 = Math.hypot(dx, dz) || 1, ux = dx / L0, uz = dz / L0, bout = new T.Vector3(O.x + ux * 12 * S, P.y, O.z + uz * 12 * S);
     carreauVolant(O, bout, sp.couleur, 2.2, null); setTimeout(() => { if (!ok()) return; actifsAt().forEach((m) => { const px = m.x - O.x, pz = m.z - O.z, av = px * ux + pz * uz; if (av > 0 && av < 12 * S && Math.abs(px * uz - pz * ux) < S * 0.6) { blesser(m, D * 10, true, 'def'); pouf(m.x, m.m.position.y + 0.5, m.z, 2, sp.couleur); } }); }, 250); }
@@ -236,5 +237,5 @@ function lancerUltiArb() {
     b.innerHTML = '<span class="rond" id="arb-ulti-rond"><img class="trois-d" id="arb-ulti-img" src="assets/icones/arbalete.png?v=' + VERSION_MODELES + '" alt=""><span>Arbalète</span></span><small id="arb-ulti-etat">prêt</small>';
     b.addEventListener('click', (e) => { e.stopPropagation(); lancerUltiArb(); }); z.appendChild(b); };
   coller(); setInterval(() => { if (!atToursIci()) return; coller(); const b = $('b-arb-ulti'); if (!b) return; const vis = ultiArbPret(); b.hidden = !vis; if (!vis) return;
-    const A = at2(), sp = speAt(), fait = combat.ultiArb, sans = A.fsp <= 0 && !MODE_TEST, r = $('arb-ulti-rond'); r.style.setProperty('--teinte', sp.couleur); r.style.setProperty('--cd', fait || sans ? '100%' : '0%'); r.querySelector('span').textContent = sp.ulti; { const im = $('arb-ulti-img'), src = 'assets/icones/at-spe-' + sp.id + '-v2.png?v=' + VERSION_MODELES; if (im && im.getAttribute('src') !== src) im.setAttribute('src', src); }
-    $('arb-ulti-etat').textContent = fait ? 'fait' : sans ? 'sans flèche' : 'prêt (' + A.fsp + ')'; }, 300); }
+    const A = at2(), sp = speAt(), fait = combat.ultiArb, libre = MODE_TEST || sansAcier(), sans = A.fsp <= 0 && !libre, r = $('arb-ulti-rond'); r.style.setProperty('--teinte', sp.couleur); r.style.setProperty('--cd', fait || sans ? '100%' : '0%'); r.querySelector('span').textContent = sp.ulti; { const im = $('arb-ulti-img'), src = 'assets/icones/at-spe-' + sp.id + '-v2.png?v=' + VERSION_MODELES; if (im && im.getAttribute('src') !== src) im.setAttribute('src', src); }
+    $('arb-ulti-etat').textContent = fait ? 'fait' : sans ? 'sans flèche' : libre ? 'prêt' : 'prêt (' + A.fsp + ')'; }, 300); }

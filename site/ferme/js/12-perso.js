@@ -799,7 +799,7 @@ function construireTours() {
   S_.cases.filter((c) => c.type === 'tour').forEach((c) => { const q = posCase(c), g = MODELES.tour1 ? modeleTourNiv(c) : modeleTour(); poser(g, q.x, q.y, q.z); marquer(g, c.id); g.userData.cd = Math.random() * CADENCE_TOUR; toursMesh.push(g); });
   const o = aChateau() && MODELES.arbalete5 && blocBati('grange'); /* les 4 tours du chateau-grange : une baliste niveau 5 sur chaque plate-forme, qui tire comme une tour niveau 6 (TOUR_CHATEAU) */
   const kc = o ? echChateau() : 1; /* (le chateau de 5 x 5 : tout est agrandi d'un quart) */
-  if (o) [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => { const [dx, dz] = tourne(sx * COIN_CHATEAU * kc, sz * COIN_CHATEAU * kc, rotDe('grange')), g = new T.Group(), ar = arbaleteNiv(5); ar.scale.setScalar(1.15 * kc); g.add(ar);
+  if (o) [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => { const [dx, dz] = tourne(sx * COIN_CHATEAU * kc, sz * COIN_CHATEAU * kc, rotDe('grange')), g = new T.Group(), arP = window.tsArmeChateau && window.tsArmeChateau([[-1, -1], [1, -1], [-1, 1], [1, 1]].findIndex((x) => x[0] === sx && x[1] === sz)) /* (l'arme de son palier, 29zzzzzo) */, ar = arP || arbaleteNiv(5); ar.scale.setScalar(arP ? kc : 1.15 * kc); g.add(ar);
     g.userData.tete = ar.userData.tete; g.userData.pointe = ar.userData.pointe; poser(g, o.x + dx, o.y + Y_TOURS_CHATEAU * kc, o.z + dz); const c = caseIci(o.x + dx, o.z + dz); marquer(g, c ? c.id : o.c0.id);
     g.userData.chateau = true; g.userData.ct = { niv: 6, slot: [[-1, -1], [1, -1], [-1, 1], [1, 1]].findIndex((x) => x[0] === sx && x[1] === sz) }; g.userData.cd = Math.random() * CADENCE_TOUR; toursMesh.push(g); });
   if (S_.bats) majFeux(true);
@@ -841,10 +841,10 @@ function majTours(dt, s) {
   toursMesh.forEach((g, k) => {
     if (enRuine(g.userData.chateau ? 'grange' : 'tour:' + g.userData.cellule)) return; /* (les tours du chateau-grange tombent avec lui) */
     if (g.userData.sabote > 0) { if (majTourSabotee(g, dt)) return; } /* (un Saboteur de VSA l'a bloquee, 19-raids.js, 15/11/2026) */
-    const t = g.userData.tete, pos = g.position, ct = MODE_TEST && ETAT_TEST.tours ? { niv: ETAT_TEST.tours } : g.userData.chateau ? g.userData.ct || TOUR_CHATEAU : caseTour(g.userData.cellule); /* (le mode test : un niveau force pour toutes) */
+    const t = g.userData.tete, pos = g.position, ct = MODE_TEST && ETAT_TEST.tours ? { niv: Math.min(6, ETAT_TEST.tours), nt: ETAT_TEST.tours > 6 ? ETAT_TEST.tours : 0 } : g.userData.chateau ? g.userData.ct || TOUR_CHATEAU : caseTour(g.userData.cellule); /* (le mode test : un niveau force pour toutes) */
     g.userData.cd = Math.max(0, g.userData.cd - dt);
     const v = voleurCiblable() && Math.hypot(voleur.m.position.x - pos.x, voleur.m.position.z - pos.z) < porteeTour(ct) ? voleur : null;
-    const mo = !v && combat ? monstreAViser(pos, porteeTour(ct)) : null, cible = v ? v.m.position : mo ? mo.m.position : null;
+    const mo = !v && combat ? (window.tsViser && window.tsViser(ct, pos)) /* (la Tueuse de geants vise d'abord les boss, 29zzzzzo) */ || monstreAViser(pos, porteeTour(ct)) : null, cible = v ? v.m.position : mo ? mo.m.position : null;
     let ang = GRAPH.decor === false ? t.rotation.y : Math.sin(s * 0.5 + k * 2) * 1.4; if (cible) ang = Math.atan2(cible.x - pos.x, cible.z - pos.z); /* (sans les animations du decor, elle ne guette plus : elle ne tourne que vers une cible) */
     let d = ang - t.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); t.rotation.y += d * Math.min(1, dt * (cible ? 7 : 1.2));
     if (!cible || g.userData.cd > 0 || Math.abs(d) > 0.2) return;
@@ -852,8 +852,8 @@ function majTours(dt, s) {
     majTours.vide = false; S_.fleches--; g.userData.cd = cadenceTour(ct); son('arc', null, -6); /* (les tours : l'arc, plus bas que celui du perso) */
     const de = new T.Vector3(); g.userData.pointe.getWorldPosition(de); const vers = cible.clone(); vers.y += mo ? 0.5 : 0.8;
     const ch = mo && typeof tirCharge === 'function' ? tirCharge(ct) : null; /* (la fleche chargee de la specialisation du chateau, 29zzzb-atelier-tours.js) */
-    const fl = ch ? boite(0.07, 0.07, 0.7, ch.couleur) : boite(0.035, 0.035, 0.5, (window.couleurBotteP12 && window.couleurBotteP12()) || '#d9c08a'); scene.add(fl); fl.position.copy(de); fl.lookAt(vers); let u = 0;
-    effets.push((dt2) => { u += dt2 / 0.3; fl.position.lerpVectors(de, vers, Math.min(1, u)); if (ch && Math.random() < 0.5) pouf(fl.position.x, fl.position.y, fl.position.z, 1, ch.couleur); if (u >= 1) { jeter(fl); if (mo) { if (typeof toucheTour === 'function') toucheTour(mo, ct, ch, pos); else blesser(mo, degatsTour(ct), false, 'def'); } else blesserVoleur(degatsTour(ct), 'Une tour de défense fait fuir le voleur de VSA !'); return true; } });
+    const fl = ch ? boite(ch.fine ? 0.05 : 0.07, ch.fine ? 0.05 : 0.07, ch.fine ? 0.6 : 0.7, ch.couleur) : boite(0.035, 0.035, 0.5, '#d9c08a'); scene.add(fl); fl.position.copy(de); fl.lookAt(vers); let u = 0;
+    effets.push((dt2) => { u += dt2 / 0.3; fl.position.lerpVectors(de, vers, Math.min(1, u)); if (ch && !ch.fine && Math.random() < 0.5) pouf(fl.position.x, fl.position.y, fl.position.z, 1, ch.couleur); if (u >= 1) { jeter(fl); if (mo) { if (typeof toucheTour === 'function') toucheTour(mo, ct, ch, pos); else blesser(mo, degatsTour(ct), false, 'def'); } else blesserVoleur(window.degVoleurTour ? window.degVoleurTour(ct) : degatsTour(ct), 'Une tour de défense fait fuir le voleur de VSA !'); return true; } });
   });
 }
 function artTour() {

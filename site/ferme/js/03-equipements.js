@@ -433,11 +433,14 @@ const RECETTES_ATELIER = [{ id: 'acier', nom: 'Carreaux d\'acier', donne: 30, il
     apres: '. Lève-le depuis ta grange quand tu veux : 2 h sans simu ni voleur de VSA.',
     desc: 'Le bouclier anti-VSA, sans payer 50 000 kamas : 2 h sans simu ni voleur de VSA. Il va dans ta réserve, et se lève depuis ta grange quand tu veux.' }];
 const BOUCLIER_BASE = 0.2, nomQG = () => (niv('qg') >= 5 ? 'ton château' : 'ta grange'), bouclierPret = () => { const r = S_.bouclierPose ? BOUCLIER_BASE : 0; S_.bouclierPose = false; return r; }; /* (pose avant la vague : il part avec elle) */
-const acierPret = () => niv('arbalete') >= 6 && !!S_.acierCharge && (S_.acier || 0) > 0;
+/* (les tours sans plafond, 29zzzzzo : plus de carreaux d'acier) */
+const sansAcier = () => typeof tsIci === 'function' && tsIci() && !!S_.tsp;
+const acierPret = () => !sansAcier() && niv('arbalete') >= 6 && !!S_.acierCharge && (S_.acier || 0) > 0;
 /* L'INTERRUPTEUR DES CARREAUX D'ACIER (09/11/2026, « c'est nous qui decidons quand on les equipe ; si ca les tire sur un boss niveau 30, t'as le seum ;
    un petit bouton activer, desactiver, dans la grange et dans la vague », Mathieu) : le meme reglage dans la fenetre des vagues (et son onglet des boss),
    la grange et l'atelier. Il reste tel quel d'une vague a l'autre, et se coupe tout seul quand il n'y a plus de carreaux. */
 function blocAcier() {
+  if (sansAcier()) return '';
   const nA = S_.acier || 0, on = !!S_.acierCharge && nA > 0;
   return '<div class="acier-bloc' + (on ? ' on' : '') + '"><img src="assets/icones/carreaux-acier.png?v=' + VERSION_MODELES + '" alt=""><span class="vg-txt"><b>Carreaux d\'acier</b> (' + fmt(nA) + ')<small>' +
     (!nA ? 'Plus aucun : fabrique-en à l\'atelier.' : on ? 'Activés : deux fois les dégâts, ils traversent' : 'Désactivés : la baliste tire ses carreaux normaux') + '</small></span>' +
@@ -480,7 +483,7 @@ function ouvrirAtelier() {
   const n6 = niv('arbalete') >= 6, nA = S_.acier || 0;
   const baliste = n6 ? blocAcier()
     : '<p class="hdv-aide">Il te faut la baliste d\'acier pour tirer ces carreaux : l\'arbalète de la grange au niveau 6 (HDV, Améliorer, niveau 95).</p>';
-  ouvrirModale('atelier', entete('L\'atelier') + '<p class="hdv-aide">' + (MODE_TEST ? 'Mode test : tu fabriques tout librement, sans ressources ni kamas.' : 'Tu y fabriques avec les ressources de ta grange (et parfois des kamas).') + '</p><div class="hdv-section">Fabriquer</div>' + RECETTES_ATELIER.filter((x) => (!x.dev || vsaDev()) && !x.fini).map(carte).join('') + '<div class="hdv-section">Ta baliste</div>' + baliste);
+  ouvrirModale('atelier', entete('L\'atelier') + '<p class="hdv-aide">' + (MODE_TEST ? 'Mode test : tu fabriques tout librement, sans ressources ni kamas.' : 'Tu y fabriques avec les ressources de ta grange (et parfois des kamas).') + '</p><div class="hdv-section">Fabriquer</div>' + RECETTES_ATELIER.filter((x) => (!x.dev || vsaDev()) && !x.fini).map(carte).join('') + (sansAcier() ? '' : '<div class="hdv-section">Ta baliste</div>' + baliste));
 }
 function fabriquer(id, fois) {
   const R = RECETTES_ATELIER.find((x) => x.id === id), G = S_.grange || {}; if (!R || (R.dev && !vsaDev()) || !niv('atelier') || amelioCachee('atelier')) return; fois = Math.max(1, fois | 0);
