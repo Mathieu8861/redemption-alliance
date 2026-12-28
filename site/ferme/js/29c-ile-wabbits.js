@@ -460,7 +460,9 @@ async function construireIleWabbits() {
   /* (24/11/2026, « quand on dezoome a mort, un grand espace bleu uniforme, puis du blanc ; les contours de l'ile deviennent de plus en plus sombres : prends le plus
      sombre et fais que tout ressemble a ca », Mathieu : la mer du large prend la couleur du dernier anneau (meme conversion que ses couleurs de sommets), elle
      est bien plus grande, un fond de la meme couleur remplace le blanc derriere, et on ne recule plus autant, ZOOM_MIN_LABO) */
-  const mer = new T.Mesh(new T.PlaneGeometry(1600, 1600), new T.MeshToonMaterial({ color: new T.Color(MER_LABO).convertSRGBToLinear(), gradientMap: grad })); mer.rotation.x = -Math.PI / 2; mer.position.y = -0.55; mer.receiveShadow = true; g.add(mer);
+  let mer, sol; const NEUF = LABO_NEUF; /* (28/12/2026, l'exterieur refait dans notre style, sur le compte de Mathieu : 29c2-labo-dehors.js) */
+  if (!NEUF) {
+  mer = new T.Mesh(new T.PlaneGeometry(1600, 1600), new T.MeshToonMaterial({ color: new T.Color(MER_LABO).convertSRGBToLinear(), gradientMap: grad })); mer.rotation.x = -Math.PI / 2; mer.position.y = -0.55; mer.receiveShadow = true; g.add(mer);
   const haut = new T.Mesh(new T.PlaneGeometry(1600, 1600), new T.MeshBasicMaterial({ color: '#7fd8c4', transparent: true, opacity: 0.14, depthWrite: false })); haut.rotation.x = -Math.PI / 2; haut.position.y = -0.5; g.add(haut);
   /* l'eau claire le long du rivage (un anneau lisse, du vert d'eau a la couleur de la mer) et l'ecume */
   { const N = 220, R = [[-1.4, '#6dbfae'], [2.5, '#4f9d92'], [6.5, '#36777c'], [11, '#28606c']], pos = [], col = [], idx = [], C = new T.Color();
@@ -472,36 +474,38 @@ async function construireIleWabbits() {
     for (let i = 0; i < N; i++) ie.push(2 * i, 2 * i + 2, 2 * i + 1, 2 * i + 2, 2 * i + 3, 2 * i + 1);
     const ge = new T.BufferGeometry(); ge.setAttribute('position', new T.Float32BufferAttribute(pe, 3)); ge.setIndex(ie);
     const ec = new T.Mesh(ge, new T.MeshBasicMaterial({ color: '#eefcf2', transparent: true, opacity: 0.3, depthWrite: false, side: T.DoubleSide })); g.add(ec); g.userData.ecume = ec; }
-  const sol = solLabo(); g.add(sol);
+  sol = solLabo(); g.add(sol);
   /* les dalles de fer autour du pied de la tour */
   { const n = 44, im = new T.InstancedMesh(new T.BoxGeometry(1.0, 0.08, 1.0), mat('#ffffff'), n * 2), M = new T.Matrix4(), Q = new T.Quaternion(), V = new T.Vector3(), Sc = new T.Vector3(), C = new T.Color(), Y = new T.Vector3(0, 1, 0); let k = 0;
     [[12.2, 1.9, 1.45], [14.3, 1.9, 1.5]].forEach(([r, w, d], ri) => { for (let i = 0; i < n; i++) { const a = (i + ri * 0.5) / n * TAU_L; Q.setFromAxisAngle(Y, -a); V.set(Math.cos(a) * r, 0.02, Math.sin(a) * r); Sc.set(d, 1, w * 0.92); M.compose(V, Q, Sc); im.setMatrixAt(k, M); im.setColorAt(k, C.set(['#5d6066', '#6a6d74', '#555860'][(i + ri) % 3])); k++; } });
-    im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; im.receiveShadow = true; g.add(im); }
+    im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; im.receiveShadow = true; g.add(im); } }
   const pose = (o, x, z, y, ry) => { o.position.set(x, y || 0, z); if (ry) o.rotation.y = ry; o.traverse((q) => { if (q.isMesh) { q.castShadow = true; q.receiveShadow = true; } }); g.add(o); return o; };
   /* la tour, la passerelle, les grilles, les portes : soudees par matiere, groupe par groupe ; la tour et ses portes ont leurs propres matieres (on les rend
      transparentes quand le perso passe derriere) */
+  let F = {}, L, yeux, machines; if (NEUF) ({ F, yeux, machines, mer, sol } = await dehorsLaboNeuf(g, pose)); else {
   const [sc, fl] = await Promise.all([chargerGlb('assets/modeles/jeu/ile-labo.glb?v=' + (VERSIONS_FICHIERS['ile-labo.glb'] || VERSION_MODELES)), chargerGlb('assets/modeles/jeu/ile-labo-flore.glb?v=' + (VERSIONS_FICHIERS['ile-labo-flore.glb'] || VERSION_MODELES))]);
   versToon(sc, { normales: 0.03, sansContour: SC_BATI });
   const prendre = (nom) => { const n = sc.getObjectByName(nom); if (!n) return null; n.parent.remove(n); n.position.set(0, 0, 0); const e = new T.Group(); e.name = nom; e.add(n); fusionner(e); e.traverse((q) => { if (q.isMesh) { q.material = q.material.clone(); q.castShadow = true; q.receiveShadow = true; } }); g.add(e); return e; };
   g.userData.tour = prendre('Labo_tour'); g.userData.passerelle = prendre('Labo_passerelle');
   g.userData.portes = [1, 2, 3, 4, 5].map((i) => prendre('Labo_porte_' + i)); g.userData.grilles = [1, 2, 3, 4].map((i) => prendre('Labo_grille_' + i));
   /* les pieces du dehors */
-  versToon(fl, { normales: 0.02, sansContour: SC_FLORE }); const F = {}; fl.children.slice().forEach((o) => { F[o.name.replace(/^Fl_/, '')] = o; });
+  versToon(fl, { normales: 0.02, sansContour: SC_FLORE }); fl.children.slice().forEach((o) => { F[o.name.replace(/^Fl_/, '')] = o; });
   PIED_LABO = piedsLabo(F); /* (le pied de chaque piece, pour ses collisions : obstacleLabo) */
   [F.cuve_brisee, F.caisse_mutagene].forEach((pr) => pr && pr.traverse((m) => { if (m.isMesh && /^(verre|fiole)/.test(m.name)) { m.material = m.material.clone(); m.material.transparent = true; m.material.opacity = 0.4; m.material.depthWrite = false; m.castShadow = false; } })); /* (le verre des cuves et des fioles, 24/11/2026) */
-  const { L, yeux, machines } = placerFloreLabo(), morceaux = new Map();
+  const morceaux = new Map(); ({ L, yeux, machines } = placerFloreLabo());
   L.forEach((P) => { const pr = F[P.p]; if (!pr) return; const o = pr.clone(); const y = P.p === 'ponton' ? 0 : hTerrainLabo(P.x, P.z) + P.dy; o.position.set(P.x, y, P.z); o.rotation.set(0, P.ry, 0); o.scale.setScalar(P.s);
     if (P.p === 'sillons' || P.p === 'passerelle_marais') o.position.y = hTerrainLabo(P.x, P.z) + (P.p === 'sillons' ? 0.06 : 0.05) + P.dy;
     const cle = Math.floor(P.x / 24) + ',' + Math.floor(P.z / 24); if (!morceaux.has(cle)) { const mg = new T.Group(); mg.name = 'flore_' + cle; morceaux.set(cle, mg); } morceaux.get(cle).add(o); });
   const lueurs = []; morceaux.forEach((mg) => { g.add(mg); fusionner(mg); lueurs.push(...trouGroupe(mg)); });
-  g.userData.lueurs = lueurs;
+  g.userData.lueurs = lueurs; }
   /* les cables de la ligne electrique (24/11/2026) : deux par portee, d'un isolateur a l'autre (Fl_poteau_cable : -0,64 et 0,76 ; 4,55 de haut), qui pendent ;
      le dernier poteau rejoint le mur de la tour. Et les boules des groupes electrogenes, ou les arcs claquent (vieIleLabo) */
   { const anc = (P, xl) => { const c = Math.cos(P.ry), sn = Math.sin(P.ry); return new T.Vector3(P.x + xl * c * P.s, hTerrainLabo(P.x, P.z) + P.dy + 4.55 * P.s, P.z - xl * sn * P.s); };
-    const matC = new T.MeshBasicMaterial({ color: '#1f1b18' }), cable = (A, B, pend) => { const pts = []; for (let i = 0; i <= 12; i++) { const u = i / 12; pts.push(new T.Vector3(A.x + (B.x - A.x) * u, A.y + (B.y - A.y) * u - pend * 4 * u * (1 - u), A.z + (B.z - A.z) * u)); }
+    const matC = new T.MeshBasicMaterial({ color: '#1f1b18' }); let cable = (A, B, pend) => { const pts = []; for (let i = 0; i <= 12; i++) { const u = i / 12; pts.push(new T.Vector3(A.x + (B.x - A.x) * u, A.y + (B.y - A.y) * u - pend * 4 * u * (1 - u), A.z + (B.z - A.z) * u)); }
       const m = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 16, 0.03, 4, false), matC); m.raycast = () => {}; g.add(m); };
+    const cables = []; if (NEUF) cable = (A, B, pend) => cables.push([A, B, pend]);
     const Pt = machines.poteaux; for (let k = 1; k < Pt.length; k++) [-0.64, 0.76].forEach((xl) => cable(anc(Pt[k - 1], xl), anc(Pt[k], xl), 0.55));
-    const last = Pt[Pt.length - 1], mur = polL(DOCK_LABO.a - 0.08, LABO.R_OUT + 0.4); [-0.64, 0.76].forEach((xl, k) => cable(anc(last, xl), new T.Vector3(mur.x, 6.0 + k * 0.5, mur.z + k * 0.3), 0.7));
+    const last = Pt[Pt.length - 1], mur = polL(DOCK_LABO.a - 0.08, LABO.R_OUT + 0.4); [-0.64, 0.76].forEach((xl, k) => cable(anc(last, xl), new T.Vector3(mur.x, 6.0 + k * 0.5, mur.z + k * 0.3), 0.7)); if (NEUF) cablesLaboNeufs(g, cables);
     const matArc = new T.LineBasicMaterial({ color: '#d8f6ff', transparent: true, opacity: 0.95 });
     g.userData.machinesAutres = machines.autres.map((P) => ({ p: P.p, x: P.x, z: P.z }));
     g.userData.generateurs = machines.generateurs.map((P) => { const c = Math.cos(P.ry), sn = Math.sin(P.ry), y = hTerrainLabo(P.x, P.z) + P.dy + 2.02 * P.s, A = new T.Vector3(P.x - 0.45 * c * P.s, y, P.z + 0.45 * sn * P.s), B = new T.Vector3(P.x + 0.45 * c * P.s, y, P.z - 0.45 * sn * P.s);
@@ -512,19 +516,19 @@ async function construireIleWabbits() {
      ponton, on oublie le bateau », Mathieu) : celle de la ferme, posee au bout du ponton ; elle descend du ciel a l'arrivee (debarquer) */
   if (MODELES.montgolfiere) { const b = MODELES.montgolfiere.clone(true), q = versDock(BALLON_LABO.u, 0); b.traverse((o) => { delete o.userData.montgolfiere; }); fusionner(b); b.visible = true; /* (soudee : 50 a 90 dessins de moins, 24/11/2026) */ pose(b, q.x, q.z, 0); b.rotation.set(0, -DOCK_LABO.a, 0); g.userData.ballon = b; } /* (rotation.set : le modele garde une rotation que la ferme remet a zero, sinon il etait a l'envers) */
   /* les mares de mutagene qui luisent (et leurs bords plus sombres) */
-  const flaques = []; MARES_LABO.forEach((M) => {
+  const flaques = []; if (!NEUF) MARES_LABO.forEach((M) => {
     const f = new T.Mesh(new T.CircleGeometry(M.R + 0.6, 30), new T.MeshBasicMaterial({ color: '#7dff5a', transparent: true, opacity: 0.55, depthWrite: false })); f.rotation.x = -Math.PI / 2; f.position.set(M.x, -0.18, M.z); g.add(f); flaques.push(f);
     const fo = new T.Mesh(new T.CircleGeometry(M.R * 0.55, 24), new T.MeshBasicMaterial({ color: '#d8ffb0', transparent: true, opacity: 0.35, depthWrite: false })); fo.rotation.x = -Math.PI / 2; fo.position.set(M.x + 0.4, -0.17, M.z - 0.3); g.add(fo); });
   /* les nappes de brume (le marais vert pale, la foret violette) */
   const brumes = []; { const tx = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), d = x.createRadialGradient(64, 64, 4, 64, 64, 62); d.addColorStop(0, 'rgba(255,255,255,0.9)'); d.addColorStop(0.5, 'rgba(255,255,255,0.35)'); d.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = d; x.fillRect(0, 0, 128, 128); const t = new T.CanvasTexture(c); return t; })();
-    [[5.3, 27, '#c8f0b0'], [5.55, 34, '#c8f0b0'], [5.2, 38, '#c8f0b0'], [5.75, 31, '#c8f0b0'], [5.45, 24, '#d8f5c8'], [2.1, 30, '#b9a0d8'], [2.5, 38, '#b9a0d8'], [2.0, 41, '#c4b0e0'], [2.75, 33, '#b9a0d8'], [1.75, 35, '#b9a0d8'], [3.0, 42, '#b9a0d8'], [4.2, 38, '#cfc8d8'], [0.9, 37, '#d8e8c8']].forEach(([a, r, c], k) => {
+    [[5.3, 27, '#c8f0b0'], [5.55, 34, '#c8f0b0'], [5.2, 38, '#c8f0b0'], [5.75, 31, '#c8f0b0'], [5.45, 24, '#d8f5c8'], [2.1, 30, '#b9a0d8'], [2.5, 38, '#b9a0d8'], [2.0, 41, '#c4b0e0'], [2.75, 33, '#b9a0d8'], [1.75, 35, '#b9a0d8'], [3.0, 42, '#b9a0d8'], [4.2, 38, '#cfc8d8'], [0.9, 37, '#d8e8c8']].forEach(([a, r, c], k) => { if (NEUF && k % 2) return; /* (moitie moins de brume : le sol est net maintenant) */
       const q = polL(a, r), m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: tx, color: c, transparent: true, opacity: 0.3, depthWrite: false })); m.rotation.x = -Math.PI / 2; const s = 9 + (k % 3) * 3; m.scale.set(s, s * 0.7, 1);
       m.position.set(q.x, Math.max(-0.1, hTerrainLabo(q.x, q.z)) + 0.45, q.z); m.renderOrder = 2; g.add(m); brumes.push({ m, x: q.x, z: q.z, ph: k * 1.3 }); }); }
   g.userData.protos = { cage: F.cage, cageOuverte: F.cage_ouverte, cawotte: F.cawotte }; /* (cawotte : les Cawottes mures a recolter, 29u-labo-ile.js) */ g.userData.salles = await construireSallesLabo(g, F);
   g.userData.flaques = flaques; g.userData.brumes = brumes; sansClic(g);
   g.userData.salles.forEach((S) => { if (S.clic) delete S.clic.raycast; (S.cages || []).forEach((C) => [C.grp, C.wab].forEach((o) => o.traverse((q) => { if (q.isMesh) delete q.raycast; }))); }); /* (les cages des salles se touchent : on les ouvre, 29s-fin-labo.js) */ sol.raycast = T.Mesh.prototype.raycast; mer.raycast = T.Mesh.prototype.raycast;
   if (g.userData.passerelle) g.userData.passerelle.traverse((q) => { if (q.isMesh) delete q.raycast; }); /* (la mer, le sol, la passerelle et le sol des salles restent cliquables : on y va) */
-  g.traverse((o) => { if (o.isMesh && o.parent && /^flore_/.test(o.parent.name) && o.material && o.material.side !== T.BackSide) o.castShadow = true; });
+  if (!NEUF) g.traverse((o) => { if (o.isMesh && o.parent && /^flore_/.test(o.parent.name) && o.material && o.material.side !== T.BackSide) o.castShadow = true; });
   grilleCh('sol'); grilleCh('solG'); /* (les grilles des chemins de l'ile, calculees pendant le chargement) */
   scene.add(g); if (!effets.includes(vieIleLabo)) effets.push(vieIleLabo); /* (18/12/2026, « j'ai commence a bug au labo apres la 3e partie », Mathieu : une copie de plus a chaque entree, qui partagent la meme horloge, donc etincelles, spores et arcs multiplies et animations accelerees ; une seule copie maintenant) */ return g;
 }

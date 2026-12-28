@@ -207,7 +207,7 @@ function fichiersLabo() {
   const v = (u) => { const f = u.split('/').pop(); return u + '?v=' + (VERSIONS_FICHIERS[f] || VERSION_MODELES); };
   const mut = typeof MUTANTS_LABO !== 'undefined' ? MUTANTS_LABO.map(([m]) => m) : [];
   return SQUELETTES_A_CHARGER.filter(([n, u]) => mut.includes(n) && typeof u === 'string').map(([, u]) => v(u))
-    .concat(['wab-drone', 'ile-labo', 'ile-labo-flore', 'ile-labo-salles'].map((f) => v('assets/modeles/jeu/' + f + '.glb')));
+    .concat(['wab-drone'].concat(LABO_NEUF ? ['ile-labo-v2', 'ile-labo-flore-v2'] : ['ile-labo', 'ile-labo-flore'], 'ile-labo-salles').map((f) => v('assets/modeles/jeu/' + f + '.glb')));
 }
 async function prechargerLabo() {
   if (PRECHARGE_LABO.fait || PRECHARGE_LABO.enCours) return; PRECHARGE_LABO.enCours = true;
