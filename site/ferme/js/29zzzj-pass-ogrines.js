@@ -42,6 +42,29 @@ setInterval(() => { try {
   gagnerOgrines(1000, 'cadeau de Ror', 'don-1000-2026-12-21'); /* (21/12/2026, « donne moi 1000 ogrines », Mathieu ; une seule fois, son compte seulement) */
 } catch (e) { /* rien */ } }, 2000);
 
+/* CE QUI EST PAYE EN PEPITES EST AU COMPTE (29/12/2026, « oui, pour tous », Mathieu, a « tes achats en pepites : pour tous tes persos ? ») : S_.ogr.achats = { skins: {k: 1}, chateaux: {k: 1},
+   decos: {id: combien}, gardiens: {l: 1} }. Chaque perso recoit sa copie des qu'il joue (livrerAchats) : il porte, pose ou range la sienne sans toucher a celles des autres. Un gardien ne se
+   livre pas tout seul, il grandit avec son perso : la boutique le donne gratuitement (gevAcheter, plus bas). S_.decosPep : les exemplaires deja recus par ce perso. Les achats en kamas restent au perso.
+   La premiere fois, tout ce que les persos du compte avaient deja paye en pepites est releve. */
+const enPepites = { skins: (k) => typeof SKINS !== 'undefined' && !!SKINS[k] && SKINS[k][3] > 0 && SKINS[k][4] == null, chateaux: (k) => typeof CH_SKINS !== 'undefined' && !!CH_SKINS[k] && k !== 'classique',
+  decos: (k) => typeof INT_BOUTIQUE !== 'undefined' && !!INT_BOUTIQUE[k] && INT_BOUTIQUE[k][2] > 0, gardiens: (k) => !!window.GARDEVO && !!window.GARDEVO.LIGNEES[k] && window.GARDEVO.LIGNEES[k].prix > 0 };
+function achatsCompte() {
+  const o = ogr(); if (o.achats) return o.achats; const A = { skins: {}, chateaux: {}, decos: {}, gardiens: {} };
+  [S_].concat(Object.values(S_.parties || {})).forEach((p) => { if (!p || !p.perso) return; Object.keys(p.apparats || {}).filter(enPepites.skins).forEach((k) => { A.skins[k] = 1; }); Object.keys(p.chateaux || {}).filter(enPepites.chateaux).forEach((k) => { A.chateaux[k] = 1; });
+    Object.entries(p.decosInt || {}).forEach(([k, n]) => { if (n > 0 && enPepites.decos(k)) { A.decos[k] = (A.decos[k] || 0) + n; (p.decosPep = p.decosPep || {})[k] = n; } });
+    Object.entries((p.gardienEvo && p.gardienEvo.L) || {}).forEach(([l, F]) => { if (F && F.ou === 'boutique' && enPepites.gardiens(l)) A.gardiens[l] = 1; }); });
+  return (o.achats = A);
+}
+function noterAchat(quoi, k) { if (!passIci() || !enPepites[quoi](k)) return; const A = achatsCompte(); if (quoi === 'decos') { A.decos[k] = (A.decos[k] || 0) + 1; (S_.decosPep = S_.decosPep || {})[k] = (S_.decosPep[k] || 0) + 1; } else A[quoi][k] = 1; }
+function livrerAchats() { /* rend le nombre de choses recues */
+  const A = achatsCompte(); let n = 0;
+  Object.keys(A.skins).forEach((k) => { if (enPepites.skins(k) && !(S_.apparats || {})[k]) { (S_.apparats = S_.apparats || {})[k] = 1; n++; } });
+  Object.keys(A.chateaux).forEach((k) => { if (enPepites.chateaux(k) && !(S_.chateaux || {})[k]) { (S_.chateaux = S_.chateaux || {})[k] = 1; n++; } });
+  Object.entries(A.decos).forEach(([k, tot]) => { const d = tot - ((S_.decosPep || {})[k] || 0); if (d > 0 && enPepites.decos(k)) { (S_.decosInt = S_.decosInt || {})[k] = (S_.decosInt[k] || 0) + d; (S_.decosPep = S_.decosPep || {})[k] = tot; n += d; } });
+  if (n) sauver(); return n;
+}
+setInterval(() => { try { if (gainsOgrIci() && !enAccueil) livrerAchats(); } catch (e) { /* rien */ } }, 2000);
+
 /* ---------- le pass ---------- */
 function prendrePass() {
   if (!passIci()) return; const o = ogr(); if (o.n < PASS.prix) { toast('Il te faut ' + PASS.prix + ' pépites d\'or pour le Pépipass (tu en as ' + o.n + ').', 'alerte'); return; }
