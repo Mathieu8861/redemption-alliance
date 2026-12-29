@@ -145,5 +145,5 @@ window.enuDessin = window.enuDessin || (() => {
       let t = 2 * Math.atan2(d1.x * reste.x + d1.y * reste.y + d1.z * reste.z, reste.w); if (t > Math.PI) t -= 2 * Math.PI; if (t < -Math.PI) t += 2 * Math.PI;
       const q = Q().slerp(va, w).multiply(M.q0), d = HAUT.clone().applyQuaternion(q); q.premultiply(Q().setFromAxisAngle(d, t * w)); pi.quaternion.copy(mere.invert().multiply(q)); pi.updateMatrixWorld(true); M.q = q; }
     else { M.q0 = null; M.q = mere.multiply(pi.quaternion); } }
-  return { corps, pieces, pioche, porter, maj, tenir, FAITES, DOS, charger };
+  return { corps, pieces, pioche, porter, ranger, maj, tenir, FAITES, DOS, charger };
 })();
