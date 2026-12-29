@@ -69,8 +69,8 @@ function choisirVersion(n) { /* la ferme de ce navigateur ou celle du compte : l
   Object.assign(enLigneSv, { joueur: n.id, version: n.version, etat: 'ok', dernier: n.etat ? horlogeJeu.reel() : 0 }); sauverMeta();
 }
 const resumeFerme = () => ({ niveau: niveau(S_.xp), vague: Math.max(0, valeurCompteur('vagueMax') || 0), kamas: Math.round(S_.kamas || 0), classe: S_.perso && S_.perso.classe, nom: S_.perso && S_.perso.nom });
-async function nuageEnvoyer(rapide) { /* rapide : la page se ferme, pas le temps de rafraichir la session */
-  if (MODE_TEST || !ENLIGNE || enLigneSv.envoi || enLigneSv.bloque || !S_ || !S_.perso || enAccueil) return;
+async function nuageEnvoyer(rapide, depart) { /* rapide : la page se ferme, pas le temps de rafraichir la session ; depart : on change de compte depuis l'accueil, la ferme de ce navigateur part quand meme */
+  if (MODE_TEST || !ENLIGNE || enLigneSv.envoi || enLigneSv.bloque || !S_ || (!S_.perso && !depart) || (enAccueil && !depart)) return;
   if (!enLigneSv.compte) { if (enLigneSv.refus === 'hors ligne' && !rapide) rattraper(); return; }
   if (!enLigneSv.sale) return;
   enLigneSv.envoi = true; enLigneSv.sale = false; const ecraser = enLigneSv.ecraser; /* (ce qui change pendant l'envoi repartira au suivant) */
@@ -96,12 +96,22 @@ async function connexionInvite(pseudo, mdp) {
     pseudo_membre: 'Ce pseudo est celui d\'un membre de Redemption : connecte-toi avec Discord, ou choisis-en un autre.', trop: 'Trop de nouveaux comptes en ce moment : réessaie dans une heure.' })[r.erreur] || 'Pseudo ou mot de passe incorrect.'; /* (19/10/2026 : un pseudo inconnu cree le compte, sql/072) */
   try { localStorage.setItem(JETON, r.jeton); } catch (err) { /* rien */ } location.reload(); return '';
 }
+/* « CHANGER » QUI NE REPONDAIT PAS (29/12/2026, « elle c'est trompe en se connectant avec son profil discord, elle pouvait pas cliquer sur changer », Mathieu) : un compte tout neuf est note « a envoyer »
+   (choisirVersion), mais de l'accueil rien ne partait jamais (nuageEnvoyer) ; la deconnexion s'arretait donc la, et son message restait cache derriere l'accueil. Maintenant : rien a garder, on part ;
+   une ferme pas encore envoyee part d'abord, meme de l'accueil ; un vrai refus se lit sous le bouton. Et la session du site s'en va d'ici meme sans reponse du serveur, sans couper les autres appareils (scope local) */
+const pasPlusDe = (p, ms) => Promise.race([Promise.resolve(p).catch(() => null), new Promise((r) => setTimeout(r, ms))]);
+function avisChanger(txt) { const c = document.querySelector('#accueil .ln-compte'); if (!enAccueil || !c || c.hidden) { toast(txt, 'alerte'); return; } let m = c.querySelector('.ln-avis'); if (!m) { m = document.createElement('span'); m.className = 'ln-avis'; m.setAttribute('role', 'status'); c.appendChild(m); } m.textContent = txt; clearTimeout(avisChanger.t); avisChanger.t = setTimeout(() => m.remove(), 7000); }
 async function deconnecter() {
-  if (enLigneSv.compte && enLigneSv.sale) await nuageEnvoyer();
-  if (enLigneSv.compte && enLigneSv.sale) { toast('Ta ferme n\'a pas pu partir en ligne : reste connecté et réessaie dans un moment.', 'alerte'); return; }
+  if (deconnecter.en) return; deconnecter.en = true; const B = [...document.querySelectorAll('[data-deconnexion]')].map((b) => [b, b.textContent]); B.forEach(([b]) => { b.textContent = 'Un instant…'; });
+  const rester = (txt) => { deconnecter.en = false; B.forEach(([b, t]) => { b.textContent = t; }); avisChanger(txt); };
+  if (enLigneSv.compte && enLigneSv.sale) {
+    if (enAccueil) { const ici = charger(); if (ici && (ici.perso || Object.keys(ici.parties || {}).length)) { S_ = ici; await pasPlusDe(nuageEnvoyer(false, true), 15000); } else { enLigneSv.sale = false; sauverMeta(); } }
+    else await pasPlusDe(nuageEnvoyer(), 15000);
+    if (enLigneSv.sale || enLigneSv.envoi) { rester('Ta ferme n\'a pas pu partir en ligne : reste connecté et réessaie dans un moment.'); return; }
+  }
   const j = jetonInvite();
-  if (j) { try { await rpc('ferme_deconnexion', { p_jeton: j }); } catch (err) { /* rien */ } try { localStorage.removeItem(JETON); } catch (err) { /* rien */ } }
-  else if (sb) { try { await sb.auth.signOut(); } catch (err) { /* rien */ } }
+  if (j) { await pasPlusDe(rpc('ferme_deconnexion', { p_jeton: j }), 4000); try { localStorage.removeItem(JETON); } catch (err) { /* rien */ } }
+  else if (sb) { try { await pasPlusDe(sb.auth.signOut({ scope: 'local' }), 4000); } catch (err) { /* rien */ } try { Object.keys(localStorage).filter((k) => /^sb-.+-auth-token/.test(k)).forEach((k) => localStorage.removeItem(k)); } catch (err) { /* rien */ } }
   try { localStorage.removeItem(CLE); localStorage.removeItem(NUAGE_META); } catch (err) { /* rien */ } /* la ferme est en ligne : ce navigateur l'oublie */
   location.reload();
 }
