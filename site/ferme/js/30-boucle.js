@@ -146,6 +146,12 @@ function prendrePartie(sauve, k) { /* la partie k devient celle en cours, celle 
   const actif = sauve.emplacement || 1, autres = Object.assign({}, sauve.parties || {}); autres[actif] = sansParties(sauve); delete autres[actif].boostT; delete autres[actif].ogr;
   const nv = Object.assign({}, autres[k]); delete autres[k]; nv.parties = autres; nv.emplacement = k; if (sauve.boostT) nv.boostT = sauve.boostT; if (sauve.ogr) nv.ogr = sauve.ogr; /* (les Ogrines et le coffre commun sont au compte, 21/12/2026) */ return nv; /* (le boost du temps est au compte : il suit la partie en cours, 05/12/2026) */
 }
+/* LE DERNIER PERSO EFFACE (29/12/2026, « faut qu'elles soient rattachees au compte et pas au perso », Mathieu, pour les pepites) : elles suivaient deja chaque changement de perso, mais
+   effacer le DERNIER vidait toute la sauvegarde, pepites comprises. Ce qui est au compte (S_.ogr : pepites, Pepipass, coffre commun, potions) est mis de cote ici, comme le drapeau
+   « ecraser » du nuage, et rendu au prochain perso cree par le meme compte */
+const CLE_COMPTE = 'ferme-au-compte';
+function garderAuCompte(sauve) { try { if (sauve && sauve.ogr) localStorage.setItem(CLE_COMPTE, JSON.stringify({ c: enLigneSv.compte || null, ogr: sauve.ogr })); } catch (err) { /* rien */ } }
+function rendreAuCompte(e) { try { const g = JSON.parse(localStorage.getItem(CLE_COMPTE) || 'null'); if (!g || g.c !== (enLigneSv.compte || null)) return e; if (g.ogr && !e.ogr) e.ogr = g.ogr; localStorage.removeItem(CLE_COMPTE); } catch (err) { /* rien */ } return e; }
 function sansPartieActive(sauve) { /* effacer la partie en cours : la plus recemment jouee des autres prend sa place (null s'il n'y en a pas) */
   const autres = Object.assign({}, sauve.parties || {}), ks = Object.keys(autres).map(Number).filter((k) => autres[k] && autres[k].perso).sort((a, b) => joueeLe(autres[b]) - joueeLe(autres[a]) || a - b); if (!ks.length) return null;
   const nv = Object.assign({}, autres[ks[0]]); delete autres[ks[0]]; nv.parties = autres; nv.emplacement = ks[0]; if (sauve.boostT) nv.boostT = sauve.boostT; if (sauve.ogr) nv.ogr = sauve.ogr; /* (les Ogrines et le coffre commun sont au compte, 21/12/2026) */ return nv; /* (le boost du temps reste au compte) */
@@ -243,14 +249,14 @@ function ouvrirAccueil() {
       carte.innerHTML = '<h1>Ferme d\'Incarnam</h1><div class="confirme"><div class="gros" style="background:#3d2624"><img src="assets/icones/grange.png" alt=""></div><p><b>Supprimer cette partie ?</b><br>La ferme de ' + echapper(e.perso.nom) + ' (' + (cl ? cl.nom + ', ' : '') + 'niveau ' + niveau(e.xp) + ', ' + fmt(e.kamas) + ' kamas) sera effacée' + (ENLIGNE && enLigneSv.compte ? ', ici et en ligne' : '') + ', pour de bon.' + (autres > 1 || (k === actif && autres) ? ' Tes autres parties ne bougent pas.' : '') + '</p><div class="boutons"><button class="btn discret" data-garder>Garder</button><button class="btn" data-suppr-ok="' + k + '" style="background:var(--rouge);color:#fff">Supprimer</button></div></div>'; }
     else if (b.dataset.supprOk) { const k = +b.dataset.supprOk;
       if (k !== actif) { const nv = Object.assign({}, sauve); nv.parties = Object.assign({}, sauve.parties || {}); delete nv.parties[k]; ecrirePartie(nv, false); return; }
-      const nv = sansPartieActive(sauve); if (nv) { ecrirePartie(nv, false); return; }
+      const nv = sansPartieActive(sauve); if (nv) { ecrirePartie(nv, false); return; } garderAuCompte(sauve);
       enLigneSv.ecraser = !!enLigneSv.compte; enLigneSv.sale = false; sauverMeta(); localStorage.removeItem(CLE); location.reload(); }
     else if (b.hasAttribute('data-nouvelle')) { /* plus la fenetre grise du navigateur (capture de Mathieu, 11/10/2026) : la confirmation aux couleurs du jeu, dans la carte */
       const cl = CLASSES.find((c) => c.id === sauve.perso.classe);
       carte.innerHTML = '<h1>Ferme d\'Incarnam</h1><div class="confirme"><div class="gros" style="background:#3d2624"><img src="assets/icones/grange.png" alt=""></div><p><b>Recommencer une ferme ?</b><br>La ferme de ' + echapper(sauve.perso.nom) + ' (' + (cl ? cl.nom + ', ' : '') + 'niveau ' + niveau(sauve.xp) + ', ' + fmt(sauve.kamas) + ' kamas) sera effacée' + (ENLIGNE && enLigneSv.compte ? ', ici et en ligne' : '') + ', pour de bon.</p><div class="boutons"><button class="btn discret" data-garder>Garder ma ferme</button><button class="btn" data-effacer style="background:var(--rouge);color:#fff">Tout effacer</button></div></div>';
     }
     else if (b.hasAttribute('data-garder')) rendre();
-    else if (b.hasAttribute('data-effacer')) { enLigneSv.ecraser = !!enLigneSv.compte; enLigneSv.sale = false; sauverMeta(); localStorage.removeItem(CLE); location.reload(); }
+    else if (b.hasAttribute('data-effacer')) { garderAuCompte(sauve); enLigneSv.ecraser = !!enLigneSv.compte; enLigneSv.sale = false; sauverMeta(); localStorage.removeItem(CLE); location.reload(); }
     else if (b.hasAttribute('data-commencer')) {
       const nom = (document.getElementById('perso-nom').value || '').trim();
       if (nom.length < 2) { document.getElementById('perso-nom').focus(); document.getElementById('perso-nom').placeholder = 'Il faut un nom (2 lettres au moins)'; return; }
@@ -258,7 +264,7 @@ function ouvrirAccueil() {
         const e0 = etatInitial(); e0.perso = { nom, classe, niveau: 1, xp: 0 }; if (classe === 'iop') e0.perso.look = look; if (sexe === 'f') e0.perso.sexe = 'f'; if (window.couleursChoisies) { const cc = window.couleursChoisies(classe, sexe); if (cc) { e0.perso.couleurs = cc; e0.perso.couleursFaites = 1; } }
         const autres = Object.assign({}, sauve.parties || {}); autres[actif] = sansParties(sauve); delete autres[actif].boostT; delete autres[actif].ogr; delete autres[creer]; e0.parties = autres; e0.emplacement = creer; if (sauve.boostT) e0.boostT = sauve.boostT; if (sauve.ogr) e0.ogr = sauve.ogr; /* (le boost du temps reste au compte) */ ecrirePartie(e0, true); return;
       }
-      const e0 = sauve || etatInitial(); e0.perso = { nom, classe, niveau: 1, xp: 0 }; if (classe === 'iop') e0.perso.look = look; if (sexe === 'f') e0.perso.sexe = 'f'; if (window.couleursChoisies) { const cc = window.couleursChoisies(classe, sexe); if (cc) { e0.perso.couleurs = cc; e0.perso.couleursFaites = 1; } } lancer(e0);
+      const e0 = sauve || rendreAuCompte(etatInitial()); e0.perso = { nom, classe, niveau: 1, xp: 0 }; if (classe === 'iop') e0.perso.look = look; if (sexe === 'f') e0.perso.sexe = 'f'; if (window.couleursChoisies) { const cc = window.couleursChoisies(classe, sexe); if (cc) { e0.perso.couleurs = cc; e0.perso.couleursFaites = 1; } } lancer(e0);
     }
   };
 }
