@@ -202,7 +202,7 @@ function animerPepito(dt) {
 }
 function barreDedans(on) {
   let b = $('dedans-sortir');
-  if (!b) { b = document.createElement('button'); b.id = 'dedans-sortir'; b.className = 'btn'; b.addEventListener('click', () => { if (lieu === 'dedans') allerPlace('porte'); }); document.body.appendChild(b); }
+  if (!b) { b = document.createElement('button'); b.id = 'dedans-sortir'; b.className = 'btn kamas'; b.addEventListener('click', () => { if (lieu === 'dedans') allerPlace('porte'); }); document.body.appendChild(b); }
   b.textContent = aChateau() ? 'Sortir du château' : 'Sortir de la grange'; b.hidden = !on; $('hud').classList.toggle('en-cabane', on);
 }
 async function entrerGrange() {
