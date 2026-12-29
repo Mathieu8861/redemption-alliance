@@ -39,12 +39,14 @@ window.capesSquelette = (() => {
      sous le tissu reste donc dessine par-dessus, net ; un objet cache par le corps reste cache. Chaque perso a son numero de pochoir (1 a 250). */
   /* (23/12/2026) la forme de la tete, tiree de n'importe quelle version du corps (pleine ou allegee, 29zzzx-fluide.js) : memes points, seulement les triangles de la tete */
   const TETES = new WeakMap();
-  function teteDe(g, B) { if (TETES.has(g)) return TETES.get(g); const I = g.attributes.skinIndex, W = g.attributes.skinWeight, n = g.attributes.position.count, tete = new Uint8Array(n);
+  const versIdx = (g) => (g.index ? g.index.version : 0);
+  function teteDe(g, B) { const deja = TETES.get(g); if (deja && deja.v === versIdx(g)) return deja.g2; const I = g.attributes.skinIndex, W = g.attributes.skinWeight, n = g.attributes.position.count, tete = new Uint8Array(n);
     for (let v = 0; v < n; v++) { let bi = 0, wm = -1; for (let c = 0; c < 4; c++) { const w = W.array[v * 4 + c]; if (w > wm) { wm = w; bi = I.array[v * 4 + c]; } } tete[v] = /Head/.test(B[bi] ? B[bi].name : '') ? 1 : 0; }
     const idx = g.index ? g.index.array : null, nt = (idx ? idx.length : n) / 3, sel = [];
     for (let t = 0; t < nt; t++) { const a = idx ? idx[t * 3] : t * 3, b = idx ? idx[t * 3 + 1] : t * 3 + 1, c = idx ? idx[t * 3 + 2] : t * 3 + 2; if (tete[a] && tete[b] && tete[c]) sel.push(a, b, c); }
-    let g2 = null; if (sel.length >= 30) { g2 = new T.BufferGeometry(); Object.keys(g.attributes).forEach((k) => g2.setAttribute(k, g.attributes[k])); g2.morphAttributes = g.morphAttributes; g2.morphTargetsRelative = g.morphTargetsRelative; g2.setIndex(sel); }
-    TETES.set(g, g2); return g2; }
+    let g2 = null; if (deja && deja.g2) { g2 = deja.g2; const X = g2.index; if (sel.length <= X.count) { X.array.set(sel); X.needsUpdate = true; g2.setDrawRange(0, sel.length); } }   /* (memes points, d'autres triangles : la liste est reecrite sur place ; jamais « dispose » ici, ses points sont ceux du corps) */
+    else if (sel.length >= 30) { g2 = new T.BufferGeometry(); Object.keys(g.attributes).forEach((k) => g2.setAttribute(k, g.attributes[k])); g2.morphAttributes = g.morphAttributes; g2.morphTargetsRelative = g.morphTargetsRelative; { const X = new Uint32Array(Math.max(sel.length, nt * 3)); X.set(sel); g2.setIndex(new T.BufferAttribute(X, 1)); g2.setDrawRange(0, sel.length); } }
+    TETES.set(g, { g2, v: versIdx(g) }); return g2; }
   let numPochoir = 0;
   function pochoir(G) {
     if (!G.userData.pochoir) G.userData.pochoir = 1 + (numPochoir++ % 250); const ref = G.userData.pochoir;
@@ -69,7 +71,10 @@ window.capesSquelette = (() => {
       const m = new T.MeshBasicMaterial({ skinning: true, morphTargets: morph, colorWrite: false, depthWrite: false, depthFunc: T.LessEqualDepth, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4,
         stencilWrite: true, stencilRef: ref, stencilFunc: T.AlwaysStencilFunc, stencilZPass: T.ReplaceStencilOp, stencilWriteMask: 0xff });
       const k = new T.SkinnedMesh(g2, m); k.name = 'tete-pochoir'; k.userData.estTete = true; k.position.copy(o.position); k.quaternion.copy(o.quaternion); k.scale.copy(o.scale); k.bindMode = o.bindMode;
-      k.bind(o.skeleton, o.bindMatrix); if (o.morphTargetInfluences) k.morphTargetInfluences = o.morphTargetInfluences; k.frustumCulled = false; k.castShadow = false; k.raycast = () => {}; k.renderOrder = 1; o.parent.add(k); k.userData.suivre = () => { if (k.userData.de === o.geometry) return; const t = teteDe(o.geometry, B); k.userData.de = o.geometry; if (t) k.geometry = t; }; k.userData.de = g; });
+      k.bind(o.skeleton, o.bindMatrix); if (o.morphTargetInfluences) k.morphTargetInfluences = o.morphTargetInfluences; k.frustumCulled = false; k.castShadow = false; k.raycast = () => {}; k.renderOrder = 1; o.parent.add(k); /* LE MASQUE SUIT LA TETE (30/12/2026, vu sur le Cra de Mathieu, 5e tete, cape Bouftou : le haut de la cape manquait dans la nuque, decoupe a la forme des anciens cheveux longs). Une tete choisie ou
+         une coiffe posee change la forme du corps (ou ses triangles, sur place) ; le masque n'etait repris qu'en mode leger (29zzzx-fluide.js). Il se compare maintenant a chaque image, sans calcul si rien n'a bouge. */
+      k.userData.suivre = () => { const v = versIdx(o.geometry); if (k.userData.de === o.geometry && k.userData.v === v) return; const t = teteDe(o.geometry, B); k.userData.de = o.geometry; k.userData.v = v; if (t) k.geometry = t; }; k.userData.de = g; k.userData.v = versIdx(g); k.onBeforeRender = k.userData.suivre; });
+    G.traverse((o) => { if (o.userData.estTete && o.userData.suivre) o.userData.suivre(); });
     return ref;
   }
   function souspochoir(o, ref) { const m0 = o.material, m = m0.clone(); if (m0.onBeforeCompile) m.onBeforeCompile = m0.onBeforeCompile; if (m0.customProgramCacheKey) m.customProgramCacheKey = m0.customProgramCacheKey;

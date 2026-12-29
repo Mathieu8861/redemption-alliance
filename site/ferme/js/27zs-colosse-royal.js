@@ -1,14 +1,14 @@
 'use strict';
-/* LE ROI DES TEMPETES, LE BOUFTOU ROYAL COLOSSAL (29/12/2026, choix de Mathieu : le dessin 1). Toute sa laine en grandes vagues, ses deux cornes en belier, sa couronne entre elles : modele et gestes faits a la main
-   (blender/colosses/royal-tempete.py, royal-tempete-anime*.py), la laine suit son corps avec un peu de retard.
+/* LE ROI DES TEMPETES, LE BOUFTOU ROYAL COLOSSAL (29/12/2026, choix de Mathieu : le dessin 1). Le soir meme, « fait les plus ressemblant au boss de base » : il a retrouve la boule de laine, les grands yeux et les cornes enroulees
+   du Bouftou Royal (blender/colosses/royal-fidele.py, royal-fidele-anime-modele.py ; ses gestes : royal-tempete-anime*.py), la laine suit son corps avec un peu de retard.
    SEULEMENT SUR L'ILE DES BOSS : les vagues gardent leur Bouftou Royal. Eteint tant que COLOSSES_LA.royal (27zr) est a false ; ?colosses=1 l'allume pour un essai. Sur le seul compte de Mathieu (P12_LA).
    Rien ne change au combat : meme vie, memes degats, memes zones, memes delais, meme vitesse, meme distance de frappe. L'ancien n'avait pas de squelette, et le jeu traite autrement un monstre a squelette (sa charge
    ne repousse plus, son bond est plus bas, un coup recu l'arrete) : ces endroits-la le voient toujours sans squelette. Ici on ne fait que montrer. */
 if (P12_LA && window.ELANCES12 && MONSTRES.royal && (COLOSSES_LA.royal || /[?&]colosses=1/.test((window.ESSAI_Q || '') + location.search))) {
-const { EL_MODELE, sillageEl } = window.ELANCES12, VERSION_RT = '20261229a', NOM_RT = 'colosse-royal';
+const { EL_MODELE, sillageEl } = window.ELANCES12, VERSION_RT = '20261229b', NOM_RT = 'colosse-royal';
 /* h : 6,2 de haut sur l'ile (une fois et demie sa taille de fiche) ; h0 : la hauteur du modele. Marche et course : la vitesse du sol sous ses sabots. impacts : royal-tempete-anime.py */
-const RT = { n: NOM_RT, modele: NOM_RT, type: 'royal', h: 4.133, h0: 4.742, marche: 1.6, course: 4.0, vif: 1.0, petit: true, teinte: '#cfdcff', ile: 1.5,
-  lames: [['tete', [1.75, 0.86, 0.88], [1.32, 1.06, 2.58]], ['tete', [-1.75, 0.86, 0.88], [-1.32, 1.06, 2.58]]], /* (la pointe de chaque corne : gauche, droite) */
+const RT = { n: NOM_RT, modele: NOM_RT, type: 'royal', h: 4.133, h0: 4.05, marche: 1.6, course: 4.0, vif: 1.0, petit: true, teinte: '#cfdcff', ile: 1.5,
+  lames: [['tete', [1.88, 1.30, -0.10], [1.84, 1.72, 0.62]], ['tete', [-1.88, 1.30, -0.10], [-1.84, 1.72, 0.62]]], /* (le devant de chaque corne : gauche, droite) */
   impacts: { coup_1: 0.72, coup_2: 0.70, coup_3: 0.70, coup_4: 0.90, coup_5: 0.96, coup_6: 0.76, charge_1: 1.0, frein_1: 0.10, brassard_1: 1.5, appel_1: 0.72, bond_1: 1.10, neige_1: 0.30, tempete_1: 1.35, rugir_1: 0.50, touche_1: 0.10, touche_2: 0.10 },
   par: { coup_2: [0], coup_3: [1], brassard_1: [0] },
   sillage: { coup_1: [0.56, 0.82], coup_2: [0.54, 0.84], coup_3: [0.54, 0.84], coup_6: [0.60, 0.80], brassard_1: [1.32, 1.66], coup_4: [-1, 0], coup_5: [-1, 0], charge_1: [-1, 0], frein_1: [-1, 0], appel_1: [-1, 0], bond_1: [-1, 0], tempete_1: [-1, 0], rugir_1: [-1, 0] } };

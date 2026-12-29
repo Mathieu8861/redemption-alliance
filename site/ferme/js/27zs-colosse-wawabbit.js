@@ -1,15 +1,16 @@
 'use strict';
-/* LE SHOGUN, LE WA WABBIT COLOSSAL (29/12/2026, le premier des deux dessins, choisi par Mathieu). Un vieux seigneur lapin en armure laquee, casque en ombrelle, barbe tressee, un sabre-cawotte dans chaque main :
-   modele et gestes faits a la main (blender/colosses/wabbit-shogun.py, wabbit-shogun-anime*.py), chaque os une piece rigide ; la jupe d'armure, la tresse, les oreilles et la queue suivent avec un leger retard.
+/* LE SHOGUN, LE WA WABBIT COLOSSAL (29/12/2026, le premier des deux dessins, choisi par Mathieu). Le soir meme, « fait les plus ressemblant au boss de base » : plus d'armure ni d'oreilles, il a retrouve
+   l'immense ombrelle, le corps en galet, la barbe en eventail et la tunique bleue du Wa Wabbit ; il garde un sabre-cawotte dans chaque main. Modele et gestes faits a la main (blender/colosses/wabbit-fidele*.py, sur les gestes de
+   wabbit-shogun-anime-gestes.py) ; la tunique, la barbe et la queue suivent avec un leger retard.
    SEULEMENT SUR L'ILE DES BOSS : la vague garde son Wa Wabbit. Eteint tant que COLOSSES_LA.waWabbit (27zr) est a false ; ?colosses=1 l'allume pour un essai. Sur le seul compte de Mathieu (P12_LA).
    Rien ne change au combat : meme vie, memes degats, memes zones, memes delais, meme vitesse, meme distance de frappe. L'elan d'un coup se joue PENDANT la fin de sa recharge : la lame touche a l'instant ou
    les degats tombent. Ici on ne fait que montrer. */
 if (P12_LA && window.ELANCES12 && MONSTRES.waWabbit && (COLOSSES_LA.waWabbit || /[?&]colosses=1/.test((window.ESSAI_Q || '') + location.search))) {
-const { EL_MODELE, sillageEl } = window.ELANCES12, VERSION_SHO = '20261229a', NOM_SHO = 'colosse-wawabbit';
-/* h : 6,4 sur l'ile, oreilles comprises (une fois et demie sa taille de fiche) ; h0 : la hauteur du modele dans sa pose de liaison. Marche et course : la vitesse du sol sous ses pattes. impacts : wabbit-shogun-anime-gestes.py.
+const { EL_MODELE, sillageEl } = window.ELANCES12, VERSION_SHO = '20261229b', NOM_SHO = 'colosse-wawabbit';
+/* h : 6,3 sur l'ile, pointe de l'ombrelle comprise (une fois et demie sa taille de fiche), avant TAILLES (27zr) ; h0 : la hauteur du modele dans sa pose de liaison. Marche et course : la vitesse du sol sous ses pattes. impacts : wabbit-shogun-anime-gestes.py.
    lames : le sabre gauche, puis le droit, dans la pose de liaison (couches, l'un vers l'avant, l'autre, tenu a l'envers, vers l'arriere) */
-const SHO = { n: NOM_SHO, modele: NOM_SHO, type: 'waWabbit', h: 4.18, h0: 6.286, marche: 1.724, course: 5.205, vif: 1.05, petit: false, /* (petit : il n'aurait pas son cri d'arrivee, 27zb) */ teinte: '#ffd9a0',
-  lames: [['armeG', [1.30, 1.46, 1.70], [1.30, 1.12, 3.45]], ['armeD', [-1.30, 1.46, -1.45], [-1.30, 1.12, -2.92]]],
+const SHO = { n: NOM_SHO, modele: NOM_SHO, type: 'waWabbit', h: 4.18, h0: 5.862, marche: 1.722, course: 4.95, vif: 1.05, petit: false, /* (petit : il n'aurait pas son cri d'arrivee, 27zb) */ teinte: '#ffd9a0',
+  lames: [['armeG', [1.97, 0.39, 1.55], [1.97, 0.09, 3.16]], ['armeD', [-1.97, 0.39, -1.05], [-1.97, 0.09, -2.38]]],
   impacts: { coup_1: 0.58, coup_2: 0.60, coup_3: 0.60, coup_4: 0.60, coup_5: 0.56, coup_6: 0.62, tir_1: 0.30, pluie_1: 1.40, royale_1: 1.70, rugir_2: 0.72 },
   par: { coup_1: [0], coup_2: [0, 1], coup_3: [0], coup_4: [1], coup_5: [0], coup_6: [1], pluie_1: [0], royale_1: [0, 1] }, sillage: { coup_1: [0.46, 0.68], coup_2: [0.46, 0.72], coup_3: [0.46, 0.76], coup_4: [0.46, 0.76], coup_5: [0.46, 0.60], coup_6: [0.50, 0.66], pluie_1: [1.28, 1.48], royale_1: [1.56, 1.76] } };
 const K_SHO = SHO.h / SHO.h0, PAS_SHO = { marche_1: [[0, 'G'], [0.5, 'D']], course_1: [[0, 'G'], [0.5, 'D']] };
@@ -37,7 +38,7 @@ function lancesEnCourant() { const M = MODELES[NOM_SHO], L = M && M.userData.cli
 /* ---------------- CE QUE SES LAMES SOULEVENT ---------------- */
 const boutLame = (mo, c, u) => { const o = mo.m.getObjectByName('arme' + c); if (!o) return null; o.updateWorldMatrix(true, false); return new T.Vector3(0, -0.12 * u, c === 'G' ? u : -u).applyMatrix4(o.matrixWorld); }; /* (un point de la lame, a u du poing) */
 function chocSho(mo, nom) { const sx = Math.sin(mo.ry), sz = Math.cos(mo.ry), fort = nom === 'royale_1' || nom === 'pluie_1';
-  (nom === 'coup_2' || nom === 'royale_1' ? ['G', 'D'] : [nom === 'coup_4' || nom === 'coup_6' ? 'D' : 'G']).forEach((c) => { const p = boutLame(mo, c, c === 'G' ? 2.5 : 2.6); if (!p) return; const y = solA(p.x, p.z);
+  (nom === 'coup_2' || nom === 'royale_1' ? ['G', 'D'] : [nom === 'coup_4' || nom === 'coup_6' ? 'D' : 'G']).forEach((c) => { const p = boutLame(mo, c, c === 'G' ? 2.5 : 2.3); if (!p) return; const y = solA(p.x, p.z);
     emettre(FX_VIF, fort ? 5 : 8, { x: p.x, y: Math.max(p.y, y + 0.25), z: p.z, r: 0.25, v: [sx * 2, 1.4, sz * 2], dv: 3.2, haut: true, vie: [0.2, 0.42], taille: [0.16, 0.04], c: ['#ffffff', '#ffe0a0', '#ff9a3a'], grav: 9 });
     if (nom === 'coup_6' || fort) { poussiere(p.x, y, p.z, 7, 1.0, '#d8c6a0'); mottes(p.x, y, p.z, 4, 0.9); } else if (nom !== 'coup_5') poussiere(p.x, y, p.z, 4, 0.7, '#d8c6a0'); });
   secousse(fort || nom === 'coup_6' ? 0.1 : 0.07, 0.18); }

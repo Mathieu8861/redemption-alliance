@@ -317,16 +317,19 @@ window.coiffesSquelette = (() => {
      beiges peu satures (la laine) glissent vers un blanc creme, l'ombre gardee ; les cornes bleues et les traits sombres ne bougent pas. Une fois par
      texture (elle sert a tous les persos). BLANCHIR[cle] : de 0 (rien) a 1 (blanc). */
   const BLANCHIR = window.BLANCHIR_COIFFES || (window.BLANCHIR_COIFFES = { bouftou: 0.38 });
-  function blanchir(map, k) {
-    const img = map.image; if (!img || !img.width || (map.userData && map.userData.blanchi === k)) return;
+  /* AU TON DE LA CAPE (30/12/2026, « met la coiffe bouftou a la meme couleur que la cape », Mathieu) : la cape Bouftou refaite est faite de petites boucles a deux beiges, plus foncees d'un
+     dixieme que la laine unie de la coiffe (mesure de dos sur le perso : 217 199 180 contre 194 176 158). La laine de la coiffe descend au meme ton, cornes et traits intacts ; sur sa partie seulement */
+  const TON_CAPE = window.TON_COIFFES || (window.TON_COIFFES = { bouftou: [0.905, 0.893, 0.885] });
+  function blanchir(map, k, ton) {
+    const img = map.image; if (!img || !img.width || (map.userData && map.userData.blanchi === k + '/' + ton)) return;
     const src = (map.userData && map.userData.imgOrig) || img; map.userData = map.userData || {}; map.userData.imgOrig = src;
     const c = document.createElement('canvas'); c.width = src.width; c.height = src.height; const x = c.getContext('2d'); x.drawImage(src, 0, 0);
     const D = x.getImageData(0, 0, c.width, c.height), d = D.data;
     for (let i = 0; i < d.length; i += 4) { const r = d[i], g = d[i + 1], b = d[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b), sat = mx ? (mx - mn) / mx : 0;
       if (r < b || sat > 0.45 || mx < 70) continue; /* (les cornes bleues, les couleurs franches et les traits sombres restent) */
       const l = 0.299 * r + 0.587 * g + 0.114 * b, w = Math.min(255, l * 1.12 + 38), f = k * Math.min(1, (mx - 70) / 50);
-      d[i] = r + (w - r) * f; d[i + 1] = g + (w - g) * f; d[i + 2] = b + (w * 0.97 - b) * f; }
-    x.putImageData(D, 0, 0); map.image = c; map.userData.blanchi = k; map.needsUpdate = true;
+      d[i] = r + (w - r) * f; d[i + 1] = g + (w - g) * f; d[i + 2] = b + (w * 0.97 - b) * f; if (ton) { const q = Math.min(1, (mx - 70) / 50); for (let c = 0; c < 3; c++) d[i + c] *= 1 + (ton[c] - 1) * q; } }
+    x.putImageData(D, 0, 0); map.image = c; map.userData.blanchi = k + '/' + ton; map.needsUpdate = true;
   }
   /* CASQUE DU CRAQUELEUR AU GRIS DE SA CAPE (13/12/2026, « le casque Craqueleur il est pas de la bonne couleur, tu peux changer la couleur fonce pour la mettre
      dans la meme couleur que le gris de la cape ? pour voir », Mathieu) : le bleu nuit de la texture (pixels sombres, sous TEINTE.seuil) passe dans le gris
@@ -358,7 +361,7 @@ window.coiffesSquelette = (() => {
     objet.matrix.copy(o.skeleton.boneInverses[iT]).multiply(o.bindMatrix).multiply(vf.M.clone().invert()); if (C.pose) objet.matrix.multiply(new T.Matrix4().makeTranslation(C.pose[0], C.pose[1], C.pose[2])); if (d.csPlace) objet.matrix.multiply(d.csPlace); if (C.csEch) { const e = C.csEch, h = C.csPied; objet.matrix.multiply(new T.Matrix4().makeTranslation(0, h + (e[3] || 0), -(e[4] || 0))).multiply(new T.Matrix4().makeRotationX((e[5] || 0) * Math.PI / 180)).multiply(new T.Matrix4().makeScale(e[0], e[1], e[2])).multiply(new T.Matrix4().makeTranslation(0, -h, 0)); }   /* (csPlace : la coiffe remise a la taille et a la place d'une tete refaite, csTete, 29zzzzq) */
     src.updateMatrixWorld(true); let morceaux = 0; if (cle === 'apppepito') src.traverse((m) => { if (m.isMesh) sansPans(m.geometry); });
     src.traverse((m) => { if (!m.isMesh) return; const mats = Array.isArray(m.material) ? m.material : [m.material];
-      const faits = mats.map((m0) => { const map = m0.map || null; if (map) { map.encoding = T.LinearEncoding; map.needsUpdate = true; if (BLANCHIR[cle]) blanchir(map, BLANCHIR[cle]); if (teinte) teinter(map, teinte); }
+      const faits = mats.map((m0) => { const map = m0.map || null; if (map) { map.encoding = T.LinearEncoding; map.needsUpdate = true; if (BLANCHIR[cle]) blanchir(map, BLANCHIR[cle], TON_CAPE[cle] && surSaPartie() ? TON_CAPE[cle] : null); if (teinte) teinter(map, teinte); }
         const col = map ? new T.Color('#ffffff') : teinte ? new T.Color(teinte.gris) : (m0.color ? m0.color.clone().convertLinearToSRGB() : new T.Color('#ccc'));
         const mt = new T.MeshToonMaterial({ color: col, map, gradientMap: grad, side: T.DoubleSide, vertexColors: !!m.geometry.attributes.color && !map });
         if (m0.emissive && (m0.emissive.r + m0.emissive.g + m0.emissive.b) > 0.01) { mt.emissive = m0.emissive.clone(); mt.emissiveIntensity = m0.emissiveIntensity != null ? m0.emissiveIntensity : 1; }
@@ -376,7 +379,7 @@ window.coiffesSquelette = (() => {
   }
   /* (l'icone de la coiffe du Dragon Cochon prend le meme rose, sur sa partie : essai-commun.js pose la « -v2 », celle-ci la suit, 23/12/2026) */
   let iconeRose = false;
-  function iconeRosePoser() { if (iconeRose || typeof OBJETS === 'undefined' || !surSaPartie()) return; Object.values(OBJETS).forEach((o) => { if (o.icone === 'obj-dragoncochon-coiffe-v2') { o.icone = 'obj-dragoncochon-coiffe-v3'; iconeRose = true; } }); }
+  function iconeRosePoser() { if (iconeRose || typeof OBJETS === 'undefined' || !surSaPartie()) return; Object.values(OBJETS).forEach((o) => { if (o.icone === 'obj-dragoncochon-coiffe-v2') { o.icone = 'obj-dragoncochon-coiffe-v3'; iconeRose = true; } if (o.icone === 'obj-bouftou-coiffe-v2') o.icone = 'obj-bouftou-coiffe-v3'; }); }
   /* a chaque image : la coiffe portee suit l'equipement (S_.equip.coiffe) */
   function maj(G) {
     if (!G || typeof S_ === 'undefined' || !S_) return; iconeRosePoser(); const cle = (typeof window.apparatCoiffe === 'function' && window.apparatCoiffe()) || cleEquip(S_.equip && S_.equip.coiffe);   /* (l'apparat porte par-dessus la coiffe : on voit lui, la coiffe garde ses stats, 29zzzi, 18/12/2026) */
