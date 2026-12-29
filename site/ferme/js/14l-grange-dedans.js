@@ -95,7 +95,7 @@ const PRECHARGE_DEDANS = { faits: new Set(), enCours: false };
 async function prechargerDedans() {
   const N = navigator.connection; if (PRECHARGE_DEDANS.enCours || !dedansIci() || (N && (N.saveData || /2g/.test(N.effectiveType || '')))) return; PRECHARGE_DEDANS.enCours = true;
   try { const nom = salleVoulue(), C = SALLES_DEDANS[nom], L = (C.lots || LOTS_SALLE).map((l) => adresseSalle(nom, l)); if (pepitoNeuf() && !PEPITO_CHARGE.marchand) L.push('assets/modeles/jeu/pepito-marchand.glb?v=' + PEPITO_NEUF.v, ADRESSE_PEPITE); if (typeof adressesInt === 'function') L.push(...adressesInt());
-    for (const u of L) { if (PRECHARGE_DEDANS.faits.has(u)) continue; if (combat || lieu !== 'ferme' || document.hidden) break; const r = await fetch(u, { priority: 'low' }); if (r.ok) { await r.arrayBuffer(); PRECHARGE_DEDANS.faits.add(u); } }
+    for (const u of L) { if (PRECHARGE_DEDANS.faits.has(u)) continue; if (combat || lieu !== 'ferme' || document.hidden) break; const r = await fetch(typeof adresseFine === 'function' ? adresseFine(u) : u, { priority: 'low' }); if (r.ok) { await r.arrayBuffer(); PRECHARGE_DEDANS.faits.add(u); } }
   } catch (e) { /* (pas grave : l'entree chargera) */ } PRECHARGE_DEDANS.enCours = false; }
 setInterval(() => { if (typeof S_ !== 'undefined' && S_ && S_.perso && !combat && lieu === 'ferme' && !document.hidden) prechargerDedans(); }, 12000);
 function rendreDedans() { clearTimeout(viderDedans.t); viderDedans.t = setTimeout(() => { if (lieu === 'dedans') return; if (lieu === 'ferme' && !combat) viderLieux(); else rendreDedans(); }, 25000); } /* (en plein combat, on attend la fin) */
@@ -245,7 +245,7 @@ const allerPlace = (k) => { const q = dedansC.places[k]; allerDedans(q[0], q[1],
 /* au clavier et a la manette : comme au Casino (29-casino-jeux.js, casinoClavier) */
 function dedansClavier(d) { if (!d) { dedansPas = null; return; }
   const a = angleCam, drx = Math.sin(a), drz = -Math.cos(a), avx = -Math.cos(a), avz = -Math.sin(a), n = Math.hypot(d.x, d.y) || 1, vx = d.x / n, vy = d.y / n;
-  dedansPas = { x: drx * vx - avx * vy, z: drz * vx - avz * vy }; dedansMarche = null; }
+  dedansPas = { x: drx * vx - avx * vy, z: drz * vx - avz * vy, t: performance.now() }; dedansMarche = null; }
 function agirDedans() { /* F, ou A a la manette : l'endroit le plus proche */
   if (lieu !== 'dedans' || modaleOuverte) return false; const O = GRANGE_DEDANS, px = paysanMesh.position.x - O.x, pz = paysanMesh.position.z - O.z;
   let b = null, bd = 2.4; Object.keys(dedansC.places).forEach((k) => { const q = dedansC.places[k], d = Math.hypot(q[0] - px, q[1] - pz); if (d < bd) { bd = d; b = k; } });
@@ -255,6 +255,7 @@ function majDedans(dt) {
   const u = paysanMesh.userData, P = paysanMesh.position, O = GRANGE_DEDANS; animerPepito(dt); mursVus(Math.min(1, dt * 9)); if (dedansC.suivi) viserDedans(Math.min(1, dt * 4));
   { const D = dedansSalle.userData, tf = performance.now() / 1000; D.feux.forEach((m) => { m.material.uniforms.uT.value = tf; m.quaternion.copy(camera.quaternion); }); const s = performance.now() / 1000; D.lueurs.forEach((l, i) => { const v = 0.9 + 0.06 * Math.sin(s * 5.3 + i * 2) + 0.04 * Math.sin(s * 12.7 + i); l.material.opacity = 0.75 * v; l.scale.setScalar(l.userData.t * v); }); }
   if (u.angle !== undefined) { let d = u.angle - paysanMesh.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); paysanMesh.rotation.y += d * Math.min(1, dt * 10); }
+  if (dedansPas && performance.now() - dedansPas.t > 150) dedansPas = null; /* (29/12/2026 : comme au Casino ; a la manette, une fenetre ou le curseur ouvert le stick pousse le laissait marcher tout seul) */
   if (dedansPas) { /* le pas au clavier : il glisse le long des meubles */
     const v = vitesse() * 0.8 * dt, ici = libreDedans(P.x - O.x, P.z - O.z); u.angle = Math.atan2(dedansPas.x, dedansPas.z);
     for (const r of [0, 0.6, -0.6, 1.1, -1.1]) { const cs = Math.cos(r), sn = Math.sin(r), dx = dedansPas.x * cs - dedansPas.z * sn, dz = dedansPas.x * sn + dedansPas.z * cs, k = r === 0 ? 1 : Math.cos(r), nx = P.x + dx * v * k, nz = P.z + dz * v * k;

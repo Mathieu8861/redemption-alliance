@@ -524,6 +524,7 @@ let batisMesh = [];
 const rotDe = (type) => ((S_.rot && S_.rot[type]) || 0) * Math.PI / 2;
 const tourne = (dx, dz, a) => [dx * Math.cos(a) + dz * Math.sin(a), -dx * Math.sin(a) + dz * Math.cos(a)]; /* un decalage, tourne avec le batiment */
 function construireBatiments() {
+  if (MODELES.toitGrange == null) return; /* (29/12/2026 : le chateau ou le puits niveau 6 arrive avant les modeles de base, rien a poser encore : une erreur dans la console et leur fichier telecharge deux fois ; lancer() pose tout ensuite) */
   batisMesh.forEach((m) => scene.remove(m)); batisMesh = []; fumeesCheminee = [];
   const pose = (...a) => { const m = batiment(...a); m.userData.modele = a[0]; /* (son modele : les foyers de la forgemagie et de l'atelier, 14i-nuit.js) */ batisMesh.push(m); return m; };
   if (montgolfiereMesh) poserMontgolfiere(); /* (deplacee ou tournee dans Amenager, ou une autre partie) */

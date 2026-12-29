@@ -23,7 +23,7 @@ const cpFamille = (col, nom) => (col === nom || col.startsWith(nom + '-') ? nom.
 const cpHexPx = (c) => '#' + c.map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
 /* une palette lue : ses tons, et le nom de chaque colonne */
 const CP_LUES = new WeakMap();
-function cpLire(map) { let P = CP_LUES.get(map); if (P) return P; const im = map.image, W = im.width, H = im.height, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+function cpLire(map) { let P = CP_LUES.get(map); if (P) return P; const im = map.image, W = im.width, H = im.height, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true }); /* (29/12/2026 : lue par le processeur ; sinon la lecture attendait la carte graphique, une demi-seconde figee au demarrage) */ g.drawImage(im, 0, 0);
   const src = g.getImageData(0, 0, W, H).data, px = (k, y) => { const i = (y * W + k) * 4; return [src[i] / 255, src[i + 1] / 255, src[i + 2] / 255]; }, clair = H <= 4 ? 2 : Math.round(H / 4 * 0.7);   /* (la rangee du ton clair : la couleur choisie, telle quelle) */
   CP_LUES.set(map, P = { W, H, src, px, clair, id: map.uuid, hexs: Array.from({ length: W }, (_, k) => cpHexPx(px(k, clair))) }); return P; }
 /* DETACHER UNE PIECE QUI PARTAGEAIT LA COLONNE D'UNE AUTRE (26/12/2026 : la pupille avec les cils, le pantalon avec la tunique, la ceinture avec le tablier), sans refaire le fichier 3D. La piece se reconnait a son

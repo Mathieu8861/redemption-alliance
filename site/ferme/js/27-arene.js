@@ -724,7 +724,11 @@ function photographierPublic(L) { /* L : les spectateurs habilles, poses a l'ori
   });
   /* les mipmaps une fois, sur l'image complete : un dernier rendu vide (three.js les calcule avant de recopier l'image lissee, d'ou ce passage de plus) */
   rt.texture.generateMipmaps = true; const ac = rendu.autoClear; rendu.autoClear = false; rendu.setRenderTarget(rt); rendu.render(new T.Scene(), cam); rendu.autoClear = ac;
-  rendu.setRenderTarget(av); return { tex: rt.texture, cadres };
+  rendu.setRenderTarget(av);
+  /* (29/12/2026, « verifie surtout les lag », Mathieu) la photo prise, les tampons lisses qui ont servi a la prendre sont rendus a la carte graphique (144 Mo) ; et quand l'Arene se vide, l'image (21 Mo) part
+     avec elle : three.js ne rend pas l'image d'un rendu quand on ne jette que l'image. Les deux restaient, a chaque visite du colisee */
+  try { const P = rendu.properties.get(rt), gl = rendu.getContext(); ['__webglColorRenderbuffer', '__webglDepthRenderbuffer', '__webglDepthbuffer'].forEach((k) => { if (P[k]) { gl.deleteRenderbuffer(P[k]); P[k] = undefined; } }); rt.texture.addEventListener('dispose', () => rt.dispose()); } catch (e) { /* (gardes comme avant) */ }
+  return { tex: rt.texture, cadres };
 }
 function imagesPublic(places, A) { /* chaque place : un rectangle debout, tourne vers la camera, qui montre la photo de la direction la plus proche */
   const n = places.length, pos = new Float32Array(n * 12), uv = new Float32Array(n * 8), idx = new Uint16Array(n * 6), du = 1 / COTE_PUBLIC, ce = Math.cos(ELEV_PUBLIC), te = Math.tan(ELEV_PUBLIC);

@@ -121,6 +121,15 @@ function desinscrireDormeur(o) { if (!o.__dort) return; o.__dort = false; o.upda
    3 s, ceux qui ne tiennent plus à la scène sont rendus : réveillés, sortis de la liste, donc libérables. */
 function purgerDormeurs() { let n = 0; LOTS.dormeurs.forEach((o) => { let r = o; while (r.parent) r = r.parent; if (r === scene) return; o.__dort = false; if (o.__umw0) o.updateMatrixWorld = o.__umw0; LOTS.dormeurs.delete(o); n++; }); if (n) LOTS.stats.rendus = (LOTS.stats.rendus || 0) + n; }
 function reveiller(o) { if (!o.__dort) return; desinscrireDormeur(o); o.__umw0.call(o, true); LOTS.stats.reveils = (LOTS.stats.reveils || 0) + 1; }
+/* LES OS NUS (29/12/2026, « verifie surtout les lag », Mathieu). Un monstre a squelette, c'est une peau et 25 a 60 os, chacun un objet de la scene : 59 monstres au labo ou 40 en vague,
+   2 000 a 3 000 objets que chaque image passait en revue trois fois (le dessin, les ombres, ce passage-ci) alors qu'un os ne se dessine pas. Un os qui ne porte que des os est note « nu » :
+   three.js ne descend plus dedans pour dessiner (visible = false ; ses matrices et ses gestes n'en dependent pas), et ce passage le saute 19 fois sur 20. Des qu'on lui accroche une piece
+   (une arme, une fleche plantee, une flamme), lui et ceux du dessus redeviennent ordinaires, tout de suite. ?osnus=0 : comme avant */
+const OS_NUS = { on: !/[?&]osnus=0/.test(location.search) };
+function denuderOs(o) { for (let x = o; x && x.isBone; x = x.parent) if (x.__nu) { x.__nu = false; x.visible = true; } }
+if (OS_NUS.on && LOTS.on) { const B = T.Bone.prototype;
+  B.add = function () { const r = T.Object3D.prototype.add.apply(this, arguments); for (let i = 0; i < arguments.length; i++) { const a = arguments[i]; if (!(a && a.isBone && a.__nu)) { denuderOs(this); break; } } return r; };
+  B.copy = function (source, recursif) { const r = T.Object3D.prototype.copy.call(this, source, recursif); if (source.__nu) this.visible = true; return r; }; } /* (la copie d'un os nu est un os ordinaire) */
 function majLots() {
   if (!LOTS.on || typeof scene === 'undefined') return; const t0 = performance.now(), dtImage = t0 - (LOTS.tAppel || t0); LOTS.tAppel = t0; if (t0 - LOTS.dernier < LOTS.periode) return; LOTS.dernier = t0; LOTS.n++;
   if (t0 - (LOTS.tPurge || 0) > 3000) { LOTS.tPurge = t0; purgerDormeurs(); } /* (les dormeurs retirés de la scène : plus retenus) */
@@ -128,6 +137,7 @@ function majLots() {
   if (typeof paysanMesh !== 'undefined' && paysanMesh) exclus.add(paysanMesh);
   if (typeof combat !== 'undefined' && combat && combat.monstres) combat.monstres.forEach((o) => { if (o.m) exclus.add(o.m); });
   const voir = (o, ex, por, tCh, dorm, inv) => { if (!o.visible) inv = true; /* (caché : rien à ranger dans un lot, mais sa place est suivie pour le sommeil) */ if (!ex && exclus.has(o)) ex = true; /* (ex : dans le perso ou un monstre du combat ; jamais de lot statique là, mais ses halos et ses plans comptent) */
+    if (ex && o.__nu && o.__ex && !o.__dort && (n + o.id) % 20 && !(dorm && dorm.__dort)) return t0; /* (un os nu : rien a voir dessous ; revu en entier une fois sur vingt) */
     /* la matrice locale de ce noeud a-t-elle changé depuis le dernier passage ? (ml.t : la dernière fois, ml.c : combien de passages de suite, ml.por : le dernier
        passage où une pièce d'un lot relatif l'avait pour porteur). por : le porteur des pièces d'en dessous ; tCh : le dernier changement entre lui et ici */
     let ml = o.__ml; const dIci = dorm && dorm.__dort ? dorm : (o.__dort ? o : null); /* (le dormeur au-dessus d'ici, ou lui-même) */
@@ -160,6 +170,7 @@ function majLots() {
     for (let i = 0; i < ch.length; i++) { const tc = voir(ch[i], ex, por2, tCh2, dBas, inv); if (tc > tSub) tSub = tc; }
     /* le sommeil : ce noeud peut dormir si rien n'a bougé dans tout son sous-arbre depuis LOTS.dodo ; dorment ses enfants qui le peuvent quand lui ne le peut pas
        (les plus grands sous-arbres immobiles), jamais le perso, les monstres du combat, les lumières, les caméras ni nos propres lots */
+    if (o.isBone && OS_NUS.on) { o.__ex = ex; if (ex) { let nu = true; for (let i = 0; i < ch.length; i++) if (!(ch[i].isBone && ch[i].__nu)) { nu = false; break; } if (!nu) { if (o.__nu) denuderOs(o); } else if (!o.__nu && o.visible) { o.__nu = true; o.visible = false; } } }
     const peut = ml.peut = !ex && o !== scene && t0 - tSub >= LOTS.dodo && !o.isLight && !o.isCamera && !o.userData.lot;
     for (let i = 0; i < ch.length; i++) { const c = ch[i], mc = c.__ml; if (!mc) continue; if (mc.peut && !peut) { if (!c.__dort) endormir(c); } else if (c.__dort) desinscrireDormeur(c); }
     return tSub; };

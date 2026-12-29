@@ -220,3 +220,45 @@ if (repaireOuvert()) {
   /* chaque rat abattu compte pour chacun ; les rats des vagues laissent moins, tirage de chacun (29zu, section 12) */
   { const f0 = butin; butin = function (mo) { if (!chefRp() || !mo || !mo.flotRp || mo.refletM || MORTS_M.rejeu) return f0.apply(this, arguments); MORTS_M.file.push({ t: mo.type, x: r2g(mo.x), y: r2g(mo.m ? mo.m.position.y : 0), z: r2g(mo.z), h: r2g(mo.haut || 2), nom: mo.d && mo.d.nom, ch: 0, sp: 0, iv: 0, rf: 0, fr: 1 }); MORTS_M.rejeu = true; try { return f0.apply(this, arguments); } finally { MORTS_M.rejeu = false; } }; }
 }
+
+/* =====================================================================================================================
+   SEUL : REVENIR DANS LA DESCENTE APRES UN RECHARGEMENT (29/12/2026 : au labo c'est deja possible, 29zzp ; ici, recharger la page perdait la descente). Memes regles qu'au labo : dix minutes pour
+   revenir, deux fois par descente au plus, toute la vie rendue ; les salles finies le restent, la salle en cours repart du debut, les rats deja abattus du quartier restent comptes, les coffres deja
+   pris ne reviennent pas. L'avancee est gardee dans le navigateur (REPRISE_RP.cle), effacee a la fin de la descente ; jamais en mode test, ni a plusieurs, ni dans l'archipel d'ambre
+   ===================================================================================================================== */
+const REPRISE_RP = { cle: 'ferme-repaire-seul', age: 600000, max: 2, n: 0, carte: null, enCours: null };
+if (repaireOuvert()) {
+  const R = REPRISE_RP, qui = () => (S_ && S_.perso ? S_.perso.nom + '|' + S_.perso.classe : ''), effacer = () => { try { localStorage.removeItem(R.cle); } catch (e) { /* rien */ } };
+  const lire = () => { try { const m = JSON.parse(localStorage.getItem(R.cle) || 'null'); return m && Array.isArray(m.fini) && m.qui === qui() ? m : null; } catch (e) { return null; } }, tard = (m) => horlogeJeu.reel() - (+m.h || 0) > R.age || (m.n || 0) >= R.max;
+  const noter = () => { const E = RP.E, c = combat; if (!E || !E.flots || E.ambre || MODE_TEST || groupeRp() || R.enCours || E.arrivee || !c || c.genre !== 'repaire' || c.fin) return;
+    const coffres = E.coffres.filter((K) => !K.pris && !/^cache/.test(K.k)).map((K) => K.k), caches = ['cache1', 'cache2'].filter((k) => !E.coffres.some((K) => K.k === k && !K.pris));
+    localStorage.setItem(R.cle, JSON.stringify({ qui: qui(), h: horlogeJeu.reel(), n: R.n, t: E.t, fini: [1, 2, 3, 4, 5].filter((i) => E.salles[i] && E.salles[i].fini), tues: E.flots.map((F) => Math.max(0, F.sorti - F.attend - F.L.filter((o) => o.etat !== 'mort').length)), potions: E.potions, releves: E.releves, tombe: E.tombe, gagnes: E.gagnes, depart: E.depart, coffres, caches,
+      st: c.st, b: { regen: c.regen || 0, citron: c.citron ? 1 : 0, agi: c.agi || 0, deg: c.boostDeg || 0, pros: c.boostPros || 0, recharge: c.boostRecharge || 0, repas: Object.keys(c.repasActifs || {}) } })); };
+  const noterSur = () => { try { noter(); } catch (e) { /* rien */ } }; setInterval(noterSur, 2000); window.addEventListener('pagehide', noterSur);
+  { const f0 = finRepaire; finRepaire = function () { const E = RP.E, seul = !!(combat && combat.genre === 'repaire' && !combat.fin && E && !E.ambre && !MODE_TEST && !groupeRp()), r = f0.apply(this, arguments); if (seul) { effacer(); R.n = 0; R.enCours = null; } return r; }; }
+  /* un coffre pose et pas encore ramasse n'est jamais perdu : range dans le sac si l'on renonce, repose pres de soi si l'on revient */
+  const rangerCoffresPerdus = (m) => { let n = 0; (m.coffres || []).forEach((k) => { const C = COFFRES_RP[k]; if (!C || epuiseLabo(idCoffreRp(k))) return; compterPrisLabo(idCoffreRp(k)); rangerCoffre(C.rang === 'fin' ? 'finRp' : 'bossRp', { k }, true); n++; }); if (n) try { sauver(); } catch (e) { /* rien */ } return n; };
+  const cacher = () => { if (R.carte) { R.carte.remove(); R.carte = null; } };
+  const possible = () => !enAccueil && !combat && !MODE_TEST && lieu === 'ferme' && !VOYAGE.depart && !VOYAGE.retour && !R.enCours && !(typeof MULTI !== 'undefined' && MULTI.role) && !document.getElementById('reprise-labo');
+  setInterval(() => { try { const m = possible() ? lire() : null; if (!m) { cacher(); return; }
+    if (m.fini.includes(5)) { effacer(); const n = rangerCoffresPerdus(m); toast(n ? 'Le Splinterat est tombé ! Ton coffre est dans ton sac (Perso).' : 'Le Splinterat est tombé !', 'or'); return; }
+    if (tard(m)) { effacer(); cacher(); if (rangerCoffresPerdus(m)) toast('Les coffres de ta dernière descente sont dans ton sac (Perso).', 'or'); return; }
+    if (R.carte) return; const el = R.carte = document.createElement('div'), n = m.fini.length; el.className = 'invit-groupe'; el.id = 'reprise-repaire';
+    el.innerHTML = '<div class="ig-txt"><b>Ta descente au Repaire t’attend</b><small>' + (n ? n + ' salle' + (n > 1 ? 's' : '') + ' finie' + (n > 1 ? 's' : '') + ' sur 5. Tu repars devant la dernière porte' : 'Tu repars du quai') + ', toute ta vie rendue.</small></div><div class="ct-act"><button class="btn discret" data-reprise-rp="0">Abandonner</button><button class="btn kamas" data-reprise-rp="1">Reprendre</button></div>';
+    document.body.appendChild(el); son('quete'); } catch (e) { /* rien */ } }, 1000);
+  { const st = document.createElement('style'); st.textContent = '#reprise-repaire{width:min(400px, calc(100% - 24px))}#reprise-repaire .ct-act{flex:1 0 100%;justify-content:flex-end}'; document.head.appendChild(st); }
+  document.addEventListener('click', (ev) => { const b = ev.target && ev.target.closest ? ev.target.closest('[data-reprise-rp]') : null; if (!b) return; ev.stopPropagation(); const m = lire(); cacher(); if (!m) return;
+    if (b.dataset.repriseRp !== '1') { effacer(); const n = rangerCoffresPerdus(m); toast(n ? 'Descente abandonnée. Tes coffres sont dans ton sac (Perso).' : 'Descente abandonnée.'); return; } reprendreRp(m); }, true);
+  async function reprendreRp(m) { try { fermerModale(); } catch (e) { /* rien */ } R.enCours = m; const attendre = async (f, n) => { for (let k = 0; k < n && !f(); k++) await attendreMs(100); return f(); };
+    try { await partirRepaire(); const E = RP.E, c = combat; if (!E || !c || c.genre !== 'repaire') return; effacer();
+      /* tout de suite : ce qui se compte (les quartiers finis sont vides, ceux qu'on a abattus aussi), avant que le wagonnet arrive */
+      Object.assign(E, { t: +m.t || 0, potions: Math.max(0, +m.potions || 0), releves: Math.max(0, Math.min(RELEVES_RP, +m.releves || 0)), tombe: +m.tombe || 0, tombeVu: +m.tombe || 0, gagnes: m.gagnes || {}, depart: m.depart || E.depart }); Object.assign(c.st, m.st || {});
+      m.fini.forEach((i) => { E.salles[i] = { fini: true, t: 0 }; }); E.flots.forEach((F, q) => { F.sorti = Math.min(F.total, m.fini.includes(q + 1) ? F.total : +(m.tues || [])[q] || 0); if (F.sorti) F.dit = true; });
+      E.coffres.slice().forEach((K) => { if ((m.caches || []).includes(K.k)) { retirerCoffreRp(K); E.coffres.splice(E.coffres.indexOf(K), 1); } });
+      const b = m.b || {}; c.regen = c.regen || +b.regen || 0; c.citron = c.citron || !!b.citron; c.agi = Math.max(c.agi || 0, +b.agi || 0); c.boostDeg = Math.max(c.boostDeg || 0, +b.deg || 0); c.boostPros = Math.max(c.boostPros || 0, +b.pros || 0); c.boostRecharge = Math.max(c.boostRecharge || 0, +b.recharge || 0); (b.repas || []).forEach((id) => { if (PAR_ID[id] && PAR_ID[id].mange) (c.repasActifs = c.repasActifs || {})[id] = true; });
+      majPotionRp(); majCombatHud(); const i = Math.max(0, ...m.fini); if (!(await attendre(() => RP.E !== E || combat !== c || !E.arrivee, 120)) || RP.E !== E || combat !== c) return;
+      const poserIci = (x, z) => (m.coffres || []).forEach((k, n) => { if (COFFRES_RP[k]) poserCoffreRp(E, k, x + (n - (m.coffres.length - 1) / 2) * 2.4, z); });
+      if (i) await passageRp(async () => { m.fini.forEach((k) => { leverRp(RP.ile.mobs['porte_' + k], 3.5, 0.1); (E.vides || (E.vides = {}))[k] = true; if (k < 5) ouvrirGrilleRp(k); }); const q = ptRp(RP.ile, 'porte_' + i), l = placeLibreRp(q.x - Math.sin(q.a) * 1.7, q.z - Math.cos(q.a) * 1.7, 0.3); placerPersoRp(l.x, l.z, q.a + Math.PI); E.porteNon = i; montrerIles(); const d = placeLibreRp(q.x - Math.sin(q.a) * 4.4, q.z - Math.cos(q.a) * 4.4, 0.8); poserIci(d.x, d.z); await attendreMs(400); });
+      E.calme = E.t + 6; c.pv = c.pvMax; c.invincible = 3; majCombatHud(); R.n = (m.n || 0) + 1; toast(TEL_RP() ? 'Descente reprise (' + R.n + ' sur ' + R.max + ').' : 'Descente reprise (' + R.n + ' sur ' + R.max + ') : les salles finies le restent.', 'or');
+    } catch (e) { console.warn('reprendre le repaire', e); } finally { R.enCours = null; } }
+}

@@ -90,7 +90,19 @@ function libererNiveauxPasses() { if (!S_ || !S_.amelio) return 0; const L = [];
    vague, une revanche, un monstre qui arrive sans son modele, l'Arene dev) : sa famille se charge d'abord. L'Arene charge toutes les familles avant son public
    (des monstres de tous les paliers sur les gradins). Apres un combat et en rentrant a la ferme, les familles qui ne servent pas a la prochaine vague sont rendues */
 { const chargerSqMem = chargerSquelettes; chargerSquelettes = async function (noms) { try { await chargerModelesMonstres(noms); } catch (e) { console.warn('familles de monstres', e); } return chargerSqMem.apply(this, arguments); }; }
-{ const chargerAreneMem = chargerArene; chargerArene = async function () { try { await Promise.all(Object.keys(FAMILLES_MONSTRES).map(chargerFamille)); } catch (e) { console.warn('familles pour l\'Arene', e); } return chargerAreneMem.apply(this, arguments); }; }
+{ const chargerAreneMem = chargerArene; chargerArene = async function () { try { if (publicAncien()) await Promise.all(Object.keys(FAMILLES_MONSTRES).map(chargerFamille)); } catch (e) { console.warn('familles pour l\'Arene', e); } return chargerAreneMem.apply(this, arguments); }; }
+/* (29/12/2026, « ameliorer les chargements », Mathieu) les huit fichiers des anciennes familles (6,8 Mo) ne servaient qu'a asseoir ces monstres-la dans les gradins du colisee, sur des photos ; les
+   autres cartes n'ont pas de public et le public refait (27f-public-arene.js) a son propre fichier : ils ne partent plus avec l'ile. Un monstre de ces familles tire dans une vague se charge avec elle : */
+const publicAncien = () => !ileArene && !(typeof carteDuJour === 'function' && carteDuJour()) && !(typeof PUBLIC_NEUF !== 'undefined' && PUBLIC_NEUF);
+/* les monstres d'une vague de l'Arene sont charges, et leurs matieres preparees, pendant la pause qui la precede (2,2 s) : ils se chargeaient un par un au moment de sortir des herses, en plein combat */
+const ARENE_PRETS = new Set(); /* (les especes deja passees sur la carte graphique depuis l'arrivee) */
+async function preparerVagueArene(c, L) { const T0 = [...new Set(L || [])].filter((t) => MONSTRES[t] && !ARENE_PRETS.has(t)); if (!T0.length) return; T0.forEach((t) => ARENE_PRETS.add(t));
+  try { await chargerSquelettes([...new Set(T0.filter((t) => !MONSTRES[t].fabrique && !MODELES[MONSTRES[t].modele]).map((t) => MONSTRES[t].modele))]); } catch (e) { /* (il se chargera en sortant, comme avant) */ }
+  if (combat === c && !c.fin && lieu === 'arene' && typeof prechaufferVague === 'function') prechaufferVague(T0); }
+{ const appliquerMem = appliquerVagueArene; appliquerVagueArene = function (c, p) { const r = appliquerMem.apply(this, arguments); try { if (c.arene.k <= 1) ARENE_PRETS.clear(); preparerVagueArene(c, p.f).catch(() => {}); } catch (e) { /* rien */ } return r; }; }
+/* LE CASINO SANS SES TRIANGLES QUI NE SE VOIENT PAS (29/12/2026, « reduire autant qu'on peut le cout en triangles », Mathieu) : le parc, le palais, le bureau du patron et les Dragodindes de la course
+   prennent leur version fine (X-fin.glb, outils/alleger-maillages.py, meme regle que la ferme : aucun point ne bouge de plus de 0,005). ?allege=1 ou ?lieuxfins=0 : ceux d'avant */
+const LIEUX_FINS = ['casino2-jeu', 'casino-salle', 'casino-bureau', 'dragodindes']; if (typeof FICHIERS_FINS !== 'undefined' && FICHIERS_FINS.size && !/[?&]lieuxfins=0/.test(location.search)) LIEUX_FINS.forEach((f) => FICHIERS_FINS.add(f));
 function famillesDeLaVague(n) { const F = new Set(); try { const T = [].concat(compoTotale(n).map(([t]) => t), (PHASES_BOSS[n] || []).flatMap((p) => p.L.map(([t]) => t)));
     T.forEach((t) => { const d = MONSTRES[t]; if (!d) return; [d.modele].concat(d.renforts ? [MONSTRES[d.renforts[0]] && MONSTRES[d.renforts[0]].modele] : [], d.invoque && d.invoque.types ? d.invoque.types.map((x) => MONSTRES[x] && MONSTRES[x].modele) : []).forEach((m) => { const f = m && familleDuModele(m); if (f) F.add(f); }); }); } catch (e) { /* rien */ }
   return F; }

@@ -319,14 +319,19 @@ const ZONES_DETACHE = [{ th: 72, y: -9, r: 5.6, ecart: 4.2, chute: 1.8, pente: 0
   /* (puis « retire des petits blocs a d'autres endroits, de taille differente », Mathieu : de un a quelques blocs) */
   { th: 150, y: -7, r: 2.3, ecart: 2.2, chute: 0.9, pente: 0.24, min: 1 }, { th: 250, y: -13, r: 1.4, ecart: 1.8, chute: 0.8, pente: 0.32, min: 1 }, { th: 300, y: -8.5, r: 2.7, ecart: 2.6, chute: 1.1, pente: 0.2, min: 1 },
   { th: 5, y: -15, r: 1.3, ecart: 1.6, chute: 0.7, pente: 0.35, min: 1 }, { th: 118, y: -17, r: 1.9, ecart: 2.0, chute: 1.0, pente: 0.28, min: 1 }, { th: 330, y: -5.5, r: 1.2, ecart: 1.5, chute: 0.6, pente: 0.3, min: 1 }];
-function chargerBlocsIle() { /* les blocs du dessous, un par un, dans le repere de la ferme (le meme que les morceaux fusionnes de l'ile) */
+/* (29/12/2026, « ameliorer les chargements », Mathieu) ses blocs se lisent au passage, quand l'ile se charge : le meme fichier de 8,4 Mo etait relu et decompresse une deuxieme fois au demarrage */
+{ const charge0 = chargeur.load; chargeur.load = function (url, ok, ...r) { return charge0.call(this, url, /ile-ronde-jeu\.glb/.test(String(url)) && ok ? (gl) => { try { if (CIEL_PEINT.actif && !DETACHE.blocs) DETACHE.blocs = lireBlocsIle(gl.scene); } catch (e) { console.warn('blocs de l\'ile', e); } return ok(gl); } : ok, ...r); }; }
+function chargerBlocsIle() { /* (le ciel peint allume en cours de partie : l'ile est deja montee, il faut relire son fichier) */
   if (DETACHE.charge) return; DETACHE.charge = chargerGlb('assets/modeles/jeu/ile-ronde-jeu.glb?v=' + (VERSIONS_FICHIERS['ile-ronde-jeu.glb'] || VERSION_MODELES)).then((sc) => {
+    if (!DETACHE.blocs) DETACHE.blocs = lireBlocsIle(sc); sc.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+  }).catch(() => { DETACHE.charge = null; });
+}
+function lireBlocsIle(sc) { /* les blocs du dessous, un par un, dans le repere de la ferme (le meme que les morceaux fusionnes de l'ile) */
     sc.updateMatrixWorld(true); const g = sc.getObjectByName('dessous'); const L = [];
     if (g) g.children.forEach((o) => { if (!o.isMesh) return; const b = new T.Box3().setFromObject(o); if (b.isEmpty()) return; const P = o.geometry.attributes.position, v = new Float32Array(P.count * 3), q = new T.Vector3();
       for (let i = 0; i < P.count; i++) { q.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); v[i * 3] = q.x; v[i * 3 + 1] = q.y; v[i * 3 + 2] = q.z; } /* (ses sommets dans la ferme : on retrouve ses faces dans l'ile, une a une) */
       L.push({ b, c: b.getCenter(new T.Vector3()), h: b.getSize(new T.Vector3()).multiplyScalar(0.5), v }); });
-    sc.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); DETACHE.blocs = L;
-  }).catch(() => { DETACHE.charge = null; });
+    return L;
 }
 function restaurerSocle() { /* l'ile reprend tous ses blocs */
   (MODELES.ileMorceaux || []).forEach((m) => m.traverse((o) => { const g = o.geometry; if (o.isMesh && g && g.userData.index0) { g.setIndex(new T.BufferAttribute(g.userData.index0, 1)); delete g.userData.index0; } }));

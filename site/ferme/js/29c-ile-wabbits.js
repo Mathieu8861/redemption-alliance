@@ -255,14 +255,21 @@ hauteurSol = function (x, z) {
 /* LE LAG (24/11/2026, 62 mutants sur l'ile des le depart) : mesure 2,5 ms par image pour les monstres, dont 1,7 ms pour leurs squelettes (le rendu, 414 appels de
    dessin, est plus leger que la ferme) ; un mutant au repos dans son camp et loin de ce qu'on regarde (plus de 30) n'anime son squelette qu'une image sur quatre,
    avec le temps cumule : rien ne se voit, il est hors de l'ecran */
+/* HORS DE L'ECRAN, IL DORT POUR DE BON (29/12/2026, « verifie surtout les lag », Mathieu ; 59 mutants : 5 ms par image pour des corps que personne ne voit). Un mutant au repos dans
+   son camp et hors de l'ecran (sa taille et deux pas de marge, dans les deux sens) n'est plus dessine, et ses os ne sont plus recalcules a chaque image ; il revient a l'image meme ou
+   il approche du bord. Le Repaire (29zzzzl-donjon-rats.js, horsVueRp) s'en sert aussi. ?horsvue=0 : comme avant */
+const HORS_VUE = { on: !/[?&]horsvue=0/.test(location.search), V: new T.Vector3(), n: 0 };
+function horsEcranM(o) { const V = HORS_VUE.V, p = o.m.position, h = Math.min(12, o.haut || 2), E = camera.projectionMatrix.elements; V.set(p.x, p.y + h / 2, p.z).project(camera); return Math.abs(V.x) > 1 + (h + 2) * E[0] || Math.abs(V.y) > 1 + (h + 2) * E[5]; }
+function umwHorsVue(force) { if (typeof LOTS !== 'undefined' && LOTS.balayage && !this.visible) return; return T.Object3D.prototype.updateMatrixWorld.call(this, force); } /* (seulement le balayage d'avant l'image : un effet qui demande la place d'un os la recalcule) */
+function cacherHorsVue(o, cache) { const m = o.m; if (!m) return; if (cache) { if (!o.cacheVue && m.visible) { o.cacheVue = true; HORS_VUE.n++; m.visible = false; if (!Object.prototype.hasOwnProperty.call(m, 'updateMatrixWorld')) m.updateMatrixWorld = umwHorsVue; } } else if (o.cacheVue) { o.cacheVue = false; HORS_VUE.n--; m.visible = true; if (m.updateMatrixWorld === umwHorsVue) delete m.updateMatrixWorld; } }
 { const majSqLabo = majSquelette; majSquelette = function (mo, v, dt) {
     if (lieu === 'donjon') { /* (26/11/2026, « les monstres slident un peu partout », Mathieu ; mesure au banc : ceux qu'on deplace (ronde, patrouille, retour au camp, recul, poussee)
        avancaient les jambes au repos, surtout ceux animes une image sur quatre. Les jambes suivent maintenant le vrai deplacement, image apres image, dans les deux cas) */
       const now = performance.now(), q = mo.precV; if (q) { const dtr = (now - q.t) / 1000; if (dtr > 0.004 && dtr < 0.35) { const d = Math.hypot(mo.x - q.x, mo.z - q.z) / dtr; mo.vReel = mo.vReel == null ? d : mo.vReel * 0.55 + d * 0.45; } } mo.precV = { x: mo.x, z: mo.z, t: now };
       if (mo.vLabo > 0) { v = Math.max(v || 0, mo.vLabo); mo.vLabo = 0; } /* (24/11/2026, « quand ils font leur ronde, ils slident, ils marchent pas » : le donjon les deplace lui-meme, vLabo est leur vitesse) */
       if (mo.vReel > 0.45 && mo.vReel < 16 && !((mo.hop || 0) > 0.3) && !mo.geste) v = Math.max(v || 0, mo.vReel); }
-    if (lieu === 'donjon' && donjonEtat && mo.camp != null && donjonEtat.camps[mo.camp] && !donjonEtat.camps[mo.camp].actif && Math.abs(mo.x - VISEE.x) + Math.abs(mo.z - VISEE.z) > 30) {
-      mo.sqAcc = (mo.sqAcc || 0) + dt; mo.sqN = (mo.sqN || 0) + 1; if (mo.sqN % 4) return; const a = mo.sqAcc; mo.sqAcc = 0; return majSqLabo.call(this, mo, v, a); }
+    if (lieu === 'donjon' && donjonEtat && mo.camp != null && donjonEtat.camps[mo.camp] && !donjonEtat.camps[mo.camp].actif && (mo.cacheVue || Math.abs(mo.x - VISEE.x) + Math.abs(mo.z - VISEE.z) > 30)) {
+      mo.sqAcc = (mo.sqAcc || 0) + dt; mo.sqN = (mo.sqN || 0) + 1; if (mo.sqN % (mo.cacheVue ? 12 : 4)) return; const a = mo.sqAcc; mo.sqAcc = 0; return majSqLabo.call(this, mo, v, a); }
     if (mo.sqAcc) { dt += mo.sqAcc; mo.sqAcc = 0; }
     return majSqLabo.call(this, mo, v, dt); }; }
 /* LA HAUTEUR DES MUTANTS (26/11/2026, « mes auto-attaques de Cra se plantent au-dessus des monstres sur l'ile du Wabbit », Mathieu) : haut (ou vise la fleche, a
@@ -290,7 +297,7 @@ function anneauSurPente() { const A = ANNEAU, cb = combat && combat.cible;
   if (lieu !== 'donjon' || !A.visible || !cb || !cb.lab || cb.lab.mode !== 'sol') { if (A.userData.penche) { A.quaternion.identity(); A.userData.penche = false; } return; }
   const P = planSolLabo(A.position.x - DONJON.x, A.position.z - DONJON.z, A.scale.x * 1.22); A.quaternion.setFromUnitVectors(OMBRE_PENTE.HAUT, OMBRE_PENTE.N.set(-P.a, 1, -P.b).normalize()); A.position.y = P.c + P.haut + 0.05; A.userData.penche = true; }
 { const majCombatAnneau0 = majCombat; majCombat = function () { const r = majCombatAnneau0.apply(this, arguments); try { anneauSurPente(); } catch (e) { /* rien */ } return r; }; }
-const majMonstreDonjon0 = majMonstre; majMonstre = function (mo) { if (lieu !== 'donjon') return majMonstreDonjon0.apply(this, arguments); donjonEntite = mo; try { return majMonstreDonjon0.apply(this, arguments); } finally { donjonEntite = null; try { ombreSurPente(mo); } catch (e) { /* rien */ } } };
+const majMonstreDonjon0 = majMonstre; majMonstre = function (mo) { if (lieu !== 'donjon') return majMonstreDonjon0.apply(this, arguments); donjonEntite = mo; try { return majMonstreDonjon0.apply(this, arguments); } finally { donjonEntite = null; try { cacherHorsVue(mo, HORS_VUE.on && mo.etat === 'actif' && mo.camp != null && !(mo.fume > 0) && auReposLabo(mo) && horsEcranM(mo)); if (!mo.cacheVue) ombreSurPente(mo); } catch (e) { /* rien */ } } };
 /* UN CLIC : sur la passerelle, le chemin suit la spirale (en ligne droite, on butait contre la tour) */
 function cheminDonjon(p) {
   const E = etatPerso(), pp = paysanMesh.position, c0 = paysanMesh.userData.cellule, monde = (L) => L.map((q) => ({ c: c0, x: q.x + DONJON.x, z: q.z + DONJON.z }));

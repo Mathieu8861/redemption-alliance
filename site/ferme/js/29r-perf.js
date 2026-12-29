@@ -56,7 +56,7 @@ function poolInst(m) {
   const im = new T.InstancedMesh(geo, m.material, INST_CHAMPS.CAP); im.count = 0; im.castShadow = m.castShadow; im.receiveShadow = m.receiveShadow;
   if (m.customDepthMaterial) im.customDepthMaterial = m.customDepthMaterial; im.renderOrder = m.renderOrder; im.name = 'champs:' + (m.name || '');
   im.raycast = () => {}; /* (les clics touchent la copie cachee du champ, qui porte sa case) */
-  im.instanceMatrix.setUsage(T.DynamicDrawUsage); im.visible = typeof lieu === 'undefined' || lieu === 'ferme' || lieu === 'cabane'; scene.add(im);
+  im.instanceMatrix.setUsage(T.DynamicDrawUsage); im.visible = typeof lieu === 'undefined' || lieu === 'ferme'; scene.add(im);
   P = { im, libres: [], r0: m.geometry.boundingSphere.radius }; INST_CHAMPS.pools.set(cle, P); return P;
 }
 function bornesInst(P) { /* la sphere de la pile : les centres de ses champs (les places libres, a l'echelle zero, ne comptent pas), elargie du rayon de la piece */
@@ -80,7 +80,7 @@ function instancierChamp(id) {
 }
 if (!window.__sansInstances && !/[?&]sansinst=1/.test(location.search)) { /* (?sansinst=1 dans l'adresse : l'ancien rendu, pour comparer) */
   const rendreCaseI = rendreCase; rendreCase = function (id) { libererChamp(id); const r = rendreCaseI.apply(this, arguments); try { const p = S_.cases.find((c) => c.id === id); if (p && p.type === 'champ') instancierChamp(id); } catch (e) { /* (le champ reste dessine comme avant) */ } return r; };
-  const montrerIlesI = montrerIles; montrerIles = function () { const r = montrerIlesI.apply(this, arguments); INST_CHAMPS.pools.forEach((P) => { P.im.visible = lieu === 'ferme' || lieu === 'cabane'; }); return r; }; /* (ailleurs, la ferme sort du champ ; les instances, elles, ne sont pas ecartees d'office) */
+  const montrerIlesI = montrerIles; montrerIles = function () { const r = montrerIlesI.apply(this, arguments); INST_CHAMPS.pools.forEach((P) => { P.im.visible = lieu === 'ferme'; }); return r; }; /* (ailleurs, la ferme sort du champ ; les instances, elles, ne sont pas ecartees d'office ; plus dans la cabane non plus, 29/12/2026 : c'est une piece a part, sur fond noir, loin de la ferme : 230 000 triangles dessines pour rien) */
   setInterval(() => { INST_CHAMPS.cases.forEach((L, id) => { const g = casesDyn[id]; if (!g || !g.parent || !L.every(({ m }) => { for (let x = m; x; x = x.parent) if (x === g) return true; return false; })) libererChamp(id); }); }, 1000); /* (une case retiree ou videe sans etre redessinee : ses instances partent) */
 }
 /* 3. LE PERSO FUSIONNE PAR MEMBRE (23/11/2026, « fais la fusion du perso mais fais en sorte que ca casse pas des animations ou des choses liees a
