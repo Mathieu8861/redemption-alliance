@@ -525,7 +525,7 @@ const rotDe = (type) => ((S_.rot && S_.rot[type]) || 0) * Math.PI / 2;
 const tourne = (dx, dz, a) => [dx * Math.cos(a) + dz * Math.sin(a), -dx * Math.sin(a) + dz * Math.cos(a)]; /* un decalage, tourne avec le batiment */
 function construireBatiments() {
   if (MODELES.toitGrange == null) return; /* (29/12/2026 : le chateau ou le puits niveau 6 arrive avant les modeles de base, rien a poser encore : une erreur dans la console et leur fichier telecharge deux fois ; lancer() pose tout ensuite) */
-  batisMesh.forEach((m) => scene.remove(m)); batisMesh = []; fumeesCheminee = [];
+  batisMesh.forEach((m) => { scene.remove(m); m.traverse((o) => { if (o.isMesh && /^(Box|Cylinder|Icosahedron|Cone|Sphere|Torus)/.test(o.geometry.type) && !PARTAGES.has(o.geometry)) o.geometry.dispose(); }); }); batisMesh = []; fumeesCheminee = []; /* (29/12/2026 : pancartes et fumees restaient sur la carte graphique, 25 petits morceaux a chaque chantier) */
   const pose = (...a) => { const m = batiment(...a); m.userData.modele = a[0]; /* (son modele : les foyers de la forgemagie et de l'atelier, 14i-nuit.js) */ batisMesh.push(m); return m; };
   if (montgolfiereMesh) poserMontgolfiere(); /* (deplacee ou tournee dans Amenager, ou une autre partie) */
   if (!S_.foinDeco && !S_.cases.some((c) => c.type === 'foin')) { const c = S_.cases.find((x) => x.id === 'm7_4'); if (c && c.type === 'enclos') c.type = 'foin'; } /* (anciennes sauvegardes : le foin etait passe dans l'enclos) */
