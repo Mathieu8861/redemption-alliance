@@ -373,7 +373,7 @@ const DECALAGE_ILE_J = 1, tIle = (t) => { let x = t == null ? tempsReel() : t; i
    Dino et Yannick, qui avaient abattu Scorpal, recoivent une compensation (COMPENSATION_ILE) */
 const REMISE_ILE = { '2026-11-20': '2026-11-21' }, ILE_ANNULEES = new Set(Object.keys(REMISE_ILE)), ILE_EN_PLUS = new Set(Object.values(REMISE_ILE));
 const semaineIleBoss = (t) => { const d = new Date(tIle(t)); d.setDate(d.getDate() - ((d.getDay() - JOUR_ILE_BOSS + 7) % 7)); const k = cleJour(d.getTime()); return REMISE_ILE[k] || k; };
-const finSemaineIle = () => { const d = new Date(tIle()); d.setDate(d.getDate() + ((JOUR_ILE_BOSS - 1 - d.getDay() + 7) % 7) + DECALAGE_ILE_J); return d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); }; /* (le jeudi, dernier jour) */
+const finSemaineIle = () => { const d = new Date(tIle()); d.setDate(d.getDate() + ((JOUR_ILE_BOSS - 1 - d.getDay() + 7) % 7) + DECALAGE_ILE_J); return d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/\b1 /, '1er '); }; /* (le jeudi, dernier jour) */
 function bossDuJour(cle) { if (MODE_TEST && ETAT_TEST.ileBoss && MONSTRES[ETAT_TEST.ileBoss]) return ETAT_TEST.ileBoss; /* (le mode test : le boss de l'ile au choix, 12/11/2026, « tu peux me le mettre en mode test que je vois ? », Mathieu) */ const [y, m, d] = cle.split('-').map(Number), sem = parseInt(semaineJeu(new Date(y, m - 1, d, 12).getTime()).split('-S')[1], 10); const L = ROTATION_ILE_BOSS.length; return ROTATION_ILE_BOSS[(((sem - 42) % L) + L) % L]; } /* (le Koulosse le vendredi 16/10/2026, puis la rotation) */
 const palierDuBoss = (t) => Math.max(0, PALIERS.findIndex((p) => p.boss === t)), vagueDuBoss = (t) => (MONSTRES[t] && MONSTRES[t].vagueIle) || (palierDuBoss(t) + 1) * VAGUES_PALIER; /* (vagueIle : un boss de l'ile sans palier, Scorpal, 27j-scorpal.js) */
 /* UNE CORRECTION DE SCORE, UNE SEULE FOIS (20/11/2026 au soir, « tu peux remettre a 0 le score de yannick ? ca avait enregistre son ancien score sur le Chafer »,
@@ -396,7 +396,7 @@ const essaisCompte = (cle) => MODE_TEST ? 0 : partiesIle().reduce((a, e) => a + 
 const meilleurCompte = (cle) => Math.max(0, ...partiesIle().map((e) => (jourIleDe(e, cle) || {}).meilleur || 0));
 const aReclamerIle = () => Object.entries(etatIleBoss().jours).filter(([k, J]) => (new Date(k + 'T12:00:00').getDay() === JOUR_ILE_BOSS || ILE_EN_PLUS.has(k)) && !ILE_ANNULEES.has(k) && k !== semaineIleBoss() && J.meilleur > 0 && J.meilleur >= meilleurCompte(k) && !etatIleBoss().recus[k]); /* (le coffre va a la partie du meilleur essai) */
 const jourIle = (cle) => (etatIleBoss().jours[cle] = etatIleBoss().jours[cle] || { essais: 0, meilleur: 0, boss: bossDuJour(cle) });
-const prochainVendredi = () => { const d = new Date(tIle()); d.setDate(d.getDate() + ((JOUR_ILE_BOSS - d.getDay() + 7) % 7 || 7) + DECALAGE_ILE_J); return d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); };
+const prochainVendredi = () => { const d = new Date(tIle()); d.setDate(d.getDate() + ((JOUR_ILE_BOSS - d.getDay() + 7) % 7 || 7) + DECALAGE_ILE_J); return d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/\b1 /, '1er '); };
 /* LE TABLEAU DU CLASSEMENT DE L'ILE (17/11/2026, « fais un tableau un peu plus joli et affiche le nombre de try », Mathieu) : une ligne par joueur, rang
    (medailles pour le podium), joueur (icone de sa classe et son niveau), essais joues (sur ceux de la semaine quand ils sont limites), degats de son meilleur essai, avec une jauge
    rapportee au premier. Les 10 premiers ; si tu es plus loin, ta ligne s'ajoute en dessous avec ton vrai rang */
@@ -679,7 +679,7 @@ async function reclamerIleBoss(auto) { /* le coffre de la semaine finie : la par
 }
 /* REVOIR SON DERNIER COFFRE DE L'ILE (20/11/2026, « j'ai clique a cote et j'ai pas eu le temps de voir ce que j'ai gagne », Mathieu) : le detail garde a l'ouverture, sans rien redonner */
 function revoirCoffreIle() { const D = etatIleBoss().dernierCoffre; if (!D) return;
-  ouvrirModale('ileboss', entete('Ton dernier coffre de l\'île') + '<p class="hdv-aide">Ouvert le ' + new Date(D.quand).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) + '. Tout a déjà été ajouté à ta ferme et à ton inventaire.</p><div class="gains-coffre"><div class="gain-coffre bloc">' + D.html + '</div></div>' +
+  ouvrirModale('ileboss', entete('Ton dernier coffre de l\'île') + '<p class="hdv-aide">Ouvert le ' + new Date(D.quand).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/\b1 /, '1er ') + '. Tout a déjà été ajouté à ta ferme et à ton inventaire.</p><div class="gains-coffre"><div class="gain-coffre bloc">' + D.html + '</div></div>' +
     '<div class="boutons"><button class="btn discret" data-montgolfiere="ileBoss">Retour à l\'île des boss</button><button class="btn kamas" data-fermer>Fermer</button></div>'); }
 function animerIleBoss(dt) { /* tout en douceur (« plus lent, tranquille, que ca ne bouille pas dans tous les sens, que ca ne clignote pas : leger, fluide, joli », Mathieu, 15/10/2026) */
   if (!ileBoss || !ileBoss.visible) return; const fx = ileBoss.userData.fx; fx.t += dt; const t = fx.t;

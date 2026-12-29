@@ -216,9 +216,9 @@ const roubSansHalo = (...a) => edSans(() => edMasque({ coupLegJuicy: (mo) => edS
 /* ================= LA LANCE D'OS CHEZ LE ROUBLARD ================= : exactement celle du Cra, deja validee (29zzzzze-leg-dessine.js, LEG_DESSIN.lance) ; elle n'etait ouverte qu'au Cra. Le Bain de boue dessine, lui, est deja
    ouvert a tous. Ses pieces a preparer d'avance sont lues en la lancant pour de faux (rien n'entre dans la scene) */
 {
-  (window.LANCE_DESSIN = window.LANCE_DESSIN || []).push('roub'); let P = null;
+  (window.LANCE_DESSIN = window.LANCE_DESSIN || []).push('roub', 'sacri', 'enu'); let P = null; /* (29/12/2026 : le Sacrieur et l'Enutrof aussi, ils gardaient l'ancienne lance, halo blanc et ronds verts pales) */
   const pieces = () => { if (P) return P; const Q = P = [], L = LEG_DESSIN.lance, m = L.lance(), o = new T.Vector3(), d = new T.Vector3(0, 0, 1); [m, m.children[0]].forEach((q) => Q.push(roubMatiere(q.geometry, q.material))); edMasque({ edJouer: (x, y, z, k, l) => { l.forEach((q) => { if (!Q.some((r) => r[2] === q[2])) Q.push(q.slice(0, 4)); }); return new T.Group(); } }, () => { L.lancer(o, d, 0.45); L.touche(o, d, 1); }); return Q; };
-  { const e0 = window.ED_PRETS_EN_PLUS; window.ED_PRETS_EN_PLUS = () => (classeDe() === 'roub' && legDessine('lance') && legDe('coiffe') === 'chafer' ? e0().concat(pieces()) : e0()); }
+  { const e0 = window.ED_PRETS_EN_PLUS; window.ED_PRETS_EN_PLUS = () => (window.LANCE_DESSIN.includes(classeDe()) && legDessine('lance') && legDe('coiffe') === 'chafer' ? e0().concat(pieces()) : e0()); }
 }
 
 /* ================= LA PLUIE DE CAWOTTES PIEGEES (flingue du Wa Wabbit) : LES FANES SONT LA MECHE ================= : il tire en l'air, les cawottes tombent pointe en bas et se plantent comme au potager, l'epaule

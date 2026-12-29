@@ -160,7 +160,7 @@ function rendreTofusVoliere() {
   const nv = nivBat('voliere'), K = MODELES.voliereK || 1, C = nv === 1 && MODELES.voliereC ? MODELES.voliereC : { x: 0, z: 0 }, nb = volieresMesh.length, places = placesVoliere(nv, Math.ceil(S_.tofus / nb));
   for (let k = 0; k < S_.tofus; k++) {
     const v = volieresMesh[k % nb], [mx, mz] = places[Math.floor(k / nb) % places.length], e = v.scale.x;
-    const t = marquer(cloner('tofu'), v.userData.cellule || 'm2_0'); t.scale.setScalar(0.42); if (k < (S_.tofusDores || 0)) { dorerTofu(t); auraDoree(t, 0.45); } /* (les Tofus dores de la voliere et leur aura, 07/11/2026) */
+    const t = marquer(cloner(MODELES.tofuVoliere ? 'tofuVoliere' /* (le meme, moins decoupe : 29zzzzzy, 29/12/2026) */ : 'tofu'), v.userData.cellule || 'm2_0'); t.scale.setScalar(0.42); if (k < (S_.tofusDores || 0)) { dorerTofu(t); auraDoree(t, 0.45); } /* (les Tofus dores de la voliere et leur aura, 07/11/2026) */
     const [ox, oz] = tourne((mx - C.x) * K * e, (mz - C.z) * K * e, v.rotation.y); t.userData.base = { x: v.position.x + ox, y: v.position.y + 0.058 * K * e, z: v.position.z + oz }; t.userData.nomTofu = nomTofu(k);
     poser(t, t.userData.base.x, t.userData.base.y, t.userData.base.z, 0.6 + k * 1.3); tofusVoliere.push(t);
   }

@@ -50,7 +50,7 @@ function confirmerCristal(k) {
   const L = Object.keys(o.stats).map((c) => { const X = CARACS[c] || [c, '', ''], a = bas.stats[c], b = haut.stats[c]; return '<div class="fg-val">' + (X[2] || '') + ' ' + X[0] + ' : <span>' + fmt(o.stats[c]) + '</span> → <b>' + fmt(a) + (b !== a ? ' à ' + fmt(b) : '') + '</b>' + X[1] + '</div>'; }).join('');
   ouvrirModale('forge-confirme', entete('Poser un cristal runique ?') +
     '<div class="art rune-ce-quelle-fait">' + (typeof ico === 'function' ? ico('rune-cristal') : imgCristal()) + '<div><b>' + CRISTAL.nom + '</b><div class="desc">Il fait passer la pièce au-delà de son maximum : de +1 à +5 % <b>au hasard</b> à toutes ses caractéristiques, jusqu\'à +' + CRISTAL.plafond + ' % au total (celle-ci est à +' + C.p + ' %' + (G.max < CRISTAL.max ? ' : ce cristal donnera au plus +' + G.max + ' %' : '') + '). Le cristal est consommé : on ne peut pas revenir en arrière.</div></div></div>' +
-    '<div class="art">' + icoObjet(k) + '<div><b>' + (o.leg ? '✦ ' : o.rare ? '★ ' : '') + o.nom + '</b>' + L + '</div></div>' +
+    '<div class="art">' + icoObjet(k) + '<div><b>' + (o.leg ? '✦ ' : o.rare && !/★/.test(o.nom) ? '★ ' : '') + o.nom + '</b>' + L + '</div></div>' +
     '<p class="hdv-aide">Il te reste <b>' + stock + ' ' + (stock > 1 ? CRISTAL.court : CRISTAL.nom).toLowerCase() + '</b>. <b>Es-tu sûr de vouloir le poser ?</b></p>' +
     '<div class="act-bas"><button class="btn kamas" data-cristal-oui="' + k + '">Oui, le poser</button><button class="btn discret" data-cristal-non>Non</button></div>');
 }

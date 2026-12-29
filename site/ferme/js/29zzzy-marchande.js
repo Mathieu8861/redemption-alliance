@@ -82,7 +82,7 @@ function ouvrirMarchande() {
 }
 function mchVendre(k) {
   const J = mchJour(), a = J.achats[k]; if (!a || combat) return; const q = Math.min(S_.grange[a.id] || 0, a.reste); if (q <= 0) return; const gain = q * a.pu;
-  S_.grange[a.id] -= q; a.reste -= q; S_.kamas += gain; compter('ventes'); son('kamas'); mchDit(J.achats.every((x) => x.reste <= 0) ? 'fini' : 'vente'); toast(q + ' ' + PAR_ID[a.id].nom + ' vendu' + (q > 1 ? 's' : '') + ' à la marchande pour ' + fmt(gain) + ' kamas.', 'or');
+  S_.grange[a.id] -= q; a.reste -= q; S_.kamas += gain; compter('ventes'); son('kamas'); mchDit(J.achats.every((x) => x.reste <= 0) ? 'fini' : 'vente'); toast('Vendu à la marchande : ' + q + ' ' + nomRessources(a.id, q) + ', +' + fmt(gain) + ' kamas.', 'or');
   rendreHaut(); rendreGrange(); sauver(); ouvrirMarchande();
 }
 function mchAcheter(k) {

@@ -182,7 +182,7 @@ function gevFoulee(v) { /* la bonne allure pour cette vitesse, et les pattes au 
 function gevPas(p, dt, v, suite, sansPattes) {
   const G = gev, dx = p.x - G.x, dz = p.z - G.z, d = Math.hypot(dx, dz), presse = v > 2.4; let a = Math.atan2(dx, dz) - G.ry; a = Math.atan2(Math.sin(a), Math.cos(a)); const aa = Math.abs(a);
   if (G.arret > 0.12) G.vit = 0; G.arret = 0; if (d < (suite ? 0.4 : Math.max(0.04, (G.vit || 0) * dt))) { if (!suite) { G.x = p.x; G.z = p.z; } return true; }
-  const w = presse ? 9 : 5.5, veut = v * borne(1.3 - aa * 0.8, 0.16, 1) * (suite ? 1 : borne((0.25 + d * 2.8) / v, 0.2, 1)); G.vit = (G.vit || 0) + borne(veut - G.vit, -Math.max(9, v * 5) * dt, Math.max(4.5, v * 2.6) * dt);
+  const w = presse ? 9 : 5.5, veut = v * borne(1.3 - aa * 0.8, 0.16, 1) * (suite ? 1 : borne((0.25 + d * 2.8) / v, 0.2, 1)); G.vit = G.vit || 0; G.vit += borne(veut - G.vit, -Math.max(9, v * 5) * dt, Math.max(4.5, v * 2.6) * dt); /* (29/12/2026 : au tout premier pas il n'a pas encore de vitesse ; affamé dès l'arrivée sur la ferme, sa position se perdait et il disparaissait) */
   const da = borne(a * 7, -w, w) * dt; G.ry += Math.abs(da) > aa ? a : da; const m = suite ? 0 : borne(1 - d / 0.45, 0, 1), h = G.ry + (a - (Math.abs(da) > aa ? a : da)) * m, pas = Math.min(d, G.vit * dt); G.x += Math.sin(h) * pas; G.z += Math.cos(h) * pas; if (!sansPattes) gevFoulee(G.vit); return false;
 }
 /* il se retourne sur place : il lève les pattes ; vrai tant qu'il tourne */

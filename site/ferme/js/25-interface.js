@@ -121,7 +121,7 @@ function noterJournal(msg, genre) {
 function remplirChat() {
   const l = $('chat-liste'), enBas = l.scrollHeight - l.scrollTop - l.clientHeight < 30;
   l.innerHTML = JOURNAL.length ? JOURNAL.map((m, i) => m.genre === 'combat' ? '<li class="combat"><time>' + m.h + '</time><span><button data-revoir-combat="' + i + '">Historique de combat : ' + echapper(m.msg) + '</button></span></li>'
-    : '<li class="' + m.genre + '"><time>' + m.h + '</time><span>' + echapper(m.msg) + (m.n > 1 ? ' <b class="fois">×' + m.n + '</b>' : '') + '</span></li>').join('') : '<li><time></time><span>Aucun message pour l\'instant.</span></li>';
+    : '<li class="' + m.genre + '"><time>' + m.h + '</time><span>' + echapper(m.msg).replace(/ (?=[!?:;»])/g, '\u00a0').replace(/([a-zà-ÿ])-(?=[a-zà-ÿ])/gi, '$1-\u2060') + (m.n > 1 ? ' <b class="fois">×' + m.n + '</b>' : '') + '</span></li>').join('') : '<li><time></time><span>Aucun message pour l\'instant.</span></li>';
   if (enBas || !l._vu) { l.scrollTop = l.scrollHeight; l._vu = true; }
 }
 function basculerChat(ouvrir) {

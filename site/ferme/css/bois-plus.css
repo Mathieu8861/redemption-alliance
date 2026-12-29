@@ -194,3 +194,21 @@ html:not(.tel-neuf) .hud:not(.en-combat) .bulle { --bk: .9; scale: .9; translate
   .hud:not(.en-combat) .toasts .b-journal { margin-bottom: 2px; } }
 @media (min-width: 1260px) and (min-height: 481px) { .hud:not(.en-combat):not(.en-tuto) .toasts { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); width: min(300px, calc(50vw - 436px)); } .hud:not(.en-combat):not(.en-tuto) .toasts.ouvert { width: 300px; } }
 @media (min-width: 1260px) and (max-width: 1480px) and (min-height: 481px) { .hud:not(.en-combat):not(.en-tuto) .toasts.ouvert { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); } /* (l'historique ouvert : sous le panneau « A faire », pas dessus) */ .hud:not(.en-combat) .chat .journal { max-height: clamp(150px, calc(100vh - 606px), 340px); } .hud:not(.en-combat) .toasts.ouvert .b-journal { display: none; } /* (sa croix le referme) */ }
+/* RELECTURE DES ECRANS (29/12/2026) : textes trop pales sur le bois, petits titres baveux, et le tiroir « Decorer » du chateau qui se melangeait aux panneaux de la grange */
+.graine .g-mange { color: #ffc0b0; font-size: .68rem; }
+body.da-bois #carte.prepa-labo .vg-zero { color: #ecd3aa; }
+.fp-ensembles h4 small { font: 700 .74rem/1.3 var(--f-texte); color: #f0d9b0; }
+#deco-int { background: #3c2513; } body:has(#deco-int:not([hidden])) .panneau { display: none; }
+.cv-img { background: radial-gradient(circle at 50% 42%, #8a5a30, #4a2d17 84%); }
+.tc-panneau { border-color: #1d1006; box-shadow: 0 5px 0 #1d1006; background: linear-gradient(160deg, #7a4c26, #472a13 72%); } .tc-scene { background: radial-gradient(circle at 50% 62%, var(--c2), var(--c1) 62%, #1d1006 100%); } .tc-titre { text-shadow: 0 2px 0 #2a1a0c; } .tc-sous { color: #f0d9b0; }
+.ib-barre { background: #2a1a0c; }
+.ec-prix.eu { background: #4d9428; } .arene-tete p b { font: inherit; font-weight: 900; color: #ffe9b0; }
+@media (min-width: 701px) and (min-height: 501px) { body.da-bois:has(#hud:not(.en-combat)) .cadre-groupe { top: max(38%, 415px); } } body.da-bois .cadre-groupe { background: rgba(60, 37, 19, .88); border-color: #1d1006; }   /* (le bandeau du groupe mordait sur « A faire ») */
+.id-a #carte.fiche:not(.fiche-a) .fp-tete { padding: 11px 14px 10px; margin: 0; border-radius: 11px 11px 0 0; background: linear-gradient(180deg, rgba(255, 205, 130, .16), transparent 45%, rgba(0, 0, 0, .2)), repeating-linear-gradient(180deg, transparent 0 25px, rgba(20, 8, 0, .35) 25px 27px), #6b3e1c; border-bottom: 4px solid #f08a1c; box-shadow: 0 3px 0 #1d1006; } .id-a #carte.fiche:not(.fiche-a) .fp-tete b { color: #ffd76a; text-shadow: 0 2px 0 #1d1006; } .id-a #carte.fiche:not(.fiche-a) .fp-tete small { color: #fff; }   /* (le bandeau de la fiche du perso, le meme dans ses cinq onglets) */
+.suc-grille + .hdv-aide, .aq-grille + p { margin-top: 12px; }
+.mf-grille { grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr)); } @media (min-width: 761px) { .mf-carte .a-gains dd { max-width: 12em; text-align: right; text-wrap: balance; } }   /* (« Ma ferme » : les libelles tombaient a un mot par ligne) */
+body.da-bois .gl-repas > i { display: none; } body.da-bois .gl-repas > span:last-child::before { content: '\2192\00a0'; }   /* (Geliere : la fleche restait seule en bout de ligne, elle suit maintenant l'effet du pot) */
+@media (max-width: 700px), (max-height: 500px) { body:has(#fil.ouvert) .cadre-groupe { display: none; } }   /* (les tetes du groupe cachaient l'heure des messages) */
+@media (max-height: 500px) and (min-width: 761px) { body.da-bois .fu .fu-d { max-height: calc(100vh - 100px); } }   /* (Fusion, telephone couche : la liste ne montrait que des moities de vignettes) */
+@media (min-width: 901px) and (max-width: 1240px) { body.da-bois .cc2-j { grid-template-columns: 16px auto minmax(0, 1fr); gap: 4px; } body.da-bois .cc2-crans { gap: 2px; } body.da-bois .cc2-crans i { min-width: 4px; } }   /* (creation, six classes sur tablette : les crans couvraient « Portée ») */
+body.da-bois .rune-ce-quelle-fait .desc b { font-size: inherit; }   /* (pop-up du cristal : « au hasard » etait plus gros que sa phrase) */

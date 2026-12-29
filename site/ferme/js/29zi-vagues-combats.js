@@ -255,7 +255,7 @@ function habillerCM() {
   const bouton = repos > 0 && !MODE_TEST ? '<button class="btn vg-lancer" disabled>Ton perso se repose encore ' + dureeLisible(repos) + '</button>'
     : deja && !MODE_TEST ? '<button class="btn vg-lancer" disabled>Combat ' + C.num + ' gagné</button>'
     : '<button class="btn kamas vg-lancer" data-lancer-vague>' + (deja ? 'Rejouer' : 'Lancer') + ' le combat ' + C.num + '</button>';
-  pied.innerHTML = img('kama') + '<span class="vg-gain">' + fmt(Math.round(plein.kamas * f)) + ' kamas et ' + xpReel(Math.round(plein.xp * f), true) + ' XP à gagner<small>' + (deja ? 'Combat déjà gagné : choisis-en un autre, ou refais-le avec « Refaire une vague ».' : 'Première victoire : la moitié des gains de la vague.') + '</small></span>' + bouton;
+  pied.innerHTML = img('kama') + '<span class="vg-gain">' + fmt(Math.round(plein.kamas * f)) + ' kamas et ' + fmt(xpReel(Math.round(plein.xp * f), true)) + ' XP à gagner<small>' + (deja ? 'Combat déjà gagné : choisis-en un autre, ou refais-le avec « Refaire une vague ».' : 'Première victoire : la moitié des gains de la vague.') + '</small></span>' + bouton;
 }
 document.addEventListener('click', (ev) => {
   const b = ev.target.closest('[data-cm-choix], [data-cm-vague]'); if (!b) return;

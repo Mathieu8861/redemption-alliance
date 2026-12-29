@@ -99,7 +99,7 @@ function concasseurListe() {
 /* les clics : filtres, choix d'une piece, la barre, concasser les normales affichees */
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-fg2],[data-fg2-sel],[data-ouvrir-forge],[data-fg2-concasser]'); if (!b) return;
-  if (b.hasAttribute('data-ouvrir-forge')) { ouvrirForge(); return; }
+  if (b.hasAttribute('data-ouvrir-forge')) { const pc = b.closest('.fp-forge, .fp-detail') && persoSel && typeof compteTest === 'function' && compteTest() ? persoSel : null; if (pc) { FG2.emp = FG2.rar = 'tout'; FG2.ameliorer = false; FG2.sel = pc; } ouvrirForge(); if (pc) setTimeout(() => { const f = modaleOuverte === 'forge' && document.querySelector('#carte .fg2-fiche'); if (f) f.scrollIntoView({ block: 'nearest' }); }, 120); return; } /* (29/12/2026 : « Forger » depuis la fiche d'une piece s'ouvre sur cette piece, son compte) */
   if (b.dataset.fg2Sel) { FG2.sel = b.dataset.fg2Sel; son('poser'); forgeGrille(); const f = document.querySelector('#carte .fg2-fiche'); if (f) f.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
   if (b.hasAttribute('data-fg2-concasser')) { const L = [...document.querySelectorAll('#carte .fg2-l [data-concasser]')].map((x) => x.dataset.concasser).filter((k) => !objBrut(k).rare); if (L.length) concasser(L, false); return; }
   const [c, v] = b.dataset.fg2.split('|'); if (c === 'ameliorer') FG2.ameliorer = !FG2.ameliorer; else FG2[c] = v;

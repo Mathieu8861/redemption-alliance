@@ -109,7 +109,7 @@ function decorerEnclos6() {
   bloc.innerHTML = '<div class="hdv-section">La ration du silo</div><p class="enc-aide">Choisis ce que mangent tes Bouftous adultes : leur laine prend la qualité du repas.</p><div class="enc-rations">' + tuiles + '</div>' +
     voletEnclos('rations', 'Comment ça marche', 'Ce que mangent tes Bouftous adultes, à la main comme à la mangeoire. Tant que le repas dure, leur laine prend sa qualité ; un Bouftou noir nourri donne de la Laine d\'ébène, quelle que soit la ration. Plus de ration en grange : retour au Blé. Les bébés mangent toujours du Blé.');
   M.querySelectorAll('[data-nourrir]').forEach((x) => { const b = S_.bouftous[+x.dataset.nourrir]; if (R0 && peutRation(b) && (S_.grange[R0.culture] || 0) >= R0.n) x.textContent = 'Nourrir · ' + nomRation(R0);
-    const L = b && b.lq && LAINES_RATION.filter((q) => b.lq[q.id]).map((q) => b.lq[q.id] + ' ' + q.nom.replace('Laine ', '') + (b.lq[q.id] > 1 ? 's' : '')); const act = x.closest('.enc-act');
+    const L = b && b.lq && LAINES_RATION.filter((q) => b.lq[q.id]).map((q) => b.lq[q.id] + ' ' + q.nom.replace('Laine ', '') + (b.lq[q.id] > 1 && !/^d['’]/.test(q.nom.replace('Laine ', '')) ? 's' : '')); const act = x.closest('.enc-act');
     const cours = b && laineDuMoment(b, Date.now()); if (act && (L && L.length || (cours && cours !== 'laine'))) act.insertAdjacentHTML('beforebegin', '<div class="enc-suite">' + (L && L.length ? 'Dont ' + L.join(', ') : 'Repas en cours') + (cours && cours !== 'laine' ? ' · <b>' + PAR_ID[cours].nom + ' en ce moment</b>' : '') + '</div>'); });
 }
 { const ouvrirEnclosE6 = ouvrirEnclos; ouvrirEnclos = function () { const r = ouvrirEnclosE6.apply(this, arguments); try { if (enclos6()) decorerEnclos6(); } catch (e) { /* rien */ } return r; }; }

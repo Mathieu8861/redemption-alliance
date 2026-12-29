@@ -7,7 +7,7 @@ const EL_MODELE = {}, elanceDe = (mo) => (mo && mo.d && EL_MODELE[mo.d.modele]) 
 
 /* ---------------- LE RENDU ----------------
    La ligne de la palette dit comment eclairer (vUv.y) : jusqu'a 0,25 une piece a pans (chaque facette sa teinte), jusqu'a 0,5 ce qui luit, le reste est lisse */
-function matiereEl(m) { m.extensions = { derivatives: true };
+function matiereEl(m) { m.extensions = { derivatives: true }; m.userData.peint = true; /* (peint : son eclat sous une lanterne la nuit, 21-combat.js) */
   m.onBeforeCompile = (sh) => { sh.uniforms.uDirB = RENDU_B.dir; sh.fragmentShader = 'uniform vec3 uDirB;\n' + sh.fragmentShader.replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', `
     vec3 nE = vUv.y < 0.25 ? normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))) : normal; float kE = dot(nE, normalize(uDirB)) * 0.5 + 0.5; vec3 cE = diffuseColor.rgb;
     float blancE = step(0.93, cE.r) * step(0.9, cE.g) * step(0.82, cE.b);

@@ -101,11 +101,11 @@ function dessinerTuto() {
   if (!tuto.actif || !tuto.el) return;
   const n = tuto.etape, E = ETAPES_TUTO[n], points = '<span class="tuto-points">' + ETAPES_TUTO.map((_, k) => '<i class="' + (k < n ? 'ok' : k === n ? 'ici' : '') + '"></i>').join('') + '</span>';
   if (E.id === 'accueil') {
-    tuto.el.innerHTML = '<div class="tuto-voile"></div><div class="tuto-carte centre"><h2>Bienvenue à la ferme !</h2><p>Salut, moi c\'est <em>Pépito</em>, le commis. Je te montre les bases ? Trois minutes, promis.</p><div class="tuto-boutons"><button class="btn discret" data-tuto-passer>Je connais déjà</button><button class="btn kamas grand" data-tuto-go>C\'est parti !</button></div></div>';
+    tuto.el.innerHTML = '<div class="tuto-voile"></div><div class="tuto-carte centre"><h2>Bienvenue à la ferme !</h2><p>Salut, moi c\'est <em>Pépito</em>, le commis. Je te montre les bases\u00a0? Trois minutes, promis.</p><div class="tuto-boutons"><button class="btn discret" data-tuto-passer>Je connais déjà</button><button class="btn kamas grand" data-tuto-go>C\'est parti !</button></div></div>';
     return;
   }
   tuto.el.innerHTML = '<svg class="tuto-sol"></svg><div class="tuto-reperes"></div><div class="tuto-carte"><div class="tuto-tete"><b>Pépito</b> Étape ' + (n + 1) + ' sur ' + ETAPES_TUTO.length + points + '<button class="tuto-passer" data-tuto-passer>Passer le tuto</button></div>' +
-    '<div class="tuto-corps">' + (E.picto ? E.picto() : '') + '<p>' + E.texte() + '</p></div>' + (E.suivant || tuto.revoir ? '<div class="tuto-boutons droite"><button class="btn kamas" data-tuto-suivant>' + (E.suivant || 'Suivant') + '</button></div>' : '') + '</div>';
+    '<div class="tuto-corps">' + (E.picto ? E.picto() : '') + '<p>' + String(E.texte()).replace(/ (?=[!?:;»])/g, '\u00a0') + '</p></div>' + (E.suivant || tuto.revoir ? '<div class="tuto-boutons droite"><button class="btn kamas" data-tuto-suivant>' + (E.suivant || 'Suivant') + '</button></div>' : '') + '</div>';
   tuto.texte = E.texte(); tuto.h = ''; tuto.s = '';
 }
 const projeterTuto = (x, y, z) => { const v = new T.Vector3(x, y, z).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; };

@@ -79,7 +79,7 @@ function ppPack(k) { const P = PP_PACKS[k], o = ogr(); if (!P || !passIci()) ret
 /* ---------- les trois nouveaux rayons de l'echoppe (29zzzr) ---------- */
 const ppManque = (n) => '<div class="ec-manque"><span>Il te manque <b>' + fmt(n - ogr().n) + '</b> ' + PEPITE + '</span><i><u style="width:' + Math.max(3, Math.min(100, ogr().n / n * 100)) + '%"></u></i><button type="button" class="ec-lien" data-bt-onglet="pepites">Comment en gagner ?</button></div>';
 const ppAcheter = (cle, mot, prix) => (ogr().n >= prix ? '<button type="button" class="ec-acheter" data-pp="' + cle + '">' + mot + '<span>' + prix + ' ' + PEPITE + '</span></button>' : ppManque(prix));
-const ppJusque = () => new Date(ogr().fin * 1000).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
+const ppJusque = () => new Date(ogr().fin * 1000).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }).replace(/^1 /, '1er ');
 const PEPI_LISTE = [['ile-arene.png', '2 par jour', 'Arène et Arène de Noël'], ['pot-petit.png', 'Vie ×2', 'elle remonte deux fois plus vite'], ['ble.png', '+20 %', 'de vitesse de pousse'], ['bon-xp.png', '+50 Sagesse', 'plus d\'XP en combat'], ['bon-prospection.png', '+50 Prosp.', 'plus de butin'], ['coffre-legendaire.png', 'Coffre commun', 'à tous tes persos']];
 const ECH_PLUS = {
   potions: { defaut: 'couleur', art: (k) => { const P = POTIONS_PP[k]; return { k, nom: P.nom, ico: 'assets/icones/potion-' + k + '.webp', pep: P.pep, a: ppStock(k), quoi: P.quoi }; }, mot: (k) => POTIONS_PP[k].mot,

@@ -18,7 +18,7 @@ const fumeeB = [];
 function etatPatron() { const c = etatCasino(); c.patron = c.patron || {}; return c.patron; }
 const millionFait = () => ((S_.stats || {}).casinoGains || 0) >= MILLION;
 const cleAttendue = () => millionFait() && !etatPatron().cle;
-const quandRdv = (t) => { const d = new Date(t); return 'le ' + d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) + ' à ' + d.getHours() + ' h ' + String(d.getMinutes()).padStart(2, '0'); };
+const quandRdv = (t) => { const d = new Date(t); return 'le ' + d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/\b1 /, '1er ') + ' à ' + d.getHours() + ' h ' + String(d.getMinutes()).padStart(2, '0'); };
 function partieInterrompue() { /* une partie commencee puis quittee (page fermee) : pour le patron, c'est perdu */
   const P = etatPatron(); if (!P.enCours || (poker && !poker.fini)) return false;
   P.rdv = P.enCours + SEMAINE; P.enCours = 0; P.perdues = (P.perdues || 0) + 1; sauver(); return true;

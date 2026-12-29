@@ -80,7 +80,7 @@ function tick() {
   rendreCasesBulles(); rendreEnclosBulles();
   if (tofusVoliere.length !== S_.tofus) rendreTofusVoliere();
   if (++tours % 10 === 0) { rendreHaut(); rendreObjectif(); sauver(); }
-  if (tours % 60 === 1) $('commis').innerHTML = '<b>Pépito :</b> « ' + hasard(niv('epouvantail') >= 5 && Math.random() < 0.5 ? PEPITO_TRON : PEPITO) + ' »';
+  if (tours % 60 === 1) $('commis').innerHTML = ('<b>Pépito :</b> « ' + hasard(niv('epouvantail') >= 5 && Math.random() < 0.5 ? PEPITO_TRON : PEPITO) + ' »').replace(/ (?=[!?:;»])/g, '\u00a0').replace('« ', '«\u00a0');
   surveillerLecons(); /* les lecons de Pepito, au bon moment */
 }
 /* LE BOUTON PAUSE (« il faudrait un bouton pause aussi », Mathieu, 12/10/2026) : tout s'arrete, combats compris, comme sur l'accueil ou onglet cache ;

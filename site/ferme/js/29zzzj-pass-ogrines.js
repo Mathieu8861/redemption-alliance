@@ -131,7 +131,7 @@ function ouvrirBoutique() {
   if (!passIci()) return; const o = ogr(), actif = passActif(), G = PASS.gains;
   const manque = PASS.prix - o.n, bouton = o.n >= PASS.prix ? '<button class="btn kamas" data-cc-pass>' + (actif ? 'Prolonger de ' + PASS.jours + ' jours' : 'Acheter le pass') + ' : ' + PASS.prix + ' ' + PEPITE + '</button>'
     : '<span class="cc-manque">Il te manque <b>' + fmt(manque) + '</b> pépites d\'or.</span>';
-  const fin = actif ? new Date(o.fin * 1000).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
+  const fin = actif ? new Date(o.fin * 1000).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/\b1 /, '1er ') : '';
   const mot = MOTS_PEPITO[(ouvrirBoutique.n = ((ouvrirBoutique.n || 0) + 1)) % MOTS_PEPITO.length];
   ouvrirModale('boutique', '<h2>Boutique de Pépito<span class="gr-valeur"><b class="cc-ogr">' + PEPITE + ' ' + fmt(o.n) + '</b> pépites d\'or</span><button data-fermer aria-label="Fermer">✕</button></h2>' +
     '<p class="cc-pepito"><b>Pépito :</b> « ' + mot + ' »</p>' +

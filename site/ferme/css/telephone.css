@@ -19,6 +19,7 @@
   .accueil.lanceur .ln-defile .heros-grille { grid-auto-columns: max(136px, calc((100% - 56px) / 5)); }
   #accueil-carte .carte-b .heros { zoom: .57; }
   #accueil-carte .carte-b .heros .nom { font-size: 2.1rem; top: 26px; } #accueil-carte .carte-b .heros .cl { font-size: 1.15rem; top: 70px; }
+  html:has(#cs-plaque-niveau) #accueil-carte .carte-b .heros .nom { top: 39px; } html:has(#cs-plaque-niveau) #accueil-carte .carte-b .heros .cl { top: 74px; z-index: 5; text-shadow: 0 1px 2px #000a, 0 0 5px #000a; } /* (la classe devant les coiffes hautes ; six cartes, plus etroites : sous « En cours » et la croix, qui couvraient un nom long ; chez les joueurs la pastille du niveau est juste dessous, a 86 px) */
   #accueil-carte .carte-b .heros .niv { font-size: 1.15rem; } #accueil-carte .carte-b .heros .encours { font-size: 1.1rem; }
   #accueil-carte .carte-b .heros .partie-suppr { scale: 1.35; transform-origin: 100% 0; }
   #accueil-carte .carte-b .heros .stats .pil { font-size: 1.05rem; } #accueil-carte .carte-b .heros .stats .pil b { font-size: 1.45rem; }
@@ -61,7 +62,7 @@ html.tel-neuf #hud .actions { left: 50%; right: auto; bottom: var(--tb); transfo
 html.tel-neuf #hud .action { width: 50px; min-width: 0; height: auto; margin: 0; padding: 0; font-size: .6rem; line-height: 1.15; gap: 1px; } html.tel-neuf #hud .action .tuile { width: 34px; height: 34px; margin: 0 auto 1px; border-width: 2px; border-radius: 10px; } html.tel-neuf #hud .action .tuile img { width: 27px; height: 27px; }
 html.tel-neuf #hud .action .tuile b { top: -6px; right: -9px; font-size: .56rem; padding: 1px 4px; }
 #b-plus { display: none; }
-@media (orientation: landscape) { html.tel-neuf #hud:not(.en-combat) .haut { flex-wrap: nowrap; padding-right: 40px; } html.tel-neuf #hud:not(.en-combat) .haut .hd-menu { position: absolute; right: 0; } html.tel-neuf #hud:not(.en-combat) .tel-etat { flex: 1 1 0; padding-right: 40px; } }
+@media (orientation: landscape) { html.tel-neuf #hud:not(.en-combat) .haut { flex-wrap: nowrap; padding-right: 40px; } html.tel-neuf #hud:not(.en-combat) .haut .hd-menu { position: absolute; right: 0; } html.tel-neuf #hud:not(.en-combat) .tel-etat { flex: 1 1 0; margin-right: 40px; } }   /* (une marge et non un retrait : le retrait couvrait la poignee « A faire », impossible a toucher couche) */
 @media (orientation: portrait) {
   html.tel-neuf #hud:not(.en-combat) .tel-etat { order: 5; flex: 1 1 100%; } html.tel-neuf .tel-etat .vie-bas { max-width: none; }
   /* debout : les quatre boutons de tous les jours en grand, les autres derriere « Plus » */
