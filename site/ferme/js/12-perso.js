@@ -758,7 +758,8 @@ function modeleArbalete() {
 }
 function construireArbalete() {
   if (arbalete || !niv('arbalete') || !ancres.grange) return;
-  const g = MODELES.arbalete1 ? arbaleteNiv(niv('arbalete')) : modeleArbalete(); g.scale.setScalar(2.2);
+  const neuve = typeof arbaleteToit === 'function' && arbaleteToit(niv('arbalete')); /* (redessinee : 29zzzzzzd-chateau-neuf.js) */
+  const g = neuve || (MODELES.arbalete1 ? arbaleteNiv(niv('arbalete')) : modeleArbalete()); g.scale.setScalar(2.2);
   if (aChateau()) { const o = blocBati('grange'), k = echChateau(), [ax, az] = tourne(0, 0.15 * k, rotDe('grange')); g.scale.setScalar(1.55 * k); poser(g, o.x + ax, o.y + Y_DONJON * k, o.z + az); marquer(g, o.c0.id); arbalete = g; rendreArbaleteBulle(); return; } /* (sur l'estrade du donjon du chateau-grange, 02/11/2026) */
   /* une plateforme de bois sur pilotis entre l'arbalete et le toit : elle ne flotte plus */
   const sup = new T.Group(); g.add(sup); const bois = '#8a5a32', fonce = '#5e3b23';

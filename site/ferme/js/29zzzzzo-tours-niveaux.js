@@ -79,9 +79,9 @@ setInterval(() => { try { tsSuivre(); } catch (e) { console.warn('tours', e); } 
 /* ---------- l'allure : une par palier, l'ancienne tant que la nouvelle n'est pas la ---------- */
 const tsAllure = () => TSP.allures && tsIci() && !!S_.tsp && typeof TOURS_P !== 'undefined';
 { const av = modeleTourNiv; modeleTourNiv = function (c) { return (tsAllure() && TOURS_P.modele(tsPalier(tsDe(c).nt))) || av.apply(this, arguments); }; }
-window.tsArmeChateau = (slot) => { const t = tsAllure() && tsDe({ slot }); return t ? TOURS_P.arme(tsPalier(t.nt)) : null; };
+window.tsArmeChateau = (slot) => { const t = tsAllure() && tsDe({ slot }); return t ? TOURS_P.ac.arme(tsPalier(t.nt)) : null; }; /* (29/12 : les arbaletes du chateau, 29zzzzzn) */
 /* on ne garde en memoire que les paliers de la ferme (l'ancien modele part apres une amelioration) */
-{ const av = construireTours; construireTours = function () { const r = av.apply(this, arguments); if (tsAllure()) try { TOURS_P.ranger(tsToutes().filter(Boolean).map((t) => Math.min(TOURS_P.nb, tsPalier(t.nt)))); } catch (e) { console.warn('tours', e); } return r; }; }
+{ const av = construireTours; construireTours = function () { const r = av.apply(this, arguments); if (tsAllure()) try { const P = tsToutes().filter(Boolean).map((t) => Math.min(TOURS_P.nb, tsPalier(t.nt))), ch = aChateau(); TOURS_P.ranger(ch ? [] : P); TOURS_P.ac.ranger(ch ? P : []); } catch (e) { console.warn('tours', e); } return r; }; }
 
 /* ---------- le tir : toutes ses fleches portent la specialisation ---------- */
 { const av = tirCharge; tirCharge = function (ct) { if (!tsIci() || !S_.tsp) return av.apply(this, arguments); const s = tsSpe(ct); return s ? Object.assign({ fine: true }, AT2.spes.find((x) => x.id === s)) : null; }; }
@@ -131,15 +131,15 @@ const TS_MOTS = {
   feu: ['Contre les gros PV', 'Ses flèches mettent le feu pendant 3 s.', 'Dégâts : 45 % de ceux de la tour, puis 65 % en brûlant.', '12 carreaux en feu tombent sur le plus gros groupe.', 'Chaque carreau : 1,5 fois les dégâts de l\'arbalète. Le sol brûle encore 4 s.', 'Contre les groupes'],
   givre: ['Pour ralentir', 'Les monstres touchés avancent 25 % moins vite, sauf les boss.', 'Dégâts : 60 % de ceux de la tour.', 'Tous les monstres près du château avancent deux fois moins vite.', '6 cases autour du château, pendant 4 s.', 'Pour ralentir'] };
 const TS_AT = { cle: null, spe: null }, tsNomSpe = (id) => AT2.spes.find((x) => x.id === id).nom;
-const tsImg = (n) => '<img src="assets/icones/' + n + '.png?v=' + VERSION_MODELES + '" alt="">', tsImgTour = (nt) => tsImg('tour-palier-' + Math.min(12, tsPalier(nt))), tsManque = (p) => (S_.kamas < p ? '<small>Il manque ' + fmt(p - S_.kamas) + ' kamas</small>' : '');
+const tsImg = (n) => '<img src="assets/icones/' + n + '.png?v=' + VERSION_MODELES + '" alt="">', tsImgTour = (nt, ch) => tsImg((ch ? 'arbalete-chateau-' : 'tour-palier-') + Math.min(12, tsPalier(nt))) /* (au chateau, on voit l'arbalete de l'angle, pas la tour) */, tsManque = (p) => (S_.kamas < p ? '<small>Il manque ' + fmt(p - S_.kamas) + ' kamas</small>' : '');
 const tsPrixSuivant = () => TSP.prixSpe[Math.min(tsNbSpes(), TSP.prixSpe.length - 1)];
 function tsCadreTour(cle) {
   const t = tsTour(cle), nt = t.nt, prix = tsPrix(nt + 10), libre = !/^ch:/.test(cle), por = TSP.portee[Math.min(5, tsPalier(nt)) - 1], porP = TSP.portee[Math.min(5, tsPalier(nt + 10)) - 1], plus = libre && porP > por, p = tsPalier(nt + 10);
-  const fig = (n, r) => '<figure>' + tsImgTour(n) + '<span>Niveau ' + n + '<small>' + tsFourchette(n) + ' dégâts' + (plus ? '<br>Portée ' + enCases(r) + ' cases' : '') + '</small></span></figure>';
+  const fig = (n, r) => '<figure>' + tsImgTour(n, !libre) + '<span>Niveau ' + n + '<small>' + tsFourchette(n) + ' dégâts' + (plus ? '<br>Portée ' + enCases(r) + ' cases' : '') + '</small></span></figure>';
   return '<div class="mt-tour">' + fig(nt, por) + '<i class="mt-fl">➜</i>' + fig(nt + 10, porP) + '<div class="mt-act"><b>' + (p <= TOURS_P.noms.length ? 'Prochaine allure : ' + TOURS_P.noms[p - 1] : 'Niveau ' + (nt + 10)) + '</b><button class="btn kamas" data-ameliorer-tour="' + cle + '"' + (S_.kamas < prix ? ' disabled' : '') + '>Améliorer · ' + fmt(prix) + ' ' + KAMA + '</button>' + tsManque(prix) + '<p class="mt-note">Dégâts par flèche, selon la vague ' + aideQ('Une tour de niveau ' + nt + ' est faite pour les vagues ' + (nt - 9) + ' à ' + nt + ' : ' + fmt(Math.round(tsDegDebut(nt))) + ' dégâts à la vague ' + (nt - 9) + ', puis un peu plus à chaque vague, jusqu\'à ' + fmt(tsDegNiv(nt)) + ' à la vague ' + nt + '.') + '</p></div></div>';
 }
 function tsCadreArb() {
-  const a = AMELIOS.find((x) => x.id === 'arbalete'), n = niv('arbalete'), fini = n >= a.couts.length, im = (k) => tsImg('arbalete-niv-' + k), fig = (k) => '<figure>' + im(k) + '<span>Niveau ' + k + '<small>' + DEG_ARBALETE[k - 1] + ' dégâts<br>Portée ' + enCases([7, 8, 9.5, 10.5, 12, 13][k - 1]) + ' cases</small></span></figure>';
+  const a = AMELIOS.find((x) => x.id === 'arbalete'), n = niv('arbalete'), fini = n >= a.couts.length, im = (k) => tsImg((typeof CHATEAU2 !== 'undefined' && CHATEAU2 ? 'arbalete-toit-' : 'arbalete-niv-') + k), fig = (k) => '<figure>' + im(k) + '<span>Niveau ' + k + '<small>' + DEG_ARBALETE[k - 1] + ' dégâts<br>Portée ' + enCases([7, 8, 9.5, 10.5, 12, 13][k - 1]) + ' cases</small></span></figure>';
   if (fini) return '<div class="mt-tour fini">' + fig(n) + '<div class="mt-act"><b>Ton arbalète est au maximum</b></div></div>'; const prix = a.couts[n], req = nivRequis(a, n), trop = niveau(S_.xp) < req && !MODE_TEST;
   return '<div class="mt-tour">' + (n ? fig(n) : '<figure>' + im(1) + '<span>Pas encore construite</span></figure>') + '<i class="mt-fl">➜</i>' + fig(n + 1) + '<div class="mt-act"><b>' + (n ? 'Une arbalète plus forte' : 'Sur le toit de ta grange') + '</b>' + (trop ? '<span class="gr-aide">' + picto('cadenas', GRIS_PICTO) + 'Niveau ' + req + '</span>' : '<button class="btn kamas" data-ts-arb' + (S_.kamas < prix ? ' disabled' : '') + '>' + (n ? 'Améliorer' : 'Construire') + ' · ' + fmt(prix) + ' ' + KAMA + '</button>' + tsManque(prix)) + '</div></div>';
 }
@@ -164,7 +164,7 @@ function ouvrirMesTours(cle) {
   const L = tsCles(); if (cle && cle !== TS_AT.cle) TS_AT.spe = null; if (cle) TS_AT.cle = cle; if (TS_AT.cle !== 'arb' && !L.includes(TS_AT.cle)) { TS_AT.cle = L[0] || 'arb'; TS_AT.spe = null; }
   const k = TS_AT.cle, arb = k === 'arb', bout = (c, im, nom) => '<button aria-pressed="' + (c === k) + '" data-ts-onglet="' + c + '">' + im + '<span>' + nom + '</span></button>', pv = arb ? 'grange' : /^ch:/.test(k) ? 'grange' : 'tour:' + k;
   const n = Math.max(1, niv('arbalete')), vides = Math.max(0, TOURS_MAX - L.length), fl = '<span>' + fmt(S_.fleches) + ' flèche' + (S_.fleches > 1 ? 's' : '') + ' en réserve</span>';
-  ouvrirModale('tours', entete('Tes tours') + '<div class="mt"><div class="mt-on">' + L.map((c, i) => bout(c, tsImgTour(tsTour(c).nt), 'Tour ' + (i + 1))).join('') + Array.from({ length: vides }, (_, i) => '<div>Tour ' + (L.length + i + 1) + '<br>à construire</div>').join('') + bout('arb', tsImg('arbalete-niv-' + n), 'Arbalète') + '</div>' +
+  ouvrirModale('tours', entete('Tes tours') + '<div class="mt"><div class="mt-on">' + L.map((c, i) => bout(c, tsImgTour(tsTour(c).nt, /^ch:/.test(c)), 'Tour ' + (i + 1))).join('') + Array.from({ length: vides }, (_, i) => '<div>Tour ' + (L.length + i + 1) + '<br>à construire</div>').join('') + bout('arb', tsImg('arbalete-niv-' + n), 'Arbalète') + '</div>' +
     (enRuine(pv) || degatsBat(pv) ? artPv(pv) : '') + (arb ? tsCadreArb() + tsUltis() : tsCadreTour(k) + tsSpesTour(k)) +
     '<div class="mt-bas">' + fl + (arb || /^ch:/.test(k) ? (aChateau() ? '<button class="btn discret mini" data-ts-grange>Le château</button>' : '') : '<button class="btn discret mini" data-demonter-tour="' + k + '" title="La moitié de ce qu\'elle a coûté t\'est rendue">Démonter</button>') + '</div></div>');
 }
