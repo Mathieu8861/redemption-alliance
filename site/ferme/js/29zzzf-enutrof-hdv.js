@@ -17,25 +17,17 @@
   const att = (ms) => new Promise((r) => setTimeout(r, ms));
   const os_ = (G, n) => G.getObjectByName('mixamorig' + n) || G.getObjectByName('mixamorig:' + n);
   const toon = (couleur, map, skin) => matiereB(new T.MeshToonMaterial({ color: couleur, map: map || null, gradientMap: grad, skinning: !!skin, side: T.DoubleSide }), R);
-  /* LA NOUVELLE (29/12/2026, « faudra modifier la enu qui gere le stand de l'hdv aussi », Mathieu) : l'Enutrof du dessin, celle de la classe (traces/perso-v2/enutrof-dessin.js), le coffre au dos, les deux
-     mains sur sa pioche posee au sol. Sur son compte seulement (CLASSES_DESSIN_ICI) ; ?etalenu=0 : l'ancienne. Jusqu'au 31 decembre : son bonnet et sa tunique rouges. */
-  const NEUVE = typeof CLASSES_DESSIN_ICI !== 'undefined' && CLASSES_DESSIN_ICI && !/[?&]etalenu=0/.test(location.search), DOS_N = 'assets/modeles/jeu/';   /* (enutrof-etal*.glb : la meme, un seul geste et moins de triangles, outils/enutrof-etal.py) */
-  /* sa tenue de Noel : les colonnes de sa palette (leur nom, ou leur ton clair) et leur nouvelle couleur ; les quatre tons gardent leur ecart */
-  const NOEL_CORPS = { '#584a3b': '#b3202f', pantalon: '#b3202f', '#c4522b': '#f3ece0', '#8a230d': '#d9cdbd', epauliere: '#f3ece0', ceinture: '#5a3a24' }, NOEL_CHEVEUX = { '#c4522b': '#b3202f', '#8a230d': '#8a1822' };
-  function repeindre(o, C) { const vues = new Map(); o.traverse((x) => { const m = x.isMesh && x.material && x.material.map; if (!m || !m.image || m.image.width > 128) return; let t = vues.get(m);
-    if (!t) { const P = cpLire(m), D = new ImageData(new Uint8ClampedArray(P.src), P.W, P.H), c = document.createElement('canvas'); c.width = P.W; c.height = P.H;
-      for (let k = 0; k < P.W; k++) { const but = C[(m.colonnes || P.hexs)[k]]; if (!but) continue; const b = new T.Color(but), v = [b.r, b.g, b.b], base = P.px(k, P.clair); for (let y = 0; y < P.H; y++) { const q = P.px(k, y), i = (y * P.W + k) * 4, r = Math.min(1.12, (q[0] + q[1] + q[2]) / Math.max(0.01, base[0] + base[1] + base[2])); for (let j = 0; j < 3; j++) D.data[i + j] = Math.min(255, v[j] * r * 255); } }
-      c.getContext('2d').putImageData(D, 0, 0); t = new T.CanvasTexture(c); t.flipY = false; t.generateMipmaps = false; t.minFilter = t.magFilter = T.NearestFilter; t.encoding = T.LinearEncoding; vues.set(m, t); }
-    x.material.map = t; }); }
+  /* LA NOUVELLE (29/12/2026, « faudra modifier la enu qui gere le stand de l'hdv aussi », puis « fais-lui juste une tenue differente de celle qu'on a sur l'Enu de base, et son coffre fais-lui autre chose a la
+     limite et pas d'arme », Mathieu) : la meme vieille Enutrof que la classe, habillee en marchande toute l'annee : robe bleu canard, tablier de cuir, chale raye, fichu noue, une hotte d'osier pleine de recoltes
+     a la place du coffre, une balance de laiton dans la main. Un seul fichier (blender/marchande-hdv/, outils/enutrof-etal.py), un seul geste, le sien. Sur son compte seulement (CLASSES_DESSIN_ICI) ;
+     ?etalenu=0 : l'ancienne. Ses quatre tons viennent de enutrof-dessin.js (corps). */
+  const NEUVE = typeof CLASSES_DESSIN_ICI !== 'undefined' && CLASSES_DESSIN_ICI && !/[?&]etalenu=0/.test(location.search);
   const script = (f) => new Promise((ok) => { const s = document.createElement('script'); s.src = 'traces/perso-v2/' + f + '?v=' + VERSION_MODELES; s.onload = s.onerror = ok; document.head.appendChild(s); });
   async function neuve() {
-    if (NOEL) { for (let k = 0; k < 40 && !window.coiffesSquelette; k++) await att(200); if (!window.coiffesSquelette) await script('coiffes-squelette.js'); }   /* (le perso le charge souvent lui-meme : on l'attend, pour ne pas l'executer deux fois) */ if (!window.enuDessin) await script('enutrof-dessin.js'); if (!window.enuDessin) return null;
-    await chargerSquelette('enuDFetal', DOS_N + 'enutrof-etal.glb', 1.35); if (!MODELES.enuDFetal) return null;
-    const G = clonerSquelette('enuDFetal'), an = G.userData.anim, P = {}, peau = enuDessin.corps(G); G.traverse((x) => { x.raycast = () => {}; }); G.updateMatrixWorld(true);
-    const gl = await new Promise((ok, ko) => chargeur.load(DOS_N + 'enutrof-etal-pieces.glb?v=' + VERSION_MODELES, (g) => { sansTrait(g).scene.updateMatrixWorld(true); ok(g); }, undefined, ko));
-    enuDessin.pieces(G, peau, gl, 0.0454, P);
-    if (NOEL) { await enuDessin.porter(G, peau, 'enuDF', 'coiffe', 'bonnetnoel'); enuDessin.ranger(G, peau, 'enuDF', P); repeindre(peau, NOEL_CORPS); if (P.cheveux) repeindre(P.cheveux, NOEL_CHEVEUX); }
-    E.echelle = 1; E.place = [-0.8, 1.05]; E.photo = { y: 1.14, z: 4.1, vers: 0.98 };   /* (sa taille de la classe ; un pas plus loin des bras de la charrette, elle est plus large que l'ancienne) */ return { G, an, repos: 'reposH_1' };
+    if (!window.enuDessin) await script('enutrof-dessin.js'); if (!window.enuDessin) return null;
+    await chargerSquelette('enuDFetal', 'assets/modeles/jeu/enutrof-etal.glb', 1.35); if (!MODELES.enuDFetal) return null;
+    const G = clonerSquelette('enuDFetal'); enuDessin.corps(G); G.traverse((x) => { x.raycast = () => {}; }); G.updateMatrixWorld(true);
+    E.echelle = 1; E.place = [-0.8, 1.05]; E.photo = { y: 1.14, z: 4.1, vers: 0.98, tete: [0.11, 0.055, 0.79] };   /* (sa taille de la classe ; un pas plus loin des bras de la charrette, elle est plus large que l'ancienne) */ return { G, an: G.userData.anim, repos: 'repos_1' };
   }
   async function charger() {
     for (let k = 0; k < 600 && !(typeof chargerSquelette === 'function' && typeof scene !== 'undefined' && typeof MODELES !== 'undefined'); k++) await att(200);

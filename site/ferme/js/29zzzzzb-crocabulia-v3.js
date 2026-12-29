@@ -199,6 +199,7 @@ const CR3_VS_BOULE = `uniform float uT, uS, uG, uQ; varying vec3 vP; float dent(
 const CR3_FS_BOULE = `uniform float uT; uniform vec3 uC, uC2; varying vec3 vP; void main(){ float t = floor(uT * 18.0) / 18.0, n = edN(vec2(vP.x * 3.0 + vP.y * 2.0, vP.z * 2.0 + t * 9.0)); gl_FragColor = vec4(n > 0.62 ? uC2 : uC, 1.0); }`;
 const CR3_BOULE = 0.65; /* (27/12/2026, « sa boule de feu, son auto-attaque, reduis sa taille de 35 % », Mathieu : la boule et son eclat ; ni ses degats, ni son vol) */
 const cr3GeoBoule = () => { const q = new T.SphereGeometry(1, 30, 16); q.rotateX(Math.PI / 2); partager(q); return q; };
+CROCA_V3.BOULE = { geo: () => edForme('cr3-boule', cr3GeoBoule), VS: CR3_VS_BOULE, FS: CR3_FS_BOULE }; /* (reprise par le Dragon Cochon titan, 27zt-titan-sorts.js) */
 function bouleCr3(r) { const g = new T.Group(), k = new T.Group(), G = Math.random() * 7, geo = edForme('cr3-boule', cr3GeoBoule); g.add(k); k.scale.setScalar(r);
   const L = CR3_TONS.map(([c, c2, , cote], i) => { const m = edMesh(geo, edMat(CR3_VS_BOULE, CR3_FS_BOULE, { uS: { value: [1.18, 1.0, 0.80, 0.55][i] }, uG: { value: G + i * 0.13 }, uQ: { value: 0 }, uC: { value: new T.Color(c) }, uC2: { value: new T.Color(c2) } })); m.material.side = cote; k.add(m); return m; });
   const av = new T.Vector3(), d = new T.Vector3(), q = new T.Quaternion(), Z = new T.Vector3(0, 0, 1); let t = 0, vu = false; effets.push((dt) => { t += dt; if (!g.parent) return vu || t > 1; if (!vu) { vu = true; av.copy(g.position); }
