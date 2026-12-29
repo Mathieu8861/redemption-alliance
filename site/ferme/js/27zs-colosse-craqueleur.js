@@ -64,7 +64,7 @@ function jouerCqm(mo, nom, dans, apres) { const an = animCqm(mo), a = an && joue
 const pendantCqm = (nom, f) => function (mo, ctx) { if (!estCqm(mo)) return f.apply(this, arguments); sortCqm = nom; try { return f.apply(this, arguments); } finally { sortCqm = null; } };
 const CAPS_CQM = {}, iJet = CAPACITES.indexOf(capJet), iFaille = CAPACITES.indexOf(capFaille) >= 0 ? CAPACITES.indexOf(capFaille) : CAPACITES[iJet + 2] === capCarapace ? iJet + 1 : -1; /* (27zp a pu envelopper la faille : elle suit toujours le rocher) */
 { const mettre = (i, nom, neuf) => { if (i >= 0) CAPS_CQM[nom] = CAPACITES[i] = neuf(pendantCqm(nom, CAPACITES[i])); };
-  mettre(CAPACITES.indexOf(capSeisme), 'seisme', (f) => f); mettre(CAPACITES.indexOf(capTroupe), 'appel', (f) => f);
+  mettre(Math.max(CAPACITES.indexOf(capSeisme), CAPACITES.indexOf(((window.COLOSSES.sorts || {}).CAPS || {}).capSeisme)), 'seisme', (f) => f); /* (27zt a pu envelopper le seisme avant lui : son geste ne partait plus) */ mettre(CAPACITES.indexOf(capTroupe), 'appel', (f) => f);
   mettre(iJet, 'jet', (f) => function (mo, ctx) { const av = mo.jetT, n = effets.length; f(mo, ctx); if (estCqm(mo) && mo.jetT === 0 && av !== 0) rocherCqm(mo, n); });
   mettre(iFaille, 'faille', (f) => function (mo, ctx) { const av = mo.failleT; f(mo, ctx); if (estCqm(mo) && mo.failleT === 0 && av !== 0) jouerCqm(mo, 'faille_1', 1.0, 0.5); }); }
 /* la faille : le corps n'est plus etire ni penche, c'est son poing qui frappe ; la terre tremble la ou il va tomber */
