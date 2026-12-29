@@ -236,6 +236,14 @@ if (!/[?&]ouvriers=1/.test(location.search)) /* (?ouvriers=1 dans l'adresse : il
   const fermer = () => { minuterie = 0; try { if (draco.workerPool.every((w) => !w._taskLoad && !Object.keys(w._callbacks || {}).length)) draco.dispose(); else minuterie = setTimeout(fermer, 6000); } catch (e) { /* (ils restent ouverts, comme avant) */ } };
   draco._getWorker = function () { if (minuterie) { clearTimeout(minuterie); minuterie = 0; } return prendre0.apply(null, arguments); };
   draco._releaseTask = function () { const r = rendre0.apply(null, arguments); if (minuterie) clearTimeout(minuterie); minuterie = setTimeout(fermer, 6000); return r; }; }
+/* UNE IMAGE, UNE FOIS (29/12/2026, « je veux pas que ca bouffe trop de memoire », Mathieu). Quand plusieurs matieres d'un meme fichier peignent avec la meme image, le chargeur la decompresse et l'envoie
+   sur la carte graphique une fois par matiere : le coffre de Vapozerat gardait cinq copies de son image (6,7 Mo au lieu de 1,3). Les copies aux memes reglages partagent la premiere */
+function uneImage(gl) { const J = gl.parser && gl.parser.json, A = gl.parser && gl.parser.associations; if (!J || !A || !J.textures || J.textures.length < 2) return 0; const V = new Map(), trop = new Set();
+  gl.scene.traverse((o) => [].concat(o.material || []).forEach((m) => { if (m) Object.keys(m).forEach((k) => { const t = m[k], a = t && t.isTexture && A.get(t), d = a && a.type === 'textures' && J.textures[a.index]; if (!d) return;
+    const x = d.extensions && Object.values(d.extensions)[0], cle = [x && x.source !== undefined ? x.source : d.source, t.wrapS, t.wrapT, t.magFilter, t.minFilter, t.flipY, t.encoding, t.offset.x, t.offset.y, t.repeat.x, t.repeat.y, t.rotation].join(), v = V.get(cle);
+    if (!v) V.set(cle, t); else if (v !== t) { m[k] = v; trop.add(t); } }); }));
+  trop.forEach((t) => { if ([...V.values()].includes(t)) return; const im = t.image; t.dispose(); if (im && im.close && ![...V.values()].some((v) => v.image === im)) im.close(); }); return trop.size; }
+{ const lire0 = chargeur.parse; chargeur.parse = function (d, chemin, ok, ko) { return lire0.call(this, d, chemin, (gl) => { try { uneImage(gl); } catch (e) { console.warn('images en double', e); } ok(gl); }, ko); }; }
 const chargerGlbUneFois = (url) => new Promise((ok, ko) => chargeur.load(url, (gl) => ok(gl.scene), undefined, ko));
 const chargerGlb = (url, essais = 3) => chargerGlbUneFois(url).catch((e) => (essais > 1 ? new Promise((r) => setTimeout(r, 800)).then(() => chargerGlb(url, essais - 1)) : Promise.reject(e))); /* (trois essais : un modele rate ne fait plus planter le jeu plus tard, 16/10/2026) */
 const MODELES = {};
