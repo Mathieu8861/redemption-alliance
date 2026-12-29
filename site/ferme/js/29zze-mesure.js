@@ -7,7 +7,7 @@
    outils/fluidite_joueurs.py. Les compteurs repartent de zéro à chaque nouvelle version du jeu, pour ne pas mêler l'avant et l'après d'une mise à jour ;
    au-delà d'une heure dans un lieu ils sont divisés par deux (ce sont les dernières parties qui comptent).
    Les lieux : ferme, arene, ile, casino, donjon, cabane ; en combat, le genre du combat est ajouté (ferme:vague, arene:arene, donjon:donjon...). */
-const MESURE_REV = '.2812'; /* (28/12/2026 : le jeu a ete allege au doigt sans changer de version ; les compteurs repartent de zero, pour voir l'avant et l'apres. A changer a chaque allegement) */
+const MESURE_REV = '.2912'; /* (28/12/2026 : le jeu a ete allege au doigt sans changer de version ; les compteurs repartent de zero, pour voir l'avant et l'apres. A changer a chaque allegement) */
 const MESURE = { t0: 0, note: 0, sauve: 0, L: null, ver: '', pret: false, periode: 30000 };
 function carteGraphique() { try { const gl = rendu.getContext(), e = gl.getExtension('WEBGL_debug_renderer_info'); return String(e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)).replace(/^ANGLE \((.*)\)$/, '$1').replace(/ \(0x[0-9a-fA-F]+\)/g, '').replace(/ Direct3D11 vs_5_0 ps_5_0/, '').slice(0, 90); } catch (e) { return '?'; } }
 function mesurerJoueur() {

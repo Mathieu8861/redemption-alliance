@@ -54,7 +54,7 @@ function creerLampes() { const J = LUM_J, V = VRAIES_LUMIERES, n = nLampes(); J.
    chaque point de l'ecran, meme eteintes, meme trop loin. Ici une vraie boucle, qui saute une lampe eteinte ou trop loin : elle n'ajoutait que zero, l'image est la
    meme. La palette du dessin anime (grad, 3 couleurs, sans niveaux reduits) est lue a son niveau 0, comme avant. Aucune lampe du jeu ne fait d'ombre ; s'il en
    venait une, le calcul de three.js reprend. ?lampesboucle=0 : comme avant. */
-const LAMPES_BOUCLE = (/[?&]lampesboucle=1/.test(location.search) || (!/[?&]lampesboucle=0/.test(location.search) && !DOIGT)) && !!rendu.capabilities.isWebGL2;   /* (au doigt : pas encore, jamais essaye sur un vrai telephone ; ?lampesboucle=1 pour l'essayer) */
+const LAMPES_BOUCLE = (/[?&]lampesboucle=1/.test(location.search) || (!/[?&]lampesboucle=0/.test(location.search) && !DOIGT)) && !!rendu.capabilities.isWebGL2;   /* (au doigt : jamais essaye sur un vrai telephone, et mesure le 29/12/2026 : 10 % de gagnes seulement a 12 lampes, pas de quoi risquer ; ?lampesboucle=1 pour l'essayer) */
 if (LAMPES_BOUCLE) { const C = T.ShaderChunk, L = C.lights_fragment_begin, i = L.indexOf('#if ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )'), j = L.indexOf('#if ( NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct )'), lu = 'return texture2D( gradientMap, coord ).rgb;';
   if (i >= 0 && j > i && C.gradientmap_pars_fragment.includes(lu)) {
     C.gradientmap_pars_fragment = C.gradientmap_pars_fragment.replace(lu, 'return textureLod( gradientMap, coord, 0.0 ).rgb;');
@@ -72,7 +72,9 @@ if (LAMPES_BOUCLE) { const C = T.ShaderChunk, L = C.lights_fragment_begin, i = L
 function lampesTot() { try { if (LAMPES_TOT && !LUM_J.P && GRAPH.lumieres !== false && !ETAT_TEST.sansLum && S_ && ilFaitNuit()) creerLampes(); } catch (e) { /* (elles se creeront a la premiere lanterne, comme avant) */ } } /* (aussi appelee par construireIle, 33-demarrage.js, avant la toute premiere image) */
 function majVraiesLumieres(dt) { /* a chaque image, apres les lanternes */
   const J = LUM_J, V = VRAIES_LUMIERES, la = vraiesLumieresLa();
-  if (!la && !J.actif) { if (enAccueil) lampesTot(); return; }
+  /* QUALITE BASSE : LES LAMPES S'EN VONT POUR DE BON (29/12/2026, l'iPad de Mirabelle) : eteintes, elles restaient dans la scene, donc dans chaque programme de la carte graphique : passer de Moyenne a
+     Basse n'allegeait presque rien la nuit (mesure : 11,6 ms avec les ombres et les lampes, 6 sans elles, la meme image). Elles reviennent si la qualite remonte */
+  if (!la && !J.actif) { if (J.P && GRAPH.lumieres === false && !J.P.some((p) => p.o.intensity > 0.01)) { J.P.forEach((p) => { scene.remove(p.o); if (p.o.dispose) p.o.dispose(); }); J.P = null; J.S = []; } if (enAccueil) lampesTot(); return; }
   /* (09/12/2026, « augmente le nombre de vraies lumieres », Mathieu : 24 en qualite Elevee, 12 en Moyenne ; changer de qualite refait les lumieres, et les matieres se
      refont une fois, un court arret) */
   const nV = nLampes();
