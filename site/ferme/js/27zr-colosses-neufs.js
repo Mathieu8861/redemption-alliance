@@ -4,7 +4,7 @@
    Ce fichier ne contient que les colosses dont le nouveau modele existe deja et que l'ile n'utilisait pas : le Dragon Cochon (27zh). Koulosse, Bworker, Crocabulia, Moon et Goulouffre ont deja le leur sur l'ile.
    Rien ne change au combat : meme vie, memes paliers, meme classement, memes degats, memes zones, memes delais, meme vitesse, meme taille, meme distance de frappe. */
 /* 29/12/2026, 11 h 59, son choix : « Dragon cochon, scorpion, le mont qui marche et le squelette classique j'aime bien. Tous en 1 ». Les trois derniers ont leur fichier (27zs-colosse-*.js) et s'allument ici, un par un */
-const COLOSSES_LA = { dragonCochon: true, scorpal: false, craqueleur: false, chafer: false }, COLOSSES_NEUFS = COLOSSES_LA.dragonCochon;
+const COLOSSES_LA = { dragonCochon: true, scorpal: true, craqueleur: true, chafer: true }, COLOSSES_NEUFS = COLOSSES_LA.dragonCochon;
 if (P12_LA && window.ELANCES12 && window.DCO_V2 && MONSTRES.dragonCochon && MONSTRES.dragonCochon.titan) {
 let colossesLa = COLOSSES_NEUFS || /[?&]colosses=1/.test((window.ESSAI_Q || '') + location.search);
 const { DK, dcV2 } = window.DCO_V2, DKC = MONSTRES.dragonCochon, estColosseDk = (mo) => !!(mo && mo.colosseDk && dcV2(mo));
@@ -51,3 +51,5 @@ const gueuleDk = (mo) => { const p = mo.m.userData.depart, o = p && mo.m.getObje
 { const d = Object.getOwnPropertyDescriptor(DKC, 'iconeIle') || { value: DKC.iconeIle }; Object.defineProperty(DKC, 'iconeIle', { get: () => (colossesLa ? 'bx/dragonCochonTitan-b' : d.get ? d.get.call(DKC) : d.value), set: () => {}, enumerable: true, configurable: true }); }
 window.COLOSSES = { paletteDk, AILES_DK, allume: () => colossesLa, allumer: (v) => { colossesLa = !!v; if (v) chargerSquelettes([DK.modele]); return colossesLa; }, estColosseDk, gueuleDk, TEINTES_DK, refaire: () => { palDk = null; } };
 }
+/* les portraits des trois autres (fenetre de l'ile, accueil) : outils/bestiaire/cadrer.py craqLegendaireColosse scorpalColosse cuirasseColosse ; en vague, chacun garde sa carte de toujours */
+if (P12_LA) [['scorpal', 'scorpal'], ['craqueleur', 'craqLegendaire'], ['chafer', 'cuirasse']].forEach(([k, t]) => { if (COLOSSES_LA[k] && MONSTRES[t]) Object.defineProperty(MONSTRES[t], 'iconeIle', { get: () => 'bx/' + t + 'Colosse', set: () => {}, enumerable: true, configurable: true }); });
