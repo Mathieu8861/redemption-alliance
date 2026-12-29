@@ -68,7 +68,15 @@ const GRAPH_NIVEAUX = {
 const GRAPH_ORDRE = ['eleve', 'moyen', 'bas', 'mini'], GRAPH_NOMS = { auto: 'Auto', eleve: 'Élevée', moyen: 'Moyenne', bas: 'Basse', mini: 'Minimale', perso: 'Personnalisée' };
 const reglagesGraph = (() => { let r = null; try { r = JSON.parse(localStorage.getItem('ferme-graph')); } catch (e) { r = null; }
   if (!r || typeof r !== 'object') { let vieux = ''; try { vieux = localStorage.getItem('ferme-graphismes') || ''; } catch (e) { vieux = ''; } r = { niveau: vieux === 'leger' ? 'bas' : vieux === 'complet' ? 'eleve' : 'auto' }; } /* (l'ancien choix : legers = Basse, complets = Elevee, jamais choisi = Auto) */
-  if (!GRAPH_NOMS[r.niveau]) r.niveau = 'auto'; if (!GRAPH_NIVEAUX[r.auto]) r.auto = DOIGT ? 'moyen' : 'eleve'; r.perso = Object.assign({}, GRAPH_NIVEAUX.eleve, r.perso || {}); return r; })();
+  if (!GRAPH_NOMS[r.niveau]) r.niveau = 'auto'; if (!GRAPH_NIVEAUX[r.auto]) r.auto = DOIGT ? 'moyen' : 'eleve'; r.perso = Object.assign({}, GRAPH_NIVEAUX.eleve, r.perso || {});
+  /* AUTO REMONTE (29/12/2026, les lampes « peintes » de Mathieu) : Auto ne savait que descendre ; un ordinateur occupe ailleurs pendant six secondes (une video, un calcul),
+     et le jeu restait en Moyenne pour toujours. A chaque ouverture du jeu, sur ordinateur, il reprend un cran plus haut si la derniere partie tournait bien (r.bon) ; un
+     cran qui n'a pas tenu attend dix ouvertures avant d'etre reessaye (r.attente) */
+  if (r.niveau === 'auto' && !DOIGT) { const k = GRAPH_ORDRE.indexOf(r.auto), haut = GRAPH_ORDRE[k - 1]; r.attente = r.attente && typeof r.attente === 'object' ? r.attente : {};
+    Object.keys(r.attente).forEach((n) => { if (r.attente[n] > 0) r.attente[n]--; });
+    if (haut && r.bon !== false && !(r.attente[haut] > 0)) { r.auto = haut; r.bon = false; } /* (r.bon : a prouver de nouveau a ce cran) */
+    try { localStorage.setItem('ferme-graph', JSON.stringify(r)); } catch (e) { /* rien */ } }
+  return r; })();
 const persoAttend = (tAvant) => (GRAPH.ips === 30 || DOIGT) && typeof boucle === 'function' && !!boucle.quand && tAvant > boucle.quand; /* (les persos refaits, traces/perso-v2/essai-*.js, ont leur propre boucle : une seule fois par image dessinee par le jeu, 22/12/2026) */
 const GRAPH = {}; /* les reglages en vigueur, lus partout (contours, lumieres, pluie, particules, boucle) */
 function calculerGraph() { const r = reglagesGraph; Object.assign(GRAPH, GRAPH_NIVEAUX.eleve, r.niveau === 'perso' ? r.perso : GRAPH_NIVEAUX[r.niveau === 'auto' ? r.auto : r.niveau]); if (SANS_TRAIT_DECOR) GRAPH.contours = false; /* (02-donnees.js) */ return GRAPH; }
@@ -87,14 +95,17 @@ function appliquerGraphismes() {
   if (typeof cadrer === 'function') cadrer();
 }
 /* la fluidite : les images par seconde de la derniere seconde (FLUIDITE.ips, montrees dans les Options), et la qualite automatique */
-const FLUIDITE = { n: 0, t: 0, ips: 0 }, AUTO_G = { n: 0, somme: 0 };
+const FLUIDITE = { n: 0, t: 0, ips: 0 }, AUTO_G = { n: 0, somme: 0, lent: 0 };
 function surveillerFluidite(dt) {
   if (!(dt > 0) || document.hidden) return;
   FLUIDITE.n++; FLUIDITE.t += dt; if (FLUIDITE.t >= 1) { FLUIDITE.ips = Math.round(FLUIDITE.n / FLUIDITE.t); FLUIDITE.n = 0; FLUIDITE.t = 0; }
   if (reglagesGraph.niveau !== 'auto' || enAccueil || dt > 0.25) return; /* (un chargement, un onglet qui revient : pas une mesure) */
   AUTO_G.n++; AUTO_G.somme += dt; if (AUTO_G.somme < 6) return;
   const moy = AUTO_G.somme / AUTO_G.n, k = GRAPH_ORDRE.indexOf(reglagesGraph.auto); AUTO_G.n = 0; AUTO_G.somme = 0;
-  if (moy <= (GRAPH.ips === 30 ? 1 / 24 : 1 / 33) || k < 0 || k >= GRAPH_ORDRE.length - 1) return; /* (a 30 images par seconde voulues, 33 ms est normal : 28/12/2026) */
+  { const bon = moy <= (GRAPH.ips === 30 ? 1 / 28 : 1 / 50); if (bon !== (reglagesGraph.bon === true) && !DOIGT) { reglagesGraph.bon = bon; garderGraph(); } }
+  if (moy <= (GRAPH.ips === 30 ? 1 / 24 : 1 / 33) || k < 0 || k >= GRAPH_ORDRE.length - 1) { AUTO_G.lent = 0; return; } /* (a 30 images par seconde voulues, 33 ms est normal : 28/12/2026) */
+  if (!DOIGT && ++AUTO_G.lent < 2) return; /* (sur ordinateur, deux mesures lentes de suite : douze secondes, pas un simple passage charge, 29/12/2026) */
+  AUTO_G.lent = 0; if (!DOIGT) (reglagesGraph.attente = reglagesGraph.attente || {})[reglagesGraph.auto] = 10;
   reglagesGraph.auto = GRAPH_ORDRE[k + 1]; garderGraph(); appliquerGraphismes();
   try { toast('Qualité réglée sur « ' + GRAPH_NOMS[reglagesGraph.auto] + ' » pour que le jeu reste fluide sur cet appareil (Options, Graphismes).', 'or'); if (typeof rendreReglagesGraph === 'function') rendreReglagesGraph(); } catch (e) { /* rien */ }
 }

@@ -10,7 +10,7 @@
      fondu. Elles sont creees a la premiere nuit (un court arret, le temps que les matieres se refassent) puis gardees.
    - En version dev seulement pour l'instant (MODE_TEST), et jamais en graphismes legers. Pour l'ouvrir a tous : retirer MODE_TEST de vraiesLumieresLa, apres
      avoir mesure la fluidite sur une tablette (la nuit lunaire du Golem allume deja les lanternes des joueurs). */
-const VRAIES_LUMIERES = { n: 24, nMoyen: 12, couleur: '#ffad55', force: 1.0, portee: 7.5, chute: 1.8, haut: 0.35, fondu: 2.5, relu: 0.4, verre: 0.5, bati: 0.55, jour: 0.35 };
+const VRAIES_LUMIERES = { n: 36, nMoyen: 24, nDoigt: 12, couleur: '#ffad55', force: 1.0, portee: 7.5, chute: 1.8, haut: 0.35, fondu: 2.5, relu: 0.4, verre: 0.5, bati: 0.55, jour: 0.35 };
 const LUM_J = { P: null, t: 0, actif: false, teinte: null };
 const PORTEE_LAMPADAIRE = 2.2, HAUT_LAMPADAIRE = 1.77 + VRAIES_LUMIERES.haut; /* (la lanterne sur pied, DECOS.lanterne_pied : sa portee et la hauteur de sa lumiere, la reference des autres) */
 const vraiesLumieresLa = () => /* (pour tous depuis le 12/11/2026, « je valide tout », Mathieu ; la fluidite sur tablette n'a pas ete mesuree : en cas de souci, les graphismes legers les coupent) */ !ETAT_TEST.sansLum && GRAPH.lumieres !== false && typeof lieu !== 'undefined' && lieu === 'ferme' && !enAccueil;
@@ -36,14 +36,18 @@ function sourcesLumiere() { /* ce qui eclaire en ce moment : [cle, x, y, z, forc
      deja servie garde sa lumiere tant qu'elle reste parmi les plus proches (4 de marge), pour ne pas passer de l'une a l'autre au moindre mouvement : les
      changements se font au bord de l'ecran ou au-dela */
   const vx = typeof VISEE !== 'undefined' ? VISEE.x : 0, vz = typeof VISEE !== 'undefined' ? VISEE.z : 0, servies = new Set((LUM_J.P || []).filter((p) => p.cle && p.o.intensity > 0.01).map((p) => p.cle));
-  L.forEach((s) => { s[6] = s[5] * 0.7 + Math.hypot(s[1] - vx, s[3] - vz) - (servies.has(s[0]) ? 4 : 0); }); L.sort((a, b) => a[6] - b[6]); return L;
+  L.forEach((s) => { s[6] = s[5] * 2.7 /* (les lampadaires d'abord : une fenetre luit deja toute seule, un lampadaire sans vraie lumiere laisse les murs dans le noir, 29/12/2026) */ + Math.hypot(s[1] - vx, s[3] - vz) - (servies.has(s[0]) ? 4 : 0); }); L.sort((a, b) => a[6] - b[6]); return L;
 }
 /* LES LAMPES CREEES DES L'ACCUEIL QUAND IL FAIT DEJA NUIT (27/12/2026, « check si on peut pas optimiser le chargement / lag », Mathieu) : le nombre de lampes de la
    scene fait partie de chaque programme de la carte graphique. Creees une demi-seconde apres l'arrivee sur la ferme, elles faisaient tout compiler deux fois : une
    fois avec une lampe, une fois avec vingt-cinq, d'un coup, la ferme figee plus de deux secondes (mesure sur le PC de Mathieu, traces/pf-arrivee-*). Creees
    (eteintes) avant la premiere image de l'ile, derriere l'ecran de chargement, tout se compile une seule fois. ?lampestot=0 : comme avant. */
 const LAMPES_TOT = !/[?&]lampestot=0/.test(location.search);
-const nLampes = () => (typeof GRAPH !== 'undefined' && GRAPH.ombres === 'haute' ? VRAIES_LUMIERES.n : VRAIES_LUMIERES.nMoyen);
+/* 36 EN ELEVEE, 24 EN MOYENNE (29/12/2026, « on a toujours le soucis avec les lumieres qui ne reflechissent pas sur les batiments », Mathieu, une capture de l'atelier des
+   tours a cote d'un lampadaire) : sa ferme a 27 sources (19 lampes et 8 batiments) ; en Moyenne, 12 places seulement, 6 lampes sur 16 a l'ecran n'etaient plus que
+   peintes au sol, l'atelier des tours restait bleu nuit. Une lampe trop loin ou eteinte est sautee (LAMPES_BOUCLE) : les places de plus ne coutent presque rien. Au
+   doigt, ou sans la boucle, le nombre d'avant */
+const nLampes = () => { const V = VRAIES_LUMIERES, haute = typeof GRAPH !== 'undefined' && GRAPH.ombres === 'haute'; return LAMPES_BOUCLE ? (haute ? V.n : V.nMoyen) : (haute ? 24 : V.nDoigt); };
 function creerLampes() { const J = LUM_J, V = VRAIES_LUMIERES, n = nLampes(); J.teinte = new T.Color(V.couleur); J.P = []; for (let i = 0; i < n; i++) { const o = new T.PointLight(V.couleur, 0, V.portee, V.chute); o.castShadow = false; scene.add(o); J.P.push({ o, cle: null, cible: 0 }); } }
 /* LES LAMPES EN BOUCLE (27/12/2026, meme demande) : three.js recopie le calcul d'une lampe autant de fois qu'il y a de lampes (vingt-cinq) dans chaque programme
    de la carte graphique, avec une lecture d'image chacune : longs a compiler (l'arrivee, chaque premiere vague, chaque lieu), et toutes les lampes sont calculees a
