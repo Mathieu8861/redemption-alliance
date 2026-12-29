@@ -315,7 +315,7 @@ function coffre3d(cv, base) {
   const C = COFFRE3D;
   if (!C.r) { C.r = new T.WebGLRenderer({ canvas: document.createElement('canvas'), antialias: true, alpha: true }); C.r.setPixelRatio(1); C.r.setClearColor(0x000000, 0);
     C.sc = new T.Scene(); C.sc.add(new T.HemisphereLight('#fff1d6', '#7f5a2e', 0.5)); const d = new T.DirectionalLight('#fff0d0', 0.8); d.position.set(-3, 6, 5); C.sc.add(d); const r = new T.DirectionalLight('#ffd27a', 0.35); r.position.set(4, 2, -5); C.sc.add(r);
-    C.cam = new T.PerspectiveCamera(30, cv.width / cv.height, 0.05, 50); }
+    C.cam = new T.PerspectiveCamera(30, cv.width / cv.height, 0.4, 20); /* (0,05 a 50 : trop large, des faces toutes proches se melangeaient, 29/12/2026) */ }
   if (C.base) C.sc.remove(C.base.g);
   const B = base || construireCoffre3d(); if (!B) return false; C.base = B; C.sc.add(B.g);
   C.r.setSize(cv.width, cv.height, false); C.cam.aspect = cv.width / cv.height; C.cam.updateProjectionMatrix();
