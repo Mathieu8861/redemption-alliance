@@ -165,7 +165,12 @@ function poserLumieresBat() {
       if (!vitre) { if (!M.isMeshBasicMaterial) return; M.color.getHSL(hsl); myst = MYST.has(hote.userData.modele) && hsl.h > 0.66 && hsl.h < 0.88 && hsl.s > 0.3; if (!myst && !(hsl.h > 0.02 && hsl.h < 0.17 && hsl.s > 0.5)) return;
         if (myst && hote.userData.couronne) { for (let x = m; x && x !== hote; x = x.parent) if (x === hote.userData.couronne) return; } } /* (pas de halo sur la couronne de l'eveil : « ça brille tellement que la couronne, on la discerne même plus », Mathieu, 18/11/2026) */ /* (les flammes et les lanternes : de l'orange au jaune ; l'eau et les reflets, en matiere lumiere eux aussi, restent dehors) */
       else if (!vues.has(M)) { vues.add(M); if (M.emissive) { M.emissive.set(LUEUR_VITRE); M.emissiveIntensity = 0; vitresBat.push(M); } }
-      grappesLumiere(m, 0.25).forEach((g) => { const c = g.min.clone().add(g.max).multiplyScalar(0.5), r = g.min.distanceTo(g.max) / 2; if (r > 1.6) return;
+      grappesLumiere(m, 0.25).forEach((g) => {
+        /* UN HALO PAR FENETRE (29/12/2026, « les lumieres de la geliere sont un peu fortes ? au niveau des fenetres », Mathieu) : ses fenetres ont quatre carreaux, de couleurs differentes, donc quatre pieces : chaque
+           carreau avait son halo, et les quatre s'ajoutaient au meme endroit jusqu'au blanc, le mur autour avec. Les carreaux voisins d'un meme batiment partagent maintenant un seul halo, a la taille de la fenetre */
+        if (vitre) { const V0 = g.min.clone().add(g.max).multiplyScalar(0.5), F = lumieresBat.find((L) => L.vitre && L.hote === hote && Math.hypot(L.c.x - V0.x, L.c.z - V0.z) < 0.45 && Math.abs(L.c.y - V0.y) < 0.6);
+          if (F) { F.min.min(g.min); F.max.max(g.max); F.c.copy(F.min).add(F.max).multiplyScalar(0.5); F.t = Math.min(1.5, Math.max(0.7, F.min.distanceTo(F.max) / 2 * 2.4)); F.halo.scale.setScalar(F.t); F.halo.position.copy(F.c); F.carreaux = true; return; } }
+        const c = g.min.clone().add(g.max).multiplyScalar(0.5), r = g.min.distanceTo(g.max) / 2; if (r > 1.6) return;
         const halo = new T.Sprite(new T.SpriteMaterial({ map: myst ? texLueurMyst : texLueurBat, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending })); halo.visible = false; halo.renderOrder = 6; halo.raycast = () => {};
         const t = Math.min(myst ? 1.0 : 2.2, Math.max(myst ? 0.45 : 0.7, r * (vitre ? 3.2 : myst ? (hote.userData.modele === 'concasseur' ? 2.1 : 1.6) : 4.2))); /* (les lueurs mystiques : petites, « luminescent, mais pas trop flashy autour ») */ halo.scale.setScalar(t); halo.position.copy(c); scene.add(halo);
         lumieresBat.push({ halo, c, t, vitre, myst, hote, ph: Math.random() * 6, min: g.min, max: g.max, foyer: !myst && !vitre && foyerAllume(hote) && M.color.getHexString() !== HEX_LANTERNE }); }); }); });
@@ -185,7 +190,7 @@ function allumerLumieresBat(a, s) { /* a : de 0 (eteintes) a 1 */
   vitresBat.forEach((M) => { M.emissiveIntensity = 0.85 * a; });
   if (!lumieresBat.length) return; const versCam = new T.Vector3(); camera.getWorldDirection(versCam).multiplyScalar(-0.3); /* (le halo d'une fenetre : un peu devant le mur) */
   lumieresBat.forEach((L) => { const vu = a > 0.01 && !!L.hote.parent && L.hote.visible !== false; L.halo.visible = vu; if (!vu) return;
-    L.halo.position.copy(L.c).add(versCam); L.halo.material.opacity = a * (L.vitre ? 0.5 : L.myst ? (L.hote.userData.modele === 'concasseur' ? 0.38 : 0.28) * (0.72 + 0.28 * Math.sin((s || 0) * 1.3 + L.ph)) : (L.foyer ? 0.32 : 0.8) * (0.96 + 0.04 * Math.sin((s || 0) * 2.4 + L.ph))); }); /* (le violet respire lentement, chaque lueur a son rythme) */ /* (un foyer : son halo se fait discret, on doit voir ses flammes) */
+    L.halo.position.copy(L.c).add(versCam); L.halo.material.opacity = a * (L.vitre ? (L.carreaux ? 0.38 : 0.5) : L.myst ? (L.hote.userData.modele === 'concasseur' ? 0.38 : 0.28) * (0.72 + 0.28 * Math.sin((s || 0) * 1.3 + L.ph)) : (L.foyer ? 0.32 : 0.8) * (0.96 + 0.04 * Math.sin((s || 0) * 2.4 + L.ph))); }); /* (le violet respire lentement, chaque lueur a son rythme) */ /* (un foyer : son halo se fait discret, on doit voir ses flammes) */
 }
 function animerFlammesBat(dt) { /* les flammes des foyers, le jour comme la nuit */
   const q = camera.quaternion;
