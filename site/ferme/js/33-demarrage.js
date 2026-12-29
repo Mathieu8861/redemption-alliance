@@ -78,7 +78,7 @@ async function telechargerFichiersIle() { /* deux fichiers a la fois, sans rien 
 }
 function cacherChargement() { const ch = document.getElementById('chargement'); ch.classList.add('fini'); setTimeout(() => { if (ch.classList.contains('fini')) ch.hidden = true; }, 700); }
 async function demarrer() {
-  { const a = document.getElementById('chargement-astuce'); if (a) a.textContent = 'Pépito : « ' + hasard(PEPITO) + ' »'; }
+  { const a = document.getElementById('chargement-astuce'); if (a && typeof CONSEILS_LA !== 'undefined' && CONSEILS_LA) window.poserConseil(a); else if (a) a.textContent = 'Pépito : « ' + hasard(PEPITO) + ' »'; } /* (sur le compte de Mathieu : de vrais conseils, 29zzzzzx-conseils.js) */
   S_ = charger() || etatInitial(); completerTerrains(); const nuageP = identifier();
   if (LANCEUR) {
     ILE_FOND.attend = true; ILE_FOND.pret = new Promise((r) => { ILE_FOND.resoudre = r; }); document.body.insertAdjacentHTML('afterbegin', '<div id="ln-fond" aria-hidden="true"></div>'); document.body.classList.add('ile-attente'); /* (l'image de l'ile, sous l'accueil, en attendant la vraie) */

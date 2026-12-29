@@ -45,6 +45,8 @@ const P12_ICI = (() => { try { return P12_COMPTES.includes(localStorage.getItem(
 /* (24/12/2026, « met tout sur ma partie en classique, je testerai les vagues », Mathieu, par Discord) : pour son compte, SORTIE_P12 vaut vrai, comme a la sortie, sur sa
    vraie partie enregistree (le meme mecanisme que le palier 11 le 29/11). Tout le reste du jeu lit SORTIE_P12 ; SORTIE_P12_TOUS ne sert qu'ici et a VAGUES_COMMUNES */
 const SORTIE_P12 = SORTIE_P12_TOUS || P12_ICI, P12_LA = SORTIE_P12, p12Ouvert = () => SORTIE_P12;
+/* LE DONJON DE L'AMBRE (29/12/2026) : l'archipel volant du niveau 110, ses insectes et ses objets ; sur le compte de Mathieu seulement, comme le palier 12 (?ambre=0 le coupe). Fiche : DONJON-AMBRE.md */
+const AMBRE_LA = P12_LA && !/[?&]ambre=0/.test(location.search);
 /* LES BWORKS DANS NOTRE STYLE POUR TOUS (25/12/2026) : true des que Mathieu dit oui. STYLE_LA : le moteur du style est charge (27zb-style-dessin.js) */
 const BWORKS_SORTIS = false, STYLE_LA = P12_LA || BWORKS_SORTIS;
 /* LE SACRIEUR ET L'ENUTROF EN VRAIS PERSOS (25/12/2026, « sur ma partie tu mets tout comme d'hab », Mathieu, par Discord) : sur son seul compte, hors mode test, les deux

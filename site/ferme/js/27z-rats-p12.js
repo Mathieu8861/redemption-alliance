@@ -249,6 +249,7 @@ function capSortsRats(mo, ctx) { const L = mo.d.sortsR; if (!L || mo.etat !== 'a
     if (!sortPret(cle, S.periode) && !(S.pres && tropPresDuTireur(mo) && mo[cle] >= S.periode && !(mo.bloqueT > 0) && !mo.vise && !mo.geste && !(mo.givreT > 0))) continue; /* (pres : le coup de pres d'un tireur ; colle, il ne tire plus, mais il te chasse) */ if (dP > (S.max || 12) || dP < (S.min || 0)) { mo[cle] = Math.min(mo[cle], S.periode); continue; }
     if ((S.saut || S.terrier) && combat.colle > 0) continue; /* (jamais un bond sur un perso retenu sur place) */
     mo[cle] = 0; jouerSortRat(mo, S, dP); if (window.apresSortRat) window.apresSortRat(mo, S); return; } }
+window.jouerSortRat = jouerSortRat; /* (le Roi Lucane relance sa charge, 29zzzzzv-ambre-kits.js) */
 function jouerSortRat(mo, S, dP) {
   if (S.etapes && X12.etapes) { X12.etapes(mo, S, dP); return; }
   const c0 = combat, pp = paysanMesh.position, col = (mo.d.couleurSorts && mo.d.couleurSorts[0]) || null, prepa = S.prepa * (mo.fureur12 ? 0.9 : 1), v = S.saut || S.terrier || S.forme === 'cercle' || S.forme === 'pluie' ? viseRat(prepa) : { x: pp.x, z: pp.z }, a = Math.atan2(v.x - mo.x, v.z - mo.z), y0 = mo.m.position.y, suites = [].concat(S.puis || []);

@@ -108,9 +108,14 @@ window.capesSquelette = (() => {
     const yc = Math.max(0.42, bas + 0.42), k0 = bas < SOL_CAPE - 0.01 ? (yc - SOL_CAPE) / (yc - bas) : 1, inv = new T.Matrix4();
     L.forEach(([sm, Q]) => { const g = sm.geometry.clone(), A = new Float32Array(Q.length); inv.copy(sm.bindMatrix).invert(); for (let i = 0; i < Q.length; i += 3) { const y = Q[i + 1], d = pousse.get(cle(Q[i], y)) || 0; v.set(Q[i], y < yc ? yc - (yc - y) * k0 : y, Q[i + 2] - d).applyMatrix4(inv); A[i] = v.x; A[i + 1] = v.y; A[i + 2] = v.z; } g.setAttribute('position', new T.BufferAttribute(A, 3)); AJUSTEES.set(sm.geometry, g); R.set(sm.geometry, g); });
     return R; }
+  /* (29/12/2026, les trois capes du donjon de l'Ambre, blender/coiffes-ambre/capes.py) : peintes par points, sans image ; les ailes du Lumignon sont translucides, sa lampe et le bout de son
+     abdomen ne prennent pas l'ombre. Chargees seulement quand la cape est portee (sur sa partie). */
+  const R_LUEUR = { ombre: { value: new T.Vector3(1, 0.97, 0.94) }, dir: RENDU_B.dir, cle: 'cape-lueur', lisse: [-0.12, 0.32] };
+  const AMBRE = /^(lucane|moissonneuse|lumignon)$/; const AMBRE_ICI = () => typeof AMBRE_LA !== 'undefined' && AMBRE_LA;   /* (chez un joueur, le fichier ne se charge pas, meme si la cape etait forcee) */
+  const matAmbre = (nom, R) => { const m = matiereB(new T.MeshToonMaterial({ color: '#ffffff', vertexColors: true, gradientMap: grad, skinning: true, side: T.DoubleSide }), nom === 'lueur' ? R_LUEUR : R); if (nom === 'ailes') { m.transparent = true; m.opacity = 0.62; m.depthWrite = false; } return m; };
   async function porter(G, nomPerso, pano, R) {
     retirer(G); sansCol(G, false); if (!pano) { if (CS()) CS().dosPoser(G); return null; }
-    const src = await charger(nomPerso + (/^p12/.test(pano) ? '-p12' : /^cape[a-z]/.test(pano) ? '-app' : '')), racine = src.getObjectByName('cape_' + pano); if (!racine) { if (CS()) CS().dosPoser(G); return { absente: pano }; }
+    const src = await charger(nomPerso + (/^p12/.test(pano) ? '-p12' : /^cape[a-z]/.test(pano) ? '-app' : AMBRE.test(pano) && AMBRE_ICI() ? '-ambre' : '')), racine = src.getObjectByName('cape_' + pano); if (!racine) { if (CS()) CS().dosPoser(G); return { absente: pano }; }
     grefferOs(G, src); R = R || R0; const FORMES = surSaPartie() ? ajuster(G, nomPerso, racine) : new Map(), forme = (g) => FORMES.get(g) || g;
     const objets = [], v = new T.Vector3();
     racine.traverse((sm) => { if (!sm.isSkinnedMesh) return;
@@ -118,7 +123,7 @@ window.capesSquelette = (() => {
       const skel = new T.Skeleton(bones, sm.skeleton.boneInverses.map((m) => m.clone()));
       const nomM = (sm.material.name || '').split('.')[0], c0 = COUL_CAPES[nomM] ? new T.Color(COUL_CAPES[nomM]) : sm.material.color ? sm.material.color.clone().convertLinearToSRGB() : new T.Color('#ccc');
       if (sm.material.map && /^peint_/.test(sm.material.name || '')) sm.material.map.encoding = T.LinearEncoding;   /* (22/12/2026 : les capes de skin a la texture cuite ; ses couleurs sont deja celles de l'ecran, comme les decos) */
-      const m = new T.SkinnedMesh(forme(sm.geometry), matiereB(new T.MeshToonMaterial({ color: c0, map: sm.material.map || null, gradientMap: grad, skinning: true, side: T.DoubleSide }), R));
+      const m = new T.SkinnedMesh(forme(sm.geometry), AMBRE.test(pano) ? matAmbre(nomM, R) : matiereB(new T.MeshToonMaterial({ color: c0, map: sm.material.map || null, gradientMap: grad, skinning: true, side: T.DoubleSide }), R));
       m.name = 'cape_sq'; m.bind(skel, sm.bindMatrix.clone()); m.frustumCulled = false; m.castShadow = false; m.raycast = () => {};
       const k = new T.SkinnedMesh(forme(sm.geometry), contourB(R.ep / 0.5, true, R.contour)); k.name = 'contour'; k.bind(skel, sm.bindMatrix.clone()); k.frustumCulled = false; k.raycast = () => {}; k.visible = window.PERSO_SANS_CONTOUR === false; /* (pas de contour sur les persos refaits, 07/12/2026) */
       if (window.__SANS_POCHOIR !== true) { const ref = pochoir(G); souspochoir(m, ref); souspochoir(k, ref); }

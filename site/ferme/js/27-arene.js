@@ -101,7 +101,7 @@ const DOS_CARTE = `<svg viewBox="0 0 120 120"><g stroke="#3b2a1a" stroke-width="
   <circle cx="60" cy="60" r="44" fill="#ffd65a"/><circle cx="60" cy="60" r="34" fill="#8e2a3a"/>
   <path d="M34 36 78 80M86 36 42 80" stroke="#fffaf0" stroke-width="9"/><path d="M34 36 78 80M86 36 42 80" stroke="#3b2a1a" stroke-width="3" fill="none"/>
   <path d="M74 84l10-4-4 10ZM46 84l-10-4 4 10Z" fill="#f2b630"/></g></svg>`;
-const bonusA = () => (combat && combat.genre === 'arene' && combat.arene && combat.arene.bonus) || null; /* (les bonus pris dans cette partie) */
+const bonusA = () => (combat && ((combat.genre === 'arene' && combat.arene && combat.arene.bonus) || combat.bonusAmbre)) || null; /* (les bonus pris dans cette partie) */
 /* LA PROSPECTION DANS L'ARENE (07/11/2026, « a la limite la prospection compte pas en arene ? », puis « parfait » pour le juste milieu, Mathieu ; Madazoo, 157 de Prospection,
    avait 8 runes en 31 vagues) : celle de l'equipement ne compte plus, seule celle de la partie compte (la carte Flair, +20 chacune, et le repas de Fraise, +30) ;
    pour les runes et les pieces des monstres (plus pour les coffres des boss : LA PROSPECTION N'INFLUE JAMAIS SUR LES COFFRES (26/11/2026, Mathieu : « sur aucun coffre, ceux qu'on a crees jusque-la ou ceux qui arriveront a l'avenir ; jamais »)). Sur la ferme, dans les vagues et sur l'ile, rien ne change */

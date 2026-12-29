@@ -179,3 +179,5 @@ html.tel-neuf .raid-annonce.ouvert .ra-puces { order: 3; flex: 1 1 100%; padding
 @media (min-width: 1061px) and (max-width: 1480px) { .commis { bottom: calc(112px + env(safe-area-inset-bottom, 0px)); } }
 /* dans le chateau et la cabane, au doigt : la grange et « Tes betes » cachaient un quart de la salle, et on n'y recolte rien (le telephone les cachait deja) */
 @media (pointer: coarse) { #hud.en-cabane .panneau { display: none !important; } }
+/* les cartes de l'Arène et de l'archipel sur fond de bois : l'effet et le pied étaient écrits en foncé sur du brun (29/12/2026) */
+body.da-bois .bca-effet, body.da-bois .bca-pied, body.da-bois .bca-deja{color: var(--cc);}

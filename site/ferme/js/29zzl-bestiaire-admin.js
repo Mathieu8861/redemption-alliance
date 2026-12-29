@@ -259,7 +259,7 @@ function rmTypes() { /* tous les monstres : par palier (les boss en dernier), pu
   if (ile.length) P.push({ nom: 'l’île des boss', sous: 'leur version colossale', types: ile, ile: true });
   const reste = Object.keys(MONSTRES).filter((t) => !vus.has(t) && !RM_HORS.has(t) && typeof MONSTRES[t].pv === 'function');
   const groupe = (nom, sous, f) => { const L = reste.filter((t) => !vus.has(t) && f(t)); L.forEach((t) => vus.add(t)); L.sort((a, b) => (MONSTRES[a].boss ? 1 : 0) - (MONSTRES[b].boss ? 1 : 0)); if (L.length) P.push({ nom, sous, types: L }); };
-  groupe('le laboratoire de la Cawotte', 'Docteur Wabbenstein', (t) => t === 'wabbenstein' || /^wab[A-Z]/.test(t)); groupe('le Repaire du Splinterat', 'le donjon des rats, niveau 120', (t) => !!MONSTRES[t].repaire && !MONSTRES[t].cacheRp); groupe('la simu VSA', 'les voleurs', (t) => RM_VSA.has(t)); groupe('invocations et demi-boss', 'sortis par un boss', () => true);
+  groupe('le laboratoire de la Cawotte', 'Docteur Wabbenstein', (t) => t === 'wabbenstein' || /^wab[A-Z]/.test(t)); groupe('l’archipel d’ambre', 'le donjon volant, niveau 110', (t) => !!MONSTRES[t].ambre); groupe('le Repaire du Splinterat', 'le donjon des rats, niveau 120', (t) => !!MONSTRES[t].repaire && !MONSTRES[t].cacheRp); groupe('la simu VSA', 'les voleurs', (t) => RM_VSA.has(t)); groupe('invocations et demi-boss', 'sortis par un boss', () => true);
   return P;
 }
 const rmFmt = (v, f) => { const x = v * RM_FORMATS[f][1]; return String(Math.round(x * 1000) / 1000).replace('.', ','); };
