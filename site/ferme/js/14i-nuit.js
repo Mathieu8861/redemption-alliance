@@ -66,8 +66,12 @@ function voileNuitFerme() {
   canvas.insertAdjacentElement('afterend', v);
   NUIT_J = { v, L: null, k: 0 }; return NUIT_J;
 }
+/* LES LUMIERES DU CIEL SEULEMENT (29/12/2026, « c'est mieux, push sur ma partie, je le vois pas », Mathieu) : la nuit notait TOUTES les lumieres de la scene, puis les reposait a
+   chaque image. Depuis le 27/12, jeu ouvert la nuit, les lampadaires (14k-lumieres.js) naissent eteints pendant l'accueil, avant cette note : ils etaient donc notes a zero et
+   remis a zero a chaque image, peints au sol, les murs gris. Les lampes (PointLight) ont leur propre vie : la nuit n'y touche plus, ici, dans la nuit lunaire et celle de la foret */
+const lumiereDuCiel = (o) => !!o.isLight && !o.isPointLight;
 function teinterNuitFerme(N) { /* les lumieres de la scene, baissees et bleuies selon N.k ; leurs valeurs de plein jour sont notees une fois, quand aucune autre nuit ne les tient */
-  if (!N.L) { if ((typeof NUIT !== 'undefined' && NUIT && NUIT.actif) || (typeof NUIT_F !== 'undefined' && NUIT_F && NUIT_F.actif)) return; N.L = []; scene.traverse((o) => { if (o.isLight) N.L.push({ o, i: o.intensity, c: o.color.clone() }); }); N.bleu = new T.Color('#8fa8ff'); }
+  if (!N.L) { if ((typeof NUIT !== 'undefined' && NUIT && NUIT.actif) || (typeof NUIT_F !== 'undefined' && NUIT_F && NUIT_F.actif)) return; N.L = []; scene.traverse((o) => { if (lumiereDuCiel(o)) N.L.push({ o, i: o.intensity, c: o.color.clone() }); }); N.bleu = new T.Color('#8fa8ff'); }
   N.L.forEach((l) => { l.o.intensity = l.i * (1 - 0.45 * N.k); l.o.color.copy(l.c).lerp(N.bleu, 0.45 * N.k); });
 }
 function couperNuitFerme() { /* tout de suite : un combat commence, ou l'on quitte la ferme (la nuit de la foret note alors les lumieres a leur plein jour) */

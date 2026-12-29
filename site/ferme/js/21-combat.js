@@ -1695,7 +1695,7 @@ function nuitTombe(duree) { /* la nuit tombe : les lumieres baissent et bleuisse
     v.innerHTML = '<div style="position:absolute;right:16%;top:9%;width:84px;height:84px;border-radius:50%;box-shadow:inset -24px 8px 0 0 #eef6ff;filter:drop-shadow(0 0 18px rgba(190,230,255,.9));transform:rotate(-25deg)"></div>' +
       Array.from({ length: 34 }, () => '<i style="position:absolute;left:' + (Math.random() * 100).toFixed(1) + '%;top:' + (Math.random() * 55).toFixed(1) + '%;width:3px;height:3px;border-radius:50%;background:#fff;opacity:' + (0.4 + Math.random() * 0.6).toFixed(2) + '"></i>').join('');
     canvas.insertAdjacentElement('afterend', v);
-    const L = []; scene.traverse((o) => { if (o.isLight) L.push({ o, i: o.intensity, c: o.color.clone() }); }); NUIT = { v, L, t: 0, d: 0 }; }
+    const L = []; scene.traverse((o) => { if (lumiereDuCiel(o)) L.push({ o, i: o.intensity, c: o.color.clone() }); }); NUIT = { v, L, t: 0, d: 0 }; }
   NUIT.d = Math.max(NUIT.d - NUIT.t, duree); NUIT.t = 0; const N = NUIT, bleu = new T.Color('#8fa8ff');
   if (N.actif) return; N.actif = true; animerLanternes.t = 0; /* (les lanternes s'allument tout de suite, 09/11/2026) */
   effets.push((dt) => { N.t += dt; const k = Math.min(1, N.t / 1.0) * Math.min(1, Math.max(0, (N.d - N.t) / 1.2)); N.v.style.opacity = String(k);
@@ -1778,7 +1778,7 @@ function nuitForet() {
     const st = document.createElement('style'); st.textContent = '@keyframes luciole{0%{transform:translate(0,0);opacity:.2}25%{opacity:1}50%{transform:translate(18px,-22px);opacity:.4}75%{opacity:.95}100%{transform:translate(-10px,8px);opacity:.2}}'; document.head.appendChild(st);
     v.innerHTML = Array.from({ length: 26 }, () => '<i style="position:absolute;left:' + (Math.random() * 100).toFixed(1) + '%;top:' + (20 + Math.random() * 75).toFixed(1) + '%;width:5px;height:5px;border-radius:50%;background:#e8ff9a;box-shadow:0 0 10px 3px rgba(214,255,120,.75);animation:luciole ' + (4 + Math.random() * 5).toFixed(1) + 's ease-in-out ' + (-Math.random() * 6).toFixed(1) + 's infinite alternate"></i>').join('');
     canvas.insertAdjacentElement('afterend', v);
-    const L = []; scene.traverse((o) => { if (o.isLight) L.push({ o, i: o.intensity, c: o.color.clone() }); }); NUIT_F = { v, L, t: 0 }; }
+    const L = []; scene.traverse((o) => { if (lumiereDuCiel(o)) L.push({ o, i: o.intensity, c: o.color.clone() }); }); NUIT_F = { v, L, t: 0 }; }
   const N = NUIT_F, bleu = new T.Color('#7fa6d8'), c0 = combat; N.c0 = c0; N.fin = 0; if (N.actif) return; /* (deja la, d'une vague relancee en mode test : elle se rattache au nouveau combat, 08/11/2026) */ N.actif = true; N.t = deNuit ? 1.6 : 0; animerLanternes.t = 0; /* (les lanternes s'allument tout de suite) */
   if (deNuit) { N.v.style.opacity = '1'; N.L.forEach((l) => { l.o.intensity = l.i * (1 - 0.62); l.o.color.copy(l.c).lerp(bleu, 0.55); }); } /* (de nuit : pas une image en plein jour avant le premier passage de l'effet) */
   effets.push((dt) => { N.t += dt; const vivant = combat === N.c0 && combat && !combat.fin; if (!vivant) N.fin += dt; const fin = N.fin;
