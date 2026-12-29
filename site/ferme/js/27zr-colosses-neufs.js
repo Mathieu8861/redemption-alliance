@@ -31,8 +31,12 @@ function flammesDk(mo) { const c0 = combat, VIF = FEU_BLEU.vif.slice(1).concat('
 { const rb = regleIleBoss; regleIleBoss = function (o) { rb.apply(this, arguments); if (colossesLa && o && o.type === 'dragonCochon' && dcV2(o) && renfortIle('dragonCochon')) { try { habillerColosseDk(o); } catch (e) { console.warn('colosse', e); } } }; }
 /* LEUR TAILLE (29/12/2026, « ils sont juste tous un peu trop grand pour le coup », Mathieu) : les nouveaux modeles etaient bien plus grands que les anciens (Craqueleur 10,4 au lieu de 8, Scorpal 10,1 au lieu de 5,6, Chafer 7,4 au lieu de 5).
    Seul le dessin change : la distance a laquelle ils s'arretent et frappent, leurs zones et leur vitesse restent les memes */
-{ const TAILLES = { dragonCochon: 0.87, craqLegendaire: 0.77, scorpal: 0.72, cuirasse: 0.82 }, NEUF = { craqLegendaire: 'colosse-craqueleur', scorpal: 'colosse-scorpal', cuirasse: 'colosse-chafer' };
-  const rb = regleIleBoss; regleIleBoss = function (o) { rb.apply(this, arguments); const k = o && o.d && o.d.boss && TAILLES[o.type]; if (!k || !colossesLa) return; if (o.type === 'dragonCochon' ? !estColosseDk(o) : MONSTRES[o.type].modele !== NEUF[o.type]) return; o.echelle *= k; o.m.scale.setScalar(o.echelle); o.haut *= k; }; }
+/* 29/12/2026 au soir, sur le film des trois derniers : « faut revoir la taille des monstres mais ouais, faut pas abuser sur la taille ». Les sept ensemble : environ deux fois et demie le perso.
+   On reduit ce qu'il y a DANS le monstre, jamais mo.echelle : les zones du dard, des pinces, du bond et du marteau se calculent sur elle (reduite l'apres-midi, elle avait retreci celles du Scorpal). vueK : ce facteur, pour les gestes qui visent */
+{ const TAILLES = { dragonCochon: 0.72, craqLegendaire: 0.55, scorpal: 0.53, cuirasse: 0.63, crocabulia: 0.70, royal: 0.70, waWabbit: 0.72 }, NEUF = { craqLegendaire: 'colosse-craqueleur', scorpal: 'colosse-scorpal', cuirasse: 'colosse-chafer', crocabulia: 'colosse-crocabulia', royal: 'colosse-royal', waWabbit: 'colosse-wawabbit' };
+  const rb = regleIleBoss; regleIleBoss = function (o) { rb.apply(this, arguments); const k = o && o.d && o.d.boss && TAILLES[o.type]; if (!k || !colossesLa || o.vueK) return; if (o.type === 'dragonCochon' ? !estColosseDk(o) : o.d.modele !== NEUF[o.type] && MONSTRES[o.type].modele !== NEUF[o.type]) return;
+    o.m.children.forEach((c) => { c.scale.multiplyScalar(k); c.position.multiplyScalar(k); }); o.haut *= k; o.vueK = k; };
+  window.COLOSSES_TAILLES = TAILLES; }
 /* l'ile remettait l'ancien modele le temps du combat (27w) : plus maintenant, quand les colosses neufs sont allumes */
 { const li = lancerIleBoss; lancerIleBoss = function () { if (!colossesLa || !('modeleV1' in DKC) || DKC.modele !== DK.modele || bossDuJour(semaineIleBoss()) !== 'dragonCochon') return li.apply(this, arguments); const v = DKC.modeleV1; delete DKC.modeleV1; try { return li.apply(this, arguments); } finally { DKC.modeleV1 = v; } }; }
 
