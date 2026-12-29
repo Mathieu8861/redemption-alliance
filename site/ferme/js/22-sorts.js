@@ -21,7 +21,8 @@ const srcUlti = (id) => { if (classeDe() === 'enu' || classeDe() === 'sacri') re
 /* LES ULTIS AU CHOIX POUR LES TESTS (23/10/2026, « sur mon truc a moi, Rorschach, laisse-moi la possibilite de changer d'ultimate comme je veux, pour faire
    des tests », Mathieu) : le compte de Mathieu change d'ulti quand il veut, sans confirmation ; pour tous les autres, le choix reste definitif */
 const TESTEURS_ULTI = ['9a67160a-0234-46dc-aeb3-f52e3d03408b']; /* (son compte de ferme, le meme que l'ancien acces libre de l'ile) */
-const compteTest = () => !!(enLigneSv.compte && TESTEURS_ULTI.includes(enLigneSv.compte)); /* (le compte de Mathieu : il peut ouvrir le mode test, estAdmin) */
+const compteMoi = () => !!(enLigneSv.compte && TESTEURS_ULTI.includes(enLigneSv.compte)); /* (le compte de Mathieu, lui seul : il peut ouvrir le mode test, estAdmin ; ses cadeaux, « Mon lien ») */
+const compteTest = () => compteMoi() || !!(enLigneSv.compte && COMPTES_AVANT.includes(enLigneSv.compte)); /* (29/12/2026 : les comptes qui ont le contenu pas encore sorti, Mathieu et Mirabelle, 02-donnees.js) */
 const ultiLibre = () => compteTest() && typeof MODE_TEST !== 'undefined' && !!MODE_TEST; /* (23/11/2026, « mets-moi comme les joueurs classiques, juste moi j'ai le mode dev », Mathieu : ulti libre, essais de l'ile sans limite, tests du patron du Casino, seulement dans le mode test ; hors mode test, son compte joue comme les autres) */
 /* CHANGER D'ULTI (08/11/2026, « a partir du niveau 90, on peut laisser les gens changer leur ultimate s'ils veulent, en echange de 1 M de kamas ; a cote du bouton
    Voir, changer d'ulti pour 1 M de kamas », Mathieu) : niveau 90 et un ulti deja pris ; on choisit l'un des deux autres, on confirme, 1 000 000 de kamas partent */
@@ -67,7 +68,7 @@ document.addEventListener('click', (ev) => { const b = ev.target.closest('[data-
   if (b.hasAttribute('data-debloquer-ultis')) debloquerUltis(); else debloquerUltis(true); });
 /* UN MILLION POUR MATHIEU (24/11/2026, « pour moi donne-moi 1 M de plus, je vais me le payer stp ») : une seule fois, sur son compte (TESTEURS_ULTI), hors
    mode test, sur la partie qu'il joue (pas une deuxieme fois sur une autre partie du compte) */
-setInterval(() => { try { if (!S_ || !S_.perso || enAccueil || (typeof MODE_TEST !== 'undefined' && MODE_TEST) || !compteTest()) return;
+setInterval(() => { try { if (!S_ || !S_.perso || enAccueil || (typeof MODE_TEST !== 'undefined' && MODE_TEST) || !compteMoi()) return;
     if ((typeof partiesIle === 'function' ? partiesIle() : [S_]).some((e) => e && e.cadeauUltis)) return;
     S_.cadeauUltis = true; S_.kamas += PRIX_CHANGE_ULTI; sauver(); rendreHaut(); son('kamas'); toast('+' + fmt(PRIX_CHANGE_ULTI) + ' kamas : de quoi débloquer tes ultis (fenêtre de l\'ulti, dans ta fiche).', 'or'); } catch (e) { /* rien */ } }, 4000);
 function ouvrirUlti(changer) {

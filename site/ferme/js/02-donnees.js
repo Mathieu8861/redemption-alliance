@@ -40,7 +40,11 @@ const apControlerCompte = (compte) => { if (!compte || SORTIE_160) return false;
    recharge une fois a la connexion s'il ne correspond pas. Pour les joueurs, rien de tout cela n'est charge : ni monstres, ni vagues, ni pieces. A la sortie :
    SORTIE_P12_TOUS = true. P12_LA : le palier existe sur cette page ; p12Ouvert() : on y joue (le mode test, ou la sortie) */
 const SORTIE_P12_TOUS = false;
-const P12_COMPTES = P11_COMPTES, P12_CLE = 'ferme-amakna-p12-compte';
+/* MIRABELLE ESSAIE AVANT LES AUTRES (29/12/2026, « tu peux push tout ce que j'ai sur ma partie, sur la partie de mirabelle ? et uniquement a elle ? », « elle va tester avant les autres », Mathieu) :
+   le meme contenu que le compte de Mathieu, sur sa vraie partie. Pas ses outils : ni mode test, ni menu admin, ni « Mon lien » (compteMoi, 22-sorts.js). Pour la remettre comme un joueur : vider la liste
+   (copie de sa ferme d'avant : sauvegardes-fermes/mirabelle-2026-12-29-avant-essai.json, hors depot) */
+const COMPTES_AVANT = ['0e4a38df-c77a-4785-a60d-cea6ccd0914f'];
+const P12_COMPTES = P11_COMPTES.concat(COMPTES_AVANT), P12_CLE = 'ferme-amakna-p12-compte';
 const P12_ICI = (() => { try { return P12_COMPTES.includes(localStorage.getItem(P12_CLE)); } catch (e) { return false; } })();
 /* (24/12/2026, « met tout sur ma partie en classique, je testerai les vagues », Mathieu, par Discord) : pour son compte, SORTIE_P12 vaut vrai, comme a la sortie, sur sa
    vraie partie enregistree (le meme mecanisme que le palier 11 le 29/11). Tout le reste du jeu lit SORTIE_P12 ; SORTIE_P12_TOUS ne sert qu'ici et a VAGUES_COMMUNES */

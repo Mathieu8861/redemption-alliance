@@ -135,7 +135,7 @@ function dessinerImage(t) {
 const MAX_PARTIES = AP_ICI ? 4 : 3;
 /* (25/12/2026, « tu peux me mettre le droit de creer encore 2 persos sur ma partie dans le lanceur ? », Mathieu) : 6 emplacements sur son seul compte (estAdmin), les joueurs gardent
    MAX_PARTIES. Une partie deja creee plus loin reste toujours montree. Au-dela de 4 cartes, la grille defile de gauche a droite dans le meme cadre (lnDefiler, 05b-lanceur.js) */
-const maxParties = (sauve) => Math.max(typeof estAdmin === 'function' && estAdmin() ? 6 : MAX_PARTIES, (sauve && sauve.emplacement) || 1, ...Object.keys((sauve && sauve.parties) || {}).map(Number).filter((k) => k > 0 && k < 13 && sauve.parties[k] && sauve.parties[k].perso));
+const maxParties = (sauve) => Math.max((typeof estAdmin === 'function' && estAdmin()) || (typeof compteTest === 'function' && compteTest()) ? 6 : MAX_PARTIES, (sauve && sauve.emplacement) || 1, ...Object.keys((sauve && sauve.parties) || {}).map(Number).filter((k) => k > 0 && k < 13 && sauve.parties[k] && sauve.parties[k].perso));
 /* (14/12/2026 au soir, « le 4eme emplacement doit pas etre visible pour les autres joueurs », Mathieu : 4 sur son seul compte, AP_ICI ; 3 pour les joueurs, une 4e partie deja creee reste gardee dans la sauvegarde) */ /* (14/12/2026, « ouvrir 1 slot en plus de creation de personnage, la on est limite a 3 », Mathieu : 4 ; la sauvegarde la plus lourde fait 67 Ko en base pour 1 Mo permis) */
 /* LA DERNIERE FOIS QU'ON Y A JOUE (28/12/2026, « que les emplacements vides restent a droite, et que l'ordre des persos soit du plus recemment joue au plus ancien », Mathieu) :
    vuReel, la vraie heure (06-temps.js) ; vu pour une tres vieille partie. La partie en cours l'emporte a egalite */
