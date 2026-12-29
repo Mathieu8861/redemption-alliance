@@ -71,7 +71,7 @@ const reglagesGraph = (() => { let r = null; try { r = JSON.parse(localStorage.g
   if (!GRAPH_NOMS[r.niveau]) r.niveau = 'auto'; if (!GRAPH_NIVEAUX[r.auto]) r.auto = DOIGT ? 'moyen' : 'eleve'; r.perso = Object.assign({}, GRAPH_NIVEAUX.eleve, r.perso || {}); return r; })();
 const persoAttend = (tAvant) => (GRAPH.ips === 30 || DOIGT) && typeof boucle === 'function' && !!boucle.quand && tAvant > boucle.quand; /* (les persos refaits, traces/perso-v2/essai-*.js, ont leur propre boucle : une seule fois par image dessinee par le jeu, 22/12/2026) */
 const GRAPH = {}; /* les reglages en vigueur, lus partout (contours, lumieres, pluie, particules, boucle) */
-function calculerGraph() { const r = reglagesGraph; Object.assign(GRAPH, GRAPH_NIVEAUX.eleve, r.niveau === 'perso' ? r.perso : GRAPH_NIVEAUX[r.niveau === 'auto' ? r.auto : r.niveau]); return GRAPH; }
+function calculerGraph() { const r = reglagesGraph; Object.assign(GRAPH, GRAPH_NIVEAUX.eleve, r.niveau === 'perso' ? r.perso : GRAPH_NIVEAUX[r.niveau === 'auto' ? r.auto : r.niveau]); if (SANS_TRAIT_DECOR) GRAPH.contours = false; /* (02-donnees.js) */ return GRAPH; }
 calculerGraph();
 function garderGraph() { try { localStorage.setItem('ferme-graph', JSON.stringify(reglagesGraph)); } catch (e) { /* rien */ } }
 const graphismes = () => (GRAPH.ombres === 'non' && !GRAPH.contours ? 'leger' : ''); /* (l'ancien nom, pour ce qui le lit encore) */

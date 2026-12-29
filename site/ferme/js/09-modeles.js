@@ -56,7 +56,7 @@ const VITRES = new Set(['vitre', 'fenetre', 'oeil_vitre', 'lampe_verre']); /* (l
    contour ; les batiments, le decor et les cultures gardent le leur. Un vivant se reconnait a sa liste de pieces (SC_MONSTRES et ses suites, SC_PERSO). */
 const sansTraitVivant = () => window.MONSTRES_SANS_CONTOUR !== false, SC_VIVANTS = new Set();
 function versToon(g, o) {
-  if (o.sansContour && SC_VIVANTS.has(o.sansContour) && sansTraitVivant()) o = Object.assign({}, o, { sansTrait: true });
+  if (SANS_TRAIT_DECOR || (o.sansContour && SC_VIVANTS.has(o.sansContour) && sansTraitVivant())) o = Object.assign({}, o, { sansTrait: true });
   const ajouts = [], retirer = [];
   g.traverse((m) => {
     if (!m.isMesh) return;

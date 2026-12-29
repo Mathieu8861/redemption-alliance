@@ -1023,7 +1023,7 @@ function htmlReglagesGraph() {
   const r = reglagesGraph, G = calculerGraph();
   const niveaux = ['auto'].concat(GRAPH_ORDRE).map((n) => '<button class="sexe" data-graph-niveau="' + n + '" aria-pressed="' + (r.niveau === n) + '">' + GRAPH_NOMS[n] + '</button>').join('');
   const etat = r.niveau === 'auto' ? 'Auto : le jeu choisit pour cet appareil et baisse d’un cran s’il rame (en ce moment : ' + GRAPH_NOMS[r.auto] + ').' : r.niveau === 'perso' ? 'Personnalisée : tes propres réglages, ligne par ligne.' : 'Qualité ' + GRAPH_NOMS[r.niveau] + '.';
-  const lignes = GRAPH_LIGNES.map(([cle, nom, choix, aide]) => '<div class="graph-ligne"><span data-info="' + aide + '">' + nom + '</span><div class="graph-choix">' + choix.map(([v, t]) => '<button class="sexe" data-graph-cle="' + cle + '" data-graph-val="' + v + '" aria-pressed="' + (G[cle] === v) + '">' + t + '</button>').join('') + '</div></div>').join('');
+  const lignes = GRAPH_LIGNES.filter(([cle]) => cle !== 'contours' || !SANS_TRAIT_DECOR).map(([cle, nom, choix, aide]) => '<div class="graph-ligne"><span data-info="' + aide + '">' + nom + '</span><div class="graph-choix">' + choix.map(([v, t]) => '<button class="sexe" data-graph-cle="' + cle + '" data-graph-val="' + v + '" aria-pressed="' + (G[cle] === v) + '">' + t + '</button>').join('') + '</div></div>').join('');
   return '<b>Graphismes</b><div class="desc">' + etat + ' Si le jeu rame, descends d’un niveau. <span id="graph-ips">' + texteIps() + '</span></div><div class="graph-choix graph-niveaux">' + niveaux + '</div><div class="graph-detail">' + lignes + '</div>';
 }
 function rendreReglagesGraph() { const e = document.querySelector('#carte #graph-reglages'); if (e) e.innerHTML = htmlReglagesGraph(); }

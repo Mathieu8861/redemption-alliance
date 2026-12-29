@@ -119,7 +119,7 @@ function preparerCrachat() {
   CRACHAT.mat = new T.MeshToonMaterial({ color: '#6f9f2c', emissive: '#22400a', emissiveIntensity: 0.25, gradientMap: grad, transparent: true, opacity: 0.94 });
   CRACHAT.matF = new T.MeshToonMaterial({ color: '#577f22', gradientMap: grad, transparent: true, opacity: 0.9 });
   CRACHAT.matR = new T.MeshBasicMaterial({ color: '#e4f2c0', transparent: true, opacity: 0.6 });
-  CRACHAT.contour = typeof contourB === 'function' ? contourB(0.09, false, '#22380f') : null;
+  CRACHAT.contour = typeof contourB === 'function' && !SANS_TRAIT_DECOR ? contourB(0.09, false, '#22380f') : null;
   CRACHAT.texGoutte = texCanvas(32, (c2, n) => { const g2 = c2.createRadialGradient(n * 0.42, n * 0.38, 1, n / 2, n / 2, n / 2 - 1); g2.addColorStop(0, '#c9e08a'); g2.addColorStop(0.55, '#6f9f2c'); g2.addColorStop(1, '#2f4f10'); c2.fillStyle = g2; c2.beginPath(); c2.arc(n / 2, n / 2, n / 2 - 1, 0, Math.PI * 2); c2.fill(); });
   CRACHAT.texTache = texCanvas(64, (c2, n) => { let x = 7; const h = () => { x = (x * 16807) % 2147483647; return (x - 1) / 2147483646; }; /* (toujours la meme tache) */
     c2.fillStyle = '#4f7a1c'; c2.beginPath(); c2.arc(n / 2, n / 2, n * 0.27, 0, Math.PI * 2); c2.fill();
