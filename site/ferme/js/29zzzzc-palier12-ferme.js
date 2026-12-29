@@ -1,6 +1,6 @@
 'use strict';
 /* LE PALIER 12 SUR LA FERME (23/12/2026, « pense a la nouvelle culture et tout ce qui gravite dans le fait de faire une nouvelle vague, les ameliorations », Mathieu) :
-   - le Bolet-lanterne (niveau 110) : la recolte du palier, une plante de nuit (nuit: true, comme la Noctiflore : a plein la nuit, deux fois moins vite le jour),
+   - le Bolet-lanterne (niveau 110) : la recolte du palier, un champignon-lanterne refait le 29/12, une plante de nuit (nuit: true, comme la Noctiflore : a plein la nuit, deux fois moins vite le jour),
      XP 1 866 (le Lotus +20 %, comme le Lotus face a la Noctiflore) ; ses lames et ses pois luisent ;
    - l'Ail de cave (niveau 110) : le repas du palier, mange avant une vague : poisons et brulures -25 % (la suie, la cire et les fioles des rats) ;
    - le puits niveau 7, la roue a aubes (niveau 110, 400 000 kamas) : elle arrose les champs a 2 cases autour (24 cases au lieu de 8) et ils poussent 15 % plus
@@ -24,12 +24,22 @@ if (P12_LA) {
     activerPuits7();
     return (prete = chargerGlb('assets/modeles/jeu/cultures7.glb?v=' + VERSION_MODELES).then((sc) => {
       versToon(sc, { normales: 0.008, souple: SOUPLE_CULTURES, sansContour: SC_CULT });
-      sc.traverse((o) => { if (o.isMesh && /^chapeau/.test(o.name)) { o.material = o.material.clone(); o.material.emissive.set('#8a3a08'); } }); /* (le chapeau luit, surtout la nuit) */
       [BOLET, AIL].forEach((c) => [0, 1, 2].forEach((k) => { const src = sc.getObjectByName('parcelle_' + c.id + '_' + k); if (!src) return;
         const g = src.clone(true); g.position.set(0, 0.02, 0); g.rotation.set(0, 0, 0); MODELES[c.id + k] = fusionner(g, { parNom: true }); }));
       if (S_) S_.cases.filter((p) => p.type === 'champ' && (p.c === 'bolet_lanterne' || p.c === 'ail_cave')).forEach((p) => rendreCase(p.id));
     }).catch((e) => { console.error('cultures du palier 12 :', e); prete = null; }));
   };
+  /* LA NUIT, LES BOLETS MURS ECLAIRENT (29/12/2026, « il faudrait refaire les bolets », Mathieu) : une lueur chaude par champ (un seul dessin pour tous), et le voile de la nuit se leve un peu autour d'eux, comme pour les Noctiflores */
+  let lueurB = null, boletsMurs = [], relu = 0; const lueursP12F = majLueursLys;
+  majLueursLys = function (k) { lueursP12F.apply(this, arguments); if (!MODELES.bolet_lanterne2 || !S_) return; const now = performance.now();
+    if (now - relu > 1500) { relu = now; const d = duree(BOLET), L = k > 0.01 ? S_.cases.filter((c) => c.type === 'champ' && c.c === BOLET.id && c.pousse >= d) : [], cle = L.map((c) => c.id).join(',');
+      if (lueurB ? lueurB.userData.cle !== cle : L.length) { if (lueurB) { scene.remove(lueurB); lueurB.geometry.dispose(); }
+        const V = []; boletsMurs = L.map((c) => { const q = posCase(c); V.push(q.x, q.y + 0.5, q.z); return new T.Vector3(q.x, q.y + 0.4, q.z); });
+        const map = lueurB ? lueurB.material.map : texCanvas(64, (g, w) => { const r = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); r.addColorStop(0, 'rgba(255,196,84,0.85)'); r.addColorStop(0.35, 'rgba(255,138,36,0.34)'); r.addColorStop(1, 'rgba(255,110,20,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); });
+        const G = new T.BufferGeometry(); G.setAttribute('position', new T.Float32BufferAttribute(V, 3)); lueurB = new T.Points(G, lueurB ? lueurB.material : new T.PointsMaterial({ map, transparent: true, opacity: 0, depthWrite: false, depthTest: false, sizeAttenuation: false, blending: T.AdditiveBlending })); lueurB.userData.cle = cle; lueurB.renderOrder = 6; lueurB.raycast = () => {}; scene.add(lueurB); } }
+    if (lueurB) { lueurB.visible = k > 0.01 && boletsMurs.length > 0; lueurB.material.opacity = 0.36 * k; lueurB.material.size = 2.7 * innerHeight * camera.zoom / (camera.top - camera.bottom); } };
+  const trousP12F = trousBatiments; trousBatiments = function (N) { const R = trousP12F.apply(this, arguments); if (N !== NUIT_J || !lueurB || !lueurB.visible) return R; const W = innerWidth, H = innerHeight, p = new T.Vector3(), r = 1.6 * H * camera.zoom / (camera.top - camera.bottom);
+    boletsMurs.forEach((c) => { p.copy(c).project(camera); const x = (p.x + 1) / 2 * W, y = (1 - p.y) / 2 * H; if (p.z > 1 || x < -r || x > W + r || y < -r || y > H + r) return; R.push([x, y, r, 'rgba(0,0,0,.34) 0, rgba(0,0,0,.56) 45%, rgba(0,0,0,.86) 80%, #000 100%']); }); return R; };
   const entrerP12F = entrerModeTest; entrerModeTest = function () { const r = entrerP12F.apply(this, arguments); if (MODE_TEST) activer(); return r; };
   /* l'Ail mange avant la vague, ou pendant l'entracte : la resistance de cette vague */
   const caracsP12F = caracs; caracs = function () { const t = caracsP12F(); try { if (combat && combat.repasActifs && combat.repasActifs.ail_cave) t.resPoison = (t.resPoison || 0) + 100 * AIL.mange.ail; } catch (e) { /* (avant le premier combat) */ } return t; };
