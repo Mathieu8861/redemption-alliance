@@ -29,6 +29,10 @@ function flammesDk(mo) { const c0 = combat, VIF = FEU_BLEU.vif.slice(1).concat('
     for (const n of ['aileG', 'aileD']) { const A = mo.ailesDk[n]; if (!A || !A[1].length) continue; v.copy(A[1][Math.floor(fxAlea() * A[1].length)]).applyMatrix4(A[0].matrixWorld); emettre(FX_VIF, 1, { x: v.x, y: v.y, z: v.z, r: 0.10 * k, v: [0, 1.6 * k, 0], dv: 0.3, vie: [0.26, 0.44], taille: [0.50 * k, 0.04], c: VIF, a: 1, grav: -2, frein: 1.2, vrot: 4, entree: 0.03 }); }
     return false; }); }
 { const rb = regleIleBoss; regleIleBoss = function (o) { rb.apply(this, arguments); if (colossesLa && o && o.type === 'dragonCochon' && dcV2(o) && renfortIle('dragonCochon')) { try { habillerColosseDk(o); } catch (e) { console.warn('colosse', e); } } }; }
+/* LEUR TAILLE (29/12/2026, « ils sont juste tous un peu trop grand pour le coup », Mathieu) : les nouveaux modeles etaient bien plus grands que les anciens (Craqueleur 10,4 au lieu de 8, Scorpal 10,1 au lieu de 5,6, Chafer 7,4 au lieu de 5).
+   Seul le dessin change : la distance a laquelle ils s'arretent et frappent, leurs zones et leur vitesse restent les memes */
+{ const TAILLES = { dragonCochon: 0.87, craqLegendaire: 0.77, scorpal: 0.72, cuirasse: 0.82 }, NEUF = { craqLegendaire: 'colosse-craqueleur', scorpal: 'colosse-scorpal', cuirasse: 'colosse-chafer' };
+  const rb = regleIleBoss; regleIleBoss = function (o) { rb.apply(this, arguments); const k = o && o.d && o.d.boss && TAILLES[o.type]; if (!k || !colossesLa) return; if (o.type === 'dragonCochon' ? !estColosseDk(o) : MONSTRES[o.type].modele !== NEUF[o.type]) return; o.echelle *= k; o.m.scale.setScalar(o.echelle); o.haut *= k; }; }
 /* l'ile remettait l'ancien modele le temps du combat (27w) : plus maintenant, quand les colosses neufs sont allumes */
 { const li = lancerIleBoss; lancerIleBoss = function () { if (!colossesLa || !('modeleV1' in DKC) || DKC.modele !== DK.modele || bossDuJour(semaineIleBoss()) !== 'dragonCochon') return li.apply(this, arguments); const v = DKC.modeleV1; delete DKC.modeleV1; try { return li.apply(this, arguments); } finally { DKC.modeleV1 = v; } }; }
 

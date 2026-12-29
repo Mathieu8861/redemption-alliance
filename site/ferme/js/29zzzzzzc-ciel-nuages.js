@@ -2,11 +2,14 @@
 /* LE CIEL DE LA FERME, UNE MER DE NUAGES (29/12/2026, Mathieu, a la question « tu veux que je refasse aussi le ciel, dans l'esprit de celui de l'archipel ? » : « Ouais dans le delire de l'archipel »).
    Son compte seulement (CIEL2 ; ?ciel2=0 : le ciel d'avant). Le ciel etait peint sur une toile (des voiles flous, des rayons) ; c'est maintenant une mer de nuages en aplats francs, dessinee
    par la carte graphique sur un seul plan derriere tout le reste, comme celle du Donjon de l'Ambre, avec de la profondeur : les nuages ont une epaisseur (trois tranches decalees), ils se
-   resserrent et palissent au loin, et l'horizon se decouvre quand la camera se couche. Elle tourne avec la camera, glisse quand on se deplace, derive avec le vent ; le soir elle passe par le
+   resserrent et palissent au loin, et l'horizon se decouvre quand la camera se couche. Elle ne bouge presque pas avec la camera (voir CN2.suit), derive avec le vent ; le soir elle passe par le
    rose, la nuit par le bleu profond avec des etoiles entre les nuages et, parfois, les aurores vertes et violettes ; sous la pluie elle se ferme et grisonne. Les iles au loin restent posees
    dessus (10-ciel.js). Les nuages du bord de l'ile sont tailles dans le meme style (un maillage chacun au lieu de cinq). */
 const CIEL2 = ILE2 && !/[?&]ciel2=0/.test(location.search);
-const CN2 = { q: null, s: 0, pas: 0, aur: 0 };
+/* CE QUE LE CIEL SUIT DE LA CAMERA (29/12/2026, « quand on bouge la cam, ca donne mal a la tete direct le ciel ca bouge dans tous les sens », Mathieu) : il etait calcule comme un vrai decor en
+   perspective derriere une ile qui, elle, n'en a pas ; il pivotait, basculait, grossissait et defilait a la fois. C'est maintenant un fond tres loin : un quart de tour ne le fait glisser que d'un
+   dixieme de l'ecran, incliner la camera le monte a peine, et zoomer ne le change plus du tout. */
+const CN2 = { q: null, s: 0, pas: 0, aur: 0, suit: { tour: 0.07, pente: 0.10, va: 0.003 }, a: null, a0: 0, x: 0, z: 0, vx: 0, vz: 0 };
 const CN2_VS = 'varying vec2 vE; void main() { vE = position.xy; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 const CN2_FS = () => { const H = hexLD; return `precision highp float; varying vec2 vE; uniform sampler2D uG; uniform vec3 uR, uU, uF; uniform vec2 uE, uO; uniform float uT, uN, uP, uA, uK;
 float net(float b, float x) { float a = fwidth(x) * 0.8 + 0.0012; return smoothstep(b - a, b + a, x); }
@@ -45,9 +48,11 @@ void main() { if (uK < 0.5) discard; vec3 d = normalize(uF + uR * vE.x * uE.x + 
 const cn2Ici = () => CIEL_PEINT.actif && LIEUX_CIEL.has(lieu) && !(lieu === 'casino' && typeof casinoDedans !== 'undefined' && casinoDedans);
 function cn2Poser() { const u = { uG: { value: grainLD() }, uR: { value: new T.Vector3() }, uU: { value: new T.Vector3() }, uF: { value: new T.Vector3() }, uE: { value: new T.Vector2() }, uO: { value: new T.Vector2() }, uT: { value: 0 }, uN: { value: 0 }, uP: { value: 0 }, uA: { value: 0 }, uK: { value: 0 } };
   const m = new T.ShaderMaterial({ uniforms: u, vertexShader: CN2_VS, fragmentShader: CN2_FS(), depthTest: false, depthWrite: false, extensions: { derivatives: true } }), q = CN2.q = new T.Mesh(new T.PlaneGeometry(2, 2), m); q.name = 'ciel-nuages'; q.renderOrder = -2e6; q.frustumCulled = false; q.raycast = () => {}; q.userData.sansLot = true;
-  q.onBeforeRender = (ren, scn, cam) => { if (cam !== camera || !cn2Ici()) { u.uK.value = 0; return; } u.uK.value = 1; cam.matrixWorld.extractBasis(u.uR.value, u.uU.value, u.uF.value); u.uF.value.negate();
-    const e = elevActuelle(), tf = 0.33 / Math.pow(Math.max(0.3, zoom), 0.35), as = (cam.right - cam.left) / (cam.top - cam.bottom), r = 0.62 / Math.tan(Math.max(0.3, e)); u.uF.value.addScaledVector(u.uU.value, 0.006 * Math.sin(CN2.s * 0.66)); /* (notre ile flotte : c'est le ciel qui bouge a peine derriere elle) */
-    u.uE.value.set(tf * as, tf); u.uO.value.set(Math.cos(angleCam) * r + VISEE.x * 0.016, Math.sin(angleCam) * r + VISEE.z * 0.016); };
+  q.onBeforeRender = (ren, scn, cam) => { if (cam !== camera || !cn2Ici()) { u.uK.value = 0; return; } u.uK.value = 1; const K = CN2.suit, e = ELEV_DEPART + (elevActuelle() - ELEV_DEPART) * K.pente;
+    if (CN2.a == null) { CN2.a = angleCam; CN2.a0 = angleCam; CN2.vx = VISEE.x; CN2.vz = VISEE.z; } const da = angleCam - CN2.a0; CN2.a0 = angleCam; CN2.a += Math.atan2(Math.sin(da), Math.cos(da)) * K.tour; /* (l'ecart depuis la derniere image, par le plus court : un angle remis d'un tour ne se voit pas) */
+    const ca = Math.cos(CN2.a), sa = Math.sin(CN2.a), ce = Math.cos(e), se = Math.sin(e); u.uR.value.set(sa, 0, -ca); u.uU.value.set(-ca * se, ce, -sa * se); u.uF.value.set(-ca * ce, -se, -sa * ce);
+    const dx = VISEE.x - CN2.vx, dz = VISEE.z - CN2.vz; CN2.vx = VISEE.x; CN2.vz = VISEE.z; if (Math.hypot(dx, dz) < 6) { const c0 = Math.cos(angleCam), s0 = Math.sin(angleCam), dr = (dx * s0 - dz * c0) * K.va, df = (-dx * c0 - dz * s0) * K.va; CN2.x += sa * dr - ca * df; CN2.z += -ca * dr - sa * df; } /* (on se deplace : le ciel file a peine dans le meme sens ; un voyage ne compte pas) */
+    const r = 0.62 / Math.tan(ELEV_DEPART); u.uE.value.set(0.33 * (cam.right - cam.left) / (cam.top - cam.bottom), 0.33); u.uO.value.set(ca * r + CN2.x, sa * r + CN2.z); };
   scene.add(q); }
 if (CIEL2) {
   LOIN.flou = 0.35; /* (les iles au loin : presque nettes, comme le reste du dessin) */

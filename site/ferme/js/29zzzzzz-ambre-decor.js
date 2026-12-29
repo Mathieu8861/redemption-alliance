@@ -82,7 +82,13 @@ const AMBRE_NEUF = AMBRE_LA && !/[?&]ambre1=1/.test(location.search);
   c = mix(${H('#5fa9dd')}, ${H('#7dbbe6')}, net(0.36, a)); c = mix(c, ${H('#a4d0ee')}, net(0.44, a)); vec3 n = mix(${H('#c3dcec')}, ${H('#e2eff6')}, net(0.0, s)); n = mix(n, ${H('#eaf3f9')}, net(0.045, s)); c = mix(c, n, net(0.51, a)); c = mix(c, mix(${H('#dcebf4')}, ${H('#f3f8fc')}, net(0.012, s)), net(0.64, a));` : `vec2 q = p * 0.0044 + vec2(uT * 0.00022, uT * 0.00010), l = vec2(-0.012, 0.016);
   float a = texture2D(uG, q).r * 0.66 + texture2D(uG, q * 2.7 + 0.31).r * 0.27 + texture2D(uG, q * 7.1 - vec2(uT * 0.0006, 0.0)).r * 0.07, b = texture2D(uG, q + l).r * 0.66 + texture2D(uG, (q + l) * 2.7 + 0.31).r * 0.27 + texture2D(uG, (q + l) * 7.1 - vec2(uT * 0.0006, 0.0)).r * 0.07, s = a - b;
   c = mix(${H('#8b90c6')}, ${H('#9f9dcd')}, net(0.36, a)); c = mix(c, ${H('#b9acd4')}, net(0.44, a)); vec3 n = mix(${H('#d6bccf')}, ${H('#ebcdc8')}, net(0.0, s)); n = mix(n, ${H('#f8dfca')}, net(0.045, s)); c = mix(c, n, net(0.51, a)); c = mix(c, mix(${H('#e8cbcf')}, ${H('#fdebd6')}, net(0.012, s)), net(0.64, a));`;
-    const m = new T.Mesh(g, dessinee(code, {}, {}, 'mer', false)); m.position.y = -21; m.raycast = () => {}; m.renderOrder = -2; m.onBeforeRender = () => { TEMPS_LD.value = (performance.now() / 1000) % 36000; }; return m; }
+    const m = new T.Mesh(g, dessinee(code, {}, {}, 'mer', false)); m.position.y = -21; m.updateMatrix(); m.raycast = () => {}; m.renderOrder = -2; m.frustumCulled = false; m.matrixAutoUpdate = false;
+    /* (29/12/2026, « quand on bouge la cam, ça donne mal à la tête direct le ciel », Mathieu : la mer de nuages reste presque fixe à l'écran. Elle suit la camera, sauf un petit glissement :
+       le même réglage que le ciel de la ferme, CN2.suit dans 29zzzzzzc-ciel-nuages.js) */
+    const y0 = -21, V = new T.Vector3(), F0 = new T.Vector3(), E = { a: null, x: 0, z: 0, vx: 0, vz: 0, t: 0 }, un = new T.Vector3(1, 1, 1), q = new T.Quaternion(), haut = new T.Vector3(0, 1, 0);
+    m.onBeforeRender = (ren, sc, cam) => { TEMPS_LD.value = (performance.now() / 1000) % 36000; if (cam !== camera || !m.parent) return;
+      if (E.a == null) { E.a = angleCam; E.vx = VISEE.x; E.vz = VISEE.z; } const da = angleCam - E.a; E.a = angleCam; E.t -= Math.atan2(Math.sin(da), Math.cos(da)) * 0.93; const dx = VISEE.x - E.vx, dz = VISEE.z - E.vz; E.vx = VISEE.x; E.vz = VISEE.z; if (Math.hypot(dx, dz) < 6) { E.x += dx * 0.08; E.z += dz * 0.08; }
+      const Y = m.parent.position.y + y0; cam.getWorldDirection(F0); V.copy(VISEE).addScaledVector(F0, (VISEE.y - Y) / Math.max(0.2, -F0.y)); V.x -= E.x; V.z -= E.z; V.y = Y; m.matrixWorld.compose(V, q.setFromAxisAngle(haut, E.t), un); }; return m; }
 
   /* =====================================================================================================================
      4. TOUT MONTER : appelé à la place du chargement de l'ancienne île (chargerZoneRp, 29zzzzl)

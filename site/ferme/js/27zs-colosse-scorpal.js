@@ -8,7 +8,7 @@
    Modele et gestes : blender/colosses/scorpal-anime-modele.py, -moteur.py, -gestes.py (python blender/colosses/scorpal-anime-gestes.py ecrire). */
 { const ON = typeof P12_LA !== 'undefined' && P12_LA && typeof COLOSSES_LA !== 'undefined' && (COLOSSES_LA.scorpal || /[?&]colosses=1/.test(location.search));
 if (ON && window.ELANCES12 && MONSTRES.scorpal) {
-const CLE = 'colosse-scorpal', VERSION_SC = '20261229a', K = 0.76, M_ = MONSTRES.scorpal, estSc = (mo) => !!(mo && mo.colosseSc), IMP = { coup_1: 0.4167, coup_2: 0.4167, coup_3: 0.4167, coup_4: 0.4167 };
+const CLE = 'colosse-scorpal', VERSION_SC = '20261229b', K = 0.76, M_ = MONSTRES.scorpal, estSc = (mo) => !!(mo && mo.colosseSc), IMP = { coup_1: 0.4167, coup_2: 0.4167, coup_3: 0.4167, coup_4: 0.4167 };
 /* (allures : la vitesse des appuis dans le fichier x 1,5, sa taille sur l'ile, x 1,1, le rythme de sa famille ; les pieds ne patinent pas) */
 SQUELETTES_A_CHARGER.push([CLE, 'assets/modeles/jeu/colosse-scorpal.glb?f=' + VERSION_SC, 6.4]); VITESSE_FAMILLE[CLE] = VITESSE_FAMILLE.scorpion || 1.1; ALLURES[CLE] = { marche: 3.223 * 1.5 * VITESSE_FAMILLE[CLE], course: 5.755 * 1.5 * VITESSE_FAMILLE[CLE] };
 
