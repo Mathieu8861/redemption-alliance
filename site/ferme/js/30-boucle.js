@@ -116,11 +116,12 @@ function dessinerImage(t) {
     tofusVoliere.forEach((o) => vieTofu(o, dtv, VIE_VOLIERE)); majNomsTofus();
     if (sauvageMesh) vieTofu(sauvageMesh, dtv, VIE_SAUVAGE);
   }
-  surveillerFluidite((t - (boucle.t1 || t)) / 1000);
+  const cache = typeof omCache === 'function' && omCache(); if (!cache) surveillerFluidite((t - (boucle.t1 || t)) / 1000); /* (cache : l'ouverture d'un coffre couvre tout l'ecran, 29m-ouverture-coffre.js ; l'ile n'est plus dessinee derriere, 29/12/2026) */
   let dtb = Math.min(0.05, (t - (boucle.t1 || t)) / 1000); if (ARRET.t > 0 && !enPause) { ARRET.t -= dtb; dtb /= 12; } /* (l'image figee d'un gros coup : le temps passe 12 fois moins vite, 22b-effets.js, 04/11/2026) */
   if (!enPause) { try { deplacerVoleur(dtb, s); viserArbalete(dtb, s); majTours(dtb, s); majEpouvantail(dtb, s); majBouclier(dtb, s); majTofuDore(); animerLeurre(s);
     majCombat(dtb, s); marcher(dtb, s); if (typeof majPluie === 'function') majPluie(dtb); /* (la pluie a l'essai du palier 11, 14j-pluie.js) */ majNuitFerme(dtb); majLumieresBat(dtb, s); tenirEpee(); majMeute(s); majPassifs(dtb); animerAttaque(dtb); majEffets(dtb); animerFeux(dtb); if (GRAPH.decor !== false) animerFumees(s); animerOmeho(dtb, s); majGardien(dtb, s); animerIleBoss(dtb); animerDecorVivant(dtb); if (GRAPH.decor !== false) { animerCascade(dtb); animerFontaines(dtb, s); } animerLanternes(s); if (typeof majVraiesLumieres === 'function') majVraiesLumieres(dtb); /* (les vraies lumieres a l'essai, 14k-lumieres.js) */ }
     catch (err) { erreurBoucle(err); } } boucle.t1 = t; /* (en pause : la scene reste affichee, plus rien ne bouge) */
+  if (cache) return;
   vent.mettreAJour(reduit || GRAPH.decor === false ? 0 : s); dessinerCiel(reduit ? 0 : s); /* (decor fige : le ciel n'est redessine que s'il change, 10-ciel.js) */
   boucle.n = (boucle.n || 0) + 1; rendu.shadowMap.needsUpdate = boucle.n % (GRAPH.ombres === 'basse' ? 4 : 2) === 0; /* (ombres simples : refaites une image sur quatre) */ /* les ombres de ce qui bouge suivent a 30 images par seconde : invisible, et ~3 ms de gagnees par image */
   if (lieu === 'ferme') suivreOmbres();

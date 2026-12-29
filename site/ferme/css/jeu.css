@@ -1765,9 +1765,7 @@ body.fp-en-glisse, body.fp-en-glisse * { cursor: grabbing !important; user-selec
 .om { position: fixed; inset: 0; z-index: 40; overflow: hidden; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; font-family: var(--f-texte); --om-c: #ffc845; --om-f: #5a3410; }
 .om[hidden] { display: none; }
 .om-fond { position: absolute; inset: 0; background: radial-gradient(circle at 50% 46%, color-mix(in srgb, var(--om-c) 42%, var(--om-f)) 0%, var(--om-f) 34%, #07060b 100%); animation: om-apparait .35s ease both; }
-.om-rayons { position: absolute; left: 50%; top: 46%; width: 180vmax; height: 180vmax; margin: -90vmax 0 0 -90vmax; pointer-events: none; opacity: .45; transition: opacity .5s;
-  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--om-c) 35%, transparent) 0deg 8deg, transparent 8deg 20deg);
-  -webkit-mask: radial-gradient(circle, #000 0%, rgba(0,0,0,.6) 22%, transparent 50%); mask: radial-gradient(circle, #000 0%, rgba(0,0,0,.6) 22%, transparent 50%); animation: om-tourne 26s linear infinite; }
+.om-rayons { position: absolute; left: 50%; top: 46%; width: 180vmax; height: 180vmax; margin: -90vmax 0 0 -90vmax; pointer-events: none; opacity: .45; transition: opacity .5s; animation: om-tourne 26s linear infinite; } /* (une petite image de 512 que la page agrandit, dessinee par omRayons : en degrade masque, c'etaient deux images de 4 000 x 4 000 sur un iPad, 29/12/2026) */
 .om.ouvert .om-rayons { opacity: 1; animation-duration: 10s; }
 @keyframes om-tourne { to { transform: rotate(360deg); } }
 @keyframes om-apparait { from { opacity: 0; } }
@@ -1797,6 +1795,7 @@ body.fp-en-glisse, body.fp-en-glisse * { cursor: grabbing !important; user-selec
 .om-carte.brille { border-color: #ffd24a; animation: om-carte .6s cubic-bezier(.2, 1.35, .4, 1) both, om-brille 1.3s .6s ease-in-out infinite; }
 @keyframes om-carte { 0% { transform: translate(-50%, 10%) scale(.12) rotateY(200deg); opacity: 0; } 55% { transform: translate(-50%, -56%) scale(1.08) rotateY(0deg); opacity: 1; } 100% { transform: translate(-50%, -50%) scale(1); } }
 @keyframes om-brille { 50% { box-shadow: 0 0 0 3px #111015, 0 0 70px #ffd24a, 0 16px 34px rgba(0, 0, 0, .6); } }
+@media (pointer: coarse) { .om-carte.brille { animation: om-carte .6s cubic-bezier(.2, 1.35, .4, 1) both; box-shadow: 0 0 0 3px #111015, 0 0 44px #ffd24a, 0 16px 34px rgba(0, 0, 0, .6); } } /* (au doigt, une lueur fixe : ce halo redessine a chaque image pesait sur les tablettes) */
 .om-carte.part { animation: om-part .3s ease-in both; } @keyframes om-part { to { transform: translate(-50%, 60%) scale(.35); opacity: 0; } }
 .om-recap { position: absolute; left: 50%; top: 60%; transform: translate(-50%, -50%); width: min(580px, 94vw); z-index: 4; text-align: center; }
 .om-grille { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: 18px; }

@@ -20,7 +20,7 @@ function omTexDegrade() { /* un degrade vertical, opaque en bas, transparent en 
 function omCreer() {
   if (OM.el) return !!OM.r;
   const el = document.createElement('div'); el.id = 'ouv-mobile'; el.className = 'om'; el.hidden = true;
-  el.innerHTML = '<button class="om-toucher" aria-label="Toucher le coffre"></button><div class="om-fond"></div><div class="om-rayons"></div><div class="om-scene"></div>' +
+  el.innerHTML = '<button class="om-toucher" aria-label="Toucher le coffre"></button><div class="om-fond"></div><canvas class="om-rayons" width="8" height="8"></canvas><div class="om-scene"></div>' +
     '<div class="om-titre"><small>Ton coffre</small><b></b></div><div class="om-compte"></div><div class="om-indice"></div><div class="om-cartes"></div><div class="om-recap"></div><div class="om-flash"></div>' +
     '<button class="btn discret om-passer">Passer</button><button class="btn kamas om-tout">Voir le total</button>';
   document.body.appendChild(el); OM.el = el;
@@ -46,8 +46,21 @@ function omCreer() {
   OM.fx = { halo, faisceau, onde, etincelles };
   return true;
 }
+/* SUR TABLETTE (29/12/2026, « quand on ouvre un coffre, c'est horrible, ca crash a mort », l'iPad de Mirabelle). Quatre causes, toutes ici :
+   - les rayons etaient un carre de 1,8 fois l'ecran, avec un masque, tournant en pleine definition : deux images de 4 000 x 4 000 en memoire. Maintenant une petite image de 512, dessinee une fois, que la page agrandit ;
+   - l'ile continuait d'etre dessinee derriere un ecran qui la cache en entier : le jeu ne la dessine plus tant que l'ouverture est la (omCache, 30-boucle.js), et la qualite automatique ne se regle plus sur ce moment ;
+   - la grande toile de l'ouverture restait en memoire une fois fermee : elle est rendue (omRanger) ;
+   - la premiere image de chaque chose (le coffre, les kamas, les objets) se preparait au milieu de l'animation : tout est pret avant la chute (omChauffer) */
+const omDoigt = () => typeof DOIGT !== 'undefined' && !!DOIGT;
+function omRayons(c) { const v = OM.el.querySelector('.om-rayons'), N = 512, M = N / 2; v.width = v.height = N; const g = v.getContext('2d'); if (!g) return; const k = new T.Color(c), rgb = [k.r, k.g, k.b].map((x) => Math.round(x * 255)).join(',');
+  const d = g.createRadialGradient(M, M, 0, M, M, M); d.addColorStop(0, 'rgba(' + rgb + ',0.35)'); d.addColorStop(0.31, 'rgba(' + rgb + ',0.21)'); d.addColorStop(0.707, 'rgba(' + rgb + ',0)'); d.addColorStop(1, 'rgba(' + rgb + ',0)'); g.fillStyle = d;
+  for (let i = 0; i < 18; i++) { const a = (i * 20 - 90) * Math.PI / 180; g.beginPath(); g.moveTo(M, M); g.arc(M, M, M, a, a + 8 * Math.PI / 180); g.closePath(); g.fill(); } }
+const omCache = () => !!(OM.etat && OM.etat.t > 0.25 && OM.el && !OM.el.hidden); /* (l'ecran est plein : on ne voit plus rien du jeu derriere) */
+function omRanger() { if (!OM.r) return; try { OM.r.setPixelRatio(1); OM.r.setSize(2, 2); const v = OM.el.querySelector('.om-rayons'); v.width = v.height = 8; } catch (e) { /* rien */ } }
+function omChauffer(E) { const G = new T.Group(), fx = OM.fx, vu = fx.faisceau.visible; try { const k = cofPiece(), q = cofGemme('#e0233c', E.B.R * 0.35, true); if (k) G.add(k); if (q) G.add(q); if (typeof objetEnvol === 'function' && typeof cfnIci === 'function' && cfnIci()) E.cartes.slice(0, 8).forEach((c) => { const o = c.ico && c.ico !== 'kama' && objetEnvol(c.ico, 0); if (o) G.add(o); }); } catch (e) { /* (sans eux) */ }
+  G.position.y = -0.5; E.B.g.add(G); fx.faisceau.visible = true; fx.etincelles[0].s.visible = true; try { OM.r.render(OM.sc, OM.cam); } catch (e) { /* rien */ } fx.etincelles[0].s.visible = false; fx.faisceau.visible = vu; E.B.g.remove(G); OM.r.clear(); }
 function omTaille() { /* la 3D en plein ecran (un cadre plus petit coupait net le halo et le faisceau : un carre clair autour du coffre), cadree comme dans un carre de S pixels */
-  const W = innerWidth, H = innerHeight, S = Math.max(240, Math.min(W * 0.96, H * 0.66, 720)); OM.r.setPixelRatio(Math.min(1.5, devicePixelRatio || 1)); OM.r.setSize(W, H);
+  const W = innerWidth, H = innerHeight, S = Math.max(240, Math.min(W * 0.96, H * 0.66, 720)); OM.r.setPixelRatio(Math.min(omDoigt() ? (GRAPH.resolution < 0.8 ? 1 : 1.25) : 1.5, devicePixelRatio || 1)); OM.r.setSize(W, H);
   OM.cam.aspect = W / H; OM.fov = 2 * Math.atan(Math.tan(15 * Math.PI / 180) * H / S) * 180 / Math.PI; OM.cam.fov = OM.fov; OM.vue = [W, H]; OM.cam.updateProjectionMatrix(); }
 const omMobile = () => matchMedia('(pointer: coarse)').matches;
 function omIndice() { const E = OM.etat, el = OM.el.querySelector('.om-indice'); if (!E) return;
@@ -62,14 +75,14 @@ function ouvertureMobile(o) {
   OM.el.style.setProperty('--om-c', c); OM.el.style.setProperty('--om-f', f); OM.el.className = 'om ' + rar; OM.el.hidden = false;
   OM.el.querySelector('.om-titre b').textContent = o.titre || nom; OM.el.querySelector('.om-titre small').textContent = o.sousTitre || 'Ton coffre';
   ['.om-cartes', '.om-recap', '.om-compte'].forEach((s) => { OM.el.querySelector(s).innerHTML = ''; });
-  OM.sc.add(B.g); omTaille();
+  OM.sc.add(B.g); omTaille(); omRayons(c);
   const fx = OM.fx, couleur = new T.Color(c); fx.halo.material.color.copy(couleur); fx.faisceau.material.color.copy(couleur); fx.onde.material.color.copy(couleur);
   fx.etincelles.forEach((e) => { e.vie = 0; e.s.visible = false; });
   fx.faisceau.visible = false; fx.faisceau.material.opacity = 0; fx.onde.material.opacity = 0;
   OM.cam.position.set(B.L * 0.95, B.H + B.L * 1.75, B.L * 3.3); OM.cam.lookAt(0, B.H * 0.95, 0);
   OM.etat = { B, rar, couleur, cartes: o.cartes || [], fin: o.fin, phase: 'chute', tp: 0, t: 0, prec: performance.now(), tapes: 0, nTapes: rar === 'normal' ? 2 : 3, imp: 0, ang: 0, sauts: [], i: -1, compte: null, onde: null, lum0: B.lum.intensity };
   OM.cam.clearViewOffset(); OM.cam.fov = OM.fov; OM.cam.updateProjectionMatrix();
-  omIndice(); cancelAnimationFrame(OM.raf); OM.raf = requestAnimationFrame(omBoucle);
+  omIndice(); cancelAnimationFrame(OM.raf); { const E = OM.etat; OM.raf = requestAnimationFrame(() => { OM.raf = requestAnimationFrame(() => { if (OM.etat !== E) return; omChauffer(E); E.prec = performance.now(); OM.raf = requestAnimationFrame(omBoucle); }); }); } /* (le fond d'abord, puis tout est prepare, puis il tombe) */
   return true;
 }
 function omEtincelles(n, y, force, blanc) { const E = OM.etat, B = E.B; let k = 0;
@@ -121,11 +134,11 @@ function omPasser() { /* droit au recapitulatif, coffre ouvert */
 }
 function omFin(sansSuite) {
   const E = OM.etat; if (!E) return; OM.etat = null; cancelAnimationFrame(OM.raf);
-  E.sauts.forEach((s) => E.B.g.remove(s.o)); OM.sc.remove(E.B.g); OM.el.hidden = true; OM.el.classList.remove('ouvert', 'recap', 'secousse');
+  E.sauts.forEach((s) => E.B.g.remove(s.o)); OM.sc.remove(E.B.g); OM.el.hidden = true; OM.el.classList.remove('ouvert', 'recap', 'secousse'); omRanger();
   if (!sansSuite && E.fin) E.fin();
 }
 function omBoucle(now) {
-  const E = OM.etat; if (!E || !OM.el || OM.el.hidden) return; OM.raf = requestAnimationFrame(omBoucle);
+  const E = OM.etat; if (!E || !OM.el || OM.el.hidden) return; OM.raf = requestAnimationFrame(omBoucle); if (GRAPH.ips === 30 && now - E.prec < 30) return; /* (30 images par seconde sur les appareils qui jouent a 30) */
   const dt = Math.min(0.05, Math.max(0, (now - E.prec) / 1000)); E.prec = now; E.t += dt; E.tp += dt;
   const B = E.B, g = B.g, fx = OM.fx, t = E.t, ia = B.ia ? 0.5 : 1; let ang = 0;
   g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.scale.set(1, 1, 1);

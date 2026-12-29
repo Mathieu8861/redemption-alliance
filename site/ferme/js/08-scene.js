@@ -76,6 +76,8 @@ const reglagesGraph = (() => { let r = null; try { r = JSON.parse(localStorage.g
     Object.keys(r.attente).forEach((n) => { if (r.attente[n] > 0) r.attente[n]--; });
     if (haut && r.bon !== false && !(r.attente[haut] > 0)) { r.auto = haut; r.bon = false; } /* (r.bon : a prouver de nouveau a ce cran) */
     try { localStorage.setItem('ferme-graph', JSON.stringify(r)); } catch (e) { /* rien */ } }
+  /* AU DOIGT, UNE REMISE A NIVEAU (29/12/2026, l'iPad de Mirabelle tombe en Minimale) : l'ouverture des coffres comptait comme un jeu lent, et au doigt Auto ne remonte jamais. Une seule fois, ceux qui sont tombes en Basse ou en Minimale repartent de Moyenne ; si l'appareil ne suit vraiment pas, il redescend tout seul */
+  if (r.niveau === 'auto' && DOIGT && r.rev !== 2) { r.rev = 2; if (r.auto === 'bas' || r.auto === 'mini') r.auto = 'moyen'; try { localStorage.setItem('ferme-graph', JSON.stringify(r)); } catch (e) { /* rien */ } }
   return r; })();
 const persoAttend = (tAvant) => (GRAPH.ips === 30 || DOIGT) && typeof boucle === 'function' && !!boucle.quand && tAvant > boucle.quand; /* (les persos refaits, traces/perso-v2/essai-*.js, ont leur propre boucle : une seule fois par image dessinee par le jeu, 22/12/2026) */
 const GRAPH = {}; /* les reglages en vigueur, lus partout (contours, lumieres, pluie, particules, boucle) */
@@ -104,7 +106,7 @@ function surveillerFluidite(dt) {
   const moy = AUTO_G.somme / AUTO_G.n, k = GRAPH_ORDRE.indexOf(reglagesGraph.auto); AUTO_G.n = 0; AUTO_G.somme = 0;
   { const bon = moy <= (GRAPH.ips === 30 ? 1 / 28 : 1 / 50); if (bon !== (reglagesGraph.bon === true) && !DOIGT) { reglagesGraph.bon = bon; garderGraph(); } }
   if (moy <= (GRAPH.ips === 30 ? 1 / 24 : 1 / 33) || k < 0 || k >= GRAPH_ORDRE.length - 1) { AUTO_G.lent = 0; return; } /* (a 30 images par seconde voulues, 33 ms est normal : 28/12/2026) */
-  if (!DOIGT && ++AUTO_G.lent < 2) return; /* (sur ordinateur, deux mesures lentes de suite : douze secondes, pas un simple passage charge, 29/12/2026) */
+  if (++AUTO_G.lent < 2) return; /* (deux mesures lentes de suite : douze secondes, pas un simple passage charge ; sur ordinateur, puis au doigt aussi, 29/12/2026) */
   AUTO_G.lent = 0; if (!DOIGT) (reglagesGraph.attente = reglagesGraph.attente || {})[reglagesGraph.auto] = 10;
   reglagesGraph.auto = GRAPH_ORDRE[k + 1]; garderGraph(); appliquerGraphismes();
   try { toast('Qualité réglée sur « ' + GRAPH_NOMS[reglagesGraph.auto] + ' » pour que le jeu reste fluide sur cet appareil (Options, Graphismes).', 'or'); if (typeof rendreReglagesGraph === 'function') rendreReglagesGraph(); } catch (e) { /* rien */ }
