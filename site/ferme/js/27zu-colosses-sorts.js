@@ -176,5 +176,5 @@ if (window.COLO_CHAFER) { const { est, caps } = window.COLO_CHAFER;
       venin: () => [[geoVagueS(), VS_VAGUE_S, FS_VAGUE_S, { uD: v(0.6), uH: v(0.4) }], [geoGerbe(), VS_GERBE, FS_GERBE, { uH: v(1), uG: v(1) }], [geoGerbe(), VS_TOURB, FS_TOURB, { uH: v(1), uD: v(1) }], [geoFace(), VS_FACE, FS_GRIFFES, {}], [geoComete(), VS_COMETE, FS_GOUTTE, { uQ: v(0), uHalo: v(0), uG: v(1), uDir: v(new T.Vector2(0, -1)) }], sol(FS_RIDES), sol(FS_VEINES)],
       esprit: () => [[geoPicsOs('lance'), VS_PIE, FS_PIE, uPie(1)], [geoPicsOs('cercle'), VS_PIE, FS_PIE, uPie(1)], [geoMain(), VS_MAIN, FS_PIE, Object.assign(uPie(1), { uD: v(1) })], ...[1, 3, 5].map((k) => [geoAmes(k), VS_AMES, FS_AMES, { uD: v(1), uH: v(2), uR: v(1), uW: v(1) }])] };
     return L.concat(L.filter((q) => q[2] && teinterCo(q[2], n) !== q[2]).map((q) => [q[0], q[1], teinterCo(q[2], n), q[3], q[4]]), DES[n]()); }; }
-window.COLOSSES.sorts3 = { FAITS, CAPS3, TONS, teint: teinterCo, formes: FORMES_CO };
+window.COLOSSES.sorts3 = { FAITS, CAPS3, TONS, teint: teinterCo, formes: FORMES_CO, outils: { taillerCo, colonneCo, caillouCo, tournerCo, anneauxCo, picCo, osCo, VS_PIE, FS_PIE, uPie, VS_ECLATS, geoSolCo, VS_SOLCO, geoFace, VS_FACE, aPlat, lumCo, V3C, devant, habillerCo, get mo() { return MO; } } }; /* (les briques, reprises par 27zw-colosses-sorts-deux.js) */
 }
