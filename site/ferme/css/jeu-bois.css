@@ -142,6 +142,7 @@ from{opacity: 0; transform: rotate(-8deg) scale(2.4);}
 .cas-mise{display: flex; justify-content: space-between; align-items: center; margin-top: 8px; padding-top: 8px; border-top: 2px solid #7b502b; font-size: .74rem; gap: 8px;}
 .cas-mise .m{display: flex; align-items: center; gap: 6px;}
 .cas-mise .m b{min-width: 64px; text-align: center; font: 400 1.05rem/1 var(--f-titre);}
+.cas-numero{display: inline-block; min-width: 44px; padding: 4px 9px; border-radius: 9px; border: 2px solid #fffaf0; color: #fffaf0;}
 .cas-jauge{height: 8px; background: #6c4525; border-radius: 99px; overflow: hidden; margin-top: 3px; width: 150px;}
 .cas-jauge i{display: block; height: 100%; background: var(--kamas);}
 .cas-roue-zone{display: flex; gap: 12px; align-items: center;}

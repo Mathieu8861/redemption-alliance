@@ -239,7 +239,7 @@ if (repaireOuvert()) {
   /* un coffre pose et pas encore ramasse n'est jamais perdu : range dans le sac si l'on renonce, repose pres de soi si l'on revient */
   const rangerCoffresPerdus = (m) => { let n = 0; (m.coffres || []).forEach((k) => { const C = COFFRES_RP[k]; if (!C || epuiseLabo(idCoffreRp(k))) return; compterPrisLabo(idCoffreRp(k)); rangerCoffre(C.rang === 'fin' ? 'finRp' : 'bossRp', { k }, true); n++; }); if (n) try { sauver(); } catch (e) { /* rien */ } return n; };
   const cacher = () => { if (R.carte) { R.carte.remove(); R.carte = null; } };
-  const possible = () => !enAccueil && !combat && !MODE_TEST && lieu === 'ferme' && !VOYAGE.depart && !VOYAGE.retour && !R.enCours && !(typeof MULTI !== 'undefined' && MULTI.role) && !document.getElementById('reprise-labo');
+  const possible = () => !enAccueil && !modaleOuverte && !combat && !MODE_TEST && lieu === 'ferme' && !VOYAGE.depart && !VOYAGE.retour && !R.enCours && !(typeof MULTI !== 'undefined' && MULTI.role) && !document.querySelector('.invit-groupe:not(#reprise-repaire)');
   setInterval(() => { try { const m = possible() ? lire() : null; if (!m) { cacher(); return; }
     if (m.fini.includes(5)) { effacer(); const n = rangerCoffresPerdus(m); toast(n ? 'Le Splinterat est tombé ! Ton coffre est dans ton sac (Perso).' : 'Le Splinterat est tombé !', 'or'); return; }
     if (tard(m)) { effacer(); cacher(); if (rangerCoffresPerdus(m)) toast('Les coffres de ta dernière descente sont dans ton sac (Perso).', 'or'); return; }

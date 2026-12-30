@@ -36,7 +36,7 @@ MULTI_C.sEvt = Math.floor(1e5 + Math.random() * 9e5) * 1000;
 /* le nom de la partie part dans l'etat complet du chef (toutes les 2 s) */
 { const va0 = visuelsAEnvoyer; visuelsAEnvoyer = function (E) { const r = va0.apply(this, arguments); try { if (E && !E.p && RETOUR.partie) E.r = RETOUR.partie; } catch (e) { /* rien */ } return r; }; }
 { const oc0 = ouvrirCoffreLabo; ouvrirCoffreLabo = function (C) { const neuf = !!C && !C.ouvert, r = oc0.apply(this, arguments);
-    try { if (neuf && C.ouvert && MULTI.role) { const k = butinLabo.coffres.indexOf(C); if (k >= 0) RETOUR.coffres.add(k); } } catch (e) { /* rien */ } return r; }; }
+    try { if (neuf && C.ouvert) { const k = butinLabo.coffres.indexOf(C); if (k >= 0) RETOUR.coffres.add(k); } } catch (e) { /* rien */ } return r; }; }
 
 /* ---------- 2. CE QUE L'INVITE RETIENT DANS SON NAVIGATEUR ---------- */
 function lireMemoRetour() { try { const m = JSON.parse(localStorage.getItem(RETOUR_CLE) || 'null'); return m && m.moi === MULTI.moi ? m : null; } catch (e) { return null; } }

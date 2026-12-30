@@ -764,7 +764,7 @@ async function figerPublic(places, types) {
 }
 async function chargerArene() { /* l'ile de l'Arene (blender/arene-ile.py), faite avec les outils de la ferme et rendue comme elle ; le fond est deja tourne loin de la camera */
   if (ileArene) return;
-  await Promise.all((PUBLIC_NEUF ? [assurerVisuels()] : [assurerVisuels(), assurerLook('feminin-iop'), assurerLook('feminin-cra'), assurerLook('feminin-osa')]).map((p) => p.catch(() => false))); /* (les tenues et les versions feminines, pour les humains du public) */
+  await Promise.all((PUBLIC_NEUF ? [assurerVisuels()] : [assurerTousVisuels(), assurerLook('feminin-iop'), assurerLook('feminin-cra'), assurerLook('feminin-osa')]).map((p) => p.catch(() => false))); /* (les tenues et les versions feminines, pour les humains du public) */
   const sc = await chargerGlb('assets/modeles/jeu/arene-ile.glb?v=' + VERSION_MODELES), reperes = [];
   sc.updateMatrixWorld(true); sc.traverse((o) => { if (/^repere_/.test(o.name)) { const p = new T.Vector3(); o.getWorldPosition(p); reperes.push({ nom: o.name, p }); } }); /* (les flammes animees, 17/11/2026 : 27e-decor-vivant.js) */
   versToon(sc, { echelle: 0.012, souple: SOUPLE_ILE, sansContour: SC_ILE, douce: true, centre: true });

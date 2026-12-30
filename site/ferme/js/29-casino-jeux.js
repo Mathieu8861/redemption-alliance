@@ -333,7 +333,7 @@ function bjRegler() {
 function piedMise(sansMise) {
   const max = miseMax(), p = perteJour(), pl = plafondPertes(); casinoMise = Math.max(10, Math.min(casinoMise, max));
   return '<div class="cas-mise">' + (sansMise ? '<span>mise max ' + fmt(max) + ' ' + KAMA + '</span>' : '<div class="m"><button class="btn discret" data-cas="moins">−</button><b>' + fmt(casinoMise) + ' ' + KAMA + '</b><button class="btn discret" data-cas="plus">+</button></div><span>max ' + fmt(max) + '</span>') +
-    '<span title="Tout ce que tu as misé aujourd\'hui, moins tout ce que les jeux t\'ont rendu">Pertes du jour (mises moins gains) : ' + fmt(p) + ' / ' + fmt(pl) + '<div class="cas-jauge"><i style="width:' + Math.min(100, 100 * p / pl).toFixed(0) + '%"></i></div></span></div>';
+    '<span title="Tout ce que tu as misé aujourd\'hui, moins tout ce que les jeux t\'ont rendu">Pertes du jour<span class="cas-dt"> (mises moins gains)</span> : ' + fmt(p) + ' / ' + fmt(pl) + '<div class="cas-jauge"><i style="width:' + Math.min(100, 100 * p / pl).toFixed(0) + '%"></i></div></span></div>';
 }
 /* les mises proposees par − et + (12/11/2026, la mise maximale a 50 000 : des paliers ronds, au lieu d'un pas fixe d'un dixieme) */
 const MISES = [10, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 30000, 40000, 50000];
@@ -376,14 +376,14 @@ const coulNum = (n) => (n === 0 ? '#2fae5a' : ROUGES.has(n) ? '#c8323e' : '#2a26
 const fondRoue = 'conic-gradient(' + ORDRE_ROUE.map((n, i) => coulNum(n) + ' ' + (i * 360 / 37).toFixed(2) + 'deg ' + ((i + 1) * 360 / 37).toFixed(2) + 'deg').join(', ') + ')';
 const totalParis = () => Object.values(casinoParis).reduce((a, b) => a + b, 0);
 function ouvrirRoulette(res) {
-  const jet = (k) => (casinoParis[k] ? '<span class="cas-jeton">' + fmt(casinoParis[k]) + '</span>' : '');
+  const jet = (k) => (casinoParis[k] ? '<span class="cas-jeton">' + (casinoParis[k] >= 1000 ? String(Math.round(casinoParis[k] / 100) / 10).replace('.', ',') + 'k' : casinoParis[k]) + '</span>' : ''); /* (30/12/2026 : « 1k » comme sur les jetons, « 1 000 » cachait la case d'a cote) */
   const nums = [3, 2, 1].map((r) => Array.from({ length: 12 }, (_, c) => { const n = c * 3 + r; return '<button data-cas="pari:n' + n + '" style="background:' + coulNum(n) + '">' + n + jet('n' + n) + '</button>'; }).join('')).join('');
   ouvrirModale('roulette', entete('La roulette') + '<div class="cas-roue-zone"><div style="position:relative"><div class="cas-roue" id="cas-roue" style="background:' + fondRoue + ';transform:rotate(' + casinoRoue + 'deg)"></div><div style="position:absolute;left:50%;top:-6px;margin-left:-7px;width:14px;height:14px;border-radius:50%;background:#fff;border:2px solid var(--bord)"></div></div>' +
-    '<div style="flex:1"><div class="cas-res' + (res && res.gain ? ' gagne' : '') + '">' + (res ? res.html : 'Faites vos jeux !<small>Pose tes jetons puis lance la bille.</small>') + '</div><div style="font-size:.72rem;margin-top:6px">Mise posée : <b>' + fmt(totalParis()) + '</b> / ' + fmt(miseMax()) + ' ' + KAMA + '</div></div></div>' +
+    '<div style="flex:1"><div class="cas-res' + (res && res.gain ? ' gagne' : '') + '">' + (res ? res.html : 'Faites vos jeux !<small>Pose tes jetons puis lance la bille.</small>') + '</div><div style="font-size:.72rem;margin-top:6px">Mise posée : <span style="white-space:nowrap"><b>' + fmt(totalParis()) + '</b> / ' + fmt(miseMax()) + ' ' + KAMA + '</span></div></div></div>' +
     '<div class="cas-tapis"><div class="cas-paris"><button class="cas-pari r" data-cas="pari:rouge">Rouge<small>×2</small>' + jet('rouge') + '</button><button class="cas-pari n" data-cas="pari:noir">Noir<small>×2</small>' + jet('noir') + '</button><button class="cas-pari c" data-cas="pari:pair">Pair<small>×2</small>' + jet('pair') + '</button><button class="cas-pari c" data-cas="pari:impair">Impair<small>×2</small>' + jet('impair') + '</button></div>' +
     '<div class="cas-numeros"><button class="z" data-cas="pari:n0" style="background:#2fae5a">0' + jet('n0') + '</button>' + nums + '</div></div>' +
     '<div class="cas-jetons">' + [[10, '#5aa02c'], [50, '#3a95d1'], [100, '#c8323e'], [500, '#2a2630'], [1000, '#7a4fc9'], [5000, '#c9781f'], [10000, '#a8872a']].filter(([v]) => v <= miseMax()).map(([v, c]) => '<button data-cas="jeton:' + v + '" class="' + (casinoJeton === v ? 'sel' : '') + '" style="background:' + c + '">' + (v >= 1000 ? v / 1000 + 'k' : v) + '</button>').join('') + '<button class="btn discret" data-cas="effacer">Effacer</button></div>' +
-    '<div style="font-size:.7rem;text-align:center;margin-top:6px">Un numéro paie ×36 · sur le 0 vert, la maison gagne les chances simples</div>' +
+    '<div class="cas-note" style="font-size:.7rem;text-align:center;margin-top:6px">Un numéro paie ×36. Sur le 0, la maison gagne les chances simples</div>' +
     piedMise(true) + '<button class="btn kamas grand" data-cas="bille" style="width:100%;margin-top:8px"' + (casinoTourne ? ' disabled' : '') + '>Lancer la bille</button>');
 }
 function lancerBille() {
@@ -393,7 +393,7 @@ function lancerBille() {
     if (k === 'rouge' && ROUGES.has(n)) gain += v * 2; else if (k === 'noir' && n && !ROUGES.has(n)) gain += v * 2;
     else if (k === 'pair' && n && n % 2 === 0) gain += v * 2; else if (k === 'impair' && n % 2 === 1) gain += v * 2; else if (k === 'n' + n) gain += v * 36; });
   const i = ORDRE_ROUE.indexOf(n), cible = -(i + 0.5) * 360 / 37; casinoRoue = casinoRoue - (casinoRoue % 360) - 360 * 5 + cible; casinoTourne = true;
-  const html = '<span style="color:' + coulNum(n) + '">' + n + '</span><small>' + (n === 0 ? 'Le zéro vert' : (ROUGES.has(n) ? 'Rouge' : 'Noir') + ', ' + (n % 2 ? 'impair' : 'pair')) + (gain ? ' : ' + fmt(gain) + ' kamas rendus pour ' + fmt(tot) + ' misés, ' + (gain > tot ? '+' + fmt(gain - tot) + ' !' : gain === tot ? 'ni gagné ni perdu' : '−' + fmt(tot - gain)) : ' : perdu') + '</small>';
+  const html = '<span class="cas-numero" style="background:' + coulNum(n) + '">' + n + '</span><small>' + (n === 0 ? 'Le zéro vert' : (ROUGES.has(n) ? 'Rouge' : 'Noir') + ', ' + (n % 2 ? 'impair' : 'pair')) + (gain ? ' : ' + fmt(gain) + ' kamas rendus pour ' + fmt(tot) + ' misés, ' + (gain > tot ? '+' + fmt(gain - tot) + ' !' : gain === tot ? 'ni gagné ni perdu' : '−' + fmt(tot - gain)) : ' : perdu') + '</small>';
   ouvrirRoulette({ gain: 0, html: 'La bille roule...<small>&nbsp;</small>' }); son('plouf');
   const roue = $('cas-roue'); if (roue) { roue.style.transform = 'rotate(' + (casinoRoue + 360 * 5) + 'deg)'; requestAnimationFrame(() => { roue.style.transform = 'rotate(' + casinoRoue + 'deg)'; }); }
   setTimeout(() => { casinoTourne = false; payer(gain); if (gain > tot && typeof noteSucces === 'function') noteSucces('jeux', 'roulette'); if (modaleOuverte === 'roulette') ouvrirRoulette({ gain, html }); else toast('Roulette : ' + n + (gain ? ', ' + (gain >= tot ? '+' : '−') + fmt(Math.abs(gain - tot)) + ' kamas' : ', perdu'), gain > tot ? 'or' : ''); }, 3400);

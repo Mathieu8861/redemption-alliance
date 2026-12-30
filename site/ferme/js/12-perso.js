@@ -41,25 +41,36 @@ function elargirPerso(g, classe) {
 }
 /* les modeles des pieces portees (charges seulement quand une coiffe ou une cape est portee) */
 const VISUELS = {}; let visuelsPromesse = null;
-const assurerVisuels = () => visuelsPromesse || (visuelsPromesse = Promise.all(['equipements', 'coiffes-legendaires', 'coiffe-bworker', 'equipements-wabbit', 'equipements-boufcoul', 'equipements-cochon', 'equipements-moon', 'equipements-kanniboul', 'equipements-corail', 'equipements-foret', 'equipements-chene', 'equipements-ancestral', 'equipements-dcochon'].map((f) => chargerGlb('assets/modeles/jeu/' + f + '.glb?v=' + (VERSIONS_FICHIERS[f + '.glb'] || VERSION_MODELES)).then((sc) => { VISUELS[f] = versToon(sc, { normales: 0.012, sansContour: SC_BATI }); })))
+/* CHAQUE FICHIER D'EQUIPEMENT N'EST CHARGE QUE S'IL EST PORTE (30/12/2026) : les treize etaient charges au depart des qu'une coiffe etait portee, 5 Mo de telechargement et 18 Mo de formes en
+   memoire (5 200 morceaux), pour deux ou trois pieces portees. « equipements » (les premieres panoplies) reste le socle ; les autres viennent par chargerVisuelTardif, quand on les porte */
+const VISUELS_NUS = ['coiffes-legendaires', 'coiffe-bworker', 'equipements-wabbit', 'equipements-boufcoul', 'equipements-cochon', 'equipements-moon', 'equipements-kanniboul', 'equipements-corail', 'equipements-foret', 'equipements-chene', 'equipements-ancestral', 'equipements-dcochon']; /* (sans image) */
+const assurerVisuels = () => visuelsPromesse || (visuelsPromesse = Promise.all(['equipements'].map((f) => chargerGlb('assets/modeles/jeu/' + f + '.glb?v=' + (VERSIONS_FICHIERS[f + '.glb'] || VERSION_MODELES)).then((sc) => { VISUELS[f] = versToon(sc, { normales: 0.012, sansContour: SC_BATI }); })))
   .then(() => true).catch(() => { visuelsPromesse = null; return false; }));
+const assurerTousVisuels = () => assurerVisuels().then(() => Promise.all(VISUELS_NUS.map((f) => VISUELS[f] || chargerVisuelTardif(f)))).then(() => true); /* (le public de l'Arene pioche dans tout l'equipement) */
 const visuelsPrets = () => !!VISUELS.equipements;
 const NOEUD_LEG = { royal: 'Coiffe_Royal', chafer: 'Coiffe_Chafer', bworker: 'Coiffe_Bworker', craq: 'Coiffe_Craq', croc: 'Coiffe_Croc', wa: 'Coiffe_WaWabbit', cochon: 'Coiffe_DragonCochon' };
 const FICHIER_PANO = { croquevase: 'equipements-mare', crachopaud: 'equipements-mare', wabbit: 'equipements-wabbit', boufcoul: 'equipements-boufcoul', dragoncochon: 'equipements-cochon', kanniboul: 'equipements-kanniboul', tortue: 'equipements-kanniboul', ecorce: 'equipements-foret', arakne: 'equipements-foret' }; /* (les autres : equipements) */
 /* LES FICHIERS CHARGES A LA DEMANDE (22/11/2026) : equipements-mare (les panoplies du palier 11, pieces generees en 3D d'apres les dessins, avec leurs images,
    2,7 Mo) ne se charge que quand l'une de ses pieces est portee, puis le perso se rhabille ; il garde ses images (textures) */
-const VISUELS_TARDIFS = new Set(['equipements-mare']), visuelsTardifs = {};
+const VISUELS_TARDIFS = new Set(['equipements-mare', ...VISUELS_NUS]), visuelsTardifs = {}; let visuelsEnRoute = 0, visuelsRhabiller = false;
+/* le fichier d'une coiffe, d'une cape ou d'une arme (null : rien a montrer) ; la tenue est prete quand tous les siens sont la */
+function fichierVisuel(id) {
+  const o0 = id && obj(id), o = o0 && (o0.base ? OBJETS[o0.base] : o0); if (!o) return null; if (o.emp === 'arme') return o0.visuel || o.visuel ? o0.fichier || o.fichier || 'equipements-wabbit' : null;
+  if (o.leg) { const L = LEGENDAIRES.find((x) => x.cle === o.leg); return o.emp === 'coiffe' && NOEUD_LEG[o.leg] ? (L && L.fichier) || 'coiffes-legendaires' : null; }
+  const P = PANOS[o.pano] && PANOS[o.pano].id; return P ? FICHIER_PANO[P] || 'equipements' : null;
+}
+const visuelsDe = (eq) => [...new Set([eq && eq.coiffe, eq && eq.cape, eq && eq.arme].map(fichierVisuel).filter(Boolean))], tenuePrete = (eq) => visuelsPrets() && visuelsDe(eq).every((f) => !!VISUELS[f]);
 function chargerVisuelTardif(f) {
   if (visuelsTardifs[f]) return visuelsTardifs[f];
+  visuelsEnRoute++; const nu = VISUELS_NUS.includes(f), fini = () => { visuelsEnRoute--; if (visuelsRhabiller && !visuelsEnRoute) { visuelsRhabiller = false; try { rhabiller(); } catch (e) { /* (pas encore de perso) */ } } }; /* (plusieurs fichiers en route : il ne se rhabille qu'une fois, au dernier) */
   return (visuelsTardifs[f] = chargerGlb('assets/modeles/jeu/' + f + '.glb?v=' + (VERSIONS_FICHIERS[f + '.glb'] || VERSION_MODELES))
-    .then((sc) => { VISUELS[f] = versToon(sc, { normales: 0.012, sansContour: SC_BATI, textures: true }); try { rhabiller(); } catch (e) { /* (pas encore de perso) */ } return true; })
-    .catch(() => { visuelsTardifs[f] = null; return false; }));
+    .then((sc) => { VISUELS[f] = versToon(sc, nu ? { normales: 0.012, sansContour: SC_BATI } : { normales: 0.012, sansContour: SC_BATI, textures: true }); if (!nu || (S_ && visuelsDe(S_.equip).includes(f))) visuelsRhabiller = true; fini(); return true; })
+    .catch(() => { visuelsTardifs[f] = null; fini(); return false; }));
 }
-const assurerTardifsDe = (eq) => Promise.all([eq && eq.coiffe, eq && eq.cape].map((id) => { const o0 = id && obj(id), o = o0 && (o0.base ? OBJETS[o0.base] : o0), P = o && PANOS[o.pano] && PANOS[o.pano].id, f = P && FICHIER_PANO[P];
-  return f && VISUELS_TARDIFS.has(f) && !VISUELS[f] ? chargerVisuelTardif(f) : null; })); /* (un portrait attend les fichiers a la demande de sa tenue) */
+const assurerTardifsDe = (eq) => Promise.all(visuelsDe(eq).map((f) => (VISUELS_TARDIFS.has(f) && !VISUELS[f] ? chargerVisuelTardif(f) : null))); /* (un portrait attend les fichiers a la demande de sa tenue) */
 function noeudVisuel(id) {
   const o0 = obj(id); if (!o0 || !visuelsPrets()) return null; const o = o0.base ? OBJETS[o0.base] : o0;
-  if (o.leg) { const L = LEGENDAIRES.find((x) => x.cle === o.leg), F = VISUELS[(L && L.fichier) || 'coiffes-legendaires']; return o.emp === 'coiffe' && F ? F.getObjectByName(NOEUD_LEG[o.leg]) || null : null; } /* (le Heaume du Dragon Cochon : dans equipements-cochon) */
+  if (o.leg) { const L = LEGENDAIRES.find((x) => x.cle === o.leg), f0 = fichierVisuel(id); if (f0 && !VISUELS[f0]) { chargerVisuelTardif(f0); return null; } const F = VISUELS[(L && L.fichier) || 'coiffes-legendaires']; return o.emp === 'coiffe' && F ? F.getObjectByName(NOEUD_LEG[o.leg]) || null : null; } /* (le Heaume du Dragon Cochon : dans equipements-cochon) */
   const P = PANOS[o.pano] && PANOS[o.pano].id; if (!P) return null;
   const f = FICHIER_PANO[P] || 'equipements'; if (!VISUELS[f]) { if (VISUELS_TARDIFS.has(f)) chargerVisuelTardif(f); return null; }
   return VISUELS[f].getObjectByName('Obj_' + P + '_' + o.emp) || null;
@@ -97,7 +108,7 @@ function habillerPerso(g) { habillerTenue(g); try { armerPerso(g); } catch (err)
    Iop : l'epee dans le dos, du pommeau a la pointe ; Cra : l'arc le long du flanc, d'un bout a l'autre, le ventre du meme cote ; Osamodas : le manche legendaire
    a la place du manche, et le fouet enroule a la hanche repeint aux couleurs de sa laniere (deroulee, elle depasserait de partout) */
 function armerPerso(g) {
-  const o = S_ && S_.equip && obj(S_.equip.arme), F = o && VISUELS[o.fichier || 'equipements-wabbit'], V = o && o.visuel && F && F.getObjectByName(o.visuel), K = (o && o.cale) || {}; if (!V) return;
+  const o = S_ && S_.equip && obj(S_.equip.arme), fA = o && o.visuel && (o.fichier || 'equipements-wabbit'); if (fA && !VISUELS[fA] && visuelsPrets()) chargerVisuelTardif(fA); const F = o && VISUELS[o.fichier || 'equipements-wabbit'], V = o && o.visuel && F && F.getObjectByName(o.visuel), K = (o && o.cale) || {}; if (!V) return;
   g.updateMatrixWorld(true);
   const pieces = []; g.traverse((m) => { if (m.isMesh && !(m.parent && m.parent.isMesh)) pieces.push(m); });
   const de = (re) => pieces.filter((m) => re.test(nomP(m))), centre = (L) => unionDe(L).getCenter(new T.Vector3());
@@ -401,7 +412,7 @@ function rhabiller() {
 }
 function rafraichirTenue() { /* une coiffe ou une cape portee : on charge leurs modeles si besoin, puis on rhabille */
   const porte = S_ && S_.equip && (S_.equip.coiffe || S_.equip.cape || (obj(S_.equip.arme) || {}).visuel);
-  if (porte && !visuelsPrets()) { assurerVisuels().then((ok) => { if (ok) rhabiller(); }); return; }
+  if (porte && !visuelsPrets()) { const eq = S_.equip; visuelsEnRoute++; assurerVisuels().then((ok) => { if (ok) { visuelsRhabiller = true; assurerTardifsDe(eq); } visuelsEnRoute--; if (visuelsRhabiller && !visuelsEnRoute) { visuelsRhabiller = false; rhabiller(); } }); return; }
   rhabiller();
 }
 const sexeDe = () => (S_ && S_.perso && S_.perso.sexe === 'f' ? 'f' : 'm'); /* la version du perso : 'f' feminine (12/10/2026), masculine sinon */

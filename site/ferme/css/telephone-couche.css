@@ -149,6 +149,24 @@
   html.tel-neuf #carte.pc-deux .art.alerte-bat:not(.objet):has(> .pic + div + :last-child):not(:has(.seg)) > div:nth-child(2) > b:first-child { grid-column: 2 / -1; } html.tel-neuf #carte.pc-deux .art.alerte-bat:not(.objet):has(> .pic + div + :last-child):not(:has(.seg)) > :last-child { grid-column: 1 / -1; grid-row: auto; justify-self: stretch; } html.tel-neuf #carte.pc-deux .art.alerte-bat > :last-child > .btn { width: 100%; }
   html.tel-neuf #carte .ligne:has(> .btn:last-child) { padding: 8px 10px; border: 2px solid #6b4422; border-radius: 13px; align-content: start; }
   html.tel-neuf #carte.pc-deux .pc-col > :first-child { margin-top: 0; }
+  /* ---------------- LE CASINO : le jeu d'un côté, la mise et le bouton de l'autre, toujours à l'écran ---------------- */
+  html.tel-neuf #carte .pc-col > .btn.grand:last-child { position: sticky; bottom: 0; z-index: 3; min-height: 50px; margin-top: 10px !important; }
+  html.tel-neuf #carte .pc-col > .cas-mise { flex-wrap: wrap; gap: 8px 12px; margin-top: 10px; padding-top: 10px; } html.tel-neuf #carte .pc-col > .cas-mise > span:last-child { flex: 1 1 100%; } html.tel-neuf #carte .pc-col > .cas-mise .cas-jauge { width: 100%; }
+  html.tel-neuf #carte .pc-col > .cas-borne { margin-top: 26px; margin-right: 30px; } html.tel-neuf #carte .pc-col > .cas-borne .cas-rouleaux { grid-template-columns: repeat(3, minmax(0, 1fr)); } html.tel-neuf #carte .pc-col > .cas-borne .cas-rouleau img { max-width: 100%; object-fit: contain; }
+  html.tel-neuf #carte .pc-col > .cas-note { font-size: 11.5px !important; margin-top: 4px !important; } html.tel-neuf #carte .pc-col > .cas-borne .cas-rouleau { height: 118px; } html.tel-neuf #carte .pc-col > .cas-borne .cas-rouleau img { width: 82px; height: 82px; }
+  html.tel-neuf #carte .pc-col > .cas-mise .cas-dt { display: none; }
+  html.tel-neuf #carte .pc-col > .cas-gains { gap: 5px 14px; } html.tel-neuf #carte .pc-col > .cas-gains img { width: 24px; height: 24px; }
+  html.tel-neuf #carte.pc-deux > .pc-cols:has(.cas-tapis) { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+  html.tel-neuf #carte .pc-col > .cas-roue-zone { gap: 10px; padding-top: 8px; } html.tel-neuf #carte .pc-col > .cas-roue-zone .cas-roue { width: 142px; height: 142px; } html.tel-neuf #carte .pc-col > .cas-roue-zone .cas-res { font-size: 21px; }
+  html.tel-neuf #carte .pc-cols:has(.cas-tapis) .cas-mise > span:first-child:not(:last-child) { display: none; }   /* (déjà écrit : « Mise posée : 0 / 50 000 ») */
+  html.tel-neuf #carte .pc-col > .cas-tapis { margin-top: 0; } html.tel-neuf #carte .pc-col > .cas-tapis .cas-numeros { gap: 3px; } html.tel-neuf #carte .pc-col > .cas-tapis .cas-numeros button { min-height: 38px; font-size: 14px; } html.tel-neuf #carte .pc-col > .cas-tapis .cas-pari { min-height: 44px; }
+  html.tel-neuf #carte .pc-col > .cas-jetons { gap: 9px; margin-top: 12px; } html.tel-neuf #carte .pc-col > .cas-jetons button:not(.btn) { width: 40px; height: 40px; }
+  html.tel-neuf #carte .pc-col:has(> .bj-actions, > [data-cas^="bj:"]) { display: flex; flex-direction: column; } html.tel-neuf #carte .pc-col:has(> .bj-actions, > [data-cas^="bj:"]) > .hdv-aide { order: 9; max-width: none; margin: 12px 0 0; } html.tel-neuf #carte .pc-col:has(> .bj-actions, > [data-cas^="bj:"]) > * { flex: none; }
+  html.tel-neuf #carte .pc-col > .cas-roue-zone > div:last-child { text-align: center; }
+  html.tel-neuf #carte .pc-cols:has(.pk-dit) .pc-col > .bj-main .bj-carte { width: 60px; height: 84px; } html.tel-neuf #carte .pc-col > .pk-quitter { min-height: 44px; } html.tel-neuf #carte .pc-col > .bj-main + .bj-main { margin-top: 14px; }
+  html.tel-neuf #carte .pc-col > .bj-actions { flex-wrap: wrap; } html.tel-neuf #carte .pc-col > .bj-actions .btn { flex: 1 1 40%; min-height: 50px; } html.tel-neuf #carte .pc-col > .bj-main .bj-carte { width: 56px; height: 78px; } html.tel-neuf #carte .pc-col > .bj-main .bj-cartes { min-height: 82px; }
+  html.tel-neuf #carte .pc-col > .roue-zone { width: min(100%, calc(100svh - var(--pc-h) - 42px)); margin: 18px auto 0; }
+  html.tel-neuf #carte .pc-col > .roue-res + .boutons { display: flex; align-items: center; gap: 10px; } html.tel-neuf #carte .pc-col > .roue-res + .boutons .btn { flex: 1; min-height: 50px; }
   html.tel-neuf #carte.pc-plein:not(.pc-deux) > :is(h2:first-child, .vg-onglets, .hdv-tete) { grid-column: 1 / -1; }
   html.tel-neuf #carte.pc-plein .cv-ile { padding: 8px 10px; } html.tel-neuf #carte.pc-plein .cv-img, html.tel-neuf #carte.pc-plein .cv-img img { height: 96px; } html.tel-neuf #carte.pc-plein .cv-img img { width: 100%; object-fit: contain; }
   html.tel-neuf #carte.pc-deux .arene-tete { align-items: center; gap: 10px; margin: 0 0 8px; } html.tel-neuf #carte.pc-deux .arene-tete > img { width: 104px; height: auto; max-height: 104px; } html.tel-neuf #carte.pc-deux .arn-etats { grid-template-columns: 1fr 1fr; gap: 6px; }
@@ -183,6 +201,8 @@
 }
 /* ---------------- LES PETITS TELEPHONES (iPhone SE, 8 Plus : moins de 760 px de large) : le titre et les onglets se serrent ---------------- */
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 760px) and (pointer: coarse) {
+  html.tel-neuf #carte .pc-col > .cas-jetons { gap: 5px; margin-top: 10px; } html.tel-neuf #carte .pc-col > .cas-jetons button:not(.btn) { width: 33px; height: 33px; font-size: 11.5px; } html.tel-neuf #carte .pc-col > .cas-jetons .btn { padding: 6px 8px; min-height: 34px; font-size: 13px; }
+  html.tel-neuf #carte .pc-col > .cas-gains { grid-template-columns: 1fr; gap: 0; line-height: 1.1; } html.tel-neuf #carte .pc-col > .cas-gains img { width: 19px; height: 19px; } html.tel-neuf #carte .pc-col > .cas-mise { margin-top: 6px; padding-top: 6px; gap: 4px 12px; }
   html.tel-neuf #carte > h2:first-child { font-size: 16px; gap: 6px; } html.tel-neuf #carte.pc-plein > h2 > :is(.bx-compte, .cc-pastille) { display: none; }
   html.tel-neuf #carte > h2:first-child ~ :is(.vg-onglets, .hdv-tete) > button { padding: 3px 8px; font-size: 13.5px; } html.tel-neuf #carte > h2:first-child ~ :is(.vg-onglets, .hdv-tete) { gap: 3px; } html.tel-neuf #carte > h2:first-child ~ .hdv-tete > .solde { padding: 5px 7px; font-size: 13px; }
   html.tel-neuf #carte.fiche .fp-tete > div:not(.fp-xp, .fp-mini) { display: none; } html.tel-neuf #carte.fiche .fp-onglets { margin-left: calc(var(--pc-g) + 40px); } html.tel-neuf #carte.fiche .fp-onglets button { padding: 0 8px 3px; }

@@ -20,7 +20,8 @@ const batsV2 = () => typeof cc2Actif === 'function' && cc2Actif();
 const BATS_PV_V2 = ['forge', 'atelier', 'concasseur', 'eveil', 'tourFilet'];
 const typesBatsPv = () => (batsV2() ? BATS_PV.concat(BATS_PV_V2) : BATS_PV);
 const remiseReparation = (n) => (!batsV2() ? 1 : n <= 40 ? 0.4 : n <= 60 ? 0.6 : n <= 80 ? 0.8 : 1);
-const nomBat = (cle) => NOM_BAT[typeCle(cle)];
+const nomBat = (cle) => (typeCle(cle) === 'grange' && aChateau() ? 'le château' : NOM_BAT[typeCle(cle)]); /* (30/12/2026 : « La grange » pour un chateau) */
+Object.defineProperty(AMELIOS.find((a) => a.id === 'qg'), 'nom', { configurable: true, enumerable: true, get: () => (aChateau() ? 'Le château' : 'La grange (le QG)') });
 const femBat = (cle) => /^la /.test(nomBat(cle) || ''); /* (la grange, la voliere, la tour, la forgemagie : « Reconstruite, elle repart », 15/12/2026) */
 const Maj = (t) => t[0].toUpperCase() + t.slice(1);
 const pvMaxBat = (cle) => { const t = typeCle(cle); if (t === 'grange') return (batsV2() ? [1000, 1600, 2400, 3600, 5000, 12000] : [500, 900, 1500, 2400, 3600, 12000])[niv('murs')]; if (t === 'tour') { const ct = caseTour(cle.slice(5)); return Math.round(NIV_TOURS.pv[nivTour(ct)] * bonusTour(ct, 'pv')); } return batsV2() ? 300 + 50 * niveau(S_.xp) : 150 + 25 * niveau(S_.xp); };
@@ -244,7 +245,7 @@ function artPv(cle) {
 }
 function ouvrirBatPv(cle) {
   const t = typeCle(cle);
-  ouvrirModale('batpv', entete(Maj(nomBat(cle))) + artPv(cle) + (t === 'grange' ? lignesAmelio(['qg'], 'Renforcer la grange') : t === 'tour' ? '<p style="font-size:.78rem;font-weight:600">Pour la renforcer, touche la tour : chaque tour a son propre niveau.</p>' : ''));
+  ouvrirModale('batpv', entete(Maj(nomBat(cle))) + artPv(cle) + (t === 'grange' ? lignesAmelio(['qg'], aChateau() ? 'Le renforcer' : 'Renforcer la grange') : t === 'tour' ? '<p style="font-size:.78rem;font-weight:600">Pour la renforcer, touche la tour : chaque tour a son propre niveau.</p>' : ''));
   ouvrirBatPv.cle = cle;
 }
 

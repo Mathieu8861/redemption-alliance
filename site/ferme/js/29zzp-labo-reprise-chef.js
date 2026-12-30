@@ -26,20 +26,27 @@ const ATTENTE_C = { on: false, r: null, chef: null, rn: 0, t0: 0, fin: 0, max: 0
 /* ---------- 1. CHEZ LE CHEF : ce qu'il retient dans son navigateur ---------- */
 function lireMemoChef() { try { const m = JSON.parse(localStorage.getItem(REPRISE_CLE) || 'null'); return m && m.moi && m.moi === MULTI.moi ? m : null; } catch (e) { return null; } }
 function ecrireMemoChef(m) { try { localStorage.setItem(REPRISE_CLE, JSON.stringify(m)); } catch (e) { /* rien */ } }
-function noterMemoChef() {
-  if (!chefMulti() || REPRISE_C.enCours || !RETOUR.partie || !MULTI.moi) return; const E = donjonEtat, c = combat; if (!E || E.arrivee || E.gagne != null || MULTI_C.defaite) return;
+/* seul (30/12/2026, comptes de test) : la meme avancee est notee par 29zzzzzzi, et la reprise passe par appliquerRepriseChef avec seul: true */
+const laboSeulSuivi = () => typeof compteTest === 'function' && compteTest() && !MULTI.role && !MULTI.essai && !MODE_TEST && partieLabo() && !combat.fin && !!donjonEtat;
+function photoRepriseLabo() { const E = donjonEtat, c = combat;
   CAMPS_LABO.forEach((K, k) => { if (c.monstres.some((o) => o.camp === k && o.etat !== 'mort')) REPRISE_C.campsVus[k] = true; else if (REPRISE_C.campsVus[k]) REPRISE_C.camps.add(k); }); /* (un camp vu vivant puis vide : il ne reviendra pas) */
   c.monstres.forEach((o) => { if (o.etat !== 'mort') return; if (o.chef && o.camp != null) REPRISE_C.chefs.add(o.camp); if (o.specimen && o.salle != null) REPRISE_C.specs.add(o.salle); });
   const caw = []; butinLabo.recoltes.forEach((R, k) => { if (R.pret >= 1e9) caw.push(k); });
-  ecrireMemoChef(Object.assign(photoLaboRetour(), { moi: MULTI.moi, n: MULTI.nDepart || 1, membres: RETOUR.membres.slice(), h: horlogeJeu.reel(), rep: REPRISE_C.rep,
+  return Object.assign(photoLaboRetour(), { h: horlogeJeu.reel(), sol: COFFRES_SOL.filter((K) => !K.pris).map((K) => ({ genre: K.genre, type: K.type, id: K.id })),
     camps: [...REPRISE_C.camps], chefs: [...REPRISE_C.chefs], specs: [...REPRISE_C.specs], st: Object.assign({}, c.st),
     perso: { potions: potionsLabo(), releveSeul: E.releveSeul || 0, terre: MULTI_C.terre[MULTI.moi] ? 1 : 0, caw,
-      b: { regen: c.regen || 0, citron: c.citron ? 1 : 0, agi: c.agi || 0, deg: c.boostDeg || 0, pros: c.boostPros || 0, recharge: c.boostRecharge || 0, repas: Object.keys(c.repasActifs || {}) } } }));
+      b: { regen: c.regen || 0, citron: c.citron ? 1 : 0, agi: c.agi || 0, deg: c.boostDeg || 0, pros: c.boostPros || 0, recharge: c.boostRecharge || 0, repas: Object.keys(c.repasActifs || {}) } } });
 }
+function noterMemoChef() {
+  if (!chefMulti() || REPRISE_C.enCours || !RETOUR.partie || !MULTI.moi) return; const E = donjonEtat; if (!E || E.arrivee || E.gagne != null || MULTI_C.defaite) return;
+  ecrireMemoChef(Object.assign(photoRepriseLabo(), { moi: MULTI.moi, n: MULTI.nDepart || 1, membres: RETOUR.membres.slice(), rep: REPRISE_C.rep }));
+}
+/* un coffre de boss pose et pas encore ramasse au moment du rechargement : il va dans le sac */
+function rangerSolReprise(m) { let n = 0; (m.sol || []).forEach((K) => { if (!K || !K.id || epuiseLabo(K.id)) return; compterPrisLabo(K.id); rangerCoffre(K.genre === 'chef' ? 'chefLabo' : 'specLabo', K.genre === 'chef' ? { type: K.type } : { type: K.type, rang: 'specimen' }, true); n++; }); if (n) try { sauver(); } catch (e) { /* rien */ } return n; }
 setInterval(() => { try { noterMemoChef(); } catch (e) { /* rien */ } }, 1000);
 window.addEventListener('pagehide', () => { try { noterMemoChef(); } catch (e) { /* rien */ } });
 /* un chef de camp ou un specimen qui tombe : note tout de suite (son coffre ne retombera pas apres une reprise) */
-{ const btC = butin; butin = function (mo) { try { if (mo && !mo.refletM && chefMulti()) { if (mo.chef && mo.camp != null) REPRISE_C.chefs.add(mo.camp); if (mo.specimen && mo.salle != null) REPRISE_C.specs.add(mo.salle); } } catch (e) { /* rien */ } return btC.apply(this, arguments); }; }
+{ const btC = butin; butin = function (mo) { try { if (mo && !mo.refletM && (chefMulti() || laboSeulSuivi())) { if (mo.chef && mo.camp != null) REPRISE_C.chefs.add(mo.camp); if (mo.specimen && mo.salle != null) REPRISE_C.specs.add(mo.salle); } } catch (e) { /* rien */ } return btC.apply(this, arguments); }; }
 /* la partie finie chez le chef (gagnee, perdue, fuie, relancee) : plus de reprise */
 { const fdC = finDonjon; finDonjon = function () { const chef = chefMulti(), r0 = RETOUR.partie, r = fdC.apply(this, arguments);
     try { if (chef && !chefMulti() && r0 && MULTI.moi) ecrireMemoChef({ moi: MULTI.moi, r: r0, fini: 1 }); } catch (e) { /* rien */ } return r; }; }
@@ -61,6 +68,7 @@ function memoChefValide() { const m = lireMemoChef(); if (!m || m.fini || !m.r |
 const attendentReprise = () => { const now = performance.now(); return Object.keys(REPRISE_C.oks).filter((id) => now - REPRISE_C.oks[id] < REPRISE_REGLES.frais); };
 setInterval(() => { try {
   const now = performance.now(), R = REPRISE_C.enCours;
+  if (R && R.seul) { cacherCarteReprise(); return; }
   if (R) { cacherCarteReprise(); if (MULTI.canal && now - REPRISE_C.tPing >= REPRISE_REGLES.ping - 50) { REPRISE_C.tPing = now; envoyerMulti('reprise-ping', { id: MULTI.moi, r: R.m.r, go: 1 }); } return; } /* (pendant son voyage : les invites continuent de l'attendre) */
   const m = reprisePossibleIci() ? memoChefValide() : null;
   if (m && (m.rep || 0) >= REPRISE_REGLES.reprises) { /* (deja repris deux fois : la partie s'arrete pour le groupe, tout de suite) */
@@ -101,19 +109,19 @@ function reprendreLaboChef() {
   toast('Tu reprends le labo : ton groupe t’attend…', 'or'); lancerLaboMulti();
 }
 /* le voyage n'a pas abouti (ile pas chargee, labo ferme) : on ne reste pas « chef » sur sa ferme, la carte reviendra */
-{ const pdC = partirDonjon; partirDonjon = async function () { const R = REPRISE_C.enCours, r = await pdC.apply(this, arguments);
-    try { if (R && REPRISE_C.enCours === R && !(lieu === 'donjon' && combat && combat.genre === 'donjon' && donjonEtat)) { REPRISE_C.enCours = null; MULTI.role = null; } } catch (e) { /* rien */ } return r; }; }
+{ const pdC = partirDonjon; partirDonjon = async function () { const R = REPRISE_C.enCours; if (!R && !MULTI.role) { REPRISE_C.rep = 0; REPRISE_C.camps = new Set(); REPRISE_C.chefs = new Set(); REPRISE_C.specs = new Set(); REPRISE_C.campsVus = {}; RETOUR.coffres = new Set(); } const r = await pdC.apply(this, arguments);
+    try { if (R && REPRISE_C.enCours === R && !(lieu === 'donjon' && combat && combat.genre === 'donjon' && donjonEtat)) { REPRISE_C.enCours = null; if (!R.seul) MULTI.role = null; } } catch (e) { /* rien */ } return r; }; }
 /* les camps de l'ile : un camp deja vide ne revient pas ; un camp dont le chef etait tombe revient sans lui (comme un camp qui se repeuple : son coffre ne tombe qu'une fois) */
 { const pcC = posterCamp; posterCamp = function (c, k, delai, repop) { const R = REPRISE_C.enCours;
     if (R && !repop && c) { if ((R.m.camps || []).includes(k)) return; if ((R.m.chefs || []).includes(k)) { const t0 = c.total, r = pcC.call(this, c, k, delai, true); c.total = t0; return r; } }
     return pcC.apply(this, arguments); }; }
 /* pas de montgolfiere : pose sur le ponton, protege, le temps que l'ile soit prete */
 { const dbC = debarquer; debarquer = function () { const R = REPRISE_C.enCours, E = donjonEtat;
-    if (!R || !E || MULTI.role !== 'chef') return dbC.apply(this, arguments);
+    if (!R || !E || (MULTI.role !== 'chef' && !R.seul)) return dbC.apply(this, arguments);
     const b = ileWabbits && ileWabbits.userData.ballon, B = versDock(BALLON_LABO.u, 0), S = versDock(BALLON_LABO.u - 1.8, 0); if (b) { b.position.set(B.x, 0, B.z); b.rotation.z = 0; }
     E.arrivee = true; E.ballonPose = true; placerPersoDonjon(DONJON.x + S.x, -0.06, DONJON.z + S.z); if (combat) combat.invincible = 60; R.pose = true; R.t0 = performance.now(); }; }
-function appliquerRepriseChef(m) {
-  const E = donjonEtat, c = combat; if (!E || !c) return; const I = ileWabbits.userData, memo = m.perso || null;
+function appliquerRepriseChef(m, seul) {
+  const E = donjonEtat, c = combat; if (!E || !c) return; const sac = rangerSolReprise(m); const I = ileWabbits.userData, memo = m.perso || null;
   E.t = Math.max(0, +m.t || 0); if (m.cle) E.cleLabo = true;
   (m.salles || []).forEach((s, i) => { if (!s || !s[1] || i >= 4) return; /* (une salle finie : fermee, sans mutants, sa grille ouverte ; les autres repartent du debut) */
     E.salles[i] = { t: E.t, fini: true, dedans: false, n: SALLES_LABO[i].L.reduce((a, [, k]) => a + k, 0), specimen: true, finieDite: true, moi: true }; /* (moi : sa porte ne lui redemande pas d'entrer) */
@@ -132,7 +140,7 @@ function appliquerRepriseChef(m) {
   /* sa place : la ou il etait (devant la porte de sa salle s'il etait dedans) */
   const Q = m.pos || {}, Pp = E.perso, rr = LABO.R_IN + 1.0;
   const fin = () => { REPRISE_C.aPlacer = 0; E.arrivee = false; E.calme = E.t + 5; c.pv = c.pvMax; c.invincible = 0; invincibleMulti(c, 3); majCombatHud();
-    toast('Labo repris (' + REPRISE_C.rep + ' sur ' + REPRISE_REGLES.reprises + ') : les salles finies le restent, ton groupe te rejoint.', 'or');
+    toast('Labo repris (' + REPRISE_C.rep + ' sur ' + REPRISE_REGLES.reprises + ') : les salles finies le restent' + (seul ? '.' : ', ton groupe te rejoint.') + (sac ? ' Le coffre que tu n’avais pas ramassé est dans ton sac.' : ''), 'or');
     if (RETOUR_REGLES.terre && memo && memo.terre) setTimeout(() => { try { if (chefMulti() && combat === c) { c.invincible = 0; aTerreMulti(); } } catch (e) { /* rien */ } }, 1200); };
   fonduDonjon(() => {
     if ((Q.m === 'salle' && Q.i != null) || Q.m === 'rampe') { const ta = Math.max(LABO.A0 + 0.06, Math.min(rampeMax(), Q.m === 'salle' ? angleRampe(LABO.PORTES[Q.i]) - 0.4 : (+Q.th || LABO.A0)));
@@ -143,10 +151,10 @@ function appliquerRepriseChef(m) {
 }
 setInterval(() => { try {
   const R = REPRISE_C.enCours;
-  if (R && R.pose) { if (MULTI.role !== 'chef') { REPRISE_C.enCours = null; return; } if (chefMulti() && donjonEtat && donjonEtat.butinPret && !R.fait) { R.fait = true; appliquerRepriseChef(R.m); } return; } /* (apres la premiere image du labo : l'ile vient d'etre remise a neuf, 29zzi) */
+  if (R && R.pose) { if (R.seul ? !!MULTI.role : MULTI.role !== 'chef') { REPRISE_C.enCours = null; return; } if ((R.seul || chefMulti()) && donjonEtat && donjonEtat.butinPret && !R.fait) { R.fait = true; appliquerRepriseChef(R.m, R.seul); } return; } /* (apres la premiere image du labo : l'ile vient d'etre remise a neuf, 29zzi) */
   /* le specimen d'une salle deja tombe avant le rechargement : la salle rouverte n'en fait pas sortir un autre (son coffre ne retombe pas) */
-  if (chefMulti() && REPRISE_C.rep && REPRISE_C.specs.size) { const E = donjonEtat; REPRISE_C.specs.forEach((i) => { const s = E.salles[i]; if (!s || s.fini || i >= 4) return;
-    if (!s.specimen) s.specimen = true; if (s.cuveG) { briserCuveLabo(i); [0, 600].forEach((d) => setTimeout(() => envoyerMulti('reprise-cuve', { i }), d)); } }); }
+  if ((chefMulti() || laboSeulSuivi()) && REPRISE_C.rep && REPRISE_C.specs.size) { const E = donjonEtat; REPRISE_C.specs.forEach((i) => { const s = E.salles[i]; if (!s || s.fini || i >= 4) return;
+    if (!s.specimen) s.specimen = true; if (s.cuveG) { briserCuveLabo(i); if (chefMulti()) [0, 600].forEach((d) => setTimeout(() => envoyerMulti('reprise-cuve', { i }), d)); } }); }
   /* le bilan d'un invite raccroche : ses chiffres d'avant comptent toujours */
   const Rp = REPRISE_C.report; if (Rp && combat && donjonEtat && donjonEtat.butinPret && !RETOUR.enCours && inviteMulti()) { REPRISE_C.report = null;
     try { Object.keys(Rp.st || {}).forEach((k) => { if (typeof Rp.st[k] === 'number' && typeof combat.st[k] === 'number') combat.st[k] = k === 'max' ? Math.max(combat.st[k], Rp.st[k]) : combat.st[k] + Rp.st[k]; });

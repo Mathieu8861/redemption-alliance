@@ -6,7 +6,9 @@
 const PC = { mq: matchMedia('(orientation: landscape) and (max-height: 500px) and (pointer: coarse)'), fen: null, plein: false, vue: {}, feuille: '', monte: false, defil: {} };
 const pcIci = () => PC.mq.matches && document.documentElement.classList.contains('tel-neuf');
 /* fenetre : ce qui va dans la colonne de droite (le reste va a gauche ; le titre, les onglets et le pied ne bougent pas) */
-const PC_COLS = { vagues: '.vg-trois', 'labo-prepa': '.vg-trois', 'ambre-prepa': '.vg-trois', forge: '.fg2-fiche', concasseur: '.fg2-l', enclos: '.enc-bete', geliere: '.gl-ligne', arene: '.hdv-section', ileboss: '.hdv-section' };
+const PC_COLS = { vagues: '.vg-trois', 'labo-prepa': '.vg-trois', 'ambre-prepa': '.vg-trois', forge: '.fg2-fiche', concasseur: '.fg2-l', enclos: '.enc-bete', geliere: '.gl-ligne', arene: '.hdv-section', ileboss: '.hdv-section',
+  /* (le Casino, 30/12/2026 : le jeu a gauche, la mise et le bouton pour jouer a droite, toujours visibles ; a la roulette, le tapis a droite) */
+  machine: '.hdv-section, .cas-gains, .cas-mise, .btn', roulette: '.cas-tapis, .cas-jetons, .cas-jetons + div', blackjack: '.hdv-aide, .cas-res, .cas-mise, .btn, .bj-actions, .bj-attente', course: '.cas-mise, .btn', poker: '.pk-score, .pk-dit, .cas-res, .bj-actions, .btn', 'roue-leg': '.hdv-aide, .roue-res, .boutons' };
 const PC_DES = ['arene', 'ileboss'];   /* (ici, tout ce qui suit passe aussi a droite) */
 /* fenetres deja faites de deux colonnes : [ce qui les contient, les colonnes] */
 const PC_DEJA = { perso: ['.fp-corps', '.fp-bloc'], bestiaire: ['.bx-corps', '.bx-gauche, .bx-droite'], grange: ['.gr-corps', '.gr-gauche, .gr-droite'], 'coffre-commun': ['.cc-deux', '.cc-col'], eveil: ['.ev-autel', '.ev-autel > div'], 'fusion-pieces': ['.ev-autel', '.ev-autel > div'] };
@@ -15,9 +17,9 @@ const PC_AIDES = { vagues: [['.vie-alerte.empile > small', '.vie-alerte.empile b
 const PC_FEUILLES = ['perso', 'grange'];   /* (le detail vient de PD_FEUILLES ; ailleurs, il a deja sa colonne) */
 const PC_FIXES = 'h2, .vg-onglets, .hdv-tete, .vg-pied, .act-bas, .pc-cols';
 function pcColonnes(C, fen) {
-  const q = PC_COLS[fen], D = q && C.querySelector(':scope > ' + q); if (D && !C.querySelector(':scope > .pc-cols')) {
-    const B = document.createElement('div'), G = document.createElement('div'), R = document.createElement('div'); B.className = 'pc-cols'; G.className = 'pc-col'; R.className = 'pc-col'; const L = [...C.children].filter((e) => !e.matches(PC_FIXES));
-    D.before(B); let suite = false; L.forEach((e) => { if (e === D && PC_DES.includes(fen)) suite = true; (suite || e.matches(q + ', .pd-segs') || (e.matches('.hdv-section') && e.nextElementSibling === B) ? R : G).append(e); }); B.append(G, R); }
+  const q = PC_COLS[fen], D = q && [...C.children].find((e) => e.matches(q)); if (D && !C.querySelector(':scope > .pc-cols')) {
+    const B = document.createElement('div'), G = document.createElement('div'), R = document.createElement('div'); B.className = 'pc-cols'; G.className = 'pc-col'; R.className = 'pc-col'; const L = [...C.children].filter((e) => !e.matches(PC_FIXES)), V = new Set(L.filter((e) => e.matches(q + ', .pd-segs')));
+    D.before(B); let suite = false; L.forEach((e) => { if (e === D && PC_DES.includes(fen)) suite = true; (suite || V.has(e) || (e.matches('.hdv-section') && e.nextElementSibling === B) ? R : G).append(e); }); B.append(G, R); }
   const J = PC_DEJA[fen], deux = !!(C.querySelector(':scope > .pc-cols') || (J && C.querySelector(':scope > ' + J[0]))); if (C.classList.contains('pc-deux') !== deux) C.classList.toggle('pc-deux', deux);
   { const i = fen === 'coffre-commun' && C.querySelector(':scope > .cc-intro'), c = i && C.querySelectorAll('.cc-col')[1]; if (c) { i.dataset.pcVient = ''; c.append(i); } }   /* (la règle du coffre se lit dans le coffre : deux lignes de moins au-dessus des pièces) */
   if (!deux) return; const cols = [...C.querySelectorAll(J ? J[1] : '.pc-col')]; cols.forEach((c, i) => { if (c.dataset.pcCol) return; const k = fen + i; c.dataset.pcCol = k; if (PC.defil[k]) c.scrollTop = PC.defil[k]; c.addEventListener('scroll', () => { PC.defil[k] = c.scrollTop; }, { passive: true }); });

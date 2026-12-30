@@ -71,6 +71,7 @@ body.en-peche #hud .panneau, body.en-peche #hud .objectif, body.en-peche #hud .a
 .cas-gains { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; font-size: .72rem; } .cas-gains div { display: flex; align-items: center; gap: 4px; } .cas-gains img { width: 20px; height: 20px; } .cas-gains b { margin-left: auto; color: var(--kamas); }
 .cas-mise { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; padding-top: 8px; border-top: 2px solid #43464e; font-size: .74rem; gap: 8px; }
 .cas-mise .m { display: flex; align-items: center; gap: 6px; } .cas-mise .m b { min-width: 64px; text-align: center; font: 400 1.05rem/1 var(--f-titre); }
+.cas-numero { display: inline-block; min-width: 44px; padding: 4px 9px; border-radius: 9px; border: 2px solid #fffaf0; color: #fffaf0; } /* (30/12/2026 : un numero noir etait illisible sur le fond sombre) */
 .cas-jauge { height: 8px; background: #3a3c42; border-radius: 99px; overflow: hidden; margin-top: 3px; width: 150px; } .cas-jauge i { display: block; height: 100%; background: var(--kamas); }
 .cas-roue-zone { display: flex; gap: 12px; align-items: center; }
 .cas-roue { width: 150px; height: 150px; border-radius: 50%; border: 9px solid #7a4a2a; box-shadow: 0 0 0 3px var(--bord); position: relative; flex: none; transition: transform 3.2s cubic-bezier(.15, .7, .2, 1); }

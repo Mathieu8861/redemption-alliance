@@ -112,7 +112,7 @@ function calObjet(R) { const [type, a, b] = R;
   switch (type) {
     case 'kamas': { const v = calKamasNiv(a); return { ico: 'kama', q: calCourt(v), t: fmt(v) + ' kamas' }; }
     case 'res': return { ico: a, q: '×' + b, t: b + ' ' + nomRessources(a, b) };
-    case 'pot': return { ico: 'pot-' + a, q: '×' + b, t: b + ' ' + (CAL_POTS[a] || 'pots') };
+    case 'pot': return { ico: 'pot-' + a, q: '×' + b, t: b + ' ' + (b > 1 ? CAL_POTS[a] || 'pots' : (CAL_POTS[a] || 'pots').replace(/^(\S+)s\b/, '$1').replace(/^(grand|petit) pots/, '$1 pot')) };
     case 'acier': if (sansAcier()) return { ico: 'kama', q: fmt(a * 400), t: fmt(a * 400) + ' kamas' }; return { ico: 'carreaux-acier', q: '×' + a, t: a + ' carreaux d\'acier' };
     case 'boucliers': return { ico: 'bouclier-ecailles', q: '×' + a, t: a > 1 ? a + ' boucliers de carapace' : 'un bouclier de carapace' };
     case 'boucliersVsa': return { ico: 'bouclier-vsa', q: '×' + a, t: a > 1 ? a + ' boucliers anti-VSA' : 'un bouclier anti-VSA' };

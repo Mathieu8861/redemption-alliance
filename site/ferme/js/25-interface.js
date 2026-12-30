@@ -273,7 +273,7 @@ function artAmelio(a) {
     : (place ? '<span class="a-manque">' + place + '</span>' : ilManque(cout)) + '<button class="btn kamas" data-amelio="' + a.id + '"' + (S_.kamas < cout || place ? ' disabled' : '') + '>' + (a.id === 'qg' && n === 4 ? 'Bâtir le château' : (a.id === 'arbalete' || a.id === 'geliere' || a.id === 'leurre' || a.construit) && !n ? 'Construire' : plusieurs ? 'Niveau ' + numSuiv : 'Acheter') + ' · ' + fmt(cout) + ' ' + KAMA + '</button>';
   const gains = G ? lignesGain(G, n, fini) : '';
   return '<div class="amel' + (bloque ? ' verrou' : '') + '"><img class="a-ico" src="assets/icones/' + (ICONES[a.id] || 'coffre') + '.png?v=' + VERSION_MODELES + '" alt=""><h3>' + a.nom + '</h3>' + crans(actuel, total, total ? '' : fini ? 'acquis' : 'achat unique') +
-    '<p class="a-desc">' + (G && G.role ? G.role : a.desc) + '</p>' + (gains ? '<div class="a-prochain">' + suiv + '</div>' + gains : '') + '<div class="a-achat">' + achat + '</div></div>';
+    '<p class="a-desc">' + (a.id === 'qg' && aChateau() ? 'Il garde tes récoltes. Plus il a de PV, plus il tient face aux monstres.' : G && G.role ? G.role : a.desc) + '</p>' + (gains ? '<div class="a-prochain">' + suiv + '</div>' + gains : '') + '<div class="a-achat">' + achat + '</div></div>';
 }
 /* un batiment : ce qu'on a, puis ce qu'apporte le niveau suivant ; une amelioration simple : sa description */
 function descAmelio(a, n, bat) {
@@ -490,17 +490,17 @@ function ouvrirGrange(choix) {
   }
   /* a droite : la grange elle-meme */
   const nq = niv('qg'), arb = niv('arbalete'), cap = arb ? capaciteArbalete() : 0, abime = degatsBat('grange') || enRuine('grange');
-  const pvG = abime ? artPv('grange') : '<div class="gr-pv"><i></i></div><p class="gr-aide">' + fmt(pvMaxBat('grange')) + ' / ' + fmt(pvMaxBat('grange')) + ' PV : intacte.</p>';
+  const pvG = abime ? artPv('grange') : '<div class="gr-pv"><i></i></div><p class="gr-aide">' + fmt(pvMaxBat('grange')) + ' / ' + fmt(pvMaxBat('grange')) + ' PV : ' + (aChateau() ? 'intact' : 'intacte') + '.</p>';
   const arbal = arb ? '<div class="gr-arb">' + img('arbalete') + '<div><b>Arbalète ' + arb + '/' + AMELIOS.find((x) => x.id === 'arbalete').couts.length + '</b><br>' + degatsArbalete() + ' dégâts, ' + enCases(porteeArbalete()) + ' cases<div class="gr-jauge"><i style="width:' + Math.round(100 * S_.carreaux / cap) + '%"></i></div></div><div class="gr-arb-etat">' + S_.carreaux + '/' + cap + ' · ' + fmt(S_.fleches) + ' flèche' + (S_.fleches > 1 ? 's' : '') +
     (rechargeAuto() ? '<br>' + (S_.fleches ? 'se recharge seule' : '<span style="color:var(--rouge)">réserve vide</span>') : S_.carreaux >= cap ? '' : '<br><button class="btn kamas mini" data-recharger' + (S_.fleches ? '' : ' disabled') + '>Recharger</button>') + '</div></div>' + (arb >= 6 ? blocAcier() : '') : ''; /* (l'interrupteur des carreaux d'acier, 09/11/2026) */
   const ligneA = (id, icone) => { const a = AMELIOS.find((x) => x.id === id); if (!a) return ''; const n = niv(id), e = etatAmelio(id), bat = !!NIVBAT[id] || id === 'arbalete', total = bat ? (id === 'qg' ? 6 : id === 'arbalete' ? a.couts.length : Math.max(5, a.couts.length + 1)) : a.couts.length, actuel = bat ? (id === 'arbalete' ? n : n + 1) : n;
     const act = e.e === 'fini' ? '<span class="gr-aide">Niveau max</span>' : e.e === 'bloque' ? '<span class="gr-aide">' + picto('cadenas', GRIS_PICTO) + 'Niveau ' + nivRequis(a, n) + '</span>' : '<button class="btn kamas" data-amelio="' + id + '"' + (e.ok ? '' : ' disabled') + '>' + fmt(a.couts[n]) + ' ' + KAMA + '</button>';
-    return '<div class="gr-amel">' + img(icone) + '<span>' + (id === 'qg' ? 'La grange' : 'L\'arbalète') + ' ' + actuel + '/' + total + '</span>' + act + '</div>'; };
+    return '<div class="gr-amel">' + img(icone) + '<span>' + (id === 'qg' ? (aChateau() ? 'Le château' : 'La grange') : 'L\'arbalète') + ' ' + actuel + '/' + total + '</span>' + act + '</div>'; };
   const nt = nbTours(), ct = PRIX_TOUR[Math.min(nt, PRIX_TOUR.length - 1)];
   const tours = '<div class="gr-amel">' + img('tour') + '<span>Tours : ' + nt + ' sur ' + TOURS_MAX + '</span>' + (niveau(S_.xp) < NIV_TOUR ? '<span class="gr-aide">' + picto('cadenas', GRIS_PICTO) + 'Niveau ' + NIV_TOUR + '</span>' : nt >= TOURS_MAX ? '<span class="gr-aide">Toutes construites</span>' : '<button class="btn kamas" data-poser-tour' + (S_.kamas < ct ? ' disabled' : '') + '>Construire ' + fmt(ct) + ' ' + KAMA + '</button>') + '</div>';
   const bA = bouclierActif(), bouclier = '<div class="gr-amel">' + img('bouclier-vsa') + '<span>Bouclier anti-VSA<br><small class="gr-aide">' + (bA ? 'actif encore ' + dureeLisible(S_.bouclierVsa - Date.now()) : '2 h sans simu ni voleur de VSA') + '</small></span>' + /* (07/11/2026) */
     (nq < QG_BOUCLIER ? '<span class="gr-aide">' + picto('cadenas', GRIS_PICTO) + 'Grange niveau 6</span>' : bA ? '<span class="gr-aide">Actif</span>' : (S_.boucliersVsa > 0 ? '<button class="btn kamas" data-bouclier-reserve>Lever (' + fmt(S_.boucliersVsa) + ' en réserve)</button>' : '') + '<button class="btn kamas" data-bouclier' + (S_.kamas < PRIX_BOUCLIER ? ' disabled' : '') + '>' + fmt(PRIX_BOUCLIER) + ' ' + KAMA + '</button>') + '</div>';
-  const droite = '<div class="gr-carte"><h3 class="gr-titre">La grange<small>niveau ' + (nq + 1) + '</small></h3>' + pvG + arbal + '<h3 class="gr-titre" style="margin-top:12px">Améliorer</h3>' + ligneA('qg', 'grange') + ligneA('arbalete', 'arbalete') + tours + bouclier +
+  const droite = '<div class="gr-carte"><h3 class="gr-titre">' + (aChateau() ? 'Le château' : 'La grange') + '<small>niveau ' + (nq + 1) + '</small></h3>' + pvG + arbal + '<h3 class="gr-titre" style="margin-top:12px">Améliorer</h3>' + ligneA('qg', 'grange') + ligneA('arbalete', 'arbalete') + tours + bouclier +
     '<div class="gr-menace">Les voleurs de VSA ont maintenant <b>' + pvVoleur() + ' PV</b> : ils se renforcent à chaque vague gagnée.</div></div>' +
     '<div class="gr-pied"><button class="btn discret" data-perso-slot="">Fiche du perso</button><button class="btn discret" data-hdv-onglet="vendre">Aller à l\'HDV</button></div>';
   ouvrirModale('grange', '<h2>Grange<span class="gr-valeur">Ton stock vaut <b>' + fmt(Math.round(valeurGrange())) + ' kamas</b> à l\'HDV</span><button data-fermer aria-label="Fermer">✕</button></h2>' +
@@ -561,7 +561,7 @@ const accordE = (emp) => emp === 'coiffe' || emp === 'cape' || emp === 'amulette
 /* le portrait du perso habille, rendu a part (une petite scene) et garde tant que sa tenue ne change pas */
 let portraitR = null; const portraits = {};
 function portraitPerso() {
-  const cle = classeDe() + '|' + sexeDe() + '|' + (S_.perso.look || '') + '|' + !!MODELES[modeleDe(classeDe(), S_.perso.look)] + '|' + (S_.equip.coiffe || '') + '|' + (S_.equip.cape || '') + '|' + (S_.equip.arme || '') + '|' + visuelsPrets(); if (portraits[cle]) return portraits[cle];
+  const cle = classeDe() + '|' + sexeDe() + '|' + (S_.perso.look || '') + '|' + !!MODELES[modeleDe(classeDe(), S_.perso.look)] + '|' + (S_.equip.coiffe || '') + '|' + (S_.equip.cape || '') + '|' + (S_.equip.arme || '') + '|' + tenuePrete(S_.equip); if (portraits[cle]) return portraits[cle];
   try {
     if (!portraitR) { portraitR = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); portraitR.setPixelRatio(1); portraitR.setSize(300, 360); portraitR.setClearColor(0x000000, 0); portraitR.outputEncoding = rendu.outputEncoding; }
     const sc = new T.Scene(); sc.add(new T.HemisphereLight('#fff8ec', '#9db7cf', 0.75)); const d = new T.DirectionalLight('#fff3dc', 0.85); d.position.set(3, 6, 8); sc.add(d);
