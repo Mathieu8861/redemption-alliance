@@ -246,9 +246,9 @@ const ACTIONS = {
     S_.grange.plume = (S_.grange.plume || 0) + n; compter('plumes'); S_.voliere.plumes = 0; xpFerme(PLUME.xp * n);
     toast('+' + n + ' Plume' + (n > 1 ? 's' : '') + ' de Tofu à la grange. Elles se vendent à l\'HDV.', 'or'); rendreGrange(); ouvrirVoliere();
   },
-  chasser(p) { compter('tofusChasses'); son('tofu'); const w = p.nuisible === 'wabbit', poil = w && poilDeWabbit(); p.tofu = 0; p.nuisible = null; p.tofuParti = Date.now(); toast(w ? 'Wabbit chassé ! Il retourne sur son île' + (poil ? ', en laissant un Poil de Wabbit derrière lui.' : '.') : 'Tofu chassé ! Il ira picorer chez VSA.', poil ? 'or' : undefined); gagnerXp(1); rendreCase(p.id); },
+  chasser(p) { compter('tofusChasses'); const w = p.nuisible === 'wabbit'; son(w ? 'wabbit' : 'tofu'); const poil = w && poilDeWabbit(); p.tofu = 0; p.nuisible = null; p.tofuParti = Date.now(); toast(w ? 'Wabbit chassé ! Il retourne sur son île' + (poil ? ', en laissant un Poil de Wabbit derrière lui.' : '.') : 'Tofu chassé ! Il ira picorer chez VSA.', poil ? 'or' : undefined); gagnerXp(1); rendreCase(p.id); },
   chasserLeurre() { /* le Wabbit du leurre : chasse (niveaux 1 et 2) ou relache de sous le panier (niveau 3) */
-    if (!S_.leurreWabbit) return; const pris = niv('leurre') >= 3; S_.leurreWabbit = null; compter('tofusChasses'); son('tofu'); const poil = poilDeWabbit(); gagnerXp(1);
+    if (!S_.leurreWabbit) return; const pris = niv('leurre') >= 3; S_.leurreWabbit = null; compter('tofusChasses'); son('wabbit'); const poil = poilDeWabbit(); gagnerXp(1);
     majLeurre(); rendreCasesBulles(); sauver(); toast((pris ? 'Tu soulèves le panier : le Wabbit file sur son île' : 'Wabbit chassé de ta fausse Cawotte ! Il retourne sur son île') + (poil ? ', en laissant un Poil de Wabbit derrière lui.' : '.'), poil ? 'or' : undefined); },
   nourrir(j) {
     const b = S_.bouftous[j]; if (!b) return;

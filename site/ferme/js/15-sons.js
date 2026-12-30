@@ -220,6 +220,13 @@ const SONS = {
   tofu(t) { /* le Tofu chasse : trois piaillements d'oisillon, puis ses pattes qui detalent */
     [0, 0.12, 0.26].forEach((d, k) => piaillement(t + d, 3600 - k * 250 + Math.random() * 200, 0.35)); pattes(t + 0.42, 11, 0.9);
   },
+  /* (30/12/2026, « quand on clique sur avoine ca fait le bruit d'un bouftou et pas d'un tofu ; quand on tue un wabbit, ca fait le bruit d'un tofu », Mathieu)
+     faits des memes briques deja validees : les grains qui tombent, les piaillements, les pattes qui detalent, les croquements */
+  grainsTofu(t) { /* les grains tombent dans la mangeoire, les Tofus accourent en piaillant, plus doux que le Tofu chasse */
+    craquements(t, 0.38, 22, 0.5, 2200, 5200); [0.42, 0.58, 0.72, 0.98].forEach((d, k) => piaillement(t + d + Math.random() * 0.03, 3250 + [0, 260, -180, 120][k] + Math.random() * 160, 0.24 - k * 0.02)); },
+  avoine(t) { /* les cereales versees dans la mangeoire du haras, puis la Dragodinde qui croque */ craquements(t, 0.38, 22, 0.5, 1800, 4600); croque(t + 0.45, 3); },
+  repas(t) { /* un gardien qui mange : il croque, sans le bêê */ croque(t, 4); },
+  wabbit(t) { /* le Wabbit chasse : pas de cri (un lapin n'en a pas), seulement ses pattes qui detalent */ pattes(t, 13, 0.9); },
   nourri(t, v) { /* il croque son ble, puis un bêê content ; B : un bêê plus mignon */
     croque(t, 3); voixBee(t + 0.55, v === 'B' ? { f: 420, dur: 0.5, trem: 28, monte: 1.08, descend: 0.96, v: 0.55, mignon: true } : { f: 330, dur: 0.6, trem: 23, monte: 1.07, descend: 0.92, v: 0.55 });
   },
@@ -326,7 +333,7 @@ Object.assign(SONS, {
   sort(t) { /* un sort : un souffle qui monte et des etincelles */ swish(t, 0.35, 800, 4200, 0.5); const g = G(0, busSons), o = osc('sine', 380, t, 0.4, g); o.frequency.exponentialRampToValueAtTime(1250, t + 0.32); env(g, t, 0.02, 0.1, 0.25, 0.22); [96, 100, 103].forEach((m, k) => cloche(t + 0.18 + k * 0.06, hz(m), 0.08, null, 0.5)); }
 });
 /* le niveau de chaque son, mesure hors ligne (mesure-sons.mjs) pour qu'ils sonnent tous a peu pres aussi fort (en dB) */
-const NIVEAU_SON = { fauchage: 3, arrosage: 1, puits: -1.5, planter: 3, arc: 3.5, arbalete: 4, fouet: 1, epee: 2.5, touche: 0, tofu: 3, nourri: -2, tonte: 0.5, bebe: 4, royal: -6, boire: -12, gelee: -9, kamas: 4, niveau: -1, victoire: -6, quete: 0, alerte: -2, plouf: 5, vague: -7, raid: -6, defaite: -3, cueillette: 0, manger: 2.5, sort: -1, impactFleche: -1, glace: -1, meche: -4 };   /* (meche -4 : le tic de la bombe un peu moins fort, 14/12/2026, Mathieu) */
+const NIVEAU_SON = { fauchage: 3, arrosage: 1, puits: -1.5, planter: 3, arc: 3.5, arbalete: 4, fouet: 1, epee: 2.5, touche: 0, tofu: 3, grainsTofu: 6, avoine: 1.5, repas: 1, wabbit: 7, nourri: -2, tonte: 0.5, bebe: 4, royal: -6, boire: -12, gelee: -9, kamas: 4, niveau: -1, victoire: -6, quete: 0, alerte: -2, plouf: 5, vague: -7, raid: -6, defaite: -3, cueillette: 0, manger: 2.5, sort: -1, impactFleche: -1, glace: -1, meche: -4 };   /* (meche -4 : le tic de la bombe un peu moins fort, 14/12/2026, Mathieu) */
 function jouer(nom, variante, db, cents) {
   if (!ac || !SONS[nom]) return; const vrai = busSons, trim = G(Math.pow(10, ((NIVEAU_SON[nom] || 0) + (db || 0)) / 20), vrai); busSons = trim; DECALE = cents || 0;
   try { SONS[nom](ac.currentTime + 0.02, variante); } finally { busSons = vrai; DECALE = 0; }
@@ -371,6 +378,7 @@ document.addEventListener('change', (e) => { if (e.target && e.target.id === 'vo
 document.addEventListener('visibilitychange', () => { if (!audio) return; try { if (document.hidden) audio.suspend(); else if (sonActif() && !pauseEcran()) audio.resume(); } catch (e) { /* rien */ } });
 function son(nom, variante, db, cents) {
   if (window.silence || !sonActif() || pauseEcran()) return;
+  if (nom === 'nourri' && modaleOuverte === 'gardien') nom = 'repas'; /* (30/12/2026 : un chat ou un loup qui mange ne bele pas) */
   const t = performance.now(); son.der = son.der || {}; if (t - (son.der[nom] || 0) < 120) return; son.der[nom] = t; /* jamais le meme son en rafale */
   if (!allumerAudio()) return; if (audio.state === 'suspended') audio.resume(); SON.jouer(nom, variante, db, cents);
 }

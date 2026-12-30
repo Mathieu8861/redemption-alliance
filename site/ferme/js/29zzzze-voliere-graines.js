@@ -34,7 +34,7 @@ function servirGrain(id) {
   if (!S_.tofus) { toast('Ta volière est vide : capture d\'abord un Tofu au filet.'); return; }
   if (libres <= 0) { toast('La mangeoire est déjà pleine.'); return; }
   if (n <= 0) { toast('Il te faut ' + p + ' ' + g.nom + ' par repas, un par Tofu : tu en as ' + st + '.', 'alerte'); return; }
-  S_.grange[id] -= n * p; for (let i = 0; i < n; i++) v.file.push(id); son('nourri');
+  S_.grange[id] -= n * p; for (let i = 0; i < n; i++) v.file.push(id); son('grainsTofu');
   toast(n + ' repas ' + de(g.nom) + ' dans la mangeoire : ' + dureeLisible(n * VOLIERE_GRAINES.repas) + ' de plumes' + (grainDe(id).vit > 1 ? ', ' + fmtVit(grainDe(id).vit) + ' plus vite' : '') + '.', 'or');
   sauver(); rendreGrange(); rassemblerTofus(); rendreCasesBulles(); if (modaleOuverte === 'voliere') ouvrirVoliere();
 }

@@ -80,7 +80,7 @@ function servirCereale(id) {
   if (!h.betes.length) { toast('Ton haras est vide : achète d\'abord une Dragodinde.'); return; }
   if (libres <= 0) { toast('La mangeoire est déjà pleine.'); return; }
   if (n <= 0) { toast('Il te faut ' + p + ' ' + g.nom + ' par repas, ' + HARAS.grains + ' par Dragodinde : tu en as ' + st + '.', 'alerte'); return; }
-  S_.grange[id] -= n * p; for (let i = 0; i < n; i++) h.file.push(id); son('nourri');
+  S_.grange[id] -= n * p; for (let i = 0; i < n; i++) h.file.push(id); son('avoine');
   toast(n + ' repas de ' + g.nom + ' dans la mangeoire : ' + dureeLisible(n * HARAS.repas) + ' de crins' + (cereale(id).vit > 1 ? ', vitesse ' + fmtV(cereale(id).vit) : '') + '.', 'or');
   sauver(); rendreGrange(); rendreCasesBulles(); majGrainH(); aTable(); if (modaleOuverte === 'haras') rafraichirH();
 }
