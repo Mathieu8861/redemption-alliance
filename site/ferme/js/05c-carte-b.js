@@ -88,9 +88,17 @@ function carteBHabiller() {
     const im = he.querySelector('img.perso.rendu'); if (im && im.naturalHeight) carteBTaille(im, im.naturalHeight * ECHELLE_HEROS);
   });
 }
+/* LES PERSOS QUI GAGNENT PLUS D'XP (30/12/2026, « pense a mettre sur le launcher les perso qui ont xp x2 quelque part faut que ce soit visible », Mathieu) : le rattrapage
+   (RATTRAPAGE, 06-temps.js) se lit sur la carte, en vert comme la barre d'XP du jeu, collee a la plaque du niveau. data-retard (30-boucle.js) : les niveaux de retard sur le meilleur perso du compte */
+function xpCartes() {
+  if (typeof RATTRAPAGE === 'undefined' || typeof compteTest !== 'function') return; const la = compteTest(), b = RATTRAPAGE.bonus, m = String(1 + b).replace('.', ',');
+  document.querySelectorAll('#accueil-carte .heros[data-retard]').forEach((he) => { const veut = la && +he.dataset.retard >= RATTRAPAGE.ecart, a = he.querySelector('.xp-plus'); if (!veut) { if (a) a.remove(); return; } if (a) return;
+    const z = (he.closest('.carte-b') && he.querySelector('.niv')) || he.querySelector('.stats'); if (!z) return; const s = document.createElement('span'); s.className = 'xp-plus'; s.textContent = b % 1 ? 'XP +' + Math.round(b * 100) + '\u00a0%' : 'XP ×' + m;
+    s.title = 'Ce perso gagne ' + (b % 1 ? Math.round(b * 100) + ' % d’XP en plus' : m + ' fois plus d’XP') + ', tant qu’il a ' + RATTRAPAGE.ecart + ' niveaux de moins que ton meilleur perso.'; z.appendChild(s); });
+}
 /* branche sur l'habillage de l'accueil et sur la taille des portraits (05b-lanceur.js) ; le compte se reconnait parfois apres l'accueil : on repasse */
 (() => {
-  const habiller0 = lanceurHabiller; lanceurHabiller = function () { const r = habiller0.apply(this, arguments); try { carteBHabiller(); } catch (e) { console.warn('carte B', e); } return r; };
+  const habiller0 = lanceurHabiller; lanceurHabiller = function () { const r = habiller0.apply(this, arguments); try { carteBHabiller(); xpCartes(); } catch (e) { console.warn('carte B', e); } return r; };
   const taille0 = lnTaillePortrait; lnTaillePortrait = function (im, h) { if (im && im.closest('.carte-b')) { carteBTaille(im, h); return; } return taille0.apply(this, arguments); };
-  setInterval(() => { try { if (typeof enAccueil === 'undefined' || enAccueil) carteBHabiller(); } catch (e) { /* rien */ } }, 1500);
+  setInterval(() => { try { if (typeof enAccueil === 'undefined' || enAccueil) { carteBHabiller(); xpCartes(); } } catch (e) { /* rien */ } }, 1500);
 })();
