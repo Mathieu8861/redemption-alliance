@@ -44,7 +44,10 @@ COFFRES_SAC.passe = { titre: (d) => (PDC_COFFRES[d.rang] || PDC_COFFRES.rare).no
     if (T0.forge >= 1 || Math.random() < T0.forge) { const n = Math.max(1, Math.round(T0.forge)); runes().forge = (runes().forge || 0) + n; cartes.push({ ico: 'rune-forge', n, t: n > 1 ? 'runes de forgemagie' : 'rune de forgemagie', son: 'quete' }); }
     if (Math.random() < T0.piece) cartes.push(calPieceRare());
     sauver(); rendreHaut(); rendreGrange(); montrerCoffre(rar, T0.nom, 'Passe de combat', cartes, fin); } };
-const pdcIco = (n) => 'assets/icones/' + n + (/^(pepite|potion|pack|pepipass|passe)/.test(n) ? '.webp' : '.png?v=' + VERSION_MODELES);
+/* LES BETES : la meme image que dans le bestiaire (30/12/2026, « quand on voit un boss ou un monstre ca affiche encore les anciens visuels », Mathieu) ; le gardien : celui qui est de garde, a son stade. Ailleurs l'ancienne reste, donc rien ne change pour qui n'a pas le nouveau bestiaire */
+const PDC_BETES = { chafer: 'chafer', 'bouftou-royal': 'royal', moon: 'moon', tofu: 'tofu' };
+function pdcImage(n) { try { const V = window.GARDEVO; if (n === 'newton' && V && V.gevIco) { const l = V.gevActif(); if (l) return V.gevIco(l, V.gevVue(l)); } const M = PDC_BETES[n] && MONSTRES[PDC_BETES[n]]; if (M && /^bx\//.test(M.icone || '')) return 'assets/icones/' + M.icone + '.png?v=' + VERSION_MODELES; } catch (e) { /* l'ancienne */ } return ''; }
+const pdcIco = (n) => pdcImage(n) || 'assets/icones/' + n + (/^(pepite|potion|pack|pepipass|passe)/.test(n) ? '.webp' : '.png?v=' + VERSION_MODELES);
 function pdcObjet(R) { /* ce qu'on montre : { ico, q, t } */
   if (R[0] === 'pep') return { ico: 'pepite', q: '×' + R[1], t: R[1] + ' pépites d\'or' }; if (R[0] === 'coffreP') { const C = PDC_COFFRES[R[1]]; return { ico: pdcCoffre(R[1]), q: C.q, t: C.nom.replace(/^C/, 'un c') }; }
   if (R[0] === 'kamas') { const v = pdcKamas(R[1]); return { ico: 'kama', q: calCourt(v), t: fmt(v) + ' kamas' }; } return calObjet(R); }
