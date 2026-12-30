@@ -25,7 +25,7 @@ function departNoelPossible() {
     else if (!test && m.niveau != null && +m.niveau < NOEL_JEU.niv) manque.push(echapper(m.pseudo) + ' (niveau ' + m.niveau + ')'); });
   if ((g.membres || []).length < 2) return [false, 'Invite au moins un ami.'];
   if (prets.length) manque.push(null); const attend = manque.filter(Boolean);
-  return manque.length ? [false, (attend.length ? 'En attente : ' + attend.join(', ') + '. ' : '') + (prets.length ? prets.join(' et ') + (prets.length > 1 ? ' doivent' : ' doit') + ' toucher «\u00a0Je suis prêt\u00a0» dans Contacts, onglet Groupe.' : '')] : [true, ''];
+  return manque.length ? [false, (attend.length ? 'En attente : ' + attend.join(', ') + '. ' : '') + (prets.length ? prets.join(' et ') + (prets.length > 1 ? ' doivent' : ' doit') + ' toucher le bouton vert «\u00a0Prêt\u00a0», à gauche de ' + (prets.length > 1 ? 'leur' : 'son') + ' écran.' : '')] : [true, ''];
 }
 function remiseNoelMulti() { MULTI.genre = 'arene'; MULTI_C.terre = {}; MULTI_C.etats.clear(); MULTI_C.reflets.clear(); MULTI_C.vu = {}; NOEL_M.prets = {}; MULTI.depart = horlogeJeu.reel(); MULTI.dernier = null; }
 async function lancerNoelGroupe() {

@@ -562,7 +562,7 @@ from{transform: scale(.4); opacity: 0;}
 .panneau.replie h2.pli .chev{transform: rotate(-45deg); margin-bottom: 0;}
 .panneau.replie > :not(h2){display: none !important;}
 .panneau .defile{pointer-events: auto; touch-action: pan-y; display: grid; gap: 5px; align-content: start; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #9c6739 transparent; margin-right: -6px; padding-right: 6px;}
-.hud:has(#toasts > .toast) .commis{opacity: 0; pointer-events: none;}
+.hud:has(#toasts > .toast) .commis, .hud:has(#fil.ouvert) .commis{opacity: 0; pointer-events: none;}
 .commis{transition: opacity .3s; position: absolute; left: 12px; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); max-width: 300px; background: var(--papier); border: 3px solid var(--bord); border-radius: 14px; padding: 7px 10px; box-shadow: 0 4px 0 var(--bord); font-size: .76rem; font-weight: 600;}
 .commis b{font-family: var(--f-titre); font-weight: 400; color: var(--kamas);}
 .toasts{position: absolute; left: 12px; bottom: calc(160px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 6px; width: min(100% - 24px, 300px); align-content: end;}
