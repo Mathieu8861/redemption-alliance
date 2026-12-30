@@ -24,18 +24,18 @@ function pdRegles(L) { for (const r of L) { if (r.cssRules && r.cssRules.length 
 function pdTextes() { for (const f of document.styleSheets) { if (PD.lues.has(f)) continue; if (/telephone-debout/.test(f.href || '')) { PD.lues.add(f); continue; }   /* (ses tailles sont deja choisies) */
   let L = null; try { L = f.cssRules; } catch (e) { /* une feuille d'ailleurs */ } if (L) pdRegles(L); PD.lues.add(f); } }
 /* ---------------- LES FENETRES ---------------- */
-function pdSegs(C, fen) {
-  const V = PD_VUES[fen]; if (!V) return; const ici = C.querySelector(V[0]); if (!ici) return; const cols = V[1] ? [...C.querySelectorAll(V[1])].filter((e) => e.offsetParent || e.hasAttribute('data-pd-cache')) : null; if (cols && cols.length < 2) return;
-  const noms = V[2] || cols.map((c) => { const h = c.querySelector('h3, h4'), t = h && h.firstChild ? h.firstChild.textContent.trim() : ''; return c.matches('.vg-mons') ? 'Monstres' : (t || '?') + (c.querySelector('.vg-ok') ? '\u00a0✓' : ''); }), k = Math.min(PD.vue[fen] || 0, noms.length - 1);
+function pdSegs(C, fen, VUES = PD_VUES, vue = PD.vue) {   /* (VUES et vue : le telephone couche, 29zzzzzzh, a les siens) */
+  const V = VUES[fen]; if (!V) return; const ici = C.querySelector(V[0]); if (!ici) return; const cols = V[1] ? [...C.querySelectorAll(V[1])].filter((e) => e.offsetParent || e.hasAttribute('data-pd-cache')) : null; if (cols && cols.length < 2) return;
+  const noms = V[2] || cols.map((c) => { const h = c.querySelector('h3, h4'), t = h && h.firstChild ? h.firstChild.textContent.trim() : ''; return c.matches('.vg-mons') ? 'Monstres' : (t || '?') + (c.querySelector('.vg-ok') ? '\u00a0✓' : ''); }), k = Math.min(vue[fen] || 0, noms.length - 1);
   let s = ici.previousElementSibling; if (!s || !s.classList.contains('pd-segs')) { s = document.createElement('div'); s.className = 'pd-segs'; s.innerHTML = noms.map((n, i) => '<button type="button" data-pd-vue="' + i + '">' + n + '</button>').join(''); ici.before(s); }
   [...s.children].forEach((b, i) => { if (b.textContent !== noms[i]) b.textContent = noms[i]; const v = String(i === k); if (b.getAttribute('aria-pressed') !== v) b.setAttribute('aria-pressed', v); }); if (cols) cols.forEach((c, i) => c.toggleAttribute('data-pd-cache', i !== k)); if (C.dataset.pdVue !== String(k)) C.dataset.pdVue = k;
 }
-function pdFeuille(C, fen) {
-  const F = PD_FEUILLES[fen], d = F && C.querySelector(F[0]); if (!d) return; d.classList.add('pd-detail'); const oui = PD.feuille === fen; if (d.classList.contains('pd-feuille') === oui) return;
-  d.classList.toggle('pd-feuille', oui); if (oui) { const v = document.createElement('div'), x = document.createElement('button'); v.className = 'pd-voile'; x.className = 'pd-croix'; x.type = 'button'; x.setAttribute('aria-label', 'Fermer la fiche'); d.before(v); d.prepend(x); if (PD.monte) { d.classList.add('pd-monte'); PD.monte = false; } d.scrollTop = 0; }
+function pdFeuille(C, fen, P = PD) {
+  const F = PD_FEUILLES[fen], d = F && C.querySelector(F[0]); if (!d) return; d.classList.add('pd-detail'); const oui = P.feuille === fen; if (d.classList.contains('pd-feuille') === oui) return;
+  d.classList.toggle('pd-feuille', oui); if (oui) { const v = document.createElement('div'), x = document.createElement('button'); v.className = 'pd-voile'; x.className = 'pd-croix'; x.type = 'button'; x.setAttribute('aria-label', 'Fermer la fiche'); d.before(v); d.prepend(x); if (P.monte) { d.classList.add('pd-monte'); P.monte = false; } d.scrollTop = 0; }
   else C.querySelectorAll('.pd-voile, .pd-croix').forEach((e) => e.remove());
 }
-function pdAides(C, fen) { (PD_AIDES[fen] || []).forEach(([q, ou]) => { const p = C.querySelector(q), t = C.querySelector(ou); if (!p || !t || p.hasAttribute('data-pd-cache')) return; p.setAttribute('data-pd-cache', ''); t.insertAdjacentHTML('beforeend', aideQ(p.textContent.trim())); t.lastElementChild.classList.add('pd-q'); }); }
+function pdAides(C, fen, A = PD_AIDES) { (A[fen] || []).forEach(([q, ou]) => { const p = C.querySelector(q), t = C.querySelector(ou); if (!p || !t || p.hasAttribute('data-pd-cache')) return; p.setAttribute('data-pd-cache', ''); t.insertAdjacentHTML('beforeend', aideQ(p.textContent.trim())); t.lastElementChild.classList.add('pd-q'); }); }
 function pdPoser() {
   const M = $('modale'), C = $('carte'); if (!pdIci() || !M.classList.contains('ouverte')) { if (PD.fen !== null) pdRanger(C); return; }
   pdTextes(); const fen = modaleOuverte, neuve = PD.fen !== fen; if (neuve) { PD.fen = fen; PD.vue[fen] = 0; delete C.dataset.pdVue; C.classList.remove('pd-plein'); if (PD.feuille !== fen) PD.feuille = ''; }
