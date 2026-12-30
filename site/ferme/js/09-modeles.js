@@ -287,16 +287,19 @@ function fumerCheminee(bat, n, ici) { /* (ici : une autre cheminee que celle de 
   const p = ici || FUMEE_GRANGE[n]; if (!p) return null;
   const g = new T.Group(); g.position.copy(p); bat.add(g);
   for (let k = 0; k < N_BOUFFEES; k++) { const m = new T.Mesh(new T.IcosahedronGeometry(1, 1), new T.MeshToonMaterial({ color: '#f4f1ea', gradientMap: grad, transparent: true, depthWrite: false })); m.castShadow = false; m.userData.k = k; g.add(m); }
-  fumeesCheminee.push(g); return g;
+  bougerBouffees(g, 0); fumeesCheminee.push(g); return g; /* (30/12/2026, « la cheminee de la grange fait une grosse bulle blanche sur le toit qui reste bloquee » : posees a leur place des la creation, jamais six boules de taille 1 en attente d'une image) */
 }
 function animerFumees(s) {
-  fumeesCheminee.forEach((g) => g.children.forEach((m) => {
+  fumeesCheminee.forEach((g) => bougerBouffees(g, s));
+}
+function bougerBouffees(g, s) {
+  g.children.forEach((m) => {
     const t = (s * 0.32 + m.userData.k / N_BOUFFEES) % 1, e = 1 - Math.pow(1 - t, 1.6); /* (vite a la sortie, puis elle ralentit en montant) */
     const v = (m.userData.k * 0.618) % 1; /* (chaque bouffee a sa taille et sa derive : pas une colonne de boules toutes pareilles) */
     m.position.set(e * (0.45 + 0.3 * v) + Math.sin(s * 1.3 + m.userData.k * 2.1) * 0.08 * t, e * (1.6 + 0.4 * v), -e * 0.18 + Math.cos(s * 1.1 + m.userData.k) * 0.07 * t);
     m.scale.setScalar((0.11 + 0.3 * e) * (0.8 + 0.4 * v)); m.rotation.y = m.userData.k + t * 1.5;
     m.material.opacity = Math.min(1, t / 0.06) * (1 - Math.max(0, (t - 0.45) / 0.55)) * 0.92;
-  }));
+  });
 }
 const BAS_TOUR = [0, 0, 0, 0, 0], ECH_TOUR = 0.72;
 function modelesNiveaux(G) {

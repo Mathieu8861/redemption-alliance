@@ -107,7 +107,7 @@ function dessinerImage(t) {
   if (!enAccueil && elevVise != null) { const d = elevVise - elevCam; if (Math.abs(d) < 0.002) { elevCam = elevVise; elevVise = null; } else elevCam += d * 0.18; placerCamera(); } /* (R : l'inclinaison revient en douceur, 09/11/2026) */
   if (!reduit && !enPause) {
     errer(Math.min(0.05, (t - (boucle.t1 || t)) / 1000), s);
-    const decorVif = GRAPH.decor !== false; /* (reglages graphiques : sans les animations du decor, les nuages, le marchand, l'eau, la fumee et le vent ne bougent plus ; les betes et les combats, si) */
+    const decorVif = GRAPH.decor !== false; /* (reglages graphiques : sans les animations du decor, les nuages, le marchand, l'eau et le vent ne bougent plus ; les betes et les combats, si) */
     if (decorVif) nuages.forEach((n, k) => { n.position.x += Math.sin(s * 0.2 + k) * 0.002; });
     const dtv = Math.min(0.05, (t - (boucle.t1 || t)) / 1000); /* les Tofus picorent, regardent autour d'eux, font quelques pas (14f-tofus.js) */
     Object.values(casesDyn).forEach((g) => g.children.forEach((o) => { if (o.userData && o.userData.tofu) vieTofu(o, dtv, VIE_CHAMP); }));
@@ -119,7 +119,7 @@ function dessinerImage(t) {
   const cache = typeof omCache === 'function' && omCache(); if (!cache) surveillerFluidite((t - (boucle.t1 || t)) / 1000); /* (cache : l'ouverture d'un coffre couvre tout l'ecran, 29m-ouverture-coffre.js ; l'ile n'est plus dessinee derriere, 29/12/2026) */
   let dtb = Math.min(0.05, (t - (boucle.t1 || t)) / 1000); if (ARRET.t > 0 && !enPause) { ARRET.t -= dtb; dtb /= 12; } /* (l'image figee d'un gros coup : le temps passe 12 fois moins vite, 22b-effets.js, 04/11/2026) */
   if (!enPause) { try { deplacerVoleur(dtb, s); viserArbalete(dtb, s); majTours(dtb, s); majEpouvantail(dtb, s); majBouclier(dtb, s); majTofuDore(); animerLeurre(s);
-    majCombat(dtb, s); marcher(dtb, s); if (typeof majPluie === 'function') majPluie(dtb); /* (la pluie a l'essai du palier 11, 14j-pluie.js) */ majNuitFerme(dtb); majLumieresBat(dtb, s); tenirEpee(); majMeute(s); majPassifs(dtb); animerAttaque(dtb); majEffets(dtb); animerFeux(dtb); if (GRAPH.decor !== false) animerFumees(s); animerOmeho(dtb, s); majGardien(dtb, s); animerIleBoss(dtb); animerDecorVivant(dtb); if (GRAPH.decor !== false) { animerCascade(dtb); animerFontaines(dtb, s); } animerLanternes(s); if (typeof majVraiesLumieres === 'function') majVraiesLumieres(dtb); /* (les vraies lumieres a l'essai, 14k-lumieres.js) */ }
+    majCombat(dtb, s); marcher(dtb, s); if (typeof majPluie === 'function') majPluie(dtb); /* (la pluie a l'essai du palier 11, 14j-pluie.js) */ majNuitFerme(dtb); majLumieresBat(dtb, s); tenirEpee(); majMeute(s); majPassifs(dtb); animerAttaque(dtb); majEffets(dtb); animerFeux(dtb); animerFumees(s); /* (meme sans les animations du decor : six petites boules, et figees elles faisaient une grosse bulle, 30/12/2026) */ animerOmeho(dtb, s); majGardien(dtb, s); animerIleBoss(dtb); animerDecorVivant(dtb); if (GRAPH.decor !== false) { animerCascade(dtb); animerFontaines(dtb, s); } animerLanternes(s); if (typeof majVraiesLumieres === 'function') majVraiesLumieres(dtb); /* (les vraies lumieres a l'essai, 14k-lumieres.js) */ }
     catch (err) { erreurBoucle(err); } } boucle.t1 = t; /* (en pause : la scene reste affichee, plus rien ne bouge) */
   if (cache) return;
   vent.mettreAJour(reduit || GRAPH.decor === false ? 0 : s); dessinerCiel(reduit ? 0 : s); /* (decor fige : le ciel n'est redessine que s'il change, 10-ciel.js) */

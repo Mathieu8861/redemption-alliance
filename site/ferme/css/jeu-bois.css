@@ -5,7 +5,7 @@ body.sorts-base{--taille-sort: clamp(36px, calc((100vw - 170px) / 7), 62px);}
 *{box-sizing: border-box;}
 html, body{margin: 0; height: 100%; overflow: hidden; color: var(--encre); font: 800 14px/1.3 var(--f-texte); touch-action: none; background: linear-gradient(180deg, var(--ciel-haut) 0%, #224859 45%, var(--ciel-bas) 100%);}
 canvas{display: block;}
-button{font: inherit; color: inherit; cursor: pointer;}
+button{font: inherit; color: inherit; cursor: pointer; padding: 1px 6px;}
 [hidden]{display: none !important;}
 .pic.leg{background: radial-gradient(circle at 50% 45%, #592259, #3f2259) !important; box-shadow: 0 0 0 3px #8e44d6, 0 0 12px rgba(160, 80, 230, .55);}
 #hud.au-casino .actions, #hud.au-casino .commis{display: none !important;}
@@ -674,7 +674,7 @@ from{transform: scale(.8); opacity: 0;}
  }
 .modale{position: fixed; inset: 0; background: rgba(36, 49, 28, .45); display: none; place-items: center; padding: 14px; pointer-events: auto; z-index: 5;}
 .modale.ouverte{display: grid;}
-.carte{width: min(100%, 460px); max-height: 86vh; overflow: auto; background: var(--papier); border: 3px solid var(--bord); border-radius: 18px; box-shadow: 0 6px 0 var(--bord); padding: 14px;}
+.carte{width: min(100%, 460px); max-height: 86vh; overflow: hidden auto; background: var(--papier); border: 3px solid var(--bord); border-radius: 18px; box-shadow: 0 6px 0 var(--bord); padding: 14px;}
 .carte.large{width: min(100%, 740px);}
 .carte.grange{width: min(100%, 920px);}
 .carte.bestiaire{width: min(100%, 1000px);}
@@ -3778,8 +3778,8 @@ button.arn-etat.enc-tout:hover{background: #2e4022;}
 .nv-titre{display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;}
 .nv-titre b{font-size: .92rem;}
 .nv-titre span{font-size: .72rem; opacity: .75; text-transform: uppercase; letter-spacing: .04em;}
-.nv-notes{display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px;}
-.nv-n{height: 36px; border-radius: 10px; border: 2px solid hsl(var(--h) 62% 40%); background: hsl(var(--h) 58% 34% / .8); text-shadow: 0 1px 2px rgba(0, 0, 0, .5); color: #fff; font: 800 .95rem/1 var(--f-titre, var(--f-texte)); cursor: pointer; transition: transform .12s, background .12s, box-shadow .12s;}
+.nv-notes{display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 5px;}
+.nv-n{height: 36px; padding: 0; border-radius: 10px; border: 2px solid hsl(var(--h) 62% 40%); background: hsl(var(--h) 58% 34% / .8); text-shadow: 0 1px 2px rgba(0, 0, 0, .5); color: #fff; font: 800 .95rem/1 var(--f-titre, var(--f-texte)); cursor: pointer; transition: transform .12s, background .12s, box-shadow .12s;}
 .nv-n:hover{transform: translateY(-2px); background: hsl(var(--h) 60% 38% / .8);}
 .nv-n.choisi{background: hsl(var(--h) 70% 45%); border-color: #fff4d6; box-shadow: 0 0 0 2px hsl(var(--h) 70% 45% / .45), 0 4px 10px hsl(var(--h) 70% 30% / .5); transform: translateY(-2px) scale(1.06);}
 .nv-echelle{display: flex; justify-content: space-between; margin: 5px 2px 8px; font-size: .7rem; opacity: .8;}
@@ -3796,7 +3796,7 @@ button.arn-etat.enc-tout:hover{background: #2e4022;}
 40%, 80%{transform: translateX(6px);}
  }
 @media (max-width: 520px) {
-.nv-notes{grid-template-columns: repeat(5, 1fr);}
+.nv-notes{grid-template-columns: repeat(5, minmax(0, 1fr));}
 .nv-n{height: 40px;}
 .nv-echelle{justify-content: center; gap: 4px 12px; flex-wrap: wrap;}
  }
