@@ -478,6 +478,8 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .vg-neuf { position: absolute; top: -8px; right: -6px; font: 800 .62rem/1 var(--f-texte); font-style: normal; background: #3a3c42; border: 2px solid var(--bord); border-radius: 999px; padding: 3px 6px; }
 .vg-fiche { display: inline-flex; align-items: center; gap: 3px; font-size: .64rem; font-weight: 800; color: #a9adb5; margin-top: 2px; } .vg-fiche .pc { width: 13px; height: 13px; }
 .btn-bestiaire .btn { display: inline-flex; align-items: center; gap: 6px; } .btn-bestiaire .pc { width: 18px; height: 18px; }
+/* (30/12/2026, « les mobs sont dans le bestiaire ? », Mathieu) sur ordinateur, la fiche suit la liste : on touchait un monstre du bas et la sienne restait tout en haut, hors de l'ecran */
+@media (min-width: 761px) { .carte.bestiaire .bx-droite { position: sticky; top: 4px; max-height: calc(85vh - 40px); overflow: hidden auto; overscroll-behavior: contain; } }
 @media (max-width: 760px) { .bx-corps { grid-template-columns: 1fr; } .bx-grille { grid-template-columns: repeat(5, 1fr); } .bx-stats { grid-template-columns: repeat(2, 1fr); } }
 .carte.grange h2 { gap: 10px; } .gr-valeur { font: 800 .78rem/1.2 var(--f-texte); color: #a9adb5; margin-right: auto; } .gr-valeur b { color: var(--kamas); }
 .gr-corps { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 16px; align-items: start; }

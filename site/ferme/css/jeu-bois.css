@@ -763,6 +763,9 @@ from{transform: scale(.8); opacity: 0;}
 .vg-fiche .pc{width: 13px; height: 13px;}
 .btn-bestiaire .btn{display: inline-flex; align-items: center; gap: 6px;}
 .btn-bestiaire .pc{width: 18px; height: 18px;}
+@media (min-width: 761px) {
+.carte.bestiaire .bx-droite{position: sticky; top: 4px; max-height: calc(85vh - 40px); overflow: hidden auto; overscroll-behavior: contain;}
+ }
 @media (max-width: 760px) {
 .bx-corps{grid-template-columns: 1fr;}
 .bx-grille{grid-template-columns: repeat(5, 1fr);}
@@ -4785,3 +4788,5 @@ body.da-bois .ev-case.possible { border-color: #8fd16a; } body.da-bois .ev-case:
 :where(.id-a) :where(.carte > h2:first-child button[data-fermer], .carte .fp-tete button[data-fermer], .ec-fermer, .sk-fermer) { position: relative; }
 .id-a :is(.carte > h2:first-child button[data-fermer], .carte .fp-tete button[data-fermer], .ec-fermer, .sk-fermer) { padding: 0; font-size: 0; }
 .id-a :is(.carte > h2:first-child button[data-fermer], .carte .fp-tete button[data-fermer], .ec-fermer, .sk-fermer)::before { content: ''; position: absolute; inset: 0; margin: auto; width: 15px; height: 15px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 15'%3E%3Cpath d='M2.4 2.4l10.2 10.2M12.6 2.4L2.4 12.6' stroke='%23fff' stroke-width='3.3' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat; }
+/* (30/12/2026 : gris sur bois, on ne le lisait pas) */
+:is(.pk-aide, .bj-vide, .bj-titre small) { color: #d9c7a4; }
