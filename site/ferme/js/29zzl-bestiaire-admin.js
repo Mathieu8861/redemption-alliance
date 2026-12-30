@@ -43,9 +43,16 @@ const RM_CHAMPS = {
   protegeX: ['Bouclier de cristal : dégâts en moins', 'pct'], pierre: ['Peau de pierre : toutes les', 's'], pierreX: ['Peau de pierre : dégâts en moins', 'pct'], pierreT: ['Peau de pierre : dure', 's'],
   carapaceX: ['Carapace : dégâts en moins', 'pct'], carapaceT: ['Carapace : dure', 's'], revitPv: ['Se relève : avec', 'pct', 'part de sa vie'],
   'poison.0': ['T’empoisonne : part de ta vie par seconde', 'pct'], 'poison.1': ['T’empoisonne : dure', 's'], 'poisonFixe.0': ['Morsure empoisonnée : dégâts par seconde', 'n'], 'poisonFixe.1': ['Morsure empoisonnée : dure', 's'],
+  /* (30/12/2026, « partVie, c'est quoi ? », Mathieu : tout réglage montré ici a un nom en clair ; à vérifier avec traces/chargement/plans-gg-noms-reglages.js quand un monstre reçoit un nouveau chiffre) */
+  partVie: ['Sort au sol pas esquivé : coûte au moins', 'pct', 'part de la vie du joueur, même avec un gros équipement ; 0 = jamais de minimum'], appelLoin: ['Attraction : te pose à', 'cases', 'devant lui'],
+  'mesureTk.vit': ['Mesure de guerre : vitesse de marche', 'x', '1,3 = 30 % plus vite'], 'mesureTk.coups': ['Mesure de guerre : vitesse des coups', 'x', '1,3 = coups 30 % plus rapides'], 'saigne.max': ['Saignement : plaies à la fois au plus', 'n'], 'saigne.pct': ['Saignement : part de ta vie par seconde', 'pct', 'pour chaque plaie'],
+  'ponte.n': ['Ponte : œufs', 'n'], 'ponte.max': ['Ponte : œufs et petits au plus', 'n'], 'totems.n': ['Totems : nombre', 'n'], 'crachat.n': ['Crachat : boules d’un coup', 'n'], 'crachat.ecart': ['Crachat : écart entre les boules', 'cases'], 'bombardement.ecart': ['Bombardement : écart entre les bombes', 'cases'], 'bombardement.n': ['Bombardement : bombes', 'n'],
+  'salve.n': ['Salve : tirs d’affilée', 'n'], 'salve.ecart': ['Salve : temps entre deux tirs', 's'], 'salve.x': ['Salve : dégâts d’un tir', 'x'], 'ultime.n': ['Nuit et météorites : météorites', 'n'], 'grappin.min': ['Grappin : seulement à plus de', 'cases'], 'grappin.max': ['Grappin : portée', 'cases'],
+  'meche.pres': ['Explosion : il s’allume à moins de', 'cases'], 'meche.allies': ['Explosion : blesse aussi les monstres autour', 'pct', 'part de leur vie'], 'dosGM.x2': ['Second coup : dégâts', 'x'], 'dosGM.portee': ['Second coup : si tu es à moins de', 'cases'], 'dosGM.repli': ['Second coup : puis il bondit à', 'cases'],
+  'bulleGM.part': ['Bulle : dégâts en moins', 'pct'], 'wabKit.phase.vague': ['Phases : une vague de renforts toutes les', 's'], 'goulKit.pause': ['Kit : pause entre deux sorts', 's'], 'goulKit.carapace': ['Carapace : dégâts en moins sur ses écailles', 'pct'],
   souffle: ['Souffle : toutes les', 's'], souffleR: ['Souffle : longueur', 'cases'], souffleOuv: ['Souffle : ouverture du cône', 'n', 'demi-angle en radians'], souffleSol: ['Souffle : sol en feu pendant', 's'], soufflePrepa: ['Souffle : temps pour esquiver', 's']
 };
-const RM_GROUPES = { jet: 'Jet', tourbillon: 'Tourbillon', faille: 'Faille', malefice: 'Maléfice', epinesVolee: 'Volée d’épines', reincarnation: 'Réincarnation', lanceLoin: 'Lance d’os de loin', seismeCentre: 'Séisme', normal: 'Mode normal', sortsX: 'Dégâts des sorts',
+const RM_GROUPES = { boomerang: 'Boomerang', ultime: 'Nuit et météorites', crachat: 'Crachat', ponte: 'Ponte', totems: 'Totems', saigne: 'Saignement', obus: 'Obus', salve: 'Salve', grappin: 'Grappin', bombardement: 'Bombardement', meche: 'Explosion', mesureTk: 'Mesure de guerre', goulKit: 'Kit', bulleGM: 'Bulle', dosGM: 'Second coup', jet: 'Jet', tourbillon: 'Tourbillon', faille: 'Faille', malefice: 'Maléfice', epinesVolee: 'Volée d’épines', reincarnation: 'Réincarnation', lanceLoin: 'Lance d’os de loin', seismeCentre: 'Séisme', normal: 'Mode normal', sortsX: 'Dégâts des sorts',
   bain: 'Bain de boue', marteauMoon: 'Marteau de Moon', affaibli: 'À genoux', lanceVent: 'Lance de vent', tornades: 'Tornades', geyserRage: 'Geysers de rage', invoque: 'Invocation', racines: 'Racines', lianes: 'Lianes', pluieGlands: 'Pluie de glands',
   enfouit: 'Enfouissement', enracine: 'Enracinement', regard: 'Regard', tempete: 'Tempête', avale: 'Avale', lancer: 'Lancer de Tronknyde', tirLoin: 'Tir de loin', titan: 'Titan',
   dard: 'Dard', pinces: 'Pinces', balayage: 'Balayage', venin: 'Pluie de venin', tambour: 'Tambour de guerre', noix: 'Pluie de noix de coco', geysers: 'Geysers de fange', boufcouls: 'Ruée des Boufcouls', anneaux: 'Anneaux de fumée', bondFumee: 'Nuage du bond', scorpKit: 'Kit', wabKit: 'Kit du Docteur',
@@ -66,8 +73,20 @@ const RM_SOUS = { periode: ['toutes les', 's'], R: ['rayon', 'cases'], breche: [
   vTour: ['vitesse en tournant', 'x'], vAssaut: ['vitesse d’assaut', 'n'], avance: ['avance', 'n'], tourne: ['tourne', 'n'], arret: ['arrêt', 's'], toucher: ['touche', 'n'], cac: ['au contact', 'n'], tir: ['de loin', 'n'], puissance: ['puissance', 'x'], base: ['de base', 'n'],
   parJoueur: ['par joueur', 'n'], parDeuxJoueurs: ['par deux joueurs', 'n'], maxParJoueur: ['au plus par joueur', 'n'], taille: ['taille', 'x'], cadenceTir: ['tirs plus rapides', 'x'], degats: ['dégâts', 'n'], lent: ['ralenti pendant', 's'], jet: ['jet', 'n'], retour: ['retour', 's'],
   tire: ['tire', 'n'], poing: ['coup de poing', 'n'], prepaPoing: ['poing : temps pour esquiver', 's'], rPoing: ['poing : rayon', 'cases'], ouvPoing: ['poing : ouverture', 'n'], maudit: ['maudit', 'x'], plusRebond: ['rebond en plus', 'n'], decale: ['décalage entre deux bandes', 's'] };
+/* LES SORTS RANGÉS EN LISTE (30/12/2026, « dans le bestiaire admin j'ai pas le droit d'avoir les sorts des monstres ? les nouveaux monstres ? », Mathieu) : depuis les rats du palier 12, les
+   sorts d'un monstre sont une liste de fiches (sortsR, 27z-rats-p12.js) ; l'admin ne lisait que les réglages posés un par un. Chaque sort a son bloc, à son nom. Dans un réglage, un sort porte
+   son nom et pas son rang (« sortsR.bond.x ») : en ajouter un ne déplace pas les réglages des autres.
+   LES MÉCANIQUES (RM_MECAS) : ce qu'un boss fait en plus de ses sorts, et dont les chiffres vivent dans les règles de son lieu. { type : { cle : { nom, pic, o : ces règles, L : { chemin : [nom, unité, aide] } } } } */
+const RM_SORTS_R = { periode: ['toutes les', 's'], prepa: ['temps pour esquiver', 's'], x: ['dégâts', 'x'], R: ['rayon', 'cases'], R0: ['centre sans danger : rayon', 'cases'], L: ['longueur', 'cases'], larg: ['largeur', 'cases'], ouv: ['ouverture', 'n', 'de chaque côté, en radians : 1 = 57 degrés'], n: ['nombre', 'n'], ecart: ['écart', 'n'],
+  max: ['seulement à moins de', 'cases'], min: ['seulement à plus de', 'cases'], repousse: ['te repousse de', 'cases'], ralentit: ['te ralentit pendant', 's'], assomme: ['t’étourdit pendant', 's'], colle: ['te retient pendant', 's'], duree: ['sa flaque reste', 's'], pas: ['distance entre deux impacts', 'cases'], suite: ['temps entre deux impacts', 's'],
+  rr: ['distance autour de toi', 'cases'], double: ['passage suivant après', 's'], vise: ['vise là où tu cours', 'pct', '0 = à tes pieds, 100 = pile là où tu vas'], sous: ['seulement sous', 'pct', 'part de sa vie'], decale: ['temps entre deux tirs', 's'], dans: ['part après', 's'], pause: ['pause avant', 's'] };
+const rmSlug = (n) => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const rmCleSort = (L, i) => { const c = rmSlug(L[i] && L[i].nom) || 's' + i; return L.findIndex((S) => rmSlug(S && S.nom) === c) === i ? c : c + '-' + (i + 1); }, rmRangSort = (L, c) => Array.isArray(L) ? L.findIndex((S, i) => rmCleSort(L, i) === c) : -1;
+const RM_MECAS = {}, rmMeca = (t, p) => { const k = p.split('.'), M = k[0] === 'meca' && RM_MECAS[t] && RM_MECAS[t][k[1]]; return M ? { M, c: k.slice(2) } : null; };
+const rmMecaLire = (t, p) => { const Q = rmMeca(t, p); if (!Q) return undefined; let o = Q.M.o; Q.c.forEach((k) => { o = o == null ? undefined : o[k]; }); return o; };
+const rmMecaPoser = (t, p, v) => { const Q = rmMeca(t, p); if (!Q) return; let o = Q.M.o; Q.c.slice(0, -1).forEach((k) => { o = o == null ? undefined : o[k]; }); if (o && typeof o === 'object') o[Q.c[Q.c.length - 1]] = v; }; /* (ces règles sont lues en direct par le combat : écrites sur place) */
 const RM_KITS = new Set(['scorpKit', 'titan', 'wabKit']); /* (des sorts ranges dans un kit : Scorpal, le titan de Moon et du Dragon Cochon, le Docteur Wabbenstein ; leurs chiffres jusqu'a quatre niveaux) */
-const RM_CACHES = new Set(['vagueIle', 'ombre', 'vol', 'battements', 'feuTaille', 'haut', 'taille', 'basCorps', 'titan', 'iconeIle']); /* (l'allure, pas le jeu) */
+const RM_CACHES = new Set(['porteeV1', 'galop', 'joueursSimu', 'vagueIle', 'ombre', 'vol', 'battements', 'feuTaille', 'haut', 'taille', 'basCorps', 'titan', 'iconeIle']); /* (l'allure, pas le jeu) */
 /* les reglages que le combat lit pour chaque monstre meme quand sa fiche ne les donne pas (leur valeur par defaut entre parentheses dans le code) */
 const RM_FACULTATIFS = (d) => [(d.charge || d.pique) && ['chargePrepa', d.boss ? ESQUIVE.grandeCharge : ESQUIVE.charge], d.bondit && ['bondPrepa', ESQUIVE.bond], d.seisme && ['seismeDuree', 1.3], d.souffle && ['soufflePrepa', 1.0],
   /* (10/12/2026, « rajoute le fait qu'on puisse aussi modifier les degats des sorts, la pour la charge j'ai pas », Mathieu, sur le Drakoalak : les degats propres
@@ -84,21 +103,26 @@ const RM_FACULTATIFS = (d) => [(d.charge || d.pique) && ['chargePrepa', d.boss ?
 
 /* ---------- lire et poser les reglages ---------- */
 const rmSimple = (o) => !!o && typeof o === 'object' && Object.getPrototypeOf(o) === Object.prototype;
-function rmBase(t) { const d = MONSTRES[t], O = RM_ORIG[t] || {}, base = {}; Object.keys(d).forEach((k) => { base[k] = (('@' + k) in O) ? O['@' + k].v : (k in O ? O[k].v : d[k]); }); Object.keys(O).forEach((k) => { if (k[0] !== '@' && !(k in base)) base[k] = O[k].v; }); return base; } /* (sa fiche d'origine, sans les reglages poses) */
+function rmBase(t) { const d = MONSTRES[t], O = RM_ORIG[t] || {}, base = {}; Object.keys(d).forEach((k) => { base[k] = (('@' + k) in O) ? O['@' + k].v : (k in O ? O[k].v : d[k]); }); Object.keys(O).forEach((k) => { if (k[0] !== '@' && !k.startsWith('meca.') && !(k in base)) base[k] = O[k].v; }); return base; } /* (sa fiche d'origine, sans les reglages poses) */
 const rmFeuilles = (o, pre, prof, f) => Object.keys(o).forEach((s) => { const w = o[s], p = pre + '.' + s; if (typeof w === 'number') f(p, w); else if (prof > 1 && rmSimple(w)) rmFeuilles(w, p, prof - 1, f); });
-const rmCopie = (o) => Array.isArray(o) ? o.slice() : rmSimple(o) ? Object.keys(o).reduce((a, k) => { a[k] = rmCopie(o[k]); return a; }, {}) : o; /* (un sort et ses sous-parties, avant d'en changer un chiffre) */
+const rmCopie = (o) => Array.isArray(o) ? o.map(rmCopie) : rmSimple(o) ? Object.keys(o).reduce((a, k) => { a[k] = rmCopie(o[k]); return a; }, {}) : o; /* (un sort et ses sous-parties, avant d'en changer un chiffre) */
 function rmChamps(t) { /* les reglages modifiables d'un monstre, dans leur ordre, avec leur valeur d'origine */
   const d = MONSTRES[t]; if (!d) return []; const L = [], vu = new Set(), voir = (p, v0) => { if (vu.has(p) || typeof v0 !== 'number' || !isFinite(v0)) return; vu.add(p); L.push({ p, v0 }); };
   const base = rmBase(t);
   Object.keys(base).forEach((k) => { const v = base[k]; if (RM_CACHES.has(k) || k === 'pv' || k === 'deg') return;
+    if (k === 'sortsR' && Array.isArray(v)) { v.forEach((S, i) => { const pre = 'sortsR.' + rmCleSort(v, i) + '.', va = (o, q) => Object.keys(o).forEach((c) => { const w = o[c]; if (typeof w === 'number') { if (c in RM_SORTS_R) voir(q + c, w); } else if (w && typeof w === 'object') va(w, q + c + '.'); }); va(S, pre); }); return; } /* (les sorts rangés en liste, chacun à son nom) */
     if (typeof v === 'number') voir(k, v); else if (v && typeof v === 'object' && !Array.isArray(v)) rmFeuilles(v, k, k === 'normal' ? 2 : RM_KITS.has(k) ? 3 : 1, voir); }); /* (le mode normal d'un boss : ses sorts entiers aussi, la Volee d'epines et la Reincarnation du Chafer Cuirasse ; un kit, jusqu'a quatre niveaux) */
   RM_FACULTATIFS(base).forEach(([p, def]) => { if (!vu.has(p) && (p !== 'rappelDif' || rmDeuxModes(t))) { vu.add(p); L.push({ p, v0: def, defaut: true }); } });
+  { const M = RM_MECAS[t], O = RM_ORIG[t] || {}; if (M) Object.keys(M).forEach((g) => Object.keys(M[g].L).forEach((c) => { const p = 'meca.' + g + '.' + c; voir(p, p in O ? O[p].v : rmMecaLire(t, p)); })); } /* (les mécaniques d'un boss) */
   const fin = (c) => /^(rage|renforts|troupe|rappel)/.test(c.p) ? 1 : 0; L.sort((a, b) => fin(a) - fin(b)); /* (la rage et les renforts en dernier, ensemble) */
   return L;
 }
 function rmEtiquette(t, p) { /* le nom d'un reglage, en clair (un reglage du mode normal porte le nom du meme reglage : les onglets Normal / Difficile les separent) */
   if (p.startsWith('normal.')) return rmEtiquette(t, p.slice(7)); if (p.startsWith('ile.')) return rmEtiquette(t, p.slice(4));
   const d = MONSTRES[t], k = p.split('.');
+  if (k[0] === 'meca') { const Q = rmMeca(t, p), E = Q && Q.M.L[Q.c.join('.')]; return E ? [Q.M.nom + ' : ' + E[0], E[1], E[2] || ''] : [p, 'n', 'réglage avancé']; }
+  if (k[0] === 'sortsR') { const L = d.sortsR || [], S = L[rmRangSort(L, k[1])] || {}, c = k[k.length - 1]; let E = RM_SORTS_R[c] || [c, 'n']; if (c === 'ecart' && S.forme === 'pluie') E = ['écart entre les impacts', 'cases']; if (c === 'ecart' && S.forme === 'eventail') E = ['écart entre deux bandes', 'n', 'en radians : 1 = 57 degrés']; if (c === 'n') E = [S.forme === 'eventail' ? 'bandes' : S.forme === 'croix' ? 'branches' : 'impacts', 'n'];
+    const rang = k.length > 3 ? (k[2] === 'etapes' ? 'coup ' + (+k[3] + 1) : k[2] === 'enchaine' ? 'coup ' + (+k[3] + 2) : 'onde ' + ((/^\d+$/.test(k[3]) ? +k[3] : 0) + 2)) + ' : ' : ''; return [(S.nom || k[1]) + ' : ' + rang + E[0], E[1], E[2] || '']; }
   if (RM_KITS.has(k[0]) && k.length >= 3 && !RM_CHAMPS[p]) { const s = RM_SOUS[k[k.length - 1]] || [k[k.length - 1], 'n']; return [(RM_GROUPES[k[1]] || k[1]) + ' : ' + (k.length === 4 ? k[2] + ' : ' : '') + s[0], s[1], '']; }
   if (RM_CHAMPS[p]) { const c = RM_CHAMPS[p]; let nom = c[0]; if (p === 'seisme' || p.startsWith('seisme')) nom = nom.replace('Séisme', d.seismeNom || 'Séisme'); return [nom, c[1], c[2] || '']; }
   if (k.length === 2) { const g = d[k[0]] || {}, G = g.nom || RM_GROUPES[k[0]] || k[0], s = (k[0] === 'pluieGlands' && k[1] === 'lance') ? ['temps du lancer', 's'] : (k[0] === 'pluieGlands' && k[1] === 'pousse') ? ['un gland germe en', 's'] : (k[0] === 'enracine' && k[1] === 'pousse') ? ['un nœud repousse en', 's'] : RM_SOUS[k[1]] || [k[1], 'n'];
@@ -122,7 +146,7 @@ function rmModeDe(t, p) { /* 'normal', 'difficile' ou 'deux' (le meme reglage da
    de marche sur l'ile, rage de l'ile a part), rappelIle (ses renforts, R.rappel). Un boss qui ne vit que sur l'ile (Scorpal) n'a que cet onglet */
 const rmColossal = (t) => { const d = MONSTRES[t]; return !!d && !!d.boss && !d.demi && (ROTATION_ILE_BOSS.includes(t) || t in RENFORT_ILE || t in RENFORT_ILE_ESSAI || !!d.vagueIle); };
 const rmModes = (t) => (rmDeuxModes(t) ? ['normal', 'difficile'] : []).concat(rmColossal(t) ? ['colossal'] : []);
-const RM_ILE_SANS = /^(normal\.|rappel$|rappelDif$|rage(Seuil|Coups|Sorts)$|vitesse$)/; /* (sur l'ile : pas de fiche « normal », la rage de l'ile remplace la sienne, sa vitesse et ses renforts ont leur case) */
+const RM_ILE_SANS = /^(sortsR\.|meca\.|normal\.|rappel$|rappelDif$|rage(Seuil|Coups|Sorts)$|vitesse$)/; /* (sur l'ile : pas de fiche « normal », la rage de l'ile remplace la sienne, sa vitesse et ses renforts ont leur case) */
 function rmChampsIle(t) { /* les reglages du boss colossal : sa fiche d'origine, et ses renforts de l'ile par-dessus */
   const d = MONSTRES[t]; if (!d || !rmColossal(t)) return []; const base = rmBase(t), R = renfortIle(t) || {}, Rd = R.d || {}, L = [], vu = new Set();
   const dans = (o, k) => { for (let i = 0; i < k.length && o != null; i++) o = o[k[i]]; return o; }, lire = (p) => { const k = p.split('.'), a = dans(Rd, k); return typeof a === 'number' ? a : dans(base, k); };
@@ -157,7 +181,7 @@ function rmAvecIle(t, A, fn) { /* sa fiche avec ses renforts de l'ile, poses le 
   try { return fn(); } finally { Object.keys(sv).forEach((k) => { if (sv[k][0]) d[k] = sv[k][1]; else delete d[k]; }); }
 }
 /* LE RANGEMENT EN BLOCS (05/12/2026, « range chaque sort dans des blocs : la partie caracteristiques d'un cote, un sort par un sort, la c'est un peu le bazar », Mathieu) */
-const RM_CARAC = new Set(['degIle', 'vitesseIle', 'coupDuree', 'elanCoup', 'corps', 'coinceDelai', 'engage', 'volVie', 'vole', 'sentLeSang', 'eauSoin', 'cadence', 'vitesse', 'portee', 'armure', 'autoX', 'casse', 'degSort', 'aggroR', 'vivacite', 'repousse', 'garde', 'bucheron']); /* (« ralentit » a son bloc, avec son ralentissement, 10/12/2026) */
+const RM_CARAC = new Set(['degIle', 'vitesseIle', 'coupDuree', 'elanCoup', 'corps', 'coinceDelai', 'engage', 'volVie', 'vole', 'sentLeSang', 'eauSoin', 'cadence', 'vitesse', 'portee', 'armure', 'autoX', 'casse', 'degSort', 'aggroR', 'vivacite', 'repousse', 'garde', 'bucheron', 'partVie']); /* (« ralentit » a son bloc, avec son ralentissement, 10/12/2026) */
 const RM_SORT_DE = [[/^(charge|chargeMax|chargePrepa|chargeVitesse|chargeLarg|chargeRepousse|menotte)$/, 'charge'], [/^(brassard|brassardR|brassardEsquive)$/, 'brassard'], [/^(lance|lanceVolee|lancePrepa|lanceLoin)$/, 'lance'],
   [/^(carapace|epinesRenvoi)$/, 'carapace'], [/^(bondit|bondPrepa|bondVif|bonditR|bonditPortee|bonditMax|bonditH|bonditMin|bondFumee)$/, 'bond'], [/^(seisme|seismeR|seismeProche|seismeDuree|seismeCentre)$/, 'seisme'], [/^(appel|appelStun|appelX)$/, 'appel'],
   [/^boue(R|Colle|Esq|N|Ecart)?$/, 'boue'], [/^bourrasqueR?$/, 'bourrasque'], [/^fumee(N|R)?$/, 'fumee'], [/^souffle(R|Ouv|Sol|SolX|Prepa)?$/, 'souffle'], [/^protege(N|T|X)?$/, 'protege'], [/^delaiPlus$/, 'marteauMoon'], [/^rage(Seuil|Coups|Sorts)$/, 'rage'],
@@ -169,6 +193,7 @@ const RM_BLOCS = { carac: ['Caractéristiques', 'vita', 'or'], charge: ['Charge'
   dard: ['Dard', 'poison', 'vert'], pinces: ['Pinces', 'sort'], balayage: ['Balayage', 'sort'], venin: ['Pluie de venin', 'poison', 'vert'], tambour: ['Tambour de guerre', 'sort'], noix: ['Pluie de noix de coco', 'sort'], geysers: ['Geysers de fange', 'eau', 'bleu'], boufcouls: ['Ruée des Boufcouls', 'charge'], anneaux: ['Anneaux de fumée', 'poison', 'vert'] };
 function rmBlocDe(t, p) { /* le bloc d'un reglage : 'carac', ou le sort auquel il appartient */
   const k = p.replace(/^(normal|ile)\./, '').split('.'), d = MONSTRES[t];
+  if (k[0] === 'sortsR' || k[0] === 'meca') return k[0] + '.' + k[1]; /* (un sort rangé en liste, une mécanique : un bloc chacun) */
   if (RM_KITS.has(k[0]) && k.length >= 3) return k[1]; if (RM_KITS.has(k[0]) && k.length === 2) return /^(carapace|ouverture)$/.test(k[1]) ? 'carapace' : k[0]; /* (un kit : un bloc par sort du kit) */
   if (k[0] === 'sortsX' && k[1]) return k[1] === 'marteau' && d.marteauMoon ? 'marteauMoon' : k[1] === 'charge' && d.pique && !d.charge ? 'pique' : k[1] === 'bond' ? 'bond' : k[1]; /* (les degats d'un sort, avec ce sort) */
   if (k.length === 1 && RM_CARAC.has(k[0])) return 'carac';
@@ -177,6 +202,7 @@ function rmBlocDe(t, p) { /* le bloc d'un reglage : 'carac', ou le sort auquel i
   return k[0];
 }
 function rmTitreBloc(t, b, p) { const d = MONSTRES[t], g = d[b];
+  if (/^(sortsR|meca)\./.test(b)) { const nom = rmEtiquette(t, p)[0]; return nom.slice(0, nom.indexOf(' : ')); }
   if (b === 'seisme') return d.seismeNom || 'Séisme'; if (RM_BLOCS[b]) return RM_BLOCS[b][0]; if (rmSimple(g) && g.nom) return g.nom; if (RM_GROUPES[b]) return RM_GROUPES[b];
   const nom = rmEtiquette(t, p)[0], i = nom.indexOf(' : '); return i > 0 ? nom.slice(0, i) : nom; }
 function rmCourt(t, p, b, titre) { /* le nom d'un reglage dans son bloc : « Volee d'epines : nombre » devient « Nombre » */
@@ -188,7 +214,7 @@ function rmCourt(t, p, b, titre) { /* le nom d'un reglage dans son bloc : « Vol
 function rmPermis(t, p) { return rmChamps(t).some((c) => c.p === p); }
 function rmRestaurer(t) {
   const O = RM_ORIG[t], d = MONSTRES[t]; if (!O || !d) { delete RM_ORIG[t]; return; }
-  Object.keys(O).forEach((p) => { const e = O[p], k = p[0] === '@' ? p.slice(1) : p; if (e.had) d[k] = e.v; else delete d[k]; }); delete RM_ORIG[t];
+  Object.keys(O).forEach((p) => { if (p.startsWith('meca.')) { rmMecaPoser(t, p, O[p].v); return; } const e = O[p], k = p[0] === '@' ? p.slice(1) : p; if (e.had) d[k] = e.v; else delete d[k]; }); delete RM_ORIG[t];
 }
 function rmPoser(t, R) {
   const d = MONSTRES[t]; if (!d || !R || typeof R !== 'object') return; const O = RM_ORIG[t] || (RM_ORIG[t] = {});
@@ -196,6 +222,8 @@ function rmPoser(t, R) {
     if (p === 'pvX' || p === 'degX') { const c = p === 'pvX' ? 'pv' : 'deg'; if (!(c in O)) { if (typeof d[c] !== 'function') return; O[c] = { v: d[c], had: true }; } const f = O[c].v; d[c] = (n) => f(n) * v; return; }
     if (p === 'batX') { if (!(p in O)) O[p] = { v: d[p], had: Object.prototype.hasOwnProperty.call(d, p) }; d[p] = v; return; } /* (les coups sur les batiments, un multiplicateur, 13-batiments-pv.js) */
     if (!rmPermis(t, p)) return; const k = p.split('.');
+    if (k[0] === 'meca') { if (!(p in O)) O[p] = { v: rmMecaLire(t, p), had: true }; rmMecaPoser(t, p, v); return; }
+    if (k[0] === 'sortsR') { const i = rmRangSort(d.sortsR, k[1]); if (i < 0) return; k[1] = i; }
     if (k.length === 1) { if (!(p in O)) O[p] = { v: d[p], had: Object.prototype.hasOwnProperty.call(d, p) }; d[p] = v; return; }
     if (k[0] === 'sortsX' && !d.sortsX) { if (!('@sortsX' in O)) O['@sortsX'] = { v: undefined, had: false }; d.sortsX = {}; } /* (les degats d'un sort sur une fiche qui n'en donnait pas) */
     if (!d[k[0]] || typeof d[k[0]] !== 'object') return; if (!(('@' + k[0]) in O)) { O['@' + k[0]] = { v: d[k[0]], had: true }; d[k[0]] = rmCopie(d[k[0]]); }
@@ -323,7 +351,8 @@ function rmLigne(t, c, court, vu, sansEtiquette) {
   return '<label class="ba-ligne' + (change ? ' change' : '') + '"><span class="ba-nom">' + court + seul + (aide ? '<small>' + aide + '</small>' : '') + '</span><span class="ba-val"><input inputmode="decimal" data-ba-champ="' + c.p + '" data-ba-f="' + f + '" value="' + rmFmt(v, f) + '"><em>' + RM_FORMATS[f][0] + '</em></span>' +
     '<span class="ba-orig">' + (change ? 'avant ' + rmFmt(c.v0, f) + ' ' + RM_FORMATS[f][0] + ' <button type="button" class="ba-reset" data-ba-reset="' + c.p + '" aria-label="Remettre">↺</button>' : c.defaut ? 'par défaut' : '') + '</span></label>';
 }
-const rmBloc = (b, titre, lignes, cl, nb) => { const R = RM_BLOCS[b] || [titre, 'sort', 'violet'];
+const rmPicBloc = (t, b) => { const k = b.split('.'), S = k[0] === 'sortsR' ? (MONSTRES[t].sortsR || [])[rmRangSort(MONSTRES[t].sortsR, k[1])] : k[0] === 'meca' ? (RM_MECAS[t] || {})[k[1]] : null; return S ? ['', S.pic || 'sort', k[0] === 'meca' ? 'or' : 'rouge'] : null; };
+const rmBloc = (b, titre, lignes, cl, nb, pic) => { const R = pic || RM_BLOCS[b] || [titre, 'sort', 'violet'];
   return '<section class="ba-bloc' + (b === 'carac' ? ' carac' : '') + (cl ? ' ' + cl : '') + '"><h4><span class="bx-ic ' + (R[2] || 'violet') + '">' + picto(R[1] || 'sort') + '</span>' + titre + (nb ? '<small>' + nb + '</small>' : '') + '</h4>' + lignes + '</section>'; };
 function rmOnglets(t, vu, legende) { /* Normal, Difficile, Colossal : ceux du monstre */
   const M = rmModes(t); if (!M.length) return ''; const N = { normal: ['Normal', 'vagues et revanche normale', ''], difficile: ['Difficile', 'revanche difficile', ' dif'], colossal: ['Colossal', 'île des boss', ' col'] };
@@ -335,7 +364,7 @@ function rmBlocsHtml(t, C, vu, avantCarac) { /* les reglages ranges par bloc : l
   return rmBloc('carac', 'Caractéristiques', (avantCarac || '') + blocs.get('carac').map((c) => rmLigne(t, c, rmCourt(t, c.p, 'carac', ''), vu)).join('')) +
     ordre.map((b) => { const L = blocs.get(b), titre = rmTitreBloc(t, b, L[0].p), K = L.map((c) => [c, rmCourt(t, c.p, b, titre)]); K.sort((x, y) => (/^Toutes les/.test(x[1]) ? 0 : 1) - (/^Toutes les/.test(y[1]) ? 0 : 1)); /* (« Toutes les » en tete de chaque sort) */
       const M = vu && vu !== 'colossal' ? new Set(K.map(([c]) => rmModeDe(t, c.p))) : null, tout = M && M.size === 1 && !M.has('deux') ? [...M][0] : ''; /* (tout le sort propre a ce mode : l'etiquette une fois, dans son titre) */
-      return rmBloc(b, titre, K.map(([c, court]) => rmLigne(t, c, court, vu, !!tout)).join(''), '', tout ? '<i class="ba-seul ' + tout + '">' + tout + ' seulement</i>' : ''); }).join('');
+      return rmBloc(b, titre, K.map(([c, court]) => rmLigne(t, c, court, vu, !!tout)).join(''), '', tout ? '<i class="ba-seul ' + tout + '">' + tout + ' seulement</i>' : '', rmPicBloc(t, b)); }).join('');
 }
 const rmLecture = (nom, aide, val, u) => '<div class="ba-ligne lecture"><span class="ba-nom">' + nom + '<small>' + aide + '</small></span><span class="ba-val"><b>' + val + '</b><em>' + u + '</em></span><span class="ba-orig"></span></div>';
 /* LA VIE ET LE COUP EN COMBAT (05/12/2026, devant le Libeclair a 117 a la vague 107 : « en realite elle me tape environ du 500/600, y'a quoi comme coefficient ? », Mathieu) :
