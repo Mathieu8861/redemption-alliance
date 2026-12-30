@@ -240,7 +240,7 @@ function zoneAnneau12(mo, x, z, R0, R, duree, effet) { const c0 = combat; if (!c
 /* ou il vise : la ou tu vas, a moitie seulement (en courant tout droit tu es pris de justesse, en changeant de direction tu passes) */
 function viseRat(prepa) { const v = visePerso(prepa), p = paysanMesh.position; return { x: p.x + (v.x - p.x) * 0.55, z: p.z + (v.z - p.z) * 0.55 }; }
 /* ce que recoit le perso */
-function toucheRat(mo, S) { const c0 = combat; if (!c0 || c0.fin) return; blesserPerso(Math.max(1, Math.round(degSort(mo) * S.x)), mo); if (combat !== c0 || c0.fin) return; const c = c0;
+function toucheRat(mo, S) { const c0 = combat; if (!c0 || c0.fin) return; blesserPerso(Math.max(1, Math.round(Math.max(degSort(mo) * S.x, mo.d.partVie ? c0.pvMax * mo.d.partVie * (S.partX || 1) : 0))), mo); /* (partVie : les boss de l'Ambre, une zone qu'on n'esquive pas coûte au moins cette part de ta vie, quel que soit ton équipement, 30/12/2026) */ if (combat !== c0 || c0.fin) return; const c = c0;
   if (S.repousse) repousserPerso(mo, S.repousse); if (S.attire) attirerPerso(mo); if (S.assomme) etourdir(S.assomme); if (S.colle) coller(S.colle, 'Retenu !'); if (S.eblouit) eblouir12();
   if (S.ralentit) { c.lenteur = Math.max(c.lenteur || 0, S.ralentit); c.lenteurK = SOUTIEN_MONSTRE.lenteur; } }
 const premierGeste = (mo, L) => { const an = mo.m && mo.m.userData.anim; return an ? L.find((f) => f && (an.F[f] || an.A[f])) || 'coup' : 'coup'; }; /* (an.A : un geste precis, « coup_2 ») */
@@ -353,5 +353,5 @@ Object.assign(GROUPES_DEV, { ratsFeu: { nom: 'Rats : les cracheurs de feu', list
   ratsCour: { nom: 'Rats : la cour', liste: { rouillard: 2, tambourrat: 1, siffleronge: 1, empilerat: 1 } }, ratsMarche: { nom: 'Rats : le marché', liste: { colporat: 1, fiolard: 1, vieilleMoustache: 1, blattarde: 2 } }, ratsDame: { nom: 'Dame Gratte-Fond (115)', liste: { gratteFond: 1, rongemiette: 3 } },
   ratsDuoA: { nom: 'Les deux rats', liste: { ratasuie: 1, ratacire: 1 } } });
 AUTO_DEMI.gratteFond = 3.5; /* (ses coups de louche : 280 sans armure a la 115, comme les autres demi-boss ; 80 sans cette ligne) */
-window.RATS12 = { LANCES12, LANCE_TRAINEE, RATS_P12, RATS_ORDI, RATS_BOSS, sortsFicheRats, impactRat, lanceRat, flaqueRat, zoneAnneau12, viseRat, jouerSortRat, flammePortee, DUO_RATS };
+window.RATS12 = { LANCES12, LANCE_TRAINEE, RATS_P12, RATS_ORDI, RATS_BOSS, sortsFicheRats, impactRat, lanceRat, flaqueRat, zoneAnneau12, viseRat, jouerSortRat, toucheRat, flammePortee, DUO_RATS };
 }
