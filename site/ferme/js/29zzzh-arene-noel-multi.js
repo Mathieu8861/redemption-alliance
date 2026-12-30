@@ -19,12 +19,13 @@ function departNoelPossible() {
   const g = typeof monGroupe === 'function' ? monGroupe() : null; if (!g || !MULTI.canal || !MULTI.pret) return [false, 'Connexion au groupe…'];
   if (combat || lieu !== 'ferme') return [false, 'Rentre sur ta ferme, hors combat.'];
   const r = raisonNoel(); if (r) return [false, r];
-  const test = MODE_TEST && estAdmin(), manque = [];
+  const test = MODE_TEST && estAdmin(), manque = [], prets = [];
   (g.membres || []).forEach((m) => { if (m.id === MULTI.moi) return; const p = MULTI.presents[m.id];
-    if (!p) manque.push(echapper(m.pseudo) + ' (pas connecté)'); else if (p.etat !== 'ferme') manque.push(echapper(m.pseudo) + ' (pas sur sa ferme)'); else if (!m.pret) manque.push(echapper(m.pseudo) + ' (pas prêt)');
+    if (!p) manque.push(echapper(m.pseudo) + ' (pas connecté)'); else if (p.etat !== 'ferme') manque.push(echapper(m.pseudo) + ' (pas sur sa ferme)'); else if (!m.pret) prets.push(echapper(m.pseudo)); /* (30/12/2026, « on est 2, pk je peux pas lancer ? », Mathieu : la fenêtre dit quoi faire, plus seulement « pas prêt ») */
     else if (!test && m.niveau != null && +m.niveau < NOEL_JEU.niv) manque.push(echapper(m.pseudo) + ' (niveau ' + m.niveau + ')'); });
   if ((g.membres || []).length < 2) return [false, 'Invite au moins un ami.'];
-  return manque.length ? [false, 'En attente : ' + manque.join(', ') + '.'] : [true, ''];
+  if (prets.length) manque.push(null); const attend = manque.filter(Boolean);
+  return manque.length ? [false, (attend.length ? 'En attente : ' + attend.join(', ') + '. ' : '') + (prets.length ? prets.join(' et ') + (prets.length > 1 ? ' doivent' : ' doit') + ' toucher «\u00a0Je suis prêt\u00a0» dans Contacts, onglet Groupe.' : '')] : [true, ''];
 }
 function remiseNoelMulti() { MULTI.genre = 'arene'; MULTI_C.terre = {}; MULTI_C.etats.clear(); MULTI_C.reflets.clear(); MULTI_C.vu = {}; NOEL_M.prets = {}; MULTI.depart = horlogeJeu.reel(); MULTI.dernier = null; }
 async function lancerNoelGroupe() {

@@ -314,6 +314,7 @@ function cor(t, f, dur, v) { /* un cor de guerre : deux dents de scie, un filtre
 function alarme(t, v) { [[1, 1], [2.32, 0.45], [4.25, 0.25], [6.63, 0.12]].forEach(([m, a]) => { const g = G(0, busSons); osc('sine', 930 * m, t, 0.6, g); env(g, t, 0.002, 0, 0.55 / Math.sqrt(m), 0.22 * a * v); }); const g = G(0, busSons), hp = F('highpass', 2500, 0.7, g); bruit(t, 0.03, hp); env(g, t, 0.001, 0, 0.02, 0.3 * v); }
 Object.assign(SONS, {
   quete(t) { cloche(t, hz(79), 0.22); cloche(t + 0.11, hz(84), 0.2, null, 0.9); },
+  message(t) { cloche(t, hz(83), 0.15); cloche(t + 0.09, hz(90), 0.15, null, 0.7); }, /* (30/12/2026, un message d'un ami, 29zzzzzzo : deux petites notes, plus douces que celles d'une quête) */
   alerte(t) { cloche(t, hz(76), 0.26, null, 0.6); cloche(t + 0.17, hz(71), 0.28, null, 0.8); },
   plouf(t) { const g = G(0, busSons), lp = F('lowpass', 1800, 1, g), o = osc('sine', 420, t, 0.12, lp); o.frequency.exponentialRampToValueAtTime(820, t + 0.07); env(g, t, 0.004, 0, 0.09, 0.5); },
   vague(t) { /* deux coups de tambour, puis le cor de guerre (une quinte) */ [0, 0.24].forEach((d) => tambour(t + d, 0.9)); cor(t + 0.5, hz(50), 0.95, 0.5); cor(t + 0.5, hz(57), 0.95, 0.28); tambour(t + 0.5, 0.6); },
