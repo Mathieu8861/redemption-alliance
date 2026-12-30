@@ -260,7 +260,7 @@ const dureeRepas = () => DUREE_REPAS * (niv('abreuvoir') ? 1.5 : 1), laineMax = 
 const CADENCE_VOLEUR = 7.5 * MIN, VITESSE_VOLEUR = 1.7;
 const PRIX_FLECHE = 10; /* l'arbalete du toit de la grange : un carreau par tir, a recharger avec les fleches achetees */
 const nivArb = () => Math.max(1, Math.min(6, niv('arbalete'))) - 1; /* (une arbalete pas encore construite se lit comme le niveau 1) */
-const degatsArbalete = () => niv('arbalete') ? DEG_ARBALETE[nivArb()] : 0, /* (14/10/2026 : deux fois une tour du meme niveau, 30 a 120 ; 18 a 54 depuis le 13/10, 30 a 90 avant) */ porteeArbalete = () => [7, 8, 9.5, 10.5, 12, 13][nivArb()], capaciteArbalete = () => [3, 6, 9, 12, 15, 18][nivArb()], cadenceArbalete = () => [1.1, 1.0, 0.9, 0.8, 0.65, 0.6][nivArb()];
+const degatsArbalete = () => niv('arbalete') ? Math.max(DEG_ARBALETE[nivArb()], window.tsDegArb ? window.tsDegArb(nivArb()) : 0) : 0, /* (tsDegArb, 29zzzzzo : avec les tours sans plafond, elle suit la meilleure tour) */ /* (14/10/2026 : deux fois une tour du meme niveau, 30 a 120 ; 18 a 54 depuis le 13/10, 30 a 90 avant) */ porteeArbalete = () => [7, 8, 9.5, 10.5, 12, 13][nivArb()], capaciteArbalete = () => [3, 6, 9, 12, 15, 18][nivArb()], cadenceArbalete = () => [1.1, 1.0, 0.9, 0.8, 0.65, 0.6][nivArb()];
 /* les voleurs de VSA se renforcent a chaque vague gagnee : plus de PV, un peu plus rapides, plus gourmands */
 /* les tours de defense : sans archer, une arbalete tournante qui tire seule sur les voleurs et les monstres, en puisant dans la reserve de fleches */
 const TOURS_MAX = 4, PRIX_TOUR = [600, 1200, 2000, 3000], NIV_TOUR = 4, CADENCE_TOUR = 1.5;

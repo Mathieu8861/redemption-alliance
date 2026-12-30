@@ -930,7 +930,7 @@ function tirer(mo) {
     const o2 = combat && combat.monstres.filter((o) => o !== mo && o.etat === 'actif').map((o) => { const ax = o.x - mo.x, az = o.z - mo.z, av = ax * ux + az * uz, lat = Math.abs(ax * uz - az * ux); return { o, av, lat }; }).filter((q) => q.av > 0 && q.av < ACIER_PERCE && q.lat < 1.0).sort((a, b) => a.av - b.av)[0];
     emettre(FX_VIF, 10, { x: mo.x, y: mo.m.position.y + 0.6, z: mo.z, r: 0.2, dv: 3, vie: [0.2, 0.4], taille: [0.12, 0.03], c: ['#e8f4ff', '#7fb0dc'], grav: 6, etire: 0.03 });
     if (o2) { blesser(o2.o, deg, true, 'def'); emettre(FX_VIF, 8, { x: o2.o.x, y: o2.o.m.position.y + 0.6, z: o2.o.z, r: 0.2, dv: 2.5, vie: [0.2, 0.4], taille: [0.1, 0.03], c: ['#e8f4ff', '#7fb0dc'], grav: 6 }); } };
-  carreau = { m, de, vers, t: 0, impact: mo ? () => { blesser(mo, deg, true, 'def'); if (acier) traverser(); } : () => blesserVoleur(degatsArbalete(), 'Tchac ! L\'arbalète de la grange fait fuir le voleur de VSA.' + (rechargeAuto() ? '' : ' Pense à la recharger.')) };
+  carreau = { m, de, vers, t: 0, impact: mo ? () => { blesser(mo, deg, true, 'def'); if (acier) traverser(); } : () => blesserVoleur(DEG_ARBALETE[nivArb()], 'Tchac ! L\'arbalète de la grange fait fuir le voleur de VSA.' + (rechargeAuto() ? '' : ' Pense à la recharger.')) };
   sauver();
 }
 /* chasser le voleur a la main : chaque classe a son geste. Le Cra tire une fleche de loin, le Iop court lui mettre un coup d'epee,

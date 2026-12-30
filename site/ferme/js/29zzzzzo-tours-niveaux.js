@@ -15,6 +15,7 @@ const TSP = {
   deg: [5, 10, 19, 34, 58, 86, 114, 135, 165, 235, 315, 480], suiteDeg: 1.02, deg0: 3, /* (apres le 120 : +2 % par niveau, a recaler avec chaque nouveau palier) */
   cadence: 1.1, portee: [6.5, 7.5, 8.5, 9.5, 10.5], porteeChateau: 11.5, voleur: [15, 24, 36, 48, 60, 80], /* (contre un voleur de VSA, une fleche retire autant qu'avant) */
   atelier: { niv: 20, kamas: 20000 },
+  arb: 1.25, /* (30/12/2026 : un carreau de l'arbalete de niveau 6 = 1,25 fois une fleche de la meilleure tour ; niveau 5 : autant qu'elle) */
   /* la 1re specialisation achetee, la 2e... toutes tours confondues */
   prixSpe: [8000, 11000, 16000, 22000, 31000, 43000, 60000, 85000, 120000, 165000, 230000, 325000, 455000, 635000, 890000, 1250000, 1750000, 2450000, 3400000, 4800000],
   prixUlti: 2500000,
@@ -44,6 +45,14 @@ const tsPortee = (c) => (c && c.type !== 'tour' && (c.slot != null || c.nt) ? TS
 /* les stats passent par bonusTour : 02-donnees.js ne change pas */
 { const av = bonusTour; bonusTour = function (c, k) { if (!tsIci() || !S_.tsp) return av.apply(this, arguments); const n = nivTour(c); return k === 'deg' ? tsDegats(c) / NIV_TOURS.deg[n] : k === 'cad' ? NIV_TOURS.cadence[n] / TSP.cadence : k === 'por' ? tsPortee(c) - NIV_TOURS.portee[n] : 1; }; }
 window.degVoleurTour = (ct) => { if (!tsIci() || !S_.tsp) return degatsTour(ct); const t = tsDe(ct); return TSP.voleur[Math.min(6, tsPalier(t ? t.nt : 10)) - 1]; };
+/* L'ARBALETE DE LA GRANGE SUIT LA MEILLEURE TOUR (30/12/2026, « elle tape bcp moins que les nouvelles tours, pourtant c'est cense etre la plus puissante », Mathieu) :
+   ses degats fixes (30 a 150) dataient d'avant les tours sans plafond. Un carreau vaut maintenant TSP.arb fois une fleche de la meilleure tour, a la vague jouee, sans
+   le malus de sa specialisation, et jamais moins qu'avant ; son propre niveau compte dans la meme proportion qu'avant. Rien a acheter ni a regler. Contre un voleur de
+   VSA, un carreau retire autant qu'avant (12-perso.js). i : son niveau - 1 ; n : la vague (0 : la fin de la fourchette) */
+const tsMeilleure = () => tsToutes().reduce((n, t) => Math.max(n, (t && t.nt) || 0), 0);
+window.tsDegArb = (i, n) => { if (!tsIci() || !S_.tsp) return 0; const nt = tsMeilleure(); return nt ? Math.round(tsDegVague(nt, n == null ? tsVague() || (S_.vague && S_.vague.num) || 0 : n) * TSP.arb * DEG_ARBALETE[i] / DEG_ARBALETE[5]) : 0; };
+const tsArbDeg = (i, n) => Math.max(DEG_ARBALETE[i], window.tsDegArb(i, n)), tsArbFourchette = (i) => { const a = tsArbDeg(i, 1), b = tsArbDeg(i, 0); return a === b ? fmt(b) : fmt(a) + ' à ' + fmt(b); };
+DEG_ARBALETE.forEach((d, i) => Object.defineProperty(GAINS.arbalete.stats[0][2], i + 1, { get: () => tsArbDeg(i), enumerable: true })); /* (le tableau de l'HDV : le vrai chiffre, a la vague qui vient) */
 
 /* ---------- la conversion : une fois par ferme ---------- */
 const tsToutes = () => (aChateau() ? ((S_.tsp && S_.tsp.ch) || []) : S_.cases.filter((c) => c.type === 'tour').map((c) => tsDe(c)));
@@ -139,9 +148,10 @@ function tsCadreTour(cle) {
   return '<div class="mt-tour">' + fig(nt, por) + '<i class="mt-fl">➜</i>' + fig(nt + 10, porP) + '<div class="mt-act"><b>' + (p <= TOURS_P.noms.length ? 'Prochaine allure : ' + TOURS_P.noms[p - 1] : 'Niveau ' + (nt + 10)) + '</b><button class="btn kamas" data-ameliorer-tour="' + cle + '"' + (S_.kamas < prix ? ' disabled' : '') + '>Améliorer · ' + fmt(prix) + ' ' + KAMA + '</button>' + tsManque(prix) + '<p class="mt-note">Dégâts par flèche, selon la vague ' + aideQ('Une tour de niveau ' + nt + ' est faite pour les vagues ' + (nt - 9) + ' à ' + nt + ' : ' + fmt(Math.round(tsDegDebut(nt))) + ' dégâts à la vague ' + (nt - 9) + ', puis un peu plus à chaque vague, jusqu\'à ' + fmt(tsDegNiv(nt)) + ' à la vague ' + nt + '.') + '</p></div></div>';
 }
 function tsCadreArb() {
-  const a = AMELIOS.find((x) => x.id === 'arbalete'), n = niv('arbalete'), fini = n >= a.couts.length, im = (k) => tsImg((typeof CHATEAU2 !== 'undefined' && CHATEAU2 ? 'arbalete-toit-' : 'arbalete-niv-') + k), fig = (k) => '<figure>' + im(k) + '<span>Niveau ' + k + '<small>' + DEG_ARBALETE[k - 1] + ' dégâts<br>Portée ' + enCases([7, 8, 9.5, 10.5, 12, 13][k - 1]) + ' cases</small></span></figure>';
-  if (fini) return '<div class="mt-tour fini">' + fig(n) + '<div class="mt-act"><b>Ton arbalète est au maximum</b></div></div>'; const prix = a.couts[n], req = nivRequis(a, n), trop = niveau(S_.xp) < req && !MODE_TEST;
-  return '<div class="mt-tour">' + (n ? fig(n) : '<figure>' + im(1) + '<span>Pas encore construite</span></figure>') + '<i class="mt-fl">➜</i>' + fig(n + 1) + '<div class="mt-act"><b>' + (n ? 'Une arbalète plus forte' : 'Sur le toit de ta grange') + '</b>' + (trop ? '<span class="gr-aide">' + picto('cadenas', GRIS_PICTO) + 'Niveau ' + req + '</span>' : '<button class="btn kamas" data-ts-arb' + (S_.kamas < prix ? ' disabled' : '') + '>' + (n ? 'Améliorer' : 'Construire') + ' · ' + fmt(prix) + ' ' + KAMA + '</button>' + tsManque(prix)) + '</div></div>';
+  const a = AMELIOS.find((x) => x.id === 'arbalete'), n = niv('arbalete'), fini = n >= a.couts.length, im = (k) => tsImg((typeof CHATEAU2 !== 'undefined' && CHATEAU2 ? 'arbalete-toit-' : 'arbalete-niv-') + k), fig = (k) => '<figure>' + im(k) + '<span>Niveau ' + k + '<small>' + tsArbFourchette(k - 1) + ' dégâts<br>Portée ' + enCases([7, 8, 9.5, 10.5, 12, 13][k - 1]) + ' cases</small></span></figure>';
+  const nt = tsMeilleure(), suit = nt && window.tsDegArb(5, 0) > DEG_ARBALETE[5] ? '<p class="mt-note">Elle suit ta meilleure tour ' + aideQ('Tu n\'as rien à payer : quand ta meilleure tour monte de niveau, l\'arbalète monte avec elle. Au niveau 6, un carreau fait 25 % de dégâts de plus qu\'une flèche de cette tour (au niveau 5, autant), et elle tire presque deux fois plus vite.') + '</p>' : '';
+  if (fini) return '<div class="mt-tour fini">' + fig(n) + '<div class="mt-act"><b>Ton arbalète est au maximum</b>' + suit + '</div></div>'; const prix = a.couts[n], req = nivRequis(a, n), trop = niveau(S_.xp) < req && !MODE_TEST;
+  return '<div class="mt-tour">' + (n ? fig(n) : '<figure>' + im(1) + '<span>Pas encore construite</span></figure>') + '<i class="mt-fl">➜</i>' + fig(n + 1) + '<div class="mt-act"><b>' + (n ? 'Une arbalète plus forte' : 'Sur le toit de ta grange') + '</b>' + (trop ? '<span class="gr-aide">' + picto('cadenas', GRIS_PICTO) + 'Niveau ' + req + '</span>' : '<button class="btn kamas" data-ts-arb' + (S_.kamas < prix ? ' disabled' : '') + '>' + (n ? 'Améliorer' : 'Construire') + ' · ' + fmt(prix) + ' ' + KAMA + '</button>' + tsManque(prix)) + suit + '</div></div>';
 }
 /* les cinq cases, puis la ligne qui explique celle qu'on touche ; etat(id) : 'on', 'la', '' ou 'non' (pas encore ouvert) */
 function tsCases(ulti, etat, prixTxt, bouton) {
