@@ -56,7 +56,7 @@ function capNoelNeige(mo, ctx) {
   for (let i = 0; i < K.n; i++) { let t = -i * K.ecart, parti = false, cible = null, de = null, b = null;
     effets.push((dt) => { t += dt; if (combat !== c0 || c0.fin) { if (b) jeter(b); return true; } if (t < 0) return false;
       if (!parti) { parti = true; if (mo.etat !== 'actif') return true; const p = paysanMesh.position; cible = { x: p.x, z: p.z }; de = new T.Vector3(mo.x + Math.sin(mo.ry) * 1.2, mo.m.position.y + (mo.haut || 3) * 0.55, mo.z + Math.cos(mo.ry) * 1.2);
-        b = bouleNeige(); b.position.copy(de); scene.add(b); zoneDanger({ mo, x: cible.x, z: cible.z, r: K.R, duree: K.vol, couleur: '#5aa8e6' }); }
+        b = bouleNeige(); b.position.copy(de); scene.add(b); zoneDanger({ mo, x: cible.x, z: cible.z, r: K.R, duree: K.vol, couleur: '#5aa8e6', effet: () => {} /* (le repère seul : le coup part à l'arrivée de la boule, plus bas ; sans elle, une erreur par boule) */ }); }
       const u = Math.min(1, t / K.vol), y1 = solA(cible.x, cible.z) + 0.3; b.position.set(de.x + (cible.x - de.x) * u, de.y + (y1 - de.y) * u + Math.sin(u * Math.PI) * 2.4, de.z + (cible.z - de.z) * u); b.rotation.x += dt * 9;
       if (u < 1) return false; jeter(b); eclatNeige(cible.x, y1 - 0.3, cible.z, K.R);
       const p = paysanMesh.position; if (Math.hypot(p.x - cible.x, p.z - cible.z) < K.R + 0.25) { blesserPerso(Math.max(1, Math.round(degSort(mo) * K.x)), mo); c0.lenteur = Math.max(c0.lenteur || 0, K.lentT); c0.lenteurK = Math.max(c0.lenteurK || 0, K.lent); const q = p.clone(); q.y += 2.1; chiffre('Gelé !', q, 'vol'); }

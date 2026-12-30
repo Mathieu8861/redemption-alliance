@@ -99,7 +99,10 @@ const CONSEILS = (() => {
     ['Le Repaire des rats', 'Dans la salle des lampes, sors du rond de lumière avant qu\'il se ferme sur toi.', () => P12_LA && n() >= 110, null],
     ['L\'archipel d\'ambre', 'Touche une lanterne quand une flaque d\'ambre se trouve entre elle et le Roi Lucane : il court dessus et reste pris.', () => AMBRE_LA && n() >= 110, null],
     ['L\'archipel d\'ambre', 'Une carte au choix entre deux îlots. Lis-les bien : celles qui vont avec ton équipement valent double.', () => AMBRE_LA && n() >= 110, null],
-    ['L\'archipel d\'ambre', 'La résine ralentit tout le monde, eux aussi. Attire-les dedans et tourne autour.', () => AMBRE_LA && n() >= 110, null]
+    ['L\'archipel d\'ambre', 'La résine ralentit tout le monde, eux aussi. Attire-les dedans et tourne autour.', () => AMBRE_LA && n() >= 110, null],
+    ['L\'archipel d\'ambre', 'La Reine Piquelance se soigne au miel. Garde un pot pour elle : le prendre au bon moment la laisse sonnée.', () => AMBRE_LA && n() >= 110, null],
+    ['L\'archipel d\'ambre', 'Le Vieux Perce-Sac ne craint presque rien, sauf une lanterne : il y plante sa vrille et ouvre sa carapace.', () => AMBRE_LA && n() >= 110, null],
+    ['L\'archipel d\'ambre', 'Quand la Grande Moissonneuse croise ses faux, arrête de frapper et prépare un pas de côté.', () => AMBRE_LA && n() >= 110, null]
   ];
 })();
 {

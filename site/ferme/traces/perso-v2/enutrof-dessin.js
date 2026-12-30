@@ -124,7 +124,7 @@ window.enuDessin = window.enuDessin || (() => {
   const COURT = { coiffe: { couverclard: 'p12couvd', mechecourte: 'p12mechd' }, cape: { couverclard: 'p12couvD', mechecourte: 'p12mechD' } };
   const choisir = (quoi, L) => { L = L.filter(Boolean).map((c) => COURT[quoi][c] || c); return L.find((c) => FAITES[quoi].includes(c)) || L[0] || ''; };
   function maj(G, peau, sq, P_) { if (typeof S_ === 'undefined' || !S_) return; const eq = S_.equip || {}, D = G.userData;
-    const coiffe = choisir('coiffe', [typeof window.apparatCoiffe === 'function' && window.apparatCoiffe(), window.coiffesSquelette && coiffesSquelette.cleEquip(eq.coiffe)]), p0 = eq.cape ? String(eq.cape).replace(/-cape.*$/, '') : '';
+    const coiffe = choisir('coiffe', [typeof window.apparatCoiffe === 'function' && window.apparatCoiffe(), window.coiffesSquelette && coiffesSquelette.cleEquip(eq.coiffe)]), p0 = eq.cape ? ((window.lookPiece && window.lookPiece(eq.cape)) || String(eq.cape).replace(/-cape.*$/, '')) : '';
     const cape = choisir('cape', [typeof window.apparatCape === 'function' && window.apparatCape(), p0 && typeof window.lookP12 === 'function' && window.lookP12(p0, 'cape'), p0]);
     /* (le Couverclard : son nom court n'existe que quand le palier 12 est charge) */
     if (D.coiffeVoulue !== coiffe) { D.coiffeVoulue = coiffe; porter(G, peau, sq, 'coiffe', coiffe); }

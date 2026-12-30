@@ -375,7 +375,7 @@ window.coiffesSquelette = (() => {
   /* de l'objet porte (« bouftou-coiffe~1 », « leg-bworker ») a la cle du fichier */
   function cleEquip(id) {
     if (!id || typeof obj !== 'function') return ''; const o0 = obj(id), o = o0 && (o0.base ? OBJETS[o0.base] : o0); if (!o || o.emp !== 'coiffe') return '';
-    if (o.leg) return 'leg-' + o.leg; if (o.labo) return o.id; const P = PANOS[o.pano], p12 = P && typeof window.lookP12 === 'function' && window.lookP12(P.id, 'coiffe'); return p12 || (P && P.id) || '';   /* (lookP12 : les panoplies du palier 12 et leurs trois dessins, 29zzzzb, 23/12/2026) */   /* (o.labo : le viseur du drone, cle labo-viseur, 12/12/2026) */
+    if (o.look) return o.look; if (o.leg) return 'leg-' + o.leg; if (o.labo) return o.id; const P = PANOS[o.pano], p12 = P && typeof window.lookP12 === 'function' && window.lookP12(P.id, 'coiffe'); return p12 || (P && P.id) || '';   /* (lookP12 : les panoplies du palier 12 et leurs trois dessins, 29zzzzb, 23/12/2026) */   /* (o.labo : le viseur du drone, cle labo-viseur, 12/12/2026) */
   }
   /* (l'icone de la coiffe du Dragon Cochon prend le meme rose, sur sa partie : essai-commun.js pose la « -v2 », celle-ci la suit, 23/12/2026) */
   let iconeRose = false;

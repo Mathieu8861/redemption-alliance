@@ -1,0 +1,184 @@
+/* LE TELEPHONE TENU DEBOUT (30/12/2026, « Ameliore aussi le format vertical sur mobile, surtout quand on ouvre des choses comme la fiche perso, vagues etc., l'ergonomie est un peu à chier », Mathieu)
+   Une seule regle pour toutes les fenetres, au lieu d'une par fenetre :
+   1. la fenetre est une PAGE posee en bas de l'ecran : toute la largeur, toute la hauteur si elle en a besoin (.pd-plein) ; courte, elle reste basse, sous le pouce ;
+   2. le titre et la croix restent en haut, les onglets dessous, le bouton principal en bas : seul le milieu defile ;
+   3. ce qui se lit fait 14 px au moins (--pd-t, pose sur les feuilles de style par pdTextes), ce qui se touche 44 px ;
+   4. ce qui est cote a cote sur l'ordinateur devient des ONGLETS (.pd-segs : une colonne a la fois) ;
+   5. le detail de ce qu'on touche monte du bas dans une FEUILLE (.pd-feuille), avec son bouton toujours visible.
+   Le code : js/29zzzzzze-telephone-debout.js. Tout commence par html.tel-neuf (comptes de test) et ne vaut que debout : couche, tablette et ordinateur ne bougent pas. */
+html.tel-neuf :is(.pd-segs, .pd-voile, .pd-croix) { display: none; }   /* (mes seuls elements : invisibles des que le telephone est couche) */
+@media (orientation: portrait) and (max-width: 599px) {
+  html.tel-neuf :is(#modale, #choix-skins, .cp-calque, #lecon, .confirme) { --pd-t: 14px; --pd-p: 12px; --pd-bas: calc(14px + env(safe-area-inset-bottom, 0px)); }
+  /* ---------------- 1. LA PAGE ---------------- */
+  html.tel-neuf #modale { padding: calc(env(safe-area-inset-top, 0px) + 4px) 0 0; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: end stretch; }
+  html.tel-neuf #modale > #carte { width: 100%; max-width: none; height: auto; max-height: 100%; padding: 0 12px var(--pd-bas); border-width: 3px 0 0; border-radius: 20px 20px 0 0; box-shadow: none; overscroll-behavior: contain; scrollbar-width: none; }
+  html.tel-neuf #modale > #carte::-webkit-scrollbar { display: none; }
+  html.tel-neuf #modale > #carte.pd-plein { height: 100%; }
+  html.tel-neuf #carte > h2:first-child { position: sticky; top: 0; z-index: 9; min-height: 58px; margin: 0 -12px 12px; padding: 6px 10px 6px 16px; gap: 8px; border-radius: 17px 17px 0 0; font-size: 22px; line-height: 1.1; }
+  html.tel-neuf #carte > h2:first-child > button[data-fermer], html.tel-neuf #carte .fp-tete > button[data-fermer] { width: 44px; height: 44px; margin-left: 0; }
+  html.tel-neuf #carte > h2:first-child > .aide-lecon { width: 36px; height: 36px; font-size: 18px; }
+  html.tel-neuf #carte > h2:first-child > :is(small, span):not(.gev-nom) { min-width: 0; font-size: 14px; line-height: 1.2; }
+  html.tel-neuf #modale > .def-barre { width: 4px; margin-left: 8px; }
+  /* le pied : le ou les derniers boutons d'une fenetre restent sous le pouce */
+  html.tel-neuf #carte > :is(.act-bas, .boutons, .deco-pied:not(.deco-tete), .vg-pied, div[style*="flex-end"]):last-child { position: sticky; bottom: calc(-1 * var(--pd-bas)); z-index: 8; display: flex; flex-wrap: wrap; align-items: center; justify-content: stretch; gap: 8px; margin: 14px -12px calc(-1 * var(--pd-bas)) !important; padding: 10px 12px calc(8px + env(safe-area-inset-bottom, 0px)); background: #482d17; border-top: 3px solid #7b502b; }
+  html.tel-neuf #carte > :is(.act-bas, .boutons, .deco-pied:not(.deco-tete), .vg-pied, div[style*="flex-end"]):last-child > .btn { flex: 1 1 auto; min-height: 48px; font-size: 16px; }
+  /* ---------------- 3. LE DOIGT ---------------- */
+  html.tel-neuf #carte .btn { min-height: 44px; padding: 6px 14px; font-size: 15px; border-radius: 12px; }
+  html.tel-neuf #carte .btn.mini { padding: 6px 12px; font-size: 14px; }
+  html.tel-neuf #carte :is(.fp-filtres, .fa-tri, .hdv-cats, .seg, .sexes, .ec-onglets, .vg-onglets, .fp-onglets, .bug-genres) button { min-height: 44px; }
+  html.tel-neuf #carte [style*="font-size:."] { font-size: 14px !important; }
+  /* ---------------- 4. LES ONGLETS ---------------- */
+  html.tel-neuf #carte :is(.pd-segs) { display: flex; gap: 5px; padding: 5px; margin: 0 0 12px; border: 2px solid #7b502b; border-radius: 15px; background: #2f1c0d; }
+  html.tel-neuf #carte .pd-segs button { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 4px 6px; border: 0; border-radius: 11px; background: none; color: #f0d9b0; font: 800 15px/1.1 var(--f-texte); }
+  html.tel-neuf #carte .pd-segs button[aria-pressed="true"] { background: var(--or); color: #3f2714; }
+  html.tel-neuf #carte [data-pd-cache] { display: none !important; }
+  html.tel-neuf #carte > .vg-onglets { position: sticky; top: var(--pd-tete, 62px); z-index: 7; gap: 5px; margin: -12px -12px 10px; padding: 8px 12px 9px; background: #482d17; }
+  html.tel-neuf #carte > .vg-onglets button { min-height: 48px; padding: 4px; font-size: 14px; } html.tel-neuf #carte > .vg-onglets button small { font-size: 14px; opacity: .85; } html.tel-neuf #carte.large > .vg-onglets button:first-child { flex-grow: 1.25; } html.tel-neuf #carte.large > .vg-onglets button:first-child small { font-size: 12.5px; line-height: 1.1; }
+  /* ---------------- 5. LA FEUILLE ---------------- */
+  html.tel-neuf #carte .pd-detail:not(.pd-feuille) { display: none; }
+  html.tel-neuf #carte .pd-voile { position: fixed; inset: 0 0 calc(-1 * var(--manque, 0px)); z-index: 11; display: block; background: rgba(20, 9, 2, .66); }
+  html.tel-neuf #carte .pd-detail.pd-feuille { position: fixed; left: 0; right: 0; top: auto; bottom: calc(-1 * var(--manque, 0px)); z-index: 12; display: flex; flex-direction: column; width: auto; height: auto; max-width: none; max-height: calc(100% - env(safe-area-inset-top, 0px) - 40px); min-height: 0; margin: 0; padding: 14px 14px var(--pd-bas); overflow: auto; overscroll-behavior: contain; scrollbar-width: none; border: 0; border-top: 3px solid var(--or); border-radius: 20px 20px 0 0; background: #54341a; box-shadow: none; }
+  html.tel-neuf #carte .pd-detail.pd-feuille.pd-monte { animation: pd-monte .18s ease-out; }
+  html.tel-neuf #carte .pd-croix { position: sticky; top: 0; z-index: 5; display: grid; place-items: center; align-self: flex-end; flex: none; width: 44px; height: 44px; margin: 0 0 -44px; padding: 0; border: 3px solid #1d1006; border-radius: 12px; background: #c9362b url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 15'%3E%3Cpath d='M2.4 2.4l10.2 10.2M12.6 2.4L2.4 12.6' stroke='%23fff' stroke-width='3.3' stroke-linecap='round'/%3E%3C/svg%3E") center / 17px no-repeat; box-shadow: 0 3px 0 #1d1006; }
+  /* ---------------- LA FICHE DU PERSO : le perso et ses huit cases ramasses en haut, le sac juste dessous, la piece touchee dans une feuille ---------------- */
+  html.tel-neuf #modale > #carte.fiche { padding: 0 0 var(--pd-bas); }
+  html.tel-neuf #carte.fiche .fp-tete { position: sticky; top: 0; z-index: 9; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 6px 9px; padding: 7px 10px 8px 12px; border-radius: 17px 17px 0 0; }
+  html.tel-neuf #carte.fiche .fp-tete > .fp-mini { width: 44px; height: 44px; } html.tel-neuf #carte.fiche .fp-tete > div:not(.fp-xp) b { font-size: 18px; line-height: 1.1; }
+  html.tel-neuf #carte.fiche .fp-tete > div:not(.fp-xp) small { font-size: 14px; line-height: 1.15; letter-spacing: 0; text-transform: none; white-space: nowrap; }
+  html.tel-neuf #carte.fiche .fp-tete > .fp-kamas { padding: 5px 9px; font-size: 14px; } html.tel-neuf #carte.fiche .fp-tete > .fp-fermer { order: 0; }
+  html.tel-neuf #carte.fiche .fp-tete > .fp-xp { order: 1; grid-column: 1 / -1; display: grid; grid-template-columns: minmax(40px, 1fr) auto; align-items: center; gap: 0 9px; margin: 0; } html.tel-neuf #carte.fiche .fp-xp small { font-size: 14px; line-height: 1.1; white-space: nowrap; }
+  html.tel-neuf #carte.fiche .fp-onglets { position: sticky; top: var(--pd-tete, 92px); z-index: 8; display: flex; flex-wrap: nowrap; gap: 3px; height: 54px; box-sizing: border-box; margin: 0; padding: 7px 6px 0; overflow: auto hidden; scrollbar-width: none; background: #3a2210; }
+  html.tel-neuf #carte.fiche .fp-onglets button { position: relative; flex: 1 0 auto; min-height: 46px; padding: 3px 5px; font-size: 14px; text-align: center; white-space: nowrap; border-radius: 11px 11px 0 0; }
+  html.tel-neuf #carte.fiche .fp-onglets button[data-fp-onglet="sorts"] { font-size: 0; } html.tel-neuf #carte.fiche .fp-onglets button[data-fp-onglet="sorts"]::before { content: 'Sorts'; font-size: 14px; }   /* (« Classe et sorts » ne tient pas a cote des quatre autres) */
+  html.tel-neuf #carte.fiche .fp-onglets button em { position: absolute; top: -5px; right: 0; }
+  html.tel-neuf #carte.fiche-a .fp-corps { display: flex; flex-direction: column; align-items: stretch; gap: 0; padding: 10px 12px 0; }
+  html.tel-neuf #carte.fiche-a .fp-corps > .fp-bloc:first-child > h3 { order: 9; margin: 12px 0 0; font-size: 0; text-align: center; } html.tel-neuf #carte.fiche-a .fp-corps > .fp-bloc:first-child > h3 small { margin: 0; font: 700 14px/1.2 var(--f-texte); }
+  html.tel-neuf #carte.fiche-a .fp-poupee { order: 1; display: grid; grid-template-columns: 56px minmax(0, 1fr) 56px; gap: 0 8px; align-items: stretch; justify-items: stretch; max-width: none; padding: 8px; }
+  html.tel-neuf #carte.fiche-a .fp-poupee .fa-col { display: grid; grid-auto-rows: 56px; align-content: space-between; gap: 5px; }
+  html.tel-neuf #carte.fiche-a .fp-poupee .fp-slot { width: 56px; height: 56px; } html.tel-neuf #carte.fiche-a .fp-poupee .fp-slot > small { display: none; } html.tel-neuf #carte.fiche-a .fp-poupee .fp-slot.vide > span { font-size: 12px; line-height: 1.1; }
+  html.tel-neuf #carte.fiche-a .fa-vitrine { grid-column: auto; order: 0; height: 239px; margin: 0; } html.tel-neuf #carte.fiche-a .fa-vitrine > img { height: 176px; bottom: 26px; }
+  html.tel-neuf #carte.fiche-a .fp-corps > .pd-segs { order: 3; position: sticky; top: calc(var(--pd-tete, 92px) + 54px); z-index: 7; margin: 8px -12px 0; padding: 6px 12px; border-width: 2px 0; border-radius: 0; background: #2f1c0d; }
+  html.tel-neuf #carte.fiche-a .fp-corps > .fp-bloc:first-child > .fp-carac { order: 5; margin: 12px 0 8px; } html.tel-neuf #carte.fiche-a .fp-corps > .fp-bloc:first-child > :is(.fp-astuce, .fp-explique) { order: 4; margin: 12px 0 0; }
+  html.tel-neuf #carte.fiche-a .fp-cr { min-height: 48px; } html.tel-neuf #carte.fiche-a .fp-cr b { font-size: 16px; }
+  html.tel-neuf #carte.fiche-a .fp-corps > .fp-bloc:first-child > .fp-ensembles { order: 6; margin: 10px 0 0; } html.tel-neuf #carte.fiche-a .fp-corps > .sc-col { order: 7; margin: 10px 0 0; padding: 0; border: 0; background: none; box-shadow: none; }
+  html.tel-neuf #carte.fiche-a[data-pd-vue="0"] :is(.fp-carac, .fp-astuce, .fp-explique, .fp-ensembles, .sc-col > h4, .sc-col > .pano-bonus), html.tel-neuf #carte.fiche-a[data-pd-vue="1"] :is(.sc-col, .fp-ensembles), html.tel-neuf #carte.fiche-a[data-pd-vue="2"] :is(.fp-carac, .fp-astuce, .fp-explique, .sc-col > :not(h4, .pano-bonus)) { display: none; }
+  html.tel-neuf #carte.fiche-a .fp-sac { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; max-height: none; }
+  html.tel-neuf #carte.fiche-a .sc-acces button { height: 46px; } html.tel-neuf #carte.fiche-a .sc-tri { height: 44px; } html.tel-neuf #carte.fiche-a .sc-puce { min-height: 44px; }
+  html.tel-neuf #carte.fiche-a .sc-tete h3 { font-size: 18px; }
+  /* la piece : son nom et ses boutons ne bougent pas, le reste defile */
+  html.tel-neuf #carte .fp-detail.pd-feuille > .pd-croix { margin: 0 0 -56px !important; } html.tel-neuf #carte .fp-detail.pd-feuille > .fp-entete { padding-right: 52px; }
+  html.tel-neuf #carte .fp-detail.pd-feuille > .fp-actions { order: 99; position: sticky; bottom: calc(-1 * var(--pd-bas)); z-index: 4; display: flex; flex-wrap: wrap; gap: 8px; margin: auto -14px calc(-1 * var(--pd-bas)) !important; padding: 10px 14px calc(8px + env(safe-area-inset-bottom, 0px)); background: #482d17; border-top: 3px solid #7b502b; }
+  html.tel-neuf #carte .fp-detail.pd-feuille > .fp-actions .btn { flex: 1 1 auto; min-height: 50px; font-size: 16px; }
+  /* ---------------- LES VAGUES : les monstres, les combats, ce qu'on mange et ce qu'on boit tiennent dans l'ecran ; « Lancer » ne bouge pas ---------------- */
+  html.tel-neuf #carte.large:has(> .vg-onglets) { display: flex; flex-direction: column; } html.tel-neuf #carte.large:has(> .vg-onglets) > * { flex: none; }
+  html.tel-neuf #carte.large > .vg-onglets { order: -1; } html.tel-neuf #carte.large:has(> .vg-onglets) > h2 { order: -2; }
+  html.tel-neuf #carte.large > .vg-onglets button:not(:first-child, :last-child) small { display: none; }   /* (« 3 sur 3 aujourd'hui » et « 11 boss battus » sont ecrits dans leur onglet) */
+  html.tel-neuf #carte.large > .vie-alerte { gap: 5px; margin: 0 0 9px; padding: 7px 12px 9px; }
+  html.tel-neuf #carte .vg-entete { gap: 8px; margin: 0 0 6px; } html.tel-neuf #carte .vg-entete > .hdv-section { margin: 0; font-size: 15px; padding: 6px 9px; }
+  html.tel-neuf #carte .cm-carte { margin: 0; padding: 0; border: 0; background: none; }
+  html.tel-neuf #carte .cm-t { align-items: center; gap: 2px 8px; margin: 0 0 7px; } html.tel-neuf #carte .cm-t b { font-size: 16px; }
+  html.tel-neuf #carte .cm-combats { gap: 6px; } html.tel-neuf #carte .cm-c { display: flex; flex-wrap: wrap; align-items: baseline; align-content: center; justify-content: space-between; gap: 1px 4px; min-height: 50px; padding: 5px 8px; text-align: left; } html.tel-neuf #carte .cm-c small { font-size: 15px; } html.tel-neuf #carte .cm-c span { white-space: nowrap; } html.tel-neuf #carte .cm-c b { order: 2; flex: 1 1 100%; }
+  html.tel-neuf #carte .cm-v { margin: 8px 0; line-height: 1.3; }
+  html.tel-neuf #carte .vg-mons { grid-template-columns: 1fr 1fr; gap: 6px; }
+  html.tel-neuf #carte .vg-mon { grid-template-columns: 54px minmax(0, 1fr); align-items: center; align-content: center; justify-items: start; gap: 0 7px; min-height: 76px; padding: 6px; text-align: left; line-height: 1.15; }
+  html.tel-neuf #carte .vg-mon img { grid-row: 1 / span 3; width: 54px; height: 54px; } html.tel-neuf #carte .vg-mon b { font-size: 16px; } html.tel-neuf #carte .vg-mon small { line-height: 1.15; }
+  html.tel-neuf #carte.large > .vg-entete ~ .hdv-section { margin: 14px 0 8px; font-size: 16px; }
+  html.tel-neuf #carte .vg-trois { grid-template-columns: 1fr; } html.tel-neuf #carte .pd-segs + .vg-trois > .vg-col > h4 { display: none; }
+  html.tel-neuf #carte .vg-trois > .vg-col { padding: 2px 10px; } html.tel-neuf #carte .vg-ligne { flex-wrap: nowrap; gap: 0 9px; min-height: 58px; margin: 0; padding: 6px 0; font-size: 15px; } html.tel-neuf #carte .vg-ligne + .vg-ligne { border-top: 2px solid #6b4422; }
+  html.tel-neuf #carte .vg-ligne > img { width: 34px; height: 34px; } html.tel-neuf #carte .vg-ligne .btn { min-height: 44px; min-width: 92px; }
+  html.tel-neuf #carte > .vg-pied > img { display: none; } html.tel-neuf #carte > .vg-pied > .vg-gain { flex: 1 1 100%; margin: 0; font-size: 14px; line-height: 1.25; text-align: center; }
+  html.tel-neuf #carte > .vg-pied > .btn.vg-lancer { min-height: 54px; margin: 0; font-size: 19px; }
+  html.tel-neuf #carte .vg-rv-reste { margin: 0 0 4px; font-size: 15px; } html.tel-neuf #carte .vg-rv-grille { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px 6px; } html.tel-neuf #carte .vg-rv-grille .btn { min-width: 0; padding: 6px 2px; } html.tel-neuf #carte .vg-rv-pal { margin-top: 12px; font-size: 16px; }
+  html.tel-neuf #carte .bb-carte { gap: 8px 8px; } html.tel-neuf #carte .bb-cases { gap: 2px; } html.tel-neuf #carte .bb-cases .bb-case { width: 44px; } html.tel-neuf #carte .bb-cases .bb-case b { font-size: 14px !important; letter-spacing: -.02em; } html.tel-neuf #carte .bb-btns .btn.mini { min-height: 44px; font-size: 15px; }
+  html.tel-neuf #carte .aide-q { width: 24px; height: 24px; margin: -4px 0 -4px 7px; font-size: 14px; }
+  html.tel-neuf #carte .hdv-section:has(+ .vg-trois), html.tel-neuf #carte .hdv-section:has(+ .pd-segs) { display: none; }   /* (« Avant la bataille » : les onglets le disent) */
+  html.tel-neuf #infobulle { max-width: min(320px, calc(100vw - 24px)); padding: 9px 13px; font-size: 14px; line-height: 1.35; }
+  html.tel-neuf #carte .bx-droite.pd-feuille .bx-fiche { padding: 0; border: 0; background: none; box-shadow: none; } html.tel-neuf #carte .bx-droite.pd-feuille .bx-tete { padding-right: 50px; }
+  html.tel-neuf #carte .bx-grille { gap: 7px; } html.tel-neuf #carte .bx-titre { font-size: 16px; } html.tel-neuf #carte .bx-titre small { font-size: 14px; }
+  /* ---------------- UN ARTICLE : l'image, le nom et le bouton sur une ligne, l'explication dessous sur toute la largeur ---------------- */
+  html.tel-neuf #carte .art { gap: 7px 10px; padding: 10px; }
+  html.tel-neuf #carte .art:not(.objet):has(> .pic + div + :last-child):not(:has(.seg)) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; }
+  html.tel-neuf #carte .art:not(.objet):has(> .pic + div + :last-child):not(:has(.seg)) > div:nth-child(2) { display: contents; }
+  html.tel-neuf #carte .art:not(.objet):has(> .pic + div + :last-child):not(:has(.seg)) > div:nth-child(2) > * { grid-column: 1 / -1; margin: 0; } html.tel-neuf #carte .art:not(.objet):has(> .pic + div + :last-child):not(:has(.seg)) > div:nth-child(2) > b:first-child { grid-column: 2; grid-row: 1; }
+  html.tel-neuf #carte .art:not(.objet):has(> .pic + div + :last-child):not(:has(.seg)) > .pic { grid-row: 1; } html.tel-neuf #carte .art:not(.objet):has(> .pic + div + :last-child):not(:has(.seg)) > :last-child { grid-column: 3; grid-row: 1; justify-self: end; margin: 0; }
+  /* deux boutons ou plus : ils passent dessous, cote a cote */
+  html.tel-neuf #carte .art.art:not(.objet):has(> .pic + div + .act > .btn ~ .btn):not(:has(.seg)) > .act:last-child { grid-column: 1 / -1; grid-row: auto; justify-self: stretch; display: flex; flex-flow: row wrap; align-items: center; gap: 8px; max-width: none; } html.tel-neuf #carte .art.art:not(.objet):has(> .pic + div + .act > .btn ~ .btn):not(:has(.seg)) > .act > .btn { flex: 1 1 auto; min-width: 0; margin: 0; }
+  html.tel-neuf #carte .art b { font-size: 16px; line-height: 1.15; } html.tel-neuf #carte .art .desc { line-height: 1.35; } html.tel-neuf #carte .art .puce { padding: 3px 9px; }
+  html.tel-neuf #carte .art .act .btn { min-width: 88px; }
+  /* un article qui se vend par 1, par 10 ou tout : le prix en face du nom, la quantite et le bouton sur la meme ligne */
+  html.tel-neuf #carte .art:has(> .act .seg) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px; } html.tel-neuf #carte .art:has(> .act .seg) .puce { padding: 3px 8px; } html.tel-neuf #carte .art:has(> .act .seg) .cours { padding: 2px 6px; }
+  html.tel-neuf #carte .art:has(> .act .seg) > div:nth-child(2) { flex: 1 1 130px; min-width: 0; } html.tel-neuf #carte .art > .act:has(.seg) { display: contents; }
+  html.tel-neuf #carte .art > .act:has(.seg) > small { order: 1; margin: 0; font-size: 15px; } html.tel-neuf #carte .art > .act:has(.seg) > .seg { order: 2; flex: none; } html.tel-neuf #carte .art > .act:has(.seg) > .btn { order: 3; flex: 1 1 0; min-width: 0; font-size: 16px; }
+  html.tel-neuf #carte .art:has(> .act .seg):has(.puce:nth-child(3), .desc) > div:nth-child(2) { display: contents; } html.tel-neuf #carte .art:has(> .act .seg):has(.puce:nth-child(3), .desc) > div:nth-child(2) > b { order: 1; flex: 1 1 110px; } html.tel-neuf #carte .art:has(> .act .seg):has(.puce:nth-child(3), .desc) > div:nth-child(2) > :not(b) { order: 2; flex: 1 1 100%; margin: 0; }
+  html.tel-neuf #carte .seg button { min-width: 44px; font-size: 15px; }
+  /* ---------------- L'HOTEL DE VENTE : quatre onglets qui restent, les kamas dans le titre ---------------- */
+  html.tel-neuf #carte.hdv > h2:first-child { font-size: 20px; }
+  html.tel-neuf #carte > h2 + .hdv-tete { position: sticky; top: var(--pd-tete, 62px); z-index: 10; display: flex; flex-wrap: wrap; gap: 7px 5px; margin: -12px -12px 10px; padding: 8px 12px 10px; background: #482d17; } html.tel-neuf #carte > h2 + .hdv-tete > .btn { flex: 1 1 auto; margin: 0; padding: 4px 8px; font-size: 14px; }
+  html.tel-neuf #carte.hdv > .hdv-tete { flex-wrap: nowrap; } html.tel-neuf #carte.hdv > .hdv-tete > .btn { min-width: 0; padding: 4px 3px; }
+  html.tel-neuf #carte.hdv > .hdv-tete > .solde { position: absolute; top: -45px; right: 113px; margin: 0; padding: 5px 7px; font-size: 14px; }
+  html.tel-neuf #carte .hdv-cats { gap: 6px; margin: 0 0 10px; } html.tel-neuf #carte .hdv-cats button { font-size: 14px; }
+  /* ---------------- LES TEXTES QUE pdTextes NE VOIT PAS (« font » suivi de « font-style » : le navigateur ne rend plus la taille) ---------------- */
+  :where(html.tel-neuf #carte) small { font-size: max(14px, .833em); }
+  html.tel-neuf #carte :is(.atl-ing i, .atl-choix > em, .mt-c em, .fg2-f > em, .enc-ration > i, .pdc-barre em, .tf-vue em, .bb-tete .bb-nom em, .serie i, .mch-plateau i, .mch-jauge em, .mch-rem, .gev-mot, .ch-titre em, .cc-pepito b, .kc-etiq i, .cc2-etiq i, .arn-etat small, .fpx-duo > i, .fpx-duo em) { font-size: 14px; }
+  html.tel-neuf #carte :is(.gr-nom, .fu-p em, .fu-ico em, .arn-etat em, .enc-ration > em, .g-nb, .vg-neuf, .pdc-pastille, .ec-nb, .essai-pistes i, .ip-jauge s em) { font-size: 13px; line-height: 1.12; } html.tel-neuf #carte .case-jet { font-size: 12.5px; }
+  /* ---------------- LES FILTRES PAR EMPLACEMENT : quatre par ligne, le nombre dessous ---------------- */
+  html.tel-neuf #carte :is(.cc-filtres, .fg2-f:has(button:nth-child(8)) > .fp-filtres) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } html.tel-neuf #carte :is(.cc-filtres, .fg2-f:has(button:nth-child(8)) > .fp-filtres) button { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 48px; padding: 3px 2px; border-radius: 12px; line-height: 1.1; }
+  html.tel-neuf #carte .cc-filtres.cc-filtres.cc-filtres.cc-filtres button:nth-child(n+9) { grid-column: span 2; flex-direction: row; gap: 6px; } html.tel-neuf #carte .fg2-f > .fp-filtres { gap: 6px; } html.tel-neuf #carte .fg2-f > .fp-filtres button { padding-inline: 7px; font-size: 14px; } html.tel-neuf #carte .fg2-f { margin-bottom: 8px; } html.tel-neuf #carte .fg2-f > em { color: #e1c7a0; }
+  /* ---------------- LA GRANGE ET LE COFFRE COMMUN : ce que ca vaut sur sa ligne, quatre par ligne ---------------- */
+  html.tel-neuf #carte > h2:first-child:has(> :is(.gr-valeur, .cc-pastille)) { flex-wrap: wrap; row-gap: 0; padding-bottom: 8px; } html.tel-neuf #carte > h2 > :is(.gr-valeur, .cc-pastille) { order: 9; flex: 0 1 auto; margin: 0 auto 0 0; font-size: 14px; } html.tel-neuf #carte > h2 > .gr-valeur { flex-basis: 100%; } html.tel-neuf #carte > h2:has(> .cc-pastille) > [data-fermer] { margin-left: auto; }
+  html.tel-neuf #carte > h2:has(> .cc-pastille)::after { content: ''; order: 8; flex: 0 0 100%; height: 0; } html.tel-neuf #carte.grange h2 .cc-ouvrir { min-height: 40px; padding: 4px 12px; font-size: 14px; white-space: nowrap; }
+  html.tel-neuf #carte .gr-grille { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px 7px; }
+  html.tel-neuf #carte .cc-col { padding: 0; border: 0; background: none; } html.tel-neuf #carte .cc-deux .cc-grille { grid-template-columns: repeat(3, minmax(0, 1fr)); } html.tel-neuf #carte .cc-grille .gr-case { width: 82px; margin-inline: auto; }   /* (trois par ligne : le nom de la piece tient en deux lignes) */
+  html.tel-neuf #carte .gr-detail.pd-feuille > :last-child .btn, html.tel-neuf #carte .gr-detail.pd-feuille > .btn { flex: 1 1 auto; min-height: 48px; }
+  /* ---------------- LES AUTRES FENETRES ---------------- */
+  html.tel-neuf #carte .arn-etat small { text-transform: none; letter-spacing: 0; line-height: 1.15; } html.tel-neuf #carte .arn-etat em { font-size: 12.5px; padding-inline: 6px; } html.tel-neuf #carte .enc-ration > em { top: -13px; font-size: 12px; }
+  html.tel-neuf #carte #ct-corps > .hdv-tete { display: flex; flex-wrap: nowrap; gap: 5px; } html.tel-neuf #carte #ct-corps > .hdv-tete > .btn { flex: 1 1 auto; min-width: 0; padding: 4px; font-size: 14px; }
+  html.tel-neuf #carte .art.alerte-bat:has(> .pic + div + :last-child) > .act:last-child { grid-column: 1 / -1 !important; grid-row: auto !important; justify-self: stretch !important; display: block; } html.tel-neuf #carte .art.alerte-bat > .act > .btn { width: 100%; }
+  html.tel-neuf #carte .ligne:has(> div:first-child > b + small):has(> .btn:last-child) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 10px; } html.tel-neuf #carte .ligne:has(> .btn:last-child) > div:first-child:has(> b + small) { display: contents; }
+  html.tel-neuf #carte .ligne:has(> .btn:last-child) > div:first-child > b + small { grid-row: 2; grid-column: 1 / -1; line-height: 1.35; } html.tel-neuf #carte .ligne:has(> .btn:last-child) > div:first-child > b { font-size: 16px; }
+  html.tel-neuf #carte :is(.sexe, .gl-vendre) { min-height: 44px; } html.tel-neuf #carte input[type=range] { min-height: 36px; }
+  html.tel-neuf #carte .ec-onglets:has([data-bt-onglet]) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } html.tel-neuf #carte .ec-onglets:has([data-bt-onglet]) button { display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 4px; padding: 3px 2px; border-radius: 11px; font-size: 14px; } html.tel-neuf #carte .ec-onglets:has([data-bt-onglet]) button img { width: 21px; height: 21px; margin: 0; } html.tel-neuf #carte .ec-onglets:has([data-bt-onglet]) button { letter-spacing: -.01em; }
+  html.tel-neuf #carte .ec-onglets:has([data-pdc]) button { flex: 1 1 auto; flex-direction: row; padding-inline: 10px; font-size: 15px; white-space: nowrap; }
+  html.tel-neuf #carte :is(.bug-genres) { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } html.tel-neuf #carte :is(.bug-genres) button { margin: 0; padding-inline: 6px; }
+  html.tel-neuf #carte .fg2-act { align-items: stretch; } html.tel-neuf #carte .fg2-act .btn { padding: 6px 4px; } html.tel-neuf #carte .fg2-act small { max-width: 100%; overflow: visible; white-space: normal; text-overflow: clip; text-wrap: balance; line-height: 1.15; }
+  html.tel-neuf #carte .fg2-ensemble { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; text-align: center; } html.tel-neuf #carte .fg2-ensemble .btn { width: 100%; } html.tel-neuf #carte .ev-porte { top: 21px; font-size: 12px; }
+  html.tel-neuf #carte .fg2-l { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; } html.tel-neuf #carte.prepa-labo .vg-ligne { display: flex; padding: 6px 0; border-width: 0; border-radius: 0; background: none; } html.tel-neuf #carte.prepa-labo .vg-ligne + .vg-ligne { border-top: 2px solid #6b4422; } html.tel-neuf #carte.prepa-labo .vg-ligne > .vg-txt { flex: 1; } html.tel-neuf #carte.prepa-labo .vg-ligne > img { align-self: center; }
+  /* les titres gagnes (vingt et plus) : deux rangees qui glissent de cote, les listes de succes restent en haut */
+  html.tel-neuf #carte .suc-titres { display: grid; grid-auto-flow: column; grid-template-rows: auto 38px 38px; justify-content: start; gap: 6px; margin: 4px -12px 12px; padding: 0 12px 6px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; } html.tel-neuf #carte .suc-titres > span { grid-row: 1; grid-column: 1 / span 3; } html.tel-neuf #carte .suc-titres > button { grid-row: auto; min-height: 38px; margin: 0; white-space: nowrap; }
+  html.tel-neuf #carte .suc-titres > button:nth-of-type(odd) { grid-row: 2; } html.tel-neuf #carte .suc-titres > button:nth-of-type(even) { grid-row: 3; }
+  html.tel-neuf #carte .fp-sorts { padding: 0; } html.tel-neuf #carte.fiche > .fp-sorts { padding: 10px 12px 18px; } html.tel-neuf #carte .fp-sorts .art .pic.img, html.tel-neuf #carte .fp-sorts .art.passif .pic.img.trois-d { width: 64px; height: 64px; border-radius: 14px; } html.tel-neuf #carte .fp-sorts .art .pic.img img { width: 62px; height: 62px; }
+  html.tel-neuf #carte .pe-grille:not(.quatre, .cinq) .pe-carte { grid-template-columns: 64px minmax(0, 1fr); justify-items: start; align-items: center; gap: 3px 11px; padding: 10px; text-align: left; } html.tel-neuf #carte .pe-grille:not(.quatre, .cinq) .pe-carte > img { grid-row: 1 / span 3; width: 60px; height: 60px; } html.tel-neuf #carte .pe-grille:not(.quatre, .cinq) .pe-carte > .pe-nom { font-size: 16px; }
+  html.tel-neuf #carte .pe-grille:not(.quatre, .cinq) .pe-legende { display: flex; flex-wrap: wrap; gap: 2px 10px; margin: 0; } html.tel-neuf #carte .pe-grille:not(.quatre, .cinq) .pe-achats { grid-column: 1 / -1; display: flex; gap: 8px; width: 100%; margin-top: 7px; } html.tel-neuf #carte .pe-grille:not(.quatre, .cinq) .pe-achats .btn { flex: 1 1 auto; } html.tel-neuf #carte .pe-grille:not(.quatre, .cinq) .pe-carte > :last-child { grid-column: 1 / -1; width: 100%; margin-top: 4px; text-align: center; } html.tel-neuf #carte .pe-legende span:not([class])::before { display: none; }
+  html.tel-neuf #carte .cal-q { font-size: 11px; letter-spacing: -.05em; } html.tel-neuf #carte .ip-jauge + .arene-regles { margin-top: 24px; } html.tel-neuf #carte th { white-space: nowrap; }
+  html.tel-neuf #modale > #carte.marchande { padding: 0; } html.tel-neuf #carte .mch { grid-template-rows: 172px minmax(0, 1fr); } html.tel-neuf #carte .mch-bulle { top: 24px; right: 64px; padding: 7px 10px; line-height: 1.22; } html.tel-neuf #carte .mch-droite { padding-bottom: var(--pd-bas); } html.tel-neuf #carte .mch > .ec-fermer { width: 44px; height: 44px; top: 24px; right: 10px; }
+  html.tel-neuf #carte .ec-haut .ec-fermer { width: 44px; height: 44px; } html.tel-neuf #choix-skins .sk-fermer { width: 44px; height: 44px; }
+  /* la boutique : la scene moins haute et le prix a cote du nom, pour voir les etageres */
+  html.tel-neuf #modale > #carte.echoppe { padding: 0 0 max(8px, env(safe-area-inset-bottom, 0px)); } html.tel-neuf #carte.echoppe .ec-haut { padding-inline: 12px; } html.tel-neuf #carte.echoppe .ec-scene { height: 200px; } html.tel-neuf #carte.echoppe .ec-corps { gap: 7px; }
+  html.tel-neuf #carte.echoppe .ec-action { min-height: 0; padding: 8px 10px 10px; } html.tel-neuf #carte.echoppe .ec-action:has(> .ec-nom + small + .ec-acheter:last-child) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 10px; text-align: left; } html.tel-neuf #carte.echoppe .ec-action:has(> .ec-nom + small + .ec-acheter:last-child) > small { margin: 2px 0 0; }
+  html.tel-neuf #carte.echoppe .ec-action > .ec-nom + small + .ec-acheter:last-child { grid-column: 2; grid-row: 1 / span 2; width: auto; min-height: 48px; padding: 6px 13px 8px; gap: 8px; } html.tel-neuf #carte.echoppe .ec-action > .ec-nom { font-size: 18px; }
+  /* ---------------- LE BILAN : la note a donner (elle debloque les boutons du bas) juste sous le resultat ---------------- */
+  html.tel-neuf #modale > #carte { overflow-x: hidden; scroll-padding: 76px 0 104px; }
+  html.tel-neuf #carte:has(> .nv-bloc) { display: flex; flex-direction: column; } html.tel-neuf #carte:has(> .nv-bloc) > * { flex: none; } html.tel-neuf #carte:has(> .nv-bloc) > :is(h2, h2 + *, h2 + * + .cm-bilan) { order: -2; } html.tel-neuf #carte > .nv-bloc { order: -1; margin: 10px 0 4px; }
+  html.tel-neuf #carte .nv-bloc .nv-n { min-height: 44px; } html.tel-neuf #carte .nv-titre { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; } html.tel-neuf #carte .nv-titre span { text-transform: none; letter-spacing: 0; }
+  /* ---------------- L'ECRAN DE JEU : les memes bandes, ecrites plus gros ---------------- */
+  html.tel-neuf #hud .action { font-size: 12.5px; } html.tel-neuf #hud .action .tuile b { font-size: 11px; }
+  html.tel-neuf .tel-etat :is(.vie-bas, .b-pots, .stock, .b-journal) { height: 30px; } html.tel-neuf .tel-etat .vie-barre { height: 17px; } html.tel-neuf .tel-etat .vie-barre em { font-size: 12px; line-height: 17px; } html.tel-neuf .tel-etat .stock { padding: 0 6px 0 4px; font-size: 12.5px; } html.tel-neuf .tel-etat .b-pots b { font-size: 10.5px; }
+  html.tel-neuf #hud.hud.en-combat.doigt.dg-a .combat-haut > b { font-size: 13px; } html.tel-neuf #hud.hud.en-combat.doigt.dg-a .combat-haut .btn { min-height: 30px; padding: 1px 11px; font-size: 13px; } html.tel-neuf #hud.hud.en-combat.doigt.dg-a .combat-haut { top: calc(var(--th) + 37px); } html.tel-neuf #hud.hud.en-combat.doigt.dg-a .dg-cam { top: calc(var(--th) + 82px); } html.tel-neuf #hud.hud.en-combat.doigt.dg-a .combat-haut:has(.boss-barre:not([hidden])) ~ .dg-cam { top: calc(var(--th) + 102px); }
+  html.tel-neuf #hud.hud.en-combat.doigt.dg-a #combat-pv-txt { font-size: 12px; } html.tel-neuf #hud.hud.en-combat.doigt.dg-a .combat-perso .pvb { height: 18px; }
+  html.tel-neuf #hud.hud.en-combat.doigt.dg-a .buffs .buff-n { font-size: 10px; } html.tel-neuf #hud.hud.en-combat.doigt .toast { font-size: 13px; line-height: 1.25; padding: 6px 11px; } html.tel-neuf #hud .bandeau { font-size: 13px; line-height: 1.25; } html.tel-neuf #hud .bandeau .btn { min-height: 38px; font-size: 13px; }
+  /* ---------------- LES FENETRES PAR-DESSUS (skins, allure du perso, lecon de Pepito) : la meme page, sous l'encoche ---------------- */
+  html.tel-neuf :is(#choix-skins, .cp-calque) { display: grid; grid-template-columns: 100%; grid-template-rows: 100%; place-items: end stretch; padding: calc(env(safe-area-inset-top, 0px) + 6px) 0 0; }
+  html.tel-neuf :is(#choix-skins > .sk-boite, .cp-calque > .cp-boite) { box-sizing: border-box; width: 100%; max-height: 100%; border-width: 3px 0 0; border-radius: 20px 20px 0 0; box-shadow: none; overscroll-behavior: contain; scrollbar-width: none; }
+  html.tel-neuf #choix-skins > .sk-boite { padding: 0 12px calc(16px + env(safe-area-inset-bottom, 0px)); } html.tel-neuf #choix-skins .sk-titre { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; min-height: 58px; margin: 0 -12px 10px; padding: 6px 64px 6px 16px; font-size: 22px; background-color: #5b371b; } html.tel-neuf #choix-skins .sk-fermer { position: sticky; top: 7px; right: auto; z-index: 4; float: right; margin: 7px 0 -51px; }
+  html.tel-neuf #choix-skins .sk-boite p { font-size: 14px; }
+  html.tel-neuf .cp-calque > .cp-boite { padding: 14px 12px 0; } html.tel-neuf .cp-calque .cp-gros { font-size: 20px; } html.tel-neuf .cp-calque .cp-note { font-size: 14px; }
+  html.tel-neuf .cp-calque > .cp-boite > .cp-ici + .cp-boutons, html.tel-neuf .cp-calque > .cp-boite > .cp-boutons { position: sticky; bottom: 0; z-index: 6; gap: 8px; margin: 12px -12px 0; padding: 10px 12px calc(8px + env(safe-area-inset-bottom, 0px)); background: #3a2615; border-top: 3px solid #7b502b; } html.tel-neuf .cp-calque .cp-boutons > .cp-mini { flex: 1 1 0; display: grid; place-items: center; min-height: 48px; padding: 4px 10px; border-radius: 12px; font-size: 16px; text-align: center; } html.tel-neuf .cp-calque .cp-boutons > .cp-note { flex: 1 1 100%; margin: 0; text-align: center; }
+  html.tel-neuf .cp-calque .cp-code .cp-mini { min-height: 40px; display: inline-grid; place-items: center; font-size: 14px; } html.tel-neuf .cp-calque .cp-zone { min-height: 38px; font-size: 14px; }
+  html.tel-neuf #lecon .tete { font-size: 14px; } html.tel-neuf #lecon .corps p { font-size: 15px; line-height: 1.4; } html.tel-neuf #lecon .boutons .btn { flex: 1 1 0; min-height: 48px; font-size: 16px; } html.tel-neuf #lecon .passer { flex: 1 1 0; min-height: 48px; margin: 0; font-size: 15px; }
+  html.tel-neuf #carte .cc-tri { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 5px; } html.tel-neuf #carte .cc-tri > span { align-self: center; text-align: center; } html.tel-neuf #carte .cc-tri > button { min-width: 0; padding: 4px 2px; } html.tel-neuf #carte .cc-tri > button:nth-of-type(1) { grid-column: 2 / 5; } html.tel-neuf #carte .cc-tri > .fa-sens { grid-row: 1; grid-column: 5; width: auto; margin: 0; }
+  html.tel-neuf #carte.pd-plein > .vg-pied:last-child { margin-top: auto !important; }
+  html.tel-neuf #carte .grille-graines { grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* (a trois, « saignements -20 % » depassait de sa carte) */
+  @media (max-width: 385px) { html.tel-neuf #carte .vg-onglets button { padding-inline: 2px; letter-spacing: -.01em; } }
+}
+@keyframes pd-monte { from { transform: translateY(60px); } }
+@media (prefers-reduced-motion: reduce) { html.tel-neuf #carte .pd-detail.pd-feuille.pd-monte { animation: none; } }

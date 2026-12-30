@@ -140,7 +140,7 @@ window.capesSquelette = (() => {
   }
   /* a chaque image : la cape portee suit l'equipement (S_.equip.cape, « bouftou-cape » -> « bouftou ») */
   function maj(G) {
-    if (!G || typeof S_ === 'undefined' || !S_) return; const id = S_.equip && S_.equip.cape, pano = (typeof window.apparatCape === 'function' && window.apparatCape()) || ((x) => (typeof window.lookP12 === 'function' && window.lookP12(x, 'cape')) || x)(id ? String(id).replace(/-cape.*$/, '') : '');   /* (l'apparat de cape, par-dessus la cape portee, 29zzzo) */
+    if (!G || typeof S_ === 'undefined' || !S_) return; const id = S_.equip && S_.equip.cape, pano = (typeof window.apparatCape === 'function' && window.apparatCape()) || ((x) => (typeof window.lookP12 === 'function' && window.lookP12(x, 'cape')) || x)(id ? ((window.lookPiece && window.lookPiece(id)) || String(id).replace(/-cape.*$/, '')) : '');   /* (l'apparat de cape, par-dessus la cape portee, 29zzzo) */
     if (G.userData.capeVoulue === pano) return; G.userData.capeVoulue = pano;
     porter(G, G.userData.nomSq, pano).then((r) => { G.userData.capeInfo = r; }).catch((e) => console.warn('cape', e));
   }

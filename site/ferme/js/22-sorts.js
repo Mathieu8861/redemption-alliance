@@ -390,7 +390,8 @@ function executerLeg(emp, pt, compter, tire) {
     if (iv) { u.angle = Math.atan2(iv.x - pp.x, iv.z - pp.z); paysanMesh.rotation.y = u.angle; }
     u.attaque = { t: 0, classe: cl, base: iv ? u.angle : a, tour: false, surFrappe: () => effetFrappe(cl, vers, () => { if (combat === c && !c.fin) executerLeg(emp, pt, false, true); }) }; return; }
   son('sort');
-  if (cle === 'craq' && typeof couronneCraq === 'function' && osaRefonte()) couronneCraq(pt, st, S); /* (02/12/2026 : un sort par classe, a l'essai, 29zzh-couronne-craq.js) */
+  if (cle === 'lucane') { if (window.couleeLucane) window.couleeLucane(pt, st, S); } /* (30/12/2026 : la Coulee d'ambre, 29zzzzzw-ambre-objets.js) */
+  else if (cle === 'craq' && typeof couronneCraq === 'function' && osaRefonte()) couronneCraq(pt, st, S); /* (02/12/2026 : un sort par classe, a l'essai, 29zzh-couronne-craq.js) */
   else if (cle === 'craq') { /* le seisme : la terre s'ouvre la ou tu vises */
     seisme(x, y, z, S.zone);
     actifs.forEach((o) => { if (Math.hypot(o.x - x, o.z - z) < S.zone) blesser(o, Math.round(st.deg * 2), true); });

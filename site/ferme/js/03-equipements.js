@@ -331,7 +331,7 @@ const paliersDe = (k) => PALIERS_PROPRES[(PANOS[k] || {}).id] || PALIERS_PANO;
 const bonusPano = (k, n, brut) => { const b = {}; paliersDe(k).forEach(([m, f]) => { if (n >= m) Object.entries(bonusPalier(f, k, brut, m)).forEach(([c, v]) => { b[c] = (b[c] || 0) + v; }); }); return b; };
 /* L'ARME COMPTE DANS SA PANOPLIE (07/11/2026, « il faut que l'arme compte dans les panoplies aussi, mais au max ca reste toujours 6/6 : l'avantage, c'est que tu peux mettre
    l'epee en panoplie et avoir une coiffe legendaire, ou mettre l'arme legendaire et avoir le 6/6 tout de meme ; pas de 7/7 », Mathieu) : 7 emplacements, 6 pieces au plus */
-const comptePanos = () => { const c = {}; Object.values((S_ && S_.equip) || {}).forEach((id) => { const o = obj(id); if (o && !o.leg && o.pano != null) c[o.pano] = Math.min(EMPLACEMENTS.length, (c[o.pano] || 0) + 1); }); if (window.phasmeAmbre) window.phasmeAmbre(c); /* (l'Anneau du Phasme, 29zzzzzw) */ return c; };
+const comptePanos = () => { const c = {}; Object.values((S_ && S_.equip) || {}).forEach((id) => { const o = obj(id); if (o && !o.leg && o.pano != null) c[o.pano] = Math.min(EMPLACEMENTS.length, (c[o.pano] || 0) + 1); }); return c; };
 /* (15/11/2026, « les bonus de la pano, on comprend pas », Mathieu : un bonus par ligne, en clair, le venin et la resistance aux poisons dits en phrases) */
 const PHRASES_BONUS = { resCac: (v) => v + ' % de dégâts en moins au corps à corps', resLoin: (v) => v + ' % de dégâts en moins à distance',
   venin: (v) => 'chaque coup empoisonne le monstre : il perd encore ' + v + ' % des dégâts de ce coup, en 3 s (les poisons s\'additionnent)', resPoison: (v) => 'les poisons te font ' + v + ' % de dégâts en moins',

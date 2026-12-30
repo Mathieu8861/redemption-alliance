@@ -166,7 +166,7 @@ window.__suivi = window.__suivi || ((G, P) => {   /* (le suivi doux du perso, co
       objets.forEach((r) => r.traverse((x) => { if (x.isMesh && x.material.emissive) an.peau.push(x.material); })); D[quoi + 'Info'] = { cle }; }
     let vC = null, vK = null; const tenues = () => { const e = o.etat(); if (!e) return; const eq = e.equip || {}, ap = e.apparat || {}, cl = (n) => (window.coiffesSquelette ? coiffesSquelette.cleEquip(n) : '');
       const c = choisir('coiffe', [o.local ? typeof window.apparatCoiffe === 'function' && window.apparatCoiffe() : ap.coiffe, cl(eq.coiffe)]); if (c !== vC) { vC = c; porter('coiffe', c); }
-      const p0 = eq.cape ? String(eq.cape).replace(/-cape.*$/, '') : '', k = choisir('cape', [o.local ? typeof window.apparatCape === 'function' && window.apparatCape() : ap.cape, p0 && typeof window.lookP12 === 'function' && window.lookP12(p0, 'cape'), p0]); if (k !== vK) { vK = k; porter('cape', k); } };
+      const p0 = eq.cape ? ((window.lookPiece && window.lookPiece(eq.cape)) || String(eq.cape).replace(/-cape.*$/, '')) : '', k = choisir('cape', [o.local ? typeof window.apparatCape === 'function' && window.apparatCape() : ap.cape, p0 && typeof window.lookP12 === 'function' && window.lookP12(p0, 'cape'), p0]); if (k !== vK) { vK = k; porter('cape', k); } };
     I.tient = (nom) => !!(tenu && tenu.nom === nom); I.armeTenue = () => (tenu ? tenu.arme : '');
     I.mains = (s) => { if (s !== sorte) { sorte = s; composer(); } };
     /* un geste a sa version enragee (R3) ou de Bete (R4) quand elle existe */
