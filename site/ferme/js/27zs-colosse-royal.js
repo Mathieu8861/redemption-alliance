@@ -5,7 +5,7 @@
    Rien ne change au combat : meme vie, memes degats, memes zones, memes delais, meme vitesse, meme distance de frappe. L'ancien n'avait pas de squelette, et le jeu traite autrement un monstre a squelette (sa charge
    ne repousse plus, son bond est plus bas, un coup recu l'arrete) : ces endroits-la le voient toujours sans squelette. Ici on ne fait que montrer. */
 if (P12_LA && window.ELANCES12 && MONSTRES.royal && (COLOSSES_LA.royal || /[?&]colosses=1/.test((window.ESSAI_Q || '') + location.search))) {
-const { EL_MODELE, sillageEl } = window.ELANCES12, VERSION_RT = '20261229b', NOM_RT = 'colosse-royal';
+const { EL_MODELE, sillageEl } = window.ELANCES12, VERSION_RT = '20261230a', NOM_RT = 'colosse-royal';
 /* h : 6,2 de haut sur l'ile (une fois et demie sa taille de fiche) ; h0 : la hauteur du modele. Marche et course : la vitesse du sol sous ses sabots. impacts : royal-tempete-anime.py */
 const RT = { n: NOM_RT, modele: NOM_RT, type: 'royal', h: 4.133, h0: 4.05, marche: 1.6, course: 4.0, vif: 1.0, petit: true, teinte: '#cfdcff', ile: 1.5,
   lames: [['tete', [1.88, 1.30, -0.10], [1.84, 1.72, 0.62]], ['tete', [-1.88, 1.30, -0.10], [-1.84, 1.72, 0.62]]], /* (le devant de chaque corne : gauche, droite) */

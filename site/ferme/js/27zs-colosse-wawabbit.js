@@ -6,7 +6,7 @@
    Rien ne change au combat : meme vie, memes degats, memes zones, memes delais, meme vitesse, meme distance de frappe. L'elan d'un coup se joue PENDANT la fin de sa recharge : la lame touche a l'instant ou
    les degats tombent. Ici on ne fait que montrer. */
 if (P12_LA && window.ELANCES12 && MONSTRES.waWabbit && (COLOSSES_LA.waWabbit || /[?&]colosses=1/.test((window.ESSAI_Q || '') + location.search))) {
-const { EL_MODELE, sillageEl } = window.ELANCES12, VERSION_SHO = '20261229b', NOM_SHO = 'colosse-wawabbit';
+const { EL_MODELE, sillageEl } = window.ELANCES12, VERSION_SHO = '20261230a', NOM_SHO = 'colosse-wawabbit';
 /* h : 6,3 sur l'ile, pointe de l'ombrelle comprise (une fois et demie sa taille de fiche), avant TAILLES (27zr) ; h0 : la hauteur du modele dans sa pose de liaison. Marche et course : la vitesse du sol sous ses pattes. impacts : wabbit-shogun-anime-gestes.py.
    lames : le sabre gauche, puis le droit, dans la pose de liaison (couches, l'un vers l'avant, l'autre, tenu a l'envers, vers l'arriere) */
 const SHO = { n: NOM_SHO, modele: NOM_SHO, type: 'waWabbit', h: 4.18, h0: 5.862, marche: 1.722, course: 4.95, vif: 1.05, petit: false, /* (petit : il n'aurait pas son cri d'arrivee, 27zb) */ teinte: '#ffd9a0',

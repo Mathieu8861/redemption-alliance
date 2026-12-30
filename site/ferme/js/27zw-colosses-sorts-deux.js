@@ -113,7 +113,7 @@ const F2 = {
   lame(x, y, z, k, a, n) { edJouer(x, y, z, k, [[geoFace(), VS_FACE, FS_LAME, { uA: edV(a || 0), uN: edV(n || 1) }]], 0.36); },
   tranche(x, z, R) { const y = solA(x, z), g = edJouer(x, y, z, R, [[geoRondelles(), VS_RONDELLE, FS_PIE, Object.assign(uPie(1), { uD: edV(1.5) })]], 1.5); if (g) g.rotation.y = fxAlea() * 6.28; F2.lame(x, y + R * 0.75, z, R * 1.25, 0.42, 2); F2.entaille(x, z, R, 1.35, 3, fxAlea() * 3); secousse(0.4, 0.45); lumCo(x, y, z, '#ffe2b0', 1.8, R * 3); },
   banniere(x, z, D) { edJouer(x, solA(x, z), z, 1.6, [[geoBanniere(), VS_BANNIERE, FS_BANNIERE, { uD: edV(D) }]], D); F2.entaille(x, z, 1.1, 0.7, 2, fxAlea() * 3); } };
-Object.assign(window.COLOSSES.sorts3.formes, F2);
+Object.assign(window.COLOSSES.sorts3.formes, F2); window.COLOSSES.sorts3.foudre = { geoFoudre, VS_FOUDRE, FS_FOUDRE, uFou }; /* (repris par le dash et les Bouftous de foudre, 27zy-roi-foudre.js) */
 
 /* ---------------- LE POSER SUR LEURS SORTS ---------------- le sort d'origine tourne tel quel ; ses anciens nuages et anneaux se taisent, le dessin part au meme instant */
 const R0 = () => O2.mo, V3w = (v) => new T.Vector3(v.x, v.y, v.z);
@@ -138,7 +138,7 @@ if (window.COLO_ROYAL) { const est = window.COLO_ROYAL.est, caps = window.COLO_R
   /* sa charge : sa toison se charge, puis la laine et la foudre roulent derriere lui ; il finit dans trois eclairs (memes portes que la charge dessinee du Bouftou Royal, 29zzzzze) */
   { const g0 = B.gratter, r0 = B.ruer, f0 = B.finir, i0 = B.gicler, e0 = B.eclat;
     B.gratter = function (mo, a, prepa) { if (!est(mo)) return g0.apply(B, arguments); F2.statique(mo, (mo.haut || 6) * 0.62, prepa); };
-    B.ruer = function (mo, a, dt) { if (!est(mo)) return r0.apply(B, arguments); let L = mo.labour; if (!L) { const p0 = mo.labourDe || { x: mo.x, z: mo.z }, d = Math.hypot(mo.x - p0.x, mo.z - p0.z), v = d > 0.05 && dt > 0 ? d / dt : 26; L = mo.labour = Object.assign({ p0, vu: 0 }, F2.sillage(p0.x, p0.z, a, Math.max(12, Math.min(40, v)))); fonce = mo; } L.uL.value = Math.hypot(mo.x - L.p0.x, mo.z - L.p0.z); };
+    B.ruer = function (mo, a, dt) { if (!est(mo)) return r0.apply(B, arguments); let L = mo.labour; if (!L) { const p0 = mo.labourDe || { x: mo.x, z: mo.z }, d = Math.hypot(mo.x - p0.x, mo.z - p0.z), v = d > 0.05 && dt > 0 ? d / dt : 26; L = mo.labour = Object.assign({ p0, vu: 0 }, F2.sillage(p0.x, p0.z, a, Math.max(12, Math.min(110, v)))); fonce = mo; } L.uL.value = Math.hypot(mo.x - L.p0.x, mo.z - L.p0.z); };
     B.finir = function (mo, mur) { if (!est(mo)) return f0.apply(B, arguments); const L = mo.labour; mo.labour = null; mo.labourDe = null; fonce = L ? mo : null; return L; };
     B.gicler = function (x, z, a, k) { if (!fonce) return i0.apply(B, arguments); if (!fonce.labour) { fonce = null; F2.foudre(x + Math.sin(a) * 0.5, z + Math.cos(a) * 0.5, 1.9 * Math.min(1.25, k), 3); } };
     B.eclat = function (p) { if (!fonce) return e0.apply(B, arguments); F2.foudre(p.x, p.z, 1.3, 1); }; }
