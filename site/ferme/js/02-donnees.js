@@ -43,7 +43,8 @@ const SORTIE_P12_TOUS = false;
 /* MIRABELLE ESSAIE AVANT LES AUTRES (29/12/2026, « tu peux push tout ce que j'ai sur ma partie, sur la partie de mirabelle ? et uniquement a elle ? », « elle va tester avant les autres », Mathieu) :
    le meme contenu que le compte de Mathieu, sur sa vraie partie. Pas ses outils : ni mode test, ni menu admin, ni « Mon lien » (compteMoi, 22-sorts.js). Pour la remettre comme un joueur : vider la liste
    (copie de sa ferme d'avant : sauvegardes-fermes/mirabelle-2026-12-29-avant-essai.json, hors depot) */
-const COMPTES_AVANT = ['0e4a38df-c77a-4785-a60d-cea6ccd0914f'];
+/* puis dinomight-kight (30/12/2026, « tu peux push la maj a dinomight stp, go lui push tout », Mathieu ; copie d'avant : sauvegardes-fermes/dinomight-kight-2026-12-30-avant-essai.json) */
+const COMPTES_AVANT = ['0e4a38df-c77a-4785-a60d-cea6ccd0914f', '3abc39ff-8765-4cdd-afba-9abd494d370a'];
 const P12_COMPTES = P11_COMPTES.concat(COMPTES_AVANT), P12_CLE = 'ferme-amakna-p12-compte';
 const P12_ICI = (() => { try { return P12_COMPTES.includes(localStorage.getItem(P12_CLE)); } catch (e) { return false; } })();
 /* (24/12/2026, « met tout sur ma partie en classique, je testerai les vagues », Mathieu, par Discord) : pour son compte, SORTIE_P12 vaut vrai, comme a la sortie, sur sa

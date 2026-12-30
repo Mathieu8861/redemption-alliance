@@ -6,8 +6,8 @@
    - Le panneau « Messages » a deux onglets, Tout et Amis, et une ligne pour écrire (Entrée envoie, Échap referme).
    Serveur : DAMOCLES/sql/104-ferme-messages.sql (ferme_message_envoyer, ferme_messages) ; seulement entre amis, 200 caractères, gardés 30 jours. Le jeu demande s'il y a du neuf toutes les
    10 s, toutes les 4 s quand on discute, toutes les 30 s onglet caché. outils/faux-nuage.mjs fait pareil en local.
-   MSG_TOUS : tant qu'il est à false, seulement entre les comptes de test (Mathieu, Mirabelle), pour qu'un message ne parte jamais chez quelqu'un qui ne pourrait pas le lire. */
-const MSG_TOUS = false;
+   MSG_TOUS : ouvert à tous les joueurs le 30/12/2026 au soir (« Oui, pour tous », Mathieu) ; à false, seulement entre les comptes de test. */
+const MSG_TOUS = true;
 const MSGA = { L: [], dernier: 0, lu: 0, a: null, onglet: 'tout', liste: false, charge: false, envoie: false, coupe: false, premier: true, t: 0, vif: 0, compte: null };
 {
   const st = document.createElement('style'); st.dataset.da = '1'; st.textContent = '.ma-ong{display:flex;gap:6px;margin:0 0 6px}.ma-ong button{flex:1;min-height:28px;padding:4px 8px;border:2px solid rgba(20,9,2,.7);border-radius:9px;background:rgba(20,9,2,.38);color:#ecd3aa;font:800 .76rem/1 var(--f-texte);cursor:pointer}.ma-ong button[aria-pressed=true]{background:#e8871e;border-color:#ffd27a;color:#fff}'
@@ -56,7 +56,7 @@ const MSGA = { L: [], dernier: 0, lu: 0, a: null, onglet: 'tout', liste: false, 
   }
   setInterval(() => { try { if (!ici() || !ENLIGNE || !enLigneSv.compte || (typeof enAccueil !== 'undefined' && enAccueil)) return;
     if (MSGA.compte !== enLigneSv.compte) { Object.assign(MSGA, { compte: enLigneSv.compte, L: [], dernier: 0, lu: 0, a: null, premier: true, t: 0 }); badge(); } /* (un autre compte sur le même appareil) */
-    const m = horlogeJeu.reel(), pas = document.hidden ? 30000 : m < MSGA.vif || !$('chat').hidden ? 4000 : 10000; if (!MSGA.t || m - MSGA.t >= pas) lire(); } catch (e) { /* avant la ferme */ } }, 1000);
+    const m = horlogeJeu.reel(), pas = document.hidden ? 30000 : m < MSGA.vif || !$('chat').hidden ? 4000 : CONTACTS.data && CONTACTS.data.ok && !amis().length ? 60000 : 10000; /* (sans ami : une fois par minute) */ if (!MSGA.t || m - MSGA.t >= pas) lire(); } catch (e) { /* avant la ferme */ } }, 1000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && ici() && !$('chat').hidden) lus(); });
 
   /* ---------- le panneau : deux onglets et la ligne pour écrire ---------- */
