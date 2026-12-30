@@ -15,7 +15,7 @@ const TSP = {
   prix: [1000, 3000, 8000, 18000, 35000, 60000, 100000, 150000, 250000, 500000, 1000000, 1800000], suitePrix: 1.8,
   deg: [5, 10, 19, 34, 58, 86, 114, 135, 165, 235, 315, 480], suiteDeg: 1.02, deg0: 3, /* (apres le 120 : +2 % par niveau, a recaler avec chaque nouveau palier) */
   cadence: 1.1, portee: [6.5, 7.5, 8.5, 9.5, 10.5], porteeChateau: 11.5, voleur: [15, 24, 36, 48, 60, 80], /* (contre un voleur de VSA, une fleche retire autant qu'avant) */
-  atelier: { niv: 20, kamas: 20000 },
+  atelier: { niv: 20, kamas: 35000 }, /* (30/12/2026, « met 35k », Mathieu ; 20 000 depuis le 28/12) */
   arb: 1.25, /* (30/12/2026 : un carreau de l'arbalete de niveau 6 = 1,25 fois une fleche de la meilleure tour ; niveau 5 : autant qu'elle) */
   /* la 1re specialisation achetee, la 2e... toutes tours confondues */
   prixSpe: [8000, 11000, 16000, 22000, 31000, 43000, 60000, 85000, 120000, 165000, 230000, 325000, 455000, 635000, 890000, 1250000, 1750000, 2450000, 3400000, 4800000],
