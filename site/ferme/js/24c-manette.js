@@ -130,7 +130,9 @@ function mnCamera(dt, rx, ry, appui) { /* la camera : le stick droit, LB et RB, 
 function mnStopMarche() { if (!mnEtat.marche) return; mnEtat.marche = false; if (!combat) { chemin = []; arrivee = null; } if (paysanMesh && mnEtat.dir != null) paysanMesh.userData.angle = mnEtat.dir; }
 const mnAngle = () => (mnEtat.dir != null ? mnEtat.dir : paysanMesh.userData.angle != null ? paysanMesh.userData.angle : paysanMesh.rotation.y);
 function mnLibre(x0, z0, x, z) { /* sur la ferme : jusqu'ou il marche en ligne droite, a 0,3 d'un champ ou d'un batiment (il peut longer un champ) ; ailleurs, le sol du lieu */
-  if (lieu !== 'ferme' || combat) return dgLibre(x0, z0, x, z);
+  return lieu !== 'ferme' || combat ? dgLibre(x0, z0, x, z) : fermeLibre(x0, z0, x, z);
+}
+function fermeLibre(x0, z0, x, z) { /* (la meme regle en vague, au joystick, au clavier et a la manette : dgLibre, 24b-doigt.js) */
   const L = Math.hypot(x - x0, z - z0); if (L < 0.01) return { x: x0, z: z0 }; const ux = (x - x0) / L, uz = (z - z0) / L; let ok = 0, prec = caseSous(x0, z0), dehors = !!(prec && praticable(prec));
   for (let t = 0.2; t < L + 0.1; t += 0.2) { const tt = Math.min(t, L), qx = x0 + ux * tt, qz = z0 + uz * tt, c = caseSous(qx, qz), d = caseSous(qx + ux * 0.3, qz + uz * 0.3);
     if (!dehors) { if (!c) break; if (praticable(c)) dehors = true; prec = c; ok = tt; continue; } /* (02/12/2026 : au chargement, le perso se tient sur la case du chateau, ou l'on ne marche pas : il en sort tout droit, au stick comme au clavier ; avant, il restait bloque jusqu'au premier clic) */

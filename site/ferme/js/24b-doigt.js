@@ -61,6 +61,7 @@ function dgLibre(x0, z0, x, z) { /* le point ou il peut aller, en ligne droite, 
   if (lieu === 'ile' && typeof ileBoss !== 'undefined' && ileBoss) { const q = bornerIle(x, z); return { x: q[0], z: q[1] }; }
   if (combat && combat.arene && typeof templeIci === 'function' && templeIci()) { const q = bornerArene(x, z); return { x: q[0], z: q[1] }; } /* (le temple : le carre, et l'on glisse autour des statues, 28b-arene-temple.js) */
   if (combat && combat.arene && typeof ARENE !== 'undefined') { const f = pointValide(x0, z0, x, z), d = Math.hypot(f.x - ARENE.x, f.z - ARENE.z), r = R_ARENE - 0.4; return d > r ? { x: ARENE.x + (f.x - ARENE.x) * r / d, z: ARENE.z + (f.z - ARENE.z) * r / d } : f; }
+  if (lieu === 'ferme') return fermeLibre(x0, z0, x, z); /* (30/12/2026, « quand on colle le chateau avec un enclos en diago d'une tour lors d'une vague on peut passer a travers et ca fait bug les monstres », Mathieu : seul le point d'arrivee etait regarde, il coupait les coins, passait entre deux batiments en diagonale et pouvait s'arreter DANS la tour, ou les monstres ne savaient plus le rejoindre. Tout le trajet est regarde, comme hors combat, 24c-manette.js) */
   return pointValide(x0, z0, x, z);
 }
 function dgMarcher() {
