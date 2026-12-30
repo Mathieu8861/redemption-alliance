@@ -41,6 +41,7 @@ setInterval(() => { try {
   const J = S_.jour; if (J && J.coffre && J.date) gagnerOgrines(PASS.gains.defis, 'défis du jour faits', 'defis:' + J.date);
   if (compteMoi()) gagnerOgrines(1000, 'cadeau de Ror', 'don-1000-2026-12-21'); /* (21/12/2026, « donne moi 1000 ogrines », Mathieu ; une seule fois, son compte seulement) */
   if (COMPTES_AVANT.slice(0, 2).includes(enLigneSv.compte)) gagnerOgrines(1000, 'cadeau de Ror', 'don-1000-2026-12-29'); /* (29/12/2026, « oui, 1 000 », Mathieu : Mirabelle essaie la boutique ; 30/12, « donne 1000 pepites a dinomight aussi » ; une seule fois pour tout le compte. Un compte ajoute plus tard ne les a pas) */
+  if (enLigneSv.compte === COMPTES_AVANT[1]) retirerPacksEssai();
 } catch (e) { /* rien */ } }, 2000);
 
 /* CE QUI EST PAYE EN PEPITES EST AU COMPTE (29/12/2026, « oui, pour tous », Mathieu, a « tes achats en pepites : pour tous tes persos ? ») : S_.ogr.achats = { skins: {k: 1}, chateaux: {k: 1},

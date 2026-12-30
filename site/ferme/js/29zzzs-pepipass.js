@@ -77,6 +77,11 @@ const PP_PACKS = { bourse: { nom: 'Bourse de pépites', n: 200, eur: '1,99 €',
 /* PAS ENCORE EN VENTE (30/12/2026, « n'importe qui peut cliquer sur acheter des pepites et les recupere direct ... pour le moment bloque », Mathieu) : l'achat d'essai donnait les pepites sans rien payer, et la boutique
    n'est plus sur son seul compte. PP_ACHAT reste a false tant qu'un vrai paiement, verifie par le serveur, n'est pas branche : jamais de credit decide par la page */
 const PP_ACHAT = false;
+/* « Retire-les » (30/12/2026, Mathieu, a « je retire a dinomight-kight ses 2 600 pepites gratuites ? ») : les packs pris sans payer sont repris, sur son compte seulement ; o.packs est efface, donc jamais deux fois, et le solde ne passe pas sous zero */
+function retirerPacksEssai() {
+  if (PP_ACHAT || !S_ || !S_.ogr || !S_.ogr.packs) return; const o = ogr(), t = Object.keys(o.packs).reduce((s, k) => s + (PP_PACKS[k] ? PP_PACKS[k].n * (o.packs[k] || 0) : 0), 0), n = Math.min(o.n, t); delete o.packs; if (!(n > 0)) { sauver(); return; }
+  o.n -= n; o.journal.unshift({ t: secReel(), n: -n, pourquoi: 'packs d\'essai repris' }); o.journal.length = Math.min(o.journal.length, 20); sauver(); toast('Les packs de pépites pris à l\'essai ont été repris : -' + fmt(n) + ' pépites.', 'alerte'); if (modaleOuverte === 'boutique') ouvrirBoutique();
+}
 function ppPack(k) { const P = PP_PACKS[k], o = ogr(); if (!P || !passIci()) return; if (!PP_ACHAT) { toast('Les packs de pépites ne sont pas encore en vente.', 'alerte'); return; } o.n += P.n; (o.packs = o.packs || {})[k] = (o.packs[k] || 0) + 1; o.journal.unshift({ t: secReel(), n: P.n, pourquoi: P.nom.toLowerCase() + ' (essai)' }); o.journal.length = Math.min(o.journal.length, 20); sauver(); son('kamas'); toast('+' + fmt(P.n) + ' pépites d\'or. Achat d\'essai : rien n\'est débité.', 'or'); ouvrirBoutique(); }
 
 /* ---------- les trois nouveaux rayons de l'echoppe (29zzzr) ---------- */
