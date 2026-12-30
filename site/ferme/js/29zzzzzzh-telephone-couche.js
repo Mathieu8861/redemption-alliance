@@ -11,7 +11,7 @@ const PC_DES = ['arene', 'ileboss'];   /* (ici, tout ce qui suit passe aussi a d
 /* fenetres deja faites de deux colonnes : [ce qui les contient, les colonnes] */
 const PC_DEJA = { perso: ['.fp-corps', '.fp-bloc'], bestiaire: ['.bx-corps', '.bx-gauche, .bx-droite'], grange: ['.gr-corps', '.gr-gauche, .gr-droite'], 'coffre-commun': ['.cc-deux', '.cc-col'], eveil: ['.ev-autel', '.ev-autel > div'], 'fusion-pieces': ['.ev-autel', '.ev-autel > div'] };
 const PC_VUES = { vagues: ['.vg-trois', '.vg-col'], 'labo-prepa': ['.vg-trois', '.vg-col'], 'ambre-prepa': ['.vg-trois', '.vg-col'] };
-const PC_AIDES = { vagues: [['.cm-carte > .cm-aide', '.cm-t > b'], ['.vg-rv > .vg-aide', '.vg-rv-reste']], 'coffre-commun': [['.cc-aide', '.cc-intro']], forge: [['.fg2-aide', '.forge-stock > .puce']] };
+const PC_AIDES = { vagues: [['.vie-alerte.empile > small', '.vie-alerte.empile b'], ['.cm-carte > .cm-aide', '.cm-t > b'], ['.vg-rv > .vg-aide', '.vg-rv-reste']], 'coffre-commun': [['.cc-aide', '.cc-intro']], forge: [['.fg2-aide', '.forge-stock > .puce']] };
 const PC_FEUILLES = ['perso', 'grange'];   /* (le detail vient de PD_FEUILLES ; ailleurs, il a deja sa colonne) */
 const PC_FIXES = 'h2, .vg-onglets, .hdv-tete, .vg-pied, .act-bas, .pc-cols';
 function pcColonnes(C, fen) {
