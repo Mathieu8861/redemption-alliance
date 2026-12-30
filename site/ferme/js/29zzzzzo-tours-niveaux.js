@@ -18,7 +18,7 @@ const TSP = {
   atelier: { niv: 20, kamas: 35000 }, /* (30/12/2026, « met 35k », Mathieu ; 20 000 depuis le 28/12) */
   arb: 1.25, /* (30/12/2026 : un carreau de l'arbalete de niveau 6 = 1,25 fois une fleche de la meilleure tour ; niveau 5 : autant qu'elle) */
   /* la 1re specialisation achetee, la 2e... toutes tours confondues */
-  prixSpe: [8000, 11000, 16000, 22000, 31000, 43000, 60000, 85000, 120000, 165000, 230000, 325000, 455000, 635000, 890000, 1250000, 1750000, 2450000, 3400000, 4800000],
+  prixSpe: [20000, 26000, 35000, 46000, 60000, 80000, 105000, 140000, 185000, 245000, 320000, 425000, 560000, 740000, 975000, 1250000, 1750000, 2450000, 3400000, 4800000], /* (30/12/2026, « 16000 kamas pour choisir une spe c'est trop faible, de base faut que ce soit plus cher, sans toucher le reste », Mathieu : le debut monte, 8 000, 11 000, 16 000... avant ; a partir du 16e, rien ne change) */
   prixUlti: 2500000,
   allures: true, /* (les douze allures de 29zzzzzn-tours-paliers.js, validees par Mathieu le 28/12 : « mdr vas y c'est cool comme ca ») */
   spes: {
@@ -26,8 +26,14 @@ const TSP = {
     givre: { k: 0.6, lent: 0.25, duree: 1.5, txt: 'Ralentit de 25 %, sauf les boss. Dégâts : 60 %.' },
     feu: { k: 0.45, brule: 0.65, duree: 3, txt: 'Met le feu 3 s. Dégâts : 45 %, puis 65 % en brûlant.' },
     geants: { k: 0.85, boss: 2.36, txt: 'Vise d\'abord les boss et les demi-boss. Dégâts : 200 % sur eux, 85 % sur les autres.' },
-    eclats: { k: 0.6, zone: 0.4, txt: 'Éclate à 1 case. Dégâts : 60 %, et 40 % autour.' } }
+    eclats: { k: 0.6, zone: 0.4, txt: 'Éclate à 1 case. Dégâts : 60 %, et 40 % autour.' } },
+  /* LES RANGS (30/12/2026, « on peut pas upgrade une meme spe », Mathieu, puis « Oui, code-les » sur la maquette 242) : une specialisation a trois rangs, le rang 1 est celui d'avant.
+     Un rang coute le prix de la prochaine specialisation, et compte comme un achat ; rangs[id] : ce qui change au rang 2, puis au rang 3 */
+  rangs: { perce: [{ k: 0.85 }, { k: 0.95 }], givre: [{ lent: 0.3 }, { lent: 0.35 }], feu: [{ k: 0.5, brule: 0.75 }, { k: 0.55, brule: 0.85 }],
+    geants: [{ boss: 2.3 / 0.85 }, { boss: 2.6 / 0.85 }], eclats: [{ k: 0.7, zone: 0.45 }, { k: 0.8, zone: 0.5 }] }
 };
+const TS_RANG_MAX = 3, TS_EFFET = {}; Object.keys(TSP.spes).forEach((id) => { TS_EFFET[id] = [TSP.spes[id]].concat(TSP.rangs[id].map((x) => Object.assign({}, TSP.spes[id], x))); });
+const tsRang = (t, id) => (t && t.spes && t.spes.includes(id) ? Math.max(1, Math.min(TS_RANG_MAX, (t.rg && t.rg[id]) || 1)) : 0), tsEffet = (t, id) => TS_EFFET[id] && TS_EFFET[id][Math.max(1, tsRang(t, id)) - 1];
 const tsIci = () => { try { return typeof compteTest === 'function' && compteTest() && !!S_ && !!S_.perso && !!S_.amelio; } catch (e) { return false; } };
 const tsPalier = (nt) => Math.max(1, Math.round((nt || 10) / 10)), tsRond = (n) => { const p = Math.pow(10, Math.max(0, Math.floor(Math.log10(n)) - 1)); return Math.round(n / p) * p; };
 const tsPlafond = () => 10 * Math.max(1, Math.ceil(vagueCourante() / 10)); /* (vague 41 a 50 : 50) */
@@ -42,7 +48,7 @@ const tsNeuve = (nt) => ({ nt: nt || 10, spes: [], spe: null });
 /* les donnees d'une tour : une case, ou une tour du chateau (son emplacement, 0 a 3) ; un niveau force du mode test n'a que son niveau */
 const tsDe = (c) => { if (!c) return null; if (c.type === 'tour') return c.ts || (c.ts = tsNeuve(10)); if (c.slot != null) { const L = S_.tsp && S_.tsp.ch; return (L && L[c.slot]) || null; } return c.nt ? c : null; };
 const tsSpe = (c) => { const t = tsDe(c); return t && t.spe && t.spes && t.spes.includes(t.spe) ? t.spe : null; };
-const tsDegats = (c) => { const t = tsDe(c), s = tsSpe(c); return Math.max(1, Math.round(tsDegVague(t ? t.nt : 10, tsVague()) * (s ? TSP.spes[s].k : 1))); };
+const tsDegats = (c) => { const t = tsDe(c), s = tsSpe(c); return Math.max(1, Math.round(tsDegVague(t ? t.nt : 10, tsVague()) * (s ? tsEffet(t, s).k : 1))); };
 const tsPortee = (c) => (c && c.type !== 'tour' && (c.slot != null || c.nt) ? TSP.porteeChateau : TSP.portee[Math.min(5, tsPalier((tsDe(c) || {}).nt)) - 1]);
 /* les stats passent par bonusTour : 02-donnees.js ne change pas */
 { const av = bonusTour; bonusTour = function (c, k) { if (!tsIci() || !S_.tsp) return av.apply(this, arguments); const n = nivTour(c); return k === 'deg' ? tsDegats(c) / NIV_TOURS.deg[n] : k === 'cad' ? NIV_TOURS.cadence[n] / TSP.cadence : k === 'por' ? tsPortee(c) - NIV_TOURS.portee[n] : 1; }; }
@@ -58,7 +64,7 @@ DEG_ARBALETE.forEach((d, i) => Object.defineProperty(GAINS.arbalete.stats[0][2],
 
 /* ---------- la conversion : une fois par ferme ---------- */
 const tsToutes = () => (aChateau() ? ((S_.tsp && S_.tsp.ch) || []) : S_.cases.filter((c) => c.type === 'tour').map((c) => tsDe(c)));
-const tsNbSpes = () => tsToutes().reduce((n, t) => n + (t.spes || []).length, 0);
+const tsNbSpes = () => tsToutes().reduce((n, t) => n + (t.spes || []).reduce((m, id) => m + tsRang(t, id), 0), 0); /* (un rang de plus compte comme un achat) */
 function tsConvertir() {
   if (S_.tsp && S_.tsp.v) return false; const A = S_.at2 || {}, R = A.r || {}, copie = (o) => JSON.parse(JSON.stringify(o || null));
   const avant = { kamas: S_.kamas, at2: copie(S_.at2), tours: S_.cases.filter((c) => c.type === 'tour').map((c) => [c.id, c.niv || 1, c.prixPaye || 0]) };
@@ -97,7 +103,7 @@ window.tsArmeChateau = (slot) => { const t = tsAllure() && tsDe({ slot }); retur
 /* ---------- le tir : toutes ses fleches portent la specialisation ---------- */
 { const av = tirCharge; tirCharge = function (ct) { if (!tsIci() || !S_.tsp) return av.apply(this, arguments); const s = tsSpe(ct); return s ? Object.assign({ fine: true }, AT2.spes.find((x) => x.id === s)) : null; }; }
 { const av = toucheTour; toucheTour = function (mo, ct, ch, de) { if (!tsIci() || !S_.tsp) return av.apply(this, arguments);
-    const n = degatsTour(ct), F = ch && TSP.spes[ch.id], y = mo.m ? mo.m.position.y + 0.4 : 0.4; if (!F) { blesser(mo, n, false, 'def'); return; }
+    const n = degatsTour(ct), F = ch && tsEffet(tsDe(ct), ch.id), y = mo.m ? mo.m.position.y + 0.4 : 0.4; if (!F) { blesser(mo, n, false, 'def'); return; }
     const c0 = combat, x0 = mo.x, z0 = mo.z, pleins = tsDegVague((tsDe(ct) || {}).nt || 10, tsVague()); blesser(mo, F.boss && mo.d && mo.d.boss ? Math.round(n * F.boss) : n, false, 'def'); if (!combat || combat !== c0 || c0.fin) return;
     if (F.lent && mo.etat === 'actif' && !(mo.d && mo.d.boss)) { const v = 1 - F.lent; mo.mucusV = mo.mucus > 0 ? Math.min(mo.mucusV || 1, v) : v; mo.mucus = Math.max(mo.mucus || 0, F.duree); }
     if (F.brule && mo.etat === 'actif') tsEnflammer(mo, pleins * F.brule, F.duree);
@@ -132,8 +138,8 @@ const tsCles = () => (aChateau() ? [0, 1, 2, 3].map((s) => 'ch:' + s) : S_.cases
 .mt-tour{display:grid;grid-template-columns:150px 34px 150px 1fr;align-items:center;gap:6px 10px;padding:12px 16px;border:2px solid #7b502b;border-radius:14px;background:#55351c}.mt-tour figure{margin:0;display:grid;justify-items:center;gap:4px;font:800 .8rem/1.15 var(--f-texte);color:#fff3da;text-align:center}.mt-tour figure img{height:128px;max-width:128px;object-fit:contain;filter:drop-shadow(0 3px 3px rgba(20,9,2,.5))}.mt-tour figure small{display:block;font:700 .76rem/1.25 var(--f-texte);color:#dfc29a}.mt-fl{font:400 1.7rem/1 var(--f-titre);color:#ffb23e;text-align:center;font-style:normal}.mt-tour.fini{grid-template-columns:150px 1fr}
 .mt-note{margin:2px 0 0;text-wrap:balance;font:700 .82rem/1.3 var(--f-texte);color:#dfc29a;text-align:center}.mt-act{display:grid;justify-items:center;gap:8px}.mt-act b{font:400 1.12rem/1.2 var(--f-titre);color:#fff3da;text-align:center;text-wrap:balance}.mt-act small,.mt-dit small{font:700 .76rem/1.25 var(--f-texte);color:#ffb59c;text-align:center;text-wrap:balance}.mt-act .btn{min-width:150px}
 .mt-sp{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.mt-c{display:grid;justify-items:center;align-content:start;gap:4px;padding:10px 4px 9px;border:2px solid #7b502b;border-radius:12px;background:#43270f;text-align:center;color:#fff3da;cursor:pointer}.mt-c>img{width:54px;height:54px;object-fit:contain}.mt-c b{font:800 .84rem/1.15 var(--f-texte);text-wrap:balance}.mt-c small{font:700 .74rem/1.2 var(--f-texte);color:#ffcf86;text-wrap:balance}.mt-c em{margin-top:3px;font:800 .8rem/1 var(--f-texte);font-style:normal;display:inline-flex;gap:3px;align-items:center;color:#f3dfbd}.mt-c em img{width:15px;height:15px}.mt-c.on{border-color:#5ecb77;background:#2c4a24}.mt-c.on em,.mt-c.la em{color:#9cf0ae}.mt-c.vu{box-shadow:0 0 0 2px #ffd27a}.mt-c.non>img,.mt-c.non b,.mt-c.non small{opacity:.6}
-.mt-dit{display:flex;align-items:center;gap:10px 12px;justify-content:space-between;padding:10px 14px;border-radius:12px;background:rgba(28,14,4,.42);font:700 .9rem/1.35 var(--f-texte);color:#fff3da}.mt-dit>span{flex:1 1 0;min-width:0}.mt-dit>div{display:grid;gap:4px;justify-items:center;flex:none}.mt-dit b{color:#ffcf86}.mt-bas{display:flex;align-items:center;justify-content:space-between;gap:10px;font:700 .82rem/1.3 var(--f-texte);color:#dfc29a}
-@media (max-width:620px){.mt-tour{grid-template-columns:1fr 26px 1fr;padding:10px}.mt-tour.fini{grid-template-columns:1fr}.mt-tour figure img{height:104px}.mt-act{grid-column:1/-1}.mt-sp{grid-template-columns:repeat(6,minmax(0,1fr))}.mt-sp .mt-c{grid-column:span 2}.mt-sp .mt-c:nth-child(4){grid-column:2/span 2}.mt-on button img{height:38px}.mt-dit{flex-wrap:wrap}.mt-dit>span{flex:1 1 100%}.mt-dit>div,.mt-dit .btn{width:100%}.mt .btn:not(.mini){min-height:40px}}`; document.head.appendChild(st); }
+.mt-dit{display:flex;align-items:center;gap:10px 12px;justify-content:space-between;padding:10px 14px;border-radius:12px;background:rgba(28,14,4,.42);font:700 .9rem/1.35 var(--f-texte);color:#fff3da}.mt-dit>span{flex:1 1 0;min-width:0}.mt-dit>div{display:grid;gap:4px;justify-items:center;flex:none}.mt-dit b{color:#ffcf86}.mt-rg{display:flex;gap:5px;margin:3px 0 0}.mt-rg i{width:9px;height:9px;border-radius:50%;background:rgba(0,0,0,.38);box-shadow:inset 0 0 0 1.5px rgba(255,214,120,.45)}.mt-rg i.p{background:#ffcf4a;box-shadow:inset 0 0 0 1.5px #a8650f}.mt-suite{display:block;margin-top:4px;font-style:normal;color:#ffd977;text-wrap:pretty}.mt-dit>div .btn{width:100%}.mt-bas{display:flex;align-items:center;justify-content:space-between;gap:10px;font:700 .82rem/1.3 var(--f-texte);color:#dfc29a}
+@media (min-width:621px) and (min-height:600px) and (max-height:860px){.mt{gap:9px}.mt-tour{padding:8px 16px}.mt-tour figure img{height:98px}.mt-c{padding:7px 4px}.mt-c>img{width:46px;height:46px}}@media (max-width:620px){.mt-tour{grid-template-columns:1fr 26px 1fr;padding:10px}.mt-tour.fini{grid-template-columns:1fr}.mt-tour figure img{height:104px}.mt-act{grid-column:1/-1}.mt-sp{grid-template-columns:repeat(6,minmax(0,1fr))}.mt-sp .mt-c{grid-column:span 2}.mt-sp .mt-c:nth-child(4){grid-column:2/span 2}.mt-on button img{height:38px}.mt-dit{flex-wrap:wrap}.mt-dit>span{flex:1 1 100%}.mt-dit>div,.mt-dit .btn{width:100%}.mt .btn:not(.mini){min-height:40px}}`; document.head.appendChild(st); }
 /* ce que dit chaque case : a quoi elle sert ; les pourcentages sont dans le « ? » */
 const TS_MOTS = {
   perce: ['Contre les files', 'Sa flèche traverse 2 monstres de plus.', 'Dégâts : 75 % de ceux de la tour, sur chaque monstre touché.', 'Un carreau géant traverse tout sur 12 cases.', '10 fois les dégâts de l\'arbalète.', 'Contre les files'],
@@ -141,6 +147,15 @@ const TS_MOTS = {
   geants: ['Contre les boss', 'Elle vise d\'abord les boss et leur fait deux fois plus mal.', 'Dégâts : 200 % de ceux de la tour sur un boss ou un demi-boss, 85 % sur les autres.', 'Un seul carreau énorme, sur le boss.', '25 fois les dégâts de l\'arbalète sur le boss ou le demi-boss.', 'Contre les boss'],
   feu: ['Contre les gros PV', 'Ses flèches mettent le feu pendant 3 s.', 'Dégâts : 45 % de ceux de la tour, puis 65 % en brûlant.', '12 carreaux en feu tombent sur le plus gros groupe.', 'Chaque carreau : 1,5 fois les dégâts de l\'arbalète. Le sol brûle encore 4 s.', 'Contre les groupes'],
   givre: ['Pour ralentir', 'Les monstres touchés avancent 25 % moins vite, sauf les boss.', 'Dégâts : 60 % de ceux de la tour.', 'Tous les monstres près du château avancent deux fois moins vite.', '6 cases autour du château, pendant 4 s.', 'Pour ralentir'] };
+/* ce que vaut chaque rang : la phrase de la case au rang tenu, le chiffre du rang suivant, puis le chiffre court du dernier */
+const TS_RANGS = {
+  perce: { dit: (r) => TS_MOTS.perce[1] + (r > 1 ? ' Dégâts : ' + [75, 85, 95][r - 1] + ' %.' : ''), aide: (r) => 'Dégâts : ' + [75, 85, 95][r - 1] + ' % de ceux de la tour, sur chaque monstre touché.', plein: ['', '85 % de dégâts au lieu de 75', '95 % de dégâts'], court: '95 %' },
+  eclats: { dit: () => TS_MOTS.eclats[1], aide: (r) => 'Dégâts : ' + [60, 70, 80][r - 1] + ' % de ceux de la tour sur la cible, ' + [40, 45, 50][r - 1] + ' % à 1 case autour.', plein: ['', '70 % de dégâts et 45 % autour, au lieu de 60 et 40', '80 % de dégâts et 50 % autour'], court: '80 et 50 %' },
+  geants: { dit: (r) => (r > 1 ? 'Elle vise d\'abord les boss et leur fait ' + [200, 230, 260][r - 1] + ' % de dégâts.' : TS_MOTS.geants[1]), aide: (r) => 'Dégâts : ' + [200, 230, 260][r - 1] + ' % de ceux de la tour sur un boss ou un demi-boss, 85 % sur les autres.', plein: ['', '230 % de dégâts sur les boss, au lieu de 200', '260 % de dégâts sur les boss'], court: '260 %' },
+  feu: { dit: () => TS_MOTS.feu[1], aide: (r) => 'Dégâts : ' + [45, 50, 55][r - 1] + ' % de ceux de la tour, puis ' + [65, 75, 85][r - 1] + ' % en brûlant.', plein: ['', '50 % de dégâts puis 75 % en brûlant, au lieu de 45 et 65', '55 % de dégâts puis 85 % en brûlant'], court: '55 et 85 %' },
+  givre: { dit: (r) => 'Les monstres touchés avancent ' + [25, 30, 35][r - 1] + ' % moins vite, sauf les boss.', aide: () => TS_MOTS.givre[2], plein: ['', '30 % moins vite', '35 % moins vite'], court: '35 %' } };
+/* la ligne doree : ce que donnent les rangs qui restent */
+const tsSuite = (id, r) => (!r ? '' : r >= TS_RANG_MAX ? 'Rang maximum.' : 'Au rang ' + (r + 1) + ' : ' + TS_RANGS[id].plein[r] + '.' + (r < TS_RANG_MAX - 1 ? ' Au rang ' + TS_RANG_MAX + ' : ' + TS_RANGS[id].court + '.' : ''));
 const TS_AT = { cle: null, spe: null }, tsNomSpe = (id) => AT2.spes.find((x) => x.id === id).nom;
 const tsImg = (n) => '<img src="assets/icones/' + n + '.png?v=' + VERSION_MODELES + '" alt="">', tsImgTour = (nt, ch) => tsImg((ch ? 'arbalete-chateau-' : 'tour-palier-') + Math.min(12, tsPalier(nt))) /* (au chateau, on voit l'arbalete de l'angle, pas la tour) */, tsManque = (p) => (S_.kamas < p ? '<small>Il manque ' + fmt(p - S_.kamas) + ' kamas</small>' : '');
 const tsPrixSuivant = () => TSP.prixSpe[Math.min(tsNbSpes(), TSP.prixSpe.length - 1)];
@@ -159,15 +174,15 @@ function tsCadreArb() {
   return '<div class="mt-tour">' + (n ? fig(n) : '<figure>' + im(1) + '<span>Pas encore construite</span></figure>') + '<i class="mt-fl">➜</i>' + fig(n + 1) + '<div class="mt-act"><b>' + (n ? 'Une arbalète plus forte' : 'Sur le toit de ta grange') + '</b>' + (trop ? '<span class="gr-aide">' + picto('cadenas', GRIS_PICTO) + 'Niveau ' + req + '</span>' : '<button class="btn kamas" data-ts-arb' + (S_.kamas < prix ? ' disabled' : '') + '>' + (n ? 'Améliorer' : 'Construire') + ' · ' + fmt(prix) + ' ' + KAMA + '</button>' + tsManque(prix)) + suit + '</div></div>';
 }
 /* les cinq cases, puis la ligne qui explique celle qu'on touche ; etat(id) : 'on', 'la', '' ou 'non' (pas encore ouvert) */
-function tsCases(ulti, etat, prixTxt, bouton) {
+function tsCases(ulti, etat, prixTxt, bouton, rang) { /* rang(id) : 0 a 3, pour les specialisations d'une tour */
   const L = Object.keys(TS_MOTS); if (!L.includes(TS_AT.spe)) TS_AT.spe = L.find((id) => etat(id) === 'on') || L[0]; const v = TS_AT.spe, M = TS_MOTS[v], nom = (id) => (ulti ? AT2.spes.find((x) => x.id === id).ulti : tsNomSpe(id));
-  return '<div class="hdv-section" style="margin:0">' + (ulti ? 'Son tir spécial, une fois par vague' : 'Sa spécialisation') + '</div><div class="mt-sp">' + L.map((id) => { const e = etat(id); return '<button class="mt-c ' + e + (id === v ? ' vu' : '') + '" data-ts-voir="' + id + '">' + tsImg('at-spe-' + id + '-v2') + '<b>' + nom(id) + '</b><small>' + TS_MOTS[id][ulti ? 5 : 0] + '</small><em>' + (e === 'on' ? '✓ Active' : e === 'la' ? 'À toi' : prixTxt) + '</em></button>'; }).join('') +
-    '</div><div class="mt-dit"><span><b>' + nom(v) + ' :</b> ' + M[ulti ? 3 : 1] + ' ' + aideQ(M[ulti ? 4 : 2]) + '</span><div>' + bouton(v, etat(v)) + '</div></div>';
+  return '<div class="hdv-section" style="margin:0">' + (ulti ? 'Son tir spécial, une fois par vague' : 'Sa spécialisation : une seule active à la fois') + '</div><div class="mt-sp">' + L.map((id) => { const e = etat(id); return '<button class="mt-c ' + e + (id === v ? ' vu' : '') + '" data-ts-voir="' + id + '">' + tsImg('at-spe-' + id + '-v2') + '<b>' + nom(id) + '</b><small>' + TS_MOTS[id][ulti ? 5 : 0] + '</small>' + (rang ? '<span class="mt-rg" aria-hidden="true">' + [1, 2, 3].map((k) => '<i' + (k <= rang(id) ? ' class="p"' : '') + '></i>').join('') + '</span>' : '') + '<em>' + (e === 'on' ? '✓ Active' + (rang ? ', rang ' + rang(id) : '') : e === 'la' ? 'À toi' + (rang ? ', rang ' + rang(id) : '') : prixTxt) + '</em></button>'; }).join('') +
+    '</div><div class="mt-dit"><span><b>' + nom(v) + ' :</b> ' + (rang ? TS_RANGS[v].dit(Math.max(1, rang(v))) + ' ' + aideQ(TS_RANGS[v].aide(Math.max(1, rang(v))) + ' Elle a trois rangs : chacun la renforce, au prix de ta prochaine spécialisation.') + (rang(v) ? '<em class="mt-suite">' + tsSuite(v, rang(v)) + '</em>' : '') : M[3] + ' ' + aideQ(M[4])) + '</span><div>' + bouton(v, etat(v)) + '</div></div>';
 }
 function tsSpesTour(cle) {
   const t = tsTour(cle), p = tsPrixSuivant(), at = atelierToursBati(), trop = !at && niveau(S_.xp) < TSP.atelier.niv;
-  return tsCases(false, (id) => (t.spe === id ? 'on' : t.spes.includes(id) ? 'la' : at ? '' : 'non'), at ? fmt(p) + ' ' + tsImg('kama') : '', (id, e) => (e === 'on' ? '<button class="btn discret" data-ts-choisir="">Retirer</button>' : e === 'la' ? '<button class="btn kamas" data-ts-choisir="' + id + '">Choisir</button>'
-    : at ? '<button class="btn kamas" data-ts-acheter="' + id + '"' + (S_.kamas < p ? ' disabled' : '') + '>Acheter · ' + fmt(p) + ' ' + KAMA + '</button>' + tsManque(p) : trop ? '<span class="gr-aide">' + picto('cadenas', GRIS_PICTO) + 'Niveau ' + TSP.atelier.niv + '</span>' : '<button class="btn kamas" data-hdv-onglet="construire">Construire l\'atelier des tours</button>'));
+  return tsCases(false, (id) => (t.spe === id ? 'on' : t.spes.includes(id) ? 'la' : at ? '' : 'non'), at ? fmt(p) + ' ' + tsImg('kama') : '', (id, e) => (e === 'on' ? (tsRang(t, id) < TS_RANG_MAX ? '<button class="btn kamas" data-ts-rang="' + id + '"' + (S_.kamas < p ? ' disabled' : '') + '>Passer au rang ' + (tsRang(t, id) + 1) + ' · ' + fmt(p) + ' ' + KAMA + '</button>' + tsManque(p) : '') + '<button class="btn discret" data-ts-choisir="">Retirer</button>' : e === 'la' ? '<button class="btn kamas" data-ts-choisir="' + id + '">Choisir</button>'
+    : at ? '<button class="btn kamas" data-ts-acheter="' + id + '"' + (S_.kamas < p ? ' disabled' : '') + '>Acheter · ' + fmt(p) + ' ' + KAMA + '</button>' + tsManque(p) : trop ? '<span class="gr-aide">' + picto('cadenas', GRIS_PICTO) + 'Niveau ' + TSP.atelier.niv + '</span>' : '<button class="btn kamas" data-hdv-onglet="construire">Construire l\'atelier des tours</button>'), (id) => tsRang(t, id));
 }
 function tsUltis() {
   const A = at2(), a = A.speNiv >= 5, ouvert = aChateau() && atelierToursBati() && niv('arbalete') > 0, p = TSP.prixUlti;
@@ -186,12 +201,13 @@ function ouvrirMesTours(cle) {
 { const av = ouvrirTour; ouvrirTour = function (p) { if (!tsIci() || !S_.tsp) return av.apply(this, arguments); ouvrirMesTours(p.id); }; }
 { const av = ouvrirAtelierTours; ouvrirAtelierTours = function () { if (!tsIci() || !S_.tsp) return av.apply(this, arguments); ouvrirMesTours(TS_AT.cle === 'arb' ? tsCles()[0] : null); }; }
 document.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-ts-onglet],[data-ts-voir],[data-ts-acheter],[data-ts-choisir],[data-ts-ulti],[data-ts-ulti-choix],[data-ts-arb],[data-ts-grange],[data-ts-chateau]'); if (!b || b.disabled || !tsIci() || !S_.tsp) return; const d = b.dataset;
+  const b = e.target.closest('[data-ts-onglet],[data-ts-voir],[data-ts-acheter],[data-ts-rang],[data-ts-choisir],[data-ts-ulti],[data-ts-ulti-choix],[data-ts-arb],[data-ts-grange],[data-ts-chateau]'); if (!b || b.disabled || !tsIci() || !S_.tsp) return; const d = b.dataset;
   if (b.hasAttribute('data-ts-grange')) { ouvrirGrange(); return; } if (b.hasAttribute('data-ts-chateau')) { ouvrirMesTours(tsCles()[0]); return; }
   if (d.tsOnglet) { ouvrirMesTours(d.tsOnglet); return; } if (d.tsVoir) { TS_AT.spe = d.tsVoir; ouvrirMesTours(); const l = document.querySelector('#carte .mt-dit'); if (l) l.scrollIntoView({ block: 'nearest' }); return; } /* (au telephone, la ligne qui explique est sous les cases) */
   if (combat) { toast('Pas pendant une vague.'); return; } const A = at2(), t = TS_AT.cle === 'arb' ? null : tsTour(TS_AT.cle);
   if (b.hasAttribute('data-ts-arb')) { ACTIONS.amelio('arbalete'); ouvrirMesTours('arb'); return; }
   if (d.tsAcheter) { const p = tsPrixSuivant(); if (!t || t.spes.includes(d.tsAcheter) || S_.kamas < p) return; S_.kamas -= p; const c = caseTour(TS_AT.cle); if (c) c.prixPaye = (c.prixPaye || 0) + p; t.spes.push(d.tsAcheter); t.spe = d.tsAcheter; son('quete'); toast('Tour ' + tsNum(TS_AT.cle) + ' : ' + tsNomSpe(t.spe).toLowerCase() + '. Elle est à toi, tu en changes quand tu veux.', 'or'); }
+  else if (d.tsRang) { const p = tsPrixSuivant(), id = d.tsRang, g = tsRang(t, id); if (!t || !g || g >= TS_RANG_MAX || t.spe !== id || S_.kamas < p) return; S_.kamas -= p; const c = caseTour(TS_AT.cle); if (c) c.prixPaye = (c.prixPaye || 0) + p; (t.rg = t.rg || {})[id] = g + 1; son('quete'); toast('Tour ' + tsNum(TS_AT.cle) + ' : ' + tsNomSpe(id).toLowerCase() + ', rang ' + (g + 1) + '.', 'or'); }
   else if (b.hasAttribute('data-ts-choisir')) { if (!t) return; t.spe = d.tsChoisir && t.spes.includes(d.tsChoisir) ? d.tsChoisir : null; son('niveau'); }
   else if (b.hasAttribute('data-ts-ulti')) { if (S_.kamas < TSP.prixUlti || A.speNiv >= 5) return; S_.kamas -= TSP.prixUlti; A.speNiv = 5; A.spe = TS_AT.spe || AT2.spes[0].id; son('quete'); toast('Le tir spécial de l\'arbalète est prêt : son bouton est à côté de tes sorts, une fois par vague.', 'or'); }
   else if (d.tsUltiChoix) { if (A.speNiv < 5) return; A.spe = d.tsUltiChoix; son('niveau'); }
