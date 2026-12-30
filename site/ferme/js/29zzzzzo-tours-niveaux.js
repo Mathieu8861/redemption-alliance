@@ -1,7 +1,8 @@
 'use strict';
 /* LES TOURS SANS PLAFOND (28/12/2026, PROPOSITION-TOURS.md, « Ok code ca sur ma parti vas y », Mathieu, par Discord). Sur son compte seulement (compteTest, pas AP_ICI :
    l'atelier des tours d'avant est chez les joueurs, rien n'y change).
-   - Une tour monte par paliers de 10 niveaux, 10, 20, 30... sans fin : le prix en kamas est la seule limite. La tour de niveau 50 est faite pour les vagues 41 a 50.
+   - Une tour monte par paliers de 10 niveaux, 10, 20, 30... jusqu'au niveau maximum du palier de vagues ou en est le joueur (30/12/2026, « faut pas qu'on puisse up + que le niveau de pallier max
+     dans lequel on est », Mathieu ; avant, le prix etait la seule limite) : tsPlafond. La tour de niveau 50 est faite pour les vagues 41 a 50.
    - Une seule fenetre pour la tour, le chateau et l'atelier (« ca me perd ») : les 4 tours et l'arbalete en haut, l'amelioration, puis les cinq specialisations. Au chateau, ses 4 tours
      gardent chacune leur niveau (S_.tsp.ch).
    - L'atelier des tours, des le niveau 20, ouvre les specialisations : plusieurs par tour, on en change gratuitement entre deux vagues ; et le tir special de l'arbalete, une fois par vague.
@@ -29,6 +30,7 @@ const TSP = {
 };
 const tsIci = () => { try { return typeof compteTest === 'function' && compteTest() && !!S_ && !!S_.perso && !!S_.amelio; } catch (e) { return false; } };
 const tsPalier = (nt) => Math.max(1, Math.round((nt || 10) / 10)), tsRond = (n) => { const p = Math.pow(10, Math.max(0, Math.floor(Math.log10(n)) - 1)); return Math.round(n / p) * p; };
+const tsPlafond = () => 10 * Math.max(1, Math.ceil(vagueCourante() / 10)); /* (vague 41 a 50 : 50) */
 const tsPrix = (nt) => { const p = tsPalier(nt), L = TSP.prix; return p <= L.length ? L[p - 1] : tsRond(L[L.length - 1] * Math.pow(TSP.suitePrix, p - L.length)); };
 const tsCumul = (nt) => { let t = 0; for (let n = 10; n <= nt; n += 10) t += tsPrix(n); return t; };
 const tsDegNiv = (nt) => { const p = tsPalier(nt), L = TSP.deg; return p <= L.length ? L[p - 1] : Math.round(L[L.length - 1] * Math.pow(TSP.suiteDeg, (p - L.length) * 10)); };
@@ -61,7 +63,7 @@ function tsConvertir() {
   if (S_.tsp && S_.tsp.v) return false; const A = S_.at2 || {}, R = A.r || {}, copie = (o) => JSON.parse(JSON.stringify(o || null));
   const avant = { kamas: S_.kamas, at2: copie(S_.at2), tours: S_.cases.filter((c) => c.type === 'tour').map((c) => [c.id, c.niv || 1, c.prixPaye || 0]) };
   /* assez haut pour taper au moins comme avant (degats et cadence), et au moins ce que l'argent mis dedans aurait paye ; le reste est rendu */
-  const versNiveau = (n, deg, cad, paye) => { const but = NIV_TOURS.deg[n] * deg * TSP.cadence * cad / NIV_TOURS.cadence[n]; let nt = 10; while (tsDegDebut(nt) < but - 0.01) nt += 10; /* (sur le chiffre du debut de palier : aucune tour ne tape moins fort qu'avant, quelle que soit la vague) */ while (tsCumul(nt + 10) <= paye) nt += 10; return nt; };
+  const versNiveau = (n, deg, cad, paye) => { const but = NIV_TOURS.deg[n] * deg * TSP.cadence * cad / NIV_TOURS.cadence[n]; let nt = 10; while (tsDegDebut(nt) < but - 0.01) nt += 10; /* (sur le chiffre du debut de palier : aucune tour ne tape moins fort qu'avant, quelle que soit la vague) */ while (nt + 10 <= tsPlafond() && tsCumul(nt + 10) <= paye) nt += 10; return nt; };
   let rendu = 0, plus = 0; S_.tsp = { v: 1, ch: null, avant };
   S_.cases.forEach((c) => { if (c.type === 'tour') { c.ts = tsNeuve(versNiveau(nivTour(c), 1, 1, c.prixPaye || 0)); c.niv = Math.min(5, tsPalier(c.ts.nt)); } });
   if (aChateau()) { S_.tsp.ch = [0, 1, 2, 3].map((s) => { const r = R[s] || {}, d = r.deg || 0, k = r.cad || 0, p = r.por || 0; let paye = 0; [d, k, p].forEach((n) => { for (let i = 1; i <= n; i++) paye += AT2.prix(i) + AT2.engrs(i) * AT2.engr.kamas; });
@@ -118,7 +120,7 @@ const tsNum = (cle) => (/^ch:/.test(cle) ? +cle.slice(3) + 1 : S_.cases.filter((
 const tsCles = () => (aChateau() ? [0, 1, 2, 3].map((s) => 'ch:' + s) : S_.cases.filter((c) => c.type === 'tour').map((c) => c.id));
 { const av = ACTIONS.construireTour; ACTIONS.construireTour = function (id) { const r = av.apply(this, arguments); if (tsIci() && S_.tsp) { const c = caseTour(id); if (c && !c.ts) { c.ts = tsNeuve(10); sauver(); } } return r; }; }
 { const av = ACTIONS.ameliorerTour; ACTIONS.ameliorerTour = function (id) { if (!tsIci() || !S_.tsp) return av.apply(this, arguments);
-    const t = tsTour(id); if (!t) return; const nt = t.nt + 10, prix = tsPrix(nt); if (S_.kamas < prix) { toast('Il manque ' + fmt(prix - S_.kamas) + ' kamas.'); return; }
+    const t = tsTour(id); if (!t) return; const nt = t.nt + 10, prix = tsPrix(nt); if (nt > tsPlafond()) { toast(tsPlafond() >= vaguesOuvertes() ? 'Ta tour est déjà au maximum.' : 'Le niveau ' + nt + ' s\'ouvre à la vague ' + (tsPlafond() + 1) + '.', 'alerte'); return; } if (S_.kamas < prix) { toast('Il manque ' + fmt(prix - S_.kamas) + ' kamas.'); return; }
     S_.kamas -= prix; t.nt = nt; const c = caseTour(id); if (c) { c.niv = Math.min(5, tsPalier(nt)); c.prixPaye = (c.prixPaye || 0) + prix; } compter('amelios'); son('quete'); toast('Tour niveau ' + nt + ' : ' + tsFourchette(nt) + ' dégâts par flèche, selon la vague.', 'or');
     construireTours(); majBarresBat(); rendreHaut(); sauver(); ouvrirMesTours(id); }; }
 { const av = ACTIONS.demonterTour; ACTIONS.demonterTour = function (id) { const c = caseTour(id), r = av.apply(this, arguments); if (c && c.type !== 'tour' && c.ts) { delete c.ts; sauver(); } return r; }; }
@@ -145,6 +147,9 @@ const tsPrixSuivant = () => TSP.prixSpe[Math.min(tsNbSpes(), TSP.prixSpe.length 
 function tsCadreTour(cle) {
   const t = tsTour(cle), nt = t.nt, prix = tsPrix(nt + 10), libre = !/^ch:/.test(cle), por = TSP.portee[Math.min(5, tsPalier(nt)) - 1], porP = TSP.portee[Math.min(5, tsPalier(nt + 10)) - 1], plus = libre && porP > por, p = tsPalier(nt + 10);
   const fig = (n, r) => '<figure>' + tsImgTour(n, !libre) + '<span>Niveau ' + n + '<small>' + tsFourchette(n) + ' dégâts' + (plus ? '<br>Portée ' + enCases(r) + ' cases' : '') + '</small></span></figure>';
+  const max = tsPlafond(), aide = '<p class="mt-note">Une tour ne dépasse pas ton palier ' + aideQ('Tu en es aux vagues ' + (max - 9) + ' à ' + max + ' : tes tours montent jusqu\'au niveau ' + max + '. Le palier suivant ouvre dix niveaux de plus.') + '</p>';
+  if (nt >= max && max >= vaguesOuvertes()) return '<div class="mt-tour fini">' + fig(nt, por) + '<div class="mt-act"><b>Ta tour est au maximum</b>' + aide + '</div></div>'; /* (dernier palier du jeu) */
+  if (nt >= max) return '<div class="mt-tour">' + fig(nt, por) + '<i class="mt-fl">➜</i>' + fig(nt + 10, porP) + '<div class="mt-act"><b>Au maximum de ton palier</b><span class="gr-aide">' + picto('cadenas', GRIS_PICTO) + 'La suite à la vague\u00a0' + (max + 1) + '</span>' + aide + '</div></div>';
   return '<div class="mt-tour">' + fig(nt, por) + '<i class="mt-fl">➜</i>' + fig(nt + 10, porP) + '<div class="mt-act"><b>' + (p <= TOURS_P.noms.length ? 'Prochaine allure : ' + TOURS_P.noms[p - 1] : 'Niveau ' + (nt + 10)) + '</b><button class="btn kamas" data-ameliorer-tour="' + cle + '"' + (S_.kamas < prix ? ' disabled' : '') + '>Améliorer · ' + fmt(prix) + ' ' + KAMA + '</button>' + tsManque(prix) + '<p class="mt-note">Dégâts par flèche, selon la vague ' + aideQ('Une tour de niveau ' + nt + ' est faite pour les vagues ' + (nt - 9) + ' à ' + nt + ' : ' + fmt(Math.round(tsDegDebut(nt))) + ' dégâts à la vague ' + (nt - 9) + ', puis un peu plus à chaque vague, jusqu\'à ' + fmt(tsDegNiv(nt)) + ' à la vague ' + nt + '.') + '</p></div></div>';
 }
 function tsCadreArb() {
