@@ -14,12 +14,12 @@ function typesDeVague(n) {
   [...T0].forEach((t) => { const M = MONSTRES[t]; if (!M) return; [].concat(M.renforts ? [M.renforts[0]] : [], M.renfortsRage ? [M.renfortsRage[0]] : [], M.invoque ? M.invoque.types || [] : [], M.affaibli ? [].concat(M.affaibli.invoque) : [], M.enracine ? (M.enracine.types || []) : []).forEach((x) => { if (MONSTRES[x]) T0.add(x); }); });
   return [...T0];
 }
-const PRECH_FEU = { fait: false };
+const PRECH_FEU = { fait: false }, PRECH_VUS = new WeakSet(); /* (les modeles deja dessines une fois : rien a refaire tant qu'ils restent en memoire, 30/12/2026) */
 function prechaufferVague(types) {
   if (typeof rendu === 'undefined' || !rendu || !camera) return 0; const t0 = performance.now(), g = new T.Group(), noms = new Set();
   types.forEach((t) => { const d = MONSTRES[t]; if (!d) return;
     if (d.fabrique) { try { g.add(d.fabrique()); } catch (e) { /* rien */ } return; }
-    [d.modele, d.modele + '-v2'].forEach((nm) => { if (MODELES[nm] && !noms.has(nm)) { noms.add(nm); try { g.add(cloner(nm)); } catch (e) { /* rien */ } } }); });
+    [d.modele, d.modele + '-v2'].forEach((nm) => { if (MODELES[nm] && !noms.has(nm) && !PRECH_VUS.has(MODELES[nm])) { noms.add(nm); PRECH_VUS.add(MODELES[nm]); try { g.add(cloner(nm)); } catch (e) { /* rien */ } } }); });
   if (types.includes('libeclair') && typeof orbeFoudre === 'function') { try { g.add(orbeFoudre()); if (typeof spriteEclair === 'function') g.add(spriteEclair(1, 0.3)); } catch (e) { /* rien */ } }
   if (!PRECH_FEU.fait) { PRECH_FEU.fait = true; /* une fois par partie, ce qui se dessinait pour la premiere fois en plein combat (mesure le 23/11/2026, traces/chargement/plans-feu-premier.js) : les flammes d'un
        batiment qui brule (premiere : une image de 35 ms), l'onde au sol et la trainee de l'epee des coups du perso. On ne les libere pas : leur programme
@@ -28,16 +28,16 @@ function prechaufferVague(types) {
     try { if (typeof FS_ONDE === 'string') [T.AdditiveBlending, T.NormalBlending].forEach((bl) => g.add(new T.Mesh(GEO_ONDE_P, new T.ShaderMaterial({ uniforms: { uCol: { value: new T.Color('#ffffff') }, uR: { value: 0.5 }, uL: { value: 0.14 }, uA: { value: 0.9 } }, vertexShader: VS_ONDE, fragmentShader: FS_ONDE, transparent: true, depthWrite: false, blending: bl })))); } catch (e) { /* rien */ }
     try { if (typeof matTranche === 'function') [true, false].forEach((pl) => g.add(new T.Mesh(GEO_RUBAN_LARGE, matTranche('#ffffff', '#ffe27a', pl)))); } catch (e) { /* rien */ } }
   if (!g.children.length) return 0;
-  const dir = new T.Vector3(); camera.getWorldDirection(dir); g.position.copy(camera.position).addScaledVector(dir, 10); g.children.forEach((o, i) => { o.position.set((i % 6) * 1.5 - 4, 0, Math.floor(i / 6) * 1.5); });
-  scene.add(g); g.updateMatrixWorld(true); if (typeof FLUIDE !== 'undefined' && FLUIDE.preparer) FLUIDE.preparer(g); /* (22/12/2026 : les versions allegees des monstres de la vague, pretes avant le premier) */
-  const rt = new T.WebGLRenderTarget(96, 96), avant = rendu.getRenderTarget();
-  try { rendu.compile(scene, camera); rendu.setRenderTarget(rt); rendu.render(scene, camera); } catch (e) { /* rien */ } finally { rendu.setRenderTarget(avant); scene.remove(g); rt.dispose(); }
+  if (typeof FLUIDE !== 'undefined' && FLUIDE.preparer) FLUIDE.preparer(g); /* (22/12/2026 : les versions allegees des monstres de la vague, pretes avant le premier) */
+  dessinerAPart(g); /* (22c-squelettes.js, 30/12/2026) */
   g.traverse((o) => { const an = o.userData && o.userData.anim; if (an && an.mixer) an.mixer.stopAllAction(); });
   return Math.round(performance.now() - t0);
 }
+/* une espece a la fois, une image entre deux (30/12/2026) : toute la vague d'un coup figeait l'image jusqu'a 0,18 s ; la premiere bete n'arrive qu'apres la pause du debut */
+async function prechaufferPeuAPeu(types, c) { for (const t of types) { if (combat !== c || c.fin) return; try { prechaufferVague([t]); } catch (e) { return; } await new Promise((r) => setTimeout(r, 35)); } }
 { const lancerVagueP = lancerVague; lancerVague = function () {
     const avant = combat, r = lancerVagueP.apply(this, arguments);
-    if (combat && combat !== avant && combat.genre === 'vague' && !window.__sansPrechauffage) { /* (__sansPrechauffage : pour les mesures avant / apres) */ try { combat.prechauffe = prechaufferVague(typesDeVague(combat.n)); } catch (e) { /* (le jeu continue sans) */ } }
+    if (combat && combat !== avant && combat.genre === 'vague' && !window.__sansPrechauffage) { /* (__sansPrechauffage : pour les mesures avant / apres) */ try { prechaufferPeuAPeu(typesDeVague(combat.n), combat).then(() => toutPreparer()); } catch (e) { /* (le jeu continue sans) */ } }
     return r; }; }
 /* 2. LES CHAMPS EN INSTANCES (22/11/2026, « vas-y fais les champs instancies maintenant », Mathieu) : chaque champ posait sa copie du modele de sa culture,
       environ 13 appels de dessin par champ (tige, feuilles, fleur, sillon et leurs contours), soit environ 500 pour 42 champs. Maintenant, chaque piece

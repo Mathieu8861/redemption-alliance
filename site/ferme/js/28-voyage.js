@@ -50,6 +50,15 @@ function peutPartir(nom) { /* ce qui empeche tout voyage : une attaque en cours,
   if (lieu !== 'ferme' && lieu !== nom) { toast('Rentre d\'abord à la ferme.'); return false; }
   return true;
 }
+/* LE VOILE SE LEVE SUR UNE IMAGE QUI BOUGE (30/12/2026) : il se levait 0,12 s apres l'arrivee, sur des images encore figees (0,2 a 0,4 s au laboratoire), et les effets du combat de l'Arene se preparaient ensuite,
+   voile leve (1,3 s d'image figee quand on part tout de suite). Ce que le lieu prepare (AVANT_LEVER, 29zzzzzzk-arrivees.js) passe derriere, par petits lots, puis on attend deux images de suite sans a-coup.
+   Jamais plus de 1,5 s : au-dela, il se leve quand meme */
+const AVANT_LEVER = {};
+async function leverVoile(nom) {
+  let fin = 0; const reste = () => performance.now() < fin - 250;
+  try { await attendreMs(120); fin = performance.now() + 1500; /* (compte apres la premiere image du lieu, qui peut durer 2 s a elle seule) */ for (const f of AVANT_LEVER[nom] || []) if (reste()) await f(reste); let n = 0, t = performance.now(); while (n < 2 && performance.now() < fin && !document.hidden) { await new Promise((r) => { let vu = false; const ok = () => { if (!vu) { vu = true; r(); } }; requestAnimationFrame(ok); setTimeout(ok, 300); }); const u = performance.now(); n = u - t < 90 ? n + 1 : 0; t = u; } } catch (e) { console.warn('voile', e); }
+  if (!VOYAGE.depart && !VOYAGE.retour) $('voile').classList.remove('on'); /* (reparti entre-temps : le voyage suivant le levera) */
+}
 async function allerSur(nom) { /* le ballon decolle : le voile, l'ile chargee, puis la camera et les ombres sur elle (une boite fixe de 32) ; false si le chargement a rate */
   if (VOYAGE.depart || VOYAGE.retour) return false; /* (un voyage deja en cours, 03/12/2026) */
   const I = VOYAGES[nom], de = lieu; let ok = true; chemin = []; arrivee = null; fileActions.length = 0; $('voile').classList.add('on');
@@ -58,7 +67,7 @@ async function allerSur(nom) { /* le ballon decolle : le voile, l'ile chargee, p
   lieu = nom; VOYAGE.n++; montrerIles();
   zoom = I.zoom(); VISEE.set(I.centre.x + 0.6, 0.6, I.centre.z + 0.6); placerCamera(); cadrer(); soleilVers(I.centre);
   Object.assign(soleil.shadow.camera, { left: -32, right: 32, top: 32, bottom: -32, far: 100 }); soleil.shadow.camera.updateProjectionMatrix(); suivreOmbres.r = null; rendu.shadowMap.needsUpdate = true;
-  setTimeout(() => $('voile').classList.remove('on'), 120);
+  leverVoile(nom);
   return true;
 }
 async function partirCasino() {
@@ -86,6 +95,6 @@ async function rentrerFerme() {
   const libres = S_.cases.filter((c) => PASSABLE[c.type]).map((c) => [c, posCase(c)]).sort((a, b) => Math.hypot(a[1].x - POS_MONTGOLFIERE.x, a[1].z - POS_MONTGOLFIERE.z) - Math.hypot(b[1].x - POS_MONTGOLFIERE.x, b[1].z - POS_MONTGOLFIERE.z));
   if (libres[0]) { const [c, q] = libres[0], u = paysanMesh.userData; u.cellule = c; u.y = hauteurSol(q.x, q.z, c); paysanMesh.position.set(q.x, u.y, q.z); u.angle = Math.atan2(POS_MONTGOLFIERE.x - q.x, POS_MONTGOLFIERE.z - q.z); }
   VISEE.set(0.6, 0.6, 0.6); placerCamera(); cadrer(); soleilVers(new T.Vector3(0, 0, 0));
-  setTimeout(() => $('voile').classList.remove('on'), 120); toast('De retour à la ferme.'); sauver();
+  leverVoile('ferme'); toast('De retour à la ferme.'); sauver();
 }
 

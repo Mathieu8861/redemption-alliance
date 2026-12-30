@@ -98,7 +98,7 @@ const publicAncien = () => !ileArene && !(typeof carteDuJour === 'function' && c
 const ARENE_PRETS = new Set(); /* (les especes deja passees sur la carte graphique depuis l'arrivee) */
 async function preparerVagueArene(c, L) { const T0 = [...new Set(L || [])].filter((t) => MONSTRES[t] && !ARENE_PRETS.has(t)); if (!T0.length) return; T0.forEach((t) => ARENE_PRETS.add(t));
   try { await chargerSquelettes([...new Set(T0.filter((t) => !MONSTRES[t].fabrique && !MODELES[MONSTRES[t].modele]).map((t) => MONSTRES[t].modele))]); } catch (e) { /* (il se chargera en sortant, comme avant) */ }
-  if (combat === c && !c.fin && lieu === 'arene' && typeof prechaufferVague === 'function') prechaufferVague(T0); }
+  if (combat === c && !c.fin && lieu === 'arene' && typeof prechaufferPeuAPeu === 'function') prechaufferPeuAPeu(T0, c); }
 { const appliquerMem = appliquerVagueArene; appliquerVagueArene = function (c, p) { const r = appliquerMem.apply(this, arguments); try { if (c.arene.k <= 1) ARENE_PRETS.clear(); preparerVagueArene(c, p.f).catch(() => {}); } catch (e) { /* rien */ } return r; }; }
 /* LE CASINO SANS SES TRIANGLES QUI NE SE VOIENT PAS (29/12/2026, « reduire autant qu'on peut le cout en triangles », Mathieu) : le parc, le palais, le bureau du patron et les Dragodindes de la course
    prennent leur version fine (X-fin.glb, outils/alleger-maillages.py, meme regle que la ferme : aucun point ne bouge de plus de 0,005). ?allege=1 ou ?lieuxfins=0 : ceux d'avant */

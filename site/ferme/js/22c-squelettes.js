@@ -175,9 +175,23 @@ function instantGeste(g, clip) {
     os.forEach((o, i) => { const p = o.getWorldPosition(new T.Vector3()); if (av[i] && t > clip.duration * 0.12 && t < clip.duration * 0.85) { const v = p.distanceTo(av[i]); if (v > best) { best = v; tb = t; } } av[i] = p; }); }
   return [{ t: tb }];
 }
+/* DES PIECES DESSINEES UNE FOIS A PART (30/12/2026, « ameliorer les chargements », Mathieu) : leurs matieres, leurs textures et leurs formes partent vers la carte graphique avant d'etre vues. La vue est posee loin
+   au-dessus de tout : seules ces pieces se dessinent, avec les lampes de la scene (elles comptent dans chaque programme) ; les ombres ne bougent pas. Avant, chaque preparation repassait toute la scene en revue
+   (rendu.compile, 0,08 a 0,3 s d'image figee au debut d'une vague). Ce qui est encore cache dans le lieu passe par toutPreparer : seulement les matieres jamais dessinees, quelques millisecondes a la fois */
+let prepareEnCours = null;
+function toutPreparer(budget) { /* rend une promesse ; budget : les millisecondes par image (10 en jeu, plus derriere le voile) */
+  if (prepareEnCours) return prepareEnCours; const L = [], vus = new Set(), P = rendu.properties; scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => { if (!vus.has(m)) { vus.add(m); if (!P.get(m).currentProgram) L.push(o); } }); }); if (!L.length) return Promise.resolve(0);
+  const n = L.length; prepareEnCours = (async () => { while (L.length) { const t = performance.now(), lot = { isScene: true, fog: scene.fog, environment: scene.environment, traverseVisible: (f) => scene.traverseVisible(f), traverse: (f) => { while (L.length && performance.now() - t < (budget || 10)) f(L.shift()); } }; rendu.compile(lot, camera); await new Promise((r) => setTimeout(r, budget ? 0 : 30)); } return n; })().catch(() => 0).finally(() => { prepareEnCours = null; });
+  return prepareEnCours;
+}
+function dessinerAPart(g) {
+  if (typeof rendu === 'undefined' || !rendu || !camera || !g.children.length) return; const O = rendu.shadowMap, au = O.autoUpdate, be = O.needsUpdate, vue = camera.clone(), d = new T.Vector3(), rt = new T.WebGLRenderTarget(64, 64), av = rendu.getRenderTarget(), L = [];
+  vue.position.y += 4000; vue.updateMatrixWorld(true); vue.getWorldDirection(d); g.position.copy(vue.position).addScaledVector(d, 10); g.traverse((o) => { if (o.frustumCulled) { L.push(o); o.frustumCulled = false; } }); scene.add(g);
+  try { O.autoUpdate = O.needsUpdate = false; rendu.setRenderTarget(rt); rendu.render(scene, vue); } catch (e) { /* (le jeu continue sans) */ } finally { rendu.setRenderTarget(av); O.autoUpdate = au; O.needsUpdate = be; scene.remove(g); rt.dispose(); L.forEach((o) => { o.frustumCulled = true; }); }
+}
 function prechaufferSquelettes(noms) { /* (les shaders de leurs matieres prepares au chargement, pas au premier affichage en plein combat, 27/10/2026) */
   const L = noms.filter((n) => MODELES[n] && MODELES[n].userData.squelette).map((n) => clonerSquelette(n)); if (!L.length) return;
-  L.forEach((g) => scene.add(g)); try { rendu.compile(scene, camera); } catch (e) { /* rien */ } L.forEach((g) => { scene.remove(g); g.userData.anim.mixer.stopAllAction(); });
+  const G = new T.Group(); L.forEach((g) => G.add(g)); dessinerAPart(G); L.forEach((g) => { g.userData.anim.mixer.stopAllAction(); });
 }
 const SQ_EN_COURS = {}; /* (un seul chargement par modele : les deux renforts d'un meme appel ne le chargent pas deux fois) */
 async function chargerSquelettes(noms) {

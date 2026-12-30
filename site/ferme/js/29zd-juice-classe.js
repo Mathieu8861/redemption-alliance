@@ -263,13 +263,8 @@ function finInvocJuicy(iv) { /* il repart en laine et en paillettes violettes qu
 /* LE PRECHAUFFAGE DES NOUVEAUX SORTS (25/11/2026, « le delai d'envoi doit etre comme avant, et la fluidite », Mathieu) : la premiere Colere de Iop d'une partie
    partait 0,12 s plus tard (mesure : traces/chargement/plans-delais-*.js), le temps que la carte graphique prepare l'epee geante. Au premier combat de la partie,
    l'epee, la tete du dragon, la fleche fatale, les jets de lumiere et le portail sont dessines une fois hors de l'ecran (comme prechaufferVague, 29r-perf.js) */
-const PRECH_JUICE = { fait: false };
-function prechaufferJuice() {
-  if (PRECH_JUICE.fait || typeof rendu === 'undefined' || !rendu || !camera) return; PRECH_JUICE.fait = true; const g = new T.Group();
-  [() => modeleEpeeCiel(), () => modeleTeteDragon(), () => modeleFlecheFatale(), () => new T.Mesh(GEO_PILIER, matPilier('#ffd27a')),
-    () => new T.Mesh(new T.CircleGeometry(1, 8), new T.MeshBasicMaterial({ map: TEX_PORTAIL_INVOC, transparent: true, depthWrite: false, side: T.DoubleSide }))].forEach((f) => { try { g.add(f()); } catch (e) { /* rien */ } });
-  if (!g.children.length) return; const dir = new T.Vector3(); camera.getWorldDirection(dir); g.position.copy(camera.position).addScaledVector(dir, 10); g.children.forEach((o, i) => { o.position.set(i * 1.5 - 3, 0, 0); });
-  scene.add(g); g.updateMatrixWorld(true); const rt = new T.WebGLRenderTarget(64, 64), avant = rendu.getRenderTarget();
-  try { rendu.compile(scene, camera); rendu.setRenderTarget(rt); rendu.render(scene, camera); } catch (e) { /* rien */ } finally { rendu.setRenderTarget(avant); scene.remove(g); rt.dispose(); }
-}
-{ const nouveauCombatPJ = nouveauCombat; nouveauCombat = function () { const r = nouveauCombatPJ.apply(this, arguments); try { if (!window.__sansPrechauffage) prechaufferJuice(); } catch (e) { /* (le jeu continue sans) */ } return r; }; }
+const PRECH_JUICE = { L: [() => modeleEpeeCiel(), () => modeleTeteDragon(), () => modeleFlecheFatale(), () => new T.Mesh(GEO_PILIER, matPilier('#ffd27a')),
+  () => new T.Mesh(new T.CircleGeometry(1, 8), new T.MeshBasicMaterial({ map: TEX_PORTAIL_INVOC, transparent: true, depthWrite: false, side: T.DoubleSide }))] };
+function prechaufferJuice() { const f = PRECH_JUICE.L.shift(); if (!f || typeof rendu === 'undefined' || !rendu || !camera) return false; const g = new T.Group(); try { g.add(f()); dessinerAPart(g); } catch (e) { /* rien */ } return PRECH_JUICE.L.length > 0; } /* (une piece par appel, 30/12/2026 : les cinq d'un coup figeaient le debut du premier combat ; dessinerAPart, 22c-squelettes.js) */
+function prechaufferSorts() { if (prechaufferJuice()) setTimeout(prechaufferSorts, 40); } /* (au calme sur la ferme ou derriere le voile d'un voyage, 29zzzzzzk-arrivees.js ; sinon au debut du premier combat) */
+{ const nouveauCombatPJ = nouveauCombat; nouveauCombat = function () { const r = nouveauCombatPJ.apply(this, arguments); if (!window.__sansPrechauffage && PRECH_JUICE.L.length) setTimeout(prechaufferSorts, 60); return r; }; }
