@@ -61,8 +61,8 @@ setInterval(() => {
 /* les degats donnes, notes pour les chiffres chez les autres (qui, combien, sur quel monstre) */
 { const bl0 = blesser; blesser = function (mo, n, gros, src) {
     if (inviteMulti() && mo && mo.refletM) { /* (chez un invite : le coup part au chef ; le chiffre s'affiche tout de suite chez lui) */
-      if (!(n > 0) || mo.etat !== 'actif') return 0; const v = Math.max(1, Math.round(n * (mo.d.armure ? 1 - mo.d.armure : 1)));
-      MULTI_C.coups.push([mo.refletM, Math.round(n), gros ? 1 : 0, src ? String(src).slice(0, 8) : '']); mo.pv = Math.max(1, mo.pv - v); mo.tCoupLocal = performance.now();
+      if (!(n > 0) || mo.etat !== 'actif') return 0; const fc_ = mo.carapace > 0 && carapaceFermee(mo, src, true), v = Math.max(1, Math.round(n * (mo.d.armure ? 1 - mo.d.armure : 1) * (fc_ ? 0.2 : 1))); /* (31/12/2026 : l'ouverture de la carapace se juge chez celui qui frappe, a sa vraie place) */
+      MULTI_C.coups.push([mo.refletM, Math.round(n), gros ? 1 : 0, src ? String(src).slice(0, 8) : ''].concat(mo.carapace > 0 ? [fc_ ? 0 : 1] : [])); mo.pv = Math.max(1, mo.pv - v); mo.tCoupLocal = performance.now();
       try { if (combat.st) combat.st.inflige += v; if (typeof noterDegats === 'function') noterDegats(src, v); } catch (e) { /* rien */ }
       try { chiffre('-' + v, new T.Vector3(mo.x, mo.m.position.y + (mo.haut || 1.4) - 0.2, mo.z), gros ? 'gros' : ''); } catch (e) { /* rien */ } return v; }
     if (!chefMulti() || !mo) return bl0.apply(this, arguments);
@@ -73,9 +73,9 @@ setInterval(() => {
 /* les coups des invites, appliques par le chef avec leurs degats */
 function recevoirCoups(P) {
   if (!chefMulti() || !P || !Array.isArray(P.l)) return; const nom = (MULTI.presents[P.i] || {}).pseudo || 'Allié';
-  P.l.forEach(([u, n, g, sc]) => { const mo = monstreUid(u); if (!mo || mo.etat !== 'actif' || !(n > 0)) return; const s0 = SRC_DEG; SRC_DEG = 'Allié : ' + nom; MULTI_C.auteur = P.i;
+  P.l.forEach(([u, n, g, sc, po]) => { const mo = monstreUid(u); if (!mo || mo.etat !== 'actif' || !(n > 0)) return; const s0 = SRC_DEG; SRC_DEG = 'Allié : ' + nom; MULTI_C.auteur = P.i; MULTI_C.porte = po;
     const st = combat.st, i0 = st ? st.inflige : 0, m0 = st ? st.max : 0; MULTI_C.allie = nom; /* (01/12/2026, « un petit souci avec l'historique des degats », Mathieu : ses coups comptaient dans « Tes degats » du chef ; ils vont dans « Degats de l'equipe ») */
-    try { blesser(mo, Math.min(n, 5e6), !!g, sc === 'fumee' ? 'fumee' : 'allie'); } /* (fumee : le poison de la Fumee d'un invite, sans armure comme en solo, 01/12/2026) */ finally { SRC_DEG = s0; MULTI_C.auteur = null; MULTI_C.allie = null; if (st) { st.inflige = i0; st.max = m0; } } });
+    try { blesser(mo, Math.min(n, 5e6), !!g, sc === 'fumee' ? 'fumee' : 'allie'); } /* (fumee : le poison de la Fumee d'un invite, sans armure comme en solo, 01/12/2026) */ finally { SRC_DEG = s0; MULTI_C.auteur = null; MULTI_C.allie = null; MULTI_C.porte = null; if (st) { st.inflige = i0; st.max = m0; } } });
 }
 /* ---- la cible de chaque monstre : celui qui l'a frappe (3 s), sinon le plus proche ; le perso du chef pose a sa place le temps de sa mise a jour ---- */
 function joueursDebout() { const L = []; if (!MULTI_C.terre[MULTI.moi]) L.push({ id: MULTI.moi, p: MULTI_C.vrai || paysanMesh.position });
@@ -181,7 +181,7 @@ function majReflet(mo, dt) { const E = MULTI_C.etats.get(mo.refletM), m = mo.m; 
      il y a un instant, entre deux positions recues, comme dans les jeux en ligne ; loin des joueurs, le chef ne l'envoie que toutes les 2 s : il glisse comme avant) */
   const dx = Q.x - mo.x, dz = Q.z - mo.z, D = Math.hypot(dx, dz), k = 1 - Math.exp(-dt * (lisse ? 30 : 10)); if (D > MC_PAS.glisse) { mo.x = Q.x; mo.z = Q.z; } else { mo.x += dx * k; mo.z += dz * k; }
   const v = lisse && Q.v != null ? Math.min(12, Q.v) : dt > 0 ? Math.min(12, D * k / dt) : 0; m.position.set(mo.x, m.position.y + (Q.y - m.position.y) * k, mo.z); let da = Q.ry - m.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); m.rotation.y += da * k; mo.ry = m.rotation.y;
-  if (m.userData.anim) { try { majSquelette(mo, v, dt); } catch (e) { /* rien */ } } if (mo.d.boss) { try { majBarreBoss(mo); } catch (e) { /* rien */ } } }
+  if (m.userData.anim) { try { majSquelette(mo, v, dt); } catch (e) { /* rien */ } } if (window.PORTE_CARAPACE) PORTE_CARAPACE.reflet(mo, dt); if (mo.d.boss) { try { majBarreBoss(mo); } catch (e) { /* rien */ } } }
 /* les coups de l'invite partent au chef, 10 fois par seconde au plus */
 setInterval(() => { try { if (inviteMulti()) { const now = performance.now(); if (now - MULTI_C.tCoups < pasEnvoiM() - 8) return; const j = posMulti(); if (!(MULTI_C.coups.length || j || MULTI_C.sorts.length || alliePret())) return;
       const C = { i: MULTI.moi, l: MULTI_C.coups.splice(0) }; if (j) C.j = j; if (MULTI_C.sorts.length) C.s = MULTI_C.sorts.splice(0); try { ajouterAllie(C); } catch (e) { /* rien */ } envoyerMulti('coups', C); MULTI_C.tCoups = now; } else MULTI_C.coups.length = 0; } catch (e) { /* rien */ } }, MC_PAS.etat);
@@ -223,7 +223,7 @@ function recevoirEvt(P) {
   if (!P || !P.k) return; if (P.s) { if (MULTI_C.sVu[P.s]) return; MULTI_C.sVu[P.s] = 1; } /* (un renvoi deja applique) */
   if (P.k === 'terre' || P.k === 'debout') { if (P.id) MULTI_C.terre[P.id] = P.k === 'terre'; if (chefMulti()) verifierDefaite(); return; }
   if (P.k === 'ouvre') { if (chefMulti()) ouvrirSalleLabo(P.i, true); return; } /* (un invite a ouvert une porte le premier : le chef ouvre la salle, sans y entrer, 29/11/2026) */
-  if (!inviteMulti()) return; MULTI_C.applique = true;
+  if (!inviteMulti()) return; if (P.k === 'nco') { if (window.PORTE_CARAPACE) PORTE_CARAPACE.recue(P); return; } /* (le Chafer se referme chez le chef) */ MULTI_C.applique = true;
   try { if (P.k === 'finie') salleFinieInvite(P.i); else if (P.k === 'salle') ouvrirSalleLabo(P.i, true); else if (P.k === 'sortie') sortirSalleLabo(P.i); else if (P.k === 'grille') ouvrirGrille(P.i); else if (P.k === 'specimen') specimenLabo(P.i); else if (P.k === 'fin') { if (P.f) toast('Le chef a quitté le laboratoire : fin de la partie.', 'alerte'); if (P.g && donjonEtat) (donjonEtat.salles[4] || (donjonEtat.salles[4] = { t: donjonEtat.t, dedans: false, n: 0 })).fini = true; /* (27/12/2026 : la salle du Docteur compte aussi dans le bilan de l'invite, « 4 sur 5 » sinon) */ finDonjon(!!P.g, !!P.f); }; }
   catch (e) { /* rien */ } finally { MULTI_C.applique = false; }
 }
