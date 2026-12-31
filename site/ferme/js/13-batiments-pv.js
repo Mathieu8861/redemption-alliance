@@ -174,9 +174,11 @@ function blesserBat(cle, n) {
   if (b.deg >= max) { b.ruine = true; if (z) { pouf(z.x, z.y, z.z, 4, '#8e8a85'); pouf(z.x, z.y, z.z, 2.5, '#ff7a1e'); } toast(Maj(nomBat(cle)) + ' s\'effondre en ruine ! ' + PERTE_RUINE[typeCle(cle)] + ' Reconstruis-le après la vague.', 'alerte'); if (typeCle(cle) === 'grange') rendreArbaleteBulle(); }
   majFeu(cle); majBarresBat();
 }
-/* le casseur : il choisit le batiment debout le plus proche, et y retourne tant que le perso ne vient pas le chercher */
+/* le casseur : il choisit sa cible, et y retourne tant que le perso ne vient pas le chercher. LES DEFENSES D'ABORD (31/12/2026, « les monstres qui tapent les batiments, ils focus les tours, puis la grange
+   ou le chateau, bref les trucs qui tapent », Mathieu) : la tour debout la plus proche, sinon la grange (son arbalete), sinon le batiment le plus proche, comme avant */
 function batLePlusProche(mo) {
-  let best = null, bd = 1e9; clesBats().forEach((k) => { if (enRuine(k)) return; const z = zoneBat(k); if (!z) return; const d = Math.hypot(z.x - mo.x, z.z - mo.z); if (d < bd) { bd = d; best = k; } }); return best;
+  const pres = (L) => { let best = null, bd = 1e9; L.forEach((k) => { if (enRuine(k)) return; const z = zoneBat(k); if (!z) return; const d = Math.hypot(z.x - mo.x, z.z - mo.z); if (d < bd) { bd = d; best = k; } }); return best; }, L = clesBats();
+  return !def31() ? pres(L) : pres(L.filter((k) => /^tour:/.test(k))) || pres(L.filter((k) => k === 'grange')) || pres(L);
 }
 /* casseur ou pas, tire une fois pour toutes a son premier pas ; casseUnSurDeux (les Tronknydes, 12/11/2026) : un sur deux dans l'ordre d'arrivee, pas au hasard */
 const estCasseur = (mo) => { if (mo.casseur === undefined) mo.casseur = !mo.d.boss && (mo.d.casseUnSurDeux && combat ? (combat.unSurDeux = (combat.unSurDeux || 0) + 1) % 2 === 1 : Math.random() < (mo.d.casse || 0)); return mo.casseur; };

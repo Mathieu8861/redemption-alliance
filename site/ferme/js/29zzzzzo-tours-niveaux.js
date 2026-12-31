@@ -13,10 +13,12 @@ const TSP = {
   /* prix et degats du palier 10, 20 ... 120 (prix valides par Mathieu le 28/12 ; degats aussi, puis 90 a 120 baisses d'un cinquieme apres la mesure en vrai combat : au chateau, ou les monstres
      se rassemblent, 200, 290, 390 et 600 donnaient 28 % des degats de la vague 101, au lieu des 10 a 20 % voulus) ; la baisse generale des kamas ne s'applique pas aux prix */
   prix: [1000, 3000, 8000, 18000, 35000, 60000, 100000, 150000, 250000, 500000, 1000000, 1800000], suitePrix: 1.8,
-  deg: [5, 10, 19, 34, 58, 86, 114, 135, 165, 235, 315, 480], suiteDeg: 1.02, deg0: 3, /* (apres le 120 : +2 % par niveau, a recaler avec chaque nouveau palier) */
+  /* (31/12/2026, « les tours tapent un peu trop fort sur les vagues, j'ai 2 tours au niveau 42, elles font 29 % des degats », Mathieu : la mesure du 28/12 oubliait l'arbalete et prenait un robot plus fort que
+     les joueurs. Remesure a leur vraie force, quatre tours a jour et l'arbalete : 21 a 31 % des vagues 11 a 100 ; le palier 10 a 100 baisse, 101 et plus ne change pas. degVsa : l'ancienne table, gardee contre les voleurs de VSA) */
+  deg: [4, 7, 12, 19, 30, 50, 68, 90, 118, 180, 315, 480], suiteDeg: 1.02, deg0: 3, degVsa: [5, 10, 19, 34, 58, 86, 114, 135, 165, 235, 315, 480], /* (apres le 120 : +2 % par niveau, a recaler avec chaque nouveau palier) */
   cadence: 1.1, portee: [6.5, 7.5, 8.5, 9.5, 10.5], porteeChateau: 11.5, voleur: [15, 24, 36, 48, 60, 80], /* (contre un voleur de VSA, une fleche retire autant qu'avant) */
   atelier: { niv: 20, kamas: 35000 }, /* (30/12/2026, « met 35k », Mathieu ; 20 000 depuis le 28/12) */
-  arb: 1.25, /* (30/12/2026 : un carreau de l'arbalete de niveau 6 = 1,25 fois une fleche de la meilleure tour ; niveau 5 : autant qu'elle) */
+  arb: 1.25, arbSol: [10, 13, 16, 20, 24, 150], /* (arbSol : ce que fait un carreau sans tour, ou avec des tours trop basses ; 30 a 150 avant le 31/12/2026, dont 120 au niveau 5 qui s'achete des le niveau 7 : autant que cinq tours a la vague 42) */ /* (30/12/2026 : un carreau de l'arbalete de niveau 6 = 1,25 fois une fleche de la meilleure tour ; niveau 5 : autant qu'elle) */
   /* la 1re specialisation achetee, la 2e... toutes tours confondues */
   prixSpe: [20000, 26000, 35000, 46000, 60000, 80000, 105000, 140000, 185000, 245000, 320000, 425000, 560000, 740000, 975000, 1250000, 1750000, 2450000, 3400000, 4800000], /* (30/12/2026, « 16000 kamas pour choisir une spe c'est trop faible, de base faut que ce soit plus cher, sans toucher le reste », Mathieu : le debut monte, 8 000, 11 000, 16 000... avant ; a partir du 16e, rien ne change) */
   prixUlti: 2500000,
@@ -39,10 +41,11 @@ const tsPalier = (nt) => Math.max(1, Math.round((nt || 10) / 10)), tsRond = (n) 
 const tsPlafond = () => 10 * Math.max(1, Math.ceil(vagueCourante() / 10)); /* (vague 41 a 50 : 50) */
 const tsPrix = (nt) => { const p = tsPalier(nt), L = TSP.prix; return p <= L.length ? L[p - 1] : tsRond(L[L.length - 1] * Math.pow(TSP.suitePrix, p - L.length)); };
 const tsCumul = (nt) => { let t = 0; for (let n = 10; n <= nt; n += 10) t += tsPrix(n); return t; };
-const tsDegNiv = (nt) => { const p = tsPalier(nt), L = TSP.deg; return p <= L.length ? L[p - 1] : Math.round(L[L.length - 1] * Math.pow(TSP.suiteDeg, (p - L.length) * 10)); };
+const tsAncien = () => !def31() || !!(combat && combat.raid), tsTable = () => (tsAncien() ? TSP.degVsa : TSP.deg); /* (une simu VSA garde les degats d'avant, 31/12/2026) */
+const tsDegNiv = (nt, T0) => { const p = tsPalier(nt), L = T0 || tsTable(); return p <= L.length ? L[p - 1] : Math.round(L[L.length - 1] * Math.pow(TSP.suiteDeg, (p - L.length) * 10)); };
 /* dans son palier, une tour monte en puissance avec la vague jouee (« Ok » de Mathieu le 28/12, MP 185) : celle des vagues 101 a 110 fait 243 a la 101 et 315 a la 110. Avant son
    palier, le chiffre du debut ; apres, ou hors combat, celui de la fin. Rien a payer ni a compter. */
-const tsDegVague = (nt, n) => { const p = tsPalier(nt), fin = tsDegNiv(nt), av = p > 1 ? tsDegNiv(nt - 10) : TSP.deg0; return n > 0 ? av + (fin - av) * Math.max(1, Math.min(10, n - (p - 1) * 10)) / 10 : fin; };
+const tsDegVague = (nt, n, T0) => { const p = tsPalier(nt), fin = tsDegNiv(nt, T0), av = p > 1 ? tsDegNiv(nt - 10, T0) : TSP.deg0; return n > 0 ? av + (fin - av) * Math.max(1, Math.min(10, n - (p - 1) * 10)) / 10 : fin; };
 const tsDegDebut = (nt) => tsDegVague(nt, 1), tsVague = () => (combat && combat.n > 0 ? combat.n : 0), tsFourchette = (nt) => { const a = Math.round(tsDegDebut(nt)), b = tsDegNiv(nt); return a === b ? fmt(b) : fmt(a) + ' à ' + fmt(b); };
 const tsNeuve = (nt) => ({ nt: nt || 10, spes: [], spe: null });
 /* les donnees d'une tour : une case, ou une tour du chateau (son emplacement, 0 a 3) ; un niveau force du mode test n'a que son niveau */
@@ -50,8 +53,10 @@ const tsDe = (c) => { if (!c) return null; if (c.type === 'tour') return c.ts ||
 const tsSpe = (c) => { const t = tsDe(c); return t && t.spe && t.spes && t.spes.includes(t.spe) ? t.spe : null; };
 const tsDegats = (c) => { const t = tsDe(c), s = tsSpe(c); return Math.max(1, Math.round(tsDegVague(t ? t.nt : 10, tsVague()) * (s ? tsEffet(t, s).k : 1))); };
 const tsPortee = (c) => (c && c.type !== 'tour' && (c.slot != null || c.nt) ? TSP.porteeChateau : TSP.portee[Math.min(5, tsPalier((tsDe(c) || {}).nt)) - 1]);
+/* la vie d'une tour ne montait plus apres le niveau 50 (2 000) alors que les casseurs tapent de plus en plus fort : visee en premier, elle tient maintenant aussi longtemps a tous les niveaux (31/12/2026 ; 3 000 au 60, 4 000 au 80) */
+const tsSolide = (c) => { const nt = def31() ? (tsDe(c) || {}).nt || 10 : 10; return nt > 50 ? dpsBatiments(nt) / dpsBatiments(50) : 1; };
 /* les stats passent par bonusTour : 02-donnees.js ne change pas */
-{ const av = bonusTour; bonusTour = function (c, k) { if (!tsIci() || !S_.tsp) return av.apply(this, arguments); const n = nivTour(c); return k === 'deg' ? tsDegats(c) / NIV_TOURS.deg[n] : k === 'cad' ? NIV_TOURS.cadence[n] / TSP.cadence : k === 'por' ? tsPortee(c) - NIV_TOURS.portee[n] : 1; }; }
+{ const av = bonusTour; bonusTour = function (c, k) { if (!tsIci() || !S_.tsp) return av.apply(this, arguments); const n = nivTour(c); return k === 'deg' ? tsDegats(c) / NIV_TOURS.deg[n] : k === 'cad' ? NIV_TOURS.cadence[n] / TSP.cadence : k === 'por' ? tsPortee(c) - NIV_TOURS.portee[n] : k === 'pv' ? tsSolide(c) : 1; }; }
 window.degVoleurTour = (ct) => { if (!tsIci() || !S_.tsp) return degatsTour(ct); const t = tsDe(ct); return TSP.voleur[Math.min(6, tsPalier(t ? t.nt : 10)) - 1]; };
 /* L'ARBALETE DE LA GRANGE SUIT LA MEILLEURE TOUR (30/12/2026, « elle tape bcp moins que les nouvelles tours, pourtant c'est cense etre la plus puissante », Mathieu) :
    ses degats fixes (30 a 150) dataient d'avant les tours sans plafond. Un carreau vaut maintenant TSP.arb fois une fleche de la meilleure tour, a la vague jouee, sans
@@ -59,7 +64,8 @@ window.degVoleurTour = (ct) => { if (!tsIci() || !S_.tsp) return degatsTour(ct);
    VSA, un carreau retire autant qu'avant (12-perso.js). i : son niveau - 1 ; n : la vague (0 : la fin de la fourchette) */
 const tsMeilleure = () => tsToutes().reduce((n, t) => Math.max(n, (t && t.nt) || 0), 0);
 window.tsDegArb = (i, n) => { if (!tsIci() || !S_.tsp) return 0; const nt = tsMeilleure(); return nt ? Math.round(tsDegVague(nt, n == null ? tsVague() || (S_.vague && S_.vague.num) || 0 : n) * TSP.arb * DEG_ARBALETE[i] / DEG_ARBALETE[5]) : 0; };
-const tsArbDeg = (i, n) => Math.max(DEG_ARBALETE[i], window.tsDegArb(i, n)), tsArbFourchette = (i) => { const a = tsArbDeg(i, 1), b = tsArbDeg(i, 0); return a === b ? fmt(b) : fmt(a) + ' à ' + fmt(b); };
+window.tsSolArb = (i) => (!tsIci() || !S_.tsp || tsAncien() ? DEG_ARBALETE[i] : TSP.arbSol[i]);
+const tsArbDeg = (i, n) => Math.max(window.tsSolArb(i), window.tsDegArb(i, n)), tsArbFourchette = (i) => { const a = tsArbDeg(i, 1), b = tsArbDeg(i, 0); return a === b ? fmt(b) : fmt(a) + ' à ' + fmt(b); };
 DEG_ARBALETE.forEach((d, i) => Object.defineProperty(GAINS.arbalete.stats[0][2], i + 1, { get: () => tsArbDeg(i), enumerable: true })); /* (le tableau de l'HDV : le vrai chiffre, a la vague qui vient) */
 
 /* ---------- la conversion : une fois par ferme ---------- */
@@ -69,7 +75,7 @@ function tsConvertir() {
   if (S_.tsp && S_.tsp.v) return false; const A = S_.at2 || {}, R = A.r || {}, copie = (o) => JSON.parse(JSON.stringify(o || null));
   const avant = { kamas: S_.kamas, at2: copie(S_.at2), tours: S_.cases.filter((c) => c.type === 'tour').map((c) => [c.id, c.niv || 1, c.prixPaye || 0]) };
   /* assez haut pour taper au moins comme avant (degats et cadence), et au moins ce que l'argent mis dedans aurait paye ; le reste est rendu */
-  const versNiveau = (n, deg, cad, paye) => { const but = NIV_TOURS.deg[n] * deg * TSP.cadence * cad / NIV_TOURS.cadence[n]; let nt = 10; while (tsDegDebut(nt) < but - 0.01) nt += 10; /* (sur le chiffre du debut de palier : aucune tour ne tape moins fort qu'avant, quelle que soit la vague) */ while (nt + 10 <= tsPlafond() && tsCumul(nt + 10) <= paye) nt += 10; return nt; };
+  const versNiveau = (n, deg, cad, paye) => { const but = NIV_TOURS.deg[n] * deg * TSP.cadence * cad / NIV_TOURS.cadence[n]; let nt = 10; while (tsDegVague(nt, 1, TSP.degVsa) < but - 0.01) nt += 10; /* (sur le chiffre du debut de palier : aucune tour ne tape moins fort qu'avant, quelle que soit la vague) */ while (nt + 10 <= tsPlafond() && tsCumul(nt + 10) <= paye) nt += 10; return nt; };
   let rendu = 0, plus = 0; S_.tsp = { v: 1, ch: null, avant };
   S_.cases.forEach((c) => { if (c.type === 'tour') { c.ts = tsNeuve(versNiveau(nivTour(c), 1, 1, c.prixPaye || 0)); c.niv = Math.min(5, tsPalier(c.ts.nt)); } });
   if (aChateau()) { S_.tsp.ch = [0, 1, 2, 3].map((s) => { const r = R[s] || {}, d = r.deg || 0, k = r.cad || 0, p = r.por || 0; let paye = 0; [d, k, p].forEach((n) => { for (let i = 1; i <= n; i++) paye += AT2.prix(i) + AT2.engrs(i) * AT2.engr.kamas; });
@@ -169,10 +175,10 @@ function tsCadreTour(cle) {
 }
 function tsCadreArb() {
   const a = AMELIOS.find((x) => x.id === 'arbalete'), n = niv('arbalete'), fini = n >= a.couts.length, im = (k) => tsImg((typeof CHATEAU2 !== 'undefined' && CHATEAU2 ? 'arbalete-toit-' : 'arbalete-niv-') + k), fig = (k) => '<figure>' + im(k) + '<span>Niveau ' + k + '<small>' + tsArbFourchette(k - 1) + ' dégâts<br>Portée ' + enCases([7, 8, 9.5, 10.5, 12, 13][k - 1]) + ' cases</small></span></figure>';
-  const nt = tsMeilleure(), suit = nt && window.tsDegArb(5, 0) > DEG_ARBALETE[5] ? '<p class="mt-note">Elle suit ta meilleure tour ' + aideQ('Tu n\'as rien à payer : quand ta meilleure tour monte de niveau, l\'arbalète monte avec elle. Au niveau 6, un carreau fait 25 % de dégâts de plus qu\'une flèche de cette tour (au niveau 5, autant), et elle tire presque deux fois plus vite.') + '</p>' : '';
+  const nt = tsMeilleure(), suit = nt && window.tsDegArb(5, 0) > window.tsSolArb(5) ? '<p class="mt-note">Elle suit ta meilleure tour ' + aideQ('Tu n\'as rien à payer : quand ta meilleure tour monte de niveau, l\'arbalète monte avec elle. Au niveau 6, un carreau fait 25 % de dégâts de plus qu\'une flèche de cette tour (au niveau 5, autant), et elle tire presque deux fois plus vite.') + '</p>' : '';
   if (fini) { /* (31/12/2026, « 150 dégâts ? », Mathieu, avec des tours de niveau 70 à la vague 94 : tant que ses tours sont trop basses, l'arbalète garde ses 150 dégâts d'avant ; on dit maintenant à partir de quel niveau elle monte) */
     let k = nt + 10; while (k < 200 && Math.round(tsDegNiv(k) * TSP.arb) <= tsArbDeg(5, 0)) k += 10;
-    const monte = suit ? '' : '<p class="mt-note">Elle monte avec ta meilleure tour : ' + fmt(Math.round(tsDegNiv(k) * TSP.arb)) + ' dégâts avec une tour de niveau ' + k + ' ' + aideQ('Un carreau fait 25 % de dégâts de plus qu\'une flèche de ta meilleure tour' + (nt ? ', qui est au niveau ' + nt : '') + ', et jamais moins de ' + DEG_ARBALETE[5] + '. Tu n\'as rien à payer sur l\'arbalète : améliore une seule tour, et elle suit.') + '</p>';
+    const monte = suit ? '' : '<p class="mt-note">Elle monte avec ta meilleure tour : ' + fmt(Math.round(tsDegNiv(k) * TSP.arb)) + ' dégâts avec une tour de niveau ' + k + ' ' + aideQ('Un carreau fait 25 % de dégâts de plus qu\'une flèche de ta meilleure tour' + (nt ? ', qui est au niveau ' + nt : '') + ', et jamais moins de ' + window.tsSolArb(5) + '. Tu n\'as rien à payer sur l\'arbalète : améliore une seule tour, et elle suit.') + '</p>';
     return '<div class="mt-tour fini">' + fig(n) + '<div class="mt-act"><b>Ton arbalète est au maximum</b>' + suit + monte + '</div></div>'; }
   const prix = a.couts[n], req = nivRequis(a, n), trop = niveau(S_.xp) < req && !MODE_TEST;
   return '<div class="mt-tour">' + (n ? fig(n) : '<figure>' + im(1) + '<span>Pas encore construite</span></figure>') + '<i class="mt-fl">➜</i>' + fig(n + 1) + '<div class="mt-act"><b>' + (n ? 'Une arbalète plus forte' : 'Sur le toit de ta grange') + '</b>' + (trop ? '<span class="gr-aide">' + picto('cadenas', GRIS_PICTO) + 'Niveau ' + req + '</span>' : '<button class="btn kamas" data-ts-arb' + (S_.kamas < prix ? ' disabled' : '') + '>' + (n ? 'Améliorer' : 'Construire') + ' · ' + fmt(prix) + ' ' + KAMA + '</button>' + tsManque(prix)) + suit + '</div></div>';
