@@ -90,7 +90,7 @@ function tsListes(oui) {
   TS_AVANT.prix.forEach((p, i) => { PRIX_TOUR[i] = oui ? TSP.prix[0] : p; }); Object.assign(AT2.bati, oui ? { kamas: TSP.atelier.kamas, res: [], niv: TSP.atelier.niv, libre: true } : Object.assign({ libre: false }, TS_AVANT.bati));
   if (L) { L.couts = oui ? [TSP.atelier.kamas] : TS_AVANT.couts; L.niv = oui ? TSP.atelier.niv : TS_AVANT.niv; L.desc = oui ? 'Tu y achètes les spécialisations de tes tours : perforante, givre, incendiaire, tueuse de géants, éclats. Plusieurs par tour, et tu en changes gratuitement entre deux vagues. Il prend une case d\'herbe libre, près de la grange.' : TS_AVANT.desc; }
 }
-function tsSuivre() { const oui = tsIci(); tsListes(oui); if (!oui || combat || !S_.cases) return; if (S_.tsp && S_.tsp.v && tsRembourser()) return; if (tsConvertir()) { sauver(); try { construireTours(); rendreHaut(); if (S_.tsp.rendu > 0) toast('Tes tours passent au nouveau système : ' + fmt(S_.tsp.rendu) + ' kamas te sont rendus.', 'or'); } catch (e) { console.warn('tours', e); } } else if (aChateau() && !S_.tsp.ch) S_.tsp.ch = [0, 1, 2, 3].map(() => tsNeuve(70)); }
+function tsSuivre() { const oui = tsIci(); tsListes(oui); if (!oui || combat || !S_.cases) return; if (S_.tsp && S_.tsp.v && (tsRamener() || tsRembourser())) return; if (tsConvertir()) { sauver(); try { construireTours(); rendreHaut(); if (S_.tsp.rendu > 0) toast('Tes tours passent au nouveau système : ' + fmt(S_.tsp.rendu) + ' kamas te sont rendus.', 'or'); } catch (e) { console.warn('tours', e); } } else if (aChateau() && !S_.tsp.ch) S_.tsp.ch = [0, 1, 2, 3].map(() => tsNeuve(70)); }
 setInterval(() => { try { tsSuivre(); } catch (e) { console.warn('tours', e); } }, 1000);
 
 /* ---------- l'allure : une par palier, l'ancienne tant que la nouvelle n'est pas la ---------- */
@@ -222,6 +222,14 @@ document.addEventListener('click', (e) => {
    carreaux d'acier, stock rembourse ») : le stock est rendu en kamas, au prix des ressources de la recette. Le charbon de suie donnait du charbon de bois : celui-la reste ---------- */
 const TS_RENDRE = [['acier', 'carreaux d\'acier', 30, [['plume', 10], ['laine', 6], ['soie_arakne', 1], ['ecorce_abraknyde', 1], ['ecaille_drag', 2]]], ['bottesArdentes', 'flèches ardentes', 1, [['cire_cave', 6], ['plume', 10], ['ecorce_abraknyde', 2]]],
   ['bottesSuie', 'flèches de suie', 1, [['suie_grasse', 6], ['plume', 10], ['os_chafer', 4]]], ['bombesSuie', 'bombes de suie', 2, [['suie_grasse', 5], ['dent_bwork', 2], ['laine', 4]]], ['fsp', 'flèches spéciales', 1, [['plume', 100], ['laine', 40], ['couenne', 10]]]];
+/* (31/12/2026, « la tour de dinomight, tu la repasses au niveau 120, et tu lui rembourses les 3,2 millions », Mathieu) : achetee avant que le palier du joueur ne soit la limite (tsPlafond). Une seule fois,
+   faite par le jeu a l'ouverture de sa partie : corriger la sauvegarde pendant qu'il joue serait ecrase par sa page */
+const TS_TROP_HAUT = { compte: '3abc39ff-8765-4cdd-afba-9abd494d370a', max: 120 };
+function tsRamener() {
+  if (MODE_TEST || enAccueil || enLigneSv.compte !== TS_TROP_HAUT.compte || !S_.tsp || S_.tsp.r130) return false; const L = (S_.tsp.ch || []).filter((t) => t && t.nt > TS_TROP_HAUT.max); if (!L.length) return false; let rendu = 0;
+  L.forEach((t) => { while (t.nt > TS_TROP_HAUT.max) { rendu += tsPrix(t.nt); t.nt -= 10; } }); S_.tsp.r130 = rendu; S_.kamas += rendu; sauver(); construireTours(); majBarresBat(); rendreHaut();
+  toast('Ta tour de niveau 130 revient au niveau 120, le maximum pour le moment : ' + fmt(rendu) + ' kamas te sont rendus.', 'or'); return true;
+}
 function tsRembourser() {
   if (MODE_TEST || !S_.tsp) return false; if (S_.botteP12) { const k = S_.botteP12 === 'ardente' ? 'bottesArdentes' : 'bottesSuie'; S_[k] = (S_[k] || 0) + 1; S_.botteP12 = null; } let total = 0;
   TS_RENDRE.forEach(([k, nom, par, il]) => { const O = k === 'fsp' ? S_.at2 : S_, n = (O && O[k]) || 0; if (!(n > 0)) return; total += n * il.reduce((t, [id, q]) => t + q * prix(id), 0) / par; O[k] = 0; });

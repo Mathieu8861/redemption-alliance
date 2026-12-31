@@ -72,7 +72,7 @@ const SUCCES_LISTES = [{"nom":"Faciles","coul":"#7fd66a","sous":"les premières 
  [64,"Avec modération","Goûte les 4 cocktails du chat barman","Étagère à cocktails",0],
  [65,"Gladiateur","Fais 20 parties d'Arène","Épées croisées",0],
  [66,"Vingt dans les dents","Tiens 20 vagues d'affilée dans l'Arène","Bouclier d'arène",0],
- [67,"Noël sous les coups","Joue à l'Arène de Noël","Petit sapin",1],
+ [67,"Entrée en scène","Joue à la Grande Arène","Petit sapin",1],
  [68,"Habitué de l'île","Lance 100 essais à l'île des boss","Longue-vue",1],
  [69,"Tous ensemble","Atteins le dernier palier de l'alliance à l'île","Drapeau Redemption",1],
  [70,"Rat de laboratoire","Bats le Docteur Wabbenstein","Fiole verte qui bout",0],

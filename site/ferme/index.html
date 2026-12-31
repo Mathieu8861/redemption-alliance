@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Ferme d'Incarnam</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="version-jeu" content="855820928bea"> <!-- (remplace par l'empreinte de la page a la mise en ligne : la mise a jour automatique, js/29j-mise-a-jour.js) -->
+<meta name="version-jeu" content="f72845fce31e"> <!-- (remplace par l'empreinte de la page a la mise en ligne : la mise a jour automatique, js/29j-mise-a-jour.js) -->
 <!-- l'apercu du lien (Discord, WhatsApp...) : la banniere de la ferme (06/11/2026, « quand on envoie le lien je veux que ca mette cette image », Mathieu) -->
 <meta name="description" content="Cultive ta ferme volante, élève tes bêtes et repousse des vagues de monstres. Iop, Cra ou Osamodas : affronte des boss géants, seul ou entre amis.">
 <meta property="og:type" content="website">
@@ -34,12 +34,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
-<link rel="preload" as="image" href="assets/icones/chargement-fond.jpg?v=20261115b"><!-- (le fond de l'ecran de chargement, demande tout de suite) -->
-<script>try { if (localStorage.getItem('ferme-amakna-p12-compte')) document.documentElement.classList.add('ile-neuve'); } catch (e) {}</script><style>.ile-neuve .ch-fond { background-image: url(assets/icones/chargement-fond-2.jpg?v=3d733df2d0); } .ile-neuve #ln-fond { background-image: url(assets/icones/accueil-fond-2.jpg?v=f7aa006a21); }</style>
-<link rel="stylesheet" href="css/jeu.css?v=08556b597a">
-<link rel="stylesheet" href="css/telephone.css?v=03ce2db0be">
-<link rel="stylesheet" href="css/telephone-debout.css?v=e0beebbf69">
-<link rel="stylesheet" href="css/telephone-couche.css?v=6f25c32e07">
+<link rel="preload" as="image" href="assets/icones/chargement-fond-2.jpg?v=20261230"><!-- (le fond de l'ecran de chargement, demande tout de suite) -->
+<script>/* (31/12/2026, la grande sortie : la nouvelle ile et le nouveau chateau pour tous, SORTIE_NEUF, 02-donnees.js : le fond de chargement et d'accueil aussi) */ document.documentElement.classList.add('ile-neuve');</script><style>.ile-neuve .ch-fond { background-image: url(assets/icones/chargement-fond-2.jpg?v=20261230); } .ile-neuve #ln-fond { background-image: url(assets/icones/accueil-fond-2.jpg?v=20261230); }</style>
+<link rel="stylesheet" href="css/jeu.css?v=1600880e1c">
+<link rel="stylesheet" href="css/telephone.css?v=03ce2db0be"><!-- (le jeu au telephone, 28/12/2026 : toujours apres la feuille principale) -->
+<link rel="stylesheet" href="css/telephone-debout.css?v=90c556e3f2"><!-- (les fenêtres du téléphone tenu debout, 30/12/2026 : toujours après telephone.css) -->
+<link rel="stylesheet" href="css/telephone-couche.css?v=97b00400bd"><!-- (les fenêtres du téléphone tenu couché, 30/12/2026 : toujours après telephone-debout.css) -->
 </head>
 <body>
 <canvas id="ciel" aria-hidden="true"></canvas>
@@ -114,14 +114,14 @@
 <script src="vent.js"></script>
 <script src="bouftou.js?v=20261217h"></script>
 <script src="js/01-horloge.js?v=48ec6ac89c"></script>
-<script src="js/02-donnees.js?v=e57be99a71"></script>
+<script src="js/02-donnees.js?v=199bb195b5"></script>
 <script src="js/03-equipements.js?v=4a99304c56"></script>
 <script src="js/04-etat.js?v=a831ec2442"></script>
 <script src="js/05-nuage.js?v=a1ec329274"></script>
 <script src="js/05b-lanceur.js?v=ca3d59a72c"></script>
 <script src="js/05c-carte-b.js?v=398770abce"></script>
 <script src="js/06-temps.js?v=1c83cc22f2"></script>
-<script src="js/07-actions.js?v=74817c618a"></script>
+<script src="js/07-actions.js?v=1c828b2cf4"></script>
 <script src="js/08-scene.js?v=20ce8e5cb8"></script>
 <script src="js/09-modeles.js?v=8c9187e562"></script>
 <script src="js/10-ciel.js?v=f8a5c83fc8"></script>
@@ -135,7 +135,7 @@
 <script src="js/14e-filet.js?v=afc433f113"></script>
 <script src="js/14f-tofus.js?v=334110e48a"></script>
 <script src="js/14g-cabane.js?v=b4261a32ca"></script>
-<script src="js/14h-peche.js?v=a50b89ed54"></script>
+<script src="js/14h-peche.js?v=7f0cad727f"></script>
 <script src="js/14i-nuit.js?v=62a7b7aab0"></script>
 <script src="js/14j-pluie.js?v=d5efa45345"></script>
 <script src="js/14k-lumieres.js?v=b0d4692aca"></script>
@@ -145,9 +145,9 @@
 <script src="js/17-vagues.js?v=7dc43b8b31"></script>
 <script src="js/18-geliere.js?v=17d022d9dc"></script>
 <script src="js/19-raids.js?v=b86e78cc12"></script>
-<script src="js/20-monstres.js?v=9336fa45cf"></script>
-<script src="js/21-combat.js?v=831162766a"></script>
-<script src="js/22-sorts.js?v=c1c756db90"></script>
+<script src="js/20-monstres.js?v=5bfd953a38"></script>
+<script src="js/21-combat.js?v=663be0c7c6"></script>
+<script src="js/22-sorts.js?v=f7362ff85e"></script>
 <script src="js/22b-effets.js?v=ac5f9ee9a0"></script>
 <script src="js/22c-squelettes.js?v=8dce4a819d"></script>
 <script src="js/23-fin-combat.js?v=dd2175378b"></script>
@@ -157,7 +157,7 @@
 <script src="js/24c-manette.js?v=0dab8bc99d"></script>
 <script src="js/24d-clavier.js?v=50e02e6979"></script>
 <script src="js/24e-touches.js?v=d4c82b4fb4"></script> <!-- (02/12/2026 : toutes les touches se reglent, camera, pause, marche, boutons de souris) --> <!-- (02/12/2026 : le jeu au clavier, ZQSD et les sorts a l'appui) -->
-<script src="js/25-interface.js?v=defcfd6302"></script>
+<script src="js/25-interface.js?v=dde3d8147c"></script>
 <script src="js/25b-ensembles.js?v=769a713cbe"></script>
 <script src="js/26-casino.js?v=c59bfed21e"></script>
 <script src="js/26b-casino-decor.js?v=285e3e9758"></script>
@@ -167,7 +167,7 @@
 <script src="js/27d-bworks-v2.js?v=86005eb723"></script> <!-- (les Bworks, nouvelle version, dans l'Arene dev, 16/11/2026) -->
 <script src="js/27f-craqueleurs-v2.js?v=19946b9241"></script> <!-- (les Craqueleurs, nouvelle version, dans l'Arene dev, 17/11/2026) -->
 <script src="js/27e-decor-vivant.js?v=4f863bcb35"></script> <!-- (le decor vivant de l'Arene et de l'ile des boss, 17/11/2026) -->
-<script src="js/27f-public-arene.js?v=111f33bd33"></script>
+<script src="js/27f-public-arene.js?v=111f33bd33"></script> <!-- (le public des gradins refait, compte de Mathieu, 28/12/2026) -->
 <script src="js/27g-eveil-concasseur.js?v=76c72a8361"></script> <!-- (l'eveil des legendaires et le concasseur, en version dev, 18/11/2026) -->
 <script src="js/27h-tribu-mare.js?v=e1cea57185"></script> <!-- (la tribu de la mare, palier 11, en avant-premiere dans l'Arene dev, 18/11/2026) -->
 <script src="js/27i-croco-sauvage.js?v=86a293b606"></script> <!-- (le kit du Croco sauvage, boss de la 110, en avant-premiere, 18/11/2026) -->
@@ -194,28 +194,28 @@
 <script src="js/27zf-koulosse-v2.js?v=455ad486f7"></script> <!-- (le Koulosse refait, la montagne qui fume, sur le compte de Mathieu, 24/12/2026) -->
 <script src="js/27zg-demi-koulosse.js?v=4c068e7c38"></script> <!-- (le Tonkoalak, le tambour de guerre du Koulosse, demi-boss de la 70, sur le compte de Mathieu, 24/12/2026) -->
 <script src="js/27zh-dragon-cochon-v2.js?v=6e3e50e8af"></script> <!-- (le Dragon Cochon refait, les ecailles de boue, sur le compte de Mathieu, 25/12/2026) -->
-<script src="js/27zj-boss-gueule.js?v=7f5f8b77ed"></script>
-<script src="js/27zk-vsa-style.js?v=3b3ec72609"></script>
-<script src="js/27zi-rats-donjon.js?v=2e1b8b2519"></script>
-<script src="js/27zq-insectes-ambre.js?v=1ea24e9fc3"></script>
+<script src="js/27zj-boss-gueule.js?v=7f5f8b77ed"></script> <!-- (le Goulouffre, boss de l'ile a l'essai, sur le compte de Mathieu, 26/12/2026) -->
+<script src="js/27zk-vsa-style.js?v=3b3ec72609"></script> <!-- (la bande de VSA dans notre style, sur le compte de Mathieu, 26/12/2026) -->
+<script src="js/27zi-rats-donjon.js?v=2e1b8b2519"></script> <!-- (les rats du Repaire du Splinterat, modeles definitifs ; compte de Mathieu et mode test, 26/12/2026) -->
+<script src="js/27zq-insectes-ambre.js?v=1ea24e9fc3"></script> <!-- (les insectes de l'archipel d'ambre ; compte de Mathieu, 29/12/2026) -->
 <script src="js/27m-libeclair.js?v=1c50dcf6ce"></script> <!-- (Libeclair, la libellule-foudre de la tribu de la mare, palier 11, version dev, 22/11/2026) -->
-<script src="js/27zl-tribu-elancee.js?v=a77f93b22d"></script>
-<script src="js/27zlb-wabbits-elances.js?v=5e209959a2"></script>
-<script src="js/27zm-foret-elancee.js?v=82adf0e2d3"></script>
-<script src="js/27zp-gestes-chene.js?v=cef6ae337b"></script>
-<script src="js/27zn-garde-moon.js?v=794ce5dbc4"></script>
-<script src="js/28-voyage.js?v=2d04651c0f"></script>
+<script src="js/27zl-tribu-elancee.js?v=a77f93b22d"></script> <!-- (les onze monstres de la Saison des pluies dans notre style, sur le compte de Mathieu, 27/12/2026) -->
+<script src="js/27zlb-wabbits-elances.js?v=ca71d4ebe5"></script> <!-- (sept Wabbits dans notre style, le Fonceur a son propre modele, sur le compte de Mathieu, 31/12/2026) -->
+<script src="js/27zm-foret-elancee.js?v=82adf0e2d3"></script> <!-- (les douze monstres de la foret du Chene Mou dans notre style, sur le compte de Mathieu, 28/12/2026) -->
+<script src="js/27zp-gestes-chene.js?v=cef6ae337b"></script> <!-- (un vrai geste de bras par sort du Chene Mou, sur le compte de Mathieu, 28/12/2026) -->
+<script src="js/27zn-garde-moon.js?v=794ce5dbc4"></script> <!-- (la garde de Moon, quatre singes differents, sur le compte de Mathieu, 27/12/2026) -->
+<script src="js/28-voyage.js?v=6ac1784914"></script>
 <script src="js/28b-arene-temple.js?v=42ac045e16"></script> <!-- (les cartes de l'Arene : le temple de la jungle, 25/11/2026) -->
 <script src="js/28c-arene-volcan.js?v=c432f7ab0f"></script>
 <script src="js/28d-cartes-arene.js?v=d3858f2a74"></script> <!-- (les nouvelles cartes de l'Arene et les legendaires, avec le palier 11, 26/11/2026) --> <!-- (le cratere volcanique, troisieme carte de l'Arene, version dev, 25/11/2026) -->
 <script src="js/28e-arene-relief.js?v=3b2a08f9d2"></script> <!-- (les arenes a relief : la mine des Craqueleurs, plateformes, ponts et chutes, version dev, 26/11/2026) -->
 <script src="js/28f-arene-ciel.js?v=3aeec672be"></script> <!-- (les ruines celestes, arene a relief, version dev, 26/11/2026) -->
 <script src="js/28g-arene-noel.js?v=35e67d9487"></script> <!-- (l'Arene de Noel : la carte enneigee, plus grande, 18/12/2026, ARENE-NOEL.md) -->
-<script src="js/28h-grande-arene.js?v=8d61cfe4b9"></script>
+<script src="js/28h-grande-arene.js?v=8d61cfe4b9"></script> <!-- (la Grande Arène : le décor de l'Arène de Noël refait dans notre style, bien plus léger, 31/12/2026) -->
 <script src="js/29-casino-jeux.js?v=992523fbe3"></script>
 <script src="js/29b-casino-patron.js?v=d518e14cdb"></script>
-<script src="js/29c3-labo-salles.js?v=623bc05c67"></script>
-<script src="js/29c2-labo-dehors.js?v=c163984d0d"></script>
+<script src="js/29c3-labo-salles.js?v=623bc05c67"></script> <!-- (les salles du labo refaites, 28/12/2026) -->
+<script src="js/29c2-labo-dehors.js?v=c163984d0d"></script> <!-- (l'exterieur du labo refait, compte de Mathieu, 28/12/2026 ; avant 29c) -->
 <script src="js/29c-ile-wabbits.js?v=ee166da52b"></script> <!-- (l'ile des Wabbits, premiere ile-donjon, prototype en version dev, 19/11/2026) -->
 <script src="js/29d-tour-filet-essai.js?v=6826d8597f"></script> <!-- (la tour a filets a l'essai dans le mode test, 19/11/2026) -->
 <script src="js/29e-combustible.js?v=62b87a1e70"></script> <!-- (le combustible de la tour : charbon de bois, tourbe des marais, fumee, 19/11/2026) -->
@@ -233,7 +233,7 @@
 <script src="js/29q-essai-101.js?v=f8bc15bee3"></script> <!-- (la serie d'essais de la vague 101, 22/11/2026) -->
 <script src="js/29r-perf.js?v=c6fd7092c5"></script> <!-- (les performances : le prechauffage des vagues, 22/11/2026) -->
 <script src="js/29s-fin-labo.js?v=87a5c9ab83"></script> <!-- (la fin du donjon des Wabbits : liberation, coffre, record, 24/11/2026) -->
-<script src="js/29t-cristaux.js?v=81bd09ed7c"></script> <!-- (les cristaux runiques, au-dela du jet maximum, version dev, 24/11/2026) -->
+<script src="js/29t-cristaux.js?v=dfd64b76d4"></script> <!-- (les cristaux runiques, au-dela du jet maximum, version dev, 24/11/2026) -->
 <script src="js/29u-labo-ile.js?v=bd62b79637"></script> <!-- (le labo de Wabbenstein : la cle du Garou alpha, les recoltes et les coffres de l'ile, version dev, 24/11/2026) -->
 <script src="js/29v-enclos6.js?v=0386e8fb48"></script> <!-- (l'enclos niveau 6 et les rations des Bouftous, version dev, 24/11/2026) -->
 <script src="js/29w-juice-cra.js?v=fc86909595"></script> <!-- (la fleche du Cra « juicy », version dev, 25/11/2026) -->
@@ -245,9 +245,9 @@
 <script src="js/29zd-juice-classe.js?v=abd0a09f2b"></script>
 <script src="js/29zh-objets-labo.js?v=9b52a9b34f"></script> <!-- (les objets du labo de Wabbenstein, un par monstre, version dev, 26/11/2026) --> <!-- (les sorts de classe « juicy » : Tir percant, Bond du Iop, Invocation du Bouftou, version dev, 25/11/2026) -->
 <script src="js/29zg-coffres-sac.js?v=b2707cceb4"></script> <!-- (les coffres dans le sac du perso, a ouvrir quand on veut, 26/11/2026) -->
-<script src="js/29zi-vagues-combats.js?v=dc6866a647"></script> <!-- (les vagues 101 a 110 en 5 combats, 4 a gagner, version dev, 26/11/2026) -->
+<script src="js/29zi-vagues-combats.js?v=5e87ac991a"></script> <!-- (les vagues 101 a 110 en 5 combats, 4 a gagner, version dev, 26/11/2026) -->
 <script src="js/29zj-gantelet-gorgouille.js?v=483db06307"></script> <!-- (le Gantelet de la Gorgouille, anneau niveau 75, sort avec le palier 11, 26/11/2026) -->
-<script src="js/30-boucle.js?v=3491a162d5"></script>
+<script src="js/30-boucle.js?v=dcce050921"></script>
 <script src="js/29zk-geliere.js?v=e3127d2f58"></script> <!-- (la Geliere : l'eau de ses mares et flaques qui bouge, 26/11/2026) -->
 <script src="js/29zl-vagues-refaites.js?v=bf52de68fd"></script> <!-- (trois vagues a refaire chaque jour, le butin seul, 27/11/2026) -->
 <script src="js/29zm-memoire.js?v=4ab9e7f791"></script> <!-- (la memoire : textures a 1024, le labo vide en rentrant a la ferme, 27/11/2026) -->
@@ -281,9 +281,9 @@
 <script src="js/29zzp-labo-reprise-chef.js?v=6d1ccbeea5"></script> <!-- (08/12/2026 : le labo a plusieurs, le chef qui recharge sa page reprend la partie a la derniere salle finie, les invites l'attendent) -->
 <script src="js/29zzq-labo-soin.js?v=267ad84e0e"></script> <!-- (08/12/2026 : le labo, une fiole de soin a ramasser a la fin de chaque salle, toute la vie, a la place des 25 % rendus tout seuls) -->
 <script src="js/29zzr-signaler-bug.js?v=354547bb2a"></script> <!-- (09/12/2026 : le bouton « Signaler un bug » en haut de l'ecran, les messages arrivent dans l'onglet admin du site, DAMOCLES/sql/098) -->
-<script src="js/29zzs-carnet-aide.js?v=8950c7d651"></script> <!-- (09/12/2026 : un rond « ? » dans le titre des fenetres ouvre leur lecon du carnet de Pepito, et un lien « carnet » dans l'objectif de Pepito ; idee de Kazz) -->
+<script src="js/29zzs-carnet-aide.js?v=7d7dea78bf"></script> <!-- (09/12/2026 : un rond « ? » dans le titre des fenetres ouvre leur lecon du carnet de Pepito, et un lien « carnet » dans l'objectif de Pepito ; idee de Kazz) -->
 <script src="js/29zzy-cartes-classes.js?v=9ed3f08809"></script> <!-- (14/12/2026 : les cartes des classes a la creation du perso, propositions A et B, ?classes=a|b en local) -->
-<script src="js/29zzt-note-vague.js?v=ed202dd678"></script> <!-- (13/12/2026 : la note de difficulte de 1 a 10 dans le bilan de chaque vague, obligatoire pour continuer, avec un commentaire facultatif, DAMOCLES/sql/100) -->
+<script src="js/29zzt-note-vague.js?v=2fe69b93d5"></script> <!-- (13/12/2026 : la note de difficulte de 1 a 10 dans le bilan de chaque vague, obligatoire pour continuer, avec un commentaire facultatif, DAMOCLES/sql/100) -->
 <script src="js/29zzu-fiche-a.js?v=ebd76edaf2"></script>
 <script src="js/29zzv-roublard.js?v=dc6c7a325b"></script> <!-- (13/12/2026 : le Roublard, 4e classe, a l'essai en local seulement : TEST) --> <!-- (13/12/2026 : la fiche perso refaite, piste A, a l'essai sur le compte admin) -->
 <script src="js/29zzvb-enutrof.js?v=bb8aa27364"></script> <!-- (l'Enutrof jouable, a l'essai : local et mode test, 18/12/2026) -->
@@ -296,20 +296,20 @@
 <script src="js/29zzzd-tour-meteo.js?v=018297f848"></script> <!-- (16/12/2026 : la tour meteo, compte de Mathieu) -->
 <script src="js/29zzze-tour-filet2.js?v=ee3c635360"></script> <!-- (16/12/2026 : la tour a filets niveau 2, compte de Mathieu) -->
 <script src="js/29zzzf-enutrof-hdv.js?v=e7254a1606"></script> <!-- (17/12/2026 : l'Enutrof femme a l'etal de l'HDV, compte de Mathieu) -->
-<script src="js/29zzzg-arene-noel-jeu.js?v=38dccbf60d"></script> <!-- (l'Arene de Noel : l'entree, les cadeaux, 18/12/2026, ARENE-NOEL.md) -->
-<script src="js/29zzzh-arene-noel-multi.js?v=1fa4078a67"></script> <!-- (l'Arene de Noel a plusieurs, 18/12/2026, ARENE-NOEL.md) -->
+<script src="js/29zzzg-arene-noel-jeu.js?v=768d11bc9f"></script> <!-- (l'Arene de Noel : l'entree, les cadeaux, 18/12/2026, ARENE-NOEL.md) -->
+<script src="js/29zzzh-arene-noel-multi.js?v=219c44d30f"></script> <!-- (l'Arene de Noel a plusieurs, 18/12/2026, ARENE-NOEL.md) -->
 <script src="js/29zzzi-apparat.js?v=123902b962"></script> <!-- (les apparats, le Bonnet de Noel, 18/12/2026) -->
 <script src="js/29zzzj-pass-ogrines.js?v=40b5e36ef4"></script> <!-- (le pass, les Ogrines et le coffre commun, compte de Mathieu, 21/12/2026) -->
-<script src="js/29zzzk-succes-liste.js?v=e050681f91"></script> <!-- (les succes : la liste, outils/succes_js.py, 22/12/2026) -->
-<script src="js/29zzzl-succes.js?v=5d24122d64"></script> <!-- (les succes, les titres, le score d'equipement, compte de Mathieu, 22/12/2026) -->
+<script src="js/29zzzk-succes-liste.js?v=a51aa0ad1b"></script> <!-- (les succes : la liste, outils/succes_js.py, 22/12/2026) -->
+<script src="js/29zzzl-succes.js?v=dcdc9a0291"></script> <!-- (les succes, les titres, le score d'equipement, compte de Mathieu, 22/12/2026) -->
 <script src="js/29zzzm-decos-tailles.js?v=49e2552137"></script>
 <script src="js/29zzzn-decos-interieur.js?v=c4b3f7612e"></script> <!-- (les decos d'interieur en pose libre et la boutique, compte de Mathieu, 22/12/2026) -->
-<script src="js/29zzzo-skins.js?v=6f1e05516f"></script> <!-- (les skins de coiffe et de cape, compte de Mathieu, 22/12/2026) -->
+<script src="js/29zzzo-skins.js?v=ddcc0d1109"></script> <!-- (les skins de coiffe et de cape, compte de Mathieu, 22/12/2026) -->
 <script src="js/29zzzp-gros-lots.js?v=e87f34394a"></script> <!-- (la statue de son perso, les couleurs de la montgolfiere, compte de Mathieu, 22/12/2026) -->
-<script src="js/29zzzq-depart-groupe.js?v=6fa5955ce8"></script> <!-- (l ecran de depart a plusieurs, les titres sous les persos, compte de Mathieu, 22/12/2026) -->
+<script src="js/29zzzq-depart-groupe.js?v=12a0b13cd7"></script> <!-- (l ecran de depart a plusieurs, les titres sous les persos, compte de Mathieu, 22/12/2026) -->
 <script src="js/29zzzr-echoppe.js?v=f34360247d"></script> <!-- (la boutique de Pepito refaite en echoppe, compte de Mathieu, 22/12/2026) -->
-<script src="js/29zzzs-pepipass.js?v=96b2e1b9a2"></script> <!-- (les potions, le Pepipass et ses boosts, les packs de pepites a l'essai, compte de Mathieu, 22/12/2026) -->
-<script src="js/29zzzt-passe-combat.js?v=417004a408"></script> <!-- (le passe de combat de la semaine, compte de Mathieu, 22/12/2026) -->
+<script src="js/29zzzs-pepipass.js?v=1272fa7a2b"></script> <!-- (les potions, le Pepipass et ses boosts, les packs de pepites a l'essai, compte de Mathieu, 22/12/2026) -->
+<script src="js/29zzzt-passe-combat.js?v=f1178317d6"></script> <!-- (le passe de combat de la semaine, compte de Mathieu, 22/12/2026) -->
 <script src="js/29zzzw-decos-ferme.js?v=344b4d1fef"></script> <!-- (les anciennes decos refaites, 22/12/2026) -->
 <script src="js/29zzzv-aquarium.js?v=8a69fa4a51"></script> <!-- (le grand aquarium du chateau, 22/12/2026) -->
 <script src="js/29zzzz-vagues-p12.js?v=956e676731"></script> <!-- (les combats des vagues 111 a 120 a l'essai, compte de Mathieu, 23/12/2026) -->
@@ -317,93 +317,90 @@
 <script src="js/29zzzzc-palier12-ferme.js?v=2d46dabea3"></script> <!-- (la culture, le repas et le puits niveau 7 du palier 12 a l'essai, compte de Mathieu, 23/12/2026) -->
 <script src="js/29zzzzd-atouts-p12.js?v=f319585ec7"></script> <!-- (les deux reliques, les bottes de fleches et la bombe de suie du palier 12, compte de Mathieu, 24/12/2026) -->
 <script src="js/29zzzze-voliere-graines.js?v=228865aea7"></script> <!-- (la voliere nourrie aux graines, compte de Mathieu, 24/12/2026) -->
-<script src="js/29zzzzf-haras.js?v=c2f673fedc"></script> <!-- (le haras des Dragodindes, compte de Mathieu, 24/12/2026) -->
+<script src="js/29zzzzf-haras.js?v=5b0d4c7b05"></script> <!-- (le haras des Dragodindes, compte de Mathieu, 24/12/2026) -->
 <script src="js/29zzzzg-ambiance-p12.js?v=7f50b4b35b"></script> <!-- (les bouches d'egout, la vapeur et les bougies des vagues 111 a 120, compte de Mathieu, 24/12/2026) -->
 <script src="js/29zzzzh-etal-armure-p12.js?v=6b9a063284"></script> <!-- (l'etal niveau 6 et l'armure du ratier, compte de Mathieu, 24/12/2026) -->
-<script src="js/29zzzzi-sacrieur.js?v=4ff293a003"></script> <!-- (le Sacrieur, a l'essai en local, 24/12/2026) -->
+<script src="js/29zzzzi-sacrieur.js?v=cdbf40984a"></script> <!-- (le Sacrieur, a l'essai en local, 24/12/2026) -->
 <script src="js/29zzzzj-legendaires-sacri-enu.js?v=da75b8017a"></script> <!-- (les sorts legendaires du Sacrieur et de l'Enutrof, 25/12/2026) -->
 <script src="js/29zzzzk-coequipiers-dessin.js?v=11a6f81966"></script> <!-- (au labo a plusieurs, un coequipier Sacrieur ou Enutrof a son vrai modele et ses vrais sorts, 25/12/2026) -->
-<script src="js/29zzzzl-donjon-rats.js?v=e38d25e118"></script>
-<script src="js/29zzzzn-donjon-rats-kits.js?v=de5fcffa63"></script>
-<script src="js/29zzzzm-donjon-rats-salles.js?v=ca1076a3ee"></script>
-<script src="js/29zzzzo-gardiens-evolutifs.js?v=3532ba722e"></script>
-<script src="js/29zzzzr-donjon-butin.js?v=b8fe470c2e"></script>
-<script src="js/29zzzzw-vie-gardiens.js?v=423ed961b1"></script>
-<script src="js/29zzzy-marchande.js?v=fdfa39e304"></script> <!-- (la marchande de l'HDV : commandes et offres du jour, 23/12/2026) -->
+<script src="js/29zzzzl-donjon-rats.js?v=528ae81854"></script> <!-- (le Repaire du Splinterat, donjon des rats : le lieu, le parcours, les coffres ; compte de Mathieu et mode test, 26/12/2026) -->
+<script src="js/29zzzzn-donjon-rats-kits.js?v=de5fcffa63"></script> <!-- (ses monstres et leurs kits) -->
+<script src="js/29zzzzm-donjon-rats-salles.js?v=ca1076a3ee"></script> <!-- (ses cinq salles) -->
+<script src="js/29zzzzo-gardiens-evolutifs.js?v=3532ba722e"></script> <!-- (les gardiens qui grandissent : cinq lignées, trois stades ; compte de Mathieu et mode test, 26/12/2026) -->
+<script src="js/29zzzzr-donjon-butin.js?v=b8fe470c2e"></script> <!-- (le butin du Repaire du Splinterat : cinq coffres, parfums, relique, trophées, succès ; compte de Mathieu et mode test, 26/12/2026) -->
+<script src="js/29zzzzs-succes-gardiens.js?v=3ac695bfef"></script> <!-- (les succès des gardiens : Coquillon et Taupinet se gagnent ; compte de Mathieu, 26/12/2026) -->
+<script src="js/29zzzzt-effets-dessines.js?v=5e34dc023a"></script> <!-- (la Colère du Iop et le feu dessinés, compte de Mathieu, 26/12/2026) -->
+<script src="js/29zzzzu-sorts-dessines.js?v=7b0aa052ee"></script> <!-- (l'Invocation et la Flèche perçante dessinées, compte de Mathieu, 26/12/2026) -->
+<script src="js/29zzzzv-iop-dessine.js?v=f82029e551"></script> <!-- (les sorts du Iop dessinés, compte de Mathieu, 26/12/2026) -->
+<script src="js/29zzzzx-osa-dessine.js?v=be6a677277"></script> <!-- (les sorts de l'Osamodas dessinés, compte de Mathieu, 26/12/2026) -->
+<script src="js/29zzzzy-cra-dessine.js?v=534c553759"></script> <!-- (les sorts du Cra dessinés, compte de Mathieu, 26/12/2026) -->
+<script src="js/29zzzzz-roub-dessine.js?v=302894279f"></script> <!-- (les sorts du Roublard dessinés, compte de Mathieu, 26/12/2026) -->
+<script src="js/29zzzzza-enu-dessine.js?v=55c8990b36"></script> <!-- (les sorts de l'Enutrof peaufinés, compte de Mathieu, 27/12/2026) -->
+<script src="js/29zzzzzc-sacri-dessine.js?v=609dc62a12"></script> <!-- (les sorts du Sacrieur peaufinés, compte de Mathieu, 27/12/2026) -->
+<script src="js/29zzzzze-leg-dessine.js?v=ba7e9a0244"></script> <!-- (les sorts des armes légendaires dessinés, un par un, après le oui de Mathieu, 27/12/2026) -->
+<script src="js/29zzzzze-iop.js?v=757346cf68"></script> <!-- (les sorts du Iop dessinés, suite, compte de Mathieu, 28/12/2026) -->
+<script src="js/29zzzzze-cra.js?v=1291f93266"></script> <!-- (les sorts du Cra dessinés, suite, compte de Mathieu, 28/12/2026) -->
+<script src="js/29zzzzze-osa.js?v=70e3894a8f"></script> <!-- (les sorts de l'Osamodas dessinés, suite, compte de Mathieu, 28/12/2026) -->
+<script src="js/29zzzzze-roub.js?v=bfc4d5f6c2"></script> <!-- (les sorts du Roublard dessinés, suite, compte de Mathieu, 28/12/2026) -->
+<script src="js/29zzzzze-enu.js?v=e89890e10d"></script> <!-- (les sorts de l'Enutrof dessinés, suite, compte de Mathieu, 28/12/2026) -->
+<script src="js/29zzzzze-sacri.js?v=76d7a29558"></script> <!-- (les sorts du Sacrieur dessinés, suite, compte de Mathieu, 28/12/2026) -->
+<script src="js/29zzzzze-monstres.js?v=84416ca2e8"></script> <!-- (les sorts des monstres dessinés, suite, compte de Mathieu, 28/12/2026) -->
+<script src="js/29zzzzze-roi-chene.js?v=0a23d79da3"></script> <!-- (le Chêne Mou : ses sorts à ses couleurs et son saut, compte de Mathieu, 28/12/2026) -->
+<script src="js/29zzzzw-vie-gardiens.js?v=423ed961b1"></script> <!-- (la vie des gardiens : couchage dans la grange, coin de jeu, repas et caresses avec le perso ; compte de Mathieu, 26/12/2026) -->
+<script src="js/29zzzy-marchande.js?v=a9138c3ba9"></script> <!-- (la marchande de l'HDV : commandes et offres du jour, 23/12/2026) -->
 <script src="js/29zzzx-fluide.js?v=10e0e59f50"></script> <!-- (le jeu leger sur tablette et telephone, 22/12/2026) -->
 <script src="js/29zzzu-da-bois.js?v=d150ab22f7"></script> <!-- (la DA bois, le menu du haut et la barre de gauche, compte de Mathieu, 22/12/2026) -->
-<script src="js/29zzzzs-succes-gardiens.js?v=3ac695bfef"></script>
-<script src="js/29zzzzt-effets-dessines.js?v=5e34dc023a"></script>
-<script src="js/29zzzzu-sorts-dessines.js?v=7b0aa052ee"></script>
-<script src="js/29zzzzv-iop-dessine.js?v=f82029e551"></script>
-<script src="js/29zzzzx-osa-dessine.js?v=be6a677277"></script>
-<script src="js/29zzzzy-cra-dessine.js?v=534c553759"></script>
-<script src="js/29zzzzz-roub-dessine.js?v=302894279f"></script>
-<script src="js/29zzzzza-enu-dessine.js?v=55c8990b36"></script>
-<script src="js/29zzzzzc-sacri-dessine.js?v=609dc62a12"></script>
-<script src="js/29zzzzze-leg-dessine.js?v=ba7e9a0244"></script>
-<script src="js/29zzzzze-iop.js?v=757346cf68"></script>
-<script src="js/29zzzzze-cra.js?v=1291f93266"></script>
-<script src="js/29zzzzze-osa.js?v=70e3894a8f"></script>
-<script src="js/29zzzzze-roub.js?v=bfc4d5f6c2"></script>
-<script src="js/29zzzzze-enu.js?v=e89890e10d"></script>
-<script src="js/29zzzzze-sacri.js?v=76d7a29558"></script>
-<script src="js/29zzzzze-monstres.js?v=84416ca2e8"></script>
-<script src="js/29zzzzze-roi-chene.js?v=0a23d79da3"></script>
-<script src="js/29zzzzp-cartes-dessin.js?v=73a146145c"></script>
-<script src="js/29zzzzq-classes-style.js?v=6d98d0de81"></script>
-<script src="js/29zzzzzb-crocabulia-v3.js?v=5442a0ff91"></script>
-<script src="js/29zzzzzf-vignettes-bestiaire.js?v=9e5eb09aab"></script>
-<script src="js/29zzzzzd-sac-colonne.js?v=a7016298be"></script>
-<script src="js/29zzzzzg-fiche-piece.js?v=f31c95a187"></script>
-<script src="js/29zzzzzh-cristaux-refaits.js?v=3cc23d6b73"></script>
-<script src="js/29zzzzzj-tetes-et-tenues.js?v=d71efd824d"></script>
-<script src="js/29zzzzzi-coiffes-basses.js?v=b9170cc149"></script>
-<script src="js/29zzzzzk-telephone.js?v=7a986fdec2"></script>
-<script src="js/29zzzzzl-coffres-neufs.js?v=1f9a271154"></script>
-<script src="js/29zzzzzm-monstres-entiers.js?v=12480b7782"></script>
-<script src="js/29zzzzzn-tours-paliers.js?v=5a4e787be1"></script>
-<script src="js/29zzzzzo-tours-niveaux.js?v=2e0ce88937"></script>
-<script src="js/29zzzzzo-amis-connectes.js?v=5ce8ff0a40"></script>
-<script src="js/29zzzzzr-repaire-dur.js?v=7e92212170"></script>
-<script src="js/29zzzzzs-repaire-groupe.js?v=d37e5ff692"></script>
-<script src="js/29zzzzzq-butin-boss.js?v=4dfdb3f2fe"></script>
-<script src="js/29zzzzzu-donjon-ambre.js?v=5e829e4109"></script>
-<script src="js/29zzzzzv-ambre-kits.js?v=18713a3e75"></script>
-<script src="js/29zzzzzw-ambre-objets.js?v=2ac9b22fa7"></script>
-<script src="js/29zzzzzz-ambre-decor.js?v=9946de12e7"></script>
-<script src="js/29zzzzzzg-ambre-effets.js?v=3458d5eb07"></script>
-<script src="js/27zr-colosses-neufs.js?v=2f117f706f"></script>
+<script src="js/29zzzzp-cartes-dessin.js?v=73a146145c"></script> <!-- (les cartes des classes dans un seul dessin, compte de Mathieu, 26/12/2026) -->
+<script src="js/29zzzzq-classes-style.js?v=6d98d0de81"></script> <!-- (les persos d'avant au style des nouveaux, compte de Mathieu, 26/12/2026) -->
+<script src="js/29zzzzzb-crocabulia-v3.js?v=5442a0ff91"></script> <!-- (Crocabulia et son heaume refaits, trois versions : éteint pour tous tant que Mathieu n'a pas choisi, 27/12/2026) -->
+<script src="js/29zzzzzd-sac-colonne.js?v=a7016298be"></script> <!-- (la fiche perso : le sac en haut de sa colonne, coffres, bons et runes en trois boutons, compte de Mathieu, 27/12/2026) -->
+<script src="js/29zzzzzf-vignettes-bestiaire.js?v=9e5eb09aab"></script> <!-- (les cartes du bestiaire toutes pareilles, la tete a la meme taille, compte de Mathieu, 27/12/2026) -->
+<script src="js/29zzzzzg-fiche-piece.js?v=f31c95a187"></script> <!-- (la fiche d'une piece, la version A « les tuiles » retenue par Mathieu, son compte, 27/12/2026) -->
+<script src="js/29zzzzzh-cristaux-refaits.js?v=3cc23d6b73"></script> <!-- (les cristaux sur les sorts legendaires refaits, pour tous ; apres tous les fichiers qui refont un sort, 27/12/2026) -->
+<script src="js/29zzzzzj-tetes-et-tenues.js?v=d71efd824d"></script> <!-- (les tetes et les tenues au choix a la creation du perso, compte de Mathieu, 27/12/2026) -->
+<script src="js/29zzzzzi-coiffes-basses.js?v=b9170cc149"></script> <!-- (les icones des sept coiffes basses, compte de Mathieu, 27/12/2026) -->
+<script src="js/29zzzzzk-telephone.js?v=7a986fdec2"></script> <!-- (le jeu au telephone : 3D coupee, batterie, icone de l'ecran d'accueil, 28/12/2026) -->
+<script src="js/29zzzzzl-coffres-neufs.js?v=1f9a271154"></script> <!-- (tous les coffres et ce qui s'envole, dans notre style, 28/12/2026) -->
+<script src="js/29zzzzzn-tours-paliers.js?v=5a4e787be1"></script> <!-- (les douze allures des tours, une tous les 10 niveaux, chargees a la demande par 29zzzzzo-tours-niveaux, 28/12/2026) -->
+<script src="js/29zzzzzo-tours-niveaux.js?v=f43d6b0d3a"></script> <!-- (les tours sans plafond, compte de Mathieu ; apres 29zzzb, 29zzzj et les modeles par palier, 28/12/2026) -->
+<script src="js/29zzzzzm-monstres-entiers.js?v=12480b7782"></script> <!-- (les monstres en entier dans la fenetre des vagues ; apres tout ce qui habille ouvrirVagues, 28/12/2026) -->
+<script src="js/29zzzzzo-amis-connectes.js?v=2626f518c2"></script> <!-- (« m avertir quand un ami se connecte », apres les Contacts et le groupe, 28/12/2026) -->
+<script src="js/29zzzzzq-butin-boss.js?v=4dfdb3f2fe"></script> <!-- (le butin des boss a refaire en petites cases, compte de Mathieu ; apres 21-combat, 29p et 29zzzzzm, 28/12/2026) -->
+<script src="js/29zzzzzr-repaire-dur.js?v=7e92212170"></script> <!-- (le Repaire du Splinterat plus dur : les rats par vagues, une épreuve par salle, 28/12/2026) -->
+<script src="js/29zzzzzs-repaire-groupe.js?v=9c480f153b"></script> <!-- (le Repaire du Splinterat à plusieurs, 29/12/2026) -->
+<script src="js/29zzzzzu-donjon-ambre.js?v=3908b5c20f"></script> <!-- (l'archipel d'ambre, donjon niveau 110 : le lieu, les îlots, les cartes, les coffres ; compte de Mathieu, 29/12/2026) -->
+<script src="js/29zzzzzv-ambre-kits.js?v=18713a3e75"></script> <!-- (ses insectes : fiches et attaques) -->
+<script src="js/29zzzzzw-ambre-objets.js?v=2ac9b22fa7"></script> <!-- (ses trois panoplies, ses quatre pièces à part et sa relique) -->
+<script src="js/29zzzzzz-ambre-decor.js?v=9946de12e7"></script> <!-- (l'archipel, deuxième décor : îlots plantés, mer de nuages, portes et ponts qui se rangent ; compte de Mathieu, 29/12/2026) -->
+<script src="js/29zzzzzzg-ambre-effets.js?v=3458d5eb07"></script> <!-- (les sorts des insectes de l'Ambre, une matière chacun ; comptes de test, 30/12/2026) -->
+<script src="js/27zr-colosses-neufs.js?v=2f117f706f"></script> <!-- (les colosses de l'île avec leurs nouveaux modèles : éteint tant que Mathieu n'a pas validé les planches, ?colosses=1 pour un essai ; compte de Mathieu, 29/12/2026) -->
 <script src="js/27zt-titan-sorts.js?v=5c34188b38"></script>
-<script src="js/27zs-colosse-scorpal.js?v=5026f94236"></script>
-<script src="js/27zs-colosse-craqueleur.js?v=bbf7f89519"></script>
-<script src="js/27zs-colosse-chafer.js?v=cc61ea52c9"></script>
-<script src="js/27zu-colosses-sorts.js?v=e0891fa01b"></script>
-<script src="js/27zs-colosse-crocabulia.js?v=56ec2a859d"></script>
-<script src="js/27zs-colosse-royal.js?v=05907a4029"></script>
-<script src="js/27zs-colosse-wawabbit.js?v=d0c7733c2a"></script>
-<script src="js/27zw-colosses-sorts-deux.js?v=70932a7807"></script>
-<script src="js/27zv-colosses-fluides.js?v=611bc55c1b"></script>
-<script src="js/27zx-wabbit-double-dague.js?v=47d142dc25"></script>
-<script src="js/27zy-roi-foudre.js?v=e4ea34aa44"></script>
-<script src="js/29zzzzzzb-ferme-da.js?v=f89c9f64aa"></script>
-<script src="js/29zzzzzzc-ciel-nuages.js?v=f6ea7f8f6b"></script>
-<script src="js/29zzzzzzd-chateau-neuf.js?v=6727d6e693"></script>
-<script src="js/29zzzzzza-achat-terrain.js?v=f20fd6431a"></script>
-<script src="js/29zzzzzze-telephone-debout.js?v=e5c137d66a"></script>
-<script src="js/29zzzzzzh-telephone-couche.js?v=f62d45a49c"></script>
-<script src="js/29zzzzzzj-ambre-dur.js?v=c5e47632cd"></script>
-<script src="js/29zzzzzzi-reprises-seul.js?v=def1d0e057"></script>
-<script src="js/29zzzzzzk-arrivees.js?v=d80b78c5f4"></script>
-<script src="js/29zzzzzzl-bestiaire-lieux.js?v=1fa17b8b36"></script>
-<script src="js/29zzzzzzm-coffres-ambre.js?v=99b04ca5cf"></script>
-<script src="js/29zzzzzzn-mecas-admin.js?v=809e3ea3e3"></script>
-<script src="js/29zzzzzzo-messages-amis.js?v=f3b6afdfb7"></script>
-<script src="js/29zzzzzzf-vider-memoire.js?v=c6e824d334"></script>
+<script src="js/27zs-colosse-scorpal.js?v=5026f94236"></script> <!-- (le Scorpal colossal, « Le Seigneur du venin », compte de Mathieu, 29/12/2026) -->
+<script src="js/27zs-colosse-craqueleur.js?v=bbf7f89519"></script> <!-- (le Craqueleur Légendaire colossal, « Le Mont qui marche », compte de Mathieu, 29/12/2026) -->
+<script src="js/27zs-colosse-chafer.js?v=cc61ea52c9"></script> <!-- (le Chafer Cuirassé colossal, « Le Roi des os », compte de Mathieu, 29/12/2026) -->
+<script src="js/27zu-colosses-sorts.js?v=e0891fa01b"></script> <!-- (leurs sorts dessinés : la lave, le venin, les os, 29/12/2026, sur son seul compte) -->
+<script src="js/27zs-colosse-crocabulia.js?v=56ec2a859d"></script> <!-- (la Crocabulia colossale, « La Wyverne de braise », comptes d'essai, 29/12/2026 ; après 27zu, sinon le Chafer perd l'appel de sa troupe) -->
+<script src="js/27zs-colosse-royal.js?v=05907a4029"></script> <!-- (le Bouftou Royal colossal, « Le Roi des tempêtes », comptes d'essai, 29/12/2026) -->
+<script src="js/27zs-colosse-wawabbit.js?v=d0c7733c2a"></script> <!-- (le Wa Wabbit colossal, « Le Shogun », comptes d'essai, 29/12/2026) -->
+<script src="js/27zw-colosses-sorts-deux.js?v=70932a7807"></script> <!-- (les sorts dessinés de la Wyverne, du Roi des tempêtes et du Shogun : la braise, la laine et la foudre, les lames et les cawottes, 29/12/2026, sur les comptes d'essai seulement) -->
+<script src="js/27zv-colosses-fluides.js?v=611bc55c1b"></script> <!-- (les colosses tournent et changent de geste sans à-coups, 29/12/2026) -->
+<script src="js/27zx-wabbit-double-dague.js?v=47d142dc25"></script> <!-- (le saut et le double coup de dague du Wa Wabbit géant, comptes d'essai, 30/12/2026) -->
+<script src="js/27zy-roi-foudre.js?v=e4ea34aa44"></script> <!-- (le dash et les Bouftous de foudre du Bouftou Royal géant, comptes d'essai, 30/12/2026) -->
+<script src="js/29zzzzzzb-ferme-da.js?v=f89c9f64aa"></script> <!-- (l'île de la ferme refaite : la rivière, la rive boisée, le dessous en falaise, l'herbe et les friches dessinées ; compte de Mathieu, 29/12/2026) -->
+<script src="js/29zzzzzzc-ciel-nuages.js?v=f6ea7f8f6b"></script> <!-- (le ciel de la ferme : une mer de nuages en aplats, le jour, le soir, la nuit et sous la pluie ; compte de Mathieu, 29/12/2026) -->
+<script src="js/29zzzzzzd-chateau-neuf.js?v=6727d6e693"></script> <!-- (le chateau refait : pierre creme, tuiles orange, colombages ; compte de Mathieu, 29/12/2026) -->
+<script src="js/29zzzzzza-achat-terrain.js?v=f20fd6431a"></script> <!-- (la fenêtre d'achat d'un terrain : la vue du terrain défriché ; compte de Mathieu, 29/12/2026) -->
+<script src="js/29zzzzzze-telephone-debout.js?v=e5c137d66a"></script> <!-- (les fenêtres du téléphone tenu debout : pages, onglets, feuilles ; comptes de test, 30/12/2026) -->
+<script src="js/29zzzzzzh-telephone-couche.js?v=f62d45a49c"></script> <!-- (les fenêtres du téléphone tenu couché : une ligne de titre, deux colonnes ; comptes de test, 30/12/2026) -->
+<script src="js/29zzzzzzj-ambre-dur.js?v=c5e47632cd"></script> <!-- (l'archipel d'ambre plus dur : renforts, le cocon du Roi et les quatre lanternes ; comptes de test, 30/12/2026) -->
+<script src="js/29zzzzzzi-reprises-seul.js?v=def1d0e057"></script> <!-- (seul, page rechargée en pleine partie : reprendre le laboratoire ou l'archipel d'ambre là où on en était ; comptes de test, 30/12/2026) -->
+<script src="js/29zzzzzzk-arrivees.js?v=d80b78c5f4"></script> <!-- (les arrivées sans image figée : sorts et première vague prêts derrière le voile ; pour tout le monde, 30/12/2026) -->
+<script src="js/29zzzzzzl-bestiaire-lieux.js?v=71bf10505c"></script><script src="js/29zzzzzzm-coffres-ambre.js?v=99b04ca5cf"></script><script src="js/29zzzzzzn-mecas-admin.js?v=809e3ea3e3"></script><script src="js/29zzzzzzo-messages-amis.js?v=f3b6afdfb7"></script> <!-- (les donjons dans le bestiaire, chacun sa rubrique ; comptes de test, 30/12/2026) -->
+<script src="js/29zzzzzzf-vider-memoire.js?v=c6e824d334"></script> <!-- (« Vider la mémoire » dans le menu : la page se recharge et rouvre la ferme ; comptes de test, 30/12/2026) -->
 <script src="js/31-pepito.js?v=b5ea8937fa"></script>
 <script src="js/32-tuto.js?v=854da2d3e5"></script>
-<script src="js/29zzzzzx-conseils.js?v=970692174b"></script>
-<script src="js/29zzzzzy-ferme-legere.js?v=ec92299ee6"></script>
+<script src="js/29zzzzzx-conseils.js?v=444efe4964"></script> <!-- (de vrais conseils pendant les chargements, 29/12/2026) -->
+<script src="js/29zzzzzy-ferme-legere.js?v=ec92299ee6"></script> <!-- (la ferme plus legere : ombre, Bouftous de l'enclos, Tofus de la voliere, champs ; pour tous, rien ne change a l'image, 29/12/2026) -->
 <script src="js/33-demarrage.js?v=4ee20429bc"></script>
 </body>
 </html>

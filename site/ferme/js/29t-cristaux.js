@@ -57,7 +57,7 @@ function confirmerCristal(k) {
 function poserCristal(k) {
   const C = cristauxDe(k), R = runes(); if (!forgeRunique() || !(R.cristal > 0) || qualiteJet(k) < 0.999 || C.p >= CRISTAL.plafond || !obj(k)) return;
   const g = Math.min(CRISTAL.min + Math.floor(Math.random() * (CRISTAL.max - CRISTAL.min + 1)), CRISTAL.plafond - C.p), p = C.p + g; /* (de 1 a 5 au hasard, rogne au plafond) */
-  S_.cristaux = S_.cristaux || {}; S_.cristaux[k] = { p, n: C.n + 1 }; R.cristal--; son('niveau'); confettis(g >= 4 ? 45 : 25);
+  S_.cristaux = S_.cristaux || {}; S_.cristaux[k] = { p, n: C.n + 1 }; R.cristal--; compter('cristaux'); son('niveau'); confettis(g >= 4 ? 45 : 25);
   { const bA = Math.floor(C.p / 10), bN = Math.min(10, Math.floor(p / 10)); toast('Cristal runique : +' + g + ' % ! ' + obj(k).nom + ' passe à ' + (100 + p) + ' % de jet' + (bN > bA ? ', barre ' + bN + ' : ses effets ×' + String(1 + bN / 10).replace('.', ',') : '') + (p >= CRISTAL.plafond ? ', le maximum.' : '.'), 'or'); } /* (les barres : 29zn-cristaux-barres.js) */ rendreHaut(); sauver(); ouvrirForge();
 }
 document.addEventListener('click', (ev) => { const b = ev.target.closest('[data-cristal], [data-cristal-oui], [data-cristal-non]'); if (!b || b.disabled) return;

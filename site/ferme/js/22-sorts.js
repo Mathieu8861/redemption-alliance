@@ -22,7 +22,11 @@ const srcUlti = (id) => { if (classeDe() === 'enu' || classeDe() === 'sacri') re
    des tests », Mathieu) : le compte de Mathieu change d'ulti quand il veut, sans confirmation ; pour tous les autres, le choix reste definitif */
 const TESTEURS_ULTI = ['9a67160a-0234-46dc-aeb3-f52e3d03408b']; /* (son compte de ferme, le meme que l'ancien acces libre de l'ile) */
 const compteMoi = () => !!(enLigneSv.compte && TESTEURS_ULTI.includes(enLigneSv.compte)); /* (le compte de Mathieu, lui seul : il peut ouvrir le mode test, estAdmin ; ses cadeaux, « Mon lien ») */
-const compteTest = () => compteMoi() || !!(enLigneSv.compte && COMPTES_AVANT.includes(enLigneSv.compte)); /* (29/12/2026 : les comptes qui ont le contenu pas encore sorti, Mathieu et Mirabelle, 02-donnees.js) */
+const compteAvant = () => compteMoi() || !!(enLigneSv.compte && COMPTES_AVANT.includes(enLigneSv.compte)); /* (ceux qui essaient avant les autres : les emplacements de perso en plus, 30-boucle.js) */
+/* LES DEUX NOUVEAUX DONJONS (31/12/2026, « tu bloques les deux nouveaux dj sauf a moi sur ma partie, tu mets arrive bientot », Mathieu) : le Repaire du Splinterat et l'archipel d'ambre ; leurs cartes
+   disent « Arrive bientot », aucun depart (seul, en groupe, reprise), pas de bouche d'egout, pas de rubrique au bestiaire tant qu'on n'y a rien croise. Pour les ouvrir a tous : DONJONS_BIENTOT = false */
+const DONJONS_BIENTOT = SORTIE_NEUF, donjonsNeufsIci = () => !DONJONS_BIENTOT || compteMoi() || (typeof MODE_TEST !== 'undefined' && !!MODE_TEST), donjonBientot = () => { if (donjonsNeufsIci()) return false; toast('Ce donjon arrive bientôt.', 'or'); return true; };
+const compteTest = () => SORTIE_NEUF || compteAvant(); /* (31/12/2026 : le contenu a l'essai est sorti pour tous, SORTIE_NEUF, 02-donnees.js) */ /* (29/12/2026 : les comptes qui ont le contenu pas encore sorti, Mathieu et Mirabelle, 02-donnees.js) */
 const ultiLibre = () => compteTest() && typeof MODE_TEST !== 'undefined' && !!MODE_TEST; /* (23/11/2026, « mets-moi comme les joueurs classiques, juste moi j'ai le mode dev », Mathieu : ulti libre, essais de l'ile sans limite, tests du patron du Casino, seulement dans le mode test ; hors mode test, son compte joue comme les autres) */
 /* CHANGER D'ULTI (08/11/2026, « a partir du niveau 90, on peut laisser les gens changer leur ultimate s'ils veulent, en echange de 1 M de kamas ; a cote du bouton
    Voir, changer d'ulti pour 1 M de kamas », Mathieu) : niveau 90 et un ulti deja pris ; on choisit l'un des deux autres, on confirme, 1 000 000 de kamas partent */

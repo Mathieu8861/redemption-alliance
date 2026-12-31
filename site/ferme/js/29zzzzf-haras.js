@@ -91,7 +91,7 @@ function acheterDrago(c) {
 function vendreDrago(k, nom, ok) {
   const h = etatH(), b = h.betes[k]; if (!b || b.nom !== nom) { ouvrirHaras(); return; } const R = ROBES[b.c], px = venteH(b); if (b.bebe) { toast(b.nom + ' est trop petite pour partir.', 'alerte'); return; }
   if (!ok) { ouvrirModale('haras', entete('Vendre ' + b.nom + ' ?') + '<div class="confirme"><div class="gros">' + imgH('drago-' + b.c) + '</div><p>' + b.nom + ', ta Dragodinde ' + R.nom + ', part à l\'HDV pour <b>' + fmt(px) + ' kamas</b>. Une place se libère au haras.' + (COMMUNES.includes(b.c) ? '' : '<br><b>Une robe rare ne s\'achète pas.</b>') + '</p><div class="boutons"><button class="btn discret" data-hr-retour>Retour</button><button class="btn kamas" data-hr-vendre-ok="' + k + '" data-nom="' + echapper(b.nom) + '">Vendre ' + fmt(px) + ' ' + KAMA + '</button></div></div>'); return; }
-  if (b.crins) ramasserCrins(); h.betes.splice(k, 1); choix = []; S_.kamas += px; son('kamas'); toast(b.nom + ' est vendue : +' + fmt(px) + ' kamas.', 'or'); majBetes(); rendreHaut(); rendreGrange(); rendreCasesBulles(); sauver(); ouvrirHaras();
+  if (b.crins) ramasserCrins(); h.betes.splice(k, 1); choix = []; S_.kamas += px; compter('kamasVentes', px); son('kamas'); toast(b.nom + ' est vendue : +' + fmt(px) + ' kamas.', 'or'); majBetes(); rendreHaut(); rendreGrange(); rendreCasesBulles(); sauver(); ouvrirHaras();
 }
 let choix = []; /* (les parents touches dans la fenetre) */
 function croiserDragos() {

@@ -260,6 +260,7 @@ ul.passifs { margin: 3px 0 0; padding-left: 16px; } ul.passifs li { margin: 2px 
 .hdv-cats button { position: relative; } .hdv-pret { position: absolute; top: -8px; right: -6px; min-width: 22px; background: var(--kamas); color: #fff; border: 2px solid var(--bord); border-radius: 99px; font: 400 .74rem/1 var(--f-titre); padding: 3px 6px; } /* (combien d'ameliorations a acheter tout de suite) */
 .seg.mini { display: inline-flex; border: 2px solid var(--bord); border-radius: 8px; overflow: hidden; margin: 1px 0 2px; }
 .seg.mini button { background: #2b2d31; border: 0; border-left: 2px solid var(--bord); padding: 2px 9px; font: 800 .74rem var(--f-texte); color: inherit; cursor: pointer; }
+[data-vendre] :is(.v-p, .v-plus) { display: none; } html.tel-neuf [data-vendre] .v-n { display: none; } html.tel-neuf [data-vendre] .v-p { display: inline; }
 .seg.mini button:first-child { border-left: 0; } .seg.mini button[aria-pressed="true"] { background: var(--vert); color: #fff; }
 .puce svg, .cadenas svg { width: 13px; height: 13px; vertical-align: -2px; margin-right: 4px; }
 .hdv-qte .seg { display: inline-flex; border: 2px solid var(--bord); border-radius: 10px; overflow: hidden; }

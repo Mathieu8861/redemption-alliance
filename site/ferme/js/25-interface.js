@@ -376,10 +376,10 @@ function ouvrirHdv0(onglet) {
   const lignes = VENDABLES.filter((v) => (S_.grange[v.id] || 0) > 0);
   ouvrirModale('hdv', entete('Hôtel de vente') + tete + etatHdv + aideCours() +
     (lignes.length ? lignes.map((v) => {
-      const oV = [[1, '×1'], [10, '×10'], [0, 'Tout']], q = qteDe('v:' + v.id, oV), st = S_.grange[v.id] || 0, p = prix(v.id), avant = (S_.coursAvant && S_.coursAvant[v.id]) || 1, mtn = S_.cours[v.id] || 1, n = q === 0 ? st : Math.min(q, st);
+      const oV = [[1, '×1'], [10, '×10'], [100, '×100'] /* (31/12/2026, « dans vendre tu rajouteras le x100 », Mathieu) */, [0, 'Tout']], q = qteDe('v:' + v.id, oV), st = S_.grange[v.id] || 0, p = prix(v.id), avant = (S_.coursAvant && S_.coursAvant[v.id]) || 1, mtn = S_.cours[v.id] || 1, n = q === 0 ? st : Math.min(q, st);
       const tend = etatCours(v.id); /* (14/11/2026 : l'ecart au prix normal, plus « en hausse / en baisse » depuis 2 min) */
       return '<div class="art">' + ico(v.id) + '<div><b>' + v.nom + '</b><div class="puces"><span class="puce">' + fmt(st) + ' en grange</span>' + tend + '</div></div>' +
-        '<div class="act"><small>' + p + ' ' + KAMA + ' l\'unité</small>' + segQte('v:' + v.id, oV) + '<button class="btn kamas" data-vendre="' + v.id + '" data-n="' + n + '"' + (n ? '' : ' disabled') + '>Vendre' + (n ? ' ×' + n + ' = ' + fmt(n * p) + ' ' + KAMA : '') + '</button></div></div>';
+        '<div class="act"><small>' + p + ' ' + KAMA + ' l\'unité</small>' + segQte('v:' + v.id, oV) + '<button class="btn kamas' + (n * p >= 1e5 ? ' v-long' : '') + '" data-vendre="' + v.id + '" data-n="' + n + '"' + (n ? '' : ' disabled') + '><span class="v-mot">Vendre</span>' + (n ? '<span class="v-n"> ×' + n + ' =</span><span class="v-p v-mot"> :</span><span class="v-plus">+</span> ' + fmt(n * p) + ' ' + KAMA : '') + '</button></div></div>'; /* (au téléphone, « Vendre : 3 600 » : la quantité est déjà choisie juste à côté, et les quatre choix prennent sa place) */
     }).join('') : '<p style="font-size:.8rem;font-weight:600">Rien à vendre pour l\'instant : récolte, tonds tes Bouftous, ramasse les plumes.</p>'));
 }
 function ouvrirAmelio() {
@@ -662,7 +662,7 @@ function ouvrirPerso(sel) {
   const st = statsPerso(), c = st.c, cl = CLASSES.find((x) => x.id === classeDe()), l = st.niveau, a = seuil(l), b = seuil(l + 1); S_.nouveaux = 0; rendreHaut();
   const nbNeufs = sacL.filter((k) => persoNeufs[k]).length;
   const tete = '<div class="fp-tete"><span class="fp-mini"><img src="assets/icones/' + icoClasse() + '.png?v=' + VERSION_MODELES + '" alt=""></span><div><b>' + echapper(S_.perso.nom) + '</b><small>' + cl.nom + ' niveau ' + l + '</small></div>' +
-    '<div class="fp-xp"><div class="barre"><i style="width:' + (l >= capNiveau() ? 100 : (100 * (S_.xp - a) / Math.max(1, b - a)).toFixed(1)) + '%"></i></div><small>' + (l >= capNiveau() ? (capNiveau() < NIV_MAX ? 'Niveau maximum pour l\'instant : ' + texteCap() : 'Niveau maximum') : fmt(S_.xp - a) + ' / ' + fmt(b - a) + ' XP vers le niveau ' + (l + 1)) + '</small></div>' +
+    '<div class="fp-xp"><div class="barre"><i style="width:' + (l >= capNiveau() ? 100 : (100 * (S_.xp - a) / Math.max(1, b - a)).toFixed(1)) + '%"></i></div><small>' + (l >= capNiveau() ? (capNiveau() < NIV_MAX ? (typeof TEL !== 'undefined' && TEL && /Bats [^(]+\(vague \d+\)/.test(texteCap()) ? 'Maximum : b' + texteCap().match(/Bats ([^(]+\(vague \d+\))/)[0].slice(1) : texteCap().replace(/^./, (x) => x.toUpperCase())) : 'Niveau maximum') : fmt(S_.xp - a) + ' / ' + fmt(b - a) + ' XP vers le niveau ' + (l + 1)) + '</small></div>' +
     '<span class="fp-kamas">' + fmt(S_.kamas) + ' ' + KAMA + '</span><button class="fp-fermer" data-fermer aria-label="Fermer">✕</button></div>' +
     '<div class="fp-onglets"><button data-fp-onglet="equip" aria-pressed="' + (persoOnglet === 'equip') + '">Équipement' + (nbNeufs ? '<em>' + nbNeufs + '</em>' : '') + '</button><button data-fp-onglet="sorts" aria-pressed="' + (persoOnglet === 'sorts') + '">Classe et sorts</button><button data-fp-onglet="ferme" aria-pressed="' + (persoOnglet === 'ferme') + '">Ma ferme</button><button data-bestiaire="panoplies">Bestiaire</button></div>';
   const [att, sort] = SORTS[classeDe()], E = enBref(classeDe());

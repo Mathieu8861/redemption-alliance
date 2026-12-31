@@ -13,7 +13,7 @@ const skinsIci = () => { try { return !!passIci(); } catch (e) { return false; }
 const skinIcone = (k) => 'assets/icones/' + APPARATS[k].ico + (APPARATS[k].webp ? '.webp' : '.png') + '?v=20261222b'; /* (leur propre version : icones refaites le 22/12) */
 window.apparatCape = () => { try { return apparatPorte('cape'); } catch (e) { return ''; } };
 /* d'ou il vient, en clair */
-const skinSource = (k) => { const s = SKINS[k]; if (!s) return 'Un cadeau rare de l\'Arène de Noël'; if (s[4] != null) return 'Liste de succès « ' + SUCCES_LISTES[s[4]].nom + ' » complète'; return (s[3] ? s[3] + ' ' + PEPITE : fmt(s[2]) + ' ' + KAMA) + ' chez Pépito'; };
+const skinSource = (k) => { const s = SKINS[k]; if (!s) return 'Un cadeau rare de la Grande Arène'; if (s[4] != null) return 'Liste de succès « ' + SUCCES_LISTES[s[4]].nom + ' » complète'; return (s[3] ? s[3] + ' ' + PEPITE : fmt(s[2]) + ' ' + KAMA) + ' chez Pépito'; };
 /* les lots « Apparat » des listes de succes (S_.lotsSuc) deviennent les vrais skins */
 function skinsDesLots() { if (!S_ || !S_.lotsSuc || !skinsIci()) return; Object.entries(SKINS).forEach(([k, s]) => { if (s[4] != null && S_.lotsSuc['a' + s[4]] && !(S_.apparats || {})[k] && gagnerApparat(k)) toast(s[0] + ' : un skin de plus. Il se met dans ta fiche, au coin de ta ' + s[1] + '.', 'or'); }); }
 setInterval(() => { try { skinsDesLots(); } catch (e) { /* rien */ } }, 3000);

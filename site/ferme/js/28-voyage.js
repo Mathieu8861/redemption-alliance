@@ -45,6 +45,7 @@ const VOYAGES = {
 };
 function montrerIles() { if (cabaneSalle) cabaneSalle.visible = lieu === 'cabane'; if (typeof dedansSalle !== 'undefined' && dedansSalle) dedansSalle.visible = lieu === 'dedans'; /* (la piece de la cabane du pecheur, 14g-cabane.js) */ if (ileCasino) ileCasino.visible = lieu === 'casino' && !casinoDedans; if (salleCasino) salleCasino.visible = lieu === 'casino' && casinoDedans && !casinoBureau; if (bureauCasino) bureauCasino.visible = lieu === 'casino' && casinoBureau; /* (le bureau du patron, 10/11/2026) */ /* (le grand hall du palais, 08/11/2026) */ if (ileArene) ileArene.visible = lieu === 'arene'; if (ileBoss) ileBoss.visible = lieu === 'ile'; }
 function peutPartir(nom) { /* ce qui empeche tout voyage : une attaque en cours, ou etre deja sur une autre ile */
+  if (nom === 'repaire' && donjonBientot()) return false; /* (le Repaire et l'archipel : la meme porte, 31/12/2026) */
   if (VOYAGE.depart || VOYAGE.retour) { toast('Le ballon est déjà en route.'); return false; } /* (un seul voyage a la fois, 03/12/2026) */
   if (combat || raidAnnonce || voleur || simuEnAttente || S_.simuDue) { toast('Impossible de partir pendant une attaque.'); return false; }
   if (lieu !== 'ferme' && lieu !== nom) { toast('Rentre d\'abord à la ferme.'); return false; }

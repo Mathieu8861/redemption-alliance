@@ -95,20 +95,20 @@ const CONSEILS = (() => {
     ['Le jeu rame ?', 'Options, Graphismes : descends d\'un cran. Le combat gagne tout de suite en fluidité.', null, null],
     ['Au téléphone', 'Un appui bref sur un sort le lance tout seul sur les monstres. Garde le doigt dessus pour le viser toi-même.', () => DOIGT, null],
     /* le contenu encore reserve a son compte */
-    ['Le Repaire des rats', 'Entre deux salles, les rats arrivent en vagues et n\'arrêtent pas : avance, ne nettoie pas tout.', () => P12_LA && n() >= 110, null],
-    ['Le Repaire des rats', 'Dans la salle des lampes, sors du rond de lumière avant qu\'il se ferme sur toi.', () => P12_LA && n() >= 110, null],
-    ['L\'archipel d\'ambre', 'Touche une lanterne quand une flaque d\'ambre se trouve entre elle et le Roi Lucane : il court dessus et reste pris.', () => AMBRE_LA && n() >= 110, null],
-    ['L\'archipel d\'ambre', 'Une carte au choix entre deux îlots. Lis-les bien : celles qui vont avec ton équipement valent double.', () => AMBRE_LA && n() >= 110, null],
-    ['L\'archipel d\'ambre', 'La résine ralentit tout le monde, eux aussi. Attire-les dedans et tourne autour.', () => AMBRE_LA && n() >= 110, null],
-    ['L\'archipel d\'ambre', 'La Reine Piquelance se soigne au miel. Garde un pot pour elle : le prendre au bon moment la laisse sonnée.', () => AMBRE_LA && n() >= 110, null],
-    ['L\'archipel d\'ambre', 'Le Vieux Perce-Sac ne craint presque rien, sauf une lanterne : il y plante sa vrille et ouvre sa carapace.', () => AMBRE_LA && n() >= 110, null],
-    ['L\'archipel d\'ambre', 'Quand la Grande Moissonneuse croise ses faux, arrête de frapper et prépare un pas de côté.', () => AMBRE_LA && n() >= 110, null]
+    ['Le Repaire des rats', 'Entre deux salles, les rats arrivent en vagues et n\'arrêtent pas : avance, ne nettoie pas tout.', () => P12_LA && donjonsNeufsIci() && n() >= 110, null],
+    ['Le Repaire des rats', 'Dans la salle des lampes, sors du rond de lumière avant qu\'il se ferme sur toi.', () => P12_LA && donjonsNeufsIci() && n() >= 110, null],
+    ['L\'archipel d\'ambre', 'Touche une lanterne quand une flaque d\'ambre se trouve entre elle et le Roi Lucane : il court dessus et reste pris.', () => AMBRE_LA && donjonsNeufsIci() && n() >= 110, null],
+    ['L\'archipel d\'ambre', 'Une carte au choix entre deux îlots. Lis-les bien : celles qui vont avec ton équipement valent double.', () => AMBRE_LA && donjonsNeufsIci() && n() >= 110, null],
+    ['L\'archipel d\'ambre', 'La résine ralentit tout le monde, eux aussi. Attire-les dedans et tourne autour.', () => AMBRE_LA && donjonsNeufsIci() && n() >= 110, null],
+    ['L\'archipel d\'ambre', 'La Reine Piquelance se soigne au miel. Garde un pot pour elle : le prendre au bon moment la laisse sonnée.', () => AMBRE_LA && donjonsNeufsIci() && n() >= 110, null],
+    ['L\'archipel d\'ambre', 'Le Vieux Perce-Sac ne craint presque rien, sauf une lanterne : il y plante sa vrille et ouvre sa carapace.', () => AMBRE_LA && donjonsNeufsIci() && n() >= 110, null],
+    ['L\'archipel d\'ambre', 'Quand la Grande Moissonneuse croise ses faux, arrête de frapper et prépare un pas de côté.', () => AMBRE_LA && donjonsNeufsIci() && n() >= 110, null]
   ];
 })();
 {
   const bas = (h) => { const t = document.createElement('div'); t.innerHTML = h; return t; };
   /* le boss du palier en cours : un de ses sorts, avec les mots de sa fiche du bestiaire (toujours a jour) */
-  const conseilsBoss = () => { try { const t = PALIERS_TOUS[palierDe(vagueCourante())].boss, D = MONSTRES[t]; if (!D) return []; return [...bas(ficheMonstre(t)).querySelectorAll('.bx-capa')].map((c) => [D.nom, ((c.querySelector('b') || {}).textContent || '') + ' : ' + ((c.querySelector('p') || {}).textContent || ''), null, null]).filter((x) => x[1].length > 30 && x[1].length < 175); } catch (e) { return []; } };
+  const conseilsBoss = () => { try { const t = PALIERS_TOUS[palierDe(vagueCourante())].boss, D = MONSTRES[t]; if (!D || echantillonVague(vagueCourante())) return []; /* (le chef des Sous-sols n'est pas encore ouvert) */ return [...bas(ficheMonstre(t)).querySelectorAll('.bx-capa')].map((c) => [D.nom, ((c.querySelector('b') || {}).textContent || '') + ' : ' + ((c.querySelector('p') || {}).textContent || ''), null, null]).filter((x) => x[1].length > 30 && x[1].length < 175); } catch (e) { return []; } };
   let tas = [], vus = '';
   const melanger = (L) => { for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; };
   const suivantConseil = window.suivantConseil = () => { for (let tour = 0; tour < 2; tour++) { while (tas.length) { const [t, x, q, i] = tas.pop(); try { if (q && !q()) continue; const txt = typeof x === 'function' ? x() : x; if (!txt || t + txt === vus) continue; vus = t + txt; return { t, txt, i }; } catch (e) { /* (un chiffre pas encore la) */ } }

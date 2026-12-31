@@ -7,7 +7,7 @@
    - rien ne change a l'ordre du depart (29zr, 29zzzh) : l'attente se glisse dans le chargement de l'ile (allerSur, 28-voyage.js).
    Et partout a plusieurs : le titre sous les pieds de chaque joueur, ses skins, son titre dans l'onglet Groupe. */
 const DG = { on: null, v: {}, max: 25000, seul: 7000, photos: {} };
-const DG_LIEUX = { labo: ['Le laboratoire du Docteur', 'ile-labo'], arene: ['L\'Arène de Noël', 'ile-arene'], repaire: ['Le Repaire du Splinterat', 'ile-repaire', 'Le wagonnet descend dès que tout le monde est prêt'], ambre: ['L\'archipel d\'ambre', 'ile-ambre', 'La montgolfière part dès que tout le monde est prêt'] };
+const DG_LIEUX = { labo: ['Le laboratoire du Docteur', 'ile-labo'], arene: ['La Grande Arène', 'ile-arene'], repaire: ['Le Repaire du Splinterat', 'ile-repaire', 'Le wagonnet descend dès que tout le monde est prêt'], ambre: ['L\'archipel d\'ambre', 'ile-ambre', 'La montgolfière part dès que tout le monde est prêt'] };
 const attDG = (ms) => new Promise((r) => setTimeout(r, ms));
 /* ce que chacun dit de lui a son groupe, avec sa presence (29zr) : son niveau, son titre, son score, ses skins */
 function carteMulti() { try { if (!skinsIci() || !S_ || !S_.perso) return {}; const T0 = monTitre(), X = scoreEquip(); return { niv: X.l, sc: X.tot, sx: S_.perso.sexe === 'f' ? 'f' : 'm', ti: T0 ? T0.t : '', tc: T0 ? T0.c : '', sk: { coiffe: apparatPorte('coiffe'), cape: apparatPorte('cape') }, cl: S_.perso.couleurs && Object.keys(S_.perso.couleurs).length ? S_.perso.couleurs : null }; } catch (e) { return {}; } }

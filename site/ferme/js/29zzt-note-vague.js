@@ -15,12 +15,14 @@ const NOTE_VAGUE = { depuis: 11, fuite: false, revanches: false, refaites: false
 const NV_FILE = 'ferme-notes-vagues-attente';
 const NV_TEINTES = [130, 112, 96, 78, 48, 36, 26, 14, 4, 352]; /* (du vert au rouge, le 5 « correcte » en or) */
 
+/* L'ECHANTILLON DE LA 111 (31/12/2026, « tu laisses en echantillon la vague 111.1 .2 .3 .4 .5 pour que les gens nous donnent leur note », Mathieu) : la, une note par COMBAT, pas une par vague */
+const nvCle = (n, num) => (num && typeof echantillonVague === 'function' && echantillonVague(n) ? String(num) : n);
 function nvConcerne(c, gagne, fuite) {
   if (!c || c.fin || c.arene || c.raid || c.genre !== 'vague') return false;
   if (typeof es101 === 'function' && es101(c)) return false;
   if (!(c.n >= NOTE_VAGUE.depuis)) return false;
   if (S_.vague && c.n < S_.vague.num) return false; /* (13/12/2026, « le repropose jamais sur une meme vague qui a deja ete gagnee par un joueur », Mathieu : une vague deja passee) */
-  if ((S_.nvNotees || []).includes(c.n)) return false; /* (13/12/2026, « histoire de pas demander de noter a chaque vague, meme celle ou on a deja vote et qu'on a fini par gagner », Mathieu : une seule note par vague, perdue ou gagnee ; les 5 combats des vagues 101 a 110 aussi) */
+  { const cm = typeof combatCMde === 'function' ? combatCMde(c) : null; if ((S_.nvNotees || []).includes(nvCle(c.n, cm && cm.num))) return false; } /* (13/12/2026, « histoire de pas demander de noter a chaque vague, meme celle ou on a deja vote et qu'on a fini par gagner », Mathieu : une seule note par vague, perdue ou gagnee ; les 5 combats des vagues 101 a 110 aussi) */
   if (fuite && !NOTE_VAGUE.fuite) return false;
   if (c.rejoueBoss != null && !NOTE_VAGUE.revanches) return false;
   if (c.rejoueVague != null && !NOTE_VAGUE.refaites) return false;
@@ -86,7 +88,7 @@ async function nvValider() {
   const b = document.querySelector('[data-nv-valider]'); if (b) { b.disabled = true; b.textContent = 'Envoi…'; }
   let parti = false; if (ENLIGNE) { try { parti = await nvEnvoyerUne(x); } catch (err) { parti = false; } }
   if (!parti && ENLIGNE) { const L = nvFile(); L.push(x); nvFileEcrire(L); }
-  { const G = Array.isArray(S_.nvNotees) ? S_.nvNotees : (S_.nvNotees = []); if (!G.includes(x.n)) { G.push(x.n); try { sauver(); } catch (err) { /* rien */ } } } /* (une seule note par vague) */
+  { const G = Array.isArray(S_.nvNotees) ? S_.nvNotees : (S_.nvNotees = []); const cle = nvCle(x.n, x.infos && x.infos.combat); if (!G.includes(cle)) { G.push(cle); try { sauver(); } catch (err) { /* rien */ } } } /* (une seule note par vague) */
   nvValider.en = false; NOTE_VAGUE.attente = null;
   const bloc = document.getElementById('nv-bloc');
   if (modaleOuverte === 'note-vague') { fermerModale(); toast('Merci pour ta note : ' + x.note + ' sur 10 !'); return; }

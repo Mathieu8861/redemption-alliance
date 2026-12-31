@@ -314,7 +314,7 @@ function vueRevanche(k, dur, repos) {
 /* (23/11/2026, « c'est pas les vrais degats qu'ils me font », Mathieu, devant la fiche du Crachopaud en mode test : vaguesDe ne cherchait que dans les vagues des
    joueurs (1 a 100), un monstre du palier 11 sortait « hors des paliers » et sa fiche etait calculee a la vague 100 ; maintenant toutes les vagues ouvertes, la
    liste refaite quand elles changent (le mode test), et le bestiaire range aussi le palier 11 dans le mode test) */
-const paliersOuverts = () => PALIERS_TOUS.slice(0, Math.round(vaguesOuvertes() / VAGUES_PALIER));
+const paliersOuverts = (pleins) => PALIERS_TOUS.slice(0, Math.ceil((pleins ? vaguesPleines() : vaguesOuvertes()) / VAGUES_PALIER)); /* (pleins : sans le palier dont une seule vague est ouverte, 31/12/2026) */
 const vaguesDe = (t) => { const N = vaguesOuvertes(); if (vaguesDe.N !== N) { vaguesDe.N = N; vaguesDe.c = {}; } return vaguesDe.c[t] || (vaguesDe.c[t] = Array.from({ length: N }, (_, k) => k + 1).filter((n) => compoTotale(n).some(([x]) => x === t))); };
 const casesDe = (u) => Math.round(u / S * 2) / 2; /* (une case : 2 unites) */ const casesVu = (u) => String(casesDe(u)).replace('.', ','); const secFiche = (x) => String(Math.round(x * 10) / 10).replace('.', ','); /* (29/12/2026 : a l'ecran, « 3,5 cases » et jamais « 3.5 cases ») */
 /* la vie et le coup d'un monstre a la vague n, calcules comme en combat (apparaitre, blesserPerso : la vague 100 a +15 %, le coup arrondi puis l'auto du boss, la
@@ -483,9 +483,9 @@ function ouvrirBestiaire(onglet, sel) { /* le bestiaire (15/10/2026) : les monst
   const tete = '<div class="hdv-tete">' + [['monstres', 'Monstres'], ['panoplies', 'Panoplies']].map(([k, t]) => '<button class="btn" data-bestiaire="' + k + '" aria-pressed="' + (onglet === k) + '">' + t + '</button>').join('') + (ouvrirBestiaire.retour === 'vagues' ? '<button class="btn discret" data-retour-vagues>Retour aux vagues</button>' : '') + '</div>';
   const vusTous = new Set(); let total = 0, vus = 0;
   const sections = paliersOuverts().map((Pa, P) => {
-    const base = P * VAGUES_PALIER, types = []; for (let n = base + 1; n <= base + VAGUES_PALIER; n++) compoTotale(n).forEach(([t]) => { if (!types.includes(t)) types.push(t); });
+    const base = P * VAGUES_PALIER, types = [], haut = Math.min(base + VAGUES_PALIER, vaguesOuvertes()); for (let n = base + 1; n <= haut; n++) compoTotale(n).forEach(([t]) => { if (!types.includes(t)) types.push(t); });
     types.sort((a, b) => (MONSTRES[a].boss ? 1 : 0) - (MONSTRES[b].boss ? 1 : 0)); types.forEach((t) => vusTous.add(t)); total += types.length; const nv = types.filter((t) => B[t]).length; vus += nv;
-    const titre = '<h3 class="bx-titre">' + Pa.nom.replace(/^./, (c) => c.toUpperCase()) + '<small>vagues ' + (base + 1) + ' à ' + (base + VAGUES_PALIER) + ' · ' + nv + '/' + types.length + '</small></h3>';
+    const titre = '<h3 class="bx-titre">' + Pa.nom.replace(/^./, (c) => c.toUpperCase()) + '<small>' + (haut === base + 1 ? 'vague ' + haut : 'vagues ' + (base + 1) + ' à ' + haut) + ' · ' + nv + '/' + types.length + '</small></h3>';
     if (!nv && S_.vague.num <= base) return titre + '<p class="bx-verrou">' + picto('cadenas') + 'Atteins la vague ' + (base + 1) + ' pour croiser ses premiers monstres.</p>';
     if (!choix) choix = types.find((t) => B[t]);
     return titre + '<div class="bx-grille">' + types.map((t) => { const M = MONSTRES[t], vu = !!B[t];
@@ -504,7 +504,7 @@ function ouvrirPanoplies(onglet) {
   const leN = (M) => leNom(M, true); /* « sur le Bouftou Royal », « sur Moon » (le nom propre garde sa majuscule, 05/11/2026 : « sur moon ») */
   const tete = '<div class="hdv-tete">' + [['monstres', 'Monstres'], ['panoplies', 'Panoplies']].map(([k, t]) => '<button class="btn" data-bestiaire="' + k + '" aria-pressed="' + (onglet === k) + '">' + t + '</button>').join('') + '</div>' +
     '<p class="best-note">Les chances tiennent compte de ta Prospection (+' + c.prospection + ' %). Chaque pièce tombe avec ses propres stats, tirées dans la fourchette indiquée. Une sur 100 sort <b>rare ★</b> : stats +50 %. Ta Prospection multiplie au plus par ' + String(PLAFOND_PROS.rare).replace('.', ',') + ' la chance d\'une rare, et au plus par ' + String(PLAFOND_PROS.leg).replace('.', ',') + ' celle d\'un légendaire.</p>';
-  const corps = paliersOuverts().map((Pa, P) => {
+  const corps = paliersOuverts(true).map((Pa, P) => {
     const base = P * VAGUES_PALIER, titre = '<div class="hdv-section">' + nomPalier(P) + ' : ' + Pa.nom + ' (vagues ' + (base + 1) + ' à ' + (base + VAGUES_PALIER) + ')</div>';
     if (!atteint(P)) return titre + '<p class="best-verrou">' + picto('cadenas') + 'À découvrir en atteignant la vague ' + (base + 1) + '.</p>';
     const Pn = panoDe(P), B = MONSTRES[Pa.boss], leg = LEGENDAIRES.find((x) => x.boss === Pa.boss), bis = panosDuPalier(P).slice(1); /* (bis : la Tortue sur l'ile de Moon) */
@@ -528,7 +528,7 @@ function forceRef(l, cl) { /* un joueur type de ce niveau : sa classe (ou celle 
   const st = STATS_CLASSE[cl || classeDe()], k = palierDe(Math.min(9 * VAGUES_PALIER, l + 2)) /* (12/11/2026, a l'ouverture de la foret : le joueur de reference reste en panoplie du palier 9, comme dans les essais de Mathieu ; avec l'Ecorce, une panoplie de tank, sa vie montait de 23 % et ses degats baissaient de 25 % des le niveau 89 : sur l'ile des boss et en revanche difficile, le boss aurait tape 23 % plus fort. A revoir quand les joueurs porteront les panoplies du palier 10) */, V = (c) => VALEURS[c][k], b = bonusPano(k, EMPLACEMENTS.length, true);
   return { pv: st.pv(l) + 3 * V('vita') + (b.vita || 0), dps: st.deg(l) * (1 + (3 * V('puissance') + (b.puissance || 0)) / 100) * (1 + (2 * V('agilite') + (b.agilite || 0)) / 100) / st.cadence };
 }
-const vagueRefDifficile = (L) => Math.min(vaguesOuvertes() - VAGUES_PALIER /* (12/11/2026 : la revanche difficile reste calee sur Moon au plus, comme dans les essais ; le Chene Mou en reference, du niveau 96 au 100, n'a jamais ete joue. 23/11/2026 : la meme regle, un boss derriere le dernier palier ouvert, ecrite pour suivre les sorties : 90 pour les joueurs aujourd'hui, 100 dans le mode test et a la sortie du palier 11 ; avant, Moon au plus, meme au niveau 110) */, Math.max(VAGUES_PALIER, VAGUES_PALIER * Math.round((L - 0.5) / VAGUES_PALIER))); /* la vague de boss la plus proche de ton niveau (75 -> 70, 76 -> 80) */
+const vagueRefDifficile = (L) => Math.min(vaguesPleines() - VAGUES_PALIER /* (12/11/2026 : la revanche difficile reste calee sur Moon au plus, comme dans les essais ; le Chene Mou en reference, du niveau 96 au 100, n'a jamais ete joue. 23/11/2026 : la meme regle, un boss derriere le dernier palier ouvert, ecrite pour suivre les sorties : 90 pour les joueurs aujourd'hui, 100 dans le mode test et a la sortie du palier 11 ; avant, Moon au plus, meme au niveau 110) */, Math.max(VAGUES_PALIER, VAGUES_PALIER * Math.round((L - 0.5) / VAGUES_PALIER))); /* la vague de boss la plus proche de ton niveau (75 -> 70, 76 -> 80) */
 /* la reference d'un boss donne (vague n) : jamais un boss plus faible que lui-meme (23/11/2026 : le Croco de la 110, refait au niveau 110 en difficile, prenait la vie
    de Moon, 77 000 PV contre 180 000 en revanche normale ; et le Chene Mou des joueurs, au niveau 100, 77 000 contre 87 000 en normal. « Oui, pour tous », Mathieu :
    il garde sa propre force x1,5 en difficile, 124 000 PV) */

@@ -328,7 +328,7 @@ const XP_POISSON = [60, 135, 300, 4500];
 const prixPoisson = (p) => kamasGagnes(VENTE_POISSON[p.rang]);
 function vendrePoisson(id, n) {
   const P = etatPeche(), p = POISSONS.find((q) => q.id === id), a = P.prises[id] || 0; if (!p || !(a > 0)) return; n = Math.max(1, Math.min(n, a));
-  P.prises[id] = a - n; S_.kamas += prixPoisson(p) * n; son('kamas'); toast('Vendu : ' + (n > 1 ? n + ' × ' : '') + p.nom + ', +' + fmt(prixPoisson(p) * n) + ' kamas.'); rendreHaut(); sauver(); ouvrirPrises();
+  P.prises[id] = a - n; S_.kamas += prixPoisson(p) * n; compter('kamasVentes', prixPoisson(p) * n); son('kamas'); toast('Vendu : ' + (n > 1 ? n + ' × ' : '') + p.nom + ', +' + fmt(prixPoisson(p) * n) + ' kamas.'); rendreHaut(); sauver(); ouvrirPrises();
 }
 function ouvrirPrises() {
   majSuccesPeche(); const P = etatPeche(), total = POISSONS.reduce((t, p) => t + (P.prises[p.id] || 0), 0), especes = POISSONS.filter((p) => P.vues[p.id]).length;

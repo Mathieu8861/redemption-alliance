@@ -175,7 +175,7 @@ const ACTIONS = {
     if (!confirme) { ouvrirModale('geliere', entete('Vendre ' + g.nom + ' ?') + '<div class="confirme"><div class="gros"><img src="assets/icones/gelee-' + g.c + '.png?v=' + VERSION_MODELES + '" alt=""></div><p>' + g.nom + ', ta ' + G.nom + (g.achetee ? ' achetée' : '') + ', part à l\'HDV pour <b>' + fmt(px) + ' kamas</b> (' + (g.c === 'royale' ? 'la moitié du prix des quatre Gelées qui la font' : 'la moitié de son prix d\'achat') + '). Une place se libère dans ta Gelière.' +
       (e === 'pret' ? ' Son pot prêt est ramassé avant.' : e === 'prod' ? '<br><b>Elle perd son pot en route.</b>' : '') + '</p><div class="boutons"><button class="btn discret" data-gelee-retour>Retour</button><button class="btn kamas" data-gelee-relacher-ok="' + k + '" data-nom="' + echapper(g.nom) + '">Vendre ' + fmt(px) + ' ' + KAMA + '</button></div></div>'); return; }
     if (e === 'pret') ACTIONS.ramasserPots();
-    S_.gelees = S_.gelees.filter((x) => x !== g); S_.kamas += px; compter('geleesVendues'); son('kamas');
+    S_.gelees = S_.gelees.filter((x) => x !== g); S_.kamas += px; compter('geleesVendues'); compter('kamasVentes', px); son('kamas');
     toast(g.nom + ' est vendue : +' + fmt(px) + ' kamas. Une place est libre dans la Gelière.', 'or');
     rendreGelees(); rendreCasesBulles(); rendreHaut(); rendreGrange(); sauver(); ouvrirGeliere();
   },
@@ -296,7 +296,7 @@ const ACTIONS = {
   },
   vendre(id, n) {
     const stock = S_.grange[id] || 0; if (!stock) return;
-    n = Math.max(1, Math.min(n || stock, stock)); const gain = n * prix(id); son('kamas'); compter('ventes'); S_.grange[id] = stock - n; S_.kamas += gain;
+    n = Math.max(1, Math.min(n || stock, stock)); const gain = n * prix(id); son('kamas'); compter('ventes'); compter('kamasVentes', gain); S_.grange[id] = stock - n; S_.kamas += gain;
     toast(n + ' ' + PAR_ID[id].nom + ' vendu' + (n > 1 ? 's' : '') + ' pour ' + fmt(gain) + ' kamas.');
     rendreGrange(); rendreHaut(); if (modaleOuverte === 'hdv') ouvrirHdv('vendre');
   },
@@ -559,7 +559,7 @@ const ACTIONS = {
   },
   retirer(emp) { const id = S_.equip[emp]; if (!id) return; S_.sac[id] = (S_.sac[id] || 0) + 1; delete S_.equip[emp]; ouvrirPerso(emp); sauver(); if (emp === 'coiffe' || emp === 'cape' || emp === 'arme') rafraichirTenue(); },
   revendreObjet(id, ici) { /* (ici : depuis le bilan d'un combat, la fenetre reste ouverte, 04/11/2026) */
-    if (!(S_.sac[id] > 0)) return; const o = obj(id), gain = reventeObjet(id); S_.sac[id]--; if (!S_.sac[id]) { delete S_.sac[id]; if (S_.jets) delete S_.jets[id]; } S_.kamas += gain;
+    if (!(S_.sac[id] > 0)) return; const o = obj(id), gain = reventeObjet(id); S_.sac[id]--; if (!S_.sac[id]) { delete S_.sac[id]; if (S_.jets) delete S_.jets[id]; } S_.kamas += gain; compter('kamasVentes', gain);
     toast(o.nom + ' revendu' + (o.emp === 'coiffe' || o.emp === 'cape' || o.emp === 'amulette' || o.emp === 'ceinture' || o.emp === 'arme' ? 'e' : o.emp === 'bottes' ? 'es' : '') + ' : +' + fmt(gain) + ' kamas.'); rendreHaut(); if (ici) {} else if (modaleOuverte === 'perso') ouvrirPerso(o.emp); else ouvrirGrange(); sauver();
   },
   reparer(cle) {

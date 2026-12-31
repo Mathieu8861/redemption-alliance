@@ -2,7 +2,7 @@
 /* LES WABBITS DANS NOTRE STYLE (31/12/2026, « on peut refaire les Wabbits : les deux premiers se ressemblent a mort et celui tout a gauche il est difforme, le gros surtout », Mathieu).
    Sept Wabbits refaits a la main dans Blender (blender/wabbits-v4/, un fichier par Wabbit) : le Wabbit (creme dore, sa hotte de Cawottes volees), le Fonceur (brun, sa Cawotte sanglee sur le crane
    comme une corne) qui a enfin son propre modele, le Noir, le Squelette, la Sorciere, le Wo et le Gwand. Le Wa Wabbit, leur roi, ne change pas.
-   Sur le compte de Mathieu seulement (P12_LA). RIEN NE CHANGE AU COMBAT : memes gestes, memes durees, memes instants de frappe ; vies, degats, sorts, delais et vitesses de marche restent ceux d'avant.
+   Pour tous depuis la grande sortie du 31/12/2026 (« Ok j'aime bien go comme ça », Mathieu). RIEN NE CHANGE AU COMBAT : memes gestes, memes durees, memes instants de frappe ; vies, degats, sorts, delais et vitesses de marche restent ceux d'avant.
    Les hauteurs tiennent compte des oreilles : le corps garde sa taille. Si un fichier manque, l'ancien Wabbit est charge a la place. */
 if (P12_LA && window.ELANCES12 && typeof WAB_V3 !== 'undefined' && !window.WABBITS_ANCIENS) { /* (WABBITS_ANCIENS : les anciens, pour comparer au banc) */
 const VERSION_WE = '20261231a', matiereWe = window.ELANCES12.matiereEl;

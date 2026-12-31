@@ -126,7 +126,7 @@ const etatCM = () => (S_.combatsMare = S_.combatsMare || {});
 const etatVagueCM = (n) => { const E = etatCM(); return (E[n] = E[n] || { g: {}, e: {} }); };
 const nbGagnesCM = (n) => (PLAN_CM[n] || []).filter((x, k) => (etatVagueCM(n).g[k] || 0) > 0).length;
 const kBossCM = (n) => (PLAN_CM[n] || []).indexOf('boss');
-const vagueValideeCM = (n) => { const b = kBossCM(n); return nbGagnesCM(n) >= COMBATS_MARE.gagner && (b < 0 || !COMBATS_MARE.bossObligatoire || (etatVagueCM(n).g[b] || 0) > 0); };
+const vagueValideeCM = (n) => { if (echantillonVague(n)) return false; /* (31/12/2026 : la 111 des joueurs est un echantillon, elle n'ouvre rien ; ses 5 combats restent a faire, 20-monstres.js) */ const b = kBossCM(n); return nbGagnesCM(n) >= COMBATS_MARE.gagner && (b < 0 || !COMBATS_MARE.bossObligatoire || (etatVagueCM(n).g[b] || 0) > 0); };
 const vueCM = () => { const v = +etatCM().vue, cur = vagueCourante(); return v > 10 * VAGUES_PALIER && v <= cur ? v : cur; };
 const choixCM = (n) => { const V = etatVagueCM(n); if (V.choix != null && V.choix >= 0 && V.choix < COMBATS_MARE.nb) return V.choix; const k = (PLAN_CM[n] || []).findIndex((x, j) => !(V.g[j] > 0)); return k >= 0 ? k : 0; };
 /* un combat arme (au lancement, ou par le bot du banc) : comme une version de la serie d'essais */
@@ -183,7 +183,8 @@ function apresCM(cm, gagne, fuite, G) {
   if (gagne) { const b = carte.querySelector('.art b'); if (b) b.innerHTML = b.innerHTML.replace('+' + fmt(G.demi.kamas), '+' + fmt(kamas)); }
   carte.querySelectorAll('p').forEach((p) => { if (/t'attend|tous les paliers sont termin/.test(p.textContent)) p.remove(); });
   const ng = nbGagnesCM(cm.n), b = kBossCM(cm.n), bossManque = b >= 0 && COMBATS_MARE.bossObligatoire && !(V.g[b] > 0), reste = Math.max(0, COMBATS_MARE.gagner - ng);
-  const suite = ouvre ? '<p><b>La vague ' + (cm.n + 1 > vaguesOuvertes() ? '' : (cm.n + 1) + ' est ouverte !') + '</b>' + (cm.n + 1 > vaguesOuvertes() ? '<b>' + PALIERS_TOUS[palierDe(cm.n)].nom.replace(/^./, (c) => c.toUpperCase()) + (cm.n > 11 * VAGUES_PALIER ? ' sont terminés !' : ' est terminée !') + '</b>' : ' Le dernier combat de la ' + cm.n + ' reste à faire quand tu veux.') + '</p>'
+  const ech = echantillonVague(cm.n), suite = ech ? '<p>' + (ng >= COMBATS_MARE.nb ? '<b>Les ' + COMBATS_MARE.nb + ' combats sont gagnés, bravo !</b> ' : ng + ' combat' + (ng > 1 ? 's' : '') + ' gagné' + (ng > 1 ? 's' : '') + ' sur ' + COMBATS_MARE.nb + '. ') + 'Les vagues ' + (cm.n + 1) + ' à ' + finPalierCM(cm.n) + ' arrivent bientôt, réglées avec vos notes.</p>'
+    : ouvre ? '<p><b>La vague ' + (cm.n + 1 > vaguesOuvertes() ? '' : (cm.n + 1) + ' est ouverte !') + '</b>' + (cm.n + 1 > vaguesOuvertes() ? '<b>' + PALIERS_TOUS[palierDe(cm.n)].nom.replace(/^./, (c) => c.toUpperCase()) + (cm.n > 11 * VAGUES_PALIER ? ' sont terminés !' : ' est terminée !') + '</b>' : ' Le dernier combat de la ' + cm.n + ' reste à faire quand tu veux.') + '</p>'
     : S_.vague.num > cm.n ? '<p>Vague ' + cm.n + ' déjà validée : ' + ng + ' combat' + (ng > 1 ? 's' : '') + ' gagné' + (ng > 1 ? 's' : '') + ' sur ' + COMBATS_MARE.nb + '.</p>'
     : '<p>' + ng + ' combat' + (ng > 1 ? 's' : '') + ' gagné' + (ng > 1 ? 's' : '') + ' sur ' + COMBATS_MARE.gagner + ' pour ouvrir la vague ' + (cm.n + 1) + (reste ? ' : encore ' + reste + '.' : '.') + (bossManque ? (cm.n > 11 * VAGUES_PALIER ? ' Le combat « ' + combatCM(cm.n, b).nom + ' » est obligatoire.' : ' Le combat contre ' + leNom(MONSTRES[bossCM(cm.n)], true) + ' est obligatoire.') : '') + '</p>';
   const bloc = '<div class="cm-bilan"><b>' + cm.num + ' · ' + C.nom + (gagne ? ' : gagné' : fuite ? ' : abandonné' : ' : perdu') + '</b>' + (fois > 1 ? ' <small>(tentative ' + fois + ')</small>' : '') + suite +
@@ -237,19 +238,23 @@ function habillerCM() {
   { const fin = finPalierCM(cur), ib = carte.querySelector('.vg-entete .vg-piste img'); /* (la derniere vague du palier : l'icone du boss, 03/12/2026) */
     if (ib && cur >= fin) { ib.dataset.cmVague = fin; ib.style.cursor = 'pointer'; ib.className = fin === n ? 'ici' : fin < S_.vague.num ? 'fait' : '';
       ib.dataset.info = 'Vague ' + fin + ' : ' + nbGagnesCM(fin) + ' combat' + (nbGagnesCM(fin) > 1 ? 's' : '') + ' gagné' + (nbGagnesCM(fin) > 1 ? 's' : '') + ' sur ' + COMBATS_MARE.nb + '. Touche pour la voir'; } }
+  const ech = echantillonVague(n); if (echantillonVague(cur)) { /* (l'echantillon : le reste du palier en « bientot », son chef en ombre) */
+    carte.querySelectorAll('.vg-entete .vg-piste i').forEach((i) => { if (+i.textContent > cur) { i.style.opacity = '.45'; i.dataset.info = 'Vague ' + i.textContent + ' : arrive bientôt'; } });
+    const ib = carte.querySelector('.vg-entete .vg-piste img'); if (ib) { ib.style.filter = 'brightness(0)'; ib.style.opacity = '.45'; ib.alt = ''; ib.dataset.info = 'Vague ' + finPalierCM(cur) + ' : arrive bientôt'; } }
   const h = carte.querySelector('h2'); if (h && h.firstChild && h.firstChild.nodeType === 3 && n !== cur) h.firstChild.nodeValue = 'Vague ' + n + ' (' + rangCM(n) + ' sur ' + VAGUES_PALIER + ')';
   const tuiles = plan.map((X, j) => { const g = V.g[j] || 0, e = V.e[j] || 0;
     return '<button class="cm-c' + (j === k ? ' ici' : '') + (g ? ' fait' : '') + (X.boss ? ' boss' : '') + '" data-cm-choix="' + j + '" data-info="' + X.num + ' : ' + X.nom + '. Touche pour le choisir"><small>' + X.num + '</small><b>' + X.nom + '</b><span>' +
       (g ? '✓ gagné' + (g > 1 ? ' ×' + g : '') : e ? e + ' essai' + (e > 1 ? 's' : '') : X.boss && COMBATS_MARE.bossObligatoire ? 'obligatoire' : 'à faire') + '</span></button>'; }).join('');
   const ng = nbGagnesCM(n), b = kBossCM(n), bossManque = b >= 0 && COMBATS_MARE.bossObligatoire && !(V.g[b] > 0);
-  const etat = S_.vague.num > n ? 'vague validée, ' + ng + ' sur ' + COMBATS_MARE.nb : ng + ' gagné' + (ng > 1 ? 's' : '') + ' sur ' + COMBATS_MARE.gagner + ' pour ouvrir la ' + (n + 1 > vaguesOuvertes() ? 'suite' : n + 1) + (bossManque ? ', dont le boss' : '');
+  const etat = ech ? ng + ' gagné' + (ng > 1 ? 's' : '') + ' sur ' + COMBATS_MARE.nb + ' · la suite arrive bientôt' : S_.vague.num > n ? 'vague validée, ' + ng + ' sur ' + COMBATS_MARE.nb : ng + ' gagné' + (ng > 1 ? 's' : '') + ' sur ' + COMBATS_MARE.gagner + ' pour ouvrir la ' + (n + 1 > vaguesOuvertes() ? 'suite' : n + 1) + (bossManque ? ', dont le boss' : '');
   const liste = compoCM(C).concat(C.boss ? [].concat(...(PHASES_BOSS[n] || []).map((p) => p.L)) : [].concat(...(C.P.tempsCM || []).map(compoTempsCM)));
   const temps = C.boss ? (PHASES_BOSS[n] || []).map((p) => p.nom) : (C.P.tempsCM || []).map((T) => T.nom);
   completerBestiaire(); const vus = bestiaire();
   const monstres = liste.map(([t, nb]) => { const M = MONSTRES[t], x = chiffresCM(C, t);
     return '<button class="vg-mon' + (M.boss ? ' boss' : '') + '" data-fiche-monstre="' + t + '" data-info="Sa fiche">' + (!vus[t] ? '<em class="vg-neuf">Nouveau !</em>' : '') + img(M.icone) + '<b>× ' + nb + '</b><span>' + M.nom + '</span><small>' + fmt(x.pv) + ' PV · ' + fmt(x.coup) + ' par coup</small></button>'; }).join('');
   mons.outerHTML = '<div class="cm-carte"><div class="cm-t"><b>Vague ' + n + ' : ' + COMBATS_MARE.nb + ' combats</b><span>' + etat + '</span></div>' +
-    '<p class="cm-aide">Gagne ' + COMBATS_MARE.gagner + ' combats sur ' + COMBATS_MARE.nb + ' pour ouvrir la vague suivante' + (b >= 0 && COMBATS_MARE.bossObligatoire ? ', dont celui du boss' : '') + '. Chacun est dur à sa façon : joue-les dans l\'ordre que tu veux. Un combat gagné ne se rejoue plus ici : refais-le avec « Refaire une vague » (3 par jour).</p>' +
+    (ech ? '<p class="cm-aide"><b>Un avant-goût des Sous-sols.</b> Joue ces ' + COMBATS_MARE.nb + ' combats dans l\'ordre que tu veux et donne ta note après chacun : elle sert à régler les vagues ' + (n + 1) + ' à ' + finPalierCM(n) + ', qui arrivent bientôt. Un combat gagné se refait avec « Refaire une vague » (3 par jour).</p>'
+    : '<p class="cm-aide">Gagne ' + COMBATS_MARE.gagner + ' combats sur ' + COMBATS_MARE.nb + ' pour ouvrir la vague suivante' + (b >= 0 && COMBATS_MARE.bossObligatoire ? ', dont celui du boss' : '') + '. Chacun est dur à sa façon : joue-les dans l\'ordre que tu veux. Un combat gagné ne se rejoue plus ici : refais-le avec « Refaire une vague » (3 par jour).</p>') +
     '<div class="cm-combats">' + tuiles + '</div><p class="cm-v"><b>' + C.num + ' · ' + C.nom + '</b> : ' + C.desc + '.' + (temps.length ? ' En ' + (temps.length + 1) + ' temps : la troupe, puis ' + temps.join(', puis ') + ', avec une pause pour manger et boire entre deux.' : '') + '</p><div class="vg-mons">' + monstres + '</div></div>';
   const f = partCM(n, k), plein = gainsVague(n, false), repos = S_.vague.repos - Date.now(), requis = niveauRequis(n), deja = (V.g[k] || 0) > 0;
   const bouton = repos > 0 && !MODE_TEST ? '<button class="btn vg-lancer" disabled>Ton perso se repose encore ' + dureeLisible(repos) + '</button>'

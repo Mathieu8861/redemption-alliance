@@ -18,8 +18,12 @@ const PALIER_RATS = { nom: 'les Sous-sols', boss: 'scieur', icone: 'rat-scieur',
 const PALIERS_TOUS = (SORTIE_P11 ? PALIERS : PALIERS.concat([PALIER_MARE])).concat(P12_ICI && !SORTIE_P12 ? [PALIER_RATS] : []);
 /* VAGUES_COMMUNES (24/12/2026) : le dernier palier ouvert a TOUS les joueurs ; l'ile des boss (son classement est commun) et le labo a plusieurs s'y calent, meme pour un
    compte qui a un palier d'avance (le palier 12 de Mathieu) */
-const VAGUES_COMMUNES = VAGUES_PALIER * (PALIERS.length - (SORTIE_P12 && !SORTIE_P12_TOUS ? 1 : 0));
-const VAGUES_TOTAL = VAGUES_PALIER * PALIERS.length, VAGUES_MAX = VAGUES_PALIER * PALIERS_TOUS.length, vaguesOuvertes = () => (MODE_TEST ? VAGUES_MAX : VAGUES_TOTAL);
+/* L'ECHANTILLON DU PALIER 12 (31/12/2026, SORTIE_NEUF, 02-donnees.js) : pour les joueurs, une seule vague des Sous-sols est ouverte, la 111, avec ses 5 combats, chacun note (29zzt-note-vague.js) ; les vagues
+   112 a 120 attendent leurs notes (« on reajustera tout », Mathieu). Lui les garde toutes. Le jour ou elles s'ouvrent : VAGUE_ECHANTILLON = 0, et une 111 deja reussie ouvre la 112 toute seule (habillerCM, 29zi) */
+const VAGUE_ECHANTILLON = SORTIE_NEUF ? 11 * VAGUES_PALIER + 1 : 0;
+const echantillonIci = () => !!VAGUE_ECHANTILLON && !MODE_TEST && !(typeof compteMoi === 'function' && compteMoi()), echantillonVague = (n) => n === VAGUE_ECHANTILLON && echantillonIci();
+const VAGUES_COMMUNES = VAGUES_PALIER * (PALIERS.length - (SORTIE_P12 && (!SORTIE_P12_TOUS || VAGUE_ECHANTILLON) ? 1 : 0));
+const VAGUES_TOTAL = VAGUES_PALIER * PALIERS.length, VAGUES_MAX = VAGUES_PALIER * PALIERS_TOUS.length, vaguesOuvertes = () => (MODE_TEST ? VAGUES_MAX : echantillonIci() ? VAGUE_ECHANTILLON : VAGUES_TOTAL), vaguesPleines = () => VAGUES_PALIER * Math.floor(vaguesOuvertes() / VAGUES_PALIER); /* (vaguesPleines : le dernier palier ouvert en entier) */
 const palierDe = (n) => Math.min(PALIERS_TOUS.length - 1, Math.floor((n - 1) / VAGUES_PALIER)), vagueCourante = () => Math.min(S_.vague.num, vaguesOuvertes());
 /* element (01/11/2026, par Discord, « je te valide tout », Mathieu) : l'impact de ses sorts au sol, un par element naturel (impactElement, 22b-effets.js) : terre, feu, eau,
    vent, fumee, poison, feuille, magie. Sans element (Moon), ses impacts restent ceux de son marteau. */

@@ -8,7 +8,7 @@
    - ce qui est gagne ne se perd pas : au changement de jour les points finis sont comptes, au changement de semaine les recompenses atteintes sont donnees.
    Au compte : S_.ogr.pdc = { sem, L (le meilleur niveau du compte au debut), S: [les missions de la semaine], jour, J: [celles du jour], pts, prem, g: { niveau: 1 }, p: { niveau: 1 },
    b: { emplacement: les compteurs deja lus de ce perso }, dj: le dernier jour ou les defis ont ete comptes } ; une mission : { c, n: le but, t: les points, o: les pepites, f: fait, r: prise }. */
-const PDC = { prix: 120, niveaux: 20, pas: 100, nivMin: 10, onglet: 'jour', vu: null, pretVu: null, niv: null };
+const PDC = { prix: 150, /* (120 avant le 31/12/2026, « passe-le a 150 pepites par semaine », Mathieu) */ niveaux: 20, pas: 100, nivMin: 10, onglet: 'jour', vu: null, pretVu: null, niv: null };
 /* ce qu'on peut demander : [le texte, l'icone, le niveau, la condition] */
 const PDC_FAIRE = {
   recoltes: ['Récolte {n} cultures', 'ble', 1], plantes: ['Plante {n} graines', 'fraise', 1], arrosages: ['Arrose {n} semis', 'arrosoir', 1], ventes: ['Vends {n} fois à l\'HDV', 'kama', 1],
@@ -17,16 +17,24 @@ const PDC_FAIRE = {
   revanches: ['Refais {n} boss déjà battu{s}', 'bouftou-royal', 20], revanchesDures: ['Bats {n} boss en difficile', 'moon', 40], arenes: ['Entre {n} fois dans l\'Arène', 'ile-arene', 30], areneVagues: ['Tiens {n} vagues dans l\'Arène', 'ile-arene', 30],
   ileBossEssais: ['Affronte {n} fois le boss de l\'île', 'ile-boss', 20], labo: ['Bats le Docteur du laboratoire', 'ile-labo', 70], peche: ['Pêche {n} poissons', 'poisson-carpe', 100, () => ((S_.peche || {}).total || 0) > 0],
   fabs: ['Fabrique {n} fois à l\'atelier', 'atelier', 1, () => niv('atelier') > 0], runes: ['Utilise {n} rune{s} de forgemagie', 'rune-forge', 50, () => niv('forgemagie') > 0 || runes().forge > 0], concasses: ['Concasse {n} pièces', 'concasseur', 60, () => niv('concasseur') > 0],
-  caresses: ['Caresse ton gardien {n} fois', 'newton', 60, () => !!S_.gardien], defisJours: ['Fais les 3 défis du jour, {n} jours', 'opt-objectifs', 1], defis: ['Fais les 3 défis du jour', 'opt-objectifs', 1] };
+  caresses: ['Caresse ton gardien {n} fois', 'newton', 60, () => !!S_.gardien], defisJours: ['Fais les 3 défis du jour, {n} jours', 'opt-objectifs', 1], defis: ['Fais les 3 défis du jour', 'opt-objectifs', 1],
+  /* (31/12/2026 : ce que la semaine demande en plus, compté par le passe lui-même ou par un compteur ajouté au jeu) */
+  arene25: ['Tiens 25 vagues dans l\'Arène, {n} fois', 'ile-arene', 30], donjons: ['Bats {n} boss de fin de donjon', 'ile-labo', 100], cristaux: ['Utilise {n} cristaux runiques', 'rune-cristal', 90, () => runes().cristal > 0 || Object.keys(S_.cristaux || {}).length > 0],
+  kamasVentes: ['Vends pour {k} de kamas', 'kama', 1], depenses: ['Dépense {k} de kamas', 'pack-bourse', 1] };
+/* la précision qui suit, dans la liste de la semaine */
+const PDC_PLUS = { vagues: ', déjà gagnées comprises', revanches: ', en difficile aussi' };
 /* les missions du jour : les defis, puis trois tirees au sort, les memes toute la journee ([la chose, le but au niveau 100]) */
 const PDC_JOUR = { defis: 40, autre: 20, L: [['recoltes', 25], ['plantes', 25], ['arrosages', 20], ['ventes', 5], ['monstres', 40], ['vagues', 1], ['laines', 5], ['tofusChasses', 3], ['revanches', 1], ['arenes', 1], ['caresses', 1], ['peche', 3], ['pots', 1]] };
-/* les listes de la semaine : [la chose, le but au niveau 100, les points, les pepites] */
+/* LES LISTES DE LA SEMAINE (31/12/2026, « défis de la semaine trop faciles », avec ses chiffres : 500 monstres, 16 vagues, 30 boss déjà battus, 20 en difficile, 25 vagues dans l'Arène 3 fois, 100 Tofus, 1 500 graines,
+   100 pots, 3 boss de donjon, 5 millions de ventes, puis 15 runes, 5 cristaux, 4 millions dépensés, Mathieu). Dix défis à 200 points : avec les missions du jour (700 points la semaine), sept suffisent pour finir le passe.
+   [la chose, le but au niveau 100, les points, les pépites] ; les pépites font 80 par liste, comme avant. Une liste déjà tirée reste la même jusqu'au samedi. Relevé de ses six persos sur cinq semaines, pour situer :
+   2 800 à 10 500 monstres, 63 à 173 vagues, 11 à 74 boss refaits, 320 à 800 Tofus, 1 300 à 2 300 graines, 62 à 420 pots, 3 à 23 runes */
 const PDC_THEMES = [
-  { nom: 'La grande moisson', ico: 'ble', L: [['recoltes', 120, 200, 10], ['plantes', 120, 200, 10], ['arrosages', 100, 150, 5], ['ventes', 25, 200, 10], ['laines', 25, 150, 5], ['repas', 20, 150, 5], ['vagues', 6, 250, 15], ['defisJours', 4, 300, 15]] },
-  { nom: 'La semaine de chasse', ico: 'moon', L: [['monstres', 350, 200, 10], ['vagues', 8, 250, 10], ['revanches', 5, 200, 10], ['revanchesDures', 2, 250, 10], ['areneVagues', 25, 200, 10], ['tofusChasses', 10, 100, 5], ['pots', 5, 100, 5], ['defisJours', 4, 300, 15]] },
-  { nom: 'Le tour des îles', ico: 'ile-boss', L: [['ileBossEssais', 3, 200, 10], ['labo', 1, 250, 10], ['arenes', 3, 200, 10], ['areneVagues', 20, 150, 5], ['peche', 15, 200, 10], ['revanches', 4, 150, 5], ['vagues', 5, 150, 10], ['defisJours', 4, 300, 15]] },
-  { nom: 'La semaine des artisans', ico: 'atelier', L: [['runes', 3, 200, 10], ['fabs', 5, 200, 10], ['concasses', 6, 200, 10], ['ventes', 25, 200, 10], ['recoltes', 80, 150, 5], ['repas', 20, 150, 5], ['vagues', 6, 200, 10], ['defisJours', 4, 300, 15]] }];
-const PDC_SECOURS = [['recoltes', 100], ['monstres', 250], ['ventes', 20], ['plantes', 100], ['tofusChasses', 8], ['arrosages', 80], ['vagues', 5]]; /* (ce qui remplace une mission pas encore ouverte au compte) */
+  { nom: 'La grande moisson', ico: 'ble', L: [['plantes', 1500, 200, 10], ['recoltes', 1500, 200, 10], ['arrosages', 1200, 200, 5], ['laines', 1500, 200, 5], ['kamasVentes', 5e6, 200, 10], ['depenses', 4e6, 200, 10], ['tofusChasses', 150, 200, 5], ['monstres', 2000, 200, 5], ['vagues', 30, 200, 10], ['defisJours', 6, 200, 10]] },
+  { nom: 'La semaine de chasse', ico: 'moon', L: [['monstres', 2000, 200, 5], ['vagues', 30, 200, 5], ['revanches', 30, 200, 10], ['revanchesDures', 20, 200, 10], ['arene25', 3, 200, 10], ['tofusChasses', 150, 200, 5], ['plantes', 1500, 200, 10], ['pots', 100, 200, 5], ['donjons', 3, 200, 10], ['kamasVentes', 5e6, 200, 10]] },
+  { nom: 'Le tour des îles', ico: 'ile-boss', L: [['donjons', 3, 200, 10], ['arene25', 3, 200, 10], ['ileBossEssais', 5, 200, 10], ['revanches', 30, 200, 10], ['revanchesDures', 20, 200, 10], ['monstres', 2000, 200, 5], ['vagues', 30, 200, 5], ['pots', 100, 200, 5], ['peche', 40, 200, 5], ['depenses', 4e6, 200, 10]] },
+  { nom: 'La semaine des artisans', ico: 'atelier', L: [['runes', 15, 200, 10], ['cristaux', 5, 200, 10], ['depenses', 4e6, 200, 10], ['kamasVentes', 5e6, 200, 10], ['concasses', 40, 200, 10], ['fabs', 15, 200, 5], ['plantes', 1500, 200, 5], ['laines', 1500, 200, 5], ['vagues', 30, 200, 5], ['revanches', 30, 200, 10]] }];
+const PDC_SECOURS = [['tofusChasses', 150], ['plantes', 1500], ['kamasVentes', 5e6], ['recoltes', 1500], ['monstres', 2000], ['arrosages', 1200], ['ventes', 60], ['pots', 100], ['vagues', 30], ['defisJours', 6]]; /* (ce qui remplace une mission pas encore ouverte au compte) */
 /* les recompenses, niveau par niveau (kamas : au niveau 100, au prorata du niveau comme le calendrier) */
 const PDC_GRATUIT = [['kamas', 15000], ['pot', 'grand', 3], ['pep', 5], ['kamas', 20000], ['coffreP', 'rare'], ['pot', 'citron', 2], ['boucliersVsa', 1], ['kamas', 25000], ['pot', 'menthe', 2], ['bon', 'xp', 50], ['pep', 5], ['pot', 'fraise', 2], ['kamas', 30000], ['forge', 1], ['coffreP', 'rare'], ['pep', 10], ['pot', 'royale', 1], ['kamas', 40000], ['forge', 1], ['coffreP', 'epique']];
 const PDC_PREMIUM = [['pep', 10], ['kamas', 30000], ['forge', 1], ['pot', 'royale', 1], ['coffreP', 'epique'], ['bon', 'pros', 50], ['kamas', 40000], ['pep', 10], ['pot', 'royale', 1], ['coffreP', 'epique'], ['kamas', 50000], ['forge', 2], ['bon', 'xp', 50], ['pep', 10], ['coffreP', 'epique'], ['kamas', 60000], ['pot', 'royale', 2], ['pep', 10], ['forge', 2], ['coffreP', 'legendaire']];
@@ -59,9 +67,14 @@ const pdcNumero = (sem) => Math.floor(Date.UTC(...String(sem).split('-').map((x,
 const pdcTheme = (E, d) => PDC_THEMES[(((pdcNumero(E.sem) + (d || 0)) % 4) + 4) % 4];
 const pdcOuvert = (c, L) => { const F = PDC_FAIRE[c]; try { return L >= F[2] && (!F[3] || !!F[3]()); } catch (e) { return false; } };
 const pdcBut = (n, L) => (n <= 2 ? n : Math.max(2, Math.round(n * (0.35 + 0.65 * Math.min(1, L / 100)))));
+/* le but d'un défi de la semaine (31/12/2026, « pour les gens de bas niveau les kamas ça va être dur, les monstres ça change rien ; un juste milieu, mais tiré vers le haut », Mathieu).
+   LES KAMAS suivent ce que rapportent les vraies fermes (relevé du 31/12 : environ 50 000 de ventes par heure au niveau 50, 100 000 au 77, 150 000 au 110) : plein but au niveau 115, 3,5 millions au 100, 1,5 million au 70, 620 000 au 50, 170 000 au 30.
+   LE RESTE baisse seulement comme le niveau, jusqu'au 100 (moins de champs et des vagues plus petites), les petits comptes (30 vagues, 20 boss) à peine. */
+const pdcButSem = (c, n, L) => { const l = Math.max(5, L), k = Math.min(1, l / 100), rond = (v, a) => Math.max(a, Math.round(v / a) * a); if (n >= 1e6) { const v = n * Math.pow(Math.min(1, l / 115), 2.5); return rond(v, v >= 1e6 ? 100000 : v >= 1e5 ? 10000 : 5000); } return n >= 1000 ? rond(n * k, 50) : n >= 100 ? rond(n * k, 10) : pdcBut(n, L); };
 const pdcMission = (c, n, t, o, L) => ({ c, n: pdcBut(n, L), t, o: o || 0, f: 0, r: 0 });
 function pdcTirerSemaine(E) { const T0 = pdcTheme(E), pris = new Set(T0.L.map(([c]) => c)), libre = PDC_SECOURS.filter(([c]) => !pris.has(c));
-  E.S = T0.L.map(([c, n, t, o]) => { if (pdcOuvert(c, E.L)) return pdcMission(c, n, t, o, E.L); const s = libre.shift(); return s ? pdcMission(s[0], s[1], t, o, E.L) : null; }).filter(Boolean); }
+  const M = (c, n, t, o) => Object.assign(pdcMission(c, n, t, o, E.L), { n: pdcButSem(c, n, E.L), s: 1 });
+  E.S = T0.L.map(([c, n, t, o]) => { if (pdcOuvert(c, E.L)) return M(c, n, t, o); const s = libre.shift(); return s ? M(s[0], s[1], t, o) : null; }).filter(Boolean); }
 function pdcTirerJour(E, jour) { let g = [...jour].reduce((a, x) => (a * 31 + x.charCodeAt(0)) >>> 0, 7); const alea = () => (g = (g * 1664525 + 1013904223) >>> 0) / 4294967296;
   const L = PDC_JOUR.L.filter(([c]) => pdcOuvert(c, E.L)).map((x) => [alea(), x]).sort((a, b) => a[0] - b[0]).slice(0, 3).map(([, x]) => x);
   E.jour = jour; E.J = [pdcMission('defis', 1, PDC_JOUR.defis, 0, E.L)].concat(L.map(([c, n]) => pdcMission(c, n, PDC_JOUR.autre, 0, E.L))); }
@@ -75,16 +88,23 @@ function pdcEtat() { /* l'etat a jour : une nouvelle semaine solde l'ancienne, u
 function pdcSolder(E) { /* la semaine finie : les missions faites, puis toutes les recompenses atteintes */
   E.J.concat(E.S).forEach((m) => { if (m.f >= m.n && !m.r) { m.r = 1; E.pts += m.t; if (m.o) pdcPepites(m.o, 'passe de combat'); } }); const L = pdcPretes(E).map(([l, n]) => pdcPrendre(E, l, n)); if (L.length) { toast('Passe de combat : la semaine est finie, tes ' + L.length + ' récompenses en attente sont dans ton sac.', 'or'); rendreHaut(); } }
 /* les compteurs : lus toutes les 2 s, l'ecart depuis la derniere lecture de CE perso avance les missions (rien a brancher dans le jeu) */
-const pdcLire = (c) => (c === 'peche' ? (S_.peche || {}).total || 0 : c === 'fabs' ? sN('fabs') : ((S_.stats || {})[c]) || 0), PDC_LUS = Object.keys(PDC_FAIRE).filter((c) => !['labo', 'defis', 'defisJours'].includes(c));
+const pdcLire = (c) => (c === 'donjons' ? (((S_.donjons || {}).wabbits || {}).fois || 0) + ((S_.repaire || {}).victoires || 0) + ((S_.ambre || {}).victoires || 0) : c === 'peche' ? (S_.peche || {}).total || 0 : c === 'fabs' ? sN('fabs') : ((S_.stats || {})[c]) || 0), PDC_LUS = Object.keys(PDC_FAIRE).filter((c) => !['labo', 'defis', 'defisJours', 'arene25', 'depenses'].includes(c));
 function pdcBase(E) { const b = (E.b[empCoffre()] = {}); PDC_LUS.forEach((c) => { b[c] = pdcLire(c); }); return b; }
 function pdcCompter(c, n) { const E = ogr().pdc; if (!E || !(n > 0)) return; E.J.concat(E.S).forEach((m) => { if (m.c !== c || m.r || m.f >= m.n) return; m.f = Math.min(m.n, m.f + n); if (m.f >= m.n) toast('Passe de combat : « ' + pdcTexte(m) + ' », c\'est fait. +' + m.t + ' points à récupérer.', 'or'); }); }
-const pdcTexte = (m) => PDC_FAIRE[m.c][0].replace('{n}', fmt(m.n)).replace(/\{s\}/g, m.n > 1 ? 's' : '');
+const pdcMillions = (n) => (n >= 1e6 ? (n / 1e6).toString().replace('.', ',') + (n >= 2e6 ? ' millions' : ' million') : fmt(n)), pdcArgent = (m) => m.c === 'kamasVentes' || m.c === 'depenses', pdcCompte = (m, v) => (pdcArgent(m) && m.n >= 1e6 ? calCourt(v) : fmt(v));
+const pdcTexte = (m) => (PDC_FAIRE[m.c][0] + ((m.s && PDC_PLUS[m.c]) || '')).replace('{k}', pdcMillions(m.n)).replace(' de kamas', m.n < 1e6 ? ' kamas' : ' de kamas').replace('{n}', fmt(m.n)).replace(/\{s\}/g, m.n > 1 ? 's' : '');
 function pdcSuivre() { if (!passIci()) { if (document.getElementById('b-passe')) pdcBouton(); return; } if (!gainsOgrIci() || enAccueil || !S_.perso) return; const E = pdcEtat(); if (!E) return; const b = E.b[empCoffre()] || pdcBase(E); let bouge = false;
   PDC_LUS.forEach((c) => { const v = pdcLire(c), d = v - (b[c] || 0); if (d) { b[c] = v; if (d > 0) { pdcCompter(c, d); bouge = true; } } });
   const J = S_.jour; if (J && J.coffre && J.date === E.jour && E.dj !== J.date) { E.dj = ogr().pdcDj = J.date; pdcCompter('defis', 1); pdcCompter('defisJours', 1); bouge = true; }
   if (bouge && modaleOuverte === 'passe-combat') ouvrirPasseCombat(); pdcBouton(); }
 setInterval(() => { try { pdcSuivre(); } catch (e) { if (!PDC.dit) { PDC.dit = 1; console.warn('passe de combat', e); } } }, 2000);
 { const rcP = rangerCoffre; rangerCoffre = function (type) { const r = rcP.apply(this, arguments); try { if (type === 'finLabo' && gainsOgrIci() && !(typeof MULTI !== 'undefined' && MULTI.essai)) pdcCompter('labo', 1); } catch (e) { /* rien */ } return r; }; }
+
+/* les kamas dépensés : ce qui quitte la bourse de ce perso, lu 3 fois par seconde. Pas au Casino (miser et perdre n'est pas dépenser), ni quand la partie change ou se recharge ; une Arène tenue 25 vagues compte tout de suite */
+const PDC_BOURSE = { S: null, k: 0 };
+setInterval(() => { try { const S = S_; if (!S || !passIci() || !gainsOgrIci() || enAccueil || !S.perso) { PDC_BOURSE.S = null; return; } const k = S.kamas || 0, d = PDC_BOURSE.k - k, meme = PDC_BOURSE.S === S; PDC_BOURSE.S = S; PDC_BOURSE.k = k;
+  if (meme && d > 0 && lieu !== 'casino' && modaleOuverte !== 'ardoise') pdcCompter('depenses', d);
+  const c = combat; if (c && c.arene && !c.dev && c.arene.tenues >= 25 && !c.arene.pdc25) { c.arene.pdc25 = 1; pdcCompter('arene25', 1); } } catch (e) { /* rien */ } }, 350);
 
 /* ---------- prendre ---------- */
 const pdcNiveau = (E) => Math.min(PDC.niveaux, Math.floor(E.pts / PDC.pas));
@@ -102,7 +122,7 @@ const pdcDuree = (ms) => { const h = Math.max(0, Math.floor(ms / 36e5)), j = Mat
 const pdcMinuit = () => { const d = new Date(tempsReel()); d.setHours(24, 0, 0, 0); return d.getTime() - tempsReel(); };
 function pdcCase(E, l, n) { const R = (l === 'g' ? PDC_GRATUIT : PDC_PREMIUM)[n - 1], o = pdcObjet(R), pris = !!E[l][n], att = pdcNiveau(E) >= n, ferme = l === 'p' && !E.prem, pret = att && !pris && !ferme;
   return '<button type="button" class="pdc-lot ' + (l === 'p' ? 'or' : '') + (pris ? ' pris' : '') + (pret ? ' pret' : '') + (ferme ? ' ferme' : '') + (n % 5 === 0 ? ' grand' : '') + '" data-pdc="lot:' + l + ':' + n + '" data-info="Niveau ' + n + ' : ' + o.t + (ferme ? ' (ligne premium)' : '') + '" aria-label="Niveau ' + n + ' : ' + o.t.replace(/"/g, '') + (pris ? ', déjà pris' : pret ? ', à récupérer' : '') + '"><img src="' + pdcIco(o.ico) + '" alt=""><b>' + (o.q || '') + '</b>' + (pris ? '<i class="pdc-tampon">✓</i>' : ferme ? '<img class="pdc-cadenas" src="assets/icones/cadenas.png" alt="">' : '') + '</button>'; }
-function pdcLigne(m, i, l) { const fini = m.f >= m.n; return '<li class="' + (m.r ? 'prise' : fini ? 'finie' : '') + '"><img src="' + pdcIco(PDC_FAIRE[m.c][1]) + '" alt=""><div><b>' + pdcTexte(m) + '</b><span class="pdc-barre"><i style="width:' + (100 * m.f / m.n).toFixed(1) + '%"></i><em>' + fmt(m.f) + ' / ' + fmt(m.n) + '</em></span></div><span class="pdc-gain">+' + m.t + ' pts' + (m.o ? '<small>+' + m.o + ' ' + PEPITE + '</small>' : '') + '</span>' +
+function pdcLigne(m, i, l) { const fini = m.f >= m.n; return '<li class="' + (m.r ? 'prise' : fini ? 'finie' : '') + '"><img src="' + pdcIco(PDC_FAIRE[m.c][1]) + '" alt=""><div><b>' + pdcTexte(m) + '</b><span class="pdc-barre"><i style="width:' + (100 * m.f / m.n).toFixed(1) + '%"></i><em>' + pdcCompte(m, m.f) + ' / ' + pdcCompte(m, m.n) + '</em></span></div><span class="pdc-gain">+' + m.t + ' pts' + (m.o ? '<small>+' + m.o + ' ' + PEPITE + '</small>' : '') + '</span>' +
   (m.r ? '<span class="pdc-ok" aria-label="Récupéré">✓</span>' : fini ? '<button type="button" class="pdc-prendre" data-pdc="mission:' + l + ':' + i + '">Récupérer</button>' : '') + '</li>'; }
 function ouvrirPasseCombat() {
   const E = pdcEtat(); if (!E) return; const c0 = $('carte'), ici = modaleOuverte === 'passe-combat', p0 = ici && c0.querySelector('.pdc-piste'), x = p0 ? p0.scrollLeft : null, l0 = ici && c0.querySelector('.pdc-liste'), y = l0 && PDC.vu === PDC.onglet ? l0.scrollTop : 0, cor = ici && c0.querySelector('.pdc-corps'), yc = cor ? cor.scrollTop : 0; PDC.vu = PDC.onglet;
