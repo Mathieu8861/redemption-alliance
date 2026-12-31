@@ -7,7 +7,7 @@
    - l'irrigation partielle : les champs qui touchent le puits (les 8 cases autour) sont toujours arroses, tant que le puits n'est pas en ruine. La roue a
      aubes (niveau 7, plus tard) pourra l'etendre a 2 cases et faire pousser plus vite.
    Il n'existe que dans le mode test : ajoute a son entree (quitter le mode test recharge la page). Chiffres de depart, a valider. */
-const PUITS6 = { cout: 250000, niv: 95, eau: 60, citerne: 50, portee: 1 };
+const PUITS6 = { cout: 400000 /* (250 000 avant le 31/12/2026) */, niv: 95, eau: 60, citerne: 50, portee: 1 };
 let puits6Charge = null;
 function chargerPuits6() {
   if (puits6Charge) return puits6Charge;

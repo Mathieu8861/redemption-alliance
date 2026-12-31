@@ -7,7 +7,7 @@
      vite ; arrosoir de 75, citerne de 70.
    Modeles : blender/cultures7.py, blender/puits7.py. A L'ESSAI, sur le compte de Mathieu et dans le mode test seulement (P12_LA) : pour les joueurs, ce fichier ne
    fait rien. Tous les chiffres sont un depart, a valider. */
-const PUITS7 = { cout: 400000, niv: 110, eau: 75, citerne: 70, pousse: 1.15 };
+const PUITS7 = { cout: 600000 /* (400 000 avant le 31/12/2026) */, niv: 110, eau: 75, citerne: 70, pousse: 1.15 };
 const pousseRoue = (p) => (P12_LA && nivBat('nivPuits') >= 7 && irrigue(p) ? PUITS7.pousse : 1);
 if (P12_LA) {
   const BOLET = { id: 'bolet_lanterne', nom: 'Bolet-lanterne', niv: 110, nuit: true, graine: 4500, temps: 205, rendement: 9, prix: 985, xp: 1866, couleur: '#e08a3a', tige: '#d9c08e', glb: 'cultures7', p12: true };

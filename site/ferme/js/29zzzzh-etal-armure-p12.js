@@ -3,7 +3,7 @@
    - le comptoir aux bougies (niveau 110, 400 000 kamas) : ventes +25 %, graines 25 % moins cheres ; blender/etal6.py ;
    - l'armure de ratier (le chien ou le chat qui chasse les rats) : degats doubles, il court 20 % plus vite, son pouvoir revient 3 s plus tot ; blender/gardiens-r4.py. */
 if (SORTIE_P12) {
-  const ETAL6 = { cout: 400000, niv: 110 };
+  const ETAL6 = { cout: 600000 /* (400 000 avant le 31/12/2026) */, niv: 110 };
   { const a = AMELIOS.find((x) => x.id === 'nivEtal'); a.couts.push(ETAL6.cout); a.nivs.push(ETAL6.niv); a.desc += ' Niveau 6 : le comptoir aux bougies, ventes +25 % et graines 25 % moins chères.';
     PALIERS_BAT.nivEtal.push('Le comptoir aux bougies : ventes +25 %, graines 25 % moins chères.'); const G = GAINS.nivEtal; G.looks.push('le comptoir aux bougies'); G.stats[0][2].push(25); G.stats[1][2].push(25); }
   let charge6 = null;
