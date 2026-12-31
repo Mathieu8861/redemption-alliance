@@ -91,11 +91,11 @@ function fabriquerLeurre(n, wabbit) {
       const fil = new T.Mesh(new T.CylinderGeometry(0.006, 0.006, d.length(), 4), mat(FICELLE)); fil.position.copy(a).add(b).multiplyScalar(0.5); fil.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()); axe.add(fil);
     } else { /* tombe : le baton gît devant, le ressort detendu a cote */
       const baton = plat(new T.BoxGeometry(0.05, 0.62, 0.05), TUTEUR); baton.rotation.z = Math.PI / 2; baton.position.set(-0.1, 0.025, RB + 0.14); axe.add(baton);
-      if (MODELES.wabbit) { w = cloner('wabbit'); w.scale.multiplyScalar(0.85); axe.add(w); } /* sous le panier : seules ses oreilles depassent du fond */
+      if (MODELES.wabbit) { w = cloner(window.modeleWabbitChamp ? window.modeleWabbitChamp() : 'wabbit'); w.scale.multiplyScalar(0.85); axe.add(w); } /* sous le panier : seules ses oreilles depassent du fond */
     }
   } else if (wabbit && MODELES.wabbit) { /* le Wabbit, a droite de la Cawotte, qui la ronge */
     const tient = new T.Group(); tient.position.set(0.46, 0, 0.06); tient.rotation.y = Math.atan2(-0.46, -0.06); axe.add(tient); /* (tourne vers la Cawotte : il pique du nez dans son propre axe) */
-    w = cloner('wabbit'); w.scale.multiplyScalar(0.85 / K); tient.add(w); /* (le Wabbit garde sa taille, seul le leurre grandit) */
+    w = cloner(window.modeleWabbitChamp ? window.modeleWabbitChamp() : 'wabbit'); w.scale.multiplyScalar(0.85 / K); tient.add(w); /* (le Wabbit garde sa taille, seul le leurre grandit) */
   }
   g.userData.anim = { w, panier, wx: w ? w.rotation.x : 0, wz: w ? w.rotation.z : 0 };
   return g;

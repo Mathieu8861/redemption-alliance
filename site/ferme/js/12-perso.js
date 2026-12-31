@@ -719,7 +719,7 @@ function rendreCase(id) {
   const mouille = p.arrose && p.c && st !== 'mur';
   if (mouille) parc.traverse((o) => { const n = o.name.replace(/\.?\d+$/, ''); if (o.isMesh && (n === 'terre' || n === 'sillon')) o.material = terreMouillee(o.material); });
   g.add(parc);
-  if (p.tofu) { const w = p.nuisible === 'wabbit' && MODELES.wabbit, t = marquer(cloner(w ? 'wabbit' : 'tofu'), p.id); t.userData.tofu = true; poser(t, 0.15, st === 'mur' ? 0.75 : 0.25, 0.2, w ? 0.62 : 0.7, g); }
+  if (p.tofu) { const w = p.nuisible === 'wabbit' && MODELES.wabbit, t = marquer(cloner(w ? (window.modeleWabbitChamp ? window.modeleWabbitChamp() : 'wabbit') : 'tofu'), p.id); t.userData.tofu = true; poser(t, 0.15, st === 'mur' ? 0.75 : 0.25, 0.2, w ? 0.62 : 0.7, g); }
 }
 let voleur = null;
 function modeleVoleur() {
