@@ -274,8 +274,8 @@ const TOURS_MAX = 4, PRIX_TOUR = [600, 1200, 2000, 3000], NIV_TOUR = 4, CADENCE_
    l'arbalete ») : 25, 40, 60, 80, 100 avant (puis 18, 28, 42, 56, 70 quelques minutes). Simule (scratchpad/simtours), 4 tours niveau 5, vagues 30 a 60 :
    77 % de vie restante en moyenne avant, environ 70 % a -40 % ; elles visent d'abord les monstres qui attaquent un batiment (monstreAViser).
    Piste suivante si ca reste facile : +1 % de PV et de degats des monstres par niveau de tour (environ 53 % simule a +25 %, sans toucher aux joueurs sans tours) */
-/* LES DEFENSES DU 31/12/2026 (Mathieu : tours trop fortes sur les vagues ; les casseurs visent les tours puis la grange) : TSP.deg et TSP.arbSol (29zzzzzo), batLePlusProche (13). D'abord sur les comptes qui essaient avant ; tous : true les ouvre a tout le monde */
-const DEF31 = { tous: false }, def31 = () => { try { return DEF31.tous || (typeof compteAvant === 'function' && compteAvant()); } catch (e) { return false; } };
+/* LES DEFENSES DU 31/12/2026 (Mathieu : tours trop fortes sur les vagues ; les casseurs visent les tours puis la grange) : TSP.deg et TSP.arbSol (29zzzzzo), batLePlusProche (13). D'abord sur les comptes qui essaient avant, ouvert a tous le soir meme (« Ok pour ca », Mathieu, 21 h 23) ; tous : false les rend aux comptes d'essai */
+const DEF31 = { tous: true }, def31 = () => { try { return DEF31.tous || (typeof compteAvant === 'function' && compteAvant()); } catch (e) { return false; } };
 const DEG_ARBALETE = [30, 48, 72, 96, 120, 150]; /* (150 : la baliste d'acier, niveau 6, 09/11/2026) */ /* = 2 x NIV_TOURS.deg : l'arbalete se recharge a la main, elle tape deux fois plus fort qu'une tour */
 /* (le niveau 6 : les 4 tours du chateau-grange, 02/11/2026, « ca tape plus fort, ca couvre une zone plus grande », Mathieu) */
 const NIV_TOURS = { deg: [15, 24, 36, 48, 60, 80], portee: [6.5, 7.5, 8.5, 9.5, 10.5, 11.5], cadence: [1.5, 1.4, 1.3, 1.2, 1.1, 1.0], pv: [300, 550, 900, 1400, 2000, 2000], prix: [600, 1500, 3000, 5000], nivs: [5, 6, 7, 8] };
