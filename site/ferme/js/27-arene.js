@@ -862,7 +862,7 @@ function lancerArene() {
 const CARTES_ARENE_TOUTES = 5; /* une carte au choix toutes les 5 vagues (07/12/2026 ; toutes les 10 avant) */
 function vagueAreneTenue(c) { /* une vague nettoyee : ses gains, le coffre du boss, le record ; puis la suivante (apres un souffle, si c'etait un boss) */
   const k = c.arene.k, g = gainsArene(k, c.arene.niv0), a = etatArene(), sem = semaineJeu(), soin = soinArene + FOULE_CARTE * nbBonus('foule'); c.arene.tenues = k; { const a0 = c.pv; c.pv = Math.min(c.pvMax, c.pv + c.pvMax * soin); if (c.st) c.st.soins += c.pv - a0; }
-  S_.kamas += g.kamas; c.arene.kamas += g.kamas; gagnerXp(g.xp); /* (31/12/2026, « ok on fait ca », Mathieu : la Sagesse ne compte plus dans l'Arene, seul comme a plusieurs ; avec 245 % de Sagesse, 25 vagues donnaient 2 niveaux au lieu d'un demi) */ c.arene.xp += gagnerXp.dernier; const xpV = gagnerXp.dernier; /* (le vrai gain, affiche) */
+  S_.kamas += g.kamas; c.arene.kamas += g.kamas; gagnerXp(Math.round(g.xp * (c.arene.partXp || 1))); /* (partXp : celui qui revient aider, 29zzzh) */ /* (31/12/2026, « ok on fait ca », Mathieu : la Sagesse ne compte plus dans l'Arene, seul comme a plusieurs ; avec 245 % de Sagesse, 25 vagues donnaient 2 niveaux au lieu d'un demi) */ c.arene.xp += gagnerXp.dernier; const xpV = gagnerXp.dernier; /* (le vrai gain, affiche) */
   if (k > (a.record || 0)) a.record = k; if (k > (a.semaines[sem] || 0)) a.semaines[sem] = k;
   Object.keys(a.semaines).sort().slice(0, -8).forEach((x) => { delete a.semaines[x]; }); /* (les 8 dernieres semaines) */
   let coffre = '', pieceCoffre = null;

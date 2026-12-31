@@ -11,7 +11,7 @@ const NOEL_SORTIE = true; /* (l'interrupteur de la sortie pour tous) */
 const NOEL_ICI = NOEL_SORTIE || (() => { try { return AP_COMPTES.includes(localStorage.getItem(AP_CLE)); } catch (e) { return false; } })();
 const noelOuvert = () => NOEL_ICI || (typeof MODE_TEST !== 'undefined' && !!MODE_TEST);
 const NOEL_JEU = { niv: 80, chance: { monstre: 0.03, demi: 0.25, boss: 1 } };
-const etatNoel = () => { S_.areneNoel = S_.areneNoel || { record: 0, parties: 0, cadeaux: 0 }; const j = jourJeu(); if (S_.areneNoel.jour !== j) Object.assign(S_.areneNoel, { jour: j, faite: false, nb: 0 }); return S_.areneNoel; };
+const etatNoel = () => { S_.areneNoel = S_.areneNoel || { record: 0, parties: 0, cadeaux: 0 }; const j = jourJeu(); if (S_.areneNoel.jour !== j) Object.assign(S_.areneNoel, { jour: j, faite: false, nb: 0, aides: 0 }); return S_.areneNoel; };
 const noelFaite = (n) => !!n.faite && !(pepiActif() && (n.nb || 1) < PEPI.entrees); /* (le Pepipass, 29zzzs : deux fois par jour ; nb : combien aujourd'hui) */
 
 /* ---------- ce qu'il y a dans un cadeau : [poids sur 1000, rang, le lot] ---------- */
