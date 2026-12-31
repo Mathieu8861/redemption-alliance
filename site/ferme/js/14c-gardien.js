@@ -62,7 +62,7 @@ function ouvrirChoixGardien() {
       '<span class="puce">toutes les ' + String(G.cadence).replace('.', ',') + ' s</span><span class="puce">' + G.pouvoirNom + ' : ' + G.pouvoirTxt + '</span><span class="puce">mange 1 ' + G.proie + ' toutes les ' + G.heures + ' h</span></div>' +
       '<div class="gardien-vsa"><img src="assets/icones/' + G.icoVsa + '.png?v=' + VERSION_MODELES + '" alt="">en VSA, ' + G.forme + '</div></div>' +
       '<button class="btn kamas" data-gardien="confirmer" data-type="' + type + '"' + (l < NIV_GARDIEN ? ' disabled' : '') + '>Adopter ' + G.nom + '</button></div>'; };
-  ouvrirModale('gardien', entete('Un gardien pour ta ferme') + '<p style="font-size:.8rem;font-weight:600;margin:0 0 4px">' + (l < NIV_GARDIEN ? 'Il arrive au niveau ' + NIV_GARDIEN + ' (tu es niveau ' + l + ').' : 'Il se promène autour de sa maison et se laisse caresser. Quand un voleur de VSA ou une simu VSA débarque, il se transforme et mord les voleurs. <b>Tu le choisis une seule fois : impossible d\'en changer ensuite.</b>') + '</p>' + ['chat', 'chien'].map(carte).join(''));
+  ouvrirModale('gardien', entete('Un gardien pour ta ferme') + '<p style="font-size:.8rem;font-weight:600;margin:0 0 4px">' + (l < NIV_GARDIEN ? 'Il arrive au niveau ' + NIV_GARDIEN + ' (tu es niveau ' + l + ').' : 'Il arrive petit et grandit en mangeant. Il mord les voleurs de VSA et, une fois adulte, il se transforme pour les chasser. <b>Tu le choisis une seule fois : impossible d\'en changer ensuite.</b>') + '</p>' + ['chat', 'chien'].map(carte).join(''));
 }
 function confirmerGardien(type) {
   const G = GARDIENS[type]; if (!G || S_.gardien) return;
@@ -143,7 +143,7 @@ const actionGardien = (a, type) => ({ choix: ouvrirChoixGardien, confirmer: () =
 const etatGardien = () => (S_.gardien ? { e: 'fini' } : niveau(S_.xp) < NIV_GARDIEN ? { e: 'bloque' } : { e: 'dispo', ok: true });
 function artGardien() {
   const G = gardienDe(), l = niveau(S_.xp), verrou = !G && l < NIV_GARDIEN;
-  const desc = G ? G.nom + ' garde ta ferme. ' + (gardienAffame() ? 'Il a faim : il reste dans ' + G.nomMaison + '.' : 'Rassasié, ' + repasGardien() + ' repas d\'avance.') : 'Un chat ou un chien de garde : Newton ou Masdog. Ils se transforment quand VSA débarque et mordent les voleurs. Un choix définitif.';
+  const desc = G ? G.nom + ' garde ta ferme. ' + (gardienAffame() ? 'Il a faim : il reste dans ' + G.nomMaison + '.' : 'Rassasié, ' + repasGardien() + ' repas d\'avance.') : 'Un chat ou un chien de garde : Newton ou Masdog. Ils mordent les voleurs de VSA et, une fois adultes, se transforment pour les chasser. Un choix définitif.';
   const achat = G ? '<button class="btn" data-gardien="voir">Voir ' + G.nom + '</button>' : verrou ? '<span class="a-etat">' + picto('cadenas', GRIS_PICTO) + 'Niveau ' + NIV_GARDIEN + '</span>' : '<button class="btn kamas" data-gardien="choix">Choisir</button>';
   return '<div class="amel' + (verrou ? ' verrou' : '') + '"><img class="a-ico" src="assets/icones/' + (G ? G.ico : 'gardiens') + '.png?v=' + VERSION_MODELES + '" alt=""><h3>Gardien de la ferme</h3>' + crans(0, 0, G ? 'adopté' : 'un choix définitif') + '<p class="a-desc">' + desc + '</p><div class="a-achat">' + achat + '</div></div>';
 }

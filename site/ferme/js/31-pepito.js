@@ -151,7 +151,7 @@ const LECONS = [ /* (les dernieres, « premiere fois », 22/10/2026 : en bas de 
   { id: 'gardien', titre: 'Ton gardien', ico: () => (gardienDe() || {}).ico || 'gardiens', resume: 'Le nourrir, la faim, sa transformation en VSA.', quand: () => lieu === 'ferme' && !!S_.gardien,
     pages: [() => `${gardienDe().nom} garde ta ferme ! Il se promène autour de ${gardienDe().nomMaison} : ${toucherQ('lui')} pour le caresser, ${toucherQ('sa maison')} pour sa fenêtre.`,
       () => `Il mange 1 <em>${gardienDe().proie}</em> toutes les ${gardienDe().heures} h, ${RESERVE_GARDIEN} repas d'avance au plus. <em>Affamé</em>, il reste dans sa maison et ne défend plus rien : pense à le nourrir.`,
-      () => `Quand un voleur de VSA ou une <em>simu VSA</em> débarque, il se transforme ${gardienDe().forme} et mord les voleurs. Son pouvoir, ${gardienDe().pouvoirNom} : ${gardienDe().pouvoirTxt}.`] },
+      () => `Quand un voleur de VSA ou une <em>simu VSA</em> débarque, il file le mordre. Une fois <em>adulte</em>, il se transforme ${gardienDe().forme}. Son pouvoir, ${gardienDe().pouvoirNom} : ${gardienDe().pouvoirTxt}.`] },
   { id: 'wabbits', titre: 'Les Wabbits', ico: 'wabbit', resume: 'Ils mangent tes Cawottes, le leurre à Wabbits.', quand: () => S_.cases.some((c) => c.type === 'champ' && c.tofu && c.nuisible === 'wabbit'),
     pages: [() => `Un <em>Wabbit</em> grignote ton champ ! Eux préfèrent les <em>Cawottes</em> et les <em>Fraises</em>. L'épouvantail ne leur fait pas peur : ${toucherQ('lui')} pour le chasser, il laisse parfois un Poil de Wabbit.`,
       () => `Le <em>leurre à Wabbits</em> (HDV, onglet Construire) est une fausse Cawotte qui les attire loin de tes vrais champs. Il ne les chasse pas : c'est à toi de venir, mais tes récoltes sont tranquilles.`] },
