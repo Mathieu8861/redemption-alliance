@@ -35,7 +35,7 @@ const bbCase = (c) => '<span class="bb-case ' + c.cls + (c.fini ? ' fini' : '') 
 @media (max-width:680px){.bb-tete{grid-template-columns:76px 1fr;padding:8px 10px;gap:4px 10px}.bb-tete>img{width:76px;height:74px}
 .bb-carte{grid-template-columns:92px minmax(0,1fr) auto;grid-template-areas:"img nom gains" "cases cases btns";gap:8px 10px;padding:8px 10px 10px}.bb-carte>img{width:92px;height:74px}.bb-carte .bb-nom b{font-size:1.02rem}.bb-gains{min-width:0;font-size:.84rem}.bb-gains img{width:17px;height:17px}
 .bb-cases{min-width:0;gap:4px;align-self:start}.bb-cases .bb-case{width:38px}.bb-cases .bb-ico{width:38px;height:38px}.bb-cases .bb-ico>img{width:32px;height:32px}.bb-cases .bb-case b{font-size:.68rem!important}.bb-btns{width:92px;align-self:center}.bb-fait{width:92px}}`; document.head.appendChild(st);
-  const BOSS_EGAUX = new Set('royal cuirasse cuirasse-b bworker craqLegendaire crocabulia waWabbit waWabbit-b koulosse moon dragonCochon cheneMou-c cheneMou-d crocoBoss scieur'.split(' ').map((n) => 'be/' + n));
+  const BOSS_EGAUX = new Set('royal cuirasse cuirasse-b bworker craqLegendaire crocabulia waWabbit waWabbit-b waWabbit-c koulosse moon dragonCochon cheneMou-c cheneMou-d crocoBoss scieur'.split(' ').map((n) => 'be/' + n));
   let vuBoss = null;
   const gains = (g) => '<div class="bb-gains"><span><img src="assets/icones/kama.png" alt="">' + fmt(g.kamas) + '</span><span>+' + fmt(xpReel(g.xp, true)) + ' XP</span></div>',
     imgB = (B) => '<img src="assets/icones/' + (BOSS_EGAUX.has(B.icone) ? B.icone.replace('be/', 'bo/') : B.icone) + '.png?v=' + VERSION_MODELES + '" alt="">'; /* (29/12, « pourquoi des monstres sont plus grands que d'autres » : bo/ = la meme presence pour tous, outils/bestiaire/boss.py) */
