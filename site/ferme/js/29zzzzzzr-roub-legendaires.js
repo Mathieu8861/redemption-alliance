@@ -10,7 +10,7 @@
    Chacun a son verrou : tous: false = seulement les comptes qui essaient avant les autres (compteAvant) */
 const ROUB_LEG4 = {
   moon: { tous: false, nom: 'Tonneau de poudre', teinte: '#e0913a', recharge: 13, portee: 10, zone: 2.6, large: 0.85, ecrase: 1, boum: 2, sonne: 1, vitesse: 14 }, /* (ecrase, boum : fois ses degats ; sonne : secondes, moitie moins pour un boss) */
-  koulosse: { tous: false, nom: 'Nuage inflammable', teinte: '#9ccb4a', recharge: 13, portee: 10, zone: 3, arme: 0.8 }, /* (arme : secondes avant de pouvoir prendre feu, le temps que le gaz empoisonne) */
+  koulosse: { tous: true, nom: 'Nuage inflammable', teinte: '#9ccb4a', recharge: 13, portee: 10, zone: 3, arme: 0.8 }, /* (arme : secondes avant de pouvoir prendre feu, le temps que le gaz empoisonne) */
   bworker: { tous: false, nom: 'Lame à ricochets', teinte: '#c9d3e2', recharge: 12, portee: 10, zone: 2, mult: 2.5, max: 4, saut: 5 }, /* (max : monstres touches ; saut : distance d'un rebond ; zone : le cercle montre, elle part sur le monstre le plus proche dedans) */
   dcochon: { tous: false, nom: 'Obus de boue', teinte: '#a9713a', recharge: 12, portee: 10, zone: 3, mult: 2, lent: 4 } }; /* (lent : secondes, moitie moins pour un boss) */
 (() => {
