@@ -216,7 +216,7 @@ async function cpHabillerCreation() {
    La photo de la fiche reste ; au premier glisser, un petit rendu prend sa place et montre le perso refait tel qu'il est en jeu (tenue, coiffe, cape, couleurs),
    tourne selon le glisser. Le perso est sorti de la scene le temps de chaque image, puis remis a sa place (comme la photo de la fiche, essai-commun.js). */
 const CPV = { r: null, cam: null, sc: null };
-function cpPersoEnJeu() { let G = null; if (typeof scene === 'undefined') return null; scene.children.forEach((o) => { if (!G && o.visible && o.userData && o.userData.nomSq && o.userData.anim) G = o; }); return G; }
+function cpPersoEnJeu() { let G = null; if (typeof scene === 'undefined') return null; scene.children.forEach((o) => { if (!G && o.visible && o.userData && o.userData.nomSq && o.userData.anim && !o.userData.coequipier) G = o; }); return G; }
 function cpVitrineImage(G, can, angle) {
   if (!CPV.r) { CPV.r = new T.WebGLRenderer({ canvas: can, alpha: true, antialias: true }); CPV.r.setClearColor(0x000000, 0); if (typeof rendu !== 'undefined') { CPV.r.outputEncoding = rendu.outputEncoding; CPV.r.toneMapping = rendu.toneMapping; CPV.r.toneMappingExposure = rendu.toneMappingExposure; } CPV.sc = new T.Scene(); CPV.cam = new T.PerspectiveCamera(24, 1, 0.05, 80); }
   const W = can.clientWidth || 300, H = can.clientHeight || 360, dp = window.devicePixelRatio || 1, pr = Math.min(4, dp * (can._k || 1) * (dp >= 2 ? 1 : 2)); CPV.r.setPixelRatio(pr);   /* (27/12/2026, « pourquoi c'est flou a chaque fois ? », Mathieu : la vue etait dessinee en 197 x 236 points puis agrandie de 24 % pour tenir la place de la photo ; elle est dessinee a sa taille a l'ecran, deux fois plus fine) */

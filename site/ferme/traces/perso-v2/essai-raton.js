@@ -195,7 +195,7 @@ window.__suivi = window.__suivi || ((G, P) => {
     await accrocher('queue', 'queue-raton.glb'); await accrocher('bombe', 'bombe-raton.glb'); await accrocher('canon', 'canon-raton.glb'); if (P_.canon) P_.canon.visible = false;
     if (o.femme) await accrocher('houppe', 'houppe-ratonF.glb');
     if (o.local && window.couleursPerso && typeof S_ !== 'undefined' && S_ && S_.perso && S_.perso.couleurs) couleursPerso.habiller(G, NOM, S_.perso.couleurs);   /* (encore une fois, pieces accrochees : la queue et la touffe prennent les couleurs de la fourrure, 14/12/2026) */
-    G.userData.nomSq = NOM; G.userData.raton = I;
+    G.userData.nomSq = NOM; G.userData.raton = I; if (!o.local) G.userData.coequipier = true;
     I.pose = (nom, f) => { const a = an.A[nom]; if (!a) return 'absent ' + nom; an.mixer.stopAllAction(); a.reset(); a.play(); a.time = a.getClip().duration * f; an.mixer.update(0); G.updateMatrixWorld(true); return nom; };
     I.diag = () => { const A = an.A.tir_1; return { etat, t: A && +A.time.toFixed(2), d: A && +A.getClip().duration.toFixed(2), ts: A && A.timeScale, w: A && +A.getEffectiveWeight().toFixed(2), run: A && A.isRunning(), vise: Math.round(viseJusque - performance.now()) }; };
     if (fini) return I; requestAnimationFrame(image); return I;

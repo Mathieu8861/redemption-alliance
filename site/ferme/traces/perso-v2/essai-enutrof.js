@@ -214,7 +214,7 @@ window.__suivi = window.__suivi || ((G, P) => {   /* (le suivi doux du perso, co
         P_.pelle.traverse((x) => { if (!x.isMesh) return; const A = x.geometry.attributes.position; for (let k = 0; k < A.count; k += 3) { v.fromBufferAttribute(A, k).applyMatrix4(x.matrixWorld); if (!lo || v.y < lo.y) lo = v.clone(); } });
         if (lo) P_.pelle.userData.bout = lo.applyMatrix4(inv); P_.pelle.userData.bas = P_.pelle.userData.bout ? P_.pelle.userData.bout.y : -0.57; P_.pelle.visible = false; }
     } catch (e) { console.warn('enutrof : pieces', e); }
-    G.userData.nomSq = E.sq; G.userData.raton = I;   /* (nomSq : ses coiffes et ses capes, coiffes-enuF*.glb, capes-enuF.glb) */
+    G.userData.nomSq = E.sq; G.userData.raton = I; if (!o.local) G.userData.coequipier = true;   /* (nomSq : ses coiffes et ses capes, coiffes-enuF*.glb, capes-enuF.glb) */
     I.pose = (nom, f) => { const a = an.A[nom]; if (!a) return 'absent ' + nom; an.mixer.stopAllAction(); a.reset(); a.play(); a.time = a.getClip().duration * f; an.mixer.update(0); G.updateMatrixWorld(true); return nom; };
     I.clips = () => Object.keys(an.A).map((k) => k + ':' + an.A[k].getClip().duration.toFixed(2));
     if (fini) return I; requestAnimationFrame(image); return I;

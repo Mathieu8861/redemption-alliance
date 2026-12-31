@@ -83,7 +83,7 @@
       if (sc > 0 && sc >= sc0) { sc0 = sc; best = k; } });
     return best ? L[best] : portraitDessin(e); };   /* (le Sacrieur et l'Enutrof sans aucune photo : le portrait de leur classe, 25/12/2026) */
   const ancienPP = portraitPerso, faits = {}; let R = null;
-  const persoSq = () => { let G = null, V = null; try { scene.traverse((o) => { if (o.userData && o.userData.nomSq && o.userData.anim) { if (!G) G = o; if (!V && o.visible) V = o; } }); } catch (e) { /* rien */ } return V || G; };   /* (14/12/2026 : plusieurs persos refaits charges dans le mode test du compte de Mathieu, 29zzw : celui qui se voit) */
+  const persoSq = () => { let G = null, V = null; try { scene.traverse((o) => { if (o.userData && o.userData.nomSq && o.userData.anim && !o.userData.coequipier) { if (!G) G = o; if (!V && o.visible) V = o; } }); } catch (e) { /* rien */ } return V || G; };   /* (14/12/2026 : plusieurs persos refaits charges dans le mode test du compte de Mathieu, 29zzw : celui qui se voit) */
   /* (14/12/2026, « les anciens faudra plus les voir nulle part du tout, peu importe la raison », Mathieu) : sur son compte (AP_ICI), jamais l'ancien perso en
      image ; tant que le perso refait n'est pas pret, une image vide ; sur les cartes « Tes parties », la derniere photo refaite du meme perso, sinon vide */
   const AP_VIDE = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', apIci = () => typeof AP_ICI !== 'undefined' && !!AP_ICI;
