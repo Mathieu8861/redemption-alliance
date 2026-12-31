@@ -3,7 +3,7 @@
    l'immense ombrelle, le corps en galet, la barbe en eventail et la tunique bleue du Wa Wabbit ; il garde un sabre-cawotte dans chaque main. Modele et gestes faits a la main (blender/colosses/wabbit-fidele*.py, sur les gestes de
    wabbit-shogun-anime-gestes.py) ; la tunique, la barbe et la queue suivent avec un leger retard.
    LE PETIT, celui de la vague 60 et de l'Arene (31/12/2026, « refaire un petit peu le boss au gout du jour sans trop le changer et refaire ses animations », Mathieu) : le meme roi, aux proportions de l'ancien (chapeau en champignon, bas et
-   epais ; blender/wa-wabbit/), memes gestes, meme code : ce qui depend du corps se lit dans sa fiche (fw). Trois comptes d'essai seulement (AVANT_ICI) ; ?waneuf=0 : l'ancien.
+   epais ; blender/wa-wabbit/), memes gestes, meme code : ce qui depend du corps se lit dans sa fiche (fw). Pour tous depuis le 31/12/2026 au soir (« ok si tu veux », Mathieu) ; ?waneuf=0 : l'ancien.
    LE GEANT, SEULEMENT SUR L'ILE DES BOSS. Eteint tant que COLOSSES_LA.waWabbit (27zr) est a false ; ?colosses=1 l'allume pour un essai. Sur le seul compte de Mathieu (P12_LA).
    Rien ne change au combat : meme vie, memes degats, memes zones, memes delais, meme vitesse, meme distance de frappe. L'elan d'un coup se joue PENDANT la fin de sa recharge : la lame touche a l'instant ou
    les degats tombent. Ici on ne fait que montrer. */
@@ -18,7 +18,7 @@ const SHO = { n: NOM_SHO, modele: NOM_SHO, type: 'waWabbit', h: 4.18, h0: 5.862,
 /* le petit : l'ancien ne mesurait en jeu que 1,58 (la fiche disait 2,7), plus petit que son garde, le Gwand : 1,95, pointe comprise, il reste plus petit que le geant de l'ile (2,26) ; lame : ses sabres sont plus courts (0,905 fois ceux du geant) */
 const WAP = Object.assign({}, SHO, { n: 'wa-wabbit-neuf', modele: 'wa-wabbit-neuf', h: 1.95, h0: 5.794, lame: 0.905, impacts: Object.assign({}, SHO.impacts), par: Object.assign({}, SHO.par), sillage: Object.assign({}, SHO.sillage),
   lames: [['armeG', [1.97, 0.39, 1.45], [1.97, 0.10, 2.90]], ['armeD', [-1.97, 0.39, -0.98], [-1.97, 0.10, -2.16]]] }); SHO.lame = 1;
-const FICHES_W = { [NOM_SHO]: SHO, [WAP.n]: WAP }, VERSION_WAP = '20261231b', PETIT_W = AVANT_ICI && !/[?&]waneuf=0/.test((window.ESSAI_Q || '') + location.search), fw = (mo) => FICHES_W[mo.d.modele] || SHO;
+const FICHES_W = { [NOM_SHO]: SHO, [WAP.n]: WAP }, VERSION_WAP = '20261231b', PETIT_W = P12_ICI && !/[?&]waneuf=0/.test((window.ESSAI_Q || '') + location.search), fw = (mo) => FICHES_W[mo.d.modele] || SHO;
 const K_SHO = SHO.h / SHO.h0, PAS_SHO = { marche_1: [[0, 'G'], [0.5, 'D']], course_1: [[0, 'G'], [0.5, 'D']] };
 EL_MODELE[NOM_SHO] = SHO; SQUELETTES_A_CHARGER.push([NOM_SHO, 'assets/modeles/jeu/colosse-wawabbit.glb?f=' + VERSION_SHO, SHO.h]); VITESSE_FAMILLE[NOM_SHO] = 1.0; ALLURES[NOM_SHO] = { marche: SHO.marche * K_SHO, course: SHO.course * K_SHO }; ALLURE_MAX_PAR[NOM_SHO] = 2.2;
 if (PETIT_W) { EL_MODELE[WAP.n] = WAP; SQUELETTES_A_CHARGER.push([WAP.n, 'assets/modeles/jeu/wa-wabbit-neuf.glb?f=' + VERSION_WAP, WAP.h]); VITESSE_FAMILLE[WAP.n] = 1.0; PALIERS.forEach((P) => { if (P.icone === 'wa-wabbit') P.icone = 'wa-wabbit-neuf'; }); { const k = WAP.h / WAP.h0; ALLURES[WAP.n] = { marche: WAP.marche * k, course: WAP.course * k }; } ALLURE_MAX_PAR[WAP.n] = 2.2;

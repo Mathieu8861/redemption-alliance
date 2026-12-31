@@ -6,7 +6,7 @@
    quand le sort est de nouveau pret, ou des qu'il en lance une autre. Rien au sol a sa mort, a la fin du combat, ni s'il change de salle.
    A plusieurs, chaque ecran rejoue le lancer (29zs) : la hache s'y plante aussi et s'y efface quand SON lanceur marche dessus ; les autres ne la ramassent pas.
    Branchee par window.lancerLegSE (appelee par executerLeg) : les cristaux, le bilan et le rejeu marchent comme pour ses autres sorts. Sur les comptes qui essaient avant les autres (compteAvant) */
-const HACHE_SANG = { tous: false, prise: 1.15, recharge: 0.5, mult: 2.5, attente: 0.35, loin: 40 }; /* prise : le rayon ou on la reprend (1 case = 2) ; recharge : ce qui reste de la recharge une fois reprise ; attente : secondes plantee avant de pouvoir la reprendre */
+const HACHE_SANG = { tous: true, /* (pour tous depuis le 31/12/2026 au soir, « trop bien », Mathieu) */ prise: 1.15, recharge: 0.5, mult: 2.5, attente: 0.35, loin: 40 }; /* prise : le rayon ou on la reprend (1 case = 2) ; recharge : ce qui reste de la recharge une fois reprise ; attente : secondes plantee avant de pouvoir la reprendre */
 (() => {
 const S = HACHE_SANG, D = SACRI_D, FXS = () => window.SACRI_FX || {}, solM = (x, z) => (typeof solA === 'function' ? solA(x, z) : paysanMesh.position.y);
 const permise = () => S.tous || (typeof compteAvant === 'function' && compteAvant()), ici = () => permise() && classeDe() === 'sacri';

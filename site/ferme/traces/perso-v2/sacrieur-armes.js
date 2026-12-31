@@ -5,13 +5,13 @@
    - tout seul, ce fichier attend le perso (window.SACRI_I, celui du joueur, et ceux des coequipiers, window.creerSacri), suit l'arme portee et se retire proprement :
      window.sacriArmes.arreter(). Il ne touche a rien d'autre dans le modele. */
 window.sacriArmes = window.sacriArmes || (() => {
-  const DOS = 'assets/modeles/essais/persos/armes-classes/', VERSION = '3';   /* (la version des fichiers : a changer quand un modele est refait) */
+  const DOS = 'assets/modeles/essais/persos/armes-classes/', VERSION = '4';   /* (la version des fichiers : a changer quand un modele est refait) */
   const THEMES = ['bouftou', 'chafer', 'bwork', 'craqueleur', 'dragoeuf', 'wabbit', 'boufcoul', 'dragoncochon', 'kanniboul', 'tortue', 'ecorce', 'croquevase', 'crachopaud', 'scieur', 'assassin'];
   const P12 = { couverclard: 'scieur', mechecourte: 'assassin' };   /* (les deux panoplies du palier 12 : le nom de leurs icones) */
   const LEG = { wa: 'wawabbit', koulosse: 'koulosse', moon: 'moon', corail: 'corail', dcochon: 'dcochon', chene: 'chene', ancestral: 'ancestral' };
   /* LE CALAGE, par sexe et par os : k = la taille [en travers (dos de la main), le long du bras, en largeur], p = le decalage dans les memes axes (x : vers le dos de la main, y : vers les doigts, z : vers le pouce).
      Essai en direct : sacriArmes.CALAGE.f.main.k = [0.9, 0.95, 0.88]; sacriArmes.recaler(); */
-  const CALAGE = { h: { avant: { k: [1.2, 0.8, 1.2], p: [0, 0, 0] }, main: { k: [1.18, 1.18, 1.18], p: [0, 0, 0] } }, f: { avant: { k: [0.86, 1, 0.86], p: [0, 0, 0] }, main: { k: [0.82, 0.865, 0.845], p: [0, 0, 0] } } };   /* (f : mesure sur ses mains et ses brassards (version 4), puis regarde de pres sur les 23 paires) */
+  const CALAGE = { h: { avant: { k: [1.04, 0.84, 1.04], p: [0, 0, 0] }, main: { k: [1.18, 1.18, 1.18], p: [0, 0, 0] } }, f: { avant: { k: [0.92, 0.985, 0.92], p: [0, 0, 0] }, main: { k: [0.9, 0.865, 0.855], p: [0.002, 0, 0] } } };   /* (f : mesure sur ses mains et ses brassards (version 4), puis regarde de pres sur les 23 paires) */
   const OS = { avant: 'ForeArm', main: 'Hand' }, COTES = { Right: 1, Left: -1 }, CACHEE = { avant: 3, main: 4 };   /* (CACHEE : la premiere etape ou le sang avale la piece) */
   const R = { sansArme: false };   /* (sansArme : true montre les bandages renforces, « base », quand aucune arme n'est portee ; sinon ses mains restent nues) */
   function theme(arme) { const b = String(arme || '').split('~')[0].replace(/-rare$/, ''); let m = /^arme-poings-(.+)$/.exec(b); if (m) { const t = P12[m[1]] || m[1]; return THEMES.includes(t) ? t : 'base'; } m = /^leg-(.+)-poings$/.exec(b); if (m) return LEG[m[1]] || 'base'; return b || !R.sansArme ? '' : 'base'; }
