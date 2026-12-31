@@ -295,11 +295,11 @@ function provocationIop() {
     liens.forEach(([o, L]) => { const f = Math.max(0, 1 - t / 0.45); if (f <= 0 || o.etat !== 'actif') { if (L.m.parent) L.fin(); return; } L.maj(new T.Vector3(q.x, yq + 1.0, q.z), new T.Vector3(o.x, o.m.position.y + (o.haut || 1.4) * 0.55, o.z), 0.3, 0.12, t, f); });
     return t >= P.duree; }, () => { liens.forEach(([, L]) => { if (L.m.parent) L.fin(); }); jeter(sc); const q = paysanMesh.position; onde(q.x, solA(q.x, q.z) + 0.05, q.z, 1.6, '#ff7a3a', 0.3, 0.6); });
 }
-/* Concentration (90) : son prochain coup d'epee fait 3 fois ses degats, sur ce seul monstre (le balayage reste normal) ; elle se perd au bout de 8 s
+/* Concentration (90) : son prochain coup d'epee fait 4 fois ses degats, sur ce seul monstre (le balayage reste normal) ; elle se perd au bout de 8 s
    L'effet : il se met en garde ; de la lumiere doree est aspiree vers lui, un anneau se referme a ses pieds ; tant qu'il est concentre, son epee brille (un halo
    dore autour de la lame, des etincelles qui courent dessus) ; le coup charge : image figee, la camera encaisse, une croix de lumiere sur la cible, des eclats
    a l'ecran, le sol se fend, un gros chiffre dore et « x3 » */
-const CONCENTRATION_IOP = { mult: 3, duree: 8, recharge: 6 }; /* (recharge 6 s au lieu de 10, 15/12/2026, « concentration on le laisse comme ca juste passe son couldown a 6 secondes », Mathieu) */
+const CONCENTRATION_IOP = { mult: 4, duree: 8, recharge: 6 }; /* (mult 4 au lieu de 3, 31/12/2026, « fais 4 fois ses dégâts », Mathieu ; recharge 6 s au lieu de 10, 15/12/2026, « concentration on le laisse comme ca juste passe son couldown a 6 secondes », Mathieu) */
 function lueurEpeeSB() { /* l'epee du perso refait qui brille : un halo dore autour de chaque piece de la lame (sa geometrie, gonflee par le shader), des etincelles sur le fil */
   const G = squeletteSB(), ep = G && G.getObjectByName('epee-iop'), mailles = []; if (ep) ep.traverse((o) => { if (o.isMesh) mailles.push(o); });
   const U = { uA: { value: 0 }, uGonfle: { value: 0.03 } }, halos = [];
