@@ -27,11 +27,14 @@ function departNoelPossible() {
   if (prets.length) manque.push(null); const attend = manque.filter(Boolean);
   return manque.length ? [false, (attend.length ? 'En attente : ' + attend.join(', ') + '. ' : '') + (prets.length ? prets.join(' et ') + (prets.length > 1 ? ' doivent' : ' doit') + ' toucher le bouton vert «\u00a0Prêt\u00a0», à gauche de ' + (prets.length > 1 ? 'leur' : 'son') + ' écran.' : '')] : [true, ''];
 }
-function remiseNoelMulti() { MULTI.genre = 'arene'; MULTI_C.terre = {}; MULTI_C.etats.clear(); MULTI_C.reflets.clear(); MULTI_C.vu = {}; NOEL_M.prets = {}; MULTI.depart = horlogeJeu.reel(); MULTI.dernier = null; }
+/* LA FORCE DES MONSTRES A PLUSIEURS (31/12/2026, « ca prend le niveau moyen des membres pour la difficulte ? » puis « moyenne haute ? », Mathieu) : la moyenne des derniers boss battus par chacun, arrondie au palier du
+   dessus (110 et 60 : 90) ; jamais au-dessus du plus fort, et rien ne change entre joueurs du meme palier. Chacun annonce le sien dans sa presence (ar) ; un joueur pas encore a jour : d'apres son niveau. */
+function forceGroupe() { const g = monGroupe(); if (!g || !(g.membres || []).length) return nAreneSoi(); const L = g.membres.map((m) => { if (m.id === MULTI.moi) return nAreneSoi(); const p = (MULTI.presents || {})[m.id] || {}, n = +p.ar || 10 * Math.floor(((+p.niv || +m.niveau || 1) - 1) / 10); return Math.max(10, Math.min(VAGUES_TOTAL, n)); }); return 10 * Math.ceil(L.reduce((a, b) => a + b, 0) / L.length / 10); }
+function remiseNoelMulti() { NOEL_M.force = 0; MULTI.genre = 'arene'; MULTI_C.terre = {}; MULTI_C.etats.clear(); MULTI_C.reflets.clear(); MULTI_C.vu = {}; NOEL_M.prets = {}; MULTI.depart = horlogeJeu.reel(); MULTI.dernier = null; }
 async function lancerNoelGroupe() {
   const [ok, raison] = departNoelPossible(); if (!ok) { toast(raison || 'Pas encore.', 'alerte'); return; }
   const g = monGroupe(), ids = (g.membres || []).map((m) => m.id);
-  MULTI.role = 'chef'; MULTI.chefId = MULTI.moi; MULTI.nDepart = Math.max(1, ids.length); remiseNoelMulti(); NOEL_M.membres = ids;
+  MULTI.role = 'chef'; MULTI.chefId = MULTI.moi; MULTI.nDepart = Math.max(1, ids.length); remiseNoelMulti(); NOEL_M.membres = ids; NOEL_M.force = forceGroupe();
   try { MULTI.canal.send({ type: 'broadcast', event: 'depart', payload: { chef: MULTI.moi, membres: ids, t: horlogeJeu.reel(), genre: 'arene' } }); } catch (e) { MULTI.role = null; MULTI.genre = null; toast('Le départ n\'a pas pu partir, réessaie.', 'alerte'); return; }
   suivrePresence(true); if (!(await partirAreneNoel({ groupe: true }))) { finMulti(); }
 }
@@ -108,7 +111,7 @@ function finNoelRecue(txt) { const debout = !MULTI_C.terre[MULTI.moi]; toast(txt
     const r = faN.apply(this, arguments);
     if (groupe) { finMulti(); const bil = document.querySelector('#carte .noel-bilan'); if (bil) bil.insertAdjacentHTML('afterend', '<p class="hdv-aide" style="text-align:center">Partie à plusieurs : tous les monstres abattus par le groupe ont compté pour toi.</p>'); }
     return r; }; }
-{ const fmN = finMulti; finMulti = function () { const r = fmN.apply(this, arguments); MULTI.genre = null; NOEL_M.prets = {}; NOEL_M.membres = []; NOEL_M.sansCadeaux = false; return r; }; }
+{ const fmN = finMulti; finMulti = function () { const r = fmN.apply(this, arguments); MULTI.genre = null; NOEL_M.force = 0; NOEL_M.prets = {}; NOEL_M.membres = []; NOEL_M.sansCadeaux = false; return r; }; }
 
 /* ---------- les boutons : la fenetre de l'Arene et l'onglet Groupe ---------- */
 function blocNoelGroupe() {
@@ -128,7 +131,7 @@ function voieNoelMulti() {
 { const oaM = ouvrirArene; ouvrirArene = function () { const r = oaM.apply(this, arguments); try { const v = document.querySelector('#carte .noel-multi'); if (v) v.insertAdjacentHTML('beforeend', voieNoelMulti()); } catch (e) { /* rien */ } return r; }; }
 document.addEventListener('click', (e) => { const b = e.target && e.target.closest ? e.target.closest('[data-noel-contacts]') : null; if (b) { e.stopPropagation(); ouvrirContacts('groupe'); } }, true);
 { const vgN = vueGroupe; vueGroupe = function () { const h = vgN.apply(this, arguments); try { if (!noelOuvert()) return h; const b = blocNoelGroupe(); if (!b) return h;
-    return h + '<div class="hdv-section">🎄 L\'Arène de Noël à plusieurs</div><p class="hdv-aide">Dès le niveau ' + NOEL_JEU.niv + ', de 2 à 5 joueurs : les vagues de l\'Arène sur la grande carte enneigée, une carte de bonus toutes les 5 vagues pour chacun, et des cadeaux pour chacun. Un allié qui reste 3 s près de toi te relève.</p>' + b; } catch (e) { return h; } }; }
+    return h + '<div class="hdv-section">🎄 L\'Arène de Noël à plusieurs</div><p class="hdv-aide">Dès le niveau ' + NOEL_JEU.niv + ', de 2 à 5 joueurs : les vagues de l\'Arène sur la grande carte enneigée, une carte de bonus toutes les 5 vagues pour chacun, et des cadeaux pour chacun. Les monstres ont la force moyenne du groupe : pour vous, celle de la vague ' + forceGroupe() + '. Un allié qui reste 3 s près de toi te relève.</p>' + b; } catch (e) { return h; } }; }
 document.addEventListener('click', (e) => { const b = e.target && e.target.closest ? e.target.closest('[data-noel-groupe]') : null; if (b) { e.stopPropagation(); lancerNoelGroupe(); } }, true);
 { const st = document.createElement('style'); st.textContent = '.noel-groupe{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:-4px 0 12px}.noel-groupe small{color:#ffd27a}'; document.head.appendChild(st); }
 

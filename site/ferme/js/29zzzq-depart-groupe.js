@@ -11,6 +11,7 @@ const DG_LIEUX = { labo: ['Le laboratoire du Docteur', 'ile-labo'], arene: ['L\'
 const attDG = (ms) => new Promise((r) => setTimeout(r, ms));
 /* ce que chacun dit de lui a son groupe, avec sa presence (29zr) : son niveau, son titre, son score, ses skins */
 function carteMulti() { try { if (!skinsIci() || !S_ || !S_.perso) return {}; const T0 = monTitre(), X = scoreEquip(); return { niv: X.l, sc: X.tot, sx: S_.perso.sexe === 'f' ? 'f' : 'm', ti: T0 ? T0.t : '', tc: T0 ? T0.c : '', sk: { coiffe: apparatPorte('coiffe'), cape: apparatPorte('cape') }, cl: S_.perso.couleurs && Object.keys(S_.perso.couleurs).length ? S_.perso.couleurs : null }; } catch (e) { return {}; } }
+{ const f0 = carteMulti; carteMulti = function () { const o = f0.apply(this, arguments) || {}; try { return Object.assign(o, { ar: nAreneSoi() }); } catch (e) { return o; } }; } /* (son dernier boss battu : la force des monstres de l'Arene a plusieurs est la moyenne du groupe, forceGroupe, 29zzzh, 31/12/2026) */
 /* les couleurs, la tete et la tenue choisies par un coequipier (27/12/2026) : la liste des tenues de l'alliance ne les a pas, elles viennent avec sa presence */
 function couleursCoeq(id, t) { try { const P = MULTI.presents[id], c = (t && t.couleurs) || (P && P.cl); return c && typeof c === 'object' ? c : null; } catch (e) { return null; } }
 /* les skins d'un coequipier, dans la forme que lisent les persos refaits */
