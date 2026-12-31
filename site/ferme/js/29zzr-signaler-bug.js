@@ -41,6 +41,8 @@ function bugPoserBouton() {
     + '.bug-cap{display:flex;align-items:center;gap:10px;padding:8px;border-radius:12px;background:rgba(255,255,255,.05)} .bug-cap img{width:132px;height:74px;object-fit:cover;border-radius:8px;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.12)}'
     + '.bug-cap.non img{filter:grayscale(1);opacity:.35} .bug-cap label{display:flex;align-items:center;gap:7px;font:700 .82rem/1.25 var(--f-texte);cursor:pointer} .bug-cap input{width:18px;height:18px;flex:none}'
     + '.bug-note{font:600 .74rem/1.35 var(--f-texte);opacity:.75} .bug-f .erreur{color:#ff8a7a;font:800 .84rem var(--f-texte)} .bug-f .boutons{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}'
+    + '.bug-gain{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:10px;background:rgba(255,190,60,.14);font:700 .84rem/1.35 var(--f-texte)} .bug-gain img{width:28px;height:28px;object-fit:contain;flex:none} .bug-gain b{color:#ffcf5a}'
+    + '.bug-cadeau{text-align:center;display:grid;gap:12px;justify-items:center} .bug-cadeau p{margin:0;max-width:34ch;text-wrap:balance} .bug-cadeau q{quotes:"«\\a0" "\\a0»";opacity:.75;font-size:.84rem;max-width:42ch;text-wrap:pretty} .bug-cadeau-art{position:relative;width:132px;height:112px;display:grid;place-items:center} .bug-cadeau-art img{width:104px;height:104px;object-fit:contain;animation:bug-pepite .6s cubic-bezier(.3,1.6,.5,1) both} .bug-cadeau-art b{position:absolute;right:0;bottom:0;padding:2px 11px;border-radius:99px;background:#e5970f;color:#fff;font:400 1.3rem var(--f-titre)} @keyframes bug-pepite{from{transform:scale(.3) rotate(-18deg);opacity:0}}'
     + '.bug-merci{text-align:center;display:grid;gap:10px;justify-items:center} .bug-merci svg{width:54px;height:54px;color:#3fae5a}'
     + '@media (max-width:720px){.bug-f textarea{min-height:96px;font-size:16px} .bug-cap img{width:104px;height:58px}}'; /* (16 px au telephone : sinon le navigateur zoome sur le champ) */
   document.head.appendChild(st);
@@ -99,6 +101,7 @@ function htmlSignalement(msg) {
     + '<label for="bug-texte">Ce qui s’est passé</label>'
     + '<textarea id="bug-texte" maxlength="1500" placeholder="Ce que tu faisais, ce qui s’est passé, ce que tu attendais à la place…">' + echapper(BUG.texte) + '</textarea>'
     + '<div class="bug-compte" id="bug-compte">' + BUG.texte.length + ' / 1500</div>' + cap
+    + (bugsGainIci() ? '<div class="bug-gain"><img src="assets/icones/pepite.webp" alt=""><span>Si c’est bien un bug, tu reçois <b>' + BUG_GAIN + ' pépites</b>.</span></div>' : '')
     + '<div class="bug-note">On joint aussi la version du jeu, ton appareil et l’endroit où tu es, pour retrouver le bug plus vite.</div>'
     + (msg ? '<p class="erreur">' + msg + '</p>' : '')
     + '<div class="boutons"><button class="btn discret" data-fermer>Annuler</button><button class="btn kamas" id="b-bug-envoyer"' + (BUG.envoi ? ' disabled' : '') + '>' + (BUG.envoi ? 'Envoi…' : 'Envoyer') + '</button></div></div>';
@@ -142,7 +145,7 @@ async function envoyerSignalement() {
   if (r && !r.ok) msg = r.erreur === 'trop' ? 'Tu as déjà envoyé plusieurs signalements cette heure-ci : réessaie un peu plus tard.' : r.erreur === 'court' ? 'Écris quelques mots sur ce qui s’est passé.' : 'Ton message n’est pas parti, réessaie.';
   if (msg) { if (modaleOuverte === 'bug') ouvrirModale('bug', htmlSignalement(msg)); return; }
   BUG.texte = ''; BUG.genre = 'bug'; BUG.capture = null;
-  if (modaleOuverte === 'bug') ouvrirModale('bug', entete('Merci !') + '<div class="bug-merci"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="m6.8 12.4 3.4 3.4 7-7.2" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><p><b>Ton message est bien arrivé.</b> On le lit et on s’en occupe au plus vite.</p><button class="btn kamas" data-fermer>Reprendre</button></div>');
+  if (modaleOuverte === 'bug') ouvrirModale('bug', entete('Merci !') + '<div class="bug-merci"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="m6.8 12.4 3.4 3.4 7-7.2" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><p><b>Ton message est bien arrivé.</b> On le lit et on s’en occupe au plus vite.' + (bugsGainIci() ? ' Si c’est bien un bug, <b>' + BUG_GAIN + ' pépites</b> t’attendront ici.' : '') + '</p><button class="btn kamas" data-fermer>Reprendre</button></div>');
 }
 
 document.addEventListener('click', (e) => {
@@ -159,6 +162,34 @@ document.addEventListener('change', (e) => {
 });
 
 bugPoserBouton();
+
+/* 50 PEPITES POUR UN BUG CONFIRME (31/12/2026, « il faudrait que l'on offre 50 pepites aux gens qui relevent un bug ; j'appuie sur un bouton pour confirmer que c'est
+   un bug ou non, et apres validation les pepites partent a l'utilisateur, avec une petite notif / pop-up et le petit cadeau », Mathieu) : l'admin confirme (plus bas,
+   ou sur le board), le jeu du joueur demande ses signalements confirmes (DAMOCLES/sql/105) en entrant sur sa ferme puis toutes les 3 minutes. Sur ordinateur : un
+   cadeau a ouvrir, quand rien d'autre n'est a l'ecran. Au telephone, jamais de fenetre qui s'ouvre toute seule (regle du 22/12) : les pepites arrivent, avec le
+   message. Une seule fois par signalement et pour tout le compte (la cle « bug:<id> » de gagnerOgrines). */
+const BUG_GAIN = 50, BUGS_GAIN = { L: [], en: false, vu: false };
+const bugsGainIci = () => ENLIGNE && !MODE_TEST && !!enLigneSv.compte && typeof gagnerOgrines === 'function' && typeof gainsOgrIci === 'function' && gainsOgrIci();
+const bugsGainAFaire = () => (bugsGainIci() && S_ && S_.perso ? BUGS_GAIN.L.filter((b) => !ogr().recus['bug:' + b.id]) : []);
+async function bugsGainDemander() {
+  if (BUGS_GAIN.en || document.hidden || !bugsGainIci()) return; BUGS_GAIN.en = true;
+  try { const j = jetonInvite(), r = await rpc('ferme_bugs_confirmes', { p_jeton: j }, j ? null : await jetonSite()); if (r && r.ok) BUGS_GAIN.L = r.bugs || []; } catch (err) { /* (hors ligne : au prochain tour) */ } finally { BUGS_GAIN.en = false; }
+}
+function bugsGainPrendre() { let n = 0; bugsGainAFaire().forEach((b) => { if (gagnerOgrines(BUG_GAIN, 'ton bug est confirmé, merci', 'bug:' + b.id)) n++; }); return n; }
+function htmlCadeauBug(L) {
+  const n = L.length, un = n === 1, m = un ? String(L[0].message || '').trim() : '';
+  return entete('Bien vu !') + '<div class="bug-cadeau"><div class="bug-cadeau-art"><img src="assets/icones/pepite.webp" alt=""><b>+' + fmt(n * BUG_GAIN) + '</b></div>'
+    + '<p>' + (un ? 'Le bug que tu nous as signalé est confirmé. Merci, le jeu avance grâce à toi !' : 'Les ' + n + ' bugs que tu nous as signalés sont confirmés. Merci, le jeu avance grâce à toi !') + '</p>'
+    + (m ? '<q>' + echapper(m.length > 110 ? m.slice(0, 108).trim() + '…' : m) + '</q>' : '')
+    + '<button class="btn kamas" data-bug-cadeau>Prendre mes ' + fmt(n * BUG_GAIN) + ' pépites</button></div>';
+}
+setInterval(() => { try {
+  if (enAccueil || !paysanMesh || combat || lieu !== 'ferme' || document.hidden) return; const L = bugsGainAFaire(); if (!L.length) return;
+  if (DOIGT || (BUGS_GAIN.vu && modaleOuverte !== 'bug-cadeau')) { bugsGainPrendre(); BUGS_GAIN.vu = false; return; } /* (la fenetre fermee par la croix : les pepites arrivent quand meme, elle ne revient pas) */
+  if (modaleOuverte || enPause || $('modale').classList.contains('ouverte')) return; ouvrirModale('bug-cadeau', htmlCadeauBug(L)); BUGS_GAIN.vu = true; son('niveau');
+} catch (err) { /* rien */ } }, 2500);
+setTimeout(bugsGainDemander, 12000); setInterval(bugsGainDemander, 180000);
+document.addEventListener('click', (e) => { if (e.target && e.target.closest && e.target.closest('[data-bug-cadeau]')) { bugsGainPrendre(); BUGS_GAIN.vu = false; fermerModale(); } });
 
 /* LES BUGS SIGNALES, COTE ADMIN (09/12/2026, « mets-le que en admin dans le jeu, mais rajoute-moi un endroit ou je peux voir ca avec un raccourci sur le launcher
    avec une notification quand y'a un message », Mathieu ; pas de salon Discord).
@@ -225,7 +256,7 @@ function htmlBugsAdmin() {
     h += '<div class="bgs-it"><div class="bgs-tete"><span class="bgs-genre" style="background:' + g[1] + '">' + echapper(g[0]) + '</span>' + qui + '<small>· ' + bugsIlYa(s.cree_le) + (i.test ? ' · mode test' : '') + '</small></div>'
       + '<p class="bgs-msg">' + echapper(s.message) + '</p><small class="bgs-infos">' + ou + '</small>' + err + cap
       + '<div class="bgs-act">' + (s.a_capture && !BUGS_ADM.captures[s.id] ? '<button class="btn discret" data-bgs-cap="' + echapper(s.id) + '">Voir la capture</button>' : '')
-      + '<button class="btn kamas" data-bgs-fermer="' + echapper(s.id) + '" data-bgs-suite="réglé">Réglé</button><button class="btn discret" data-bgs-fermer="' + echapper(s.id) + '" data-bgs-suite="classé">Classer</button></div></div>';
+      + '<button class="btn kamas" data-bgs-fermer="' + echapper(s.id) + '" data-bgs-suite="confirmé">C’est un bug' + (s.pseudo ? ' : lui offrir ' + BUG_GAIN + ' pépites' : '') + '</button><button class="btn discret" data-bgs-fermer="' + echapper(s.id) + '" data-bgs-suite="pas un bug">Pas un bug</button></div></div>'; /* (31/12/2026 : « j'appuie sur un bouton pour bien confirmer que c'est un bug ou non, et apres validation les pepites partent », Mathieu ; avant : Regle et Classer) */
   });
   if (faits.length) h += '<div class="bgs-faits"><b>Derniers traités</b>' + faits.map((s) => '<div>' + echapper(s.pseudo || 'sans compte') + ' : « ' + echapper(String(s.message).slice(0, 70)) + (String(s.message).length > 70 ? '…' : '') + ' » <small>(' + echapper(s.suite || 'traité') + ', ' + bugsIlYa(s.traite_le) + ')</small> <a href="#" data-bgs-rouvrir="' + echapper(s.id) + '">remettre en attente</a></div>').join('') + '</div>';
   return h;

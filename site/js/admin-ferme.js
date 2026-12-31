@@ -382,7 +382,7 @@
         var att = signalements.filter(function (s) { return !s.traite_le; }), faits = signalements.filter(function (s) { return s.traite_le; }).slice(0, 6);
         var h = '<div class="fb-sig" style="margin:14px 0;padding:14px 16px;border-radius:14px;border:2px solid ' + (att.length ? '#e0533a' : 'rgba(255,255,255,.14)') + ';background:rgba(224,83,58,' + (att.length ? '.08' : '.03') + ');">'
             + '<div style="font-weight:800;margin-bottom:4px;">Bugs signalés' + (att.length ? ' : ' + att.length + ' en attente' : ' : rien en attente') + '</div>'
-            + '<div class="text-muted" style="font-size:.82rem;margin-bottom:6px;">Envoyés par le bouton « Signaler un bug » du jeu. « Réglé » quand c\'est corrigé, « Classer » pour ranger sans suite.</div>';
+            + '<div class="text-muted" style="font-size:.82rem;margin-bottom:6px;">Envoyés par le bouton « Signaler un bug » du jeu. « C\'est un bug » : le joueur reçoit 50 pépites dans le jeu, une seule fois. « Pas un bug » : rangé, sans cadeau.</div>';
         att.forEach(function (s) {
             var g = SIG_GENRES[s.genre] || [s.genre || 'Signalement', '#7a8088'], i = s.infos || {};
             var qui = s.pseudo ? '<b>' + esc(s.pseudo) + '</b>' + (s.nom_fermier ? ' <span class="text-muted" style="font-size:.82rem;">' + esc(s.nom_fermier) + ', ' + esc(CLASSES[s.classe] || s.classe || '?') + ' niveau ' + esc(s.niveau) + (s.invite ? ', compte de jeu' : ', Discord') + '</span>' : '') : '<b>Joueur sans compte</b>';
@@ -396,8 +396,8 @@
                 + '<div class="text-muted" style="margin-top:4px;font-size:.78rem;">' + ou + '</div>' + err + cap
                 + '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">'
                 + (s.a_capture && !sigCaptures[s.id] ? '<button class="btn btn--secondary btn--small" data-sig-capture="' + esc(s.id) + '">Voir la capture</button>' : '')
-                + '<button class="btn btn--primary btn--small" data-sig-fermer="' + esc(s.id) + '" data-sig-suite="réglé">Réglé</button>'
-                + '<button class="btn btn--secondary btn--small" data-sig-fermer="' + esc(s.id) + '" data-sig-suite="classé">Classer</button></div></div>';
+                + '<button class="btn btn--primary btn--small" data-sig-fermer="' + esc(s.id) + '" data-sig-suite="confirmé">C\'est un bug' + (s.pseudo ? ' : lui offrir 50 pépites' : '') + '</button>'
+                + '<button class="btn btn--secondary btn--small" data-sig-fermer="' + esc(s.id) + '" data-sig-suite="pas un bug">Pas un bug</button></div></div>';
         });
         if (faits.length) h += '<div class="text-muted" style="font-size:.8rem;margin-top:10px;">Derniers traités : ' + faits.map(function (s) { return esc(s.pseudo || 'sans compte') + ' (' + esc(s.suite || 'traité') + ', ' + ilYaD(s.traite_le) + ', <a href="#" data-sig-rouvrir="' + esc(s.id) + '" style="color:inherit;">remettre en attente</a>)'; }).join(' · ') + '</div>';
         return h + '</div>';
