@@ -17,7 +17,7 @@ const dgReglages = (() => { try { const R = Object.assign({}, DG_DEFAUT, JSON.pa
 const dgSauver = () => { try { localStorage.setItem(DG_CLE, JSON.stringify(dgReglages)); } catch (e) { /* rien */ } };
 const DG_ZOOM = { proche: 2.4, moyenne: 1.8, loin: 1.3 }, DG_ELEV = { plongee: 0.9, normale: ELEV_DEPART, rasante: 0.4 };
 const DG_BOUTONS = { 'b-sort': 'sort', 'b-ulti': 'ulti', 'b-leg-coiffe': 'coiffe', 'b-leg-arme': 'arme', 'b-base30': 'b30', 'b-base60': 'b60', 'b-base90': 'b90' }; /* (b30, b60, b90 : les sorts de base des niveaux 30, 60 et 90, 15/12/2026) */
-const DG_PORTEE_LIBRE = 10, DG_SEUIL = 14, DG_RAYON = 52, DG_CADRE = 0.2; /* (une zone sans portee, l'ulti de zone : 5 cases autour du perso ; 14 px avant de viser ; l'anneau ; le cadre de la camera, 20 % de chaque cote) */
+const DG_PORTEE_LIBRE = 10, DG_TENU = 180 /* (ms : le bouton garde sans bouger, le cercle se montre) */, DG_SEUIL = 14, DG_RAYON = 52, DG_CADRE = 0.2; /* (une zone sans portee, l'ulti de zone : 5 cases autour du perso ; 14 px avant de viser ; l'anneau ; le cadre de la camera, 20 % de chaque cote) */
 const doigtActif = () => dgReglages.actif === 'toujours' || (dgReglages.actif === 'auto' && DOIGT); /* (tous les joueurs : au telephone par defaut, « Toujours » ou « Jamais » dans les Options) */
 const dg = { on: false, el: null, joy: null, marche: false, sort: null, oeil: null, zoomJeu: null, avant: null, t: performance.now(), fl: [], k: 0 };
 
@@ -92,7 +92,7 @@ function dgArmer(cle) { /* les memes refus qu'armerSort, sans le message de vise
 }
 const dgActifs = () => { const L = combat.monstres.filter((o) => o.etat === 'actif'), V = L.filter((o) => !invul(o)); return V.length ? V : L; }; /* (26/11/2026 : la visee automatique laisse de cote un boss invulnerable, le Chene Mou enracine, s'il y a autre chose a viser) */
 function dgPointAuto(v) { /* l'appui court : ou le sort part tout seul */
-  const pp = paysanMesh.position, L = dgActifs(); if (!L.length) return null; const d = (o) => Math.hypot(o.x - pp.x, o.z - pp.z), poids = (o) => (o.d.boss || o.d.demi ? 1.6 : 1);
+  const pp = paysanMesh.position, L = dgActifs(); if (!L.length) return null; const d = (o) => Math.hypot(o.x - pp.x, o.z - pp.z); if (v.proche) { const o = L.reduce((a, b) => (d(b) < d(a) ? b : a)); return new T.Vector3(o.x, o.m.position.y, o.z); } /* (la Bombe a retardement du Roublard : le monstre le plus proche, sans limite de distance, 20/12/2026) */ const poids = (o) => (o.d.boss || o.d.demi ? 1.6 : 1);
   if (v.ligne || v.cone) { const P = v.portee || PORTEE_PERCANTE, larg = (v.largeur || LARGEUR_PERCANTE) + 0.45; let best = null;
     L.filter((o) => d(o) <= P + 1).forEach((o) => { const ux = (o.x - pp.x) / (d(o) || 1), uz = (o.z - pp.z) / (d(o) || 1); let s = 0;
       L.forEach((m) => { const rx = m.x - pp.x, rz = m.z - pp.z, t = rx * ux + rz * uz; if (t < 0 || t > P + 0.5) return; if (v.cone ? Math.acos(Math.max(-1, Math.min(1, t / (Math.hypot(rx, rz) || 1)))) <= (v.ouv || 0.55) + 0.05 : Math.abs(rx * uz - rz * ux) <= larg) s += poids(m); });
@@ -117,13 +117,20 @@ function dgPointGlisse(v, nx, ny) { /* glisser : le petit rond dans l'anneau = l
   return new T.Vector3(x, pp.y, z);
 }
 function dgPlacerCroix() { const el = dg.el, e = dgEncoche(), c = dgDisp() === 'c'; const x = innerWidth - e.d - (c ? 70 : 32), y = c ? innerHeight - e.b - (document.querySelector('.combat-sort.base:not([hidden])') ? 300 : 178) : e.h + 118; /* (300 : au-dessus des sorts de base, 29zzz-sorts-base.js) */ /* (en A : a la place des boutons de camera, caches pendant la visee) */ el.croix.style.left = x + 'px'; el.croix.style.top = y + 'px'; return { x, y }; }
+/* LE DOIGT GARDE SUR LE BOUTON (31/12/2026, « j'aime bien rester appuyer sur la touche du sorts pour voir ou ca part et parfois ca se reajuste, et je relache a ce moment-la »,
+   Mathieu) : comme une touche tenue au clavier ou a la manette, le cercle se montre au bout de 0,18 s sans avoir a glisser, il suit la visee automatique, et le sort part au lacher.
+   Un sort sans visee (instant) part au lacher, comme avant */
+function dgOuvrirVise(s) { s.vise = true; const el = dg.el; el.anneau.style.left = s.x0 + 'px'; el.anneau.style.top = s.y0 + 'px'; el.anneau.style.width = el.anneau.style.height = (DG_RAYON * 2) + 'px'; el.anneau.hidden = false; el.tige.hidden = false; el.croix.hidden = false; s.croix = dgPlacerCroix(); dgId('hud').classList.add('dg-vise'); }
+function dgPeutViser(cle) { const c = combat, B = BOUTONS_SORT[cle]; return !!(c && !c.fin && c.deroute == null && B && !(B.dispo && !B.dispo()) && !(B.refus && B.refus()) && !((c[B.cd] || 0) > 0) && c.monstres.some((o) => o.etat === 'actif') && !B.visee().instant); } /* (sans message : ils viennent au lacher) */
+function dgTenirSort() { const s = dg.sort; if (!s) return; if (!s.vise) { if (performance.now() - s.t0 < DG_TENU || !dgPeutViser(s.cle)) return; const v = dgArmer(s.cle); if (!v || v === 'instant') return; s.tenu = true; dgOuvrirVise(s); }
+  if (s.tenu && visee && visee.bouton === s.cle) { const p = dgPointAuto(visee); if (p) visee.point = p; } }
 function dgBrancherSorts() {
   const z = dgId('combat-sorts');
   z.addEventListener('pointerdown', (e) => { if (!dg.on || dg.sort) return; const b = e.target.closest('.combat-sort'); if (!b || b.hidden || !DG_BOUTONS[b.id]) return; e.preventDefault();
-    dg.sort = { id: e.pointerId, cle: DG_BOUTONS[b.id], b, x0: e.clientX, y0: e.clientY, vise: false }; try { b.setPointerCapture(e.pointerId); } catch (er) { /* rien */ } b.classList.add('appui'); });
+    dg.sort = { id: e.pointerId, cle: DG_BOUTONS[b.id], b, x0: e.clientX, y0: e.clientY, vise: false, t0: performance.now(), tenu: false }; try { b.setPointerCapture(e.pointerId); } catch (er) { /* rien */ } b.classList.add('appui'); });
   z.addEventListener('pointermove', (e) => { const s = dg.sort; if (!s || e.pointerId !== s.id) return; const dx = e.clientX - s.x0, dy = e.clientY - s.y0;
-    if (!s.vise) { if (Math.hypot(dx, dy) < DG_SEUIL) return; const v = dgArmer(s.cle); if (!v || v === 'instant') { dgFinSort(); return; } s.vise = true; const el = dg.el;
-      el.anneau.style.left = s.x0 + 'px'; el.anneau.style.top = s.y0 + 'px'; el.anneau.style.width = el.anneau.style.height = (DG_RAYON * 2) + 'px'; el.anneau.hidden = false; el.tige.hidden = false; el.croix.hidden = false; s.croix = dgPlacerCroix(); dgId('hud').classList.add('dg-vise'); }
+    if (s.tenu && Math.hypot(dx, dy) < DG_SEUIL) return; s.tenu = false; /* (le doigt garde sans bouger : le cercle suit les monstres, dgTenirSort) */
+    if (!s.vise) { if (Math.hypot(dx, dy) < DG_SEUIL) return; const v = dgArmer(s.cle); if (!v || v === 'instant') { dgFinSort(); return; } dgOuvrirVise(s); }
     const l = Math.hypot(dx, dy), m = Math.min(l, DG_RAYON), kx = l ? dx / l * m : 0, ky = l ? dy / l * m : 0; dg.el.tige.style.left = (s.x0 + kx) + 'px'; dg.el.tige.style.top = (s.y0 + ky) + 'px';
     s.surCroix = Math.hypot(e.clientX - s.croix.x, e.clientY - s.croix.y) < 46; dg.el.croix.classList.toggle('sur', s.surCroix);
     if (visee && !s.surCroix) { const p = dgPointGlisse(visee, dx / DG_RAYON, dy / DG_RAYON); if (p) visee.point = p; } });
@@ -196,7 +203,7 @@ function dgMaj(dt) {
   const veut = !!(combat && !combat.fin && paysanMesh && lieu !== 'casino' && lieu !== 'cabane' && lieu !== 'dedans' && doigtActif());
   if (veut !== dg.on) { if (veut) dgEntrer(); else dgSortir(); }
   if (!dg.on) return;
-  dgMarcher(); dgCamera(dt);
+  dgMarcher(); dgTenirSort(); dgCamera(dt);
   if (dgReglages.joy !== 'flottant' && !dg.joy) { const c = dgCentreJoy(); dgPlacerJoy(c.x, c.y); }
   if ((dg.k = (dg.k + 1) % 2) === 0) { dgFleches(); if (performance.now() - (dg.tAl || 0) > 250) { dg.tAl = performance.now(); dgAlertes(); } } /* (22/12/2026, fluidite : la place des alertes, quatre fois par seconde) */
 }
@@ -220,7 +227,7 @@ function dgChoixHtml() { /* (tous les choix, sur leur page : ouvrirDoigt) */
     ch('Joystick', 'joy', [['fixe', 'Fixe'], ['flottant', 'Sous le doigt']]) + ch('Caméra', 'suivi', [['cadre', 'Avec un cadre'], ['centre', 'Toujours au centre'], ['libre', 'Libre']]) +
     ch('Distance', 'dist', [['actuelle', 'La mienne'], ['proche', 'Proche'], ['moyenne', 'Moyenne'], ['loin', 'Loin']]) + ch('Inclinaison', 'incl', [['plongee', 'Plongée'], ['normale', 'Normale'], ['rasante', 'Rasante']]) +
     ch('Quart de tour', 'tour', [[true, 'Oui'], [false, 'Non']]) + ch('Flèches vers les monstres cachés', 'fleches', [[true, 'Oui'], [false, 'Non']]) +
-    '<p class="dg-opt-p">Joystick à gauche. Sorts : appui court, il part tout seul ; glisser depuis le bouton pour placer le cercle ; lâcher sur la croix pour annuler.</p></div>';
+    '<p class="dg-opt-p">Joystick à gauche. Sorts : appui court, il part tout seul ; garder le doigt dessus pour voir où il va tomber ; glisser depuis le bouton pour placer le cercle ; lâcher sur la croix pour annuler.</p></div>';
 }
 /* UNE SEULE LIGNE DANS LES OPTIONS (15/11/2026, « ca c'est pareil, fais-le tenir sur une ligne sur laquelle tu cliques pour ensuite modifier les options de jeu », Mathieu) :
    le resume des reglages et un bouton « Regler », qui ouvre tous les choix sur leur page, avec un retour aux Options */
