@@ -27,7 +27,7 @@ async function photoJoueur(id, classe) {
   const F = c === 'roub' ? window.creerRaton : (window.FABRIQUES_REFAITS || {})[c]; if (!F) return null; const g = new T.Group(); g.position.set(900, -300, 900); scene.add(g); let I = null;
   const e = Object.assign({ perso: { classe: c, sexe: f ? 'f' : 'm', look: (t && t.look) || '', couleurs: couleursCoeq(id, t) }, equip: { coiffe: (t && t.coiffe) || null, cape: (t && t.cape) || null, arme: (t && t.arme) || null }, jets: {}, eveils: {} }, skinsCoeq(id));
   try { I = await F({ local: false, femme: f, cible: () => g, etat: () => e, couleurs: () => couleursCoeq(id, t), enCombat: () => false, aTerre: () => false, roub: () => true, cibleCombat: () => null }); const G = I && I.G; if (!G) return null;
-    const veutC = (e.apparat && e.apparat.coiffe) || e.equip.coiffe, veutK = (e.apparat && e.apparat.cape) || e.equip.cape; for (let k = 0; k < 24; k++) { const u = G.userData; if ((!veutC || u.coiffeSq || (u.coiffeInfo && u.coiffeInfo.absente)) && (!veutK || u.capeSq || (u.capeInfo && u.capeInfo.absente))) break; await attDG(150); } await attDG(200);
+    const veutC = (e.apparat && e.apparat.coiffe) || e.equip.coiffe, veutK = (e.apparat && e.apparat.cape) || e.equip.cape; for (let k = 0; k < 24; k++) { const u = G.userData; if ((!veutC || u.coiffeSq || (u.coiffeInfo && u.coiffeInfo.absente)) && (!window.CROCA_V3 || CROCA_V3.pret(G)) && (!veutK || u.capeSq || (u.capeInfo && u.capeInfo.absente))) break; await attDG(150); } await attDG(200);
     const src = window.photoPersoRefait(G); if (src) DG.photos[cle] = src; return src;
   } finally { try { if (I && I.fin) I.fin(); } catch (er) { /* rien */ } scene.remove(g); } }
 

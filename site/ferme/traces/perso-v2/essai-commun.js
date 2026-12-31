@@ -187,7 +187,7 @@
   let vuDepuis = 0, attendre = 0; const rates = {};   /* (une tenue dont la photo est refusee : on reessaie apres 10, 30 puis 90 s, et on n'y revient plus. 29/12/2026 : c'etait dix essais de suite, toutes les 2,5 s, un a-coup d'un dixieme de seconde a chaque fois sur une tablette) */
   setInterval(() => {   /* en jeu : la carte du perso refait, gardee pour l'accueil (le perso en place depuis 6 s au moins, hors combat) */
     if ((typeof enAccueil !== 'undefined' && enAccueil) || typeof S_ === 'undefined' || !S_ || !S_.perso || (typeof combat !== 'undefined' && combat)) { vuDepuis = 0; return; }
-    const G = persoSq(); if (!G || !pret(G) || G.userData.nomSq !== nomActuel()) { vuDepuis = 0; return; }
+    const G = persoSq(); if (!G || !pret(G) || (window.CROCA_V3 && !CROCA_V3.pret(G)) || G.userData.nomSq !== nomActuel()) { vuDepuis = 0; return; }
     if (!vuDepuis) vuDepuis = performance.now(); if (performance.now() - vuDepuis < 6000) return;
     const k = cleDe(G.userData.nomSq, S_.equip, S_); if (rates[k] > 3 || (rates[k] && performance.now() < attendre) || fraiche(k)) return;
     try { const src = photoCarte(G); if (src) { garder(k, src); if (!(typeof MODE_TEST !== 'undefined' && MODE_TEST) && G.userData.nomSq === nomDe(S_)) { const P = lireP(); P[clePartie(S_)] = k; localStorage.setItem(CLE_P, JSON.stringify(P)); } } else { rates[k] = (rates[k] || 0) + 1; attendre = performance.now() + 10000 * Math.pow(3, rates[k] - 1); } } catch (e) { console.warn('carte refaite', e); }   /* (la photo de cette partie, hors mode test : pas une tenue d'essai) */

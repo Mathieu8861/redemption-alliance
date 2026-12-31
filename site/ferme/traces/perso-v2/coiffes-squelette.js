@@ -370,7 +370,7 @@ window.coiffesSquelette = (() => {
       objet.add(k); morceaux++; });
     o.skeleton.bones[iT].add(objet); objet.updateMatrixWorld(true);
     d.plie = nomPerso === 'osa' || nomPerso === 'craElfe' || !!C.plie; plein(G); const ch = GARDE.on && d.csPlace && !d.fourrure && !/^(wabbitoreilles|appaureole|leg-docteur)$/.test(tr.k || cle) ? garder(G, d, C, objet, o.skeleton.boneInverses[iT].clone().multiply(o.bindMatrix).multiply(vf.M.clone().invert()), tr.k || cle) : rentrer(G, d, C);
-    G.userData.coiffeSq = { cle, objet, dos: C.dos || null }; dosPoser(G); return { cle, morceaux, cheveux: ch.cheveux, rentres: ch.bouges, cornes: ch.cornes, frange: ch.frange, diagBL: ch.diagBL, nbCornes: ch.nbCornes, cacher: ch.cacher, retrouves: vf.n + '/' + vf.vus, ajustement: C.ajustement, mesures: C.mesures };
+    G.userData.coiffeSq = { cle, objet, dos: C.dos || null }; if (cle === 'leg-croc' && window.CROCA_V3) CROCA_V3.suivre(G); /* (31/12/2026 : le nouveau heaume sur tout perso fabrique, 29zzzzzb) */ dosPoser(G); return { cle, morceaux, cheveux: ch.cheveux, rentres: ch.bouges, cornes: ch.cornes, frange: ch.frange, diagBL: ch.diagBL, nbCornes: ch.nbCornes, cacher: ch.cacher, retrouves: vf.n + '/' + vf.vus, ajustement: C.ajustement, mesures: C.mesures };
   }
   /* de l'objet porte (« bouftou-coiffe~1 », « leg-bworker ») a la cle du fichier */
   function cleEquip(id) {
