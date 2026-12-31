@@ -43,6 +43,7 @@ setInterval(() => { try {
   if (compteMoi()) gagnerOgrines(20000, 'cadeau de Ror', 'don-20000-2026-12-31'); /* (31/12/2026, « rajoute-moi sur ma partie 20 000 pépites », Mathieu ; une seule fois, son compte seulement) */
   if (COMPTES_AVANT.slice(0, 2).includes(enLigneSv.compte)) gagnerOgrines(1000, 'cadeau de Ror', 'don-1000-2026-12-29'); /* (29/12/2026, « oui, 1 000 », Mathieu : Mirabelle essaie la boutique ; 30/12, « donne 1000 pepites a dinomight aussi » ; une seule fois pour tout le compte. Un compte ajoute plus tard ne les a pas) */
   if (enLigneSv.compte === COMPTES_AVANT[1]) { retirerPacksEssai(); gagnerOgrines(1500, 'cadeau de Ror', 'don-1500-2026-12-30'); } /* (« redonne 1500 pepites a dino », Mathieu, 30/12/2026 : toujours apres la reprise des packs, une seule fois) */
+  if (enLigneSv.compte && !compteMoi() && enLigneSv.compte !== COMPTES_AVANT[1] && secReel() < Date.UTC(2027, 1, 1) / 1000) gagnerOgrines(1500, 'cadeau de la mise à jour 1.7.0', 'don-1500-maj-1-7-0'); /* (31/12/2026, « offre 1500 pépites à tout le monde aussi, sauf dino et moi », Mathieu : une seule fois par compte, pour ceux qui jouent avant le 1er février) */
 } catch (e) { /* rien */ } }, 2000);
 
 /* CE QUI EST PAYE EN PEPITES EST AU COMPTE (29/12/2026, « oui, pour tous », Mathieu, a « tes achats en pepites : pour tous tes persos ? ») : S_.ogr.achats = { skins: {k: 1}, chateaux: {k: 1},

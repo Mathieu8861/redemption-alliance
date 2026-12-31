@@ -1,5 +1,12 @@
 [
  {
+  "cle": "2026-12-31",
+  "date": "31 DÉC.",
+  "titre": "Mise à jour 1.7.0 : le Sacrieur et l'Enutrof arrivent",
+  "resume": "2 nouvelles classes, tous les persos et monstres refaits, nouvelle île, boutique, succès et vague 111",
+  "image": "maj/img/2026-12-31-lanceur.webp"
+ },
+ {
   "cle": "2026-12-21",
   "date": "21 DÉC.",
   "titre": "Les Kannibouls calmés",
@@ -12,12 +19,5 @@
   "titre": "Mise à jour 1.6.0 : l'Arène de Noël et tes héros refaits",
   "resume": "Héros refaits, le Roublard, 3 sorts par classe, l'Arène de Noël à plusieurs et ses cadeaux",
   "image": "maj/img/2026-12-18-noel-arene.webp"
- },
- {
-  "cle": "2026-12-14",
-  "date": "14 DÉC.",
-  "titre": "Le Craqueleur Légendaire plus solide",
-  "resume": "Ses cristaux bleus ne se tordent plus",
-  "image": "maj/img/carte-craq-legendaire.webp"
  }
 ]

@@ -109,7 +109,7 @@ function pointSol(ev) { /* le point du sol sous la souris : la case touchee, sin
   const q = new T.Vector3(); return ray.ray.intersectPlane(solPlan, q) ? q : null;
 }
 function viser(v) {
-  const pp = paysanMesh.position, c = (combat.cible && combat.cible.etat === 'actif' && !combat.cible.ancre && !combat.cible.faible) ? combat.cible : plusProcheMonstre(pp); /* (pas sur un monstre invulnerable s'il y en a un autre, 26/11/2026) */
+  const pp = paysanMesh.position, c = (combat.cible && combat.cible.etat === 'actif' && !invul(combat.cible)) ? combat.cible : plusProcheMonstre(pp); /* (pas sur un monstre invulnerable s'il y en a un autre, 26/11/2026) */
   visee = Object.assign(v, { point: c ? new T.Vector3(c.x, c.m.position.y, c.z) : pp.clone().add(new T.Vector3(Math.sin(paysanMesh.rotation.y) * 3, 0, Math.cos(paysanMesh.rotation.y) * 3)) });
   toast(v.cone ? (v.texte || 'Vise : le souffle part vers la souris.') + ' Clique pour lancer (clic droit pour annuler).' : v.ligne ? (v.cle === 'royal' ? (classeDe() === 'cra' ? 'Vise : tu files en ligne droite vers la souris. Clique pour le dash (clic droit pour annuler).' : 'Vise : tu fonces en ligne droite vers la souris. Clique pour charger (clic droit pour annuler).') : v.cle === 'chafer' ? 'Vise : la lance part en ligne droite vers la souris. Clique pour la jeter (clic droit pour annuler).' : v.cle === 'craq' ? 'Vise : la faille part en ligne droite vers la souris. Clique pour fendre le sol (clic droit pour annuler).' : 'Vise : la flèche part en ligne droite vers la souris. Clique pour tirer (clic droit pour annuler).') : v.rayon < 1 ? 'Vise un monstre et clique (clic droit pour annuler).' : 'Place le cercle avec la souris, clique pour lancer (clic droit pour annuler).', 'or');
 }
@@ -934,8 +934,8 @@ const GEO_ORBE_TETE = new T.SphereGeometry(0.2, 12, 8), MAT_ORBE_TETE = new T.Me
 function cibleTeteOsa(c0, info) {
   if (!osaRefonte()) return c0.monstres.filter((o) => o.etat === 'actif' && Math.hypot(o.x - info.x, o.z - info.z) < TETES_OSA.portee + 0.3 * (o.d.ombre || 1)).sort((p1, p2) => Math.hypot(p1.x - info.x, p1.z - info.z) - Math.hypot(p2.x - info.x, p2.z - info.z))[0]; /* (la regle d'avant) */
   const pp = paysanMesh.position, aP = (o) => o.etat === 'actif' && !(o.fume > 0) && Math.hypot(o.x - info.x, o.z - info.z) < porteeTeteOsa() + 0.3 * (o.d.ombre || 1) && (typeof memeEtageLabo !== 'function' || memeEtageLabo(o));
-  const pr = plusProcheMonstre(pp); if (pr && aP(pr) && !pr.ancre && !pr.faible) return pr; /* (le plus proche du porteur) */
-  const L = c0.monstres.filter(aP); if (!L.length) return null; const V = L.filter((o) => !o.ancre && !o.faible); /* (un monstre invulnerable passe apres les autres) */
+  const pr = plusProcheMonstre(pp); if (pr && aP(pr) && !invul(pr)) return pr; /* (le plus proche du porteur) */
+  const L = c0.monstres.filter(aP); if (!L.length) return null; const V = L.filter((o) => !invul(o)); /* (un monstre invulnerable passe apres les autres) */
   return (V.length ? V : L).sort((a, b) => a.pv - b.pv)[0]; /* (sinon le plus faible a portee) */
 }
 function orbeTeteOsa(info, cib, dg, c1) { /* l'orbe maudit : de la gueule de la tete au monstre */

@@ -95,7 +95,7 @@ const RM_FACULTATIFS = (d) => [(d.charge || d.pique) && ['chargePrepa', d.boss ?
   d.ralentit && ['ralentitX', SOUTIEN_MONSTRE.lenteur], d.soigne && !d.soinZone && ['soinPct', SOUTIEN_MONSTRE.soin], d.soigne && !d.soinZone && ['soinBoss', SOUTIEN_MONSTRE.soinBoss], d.soigne && !d.soinZone && ['soinR', SOUTIEN_MONSTRE.soinR],
   d.galvanise && ['galvaVit', SOUTIEN_MONSTRE.galvaVit], d.galvanise && ['galvaCoups', SOUTIEN_MONSTRE.galvaCoups], d.galvanise && ['galvaR', SOUTIEN_MONSTRE.galvaR], d.galvanise && ['galvaDuree', SOUTIEN_MONSTRE.galvaT],
   d.protege && ['protegeX', SOUTIEN_MONSTRE.protege], d.pierre && ['pierreX', SOUTIEN_MONSTRE.pierre], d.pierre && ['pierreT', SOUTIEN_MONSTRE.pierreT],
-  d.carapace && ['carapaceX', SOUTIEN_MONSTRE.carapace], d.carapace && ['carapaceT', SOUTIEN_MONSTRE.carapaceT], d.revit && ['revitPv', SOUTIEN_MONSTRE.revitPv],
+  d.carapace && ['carapaceX', SOUTIEN_MONSTRE.carapace], d.carapace && ['carapaceT', SOUTIEN_MONSTRE.carapaceT], d.revit && !d.zombie && ['revitPv', SOUTIEN_MONSTRE.revitPv],
   Array.isArray(d.poison) && ['poison.0', d.poison[0]], Array.isArray(d.poison) && ['poison.1', d.poison[1]], Array.isArray(d.poisonFixe) && ['poisonFixe.0', d.poisonFixe[0]], Array.isArray(d.poisonFixe) && ['poisonFixe.1', d.poisonFixe[1]],
   rmSimple(d.frenesie) && d.frenesie.R && ['frenesie.vit', SOUTIEN_MONSTRE.galvaVit], rmSimple(d.frenesie) && d.frenesie.R && ['frenesie.cad', SOUTIEN_MONSTRE.galvaCoups], /* (les chiffres des sorts de soutien, 21-combat.js SOUTIEN_MONSTRE, 10/12/2026) */
   d.rage && ['rageSeuil', RAGE_BOSS.seuil], d.rage && ['rageCoups', RAGE_BOSS.coups], d.rage && ['rageSorts', RAGE_BOSS.sorts], /* (la rage et les renforts, 05/12/2026 : 20-monstres.js, RAGE_BOSS, nbRenforts) */

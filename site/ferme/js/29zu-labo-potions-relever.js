@@ -432,7 +432,7 @@ function memeEtageLabo(o) { try { if (typeof lieu === 'undefined' || lieu !== 'd
     const oR = o.lab.mode === 'rampe', pR = P.mode === 'rampe'; if (!oR && !pR) return true; if (oR !== pR) return false; return Math.abs(oy - py) < seuil; } catch (e) { return true; } }
 { const ppmE = plusProcheMonstre; plusProcheMonstre = function (p, max) { if (typeof lieu === 'undefined' || lieu !== 'donjon' || !combat) return ppmE.apply(this, arguments);
     let best = null, bd = max || Infinity, invu = null, bdI = max || Infinity;
-    combat.monstres.forEach((o) => { if (o.etat !== 'actif' || o.fume > 0 || !memeEtageLabo(o)) return; const d = Math.hypot(o.x - p.x, o.z - p.z); if (o.ancre || o.faible) { if (d < bdI) { bdI = d; invu = o; } return; } if (d < bd) { bd = d; best = o; } });
+    combat.monstres.forEach((o) => { if (o.etat !== 'actif' || o.fume > 0 || !memeEtageLabo(o)) return; const d = Math.hypot(o.x - p.x, o.z - p.z); if (invul(o)) { if (d < bdI) { bdI = d; invu = o; } return; } if (d < bd) { bd = d; best = o; } });
     return best || invu; }; }
 function plafondRampe(o) { try { if (o.troncon != null) return angleRampe(LABO.PORTES[Math.min(o.troncon, LABO.PORTES.length - 1)]) + 0.25; if (o.camp != null) return angleRampe(LABO.PORTES[0]) + 0.25; } catch (e) { /* rien */ } return 99; }
 /* PAS DE LIMITE DE LA SEMAINE PENDANT L'ESSAI A PLUSIEURS (29/11/2026, Mathieu : « redonne 10 acces a Mada pour le labo ») : dans l'essai (MULTI.essai, rien n'est

@@ -585,6 +585,6 @@ else if (typeof entrerModeTest === 'function') { const emtRoub = entrerModeTest;
    proche de nous par defaut », Mathieu) : les ultis lances (la bombe, la grenade) partent vises sur le monstre le plus proche du perso, plus sur la cible du moment */
 { const viserRoubR = viser; viser = function (v) { viserRoubR.apply(this, arguments);
   if (classeDe() !== 'roub' || !visee || visee !== v || v.quoi !== 'ulti' || v.id === 'mono' || !combat) return;
-  const pp = paysanMesh.position, ok = combat.monstres.filter((o) => o.etat === 'actif' && !o.ancre && !o.faible), L = ok.length ? ok : combat.monstres.filter((o) => o.etat === 'actif');
+  const pp = paysanMesh.position, ok = combat.monstres.filter((o) => o.etat === 'actif' && !invul(o)), L = ok.length ? ok : combat.monstres.filter((o) => o.etat === 'actif');
   let m = null, d = Infinity; L.forEach((o) => { const e = Math.hypot(o.x - pp.x, o.z - pp.z); if (e < d) { d = e; m = o; } });
   if (m) visee.point = new T.Vector3(m.x, m.m.position.y, m.z); }; }
