@@ -4,7 +4,7 @@
    - le depart : le chef du groupe lance l'Arene de Noel (fenetre de l'Arene, ou l'onglet Groupe des Contacts) quand tous les membres sont sur leur ferme et prets ;
      tout le groupe part avec la carte enneigee (MULTI.genre = 'arene' : le labo a plusieurs suit alors l'Arene, lieuGroupe, 29zr) ;
    - le jeu du chef fait foi, comme au labo : ses monstres, leurs coups, les zones ; les autres voient ses monstres et lui envoient leurs coups ;
-   - les vagues : le chef dit quand une vague est tenue ('nt') ; chacun a ses gains, ses cartes de bonus toutes les 5 vagues, son entracte, ses pots et ses repas ;
+   - les vagues : le chef dit quand une vague est tenue ('nt') ; chacun a ses gains, son entracte (la carte de bonus des 5 vagues : le chef choisit pour tous, 31/12/2026, voir LA CARTE DU GROUPE), ses pots et ses repas ;
      la vague suivante attend que tout le monde soit pret ('np', NOEL_M.attente au plus) ;
    - la vie des monstres monte avec le nombre de joueurs (NOEL_M.vie par joueur en plus, a regler avec Mathieu) ;
    - a terre : un allie qui reste 3 s pres de toi te releve (29zu), sinon une seule fois tout seul ; tout le groupe a terre : fin de la partie pour tous ;
@@ -98,6 +98,7 @@ setInterval(() => { try { const c = combat; if (!c || c.fin || !c.attenteGroupe 
     if (P && !dup && P.k === 'fin' && inviteMulti() && combatNoel()) { if (P.s) MULTI_C.sVu[P.s] = 1; finNoelRecue(P.f ? 'Ton chef a quitté l\'Arène de Noël : fin de la partie.' : 'Fin de la partie.'); return; }
     const r = reN.apply(this, arguments); if (dup || !P) return r;
     try { if (P.k === 'np' && MULTI.role === 'chef' && noelGroupe() && P.id) /* (pas chefMulti : un invite arrive parfois dans l'arene avant le chef, son « pret » tombait alors avant le combat du chef et se perdait, 18/12) */ NOEL_M.prets[P.id] = Math.max(NOEL_M.prets[P.id] || 0, +P.n || 0);
+      else if (P.k === 'nca' && inviteMulti() && combatNoel()) recevoirCarteM(P);
       else if (P.k === 'nt' && inviteMulti() && combatNoel()) { const c = combat; c.arene.k = +P.n || c.arene.k; NOEL_M.applique = true; try { vagueAreneTenue(c); } finally { NOEL_M.applique = false; } }
       else if (P.k === 'nfin' && inviteMulti() && combatNoel()) finNoelRecue(P.d ? 'Tout le groupe est à terre : fin de la partie.' : 'Ton chef a quitté l\'Arène de Noël : fin de la partie.'); } catch (e) { console.warn('Arène de Noël, événement', e); }
     return r; }; }
@@ -131,7 +132,7 @@ function voieNoelMulti() {
 { const oaM = ouvrirArene; ouvrirArene = function () { const r = oaM.apply(this, arguments); try { const v = document.querySelector('#carte .noel-multi'); if (v) v.insertAdjacentHTML('beforeend', voieNoelMulti()); } catch (e) { /* rien */ } return r; }; }
 document.addEventListener('click', (e) => { const b = e.target && e.target.closest ? e.target.closest('[data-noel-contacts]') : null; if (b) { e.stopPropagation(); ouvrirContacts('groupe'); } }, true);
 { const vgN = vueGroupe; vueGroupe = function () { const h = vgN.apply(this, arguments); try { if (!noelOuvert()) return h; const b = blocNoelGroupe(); if (!b) return h;
-    return h + '<div class="hdv-section">🎄 L\'Arène de Noël à plusieurs</div><p class="hdv-aide">Dès le niveau ' + NOEL_JEU.niv + ', de 2 à 5 joueurs : les vagues de l\'Arène sur la grande carte enneigée, une carte de bonus toutes les 5 vagues pour chacun, et des cadeaux pour chacun. Les monstres ont la force moyenne du groupe : pour vous, celle de la vague ' + forceGroupe() + '. Un allié qui reste 3 s près de toi te relève.</p>' + b; } catch (e) { return h; } }; }
+    return h + '<div class="hdv-section">🎄 L\'Arène de Noël à plusieurs</div><p class="hdv-aide">Dès le niveau ' + NOEL_JEU.niv + ', de 2 à 5 joueurs : les vagues de l\'Arène sur la grande carte enneigée, une carte de bonus toutes les 5 vagues, choisie par le chef pour tout le groupe, et des cadeaux pour chacun. Les monstres ont la force moyenne du groupe : pour vous, celle de la vague ' + forceGroupe() + '. Un allié qui reste 3 s près de toi te relève.</p>' + b; } catch (e) { return h; } }; }
 document.addEventListener('click', (e) => { const b = e.target && e.target.closest ? e.target.closest('[data-noel-groupe]') : null; if (b) { e.stopPropagation(); lancerNoelGroupe(); } }, true);
 { const st = document.createElement('style'); st.textContent = '.noel-groupe{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:-4px 0 12px}.noel-groupe small{color:#ffd27a}'; document.head.appendChild(st); }
 
@@ -141,3 +142,48 @@ const NOEL_RENDU = { jour: 'Fri Dec 18 2026', cle: 'rendu1812', comptes: ['9a671
 setInterval(() => { try { if (!S_ || !S_.perso || combat || !enLigneSv.compte /* (le compte n'est rempli qu'en ligne) */ || !NOEL_RENDU.comptes.includes(enLigneSv.compte)) return;
   const n = S_.areneNoel; if (!n || n.jour !== NOEL_RENDU.jour || !n.faite || n[NOEL_RENDU.cle] || (n.record || 0) > 0) return;
   n.faite = false; n[NOEL_RENDU.cle] = true; sauver(); toast('🎄 Ton entrée de l\'Arène de Noël t\'est rendue : la partie à plusieurs n\'avait pas démarré.', 'or'); } catch (e) { /* rien */ } }, 3000);
+
+/* LA CARTE DU GROUPE (31/12/2026, « il faudrait que le chef decide pour tout le monde, mais tout le monde voit l'affichage des cartes et qu'ils voient que le chef selectionne la carte », Mathieu ; avant, chacun tirait
+   et choisissait les siennes) : le chef tire trois cartes, les envoie a tous (nca : n la vague, L les cartes, v celle qu'il vise, p celle qu'il prend) ; son nom suit la carte visee chez les invites ; la carte prise s'allume
+   chez tout le monde, puis chacun la recoit. Le message repart toutes les 2 s : un invite en retard rattrape. Un chef a l'ancienne version n'envoie rien : au bout de 8 s, l'invite choisit seul, comme avant. */
+const CARTE_M = { n: 0, L: null, v: -1, p: null, faite: 0, tp: 0, t0: 0, seul: 0, montre: 1500 };
+const carteGroupe = () => { const c = combat; return !!(c && !c.fin && c.arene && c.arene.noel && noelGroupe()); };
+const nomChefM = () => (MULTI.role === 'chef' ? pseudoMulti() : (MULTI.presents[MULTI.chefId] || {}).pseudo) || 'Ton chef';
+const messageCarteM = () => ({ k: 'nca', n: CARTE_M.n, L: CARTE_M.L, v: CARTE_M.v, p: CARTE_M.p });
+const redireCarteM = () => envoyerMulti('evt', Object.assign(messageCarteM(), { s: String(MULTI.moi || '').slice(0, 6) + ':c' + (++MULTI_C.sEvt) }));
+{ const tb = tirerBonusArene; tirerBonusArene = function () { let L = tb.apply(this, arguments); if (!carteGroupe()) return L;
+    if (MULTI.role !== 'chef') { const n = combat.arene.tenues; if (CARTE_M.n === n && CARTE_M.L) return CARTE_M.L.slice(); Object.assign(CARTE_M, { t0: horlogeJeu.reel() }); return L; }
+    for (let i = 0; i < 20 && L.some((id) => BONUS_ARENE[id].requiert); i++) L = tb.apply(this, arguments); /* (pas de carte qui demande une piece legendaire ou un ulti : un equipier ne l'a peut-etre pas) */
+    Object.assign(CARTE_M, { n: combat.arene.tenues, L: L.slice(), v: -1, p: null, tp: 0 }); evtMulti(messageCarteM()); return L; }; }
+function recevoirCarteM(P) { if (!(P.n >= CARTE_M.n) || !Array.isArray(P.L)) return; const L = P.L.filter((id) => BONUS_ARENE[id]), neuf = P.n !== CARTE_M.n; if (!L.length) return;
+  Object.assign(CARTE_M, { n: P.n, L, v: P.v == null ? -1 : P.v, p: P.p && BONUS_ARENE[P.p] ? P.p : neuf ? null : CARTE_M.p }); suivreCarteM(); }
+/* chez l'invite : les cartes du chef a la place des siennes, puis sa carte */
+function suivreCarteM() { const c = combat; if (!carteGroupe() || MULTI.role !== 'invite' || CARTE_M.faite >= CARTE_M.n || c.arene.tenues !== CARTE_M.n) return; const A = c.arene;
+  if (A.choix && CARTE_M.seul !== CARTE_M.n && A.choix.join() !== CARTE_M.L.join()) { A.choix = CARTE_M.L.slice(); A.choixVu = false; if (c.entracte) ouvrirEntracte(); }
+  if (CARTE_M.p && !CARTE_M.tp) { CARTE_M.tp = horlogeJeu.reel(); try { son('niveau'); } catch (e) { /* rien */ } } peindreCarteM(); }
+function donnerCarteM() { const c = combat, id = CARTE_M.p, n = CARTE_M.n; CARTE_M.faite = n; CARTE_M.tp = 0; if (!carteGroupe() || !id) return; NOEL_M.donne = true;
+  try { if (c.entracte && c.arene.choix) { if (!c.arene.choix.includes(id)) c.arene.choix = [id]; prendreBonusArene(id); }
+    else if (c.arene.choix) { const b = c.arene.bonus = c.arene.bonus || {}; b[id] = (b[id] || 0) + 1; c.arene.choix = null; if (id === 'vita') { const plus = Math.round(c.pvMax * 0.1); c.pvMax += plus; c.pv += plus; } c.p11 = null; toast('Carte du groupe : ' + BONUS_ARENE[id].nom + ' (' + effetCarte(BONUS_ARENE[id]) + ').', 'or'); } } finally { NOEL_M.donne = false; } }
+{ const pr = prendreBonusArene; prendreBonusArene = function (id) { const c = combat; if (!carteGroupe() || NOEL_M.donne || (MULTI.role === 'invite' && CARTE_M.seul === c.arene.tenues)) return pr.apply(this, arguments);
+    if (MULTI.role === 'invite') { toast('C\'est ' + nomChefM() + ' qui choisit la carte du groupe.'); return; }
+    if (!c.arene.choix || !c.arene.choix.includes(id) || CARTE_M.p) return; CARTE_M.p = id; CARTE_M.v = CARTE_M.L.indexOf(id); CARTE_M.tp = horlogeJeu.reel(); evtMulti(messageCarteM()); try { son('niveau'); } catch (e) { /* rien */ } peindreCarteM(); }; }
+/* ce qui se voit : le titre, le nom du chef sur la carte visee, la carte prise */
+function peindreCarteM() { const c = combat; if (!carteGroupe() || modaleOuverte !== 'entracte' || !c.arene.choix || (MULTI.role === 'invite' && CARTE_M.seul === c.arene.tenues)) return; const inv = MULTI.role === 'invite', R = document.querySelector('#modale .bca-rang'); if (!R) return; const nom = echapper(nomChefM());
+  const ti = R.previousElementSibling; if (ti && ti.classList.contains('hdv-section')) { const x = CARTE_M.p ? 'La carte du groupe : ' + BONUS_ARENE[CARTE_M.p].nom : inv ? nom + ' choisit la carte du groupe' : 'Choisis la carte de tout le groupe'; if (ti.innerHTML !== x) ti.innerHTML = x; }
+  const bt = document.querySelector('#modale [data-entracte-suite]'); if (bt && bt.disabled) { const x = inv ? 'Ton chef choisit la carte' : 'Choisis d\'abord la carte'; if (bt.textContent !== x) bt.textContent = x; }
+  const ph = [...document.querySelectorAll('#modale p.hdv-aide')].find((e) => e.innerHTML.includes('choisis ta carte, ')); if (ph) ph.innerHTML = ph.innerHTML.replace('choisis ta carte, ', inv ? '' : 'choisis la carte du groupe, ');
+  if (inv && (CARTE_M.p || CARTE_M.v >= 0) && CARTE_M.montree !== CARTE_M.n) { CARTE_M.montree = CARTE_M.n; try { R.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { /* rien */ } } /* (les cartes sont sous le coffre du boss : elles viennent a l'ecran quand le chef s'en occupe) */
+  [...R.children].forEach((e, i) => { const pris = CARTE_M.p && CARTE_M.L[i] === CARTE_M.p, vise = !CARTE_M.p && inv && CARTE_M.v === i; e.classList.toggle('bca-invite', inv || !!CARTE_M.p); e.classList.toggle('bca-prise', !!pris); e.classList.toggle('bca-non', !!CARTE_M.p && !pris); e.classList.toggle('bca-vise', vise);
+    let q = e.querySelector('.bca-qui'); if (pris || vise) { if (!q) { q = document.createElement('span'); q.className = 'bca-qui'; q.textContent = nomChefM(); e.appendChild(q); } } else if (q) q.remove(); }); }
+{ const oe = ouvrirEntracte; ouvrirEntracte = function () { const r = oe.apply(this, arguments); try { peindreCarteM(); } catch (e) { console.warn('Carte du groupe', e); } return r; }; }
+/* la carte que le chef vise (souris, manette ou clavier) */
+{ let der = 0, att_ = null; const viser = (e) => { if (!carteGroupe() || MULTI.role !== 'chef' || CARTE_M.p || modaleOuverte !== 'entracte') return; const b = e.target && e.target.closest ? e.target.closest('.bca-rang [data-bonus-arene]') : null, v = b ? [...b.parentNode.children].indexOf(b) : -1; if (v < 0 || v === CARTE_M.v) return; CARTE_M.v = v;
+    const t = horlogeJeu.reel(); clearTimeout(att_); if (t - der > 180) { der = t; redireCarteM(); } else att_ = setTimeout(() => { der = horlogeJeu.reel(); if (carteGroupe() && !CARTE_M.p) redireCarteM(); }, 190); };
+  document.addEventListener('pointerover', viser, true); document.addEventListener('focusin', viser, true); }
+setInterval(() => { try { if (!carteGroupe()) { if (CARTE_M.n && !(combat && !combat.fin)) Object.assign(CARTE_M, { n: 0, L: null, v: -1, p: null, faite: 0, tp: 0, seul: 0, montree: 0 }); return; } const c = combat, t = horlogeJeu.reel();
+  if (CARTE_M.tp && t - CARTE_M.tp > CARTE_M.montre) { donnerCarteM(); return; }
+  if (MULTI.role === 'invite' && c.entracte && c.arene.choix) { if (CARTE_M.n === c.arene.tenues) suivreCarteM(); else if (CARTE_M.t0 && t - CARTE_M.t0 > 8000 && CARTE_M.seul !== c.arene.tenues) { CARTE_M.seul = c.arene.tenues; ouvrirEntracte(); } } } catch (e) { console.warn('Carte du groupe', e); } }, 200);
+setInterval(() => { try { const c = combat; if (carteGroupe() && MULTI.role === 'chef' && CARTE_M.n && CARTE_M.L && (c.entracte || c.attenteGroupe) && CARTE_M.n === c.arene.tenues) redireCarteM(); } catch (e) { /* rien */ } }, 2000);
+{ const st = document.createElement('style'); st.textContent = '.bca{transition:transform .22s,opacity .3s,filter .3s}.bca.bca-invite{pointer-events:none;cursor:default}.bca.bca-vise{transform:translateY(-.6em) rotate(-1.2deg)}.bca.bca-vise .bca-face:first-child{box-shadow:0 .36em 0 var(--bord),0 1.4em 2em rgba(59,42,26,.32),0 0 0 .3em rgba(255,214,90,.75)}' +
+  '.bca.bca-prise{transform:translateY(-.5em) scale(1.03);z-index:3}.bca.bca-prise .bca-face:first-child{box-shadow:0 .36em 0 #6e4a10,0 0 0 .34em #ffd65a,0 0 2.4em .7em rgba(255,200,70,.7)}.bca.bca-non{opacity:.34!important;filter:saturate(.35)}' +
+  '.bca-qui{position:absolute;bottom:-1.75em;left:50%;transform:translateX(-50%);z-index:5;max-width:112%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#ffd65a;color:#3b2a1a;border:.16em solid #3b2a1a;border-radius:.8em;font:400 1.02em/1 var(--f-titre);padding:.36em .7em}'; document.head.appendChild(st); }
