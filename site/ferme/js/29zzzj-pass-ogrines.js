@@ -40,6 +40,7 @@ setInterval(() => { try {
   Object.keys(PASS.gains.succes).map(Number).forEach((L) => { if (N >= L && !Sc[L]) { Sc[L] = true; gagnerOgrines(PASS.gains.succes[L], 'niveau ' + L + ' atteint avec ' + (S_.perso.nom || 'ce perso')); } });
   const J = S_.jour; if (J && J.coffre && J.date) gagnerOgrines(PASS.gains.defis, 'défis du jour faits', 'defis:' + J.date);
   if (compteMoi()) gagnerOgrines(1000, 'cadeau de Ror', 'don-1000-2026-12-21'); /* (21/12/2026, « donne moi 1000 ogrines », Mathieu ; une seule fois, son compte seulement) */
+  if (compteMoi()) gagnerOgrines(20000, 'cadeau de Ror', 'don-20000-2026-12-31'); /* (31/12/2026, « rajoute-moi sur ma partie 20 000 pépites », Mathieu ; une seule fois, son compte seulement) */
   if (COMPTES_AVANT.slice(0, 2).includes(enLigneSv.compte)) gagnerOgrines(1000, 'cadeau de Ror', 'don-1000-2026-12-29'); /* (29/12/2026, « oui, 1 000 », Mathieu : Mirabelle essaie la boutique ; 30/12, « donne 1000 pepites a dinomight aussi » ; une seule fois pour tout le compte. Un compte ajoute plus tard ne les a pas) */
   if (enLigneSv.compte === COMPTES_AVANT[1]) { retirerPacksEssai(); gagnerOgrines(1500, 'cadeau de Ror', 'don-1500-2026-12-30'); } /* (« redonne 1500 pepites a dino », Mathieu, 30/12/2026 : toujours apres la reprise des packs, une seule fois) */
 } catch (e) { /* rien */ } }, 2000);

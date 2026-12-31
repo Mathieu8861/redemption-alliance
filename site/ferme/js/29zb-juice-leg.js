@@ -45,7 +45,7 @@ function coupLegJuicy(mo) {
   if (rang <= JL.max) {
     emettre(FX_VIF, F ? F.gerbe : JL.gerbe, { x: q.x, y: q.y, z: q.z, r: 0.08, v: [d.x * (F ? 8 : 6), F ? 2 : 1.4, d.z * (F ? 8 : 6)], dv: F ? 3.2 : 2.6, vie: [0.16, F ? 0.42 : 0.34], taille: [F ? 0.13 : 0.09, 0.02], c: ['#ffffff', '#ffe9b0', c, c], grav: 8, frein: 2.4, etire: F ? 0.07 : 0.05 });
     if (F) { etoileImpact(q, rang === 1 ? F.etoile * 1.25 : F.etoile, c); const ys = solA(mo.x, mo.z); onde(mo.x, ys + 0.05, mo.z, 0.6 + 0.35 * (mo.d && mo.d.ombre || 1), c, 0.3, 0.8); } }
-  if (maintenant - LEG_SON_T >= JL.son) { LEG_SON_T = maintenant; son('impactFleche', undefined, rang === 1 ? (F ? 3 : 1.5) : 0, -450 + hasardCents(140)); }
+  if (maintenant - LEG_SON_T >= JL.son) { LEG_SON_T = maintenant; if (classeDe() !== 'sacri') son('impactFleche', undefined, rang === 1 ? (F ? 3 : 1.5) : 0, -450 + hasardCents(140)); }
   if (L && !L.premier) { L.premier = true; if (combat.monstres.filter((o) => o.etat === 'actif').length <= JL.horde) { arretImage(F ? F.arret : JL.arret); if (F) secousse(0.08, 0.16); } }
   if (tue && mo.d && (mo.d.boss || mo.d.demi)) { arretImage(JC.arretBoss); secousse(0.12, 0.22); etoileImpact(q, 1.2, '#ffffff'); }
 }

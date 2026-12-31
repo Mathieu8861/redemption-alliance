@@ -213,6 +213,9 @@ const SONS = {
     swish(t, 0.16, 2600, 1400, 0.65); const ti = t + 0.13, g = G(0, busSons), lp = F('lowpass', 1200, 1, g); bruit(ti, 0.06, lp); env(g, ti, 0.002, 0.005, 0.06, 1.0);
     [[1850, 0.12], [2710, 0.08], [3980, 0.05], [5230, 0.03]].forEach(([f, a]) => { const gm = G(0, busSons); osc('sine', f, ti, 0.5, gm); env(gm, ti, 0.002, 0, 0.45, a); });
   },
+  /* LE SACRIEUR (31/12/2026, « le sacrifice qui fait un bruit d'explosion, quand tu sais pas quoi mettre comme son je préfère que tu mettes rien », Mathieu) : ses poings (l'air fendu, puis un coup sourd, sans métal) et ses lames de sang (l'air fendu seul) ; ses autres sorts sont muets */
+  poing(t) { swish(t, 0.12, 900, 500, 0.35); SONS.touche(t + 0.12); },
+  lameSang(t) { swish(t, 0.18, 2200, 900, 0.6); },
   touche(t) { /* un monstre frappe : un coup sourd dans la laine */
     const g = G(0, busSons), o = osc('sine', 170, t, 0.16, g); o.frequency.exponentialRampToValueAtTime(65, t + 0.13); env(g, t, 0.003, 0, 0.14, 1.0);
     const g2 = G(0, busSons), lp = F('lowpass', 900, 1, g2); bruit(t, 0.07, lp); env(g2, t, 0.002, 0, 0.06, 0.8);

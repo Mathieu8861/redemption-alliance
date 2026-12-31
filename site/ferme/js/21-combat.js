@@ -3843,7 +3843,7 @@ function majPerso(dt) {
   u.angle = Math.atan2(c.x - pp.x, c.z - pp.z);
   if (combat.cdAttaque <= 0 && !u.attaque) {
     const rage = legPorte('bworker') && combat.pv < combat.pvMax * 0.3; if (rage && !combat.rage) { combat.rage = true; toast('Casque du Bworker : tu entres en rage !', 'alerte'); pouf(pp.x, pp.y, pp.z, 2.5, '#e2413a'); }
-    combat.cdAttaque = st.cadence * (rage ? Math.max(0.4, 1 - 0.3 * mxLegPorte('bworker')) : 1); let cible = c; son(classe === 'cra' ? 'arc' : classe === 'osa' ? 'fouet' : 'epee'); /* (l'arme de la classe : l'arc du Cra, le fouet de l'Osamodas, l'epee du Iop) */
+    combat.cdAttaque = st.cadence * (rage ? Math.max(0.4, 1 - 0.3 * mxLegPorte('bworker')) : 1); let cible = c; son(classe === 'cra' ? 'arc' : classe === 'osa' ? 'fouet' : classe === 'sacri' ? 'poing' : 'epee'); /* (l'arme de la classe : l'arc du Cra, le fouet de l'Osamodas, l'epee du Iop, les poings nus du Sacrieur) */
     combat.tirs = (combat.tirs || 0) + 1; const feu = classe === 'cra' && combat.tirs % TIR_FEU === 0; /* une fleche de feu toutes les 10 */
     if (classe === 'cra') { combat.rafale = Math.min(RAFALE_CRA.max, (combat.rafale || 0) + RAFALE_CRA.pas); combat.rafaleT = 0; } /* la Rafale : +1 Agilite par fleche */
     const DF = degFixeP11(), prevu = { n: degatsPrevus(cible, (feu ? st.deg * 2 : st.deg) + DF), fin: performance.now() + 2500 }; /* (DF : les degats fixes du palier 11, sur l'attaque de base seulement, 25/11/2026) */ (cible.prevus = cible.prevus || []).push(prevu); /* (le coup en route, 09/11/2026) */
