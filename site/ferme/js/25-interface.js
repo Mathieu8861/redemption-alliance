@@ -228,7 +228,7 @@ const CATS_AMELIO = [['ferme', 'Ferme', 'puits', 'Ton puits, ton étal de l\'HDV
   ['defense', 'Défense', 'tour', 'Protéger ta ferme : la grange et son arbalète contre les voleurs de VSA, l\'épouvantail contre les Tofus, le leurre contre les Wabbits, et ton gardien.', ['qg', 'arbalete', 'tourFilet', 'epouvantail', 'leurre', 'gardien']]];
 /* CONSTRUIRE (22/10/2026) : ce qui se construit une premiere fois ; une fois construit, ca passe dans Ameliorer (les tours restent ici jusqu'a la derniere,
    chacune se monte de niveau depuis sa propre fenetre). OUTILS : les achats qui rendent le travail plus facile, dans Acheter. */
-const CONSTRUCTIONS = ['arbalete', 'tours', 'tourFilet', 'geliere', 'forge', 'atelier', 'eveil', 'concasseur', 'leurre', 'gardien'], OUTILS = ['engrais', 'semences', 'faux', 'bottes', 'cloche'];
+const CONSTRUCTIONS = ['arbalete', 'tours', 'tourFilet', 'geliere', 'forge', 'atelier', 'eveil', 'concasseur', 'leurre', 'gardien'], OUTILS = ['bottes', 'engrais', 'semences', 'faux', 'cloche'] /* (les bottes en tête, 01/01/2027 : Mathieu ne les voyait plus, tout en bas de la liste) */;
 const construit = (id) => (id === 'gardien' ? !!S_.gardien : id === 'tours' ? nbTours() >= TOURS_MAX : niv(id) > 0);
 /* L'ATELIER CACHE AUX JOUEURS (09/11/2026, « retire l'atelier pour le moment aux joueurs aussi, tant qu'on n'a pas tout fini », Mathieu) : seuls les testeurs
    (TESTEURS_ULTI, comme le Casino) le voient a l'HDV et peuvent l'ouvrir ; aucun joueur ne l'avait construit (seul Rorschach, le compte de Mathieu) */
