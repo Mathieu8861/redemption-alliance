@@ -217,7 +217,7 @@ function construireRaidAnnonce() {
   const R = raidAnnonce; if (!R) return; const v = '?v=' + VERSION_MODELES;
   $('raid-annonce').innerHTML = '<div class="ra-tete"><img src="assets/icones/voleur.png' + v + '" alt=""><div><b>Simu VSA</b><span>Les voleurs de VSA arrivent sur ta grange</span></div>' +
     '<div class="ra-rebours"><svg viewBox="0 0 44 44"><circle class="fond" cx="22" cy="22" r="19"/><circle class="arc" id="ra-arc" cx="22" cy="22" r="19"/></svg><em id="ra-s">30</em></div></div>' +
-    '<div class="ra-puces"><span><img src="assets/icones/voleur.png' + v + '" alt="">' + R.nb + ' voleurs</span>' + (R.montes ? '<span>dont ' + R.montes + ' à dos de Dragodinde</span>' : '') + (R.dem ? '<span>+ ' + R.dem + ' Déménageur' + (R.dem > 1 ? 's' : '') + ' : lent, coriace, il vide ta grange</span>' : '') + (R.sabo ? '<span>dont ' + R.sabo + ' Saboteur' + (R.sabo > 1 ? 's' : '') + ' : ils bloquent tes tours 10 s</span>' : '') + (R.fumi ? '<span>dont ' + R.fumi + ' Fumigène' + (R.fumi > 1 ? 's' : '') + ' : touchés, ils disparaissent 2 s</span>' : '') +
+    '<div class="ra-puces"><span><img src="assets/icones/voleur.png' + v + '" alt="">' + R.nb + ' voleurs</span>' + (R.montes ? '<span>dont ' + R.montes + ' à dos de Dragodinde</span>' : '') + (R.dem ? '<span>+ ' + R.dem + ' Déménageur' + (R.dem > 1 ? 's' : '') + ' : lent, coriace, il vide ta grange</span>' : '') + (R.sabo ? '<span>dont ' + R.sabo + ' Saboteur' + (R.sabo > 1 ? 's' : '') + ' : ils bloquent tes tours 10 s</span>' : '') + (R.fumi ? '<span>dont ' + R.fumi + ' Fumigène' + (R.fumi > 1 ? 's' : '') + ' : touchés, ils disparaissent 2 s</span>' : '') + (cacVsa() ? '<span>' + (classeDe() === 'iop' ? 'Iop' : 'Sacrieur') + ' : +' + Math.round((CAC_VSA.degats - 1) * 100) + ' % de dégâts, et ils courent moins vite</span>' : '') +
     '<span class="rouge"><i></i>' + 'de tout autour, par les cases en rouge' + '</span>' + (R.sortie ? '<span class="violet"><i></i>ils repartent par Omeho, en violet</span>' : '') + '</div>' +
     '<div class="ra-actions"><span class="ra-arb" id="ra-arb"></span><button class="btn discret" data-recharger id="ra-recharger">Recharger</button><button class="btn kamas" data-raid-go>Lancer maintenant</button></div>';
 }
@@ -259,13 +259,20 @@ function cibleGrange(mo) {
   const loin = (c) => Math.hypot(posCase(c).x - mo.x, posCase(c).z - mo.z), c = (libres.length ? libres : autour).sort((a, b) => loin(a) - loin(b))[0];
   return (mo.cg = posCase(c || G[0] || S_.cases[0]));
 }
+/* LE CORPS A CORPS CONTRE LES VOLEURS (31/12/2026, « sur les vagues VSA il faudrait valoriser les degats des tours ou alors des classes CAC, c'est trop simple de defendre en Cra et
+   beaucoup trop dur en classe CAC, car faut leur courir apres », puis « ok on fait ca », Mathieu) : le Iop et le Sacrieur font 50 % de degats en plus aux voleurs d'une simu, avec leurs
+   coups et leurs sorts (pas les tours, l'arbalete, le gardien ni la brulure), et les voleurs courent 20 % moins vite devant eux (c'etait deja le cas devant le Iop, 05/11/2026). Mesure
+   au robot, 500 simus : recolte sauvee du Sacrieur de 63-75 % a 82-92 %, du Iop de 76-90 % a 90-93 %, le Cra 71-93 % (traces/vs-*, plans-vs-base.js) */
+const CAC_VSA = { classes: ['iop', 'sacri'], degats: 1.5, vitesse: 0.8 }, cacVsa = () => CAC_VSA.classes.includes(classeDe());
+const coupCacVsa = (mo, src) => !!(combat && combat.raid && mo.d.vole && src !== 'def' && src !== 'fumee' && cacVsa() && !/Arbal|P.pito|Gardien|Tours|Br.lure/.test(SRC_DEG || ''));
+const texteCacVsa = () => 'en simu VSA, ses coups et ses sorts font ' + Math.round((CAC_VSA.degats - 1) * 100) + ' % de dégâts en plus aux voleurs, et ils courent ' + Math.round((1 - CAC_VSA.vitesse) * 100) + ' % moins vite devant lui';
 function majVoleurRaid(mo, dt, s) {
   const m = mo.m, lent = mo.lent > 0; if (lent) mo.lent -= dt; if (mo.coince > 0) mo.coince -= dt; /* (la Gueule de fer de Masdog : coince, il ne bouge plus) */
   majMalin(mo, dt); /* (le Fumigene et le Saboteur, plus bas) */
   const but = mo.fuite ? mo.sortie : butSaboteur(mo) || cibleGrange(mo), d = Math.hypot(but.x - mo.x, but.z - mo.z); let v = 0;
   if (d > (mo.fuite ? 0.35 : 0.8)) {
     const w = prochainPas(mo, but.x, but.z, dt), dx = w.x - mo.x, dz = w.z - mo.z, L = Math.hypot(dx, dz) || 1;
-    v = mo.d.vitesse * (mo.coince > 0 ? 0 : lent ? 0.4 : 1) * (mo.cloche > 0 ? 0.85 : 1) * /* (cloche : la tour du tocsin a l'essai, 29d-tour-filet-essai.js, 19/11/2026) */ (mo.fuite ? (mo.porte ? 0.75 : 1.2) : 1) * (classeDe() === 'iop' ? 0.8 : 1) * (mo.fume > 0 ? FUMIGENE.vite : 1); /* (05/11/2026 : -20 % pour le Iop, au corps a corps il devait courir apres tout le monde) */ /* charge de butin, il repart moins vite */ const pas = Math.min(L, v * dt); mo.x += dx / L * pas; mo.z += dz / L * pas; tourner(mo, Math.atan2(dx, dz), dt);
+    v = mo.d.vitesse * (mo.coince > 0 ? 0 : lent ? 0.4 : 1) * (mo.cloche > 0 ? 0.85 : 1) * /* (cloche : la tour du tocsin a l'essai, 29d-tour-filet-essai.js, 19/11/2026) */ (mo.fuite ? (mo.porte ? 0.75 : 1.2) : 1) * (cacVsa() ? CAC_VSA.vitesse : 1) * (mo.fume > 0 ? FUMIGENE.vite : 1); /* (05/11/2026 : -20 % pour le Iop, au corps a corps il devait courir apres tout le monde) */ /* charge de butin, il repart moins vite */ const pas = Math.min(L, v * dt); mo.x += dx / L * pas; mo.z += dz / L * pas; tourner(mo, Math.atan2(dx, dz), dt);
   } else if (!mo.fuite) {
     const r = volerRaid(mo.d.vole); mo.fuite = true; mo.cg = null;
     if (r) { mo.porte = r; if (mo.type !== 'demenageur') m.add(sacVole()); toast((mo.type === 'demenageur' ? 'Le Déménageur de VSA' : 'Un voleur de VSA') + ' a pris ' + r.n + ' ' + r.nom + ' : abats-le avant qu\'il rejoigne Omeho !', 'alerte'); } /* (le Demenageur a deja son gros sac) */

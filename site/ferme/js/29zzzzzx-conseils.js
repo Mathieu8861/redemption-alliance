@@ -78,6 +78,7 @@ const CONSEILS = (() => {
     ['Ton ulti', () => 'Il se recharge en ' + rechargeUlti() + ' s. Lance-le tôt dans une longue vague : il reviendra plusieurs fois.', de(5), 'ulti-zone'],
     /* les voleurs, les iles */
     ['Simu VSA', () => 'Dès le niveau ' + NIV_SIMU + ', une simu toutes les ' + dureeLisible(CADENCE_RAID) + '. Ils repartent tous par la case violette : attends-les là.', () => n() >= NIV_SIMU, 'voleur'],
+    ['Simu VSA', () => 'Le Iop et le Sacrieur font ' + Math.round((CAC_VSA.degats - 1) * 100) + ' % de dégâts en plus aux voleurs, et les voleurs courent moins vite devant eux.', () => n() >= NIV_SIMU, 'voleur'], /* (31/12/2026, 19-raids.js) */
     ['Le Déménageur', 'Lent, coriace, il emporte quatre fois plus. Commence par lui, les autres peuvent attendre.', de(30), 'voleur'],
     ['Le Saboteur', 'Le bonnet orange file bloquer une tour 10 s. Abats-le avant qu\'il l\'atteigne.', de(70), 'voleur'],
     ['La montgolfière', () => 'Au niveau ' + NIV_MONTGOLFIERE + ', répare-la pour ' + fmt(PRIX_MONTGOLFIERE) + ' kamas : elle t\'emmène sur les îles. Pendant le voyage, personne n\'attaque ta ferme.', de(10, 40), 'ile-casino'],
