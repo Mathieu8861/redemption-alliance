@@ -4,8 +4,8 @@
    le long du manche et tout saute. La force totale est celle de la Lance d'os qu'elle remplace (mesure au banc, traces/lance) ; meme recharge, meme portee, et le reste du heaume ne bouge pas.
    Les coups sont donnes a l'instant ou le harpon passe, puis a l'instant de l'explosion : aucun dessin ne les retarde. Le cercle au sol est la vraie zone.
    Branchee sur LEG_ROUB_FX (29zzv-roublard.js) : annonce aux autres joueurs, rejeu chez eux, cristaux et bilan marchent comme pour ses autres sorts.
-   A l'essai : seulement les comptes qui essaient avant les autres (compteAvant) */
-const LANCE_BOUM = { tous: false, nom: 'Lance explosive', teinte: '#ff8a2a', recharge: 12, portee: 12, zone: 2, large: 0.7, perce: 0.8, boum: 1.2, meche: 0.5 }; /* perce : fois ses degats au passage ; boum : a l'explosion ; zone : 1 case ; meche : secondes, et le temps que restent cloues ceux qu'il transperce dans la zone */
+   Ouverte a tous le 31/12/2026 (« je valide la lance explosive », Mathieu, Discord) ; tous: false la rend aux seuls comptes qui essaient avant (compteAvant) */
+const LANCE_BOUM = { tous: true, nom: 'Lance explosive', teinte: '#ff8a2a', recharge: 12, portee: 12, zone: 2, large: 0.7, perce: 0.8, boum: 1.2, meche: 0.5 }; /* perce : fois ses degats au passage ; boum : a l'explosion ; zone : 1 case ; meche : secondes, et le temps que restent cloues ceux qu'il transperce dans la zone */
 (() => {
 const L = LANCE_BOUM, permise = () => L.tous || (typeof compteAvant === 'function' && compteAvant()), ici = () => permise() && classeDe() === 'roub', solR = (x, z) => { const c = caseIci(x, z); return c ? posCase(c).y : solA(x, z); };
 L.ici = ici;
