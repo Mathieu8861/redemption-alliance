@@ -6,13 +6,13 @@
 const CS_CHOIX = {
   craElfe: { tete: [['2', 'Le chasseur'], ['1', 'Le jeune'], ['3', 'La barbe courte'], ['4', 'Le bouc'], ['5', 'Le vétéran'], ['6', 'Le guerrier'], ['7', 'L\'ancien'], ['8', 'Le pisteur']],
     tenue: [['C1', 'La sentinelle'], ['C2', 'Le laçage'], ['C3', 'Le médaillon'], ['A', 'Le forestier'], ['B', 'Le tireur d\'élite']] },
-  craElfeF: { tete: [['0', '']], tenue: [['B', 'La chasseresse'], ['A', 'L\'éclaireuse'], ['C', 'La sentinelle']] },
+  craElfeF: { tete: [['0', 'La rebelle'], ['1', 'La queue longue'], ['2', 'Les deux nattes'], ['3', 'Les feuilles'], ['4', 'La balafrée'], ['5', 'La flèche']], tenue: [['B', 'La chasseresse'], ['A', 'L\'éclaireuse'], ['C', 'La sentinelle']] },
   iop: { tete: [['0', 'Le chevalier'], ['1', 'Le jeune'], ['2', 'Le mal rasé'], ['3', 'Le cogneur'], ['4', 'Le balafré'], ['5', 'La crête'], ['6', 'Le bandeau rouge'], ['7', 'Le lion']], tenue: [['B', 'Le chevalier'], ['A', 'Le costaud'], ['C', 'L\'athlète']] },
   iopF: { tete: [['0', 'La duelliste'], ['1', 'La guerrière'], ['2', 'Les macarons'], ['3', 'Le carré'], ['4', 'La balafrée'], ['5', 'La natte']], tenue: [['B', 'La duelliste'], ['A', 'La chevalière'], ['C', 'La capitaine']] },
-  osa: { tete: [['0', '']], tenue: [['A', 'Le dompteur'], ['B', 'Le chaman'], ['C', 'Le chef de meute']] },
-  osaF: { tete: [['0', '']], tenue: [['C', 'La cheffe de meute'], ['A', 'La dompteuse'], ['B', 'La chamane']] },
+  osa: { tete: [['0', 'Le fauve'], ['1', 'Le jeune'], ['2', 'Le vieux mâle'], ['3', 'La natte'], ['4', 'La crinière'], ['5', 'Le mal rasé']], tenue: [['A', 'Le dompteur'], ['B', 'Le chaman'], ['C', 'Le chef de meute']] },
+  osaF: { tete: [['0', 'La fauve'], ['1', 'La queue haute'], ['2', 'Les deux nattes'], ['3', 'Les longs'], ['4', 'La balafrée'], ['5', 'La couronne']], tenue: [['C', 'La cheffe de meute'], ['A', 'La dompteuse'], ['B', 'La chamane']] },
 };
-const CS_VAR_VERSION = '3';   /* (a changer quand un fichier de variantes/ change) */
+const CS_VAR_VERSION = '4';   /* (a changer quand un fichier de variantes/ change) */
 if (typeof CLASSES_STYLE_ICI !== 'undefined' && CLASSES_STYLE_ICI) {
   const DOS = 'assets/modeles/essais/persos/variantes/', LOCAL = CLASSES_STYLE_LOCAL, PARTS = new Map(), GEOS = new Map(), DONS = new Map(), v = () => (LOCAL ? CS_VAR_VERSION + '-' + (window.__csVarV = window.__csVarV || Date.now()) : CS_VAR_VERSION);
   const BITS = ['cheveux', 'crane', 'cornes', 'oreilles', 'frange', 'proteges'];   /* (les memes, dans le meme ordre, que ORDRE de variantes.py) */
