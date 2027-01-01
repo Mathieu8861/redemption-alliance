@@ -9,9 +9,9 @@ window.enuDessin = window.enuDessin || (() => {
   const DOS = 'assets/modeles/essais/persos/enu-dessin/';
   /* les tenues faites pour lui et elle ; les autres panoplies : aucune piece montree, ses cheveux restent visibles */
   const FAITES = { coiffe: ['bouftou', 'bwork', 'chafer', 'dragoncochon', 'kanniboul', 'p12couvd', 'tortue', 'arakne', 'crachopaud', 'croquevase', 'leg-croc', 'leg-bworker', 'appcouronne',
-    'craqueleur', 'dragoeuf', 'wabbit', 'boufcoul', 'ecorce', 'p12mechd', 'apphaut', 'appflammes', 'bonnetnoel', 'apppirate', 'apptofu', 'leg-chafer', 'leg-cochon', 'leg-craq', 'leg-royal', 'appaureole', 'appbob', 'apppepito', 'appsorcier', 'apptoque', 'leg-docteur', 'labo-viseur', 'lucane', 'moissonneuse', 'lumignon'],   /* (les trois dernieres : le donjon de l'Ambre, 29/12/2026) */
+    'craqueleur', 'dragoeuf', 'wabbit', 'boufcoul', 'ecorce', 'p12mechd', 'apphaut', 'appflammes', 'bonnetnoel', 'apppirate', 'apptofu', 'leg-chafer', 'leg-cochon', 'leg-craq', 'leg-royal', 'appaureole', 'appbob', 'apppepito', 'appsorcier', 'apptoque', 'leg-docteur', 'labo-viseur', 'lucane', 'moissonneuse', 'lumignon', 'appbandeau'],   /* (les trois dernieres : le donjon de l'Ambre, 29/12/2026) */
     cape: ['bouftou', 'bwork', 'chafer', 'dragoncochon', 'kanniboul', 'p12couvD', 'tortue', 'arakne', 'crachopaud', 'croquevase', 'caperoyale', 'capenuit',
-    'craqueleur', 'dragoeuf', 'wabbit', 'boufcoul', 'ecorce', 'p12mechD', 'labo', 'capefeu', 'capegivre', 'capepirate', 'capeplumes', 'lucane', 'moissonneuse', 'lumignon'] };
+    'craqueleur', 'dragoeuf', 'wabbit', 'boufcoul', 'ecorce', 'p12mechD', 'labo', 'capefeu', 'capegivre', 'capepirate', 'capeplumes', 'lucane', 'moissonneuse', 'lumignon', 'capesoie'] };
   const SORTIE = 'gl_FragColor = vec4( outgoingLight, diffuseColor.a );';
   /* la lumiere vient du haut a gauche de l'ecran, comme pour tout le rendu du jeu (RENDU_B, 27d) : quatre tons a bords nets */
   const TON = 'float kE = dot(normal, uDirB) * 0.5 + 0.5;\n';

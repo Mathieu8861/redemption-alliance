@@ -120,7 +120,7 @@ window.capesSquelette = (() => {
   const matAmbre = (nom, R) => { const m = matiereB(new T.MeshToonMaterial({ color: '#ffffff', vertexColors: true, gradientMap: grad, skinning: true, side: T.DoubleSide }), nom === 'lueur' ? R_LUEUR : R); if (nom === 'ailes') { m.transparent = true; m.opacity = 0.62; m.depthWrite = false; } return m; };
   async function porter(G, nomPerso, pano, R) {
     retirer(G); sansCol(G, false); if (!pano) { if (CS()) CS().dosPoser(G); return null; }
-    const src = await charger(nomPerso + (/^p12/.test(pano) ? '-p12' : /^cape[a-z]/.test(pano) ? '-app' : AMBRE.test(pano) && AMBRE_ICI() ? '-ambre' : '')), racine = src.getObjectByName('cape_' + pano); if (!racine) { if (CS()) CS().dosPoser(G); return { absente: pano }; }
+    const src = await charger(nomPerso + (/^p12/.test(pano) ? '-p12' : pano === 'capesoie' ? '-soie' : /^cape[a-z]/.test(pano) ? '-app' : AMBRE.test(pano) && AMBRE_ICI() ? '-ambre' : '')), racine = src.getObjectByName('cape_' + pano); if (!racine) { if (CS()) CS().dosPoser(G); return { absente: pano }; }
     grefferOs(G, src); R = R || R0; const FORMES = surSaPartie() ? ajuster(G, nomPerso, racine) : new Map(), forme = (g) => FORMES.get(g) || g;
     const objets = [], v = new T.Vector3();
     racine.traverse((sm) => { if (!sm.isSkinnedMesh) return;
