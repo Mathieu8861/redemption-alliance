@@ -61,7 +61,12 @@ if (AVANT_ICI) Object.assign(LIGNEES, {
     mange: [['poil_wabbit', 1], ['os_chafer', 5]], ou: 'boutique', prix: 450, pouvoir: 'Le Piqué', recharge: 8, combien: [1, 1, 2], pouvoirTxt: (n, il) => il + (n > 1 ? ' s’envole et fond sur les ' + n + ' voleurs les plus chargés, sonnés' : ' s’envole et fond sur le voleur le plus chargé, sonné'), cible: 'celui qui repart avec ton butin',
     texte: 'Elle veille toute la nuit, au cas où. Le jour, elle dort debout et jure que non.', trouver: 'Seulement chez Pépito.', indice: () => '', mot: 'Un noble, un vrai. Il paie en politesses, alors je préfère te le vendre.',
     caresses: ['ferme les yeux et gonfle toutes ses plumes.', 'fait un tour de tête complet. C’est bon signe.', 'te juge longuement. Tu as l’air d’avoir réussi.'],
-    evolue: ['Un monocle, une petite cape : elle a décidé d’être quelqu’un.', 'Une cape, de l’hermine, une médaille. Il ne dit toujours pas pour quelle bataille.'] }
+    evolue: ['Un monocle, une petite cape : elle a décidé d’être quelqu’un.', 'Une cape, de l’hermine, une médaille. Il ne dit toujours pas pour quelle bataille.'] },
+  escargot: { lignee: 'La lignée de la pluie', famille: 'les porteurs de maison', noms: ['Cagouille', 'Colimaison', 'Escargantua'], deg: 0.595, cadence: 0.85, vitesse: 5.6, pas: [[1, 8, 2.1], [1.1, 8.2, 2.5], [1.2, 8.4, 2.9]], teinte: '#8ff0cf', feu: null, debout: true, dessus: [0.72, 0.88, 1.12], cou: [0.31, 0.43, 0.55],
+    mange: [['kaliptus', 1], ['cawotte', 4]], ou: 'boutique', prix: 450, pouvoir: 'La Roulade', recharge: 8, combien: [2, 2, 3], pouvoirTxt: (n, il) => il + ' rentre dans sa coquille, roule sur les ' + n + ' voleurs les plus proches et les renverse', cible: 'celui qui repart avec ton butin',
+    texte: 'Il a commencé par une cabane. Depuis, il trouve toujours qu’il manque une tour.', trouver: 'Seulement chez Pépito.', indice: () => '', mot: 'Il se verse un loyer à lui-même. En retard, chaque mois.',
+    caresses: ['ferme les yeux, l’un après l’autre, et pousse sa tête dans ta main.', 'te fait visiter du regard. L’étage est en travaux.', 'rentre ses cornes de plaisir. Elles ressortent pour en redemander.'],
+    evolue: ['Un étage, une enseigne, une cheminée : il cherche déjà des clients.', 'Trois tours et un drapeau. Il n’ouvre plus à n’importe qui.'] }
 });
 /* les deux de la maison (S_.gardien) : hors des listes (la boutique, « les cinq gardiens »), mais du même bois. Mêmes repas, mêmes chiffres et mêmes pouvoirs qu'avant à l'âge adulte (14c-gardien.js).
    Adulte, il garde son allure de tous les jours sur la ferme (F.vue, au choix) et ne prend sa dernière forme que devant les voleurs. */
@@ -74,7 +79,7 @@ const GEV_M = (l) => { const G = GARDIENS[l]; return { maison: true, nom: G.nom,
 ].forEach(([l, L]) => Object.defineProperty(LIGNEES, l, { value: Object.assign(GEV_M(l), L), enumerable: false }));
 const GEV_CHANCES = { loup: { p: 0.02, sur: 40 }, gelee: { p: 0.08, sur: 12 }, bois: { p: 0.005, sur: 120 } }; /* (la chance à chaque fois, et le nombre de fois où il vient à coup sûr) */
 const GEV_PRETS = { loup: [1, 2, 3], oeuf: [1, 2, 3], gelee: [1, 2, 3], bois: [1, 2, 3], taupe: [1, 2, 3], chat: [1, 2, 3], chien: [1, 2, 3] }; /* les stades dont le fichier du jeu existe (les lignées arrivent une par une ; les autres se voient dans la collection, pas encore à prendre) */
-if (AVANT_ICI) { const VB = { robot: '20270101b', chouette: '20270101a' }; Object.keys(VB).forEach((l) => { GEV_PRETS[l] = [1, 2, 3]; [1, 2, 3].forEach((s) => { VERSIONS_FICHIERS[l + s + '.glb'] = VB[l]; }); }); } /* (après une retouche d'un corps : changer sa ligne) */
+if (AVANT_ICI) { const VB = { robot: '20270101b', chouette: '20270101a', escargot: '20270101a' }; Object.keys(VB).forEach((l) => { GEV_PRETS[l] = [1, 2, 3]; [1, 2, 3].forEach((s) => { VERSIONS_FICHIERS[l + s + '.glb'] = VB[l]; }); }); } /* (après une retouche d'un corps : changer sa ligne) */
 ['loup1', 'loup2', 'loup3', 'oeuf1', 'oeuf2', 'oeuf3', 'gelee1', 'gelee2', 'gelee3', 'bois1', 'bois2', 'bois3', 'taupe1', 'taupe2', 'taupe3', 'chat1', 'chat2', 'chat3', 'chien1', 'chien2', 'chien3'].forEach((n) => { VERSIONS_FICHIERS[n + '.glb'] = VERSION_GEV_CORPS; });
 
 /* ---------- l'état ---------- */
@@ -149,11 +154,21 @@ function gevFeux(pal, n) {
 const gevV1 = new T.Vector3(), gevV2 = new T.Vector3(), gevQ1 = new T.Quaternion(), gevHaut = new T.Vector3(0, 1, 0);
 /* CE QUI ROULE (le robot de Pépito, 01/01/2027) : une roue tourne du chemin que son axe a vraiment fait sur le sol, une chenille défile d'autant ; donc jamais de patinage, et sur place les deux côtés tournent à l'envers l'un de l'autre.
    Le nom de l'os dit sa mesure, en millièmes : roueG_340 (le rayon), chenHG_155 (le pas d'un patin ; H le brin du haut, B celui du bas, A et R les deux bouts) */
-function gevRouler(c) {
-  const L = []; c.traverse((o) => { const r = /^(roue|chen[HBAR])[GDC]_(\d+)$/.exec(o.name || ''); if (r && o.isBone) L.push({ o, k: r[1], n: r[2] / 1000, u: 0, p: o.position.clone(), m: null }); }); if (!L.length) return null;
-  const q = new T.Vector3(), d = new T.Vector3(), X = new T.Vector3(1, 0, 0), P = L[0].o.parent;
-  return () => { P.updateWorldMatrix(true, false); const e = P.matrixWorld.getMaxScaleOnAxis() || 1; d.setFromMatrixColumn(P.matrixWorld, 2); d.y = 0; d.normalize();
-    L.forEach((x) => { q.copy(x.p).applyMatrix4(P.matrixWorld); if (x.m) { const a = ((q.x - x.m.x) * d.x + (q.z - x.m.z) * d.z) / e; if (Math.abs(a) < 2) x.u += a; x.m.copy(q); } else x.m = q.clone();
+/* La coquille de l'escargot (bouleC_, 01/01/2027) ne roule que s'il est rentré dedans (les os de sa semelle rétrécis) ; elle n'est pas ronde : elle se pose sur son vrai contour (gevContour : sa hauteur à chaque angle), et sa maison, droite dessus, suit son sommet.
+   Dès qu'il ressort, elle finit son tour au plus court : son ouverture est toujours en bas quand la tête passe */
+function gevContour(K, nom) {
+  if (K.contour) return K.contour; let M = null; K.M.traverse((o) => { if (o.isSkinnedMesh) M = o; }); const i = M.skeleton.bones.findIndex((b) => b.name === nom), P = M.geometry.attributes.position, J = M.geometry.attributes.skinIndex, v = new T.Vector3(), N = 48, Q = [], H = new Float32Array(N); for (let n = 0; n < P.count; n++) if (J.getX(n) === i) { v.fromBufferAttribute(P, n).applyMatrix4(M.bindMatrix).applyMatrix4(M.skeleton.boneInverses[i]); Q.push(v.y, v.z); }
+  for (let k = 0; k < N; k++) { const a = k / N * 6.283185, s = Math.sin(a), c = Math.cos(a); let m = 0; for (let n = 0; n < Q.length; n += 2) m = Math.max(m, Q[n + 1] * s - Q[n] * c); H[k] = m; } const moy = H.reduce((a, b) => a + b, 0) / N; for (let k = 0; k < N; k++) H[k] = Math.max(H[k], moy * 0.94); /* (le creux derrière l'ouverture ne fait pas cahoter) */
+  return (K.contour = { r: moy, h: (a) => { const x = (((a / 6.283185) % 1) + 1) % 1 * N, k = Math.floor(x), f = x - k; return H[k % N] * (1 - f) + H[(k + 1) % N] * f; } });
+}
+function gevRouler(c, K) {
+  const L = []; c.traverse((o) => { const r = /^(roue|boule|chen[HBAR])[GDC]_(\d+)$/.exec(o.name || ''); if (r && o.isBone) L.push({ o, k: r[1], n: r[2] / 1000, u: 0, p: o.position.clone(), m: null }); }); if (!L.length) return null;
+  const q = new T.Vector3(), d = new T.Vector3(), X = new T.Vector3(1, 0, 0), P = L[0].o.parent; L.forEach((x) => { if (x.k !== 'boule') return; x.K = gevContour(K, x.o.name); x.n = x.K.r; x.s = c.getObjectByName('s1'); x.as = c.getObjectByName('assise'); x.ap = x.as && x.as.position.clone(); x.mont = 0; });
+  return (dt) => { P.updateWorldMatrix(true, false); const e = P.matrixWorld.getMaxScaleOnAxis() || 1; d.setFromMatrixColumn(P.matrixWorld, 2); d.y = 0; d.normalize();
+    L.forEach((x) => { q.copy(x.p).applyMatrix4(P.matrixWorld);
+      if (x.k === 'boule') { const k = Math.max(0, Math.min(1, (0.62 - x.s.scale.x) / 0.5)), TO = 6.283185 * x.n; if (x.m && k > 0.5) { const a = ((q.x - x.m.x) * d.x + (q.z - x.m.z) * d.z) / e; if (Math.abs(a) < 2) x.u += a; } else if (x.u) { const f = ((x.u % TO) + TO) % TO, r = f > TO * 0.4 ? TO - f : -f, v = 22 * x.n * dt; if (Math.abs(r) <= v) x.u = 0; else x.u += Math.sign(r) * v; }
+        x.m = (x.m || new T.Vector3()).copy(q); const a = x.u / x.n, y = x.K.h(a) - P.position.y; x.o.quaternion.setFromAxisAngle(X, a % 6.283185); x.o.position.y = x.p.y + (y - x.p.y) * k; if (x.as) { const h = k * (y + x.K.h(a + 3.141593) - x.p.y - x.K.h(3.141593)); x.mont += (h - x.mont) * Math.min(1, dt * 16); x.as.position.y = x.ap.y + x.mont; } return; }
+      if (x.m) { const a = ((q.x - x.m.x) * d.x + (q.z - x.m.z) * d.z) / e; if (Math.abs(a) < 2) x.u += a; x.m.copy(q); } else x.m = q.clone();
       if (x.k === 'roue') { x.o.quaternion.setFromAxisAngle(X, (x.u / x.n) % 6.283185); return; } const f = ((x.u % x.n) + x.n) % x.n; if (x.k === 'chenH' || x.k === 'chenB') { x.o.position.copy(x.p); x.o.position.z += x.k === 'chenH' ? f : -f; } else x.o.quaternion.setFromAxisAngle(X, f / x.n * 0.628319); }); };
 }
 function gevCorps(K, l, s) { /* un corps vivant : { g, jouer, maj, tete, U, jeter } ; g porte l'échelle du jeu */
@@ -161,12 +176,12 @@ function gevCorps(K, l, s) { /* un corps vivant : { g, jouer, maj, tete, U, jete
   c.traverse((o) => { if (o.isMesh) { o.material = gevMatiere(o.material.map, U); mats.push(o.material); o.frustumCulled = false; o.castShadow = o.receiveShadow = false; o.raycast = () => {}; } });
   const mx = new T.AnimationMixer(c), A = {}; Object.keys(K.clips).forEach((k) => { A[k] = mx.clipAction(K.clips[k]); });
   const os = (n) => c.getObjectByName(n), tete = os('tete'), F = K.feux.length && L.feu ? gevFeux(L.feu, K.feux.length) : null, FO = K.feux.map((f, i) => ({ o: os(f.os), f, g: (i * 7.31) % 10, d: new T.Vector3() })); if (F) g.add(F.m);
-  const roule = gevRouler(c); const qNet = tete && tete.quaternion.clone(); let enCours = null, nom = '', lacet = 0, t = Math.random() * 20, tArm = 0;
+  const roule = gevRouler(c, K); const qNet = tete && tete.quaternion.clone(); let enCours = null, nom = '', lacet = 0, t = Math.random() * 20, tArm = 0;
   const C = { g, c, U, h: K.h, s, l, tete, regard: 0, clips: K.clips, get geste() { return nom; },
     jouer(n, o) { o = o || {}; const a = A[n] || A.repos; if (!a) return 0; if (n === nom && !o.repart) { a.timeScale = o.vit || 1; return a.getClip().duration / (o.vit || 1); }
       const av = enCours; a.reset(); a.setLoop(o.une ? T.LoopOnce : T.LoopRepeat, Infinity); a.clampWhenFinished = true; a.timeScale = o.vit || 1; a.enabled = true; a.setEffectiveWeight(1); if (o.de) a.time = o.de; if (GEV_PATTES[n] && GEV_PATTES[nom] && av) a.time = av.time / av.getClip().duration * a.getClip().duration; /* (d'une allure à l'autre, les pattes gardent le pas) */ a.play(); if (av && av !== a) a.crossFadeFrom(av, o.fondu == null ? 0.18 : o.fondu, false); enCours = a; nom = n; return a.getClip().duration / (o.vit || 1); },
     vit(v) { if (enCours) enCours.timeScale = v; },
-    maj(dt) { t += dt; if (t > tArm) { tArm = t + 0.5; gevArmer(C, gevArmureDe(l)); } if (qNet) tete.quaternion.copy(qNet); mx.update(dt); if (qNet) qNet.copy(tete.quaternion); /* (sa tête telle que le geste la pose, sans le regard : une tête immobile dans un geste n'est pas réécrite, le regard s'y ajoutait à chaque image, 01/01/2027) */ if (roule) roule(); if (tete) { lacet += (C.regard - lacet) * Math.min(1, dt * 5); if (Math.abs(lacet) > 0.002) tete.quaternion.premultiply(gevQ1.setFromAxisAngle(gevHaut, lacet)); }
+    maj(dt) { t += dt; if (t > tArm) { tArm = t + 0.5; gevArmer(C, gevArmureDe(l)); } if (qNet) tete.quaternion.copy(qNet); mx.update(dt); if (qNet) qNet.copy(tete.quaternion); /* (sa tête telle que le geste la pose, sans le regard : une tête immobile dans un geste n'est pas réécrite, le regard s'y ajoutait à chaque image, 01/01/2027) */ if (roule) roule(dt); if (tete) { lacet += (C.regard - lacet) * Math.min(1, dt * 5); if (Math.abs(lacet) > 0.002) tete.quaternion.premultiply(gevQ1.setFromAxisAngle(gevHaut, lacet)); }
       if (!F) return; F.m.visible = g.visible && U.blanc.value < 0.5; if (!F.m.visible) return; g.updateMatrixWorld(true); const e = g.getWorldScale(gevV2).x, P = F.A.iP.array, D = F.A.iD.array, Q = F.A.iQ.array; F.U.uT.value = t * 0.85;
       FO.forEach((x, i) => { if (!x.o) return; x.o.getWorldPosition(gevV1); P[i * 3] = gevV1.x; P[i * 3 + 1] = gevV1.y; P[i * 3 + 2] = gevV1.z; const d = gevV1.copy(x.f.d).applyQuaternion(x.o.getWorldQuaternion(gevQ1)); d.y += 0.5; d.normalize(); if (!x.d.lengthSq()) x.d.copy(d); x.d.lerp(d, Math.min(1, dt * 9));
         D[i * 3] = x.d.x; D[i * 3 + 1] = x.d.y; D[i * 3 + 2] = x.d.z; const v = 1 + 0.07 * Math.sin(t * 7 + i * 2.1); Q[i * 3] = x.f.L * 1.25 * e * v; Q[i * 3 + 1] = x.f.r * 2.5 * e; Q[i * 3 + 2] = x.g; }); Object.values(F.A).forEach((a) => { a.needsUpdate = true; }); },
@@ -198,7 +213,7 @@ const gevLoin = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 /* SA DÉMARCHE (26/12/2026, « il fait des tout petits pas, il est très lent et les déplacements pas très fluides, ça fait un peu vibrant », Mathieu) : son pas était fait pour 0,45 case par seconde et le jeu lui en demandait 1,1, les pattes
    tournaient donc deux fois et demie trop vite ; et il freinait à chaque case pour viser le milieu de la suivante. Maintenant : il se promène au trot (de vraies foulées), il va droit au but quand la voie est libre, il prend ses virages en
    courbe, il part et s'arrête en douceur, et ses pattes vont toujours à la vitesse du sol. */
-const GEV_PATTES = { marche: 1, trot: 1, course: 1, pivote: 1 }, gevPromenade = () => [1.25, 1.55, 1.8][gev.s - 1] * (gev.l === 'gelee' ? 0.75 : gev.l === 'chouette' ? 0.8 : 1), gevGalop = () => 3.3 + 0.3 * gev.s;
+const GEV_PATTES = { marche: 1, trot: 1, course: 1, pivote: 1 }, gevPromenade = () => [1.25, 1.55, 1.8][gev.s - 1] * (gev.l === 'gelee' ? 0.75 : gev.l === 'chouette' ? 0.8 : gev.l === 'escargot' ? 0.72 : 1), gevGalop = () => 3.3 + 0.3 * gev.s;
 function gevFoulee(v) { /* la bonne allure pour cette vitesse, et les pattes au rythme du sol */
   const G = gev, C = G.C, P = LIGNEES[G.l].pas[G.s - 1], e = gevEch(G.l), n0 = C.geste, t = P[2] * e; let n = v > t * (n0 === 'course' ? 1.12 : 1.32) ? 'course' : v > t * (n0 === 'marche' ? 0.62 : 0.48) ? 'trot' : 'marche'; if (!C.clips[n]) n = 'marche';
   C.jouer(n, { vit: borne(v / (P[n === 'course' ? 1 : n === 'trot' ? 2 : 0] * e), 0.45, 2.2), fondu: n0 === 'pivote' ? 0.12 : 0.22 }); }
@@ -235,7 +250,7 @@ function majGardienEvo(dt, s) {
   const coups = G.coups; G.coups = []; coups.forEach((c) => { c.t -= dt; if (c.t > 0) G.coups.push(c); else c.f(); }); /* (un coup peut en annoncer d'autres) */
   if (faim && !V) { if (G.etat !== 'niche') { G.etat = 'niche'; G.k = 1; gevEveil(false); const p = gevPorche(); Object.assign(G, { x: p.x, y: p.y || 0, z: p.z, ry: p.ry || 0, chemin: null, bond: 0 }); } C.g.visible = G.ombre.visible = G.boite.visible = false; gevCopie(); return; }
   if (G.etat === 'niche') { G.etat = 'pause'; G.t = 2; pouf(G.x, G.y, G.z, 1.2); }
-  const cible = faim ? null : gevCible(); gevTunnel(dt); gevPique(dt);
+  const cible = faim ? null : gevCible(); gevTunnel(dt); gevPique(dt); gevRoulade(dt);
   if (cible) { G.horsVsa = 0; if (!G.eveil) gevEveil(true); gevVsa(dt, s, cible, l); }
   else if (G.eveil) { G.horsVsa += dt; if (!(G.geste > 0)) C.jouer('repos'); G.geste -= dt; if (G.horsVsa > 1.2) gevEveil(false); }
   else gevCalme(dt, s, l);
@@ -245,7 +260,7 @@ function majGardienEvo(dt, s) {
 }
 function gevCopie() { if (!gard || !gard.evo) gard = { evo: true }; gard.x = gev.x; gard.y = gev.y; gard.z = gev.z; gard.ry = gev.ry; }
 function gevEveil(oui) { /* VSA arrive : il grandit d'un coup, sa lumière monte autour de lui */
-  const G = gev, L = LIGNEES[G.l]; if (!!G.eveil === oui) return; if (oui && window.VIE_GARDIEN) window.VIE_GARDIEN.eveil(); G.eveil = oui; G.chemin = null; G.geste = 0; G.coups = []; G.tun = null; G.pique = null; G.saut = null; G.bond = 0; if (gevDouble(G.l) && G.s !== gevForme(G.l)) gevAssurer(); /* (il change de corps) */
+  const G = gev, L = LIGNEES[G.l]; if (!!G.eveil === oui) return; if (oui && window.VIE_GARDIEN) window.VIE_GARDIEN.eveil(); G.eveil = oui; G.chemin = null; G.geste = 0; G.coups = []; G.tun = null; G.pique = null; G.roul = null; G.saut = null; G.bond = 0; if (gevDouble(G.l) && G.s !== gevForme(G.l)) gevAssurer(); /* (il change de corps) */
   if (oui) { pouf(G.x, G.y, G.z, 3.2, L.teinte); setTimeout(() => { if (gev === G) pouf(G.x, G.y, G.z, 2.2, '#ffffff'); }, 120); const t = Date.now(); if (!G.annonce || t - G.annonce > 20000) { G.annonce = t; toast(gevNom(G.l) + (gevDouble(G.l) ? ' se transforme ' + L.seTransforme : ' s’éveille') + ' et file sur les voleurs !', 'or'); } }
   else { pouf(G.x, G.y, G.z, 1.6, '#fffaf0'); G.etat = 'retour'; G.t = 0; }
 }
@@ -268,7 +283,7 @@ const gevFrappe = avecSourceGev(function (c, n, l, sonne) {
 });
 function avecSourceGev(f) { return function () { const s0 = typeof SRC_DEG !== 'undefined' ? SRC_DEG : null; try { if (typeof SRC_DEG !== 'undefined') SRC_DEG = 'Gardien'; return f.apply(this, arguments); } finally { if (typeof SRC_DEG !== 'undefined') SRC_DEG = s0; } }; } /* (le bilan du combat compte ses morsures à son nom, 23-fin-combat.js) */
 /* les pouvoirs : un par lignée, de même force ; les dégâts et l'effet tombent avec le geste */
-const gevPouvoirPret = (l, d, pt) => (l === 'chien' ? d < pt + 0.15 : l === 'chat' ? !!gevLePlusLoin() : l === 'taupe' ? !combat || gevVoleurs().some((mo) => gevLoin(mo, gev) > 3) : l === 'chouette' ? (combat ? gevVoleurs().some((mo) => gevLoin(mo, gev) < 10) : d < 10) : d < (l === 'bois' ? 9 : l === 'robot' ? 5 : l === 'gelee' ? 3 : 4));
+const gevPouvoirPret = (l, d, pt) => (l === 'chien' ? d < pt + 0.15 : l === 'chat' ? !!gevLePlusLoin() : l === 'taupe' ? !combat || gevVoleurs().some((mo) => gevLoin(mo, gev) > 3) : l === 'chouette' ? (combat ? gevVoleurs().some((mo) => gevLoin(mo, gev) < 10) : d < 10) : l === 'escargot' ? (combat ? gevVoleurs().some((mo) => gevLoin(mo, gev) < GEV_ROU.loin && gevVoieLibre(mo, gev)) : d < GEV_ROU.loin && !!voleur && gevVoieLibre(voleur.m.position, gev)) : d < (l === 'bois' ? 9 : l === 'robot' ? 5 : l === 'gelee' ? 3 : 4));
 const gevLePlusLoin = () => { const V = gevVoleurs().filter((mo) => gevLoin(mo, gev) > 4); return V.length ? V.reduce((a, b) => (gevLoin(b, gev) > gevLoin(a, gev) ? b : a)) : null; };
 const gevProches = (n) => { const V = gevVoleurs().sort((a, b) => gevLoin(a, gev) - gevLoin(b, gev)).filter((mo) => gevLoin(mo, gev) < 6).slice(0, n).map((mo) => ({ mo })); return V.length ? V : voleur && voleurCiblable() && !combat ? [{ voleur: true }] : []; };
 function gevBond(dt) { /* le Bond de Newton : ramassé jusqu'à 0,15 s, en l'air jusqu'à 0,55 s, le coup tombe avec lui */
@@ -352,7 +367,30 @@ function gevPique(dt) {
     return; }
   G.bond = X.h * (1 - sm(X.fin + 0.10, X.fin + 0.36)); if (t > X.fin + 0.4) { G.pique = null; G.bond = 0; G.mord = 0.25; }
 }
+/* --- la Roulade : il rentre (0,17 s), il roule d'un voleur à l'autre, tout droit, et passe au travers ; chacun est projeté de côté, sonné, des étoiles au-dessus de la tête ; il ressort un peu plus loin. Une demi-morsure et 0,8 s, comme le Hurlement --- */
+const GEV_ROU = { part: 0.17, vit: 10, loin: 7, sonne: 0.8 };
+function gevEtoiles(c, dur) { /* trois étoiles tournent au-dessus de sa tête tant qu'il est sonné */
+  const g = gevEtoiles.g || (gevEtoiles.g = (() => { const F = new T.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283185 + Math.PI / 2, r = i % 2 ? 0.075 : 0.17; i ? F.lineTo(Math.cos(a) * r, Math.sin(a) * r) : F.moveTo(Math.cos(a) * r, Math.sin(a) * r); } return new T.ShapeGeometry(F); })()), M = new T.MeshBasicMaterial({ color: '#ffd93b', side: T.DoubleSide, transparent: true }), B = [0, 1, 2].map(() => { const m = new T.Mesh(g, M); m.raycast = () => {}; m.renderOrder = 7; scene.add(m); return m; }), cib = c.mo || voleur; let t = 0;
+  effets.push((dt) => { t += dt; const vit = c.mo ? cib.etat === 'actif' : voleur === cib && voleurCiblable(); if (t > dur || !vit) { B.forEach((m) => scene.remove(m)); M.dispose(); return true; } const p = gevPos(c), y = cib.m.position.y + (c.mo ? (c.mo.haut || 1.6) - 0.15 : 1.45); M.opacity = Math.min(1, (dur - t) / 0.15);
+    B.forEach((m, i) => { const a = i * 2.094 + t * 6.5; m.position.set(p.x + Math.cos(a) * 0.42, y + 0.05 * Math.sin(t * 9 + i * 2), p.z + Math.sin(a) * 0.42); m.quaternion.copy(camera.quaternion); m.scale.setScalar(Math.min(1, t / 0.1) * (1 + 0.15 * Math.sin(t * 8 + i))); }); }); }
+function gevProjette(v, dx, dz) { /* il est envoyé de côté, jamais dans un mur */
+  const v0 = v.mo ? null : voleur, mo = v.mo || (v0 && v0.m.position), c0 = combat; if (!mo) return; const x0 = mo.x, z0 = mo.z, b = { x: x0 + dx, z: z0 + dz }; if (!praticable(caseIci(b.x, b.z)) || !gevVoieLibre(mo, b)) return; let t = 0, k = 0;
+  effets.push((dt) => { if (combat !== c0 || (v0 ? voleur !== v0 || !voleurCiblable() : mo.etat !== 'actif')) return true; t += dt; const u = Math.min(1, t / 0.24), e = 1 - (1 - u) * (1 - u); mo.x += dx * (e - k); mo.z += dz * (e - k); k = e; if (u >= 1) { if (!v0) mo.cg = null; return true; } }); }
+function gevRoulade(dt) {
+  const G = gev, X = G.roul; if (!X) return; X.t += dt; const t = X.t, vit = (v) => (v.mo ? v.mo.etat === 'actif' : voleur && voleurCiblable());
+  if (t < GEV_ROU.part) { const v = X.c && vit(X.c) ? gevPos(X.c) : null; if (v) gevTourner(Math.atan2(v.x - G.x, v.z - G.z), dt * 14); return; }
+  if (!X.V) { /* le plus proche, puis le plus proche de celui-là, tant que la voie est libre */
+    X.V = []; if (!combat) X.V = [X.c]; else { let p = { x: G.x, z: G.z }; const R = gevVoleurs(); while (X.V.length < X.n) { const q = R.filter((mo) => !X.V.some((v) => v.mo === mo) && gevLoin(mo, p) < GEV_ROU.loin && gevVoieLibre(mo, p)).sort((a, b) => gevLoin(a, p) - gevLoin(b, p))[0]; if (!q) break; X.V.push({ mo: q }); p = { x: q.x, z: q.z }; } }
+    if (!X.V.length) { G.roul = null; G.fige = false; G.geste = 0; return; } X.i = 0; X.v = 4; X.pf = 0; G.C.jouer('course', { fondu: 0.05 }); }
+  if (X.fin) { if (t > X.fin + 0.42) { G.roul = null; G.mord = 0.25; } return; }
+  G.fige = true; G.geste = 1; const v = X.V[X.i], b = v ? (vit(v) ? (X.b = { x: gevPos(v).x, z: gevPos(v).z }) : X.b) : X.b, D = b ? gevLoin(b, G) : 0; X.v = Math.min(GEV_ROU.vit, X.v + dt * 50); const pas = X.v * dt; X.pf -= dt; if (X.pf <= 0) { X.pf = 0.09; pouf(G.x - Math.sin(G.ry) * 0.3, G.y, G.z - Math.cos(G.ry) * 0.3, 0.75, '#d8c9a2'); }
+  if (b && D > 0.02) { const nx = (b.x - G.x) / D, nz = (b.z - G.z) / D, p = Math.min(D, pas); gevTourner(Math.atan2(nx, nz), dt * 24); G.x += nx * p; G.z += nz * p; G.y += (gevSolDe(G) - G.y) * Math.min(1, dt * 18); X.nx = nx; X.nz = nz; }
+  if (v && (D < 0.3 + 0.2 * G.k || !b || (D <= pas + 0.02))) { if (vit(v)) { const p = gevPos(v), c = X.i % 2 ? -1 : 1; gevFrappe(v, Math.max(1, Math.round(gevDeg(X.l) * 0.5)), X.l, GEV_ROU.sonne); gevEtoiles(v, GEV_ROU.sonne); gevOnde(p.x, gevSolDe(p), p.z, 1.1, '#fff3d6', 0.26); pouf(p.x, G.y + 0.1, p.z, 1.3, '#fffaf0'); gevProjette(v, (X.nz || 0) * 0.5 * c + (X.nx || 0) * 0.25, -(X.nx || 0) * 0.5 * c + (X.nz || 0) * 0.25); } X.i++;
+    if (!X.V[X.i]) { const q = { x: G.x + (X.nx || 0) * 0.95, z: G.z + (X.nz || 0) * 0.95 }; X.b = praticable(caseIci(q.x, q.z)) && gevVoieLibre(q, G) ? q : { x: G.x, z: G.z }; } return; }
+  if (!v && D <= pas + 0.03) { X.fin = t; G.geste = G.C.jouer('pouvoir', { une: true, repart: true, de: 0.86, fondu: 0.05 }) * 0.32; }
+}
 const GEV_POUVOIRS = {
+  escargot(l, n, c) { gevCri(l, 9, () => {}, 1); const G = gev; G.coups.pop(); G.roul = { t: 0, l, n, c }; },
   chouette(l, n, c) { gevCri(l, 9, () => {}, 1); const G = gev; G.coups.pop(); G.pique = { t: 0, l, n, c }; },
   robot(l, n) { gevCri(l, 0.31, () => { const G = gev; if (!G) return; const V = gevProches(n), d = gevDeg(l); gevOnde(G.x, G.y, G.z, 1.5, '#8ff2ff', 0.3); V.forEach((v, i) => { gevFrappe(v, Math.max(1, Math.round(d / 3)), l, GEV_AIM.tire + GEV_AIM.colle); gevAnneaux(v, 0.5); gevTire(v, i, V.length); gevEclairs(v, GEV_AIM.tire + GEV_AIM.colle); }); }); }, /* (un tiers de morsure : moins que le Hurlement, parce qu'il attire en plus) */
   loup(l, n) { gevCri(l, 0.31, () => { const G = gev; if (!G) return; const V = gevProches(n), d = gevDeg(l); gevOnde(G.x, G.y, G.z, 5, LIGNEES.loup.teinte, 0.45); gevOnde(G.x, G.y, G.z, 3.4, '#e2fff4', 0.38); V.forEach((c) => { gevFrappe(c, Math.max(1, Math.round(d * 0.5)), l, 0.8); gevFeuSur(c, 0.8, LIGNEES.loup.feu); }); }); },
@@ -379,7 +417,7 @@ function gevTunnel(dt) { /* il creuse (0,26 s), il s'enfonce, la terre se soulè
 }
 /* au calme : un tour, une pause, une sieste ; il vient te voir quand il n'a pas eu sa caresse */
 /* devant sa maison, un peu plus loin quand il est grand : sa queue et ses ailes ne rentrent pas dans le tonneau */
-const GEV_DOS = { loup: [0, 0, 0.42], oeuf: [0, 0.15, 0.65], taupe: [0, 0.1, 0.2], chat: [0, 0.1, 0.55], chien: [0, 0.15, 0.6], bois: [0, 0.1, 0.4], gelee: [0.1, 0.2, 0.38], robot: [0, 0.1, 0.35], chouette: [0, 0.1, 0.45] };
+const GEV_DOS = { loup: [0, 0, 0.42], oeuf: [0, 0.15, 0.65], taupe: [0, 0.1, 0.2], chat: [0, 0.1, 0.55], chien: [0, 0.15, 0.6], bois: [0, 0.1, 0.4], gelee: [0.1, 0.2, 0.38], robot: [0, 0.1, 0.35], chouette: [0, 0.1, 0.45], escargot: [0, 0.15, 0.5] };
 /* un jeune ou un adulte ne reste pas planté entre le perso et la caméra : ses bois ou ses ailes le cacheraient */
 function gevCouvre(x, z) { const p = paysanMesh && paysanMesh.position; if (!p || !gev || gev.s < 2) return false; let ux = camera.position.x - p.x, uz = camera.position.z - p.z; const n = Math.hypot(ux, uz) || 1; ux /= n; uz /= n; const dx = x - p.x, dz = z - p.z, av = dx * ux + dz * uz; return av > 0.35 && av < 3.4 && Math.abs(dx * uz - dz * ux) < 1.1; }
 function gevPorche() { const p = porcheGardien(), a = gevActif(), d = a ? (GEV_DOS[a] || [0, 0, 0])[gevForme(a) - 1] : 0; if (!d) return p; const x = p.x + Math.sin(p.ry) * d, z = p.z + Math.cos(p.ry) * d, c = caseIci(x, z); return c && c === p.c ? { x, y: p.y, z, ry: p.ry, c } : p; }
