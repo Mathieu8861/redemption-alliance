@@ -2,9 +2,9 @@
 /* LE VRAI SANG DU SACRIEUR (01/01/2027) : « les petit losange rouge et blanc qu'on retrouve à différent endroit pour imité des efusion de sang, faut faire mieux donné un vrai aspect de sang » (Mathieu, sur le
    Colosse). Partout ou le Sacrieur jetait des eclats, c'est maintenant le meme sang : une giclee d'un seul tenant qui s'ouvre et se dechire, des gouttes rondes a queue qui s'etirent en volant et retombent, et la tache
    que chacune laisse la ou elle touche le sol, qui s'etale, seche et s'en va. Rouge vif et rouge sombre, un petit reflet, jamais de blanc ni de facettes. Un seul appel de dessin par jet, tout est calcule par la carte
-   graphique. Le sang fige reste en cristal (sa demande du 25/12). Comptes d'essai seulement (VRAI_SANG.tous pour l'ouvrir) ; ne touche ni aux degats ni aux instants */
+   graphique. Le sang fige reste en cristal (sa demande du 25/12). Ouvert a tous le 01/01/2027 (« très bien », Mathieu), VRAI_SANG.tous ; ne touche ni aux degats ni aux instants */
 (() => {
-  const V = { tous: false, n: 0 }, ici = () => V.tous || (typeof compteAvant === 'function' && compteAvant()), G = 11, TACHE = 2.0, DUREE = 2.9, MAXI = 22;
+  const V = { tous: true, n: 0 }, ici = () => V.tous || (typeof compteAvant === 'function' && compteAvant()), G = 11, TACHE = 2.0, DUREE = 2.9, MAXI = 22;
   const solV = (x, z) => (typeof solA === 'function' ? solA(x, z) : paysanMesh.position.y);
   const TONS = `const vec3 V0 = vec3(0.98, 0.40, 0.40), V1 = vec3(0.80, 0.055, 0.13), V2 = vec3(0.58, 0.02, 0.085), V3 = vec3(0.33, 0.01, 0.05);`;
   /* aK : 0 la giclee, 1 une goutte, 2 sa tache. position : la place dans le morceau. aV : la vitesse de depart. aG : retard, taille, rayon de depart, graine */
