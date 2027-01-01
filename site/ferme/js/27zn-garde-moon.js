@@ -116,6 +116,20 @@ const nuageGM = (x, z) => { const y = solA(x, z); emettre(FX_FUM, 9, { x, y: y +
   const mj = majSquelette; majSquelette = function (mo, v, dt) { if (garde(mo) && !mo.arriveGM) { mo.arriveGM = true; if (mo.d.bulleGM) mo.gongGM = BULLE_GM.periode - 1.6; /* (son premier gong arrive vite) */ mo.rugiArrivee = true; mo.rugiRage = true; if (mo.m && mo.m.userData.anim && !mo.geste) { const pp = paysanMesh.position; mo.ry = Math.atan2(pp.x - mo.x, pp.z - mo.z); gesteSort(mo, 'rugir_1', GM[mo.type].impacts.rugir_1 / 1.15); mo.bloqueT = Math.max(mo.bloqueT || 0, 1.0); } } return mj(mo, v, dt); };
   const at = attaqueSquelette; attaqueSquelette = function (mo, fam, frapper) { if (mo.type !== 'mandrigong') return at(mo, fam, frapper); return at(mo, fam, () => { const an = mo.m && mo.m.userData.anim; frapper(); if (an && an.cour === 'coup_3') sonGong(mo); }); }; }
 
+/* ---------------- LE BOND DE LA GARDE, EN DIFFICILE ----------------
+   (01/01/2027, « j'ai pas vraiment vu la difficulté des monstres, après en cra c'est peut etre plus simple », Mathieu, puis « vas y go » : en 183 s de combat, ses quatre gardes ne l'avaient touché qu'une fois)
+   Un garde resté loin de toi « attente » secondes te saute dessus : un cercle où tu vas, le temps d'en sortir. Jamais deux à la fois (« entre »). Leurs dégâts ne montent pas : ce serait le Iop, au contact, qui paierait.
+   loin : au-delà, il ne peut plus te frapper ; devant : il retombe à cette distance du milieu du cercle, son arme frappe au milieu ; vise : 1 = pile là où tu cours (à 0,55, un Cra qui s'éloigne tout droit l'évitait sans y penser) */
+const BOND_GM = window.BOND_GM = { tous: false, loin: 5, attente: 3, entre: 2.4, prepa: 1.05, R: 2.1, saut: 3.6, x: 1, vise: 0.85, geste: { mandrigong: 'coup_1', corsinge: 'coup_1', gibbonze: 'sort_1', ouistitueur: 'coup_1' }, devant: { mandrigong: 1.5, corsinge: 1.4, gibbonze: 1.5, ouistitueur: 1.0 }, fx: { mandrigong: 'gongGM', corsinge: 'batonGM', gibbonze: 'batonGM', ouistitueur: 'batonGM' }, n: 0 };
+const bondIci = () => { try { return BOND_GM.tous || (typeof compteAvant === 'function' && compteAvant()); } catch (e) { return false; } };
+const sortBond = (t) => ({ nom: 'Le bond de la garde', pic: 'saut', texte: 'Resté trop loin de toi, il saute là où tu vas. Change de direction et sors du cercle.', forme: 'cercle', R: BOND_GM.R, saut: BOND_GM.saut, devant: BOND_GM.devant[t], prepa: BOND_GM.prepa, x: BOND_GM.x, vise: BOND_GM.vise, geste: BOND_GM.geste[t], fx: BOND_GM.fx[t] });
+function capBondGM(mo, ctx) { if (!garde(mo) || !combat.difficile || !ctx.dt || mo.etat !== 'actif' || combat.fin || combat.deroute != null || !bondIci()) return; const c = combat, dP = Math.hypot(ctx.pp.x - mo.x, ctx.pp.z - mo.z);
+  if (mo.type === GARDE_MOON.find((t) => c.monstres.some((o) => o.type === t && o.etat === 'actif')) && c.bondGM > 0) c.bondGM -= ctx.dt; /* (un seul compte le temps entre deux bonds) */
+  if (dP < BOND_GM.loin) { mo.loinGM = 0; return; } mo.loinGM = (mo.loinGM || 0) + ctx.dt;
+  if (mo.loinGM < BOND_GM.attente || c.bondGM > 0 || c.colle > 0 || mo.hop || mo.geste || mo.vise || mo.bloqueT > 0 || mo.givreT > 0 || mo.sousTerre) return;
+  mo.loinGM = 0; c.bondGM = BOND_GM.prepa + BOND_GM.entre; BOND_GM.n++; jouerSortRat(mo, sortBond(mo.type), dP); }
+CAPACITES.push(capBondGM);
+
 /* ---------------- DANS LE COMBAT DE MOON ---------------- */
 /* (vie : la leur ; en revanche difficile, Moon prend la vie du boss de ton niveau, sa garde monte avec lui, VIE_DUR fois au plus : a sa vie d'avant, 9 000 PV chacun, elle tombait en cinq secondes) */
 const VIE_DUR = 2.6, vieGarde = (o, moon) => { if (!combat.difficile) return o.pvMax; const k = moon.pvMax / Math.max(1, pvMonstre('moon', combat.n)) / Math.max(1, facteurRejoue('pv', o.type)); return Math.round(o.pvMax * Math.max(1, Math.min(VIE_DUR, k))); };
@@ -126,6 +140,7 @@ Object.assign(MONSTRES.moon.affaibli, { invoque: GARDE_MOON, pvs: PV_GARDE, vie:
 /* ---------------- LEURS FICHES, ET L'ARENE DEV ---------------- */
 { const sf = window.RATS12.sortsFicheRats; window.RATS12.sortsFicheRats = function (d, dSort, num, met) { sf.call(this, d, dSort, num, met); const B = d.bulleGM, D = d.dosGM;
     if (B) met('gongGM', 'protege', 'Le gong protecteur', 'Il frappe son gong trois fois : chaque allié autour de lui est couvert d’une bulle de bronze. Elle éclate dès qu’il tombe.', num('-' + Math.round(B.part * 100) + ' % de dégâts', 'bleu') + num(String(Math.round(casesDe(B.R) * 10) / 10).replace('.', ',') + ' cases') + num(secondes(B.duree)) + num('toutes les ' + B.periode + ' s'), 'or');
+    const tG = bondIci() && GARDE_MOON.find((t) => d === MONSTRES[t] || d.modele === MONSTRES[t].modele); if (tG) { const Q = sortBond(tG); met('bondGM', 'saut', Q.nom + ' (en difficile)', 'Resté ' + BOND_GM.attente + ' secondes trop loin de toi, il saute là où tu vas. Jamais deux gardes à la fois.', num('un cercle sous toi') + num(fmt(Math.round(dSort * Q.x)) + ' dégâts', 'rouge') + num(secondes(Q.prepa) + ' pour esquiver')); }
     if (D) met('dosGM', 'degats', 'Le second coup', 'Si tu es encore contre lui après le premier coup, le second tombe aussitôt. Puis il bondit hors de portée.', num(fmt(Math.round(dSort * D.x2)) + ' dégâts', 'rouge')); }; }
 AVANT_PREMIERE.unshift(...GARDE_MOON);
 { const G0 = Object.assign({}, GROUPES_DEV); Object.keys(GROUPES_DEV).forEach((k) => delete GROUPES_DEV[k]); Object.assign(GROUPES_DEV, { gardeMoon: { nom: 'La garde de Moon', liste: Object.fromEntries(GARDE_MOON.map((t) => [t, 1])) } }, G0); }
