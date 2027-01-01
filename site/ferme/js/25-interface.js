@@ -225,7 +225,7 @@ const GAINS = {
    un niveau, puis ce qui est au maximum */
 const CATS_AMELIO = [['ferme', 'Ferme', 'puits', 'Ton puits, ton étal de l\'HDV et tes ateliers.', ['nivPuits', 'nivEtal', 'forge', 'atelier', 'eveil', 'concasseur']], /* (l'atelier de forgemagie ici depuis le 15/10/2026, « pas dans Défense », Mathieu) */
   ['animaux', 'Animaux', 'bouftou', 'Plus de place pour tes Bouftous, tes Tofus et tes Gelées : plus de laine, de plumes et de pots de gelée.', ['enclos', 'voliere', 'geliere']],
-  ['defense', 'Défense', 'tour', 'Protéger ta ferme : la grange et son arbalète contre les voleurs de VSA, l\'épouvantail contre les Tofus, le leurre contre les Wabbits, et ton gardien.', ['qg', 'arbalete', 'tourFilet', 'epouvantail', 'leurre', 'gardien']]];
+  ['defense', 'Défense', 'tour', 'Protéger ta ferme : la grange, son arbalète et tes tours contre les monstres et les voleurs de VSA, l\'épouvantail contre les Tofus, le leurre contre les Wabbits, et ton gardien.', ['qg', 'arbalete', 'tourFilet', 'epouvantail', 'leurre', 'gardien']]];
 /* CONSTRUIRE (22/10/2026) : ce qui se construit une premiere fois ; une fois construit, ca passe dans Ameliorer (les tours restent ici jusqu'a la derniere,
    chacune se monte de niveau depuis sa propre fenetre). OUTILS : les achats qui rendent le travail plus facile, dans Acheter. */
 const CONSTRUCTIONS = ['arbalete', 'tours', 'tourFilet', 'geliere', 'forge', 'atelier', 'eveil', 'concasseur', 'leurre', 'gardien'], OUTILS = ['bottes', 'engrais', 'semences', 'faux', 'cloche'] /* (les bottes en tête, 01/01/2027 : Mathieu ne les voyait plus, tout en bas de la liste) */;
@@ -312,12 +312,12 @@ function ouvrirHdv0(onglet) {
   }
   if (onglet === 'ameliorer') {
     const pretes = (L) => L.filter((id) => !amelioCachee(id) && (construit(id) || !CONSTRUCTIONS.includes(id))).filter((id) => { const x = etatAmelio(id); return x.e === 'dispo' && x.ok; }).length;
-    if (!ouvrirHdv.catA) ouvrirHdv.catA = (CATS_AMELIO.find((C) => pretes(C[4])) || CATS_AMELIO[0])[0]; /* (la premiere fois : la ou il y a quelque chose a acheter) */
+    if (!ouvrirHdv.catA) ouvrirHdv.catA = (CATS_AMELIO.find((C) => pretes(C[4]) || (C[0] === 'defense' && window.tsPretes && tsPretes())) || CATS_AMELIO[0])[0]; /* (la premiere fois : la ou il y a quelque chose a acheter) */
     const C = CATS_AMELIO.find(([k]) => k === ouvrirHdv.catA) || CATS_AMELIO[0], ici = C[4].filter((id) => !amelioCachee(id) && (!CONSTRUCTIONS.includes(id) || construit(id))), par = (e) => ici.filter((id) => etatAmelio(id).e === e);
     const versConstruire = nConstruire ? '<p class="hdv-aide">' + nConstruire + ' bâtiment' + (nConstruire > 1 ? 's' : '') + ' à construire : <button class="lien" data-hdv-onglet="construire">onglet Construire</button>.</p>' : '';
-    const cats = '<div class="hdv-cats">' + CATS_AMELIO.map(([k, t, i, , L]) => { const n = pretes(L); return '<button data-hdv-cat-a="' + k + '" aria-pressed="' + (C[0] === k) + '"><img src="assets/icones/' + i + '.png?v=' + VERSION_MODELES + '" alt="">' + t + (n ? '<span class="hdv-pret" title="' + n + ' à acheter tout de suite">' + n + '</span>' : '') + '</button>'; }).join('') + '</div>';
-    const bloque = par('bloque'), fini = par('fini');
-    ouvrirModale('hdv', entete('Hôtel de vente') + tete + cats + '<p class="hdv-aide">' + C[3] + '</p>' + versConstruire + (ici.length ? '' : '<p class="hdv-aide">Rien encore : construis d\'abord (onglet Construire).</p>') + par('dispo').map(carte).join('') +
+    const cats = '<div class="hdv-cats">' + CATS_AMELIO.map(([k, t, i, , L]) => { const n = pretes(L) + (k === 'defense' && window.tsPretes ? tsPretes() : 0); return '<button data-hdv-cat-a="' + k + '" aria-pressed="' + (C[0] === k) + '"><img src="assets/icones/' + i + '.png?v=' + VERSION_MODELES + '" alt="">' + t + (n ? '<span class="hdv-pret" title="' + n + ' à acheter tout de suite">' + n + '</span>' : '') + '</button>'; }).join('') + '</div>';
+    const bloque = par('bloque'), fini = par('fini'), dispo = par('dispo').map(carte); if (C[0] === 'defense' && window.tsCarteHdv) dispo.splice(par('dispo').filter((id) => id === 'qg' || id === 'arbalete').length, 0, tsCarteHdv()); /* (tes tours, juste apres la grange et son arbalete : « je retrouve pas les tours, c'est dommage », Mathieu, 01/01/2027) */
+    ouvrirModale('hdv', entete('Hôtel de vente') + tete + cats + '<p class="hdv-aide">' + C[3] + '</p>' + versConstruire + (ici.length ? '' : '<p class="hdv-aide">Rien encore : construis d\'abord (onglet Construire).</p>') + dispo.join('') +
       (bloque.length ? '<div class="hdv-section">À débloquer</div>' + bloque.map(carte).join('') : '') + (fini.length ? renvoiMaFerme(fini.length, 'amélioration au maximum', 'améliorations au maximum') : '')); return;
   }
   if (onglet === 'acheter') {
