@@ -4,7 +4,7 @@
    <nom>-anime.glb. Memes gestes, memes armes, memes coiffes et capes. SUR LE SEUL COMPTE DE MATHIEU ; pour tout le monde : CLASSES_STYLE.tous = true. En local, ?classes-style=0 remet les anciens.
    Detail, commandes et etat de chaque perso : CLASSES-STYLE.md. */
 /* `prets` : la liste des persos allumes. Retirer un nom de cette liste remet son ancien modele a lui seul, sans rien changer aux autres. */
-const CLASSES_STYLE = { tous: false, prets: ['iop', 'iopF', 'craElfe', 'craElfeF', 'osa', 'osaF', 'raton', 'ratonF'], v:'20270101c' };
+const CLASSES_STYLE = { tous: false, prets: ['iop', 'iopF', 'craElfe', 'craElfeF', 'osa', 'osaF', 'raton', 'ratonF'], v:'20270102a' };
 const CLASSES_STYLE_LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const CLASSES_STYLE_ICI = !(CLASSES_STYLE_LOCAL && /[?&]classes-style=0/.test((window.ESSAI_Q || '') + location.search)) && (CLASSES_STYLE.tous || (typeof CLASSES_DESSIN_ICI !== 'undefined' && !!CLASSES_DESSIN_ICI) || !!window.CLASSES_STYLE_ESSAI);
 if (CLASSES_STYLE_ICI) {
@@ -112,7 +112,7 @@ if (CLASSES_STYLE_ICI) {
   /* LES CARTES « TES PARTIES » SUIVENT LE NOUVEAU PERSO (26/12/2026, « c'est les nouvelles versions des perso que j'ai la ? », Mathieu : c'etaient des photos d'avant). Une photo gardee dans ce navigateur dit maintenant de
      quel modele elle vient (essai-commun.js) ; a l'accueil, une fois l'ile prete, chaque partie dont la photo est perimee est reprise, l'une apres l'autre : le vrai perso, sa coiffe, sa cape, son arme, ses couleurs, ses skins.
      « Jouer » arrete la file ; en jeu, la photo de la partie en cours se reprend comme avant. */
-  window.CS_VERSION_PHOTO = CLASSES_STYLE.v + '-pose6';   /* (pose6, 31/12/2026 : reprises avec le nouveau heaume de Crocabulia ; 27/12/2026 : toutes les cartes reprises, dans leur pose fixe ; pose4 : les cheveux restent sous les coiffes et gardent leur forme a la nuque, le Sacrieur version 12) */
+  window.CS_VERSION_PHOTO = CLASSES_STYLE.v + '-pose7';   /* (pose7, 01/01/2027 : le nouveau visage de l'Enutrof ; pose6, 31/12/2026 : reprises avec le nouveau heaume de Crocabulia ; 27/12/2026 : toutes les cartes reprises, dans leur pose fixe ; pose4 : les cheveux restent sous les coiffes et gardent leur forme a la nuque, le Sacrieur version 12) */
   /* (27/12/2026, « on voit bien ta coiffe », Mathieu : l'etiquette du niveau passait devant le haut des grandes coiffes ; elle devient une plaque, sur le devant du socle) */
   { const st = document.createElement('style'); st.id = 'cs-plaque-niveau'; st.textContent = '#accueil-carte .carte-b .heros[data-carte] .niv, html.ap-ici #accueil-carte .carte-b .heros[data-carte] .niv{top:auto;bottom:60px} @media (min-width: 1181px) {html.ap-ici #accueil-carte .carte-b .heros[data-carte] .niv{bottom:47px}}'; document.head.appendChild(st); }
   { const att = (ms) => new Promise((r) => setTimeout(r, ms)), js = (f) => new Promise((ok) => { const s = document.createElement('script'); s.src = 'traces/perso-v2/' + f + '?v=' + VERSION_MODELES + Date.now(); s.dataset.fabrique = '1'; s.onload = s.onerror = ok; document.head.appendChild(s); });

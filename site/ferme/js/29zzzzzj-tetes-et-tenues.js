@@ -13,8 +13,15 @@ const CS_CHOIX = {
   osaF: { tete: [['0', 'La fauve'], ['1', 'La queue haute'], ['2', 'Les deux nattes'], ['3', 'Les longs'], ['4', 'La balafrée'], ['5', 'La couronne']], tenue: [['C', 'La cheffe de meute'], ['A', 'La dompteuse'], ['B', 'La chamane']] },
   raton: { tete: [['0', 'Le masqué'], ['1', 'Le borgne'], ['2', 'Le balafré'], ['3', 'Le vieux filou'], ['4', 'La crête'], ['5', 'Le sauvage']], tenue: [['A', 'Le filou'], ['B', "L'artificier"], ['C', 'Le flibustier']] },
   ratonF: { tete: [['0', 'La masquée'], ['1', 'La borgne'], ['2', 'La balafrée'], ['3', 'Au naturel'], ['4', 'La frange'], ['5', 'Les deux tresses']], tenue: [['A', 'La filoute'], ['B', "L'artificière"], ['C', 'La flibustière']] },
+  enuDH: { enu: true, tete: [['0', 'La barbe pleine'], ['1', 'La barbe tressée'], ['2', 'Le bouc'], ['3', 'Les longs cheveux'], ['4', 'Les moustaches'], ['5', 'Les favoris']], tenue: [['A', 'Le prospecteur'], ['B', 'Le mineur'], ['C', 'Le notable']], yeux: [['0', 'Vifs'], ['4', 'À lunettes'], ['5', 'Rieurs']] },   /* (enu : ses pieces a lui, teter et vetir dans traces/perso-v2/enutrof-dessin.js) */
+  enuDF: { enu: true, tete: [['0', 'Le rouleau'], ['1', 'Le chignon'], ['2', 'La couronne tressée'], ['3', 'Les bouclettes'], ['4', 'Les macarons'], ['5', 'Le foulard']], tenue: [['A', 'La prospectrice'], ['B', 'La mineuse'], ['C', 'La notable']], yeux: [['0', 'Doux'], ['4', 'À lunettes'], ['5', 'Rieurs']] },
 };
-const CS_VAR_VERSION = '5';   /* (a changer quand un fichier de variantes/ change) */
+/* (les tetes du Sacrieur : pas encore montrees a Mathieu, en local seulement) */
+if (typeof CLASSES_STYLE_LOCAL !== 'undefined' && CLASSES_STYLE_LOCAL) Object.assign(CS_CHOIX, {
+  sacriD: { sacri: true, tete: [['0', 'Le bandana'], ['1', 'La crête'], ['2', 'Les dreadlocks'], ['3', 'Le chignon'], ['4', 'Les cheveux courts'], ['5', 'La longue natte']] },   /* (sacri : ses cheveux seulement, sacriTetes dans traces/perso-v2/sacrieur-dessin.js) */
+  sacriF: { sacri: true, tete: [['0', 'La queue de cheval'], ['1', 'Les deux nattes'], ['2', 'Les dreadlocks'], ['3', 'Le carré'], ['4', 'Le côté rasé'], ['5', 'Le chignon haut']] },
+});
+const CS_VAR_VERSION = '6';   /* (a changer quand un fichier de variantes/ change) */
 if (typeof CLASSES_STYLE_ICI !== 'undefined' && CLASSES_STYLE_ICI) {
   const DOS = 'assets/modeles/essais/persos/variantes/', LOCAL = CLASSES_STYLE_LOCAL, PARTS = new Map(), GEOS = new Map(), DONS = new Map(), v = () => (LOCAL ? CS_VAR_VERSION + '-' + (window.__csVarV = window.__csVarV || Date.now()) : CS_VAR_VERSION);
   const BITS = ['cheveux', 'crane', 'cornes', 'oreilles', 'frange', 'proteges'];   /* (les memes, dans le meme ordre, que ORDRE de variantes.py) */
@@ -33,7 +40,7 @@ if (typeof CLASSES_STYLE_ICI !== 'undefined' && CLASSES_STYLE_ICI) {
     L.forEach((g) => { const P = g.attributes.position, C = g.attributes._sorte; for (let i = 0; i < P.count; i++) { const c = C.getX(i); if (!c) continue; const k = Math.round(P.getX(i) * 1000) + ',' + Math.round(-P.getZ(i) * 1000) + ',' + Math.round(P.getY(i) * 1000); BITS.forEach((b, q) => { if (c >> q & 1) S[b].add(k); }); } });
     return S;
   }
-  const choix = (nom, c) => { const C = CS_CHOIX[nom]; if (!C) return null; const de = (s) => { const L = C[s] || [], x = c && L.find((q) => q[0] === c[s]); return x ? x[0] : L.length ? L[0][0] : null; }; return { tete: de('tete'), tenue: de('tenue') }; };
+  const choix = (nom, c) => { const C = CS_CHOIX[nom]; if (!C) return null; const de = (s) => { const L = C[s] || [], x = c && L.find((q) => q[0] === c[s]); return x ? x[0] : L.length ? L[0][0] : null; }; return { tete: de('tete'), tenue: de('tenue'), yeux: de('yeux') }; };
   window.csChoix = choix;
   function geos(nom, t, u) {
     const k = nom + '|' + t + '|' + u; if (!GEOS.has(k)) GEOS.set(k, Promise.all([part(nom + '-tete-' + t), part(nom + '-tenue-' + u)]).then(([A, B]) => { const c = nom + '_corps', M = Object.assign({}, A, B); M[c] = raccorder([B[c], A[c]]); Object.keys(M).forEach((n) => { if (n !== c) M[n] = raccorder([M[n]]); }); return { cle: k, M, L: listes([B[c], A[c]]) }; }).catch((e) => { GEOS.delete(k); throw e; }));
@@ -41,17 +48,17 @@ if (typeof CLASSES_STYLE_ICI !== 'undefined' && CLASSES_STYLE_ICI) {
   }
   /* habiller un perso (le sien, un coequipier, l'apercu, une photo) : a appeler juste apres clonerSquelette ; si le fichier manque, il garde le corps du jeu */
   window.csVariante = async (nom, G, couleurs) => {
-    const q = choix(nom, couleurs); if (!q || !G) return false; const C = CS_CHOIX[nom], base = (!C.tete || q.tete === C.tete[0][0]) && (!C.tenue || q.tenue === C.tenue[0][0]), k = base ? '' : nom + '|' + q.tete + '|' + q.tenue; G.userData.csVarVoulue = k; if ((G.userData.csVar ? G.userData.csVar.cle : '') === k) return false;
+    const q = choix(nom, couleurs); if (!q || !G) return false; const C = CS_CHOIX[nom]; if (C.sacri) return window.sacriTetes ? sacriTetes.poser(G, nom, q.tete) : false; if (C.enu) { if (!window.enuDessin || !enuDessin.teter) return false; const r = await Promise.all([enuDessin.teter(G, nom, q.tete), enuDessin.vetir(G, nom, q.tenue), enuDessin.regarder(G, nom, q.yeux)]); return r.some(Boolean); } const base = (!C.tete || q.tete === C.tete[0][0]) && (!C.tenue || q.tenue === C.tenue[0][0]), k = base ? '' : nom + '|' + q.tete + '|' + q.tenue; G.userData.csVarVoulue = k; if ((G.userData.csVar ? G.userData.csVar.cle : '') === k) return false;
     let E = null; if (!base) { try { E = await geos(nom, q.tete, q.tenue); } catch (e) { console.warn('tete et tenue', k, e); return false; } if (G.userData.csVarVoulue !== k) return false; }   /* (un autre choix est passe devant pendant la lecture) */
     G.traverse((o) => { if (!o.isMesh || o.name === 'contour') return; const g = E ? E.M[o.name] : o.userData.csGeo0; if (!g) return; if (!o.userData.csGeo0) o.userData.csGeo0 = o.geometry; o.geometry = g; if (o.isSkinnedMesh) ['geoCoiffe', 'posOrig', 'indexOrig', 'versFichier', 'sorte', 'meches', 'loin', 'pres'].forEach((x) => { delete o.userData[x]; }); });
     G.userData.csVar = E ? { cle: k, L: E.L } : null; return true;
   };
   /* (le perso deja en jeu : sa coiffe s'enleve d'abord, elle se remet toute seule sur la nouvelle tete) */
-  window.csChanger = async (nom, G, couleurs) => { const q = choix(nom, couleurs); if (!q) return false; if (window.coiffesSquelette) coiffesSquelette.retirer(G); const f = await csVariante(nom, G, couleurs); G.userData.coiffeVoulue = undefined; return f; };
+  window.csChanger = async (nom, G, couleurs) => { const q = choix(nom, couleurs); if (!q) return false; if (CS_CHOIX[nom].enu || CS_CHOIX[nom].sacri) return csVariante(nom, G, couleurs); if (window.coiffesSquelette) coiffesSquelette.retirer(G); const f = await csVariante(nom, G, couleurs); G.userData.coiffeVoulue = undefined; return f; };
   /* les coiffes : la fiche du perso, avec les listes de cette tete-la a la place de celles du corps du jeu */
   window.csDon = (d, G) => { const V = G && G.userData.csVar; if (!V || !d) return d; let D = DONS.get(d); if (!D) DONS.set(d, D = new Map()); if (!D.has(V.cle)) { const L = V.L, n = Object.assign({}, d, { setCheveux: new Set([...L.cheveux, ...L.frange]), setCrane: L.crane, setCornes: L.cornes, setFrange: L.frange, setProt: L.proteges }); if (d.setOreilles) n.setOreilles = L.oreilles; D.set(V.cle, n); } return D.get(V.cle); };
   /* ---------- l'ecran de creation et celui des couleurs (29zzx) : deux rangs de vignettes, la tete et la tenue ---------- */
-  const RANGS = [['tete', 'Tête'], ['tenue', 'Tenue']];
+  const RANGS = [['tete', 'Tête'], ['yeux', 'Yeux'], ['tenue', 'Tenue']];
   window.csRangs = (nom, c) => { const C = CS_CHOIX[nom], q = choix(nom, c); if (!C) return ''; return RANGS.map(([s, titre]) => { const L = C[s] || []; if (L.length < 2) return ''; const n = L.find((x) => x[0] === q[s]);
     return '<div class="cs-rang cs-' + s + '"><b>' + titre + '<small data-cs-nom="' + s + '">' + n[1] + '</small></b><div>' + L.map(([id, t]) => '<span class="cs-vig' + (id === q[s] ? ' choisie' : '') + '" role="button" tabindex="0" aria-pressed="' + (id === q[s]) + '" aria-label="' + titre + ' : ' + t.replace(/"/g, '') + '" data-cs-choix="' + s + ':' + id + '"><img src="' + DOS + nom + '-' + s + '-' + id + '.webp?v=' + v() + '" alt="" draggable="false"></span>').join('') + '</div></div>'; }).join(''); };
   window.csClicRang = (el, nom, cible, c) => { const b = cible.closest('[data-cs-choix]'); if (!b) return false; const [s, id] = b.dataset.csChoix.split(':'), L = CS_CHOIX[nom][s]; if (id === L[0][0]) delete c[s]; else c[s] = id;

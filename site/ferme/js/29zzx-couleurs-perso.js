@@ -202,7 +202,7 @@ async function cpPiecesRaton(g, nom) {
     os.attach(piece);
   }
 }
-function cpMajApercu(nom) { const A = CP.apercu; if (!A || !A.g || A.nom !== nom || !A.Z) return; if (window.csVariante) csVariante(nom, A.g, CP.choix[nom]); cpTeindreGroupe(A.g, A.Z, CP.choix[nom] || {}); }
+function cpMajApercu(nom) { const A = CP.apercu; if (!A || !A.g || A.nom !== nom || !A.Z) return; if (window.csVariante) Promise.resolve(csVariante(nom, A.g, CP.choix[nom])).then((f) => { if (f && CP.apercu === A && A.nom === nom) cpTeindreGroupe(A.g, A.Z, CP.choix[nom] || {}); }); cpTeindreGroupe(A.g, A.Z, CP.choix[nom] || {}); }
 /* a chaque rendu de l'ecran de creation (30-boucle.js le refait a chaque clic) : le bloc des couleurs a la place des anciennes apparences */
 async function cpHabillerCreation() {
   if (!cpActif()) return; const carte = document.getElementById('accueil-carte'); if (!carte) return; const bas = carte.querySelector('.kc-bas'); if (!bas || bas.querySelector('.cp-bloc')) return;

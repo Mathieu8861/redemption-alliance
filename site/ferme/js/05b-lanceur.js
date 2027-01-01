@@ -309,7 +309,7 @@ const portraitDessin = (e) => { const c = e && e.perso && e.perso.classe, f = !!
 /* LE PERSO TOUT DE SUITE (28/12/2026, « les persos chargent pas », Mathieu, sur son iPhone) : la photo d'un perso refait se prend en 3D ; sur un appareil neuf, sa carte restait vide jusque-la, parfois
    pour toujours. Des la premiere image, la carte montre la derniere photo de cette partie gardee ici, sinon le perso de sa classe dans la meme pose, sans ses objets (assets/icones/perso-*.webp, a la meme echelle
    que les photos : traces/chargement/plans-gg-poses.js) ; la photo de sa vraie tenue la remplace quand elle est prete */
-const V_PERSO_FIXE = '20261228';
+const V_PERSO_FIXE = '20270102';
 function lnPersoFixe(e) { const p = e && e.perso, c = p && p.classe; if (!c || !(typeof AP_ICI !== 'undefined' && AP_ICI)) return null; const neuf = typeof CLASSES_DESSIN_ICI !== 'undefined' && !!CLASSES_DESSIN_ICI; if (!/^(iop|cra|osa|roub)$/.test(c) && !(neuf && /^(sacri|enu)$/.test(c))) return null;
   try { const P = JSON.parse(localStorage.getItem('ferme-portraits-refaits-p') || '{}') || {}, k = P[lnClePartie(e)], L = k ? JSON.parse(localStorage.getItem('ferme-portraits-refaits') || '{}') || {} : {}; if (k && L[k] && L[k].length > 400) { (window.__photosFixes = window.__photosFixes || new Set()).add(L[k]); return L[k]; } } catch (err) { /* rien */ }
   return 'assets/icones/perso-' + c + '-' + (p.sexe === 'f' ? 'f' : 'm') + (neuf ? '-dessin' : '') + '.webp?v=' + V_PERSO_FIXE; }
