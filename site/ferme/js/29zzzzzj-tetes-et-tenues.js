@@ -11,8 +11,10 @@ const CS_CHOIX = {
   iopF: { tete: [['0', 'La duelliste'], ['1', 'La guerrière'], ['2', 'Les macarons'], ['3', 'Le carré'], ['4', 'La balafrée'], ['5', 'La natte']], tenue: [['B', 'La duelliste'], ['A', 'La chevalière'], ['C', 'La capitaine']] },
   osa: { tete: [['0', 'Le fauve'], ['1', 'Le jeune'], ['2', 'Le vieux mâle'], ['3', 'La natte'], ['4', 'La crinière'], ['5', 'Le mal rasé']], tenue: [['A', 'Le dompteur'], ['B', 'Le chaman'], ['C', 'Le chef de meute']] },
   osaF: { tete: [['0', 'La fauve'], ['1', 'La queue haute'], ['2', 'Les deux nattes'], ['3', 'Les longs'], ['4', 'La balafrée'], ['5', 'La couronne']], tenue: [['C', 'La cheffe de meute'], ['A', 'La dompteuse'], ['B', 'La chamane']] },
+  raton: { tete: [['0', 'Le masqué'], ['1', 'Le borgne'], ['2', 'Le balafré'], ['3', 'Le vieux filou'], ['4', 'La crête'], ['5', 'Le sauvage']], tenue: [['A', 'Le filou'], ['B', "L'artificier"], ['C', 'Le flibustier']] },
+  ratonF: { tete: [['0', 'La masquée'], ['1', 'La borgne'], ['2', 'La balafrée'], ['3', 'Au naturel'], ['4', 'La frange'], ['5', 'Les deux tresses']], tenue: [['A', 'La filoute'], ['B', "L'artificière"], ['C', 'La flibustière']] },
 };
-const CS_VAR_VERSION = '4';   /* (a changer quand un fichier de variantes/ change) */
+const CS_VAR_VERSION = '5';   /* (a changer quand un fichier de variantes/ change) */
 if (typeof CLASSES_STYLE_ICI !== 'undefined' && CLASSES_STYLE_ICI) {
   const DOS = 'assets/modeles/essais/persos/variantes/', LOCAL = CLASSES_STYLE_LOCAL, PARTS = new Map(), GEOS = new Map(), DONS = new Map(), v = () => (LOCAL ? CS_VAR_VERSION + '-' + (window.__csVarV = window.__csVarV || Date.now()) : CS_VAR_VERSION);
   const BITS = ['cheveux', 'crane', 'cornes', 'oreilles', 'frange', 'proteges'];   /* (les memes, dans le meme ordre, que ORDRE de variantes.py) */
