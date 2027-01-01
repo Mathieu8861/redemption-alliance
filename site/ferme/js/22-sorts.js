@@ -575,8 +575,10 @@ const boutonLeg = (emp) => ({ cd: cdLeg(emp), dispo: () => !!legDe(emp),
    « go les 3, niveau 30 / 60 / 90 » et « 3 sorts par classe », Mathieu) : trois boutons de plus, un par sort, qui apparaissent au niveau du sort. Les sorts eux-memes,
    classe par classe, sont dans 29zzz-sorts-base.js (SORTS_BASE) ; ils sortent avec la refonte des persos (sortsBaseActifs). Un sort : { nom, niv, recharge, teinte,
    visee() : ce qu'on vise (comme boutonLeg), lancer(pt, v) : son effet (false : refuse, la recharge ne part pas) } */
-const RANGS_BASE = [30, 60, 90];
-const sortBase = (n) => { const L = typeof SORTS_BASE !== 'undefined' && typeof sortsBaseActifs === 'function' && sortsBaseActifs() ? SORTS_BASE[classeDe()] : null, S = L && L[n]; return S && (NIV_ESSAI || niveau(S_.xp)) >= n ? S : null; };
+const RANGS_BASE = typeof AVANT_ICI !== 'undefined' && AVANT_ICI ? [30, 60, 90, 120] : [30, 60, 90]; /* (120 : 01/01/2027, « pense à faire les sorts niveaux 120 de toutes les classes », Mathieu ; a l'essai, un sort par classe pose par poserSort120, 29zzzzzzu-sorts-120.js) */
+/* (le niveau demande ; le sort 120 s'essaie a tout niveau sur le compte de Mathieu, sauf la ou il y a un classement : l'ile des boss et l'Arene ; l'Arene dev reste ouverte) */
+const nivSortOk = (n) => (NIV_ESSAI || niveau(S_.xp)) >= n || (n === 120 && compteMoi() && !(combat && (combat.genre === 'ile' || (combat.genre === 'arene' && !combat.dev))));
+const sortBase = (n) => { const L = typeof SORTS_BASE !== 'undefined' && typeof sortsBaseActifs === 'function' && sortsBaseActifs() ? SORTS_BASE[classeDe()] : null, S = L && L[n]; return S && nivSortOk(n) ? S : null; };
 const boutonBase = (n) => ({ cd: 'cdB' + n, dispo: () => !!sortBase(n), refus: () => { const S = sortBase(n); return S && S.refus ? S.refus() : ''; },
   visee: () => { const S = sortBase(n), v = S.visee ? S.visee() : { instant: true }; return Object.assign({ quoi: 'base', n, teinte: S.teinte }, v); },
   tirer: (v, pt) => { annulerVisee(); const S = sortBase(n), c = combat; if (!S || !c || c.fin) return; const q = v.instant ? { x: paysanMesh.position.x, z: paysanMesh.position.z } : pt;
@@ -592,7 +594,7 @@ const BOUTONS_SORT = {
         annulerVisee(); if (combat.st) combat.st.sorts++; executerUlti('mono', m); return; } /* (le coup fatal : un monstre) */
       annulerVisee(); if (combat.st) combat.st.sorts++; son('sort'); executerUlti(v.id, null, pt || (v.instant ? paysanMesh.position.clone() : pt)); } }, /* (instant : sur place, la ou il est) */
   coiffe: boutonLeg('coiffe'), arme: boutonLeg('arme'),
-  b30: boutonBase(30), b60: boutonBase(60), b90: boutonBase(90), /* (les sorts de base des niveaux 30, 60 et 90 : ici pour que les enveloppes posees au chargement les voient, 29zu) */
+  b30: boutonBase(30), b60: boutonBase(60), b90: boutonBase(90), b120: boutonBase(120), /* (les sorts de base des niveaux 30, 60 et 90 : ici pour que les enveloppes posees au chargement les voient, 29zu) */
 };
 function armerSort(bouton) {
   const c = combat; if (!c || c.fin || c.deroute != null) return; /* (a terre : plus de sort) */ const B = BOUTONS_SORT[bouton];
