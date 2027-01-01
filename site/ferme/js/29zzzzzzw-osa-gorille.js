@@ -1,15 +1,15 @@
 'use strict';
 /* LE GORILLE DE MOON, LE SORT DU FOUET DE MOON POUR L'OSAMODAS (01/01/2027, Mathieu : « dans le fouet de moon de l'osa ce sera une invocation d'un petit gorille qui saute sur les monstres ») : il remplace
-   le Bond de Moon. Un petit dos argente tombe la ou tu vises, les deux poings en avant, puis bondit de monstre en monstre et ecrase a chaque fois ; a la fin il se frappe le torse et s'en va.
+   le Bond de Moon. (12 h 15 : « j'aurais plus vu un mini moon, en mode bebe, avec les memes capacites, un truc mignon » : le gorille devient un bebe Moon, blender/bebe-moon/.) Un petit singe tombe la ou tu vises, les deux poings en avant, puis bondit de monstre en monstre et ecrase a chaque fois ; a la fin il se frappe le torse et s'en va.
    Le modele et ses gestes sont faits a la main (blender/gardes-moon/gorillon.py et gestes_gorillon.py), lus seulement si le fouet est porte. Un seul a la fois ; il compte dans la Force du nombre
    tant qu'il est la, comme le Bwork de garde et les Porcelets ; le Cri de l'ours, la Galvanisation, les Lunettes et les Crocs venimeux le renforcent comme eux.
    Verrou : tous: false = seulement les comptes qui essaient avant les autres (compteAvant) */
-const OSA_GOR = { tous: false, nom: 'Gorille de Moon', teinte: '#c98a52', recharge: 13, portee: 10, zone: 2, mult: 0.45, fois: 5, sonne: 0.4, saut: 10, vif: 1.25 }; /* (mult : fois ses degats a chaque ecrasement ; fois : le nombre d'ecrasements, l'arrivee comprise ; sonne : secondes, moitie moins pour un boss ; saut : jusqu'ou il bondit) */
+const OSA_GOR = { tous: false, nom: 'Bébé Moon', teinte: '#c98a52', recharge: 13, portee: 10, zone: 2, mult: 0.45, fois: 5, sonne: 0.4, saut: 10, vif: 1.25 }; /* (mult : fois ses degats a chaque ecrasement ; fois : le nombre d'ecrasements, l'arrivee comprise ; sonne : secondes, moitie moins pour un boss ; saut : jusqu'ou il bondit) */
 if (window.ELANCES12 && window.ATELIER3) (() => {
-const C6 = OSA_GOR, A3 = window.ATELIER3, NOM6 = 'gorillon', H6 = 1.72, H0 = 1.90, K6 = H6 / H0, IMP6 = { chute_1: 0.27, saut_1: 0.55 }, DEP6 = 0.11; /* (H6 : sa taille en jeu ; IMP6 : l'instant ou ses poings touchent, dans chaque geste ; DEP6 : il quitte le sol) */
-const POINGS6 = 0.58 * K6;
+const C6 = OSA_GOR, A3 = window.ATELIER3, NOM6 = 'bebemoon', H6 = 1.42, H0 = 1.99, K6 = H6 / H0, IMP6 = { chute_1: 0.27, saut_1: 0.55 }, DEP6 = 0.11; /* (H6 : sa taille en jeu ; IMP6 : l'instant ou ses poings touchent, dans chaque geste ; DEP6 : il quitte le sol) */
+const POINGS6 = 0.56 * K6;
 const permis6 = () => C6.tous || (typeof compteAvant === 'function' && compteAvant()), ici6 = () => { try { return permis6() && !!S_ && !!S_.perso && classeDe() === 'osa'; } catch (e) { return false; } }, porte6 = () => { try { return ici6() && legPorte('moon'); } catch (e) { return false; } };
-window.ELANCES12.EL_MODELE[NOM6] = { type: NOM6, modele: NOM6, n: NOM6, h: H6, h0: H0, petit: true, teinte: C6.teinte, lames: [], vif: 1, impacts: IMP6 }; SQUELETTES_A_CHARGER.push([NOM6, 'assets/modeles/jeu/gorillon.glb?f=20270101a', H6]);
+window.ELANCES12.EL_MODELE[NOM6] = { type: NOM6, modele: NOM6, n: NOM6, h: H6, h0: H0, petit: true, teinte: C6.teinte, lames: [], vif: 1, impacts: IMP6 }; SQUELETTES_A_CHARGER.push([NOM6, 'assets/modeles/jeu/bebemoon.glb?f=20270101a', H6]);
 INVOCS_NOMBRE.push((c) => !!(c.gorilleM && c.gorilleM.m)); SOURCES_INVOC.add(C6.nom); SOURCES_CROCS.add(C6.nom); Object.defineProperty(INVOC_LEG, 'moon', { enumerable: true, configurable: true, get: () => (ici6() ? { osa: C6.nom } : undefined) });
 /* ce qui saute du sol quand il ecrase : un eclat creme, de la poussiere, des mottes, et quelques croissants de lune dores */
 const G_ECR = () => edForme('o6Ecrase', () => ({ impact: edGeoImpact(1.7, '#ffcf6a', '#fff8e0'), base: edGeoBoules([{ n: 13, r: [C6.zone * 0.80, C6.zone * 1.0], s: [0.15, 0.26], d: [0, 0.04], v: 0.42 }]), coeur: edGeoBoules([{ n: 8, r: [0.2, 0.8], s: [0.24, 0.40], d: [0, 0.05], v: 0.6 }]),
@@ -42,7 +42,7 @@ function lancer6(pt, st, c0) { const q = pointSort(pt, C6.portee), x = q.x, z = 
 
 /* ================= LE BRANCHEMENT ================= */
 const fr6 = (n) => String(n).replace('.', ','), S6 = '\u00a0', cas6 = (n) => fr6(n / 2) + S6 + (n / 2 >= 2 ? 'cases' : 'case');
-const RE6 = /Sort Bond de Moon[\s\S]*?Recharge 13\s*s\./, TEXTE6 = () => 'Sort Gorille de Moon (touche 4) : un petit gorille tombe du ciel là où tu vises (' + cas6(C6.portee) + ' au plus), puis bondit de monstre en monstre. Il écrase ' + C6.fois + S6 + 'fois en tout : chaque fois, ' + fr6(C6.mult) + S6 + 'fois tes dégâts sur ' + cas6(C6.zone) + ' autour, et les monstres touchés sont étourdis ' + fr6(C6.sonne) + S6 + 's (moitié moins pour un boss). Il compte dans ta Force du nombre tant qu\'il est là. Recharge ' + C6.recharge + S6 + 's.';
+const RE6 = /Sort Bond de Moon[\s\S]*?Recharge 13\s*s\./, TEXTE6 = () => 'Sort Bébé Moon (touche 4) : un bébé Moon tombe du ciel là où tu vises (' + cas6(C6.portee) + ' au plus), puis bondit de monstre en monstre. Il écrase ' + C6.fois + S6 + 'fois en tout : chaque fois, ' + fr6(C6.mult) + S6 + 'fois tes dégâts sur ' + cas6(C6.zone) + ' autour, et les monstres touchés sont étourdis ' + fr6(C6.sonne) + S6 + 's (moitié moins pour un boss). Il compte dans ta Force du nombre tant qu\'il est là. Recharge ' + C6.recharge + S6 + 's.';
 const EFFETS6 = () => [cxDg(C6.mult, 'Dégâts à chaque écrasement'), cxSec('Étourdis', C6.sonne)];
 { const S0 = SORTS_LEG.moon, d = Object.getOwnPropertyDescriptor(S0, 'parClasse'), lire = d && d.get ? d.get : () => d && d.value, moi = { nom: C6.nom, teinte: C6.teinte, recharge: C6.recharge, portee: C6.portee, zone: C6.zone };
   Object.defineProperty(S0, 'parClasse', { enumerable: true, configurable: true, get: () => { const a = lire.call(S0); return ici6() ? Object.assign({}, a, { osa: moi }) : a; } }); }
