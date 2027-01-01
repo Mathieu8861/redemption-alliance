@@ -142,7 +142,7 @@ function ouvrirScore() { const X = scoreEquip(), deFiche = modaleOuverte === 'pe
 
 /* ---------- la fenetre : un onglet de la fiche du perso ---------- */
 let sucListe = 0;
-const recuSuc = (C) => '+' + fmt(C.kamas) + ' kamas, ' + C.xp + ' % d\'un niveau';
+const recuSuc = (C) => '+' + fmt(C.kamas) + ' kamas, ' + String(C.xp).replace('.', ',') + ' % d\'un niveau';
 function blocSuccesOnglet() {
   const s = succ(), faits = Object.keys(s.f).length, P = aPrendre(), G = lotsAPrendre(), C = SUCCES_LISTES[sucListe], secret = C.nom === 'Secrets';
   const T0 = titresGagnes(), actuel = s.titre || 0;

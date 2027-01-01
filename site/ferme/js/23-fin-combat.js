@@ -125,7 +125,7 @@ function finVague(gagne, fuite) {
   if (c.raid) { S_.simuDue = false; partirOmeho((c.butin || []).length > 0); } /* (Omeho s'en va avec sa troupe : ravi s'ils ont vole quelque chose, vexe sinon) */
   if (c.raid) { /* le Raid VSA : une prime par voleur abattu ; si on fuit, chaque voleur encore la emporte sa part */
     if (fuite) c.monstres.forEach((o) => { if (o.etat === 'mort') return; if (o.porte) c.butin.push(o.porte); else if (!o.fuite) { const r = volerRaid(o.d.vole); if (r) c.butin.push(r); } }); /* tu fuis : ceux qui sont encore la repartent avec leur part */
-    const f = forceVoleur(), prime = kamasGagnes(c.tues * (15 + 5 * f)); S_.kamas += prime; /* la prime d'un raid entier : environ la moitie des kamas d'une vague du meme moment */ if (c.tues) gagnerXp(c.tues * 10, false, true);
+    const f = forceVoleur(), prime = kamasGagnes(c.tues * (15 + 5 * f)); S_.kamas += prime; /* la prime d'un raid entier : environ la moitie des kamas d'une vague du meme moment */ if (c.tues) gagnerXp(c.tues * 10 * XP_COMBAT, false, true);
     /* « c'est pas tres clair, on sait pas si y'a vraiment des voleurs qui ont reussi a s'echapper et avec combien de butin » (Mathieu, 12/10/2026) :
        le bilan dit maintenant combien se sont enfuis, ce qui est perdu pour de bon (et ce que ca vaut), et ce qui a ete repris sur les voleurs abattus */
     const somme = (L) => { const t = {}; L.forEach((r) => { (t[r.id] = t[r.id] || { nom: r.nom, n: 0 }).n += r.n; }); return Object.entries(t); };

@@ -255,6 +255,10 @@ const NERF_KAMAS = 0.9; /* (15/10/2026 : -10 % sur tout ce qui rapporte des kama
    le Casino. Les prix de l'HDV prennent NERF_KAMAS dans prix(). L'XP, elle, passe toujours par gagnerXp (NERF_XP dans xpReel). */
 const kamasGagnes = (brut) => Math.round(brut * NERF_KAMAS);
 const NERF_XP = 0.9; /* (16/10/2026 : -10 % sur toute l'XP, dans xpReel et xpParRecolte ; toute nouvelle XP doit passer par gagnerXp pour la prendre) */
+/* L'EQUILIBRE DU 1er JANVIER 2027 (Mathieu : « il faudrait qu'on revoie un peu a la baisse l'xp donne par les vagues, succes, arene, labo ; les cultures on reduit pas. Et augmenter les kamas
+   que generent les cultures, laines, plumes, surtout a bas niveaux, parce que c'est la crise »). Mesure sur les 23 parties des joueurs (traces/eco-bas/eco8.py et eco9.py) : avant le niveau 50, les
+   vagues font 70 % de l'XP et la ferme 20 % des kamas. En ligne pour tous le soir meme, avec ses retouches : l'Arene garde son XP, les ressources des monstres perdent 20 % (prix(), 04-etat.js). XP_COMBAT : vagues, revanches, simus VSA et succes (29zzzzzzy-equilibre.js, avec les prix de vente) ; le labo ne donne pas d'XP. */
+const EQUI = { tous: true, ici: /[?&]equi=1/.test(location.search) && /^(localhost|127\.0\.0\.\d+)$/.test(location.hostname), xp: 0.8 }, XP_COMBAT = EQUI.tous || EQUI.ici ? EQUI.xp : 1, VAUT_EQUI = XP_COMBAT < 1 ? 2 : 1; /* (VAUT_EQUI : les voleurs viennent quand la grange vaut 100 kamas, une simu VSA quand elle en vaut 150 ; avec des prix doubles au debut, le double, sinon ils viendraient deux fois plus tot) */
 const PRIX_BOUFTOU = 2500 /* (01/01/2027, « Ok », Mathieu : 1 000 avant) */, PRIX_PREMIER_BOUFTOU = 300, REVENTE_BOUFTOU = kamasGagnes(800), REVENTE_BEBE = kamasGagnes(300), REVENTE_NOIR = kamasGagnes(3000); /* (le noir : sa laine vaut 3,75 fois l'autre, il se revend 3,75 fois plus) */
 const prixBouftou = () => ((S_ && S_.bouftousAchetes) ? PRIX_BOUFTOU : PRIX_PREMIER_BOUFTOU); /* le premier achete coute 300, les suivants 2 500 */
 const REPAS = 2, DUREE_REPAS = 12 * MIN, LAINE_MAX = 3, CADENCE_LAINE = 6 * MIN;
