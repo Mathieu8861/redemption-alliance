@@ -11,10 +11,10 @@ const NIV_GELIERE = 25, PLACES_GELIERE = [0, 2, 4, 6, 8], PROD_GELEE = 30 * MIN,
 const ROYALE_AP = { agi: 0.10, puis: 0.10 }, royaleAp = () => { try { return typeof AP_ICI !== 'undefined' && AP_ICI && !!S_ && !!S_.perso; } catch (e) { return false; } };
 const royaleTexte = () => (royaleAp() ? '+' + Math.round(ROYALE_AP.agi * 100) + ' % d\'Agilité et de Puissance' : '+' + Math.round(ROYALE_AGI * 100) + ' % d\'Agilité'); /* (09/11/2026, « nerf la potion citron a +15 % de vitesse de deplacement », Mathieu : avant +30 %) */
 const GELEES = {
-  bleue: { nom: 'Gelée Bleue', pot: 'petit', recette: { cawotte: 4 }, prix: 2000 },
-  menthe: { nom: 'Gelée Menthe', pot: 'menthe', recette: { cawotte: 3, fraise: 2 }, prix: 3500, prod: 45 }, /* (prod : les minutes pour son pot ; 45 au lieu de 30 pour la Menthe, la Fraise et le Citron, « la bleue laisser a 30 min », Mathieu, 14/11/2026) */
-  fraise: { nom: 'Gelée Fraise', pot: 'fraise', recette: { fraise: 4 }, prix: 5000, prod: 45 },
-  citron: { nom: 'Gelée Citron', pot: 'citron', recette: { fraise: 3, cawotte: 3 }, prix: 6500, prod: 45 },
+  bleue: { nom: 'Gelée Bleue', pot: 'petit', recette: { cawotte: 4 }, prix: 5000, prixRevente: 2000 },
+  menthe: { nom: 'Gelée Menthe', pot: 'menthe', recette: { cawotte: 3, fraise: 2 }, prix: 9000, prixRevente: 3500, prod: 45 }, /* (prod : les minutes pour son pot ; 45 au lieu de 30 pour la Menthe, la Fraise et le Citron, « la bleue laisser a 30 min », Mathieu, 14/11/2026) */
+  fraise: { nom: 'Gelée Fraise', pot: 'fraise', recette: { fraise: 4 }, prix: 13000, prixRevente: 5000, prod: 45 },
+  citron: { nom: 'Gelée Citron', pot: 'citron', recette: { fraise: 3, cawotte: 3 }, prix: 17000, prixRevente: 6500, prod: 45 },
   royale: { nom: 'Gelée Royale', pot: 'royale', recette: { fraise: 6, cawotte: 4 }, rare: true }
 };
 const GELEES_HDV = ['bleue', 'menthe', 'fraise', 'citron'];
@@ -70,8 +70,8 @@ const RELACHE_POTS = 5, AGE_RELACHE = 6 * 60 * MIN; /* (24 h puis 6 h le 17/11/2
    a l'HDV (moins la baisse des kamas, NERF_KAMAS), achetee ou nee ici ; la Royale ne se vend pas ; une nee ici attend toujours 6 h (sinon croiser puis vendre) */
 /* (17/11/2026, « fais en sorte qu'on puisse vendre une Gelée Royale aussi », Mathieu) : la Royale se vend comme les quatre Gelées qui la font par la fusion
    (Bleue, Menthe, Fraise, Citron), la moitié de leurs prix : fusionner puis vendre ne rapporte pas plus que vendre les quatre */
-const PRIX_ROYALE = GELEES_HDV.reduce((t, c) => t + GELEES[c].prix, 0);
-const prixReventeGelee = (g) => Math.round((g.c === 'royale' ? Math.round(PRIX_ROYALE * 0.5 * NERF_KAMAS) : GELEES[g.c] && GELEES[g.c].prix ? Math.round(GELEES[g.c].prix * 0.5 * NERF_KAMAS) : 0) * (typeof bonusReventeGeliere === 'function' ? bonusReventeGeliere() : 1)); /* (bonusReventeGeliere : +10 % par niveau de la Geliere, 29zzzc-enclos-voliere.js, 16/12/2026) */
+const PRIX_ROYALE = GELEES_HDV.reduce((t, c) => t + GELEES[c].prixRevente, 0); /* (prixRevente : 01/01/2027, les Gelees s'achetent plus cher mais se revendent au meme montant qu'avant, sinon la hausse rapporterait des kamas) */
+const prixReventeGelee = (g) => Math.round((g.c === 'royale' ? Math.round(PRIX_ROYALE * 0.5 * NERF_KAMAS) : GELEES[g.c] && GELEES[g.c].prixRevente ? Math.round(GELEES[g.c].prixRevente * 0.5 * NERF_KAMAS) : 0) * (typeof bonusReventeGeliere === 'function' ? bonusReventeGeliere() : 1)); /* (bonusReventeGeliere : +10 % par niveau de la Geliere, 29zzzc-enclos-voliere.js, 16/12/2026) */
 const peutRelacher = (g) => g.nee && g.arrivee && Date.now() - g.arrivee < AGE_RELACHE ? g.nom + ' est trop jeune : encore ' + dureeLisible(g.arrivee + AGE_RELACHE - Date.now()) + ' avant de pouvoir la vendre.' : '';
 function geleesFusion() {
   const L = (S_.gelees || []).filter(geleeFusionnable), rang = (g) => ({ faim: 0, pret: 1, prod: 2 })[etatGelee(g)];

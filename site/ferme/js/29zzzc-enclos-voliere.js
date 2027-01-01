@@ -9,7 +9,7 @@
    - 31/12/2026, POUR TOUS : « faut encore augmenter le cout de tous a bas niveau, etape par etape, on commence par les enclos et leurs ameliorations », puis « augmente encore les niveau 4/5/6 »
      et « Ok Good » sur le tableau : les prix d'elevage ci-dessous (avant : enclos 600, 1 800, 4 500, 14 000 et 30 000 ; voliere 750, 2 250, 5 250 et 10 500 ; geliere 6 750 a construire, 13 500,
      22 500, 37 500 et 375 000). Reperes : les vraies fermes gagnent environ 105 000 kamas par heure de jeu vers le niveau 35 a 55, 130 000 a 240 000 au niveau 100 et plus. */
-const ENCLOS_VOLIERE_AP = { enclos: [1500, 5000, 25000, 75000], enclos6: 400000, voliere: [1500, 5000, 20000, 60000], geliere: [12000, 24000, 40000, 100000, 600000], tours: [900, 1800, 3000, 4500], toursNiv: [900, 2250, 9000, 18000], terrains: { T0: 1000, T1: 3000, T2: 7000, T3: 15000, T4: 25000, T5: 45000, T6: 70000, T7: 110000, T8: 160000 }, revente: 0.10 };
+const ENCLOS_VOLIERE_AP = { enclos: [1500, 5000, 25000, 75000], enclos6: 400000, voliere: [1500, 5000, 20000, 60000], geliere: [12000, 24000, 40000, 100000, 600000], tours: [900, 1800, 3000, 4500], toursNiv: [900, 2250, 9000, 18000], terrains: { T0: 1000, T1: 3000, T2: 10000, T3: 20000, T4: 35000, T5: 60000, T6: 100000, T7: 160000, T8: 240000 } /* (01/01/2027, « Ok », Mathieu : 7 000, 15 000, 25 000, 45 000, 70 000, 110 000 et 160 000 avant ; les deux premiers ne bougent pas) */, revente: 0.10 };
 const LAINES_REVENTE = ['laine', 'laine_noire', 'laine_fine', 'laine_soyeuse', 'laine_doree', 'laine_ebene'], PLUMES_REVENTE = ['plume', 'plume_doree'];
 const bonusReventeElevage = (id) => {
   try { if (typeof AP_ICI === 'undefined' || !AP_ICI || !S_ || !S_.amelio) return 1; } catch (e) { return 1; }

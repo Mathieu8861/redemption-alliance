@@ -226,7 +226,8 @@ const PALIERS_BAT = {
 const nivRequis = (a, n) => (a.dev && typeof MODE_TEST !== 'undefined' && MODE_TEST ? 1 : a.nivs ? a.nivs[Math.min(n, a.nivs.length - 1)] : a.niv); /* (a.dev : un batiment pas encore sorti, essaye dans le mode test sans le niveau, 18/11/2026) */
 /* « les parcelles ca coute pas tres cher, surtout a partir de la 2 » (Mathieu, 12/10/2026) : 150, puis par paliers qui suivent les terrains
    (6 parcelles par terrain a l'epoque, 4 depuis le 19/10/2026), et 6 000 a partir de la 30e jusqu'a la fin (avant : 50, puis bloque a 2 500 des la 12e) */
-const PRIX_PARCELLE = [150, 200, 300, 400, 500, 650, 800, 1000, 1300, 1600, 1900, 2200, 2500, 2800, 3000, 3200, 3400, 3600, 3800, 4000, 4200, 4400, 4600, 4800, 5000, 5200, 5400, 5600, 5800, 6000];
+/* (01/01/2027, « Ok », Mathieu : les quatre premieres ne bougent pas, la suite monte jusqu'a 20 000 pour la 36e ; 500 a la 5e et 6 000 des la 30e avant) */
+const PRIX_PARCELLE = [150, 200, 300, 400, 600, 800, 1000, 1400, 1800, 2200, 2600, 3200, 3700, 4200, 4700, 5300, 5900, 6500, 7100, 7700, 8300, 8900, 9500, 10200, 10900, 11600, 12300, 13000, 13700, 14400, 15100, 16000, 17000, 18000, 19000, 20000];
 /* Temps reel : les durees sont en minutes. Avec ?test=1 dans l'adresse, tout va 60 fois plus vite (une minute devient une seconde). */
 const TEST = /[?&]test=1/.test(location.search) && /^(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)$/.test(location.hostname); /* le mode test (temps x60) : sur le PC et le reseau local seulement ; en ligne, la beta demande un compte */
 /* « en mode test local, retire le x60, laisse-moi comme tout le monde choisir de x1 a x50 » (Mathieu, 12/10/2026) : ?test=1 garde sa sauvegarde a part,
@@ -254,8 +255,8 @@ const NERF_KAMAS = 0.9; /* (15/10/2026 : -10 % sur tout ce qui rapporte des kama
    le Casino. Les prix de l'HDV prennent NERF_KAMAS dans prix(). L'XP, elle, passe toujours par gagnerXp (NERF_XP dans xpReel). */
 const kamasGagnes = (brut) => Math.round(brut * NERF_KAMAS);
 const NERF_XP = 0.9; /* (16/10/2026 : -10 % sur toute l'XP, dans xpReel et xpParRecolte ; toute nouvelle XP doit passer par gagnerXp pour la prendre) */
-const PRIX_BOUFTOU = 1000, PRIX_PREMIER_BOUFTOU = 300, REVENTE_BOUFTOU = kamasGagnes(800), REVENTE_BEBE = kamasGagnes(300), REVENTE_NOIR = kamasGagnes(3000); /* (le noir : sa laine vaut 3,75 fois l'autre, il se revend 3,75 fois plus) */
-const prixBouftou = () => ((S_ && S_.bouftousAchetes) ? PRIX_BOUFTOU : PRIX_PREMIER_BOUFTOU); /* le premier achete coute 300, les suivants 1 000 */
+const PRIX_BOUFTOU = 2500 /* (01/01/2027, « Ok », Mathieu : 1 000 avant) */, PRIX_PREMIER_BOUFTOU = 300, REVENTE_BOUFTOU = kamasGagnes(800), REVENTE_BEBE = kamasGagnes(300), REVENTE_NOIR = kamasGagnes(3000); /* (le noir : sa laine vaut 3,75 fois l'autre, il se revend 3,75 fois plus) */
+const prixBouftou = () => ((S_ && S_.bouftousAchetes) ? PRIX_BOUFTOU : PRIX_PREMIER_BOUFTOU); /* le premier achete coute 300, les suivants 2 500 */
 const REPAS = 2, DUREE_REPAS = 12 * MIN, LAINE_MAX = 3, CADENCE_LAINE = 6 * MIN;
 /* les ameliorations de l'elevage : abreuvoir (repus plus longtemps), cisailles d'or (plus de laine en attente), voliere agrandie (plus de plumes) */
 const VOLIERE_K = { places: 1, attente: 2 }; /* (la voliere nourrie aux graines, 29zzzze : deux fois plus de places, 3 plumes en attente par Tofu, 24/12/2026) */
