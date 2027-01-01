@@ -4,7 +4,7 @@
    - les voleurs : chacun compte une fois, dès que le gardien (Newton, Masdog ou un gardien qui grandit) l'a mordu ou touché avec son pouvoir, dans une simu comme à la ferme ; pas
      besoin du dernier coup (tes flèches et tes tours le lui prenaient presque toujours : 1 à 4 voleurs sur 23 par simu, mesuré) ;
    - les caresses : une par jour, avec le gardien de garde ;
-   - la boutique de Pépito les vend toujours, pour les pressés ; déjà à toi quand tu réclames : il prend SG.points points à la place. Les chiffres : GARDIENS.md. */
+   - la boutique de Pépito ne les vend plus depuis le 01/01/2027 ; déjà à toi quand tu réclames : il prend SG.points points à la place. Les chiffres : GARDIENS.md. */
 if (P12_ICI && window.GARDEVO && typeof SUC_PAR !== 'undefined') {
 const SG = { voleurs: 100, jours: 10, points: 200, L: [118, 119, 120, 121], donne: { 118: 'oeuf', 119: 'taupe' } }, GVS = window.GARDEVO, iSG = SUCCES_LISTES.length;
 SUCCES_LISTES.push({ nom: 'Gardiens', coul: '#ffb35c', sous: 'ton gardien, ses crocs et ses caresses', kamas: 15000, xp: 3, lots: [[4, '1 coffre légendaire']], L: [
