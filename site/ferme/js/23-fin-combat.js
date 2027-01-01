@@ -216,7 +216,7 @@ function detailCombat(c) {
   return '<details class="detail-combat"><summary>Voir le d\u00e9tail des d\u00e9g\u00e2ts</summary>' + equipe + tab(H.infl, EQ ? 'Tes d\u00e9g\u00e2ts inflig\u00e9s' : 'D\u00e9g\u00e2ts inflig\u00e9s', 'Source') + tab(H.recu, 'D\u00e9g\u00e2ts re\u00e7us', 'Monstre') + '</details>';
 }
 { /* la source suit les effets differes : une fleche en vol, une boule de feu, un coup qui part au bout de l'elan */
-  const avecSource = (nom, f) => function (...a) { const p = SRC_DEG, s1 = SRC_DEG = typeof nom === 'function' ? nom.apply(this, a) : nom; try { return f.apply(this, a); } finally { SRC_DEG = p;
+  const avecSource = (nom, f) => function (...a) { const p = SRC_DEG, s1 = SRC_DEG = typeof nom === 'function' ? nom.apply(this, a) : nom, e1 = !!window.SOURCE_DEBUT && window.SOURCE_DEBUT(s1); try { return f.apply(this, a); } finally { SRC_DEG = p; if (e1) window.SOURCE_FIN(); /* (le Stratège du Iop : ses sorts de zone le touchent aussi, 29zzzzzzv-sort120-iop.js) */
     const A = typeof paysanMesh !== 'undefined' && paysanMesh && paysanMesh.userData.attaque; if (s1 && A && A.surFrappe && !A.surFrappe.srcDeg) { const g = avecSource(s1, A.surFrappe); g.srcDeg = s1; A.surFrappe = g; } } }; /* (le coup part au bout de l'elan, plus tard : sa source le suit) */
   const push0 = effets.push; effets.push = function (...fs) { const s0 = SRC_DEG; return push0.apply(this, s0 ? fs.map((f) => (typeof f === 'function' ? avecSource(s0, f) : f)) : fs); };
   const st0 = window.setTimeout; window.setTimeout = function (f, ...r) { const s0 = SRC_DEG; return st0.call(window, s0 && typeof f === 'function' ? avecSource(s0, f) : f, ...r); };
