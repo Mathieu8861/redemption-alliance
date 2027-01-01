@@ -74,6 +74,7 @@ function ecraser4(o, c0) { const m = o.m; if (!m) return 0; const lourd = (o.d &
     effets.push((dt) => { E.t += dt; const t = E.t, a = ECR4.tombe, b = a + ECR4.tient, u = (t - b) / ECR4.leve, fin = combat !== c0 || !c0 || c0.fin || u >= 1 || m.userData.ecr4 !== E;
       E.k = t < a ? E.dep + (1 - E.dep) * t / a : t < b ? 1 : 1 - u * u * (3 - 2 * u) - 0.1 * Math.sin(Math.min(1, u) * Math.PI) * u; if (fin) { delete m.updateMatrix; delete m.userData.ecr4; } return fin; }); }
   return (o.haut || 1.2) * bas; }
+window.ecraserMonstre = ecraser4; /* (repris par la Pioche geante de l'Enutrof, 29zzzzzzs) */
 const L_ECR = () => { const G = G_BOI(), U = { uTon: edTon(...ED_POUSSIERE) }; return [[edForme('r4Ecrase', () => edGeoBoules([{ n: 7, r: [1.2, 1.55], s: [0.1, 0.18], y: 0.08, chaud: 0, d: [0, 0.03], v: 0.3 }])), ED_VS_BOULES, ED_FS_BOULES, U, 0, 0.36], [G.eclats, ED_VS_ECLATS, ED_FS_UNI, {}, 0, 0.75]]; };
 /* L'ESSENCE D'UN BARIL : qui est imbibe, la flaque, et le feu. Un monstre imbibe porte o.ess4 ; un coup du Roublard (tir, bombe, Raton, brulure) le marque « feu », et c'est ici que tout s'allume, une image apres :
    jamais de degats dans les degats. La brulure est celle du jeu (mo.brule, mo.bruleDeg) : bilan, invites et chef la connaissent deja */
