@@ -470,7 +470,7 @@ const COIFFES_ROUB = {
   croc: { nom: 'Lance-flammes', recharge: 12, portee: 9, ouv: 0.5, duree: 4, parSec: 0.8, tic: 0.25 } };
 Object.keys(COIFFES_ROUB).forEach((k) => { const L = SORTS_LEG[k], pc = L && L.parClasse; if (pc) pc.roub = Object.assign({ teinte: L.teinte }, COIFFES_ROUB[k]); });
 const TEXTES_COIFFES_ROUB = {
-  royal: 'Sort Recul explosif (touche 3) : dès que tu appuies, tu tires au sol et tu recules d\'un bond de 3 cases, à l\'opposé du monstre le plus proche, intouchable pendant le saut ; une petite bombe reste là où tu étais et saute aussitôt : 1 fois tes dégâts sur 1 case. Recharge 10 s.',
+  royal: 'Sort Recul explosif (touche 3) : dès que tu appuies, tu tires au sol et tu recules d\'un bond de 3 cases, à l\'opposé du monstre le plus proche, intouchable pendant le saut ; une petite bombe reste là où tu étais et saute aussitôt : 1 fois tes dégâts sur 1 case. Recharge 10 s. Et tes Bouftous donnent 25 % de laine en plus.',
   craq: 'Sort Balle de roc (touche 3) : une balle de pierre sur le monstre visé : il est pétrifié 1,5 s (0,75 s pour un boss), et des rochers jaillissent à 1 case autour : 1,5 fois tes dégâts. Recharge 12 s.',
   croc: 'Sort Lance-flammes (touche 3) : ton flingue crache des flammes en cône devant toi pendant 4 s (4,5 cases), qui suivent tes déplacements : chaque monstre dans le feu prend 0,8 fois tes dégâts par seconde tant qu\'il y reste, et il brûle 2 s (0,2 fois tes dégâts toutes les demi-secondes). Recharge 12 s.' };
 Object.keys(TEXTES_COIFFES_ROUB).forEach((k) => { const o = OBJETS['leg-' + k]; if (!o) return; const d = Object.getOwnPropertyDescriptor(o, 'pouvoir'), lire = d && d.get ? d.get : () => d && d.value;

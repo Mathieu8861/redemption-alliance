@@ -200,7 +200,7 @@ function finVague(gagne, fuite) {
 let SRC_DEG = null;
 function noterDegats(src, n, nom) {
   const c = combat; if (!c || !(n > 0)) return; const H = c.histo || (c.histo = { infl: {}, recu: {} });
-  const k = nom || (src === 'venin' ? 'Venin' : src === 'fumee' ? 'Fum\u00e9e du Koulosse' : SRC_DEG || (src === 'def' ? 'Tes d\u00e9fenses' : 'Autres')), h = H.infl[k] || (H.infl[k] = { n: 0, coups: 0, max: 0 });
+  const k = nom || (src === 'venin' ? 'Venin' : src === 'fumee' ? 'Poison du Koulosse' : SRC_DEG || (src === 'def' ? 'Tes d\u00e9fenses' : 'Autres')), h = H.infl[k] || (H.infl[k] = { n: 0, coups: 0, max: 0 });
   h.n += n; h.coups++; if (n > h.max) h.max = n;
 }
 function noterRecu(mo, n) {
