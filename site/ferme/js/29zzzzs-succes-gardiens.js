@@ -16,7 +16,7 @@ SUCCES_LISTES[iSG].L.forEach(([n, nom, quoi, deco]) => { SUC_PAR[n] = { n, nom, 
 TITRES[120] = 'Le Dresseur'; TITRES[121] = 'Chef de meute';
 const fichesSG = () => Object.values(GVS.gevLu().L || {});
 SUC_MES[118] = () => [sN('gardVoleurs'), SG.voleurs]; SUC_MES[119] = () => [sN('gardJours'), SG.jours];
-SUC_MES[120] = () => [Math.max(1, S_.gardien && S_.gardien.grandi ? S_.gardien.s || 1 : 1, ...fichesSG().map((F) => F.s || 1)) - 1, 2]; /* (Newton ou Masdog compte aussi, s'il a vraiment grandi ici : ceux d'avant sont arrivés adultes) */ SUC_MES[121] = () => [fichesSG().length, Object.keys(GVS.LIGNEES).length];
+SUC_MES[120] = () => [Math.max(1, S_.gardien && S_.gardien.grandi ? S_.gardien.s || 1 : 1, ...fichesSG().map((F) => F.s || 1)) - 1, 2]; /* (Newton ou Masdog compte aussi, s'il a vraiment grandi ici : ceux d'avant sont arrivés adultes) */ const cinqSG = () => Object.keys(GVS.LIGNEES).filter((l) => !GVS.LIGNEES[l].debout); /* (ceux de la boutique ne comptent pas : ce succès ne s'achète pas) */ SUC_MES[121] = () => [cinqSG().filter((l) => GVS.gevFiche(l)).length, cinqSG().length];
 
 /* ---------- compter ---------- */
 GVS.mordu = (v) => { if (!v || v.mordGard) return; v.mordGard = 1; noteSucces('gardVoleurs'); }; /* (appelé aussi par gevFrappe, 29zzzzo) */
