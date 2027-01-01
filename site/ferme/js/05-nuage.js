@@ -175,7 +175,7 @@ const parcelles = () => S_.cases.filter((c) => c.type === 'champ').length;
    11/11/2026, par Discord ; ma premiere proposition ajoutait 5 000 a chaque fois) : 25 000, 30 000, 36 000, 43 200, 51 800, 62 200... */
 const PARCELLE_HAUT = { base: 25000, taux: 1.2 }, parcellesIle90 = () => QUOTA_ILE + TERRAINS.filter((t) => t.niv <= 90).reduce((n, t) => n + t.parcelles, 0);
 const prixParcelle = () => { const r = parcelles() + 1 - parcellesIle90(); return r > 0 ? Math.round(PARCELLE_HAUT.base * Math.pow(PARCELLE_HAUT.taux, r - 1) / 100) * 100 : PRIX_PARCELLE[Math.min(S_.parcellesAchetees, PRIX_PARCELLE.length - 1)]; };
-let mode = null, aDeplacer = null, aPoser = null; /* (aPoser : la decoration a poser, en mode 'poserDeco') mode amenagement : 'choisir' une parcelle, puis 'deplacer' vers une case d'herbe */
+let mode = null, aDeplacer = null, aPoser = null, aBatir = null; /* (aBatir : le batiment achete qui attend sa place, en mode 'poserBat') */ /* (aPoser : la decoration a poser, en mode 'poserDeco') mode amenagement : 'choisir' une parcelle, puis 'deplacer' vers une case d'herbe */
 /* choisir un element a deplacer : une parcelle, un batiment, une tour, ou l'enclos (qu'on amenage) */
 function selectionner(p) {
   if (p.type === 'champ') { aDeplacer = p; mode = 'deplacer'; }
@@ -220,11 +220,20 @@ function majSelection() { /* l'element choisi : ses cases en jaune */
   cells.forEach((c) => { const q = posCase(c), pl = new T.Mesh(new T.PlaneGeometry(S - 0.15, S - 0.15), m); pl.rotation.x = -Math.PI / 2; pl.position.set(q.x, q.y + 0.1, q.z); pl.renderOrder = 3; g.add(pl); });
   vert.add(g); selectionMesh = vert;
 }
+/* LA PLACE D'UN BATIMENT QU'ON ACHETE (01/01/2027, Mathieu : « il faudrait que ça nous demande de le placer nous meme direct ») : D = { type, w, h, cout, poser(r) } ; r = { cells, tourne } */
+const maj1 = (t) => t[0].toUpperCase() + t.slice(1);
+function demanderPlace(D) { fermerModale(); aDeplacer = null; aPoser = null; aBatir = D; mode = 'poserBat'; majBandeau(); rendreHaut(); toast('Choisis où construire ' + BATIS[D.type] + ' : touche l\'herbe.', 'or'); }
+function placeNeuve(cible, w, h) { /* w x h cases d'herbe libres, au meme niveau, avec la case touchee dessous ; en longueur, puis en travers */
+  const libre = (c) => c && c.type === 'libre' && !(S_.sauvage && S_.sauvage.id === c.id) && memeNiveau(c, cible); for (const [W, H] of w === h ? [[w, h]] : [[w, h], [h, w]]) for (let di = 0; di < W; di++) for (let dj = 0; dj < H; dj++) {
+    const cells = []; for (let a = 0; a < W; a++) for (let b = 0; b < H; b++) { const c = S_.cases.find((x) => x.terrain === cible.terrain && x.i === cible.i - di + a && x.j === cible.j - dj + b); if (libre(c)) cells.push(c); } if (cells.length === W * H) return { cells, tourne: W !== w }; }
+  return null; }
+const pouffer = (cells) => { let x = 0, y = 0, z = 0; cells.forEach((c) => { const q = posCase(c); x += q.x; y = q.y; z += q.z; }); pouf(x / cells.length, y + 0.4, z / cells.length, 1.6 + cells.length * 0.15, '#fff3c4'); };
 function majBandeau() {
   const b = document.getElementById('bandeau'); b.hidden = !mode;
   document.getElementById('b-tourner').hidden = !((mode === 'deplacerBat' && aDeplacer && (aDeplacer.bat || aDeplacer.arbre || aDeplacer.deco)) || mode === 'enclosDeplacer');
   document.getElementById('b-ranger').hidden = !(mode === 'deplacerBat' && aDeplacer && (aDeplacer.arbre || aDeplacer.deco || aDeplacer.piece !== undefined)); document.getElementById('b-mes-decos').hidden = mode !== 'choisir';
   { const be = document.getElementById('b-enclos-bouger'); be.hidden = !(mode === 'enclos' || mode === 'enclosDeplacer'); be.textContent = mode === 'enclosDeplacer' ? 'Ajouter ou rendre des cases' : 'Déplacer tout l\'enclos'; }
+  document.getElementById('b-terminer').textContent = mode === 'poserBat' ? 'Annuler' : 'Terminer'; /* (rien n'est encore achete) */
   majSelection();
   const o = mode === 'deplacerBat' && aDeplacer && blocBati(aDeplacer.bat);
   document.getElementById('bandeau-texte').textContent = mode === 'deplacer' ? 'Parcelle choisie : touche une case d\'herbe libre pour la déplacer, autant de fois que tu veux, puis Terminer.'
@@ -237,11 +246,12 @@ function majBandeau() {
     : mode === 'poserDeco' && DECOS[aPoser] && DECOS[aPoser].sol ? DECOS[aPoser].nom + ' (' + nbDecos(aPoser) + ' en réserve) : touche des cases pour les paver (même sous un bâtiment ou une décoration), retouche une case pavée pour la ranger, puis Terminer.'
     : mode === 'poserDeco' && DECOS[aPoser] ? DECOS[aPoser].nom + ' (' + nbDecos(aPoser) + ' en réserve) : touche une case d\'herbe libre pour ' + DECOS[aPoser].pr + ' poser.'
     : mode === 'poserTour' ? 'Tour de défense (' + fmt(PRIX_TOUR[Math.min(nbTours(), PRIX_TOUR.length - 1)]) + ' kamas) : touche une case d\'herbe pour la construire.'
+    : mode === 'poserBat' && aBatir ? maj1(BATIS[aBatir.type]) + (aBatir.cout ? ' (' + fmt(aBatir.cout) + ' kamas)' : '') + ' : touche ' + (aBatir.w * aBatir.h > 1 ? 'l\'endroit où la construire (' + aBatir.w + ' x ' + aBatir.h + ' cases d\'herbe libres)' : 'la case d\'herbe libre où ' + (/^la /.test(BATIS[aBatir.type]) ? 'la' : 'le') + ' construire') + (aBatir.cout ? '. Tu paies seulement à ce moment-là.' : '.')
     : mode === 'poserChateau' ? 'Le château de Redemption : touche l\'endroit où le bâtir (' + coteChateau() + ' cases sur ' + coteChateau() + ' : de l\'herbe libre, ta grange ou tes tours), ou Terminer pour annuler.'
     : mode === 'enclos' ? texteEnclos()
     : mode === 'enclosDeplacer' ? 'Déplacer l\'enclos : touche une case d\'herbe, il s\'y installe autour, Bouftous compris' + (DOIGT ? '.' : ' (en vert : il rentre, en rouge : pas la place).')
     : 'Aménagement : touche une parcelle, un bâtiment, une tour, un arbre, une décoration ou l\'enclos pour le déplacer, une petite clôture pour la ranger.';
-  marquerEnclos(); if (mode !== 'poserChateau') majApercuChateau(null); /* (les cases du chateau-grange, eclairees le temps de le poser) */
+  marquerEnclos(); if (mode !== 'poserChateau') majApercuChateau(null); if (mode !== 'poserBat') aBatir = null; /* (les cases du chateau-grange, eclairees le temps de le poser) */
 }
 const occupees = () => S_.cases.filter((c) => c.type !== 'libre' && c.type !== 'chemin').length;
 const plafond = () => Math.floor(S_.cases.length * PART_CONSTRUCTIBLE);

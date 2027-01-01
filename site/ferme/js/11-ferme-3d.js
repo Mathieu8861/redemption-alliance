@@ -87,6 +87,10 @@ function majApercuEnclos(c) {
   (cells || [c]).forEach((x) => { const q = posCase(x), m = new T.Mesh(new T.PlaneGeometry(S - 0.1, S - 0.1), cells ? MARQUE_OK : MARQUE_NON); m.rotation.x = -Math.PI / 2; m.position.set(q.x, q.y + 0.11, q.z); m.renderOrder = 4; g.add(m); });
   scene.add(g); apercuEnclos = g;
 }
+let survolBat = null; /* (la place d'un batiment achete s'eclaire sous la souris) */
+/* la case visee pour poser un batiment : celle du sol sous le doigt ou la souris, jamais a travers un batiment (il se poserait cache derriere le chateau) ; une lanterne ou un feuillage devant ne gene pas. Le clic (24-deplacement.js) et l'apercu lisent la meme */
+function casePose(e) { const pt = pointSol(e), c = pt && caseIci(pt.x, pt.z); if (!c) return null; souris.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(souris, camera); return ray.intersectObjects([].concat(batisMesh, toursMesh), true).some((h) => h.object.visible && !(h.object.material && h.object.material.transparent)) ? null : c; }
+canvas.addEventListener('pointermove', (e) => { if (mode !== 'poserBat' || !aBatir || e.pointerType !== 'mouse') { survolBat = null; return; } const c = casePose(e); if (c === survolBat) return; survolBat = c; const r = c && placeNeuve(c, aBatir.w, aBatir.h); majApercuChateau(r ? r.cells : null); });
 canvas.addEventListener('pointermove', (e) => { if (mode !== 'enclosDeplacer' || e.pointerType !== 'mouse') { if (apercuEnclos) majApercuEnclos(null); return; } const pt = pointSol(e), c = pt && caseIci(pt.x, pt.z); if (c !== apercuCase) majApercuEnclos(c); });
 function ecarterPerso(cells) { /* le perso se trouve sur une case qui devient l'enclos (ou un batiment) : il s'ecarte sur la case libre la plus proche */
   if (!paysanMesh) return; const u = paysanMesh.userData;

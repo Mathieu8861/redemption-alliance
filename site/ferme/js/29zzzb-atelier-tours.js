@@ -84,7 +84,7 @@ effets.push((dt) => { const m = poserAtelierToursBati.m; if (m && m.parent && GR
   const u = m.userData.meule || (m.userData.meule = m.getObjectByName('meuleAT')); if (u) u.rotation.x += dt * 0.6 * 0.1 / 0.06; /* (la courroie : poulie de 0,1 sur l'axe, de 0,06 sur la meule) */ } return false; });
 /* le batiment dans les listes du jeu (sur le compte de Mathieu seulement) */
 if (typeof AP_ICI !== 'undefined' && AP_ICI) {
-  AMELIOS.push({ id: 'atelierTours', nom: 'L\'atelier des tours', desc: 'L\'établi des tours de ton château : tu y fabriques les engrenages et les flèches spéciales, tu y choisis la spécialisation du château et tu montes les rangs de ses 4 tours. Il demande le château. Il prend une case d\'herbe libre, près de la grange.', couts: [AT2.bati.kamas], niv: AT2.bati.niv });
+  AMELIOS.push({ id: 'atelierTours', nom: 'L\'atelier des tours', desc: 'L\'établi des tours de ton château : tu y fabriques les engrenages et les flèches spéciales, tu y choisis la spécialisation du château et tu montes les rangs de ses 4 tours. Il demande le château. Il prend une case d\'herbe libre, où tu veux.', couts: [AT2.bati.kamas], niv: AT2.bati.niv });
   BATIS_CASE.push('atelierTours'); BATIS.atelierTours = 'l\'atelier des tours'; NOM_BAT.atelierTours = 'l\'atelier des tours'; ICO_BAT.atelierTours = 'atelier-tours'; PERTE_RUINE.atelierTours = 'Plus d\'améliorations des tours.'; BATS_PV_V2.push('atelierTours');
   ICONES.atelierTours = 'atelier-tours'; CONSTRUCTIONS.push('atelierTours'); { const C = CATS_AMELIO.find((x) => x[0] === 'defense'); if (C) C[4].push('atelierTours'); }
 }

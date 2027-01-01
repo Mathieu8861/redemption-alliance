@@ -14,6 +14,7 @@ const ACTIONS = {
     if (mode === 'poserDeco') { ACTIONS.poserDeco(p); return; }
     if (mode === 'poserTour') { if (p.type !== 'libre') { toast('Il faut une case d\'herbe libre.'); return; } ACTIONS.construireTour(p.id); return; }
     if (mode === 'poserChateau') { ACTIONS.poserChateau(p); return; }
+    if (mode === 'poserBat') { ACTIONS.poserBat(p); return; }
     if (mode === 'choisir') {
       { const kc = pointClic && clotureProche(pointClic.x, pointClic.z, 0.35); if (kc) { rangerCloture(kc); return; } } /* (toucher une cloture en amenageant la range, 01/11/2026) */
       if (parcelleAjoutee(p)) ouvrirParcelle(p);
@@ -300,7 +301,7 @@ const ACTIONS = {
     toast(n + ' ' + PAR_ID[id].nom + ' vendu' + (n > 1 ? 's' : '') + ' pour ' + fmt(gain) + ' kamas.');
     rendreGrange(); rendreHaut(); if (modaleOuverte === 'hdv') ouvrirHdv('vendre');
   },
-  amelio(id) {
+  amelio(id, place) { /* (place, 01/01/2027, « quand on achete un batiment, elle se place automatiquement derriere la grange, il faudrait que ca nous demande de le placer nous meme direct », Mathieu : la place touchee par le joueur, demanderPlace ; 'auto' : l'ancienne facon, la premiere place libre, pour les bots) */
     const a = AMELIOS.find((x) => x.id === id), n = niv(id);
     if (!a || n >= a.couts.length || niveau(S_.xp) < nivRequis(a, n) || verrouVague(a) || S_.kamas < a.couts[n] || (a.requiert && !niv(a.requiert))) return;
     if (id === 'qg' && n === 4) { /* le chateau-grange : on choisit d'abord ou le batir, il se paie a la confirmation (batirChateau) */
@@ -309,12 +310,14 @@ const ACTIONS = {
       toast('Touche l\'endroit où bâtir ton château : il prend ' + coteChateau() + ' cases sur ' + coteChateau() + '. Ta grange et tes 4 tours y fusionnent.', 'or'); return;
     }
     if (id === 'voliere' && n === 0 && bloqueursVoliere().length) { toast('Pas la place : libère une case à côté de la volière (une parcelle se déplace avec Aménager).', 'alerte'); return; }
-    const caseForge = BATIS_CASE.includes(id) && n === 0 ? caseLibreForge(id) : null; /* (l'atelier se pose comme l'atelier de forgemagie, 09/11/2026) */
+    let caseForge = BATIS_CASE.includes(id) && n === 0 ? caseLibreForge(id) : null; /* (l'atelier se pose comme l'atelier de forgemagie, 09/11/2026) */
     if (BATIS_CASE.includes(id) && n === 0 && !caseForge) { toast('Pas la place : ' + (id === 'forge' || id === 'atelier' ? 'l\'atelier' : BATIS[id]) + ' prend une case d\'herbe libre. Libère-en une avec Aménager, ou achète un terrain.', 'alerte'); return; }
-    const caseLeurre = id === 'leurre' && n === 0 ? caseLibreLeurre() : null;
+    let caseLeurre = id === 'leurre' && n === 0 ? caseLibreLeurre() : null;
     if (id === 'leurre' && n === 0 && !caseLeurre) { toast('Pas la place : le leurre prend une case d\'herbe libre. Libère-en une avec Aménager, ou achète un terrain.', 'alerte'); return; }
-    const blocGel = id === 'geliere' && n === 0 ? blocLibreGeliere() : null;
+    let blocGel = id === 'geliere' && n === 0 ? blocLibreGeliere() : null;
     if (id === 'geliere' && n === 0 && !blocGel) { toast('Pas la place : la Gelière prend 6 cases d\'herbe libres d\'un seul tenant (3 sur 2). Libère-les avec Aménager, ou achète un terrain.', 'alerte'); return; }
+    if ((caseForge || caseLeurre || blocGel) && !place && !combat && lieu === 'ferme') { demanderPlace({ type: id, w: blocGel ? 3 : 1, h: blocGel ? 2 : 1, cout: a.couts[n], poser: (r) => ACTIONS.amelio(id, r) }); return; } /* (on choisit la place, et on paie a ce moment-la) */
+    const choisie = place && place.cells ? place : null, ouvre = (f) => { if (!choisie) f(); }, la = choisie ? '' : ', près de ta grange'; if (choisie) { if (caseForge) caseForge = choisie.cells[0]; if (caseLeurre) caseLeurre = choisie.cells[0]; if (blocGel) blocGel = choisie; } /* (pose par le joueur : on le voit sortir de terre, sa fenetre ne s'ouvre pas par-dessus) */
     S_.kamas -= a.couts[n]; S_.amelio[id] = n + 1; compter('amelios'); son('quete');
     toast(a.nom + (a.couts.length > 1 ? ' (niveau ' + (NIVBAT[id] ? nivBat(id) : n + 1) + ')' : '') + ' : c\'est fait.', 'or'); /* (un batiment : son vrai niveau, l'enclos ameliore une fois est au niveau 2) */
     if (id === 'enclos') { /* « quand on l'agrandit et qu'on doit ajouter des places, c'est un enfer » : elles se posent toutes seules, collees a lui, le plus compact possible */
@@ -325,31 +328,39 @@ const ACTIONS = {
     if (id === 'voliere') { appliquerVoliere(); rendreCasesBulles(); }
     if (BATIS_CASE.includes(id) && caseForge) { /* construit : sur sa case, pres de la grange */
       caseForge.type = id; const u = paysanMesh.userData; if (u.cellule === caseForge || caseIci(paysanMesh.position.x, paysanMesh.position.z) === caseForge) { const v = voisins(caseForge).find((c) => PASSABLE[c.type]); if (v) { const q = posCase(v); paysanMesh.position.set(q.x, q.y, q.z); u.cellule = v; } }
-      rendreCase(caseForge.id); construireBatiments(); sauver(); fermerModale(); rendreHaut(); if (id === 'atelier') { toast('L\'atelier est construit, près de ta grange : touche-le pour fabriquer.', 'or'); ouvrirAtelier(); return; }
-      if (id === 'tourMeteo' && typeof ouvrirTourMeteo === 'function') { toast('La tour météo est construite : touche-la pour fabriquer et lancer tes ballons.', 'or'); ouvrirTourMeteo(); return; }
-      if (id === 'atelierTours' && typeof ouvrirAtelierTours === 'function') { toast('L\'atelier des tours est construit, près de ta grange : touche-le pour ' + ((typeof tsIci === 'function' && tsIci()) ? 'choisir la spécialisation de tes tours.' : 'améliorer les tours de ton château.'), 'or'); ouvrirAtelierTours('fab'); return; }
-      if (id === 'eveil') { toast('Le sanctuaire de l\'éveil est construit, près de ta grange : touche-le pour éveiller tes légendaires.', 'or'); ouvrirEveil(); return; }
-      if (id === 'concasseur') { toast('Le concasseur est construit, près de ta grange : touche-le pour broyer tes pièces contre des runes.', 'or'); ouvrirConcasseur(); return; }
-      if (id === 'tourFilet') { toast('La tour à filets est construite, près de ta grange. Elle est froide : touche-la pour lui verser du charbon de bois ou de la tourbe. Tu peux la déplacer avec Aménager.', 'or'); ouvrirFeuTour(); return; } toast('L\'atelier de forgemagie est construit, près de ta grange : touche-le pour forger tes pièces avec tes runes.', 'or'); ouvrirForge(); return; }
+      rendreCase(caseForge.id); construireBatiments(); if (choisie) pouffer(choisie.cells); sauver(); fermerModale(); rendreHaut(); if (id === 'atelier') { toast('L\'atelier est construit' + la + ' : touche-le pour fabriquer.', 'or'); ouvre(() => ouvrirAtelier()); return; }
+      if (id === 'tourMeteo' && typeof ouvrirTourMeteo === 'function') { toast('La tour météo est construite : touche-la pour fabriquer et lancer tes ballons.', 'or'); ouvre(() => ouvrirTourMeteo()); return; }
+      if (id === 'atelierTours' && typeof ouvrirAtelierTours === 'function') { toast('L\'atelier des tours est construit' + la + ' : touche-le pour ' + ((typeof tsIci === 'function' && tsIci()) ? 'choisir la spécialisation de tes tours.' : 'améliorer les tours de ton château.'), 'or'); ouvre(() => ouvrirAtelierTours('fab')); return; }
+      if (id === 'eveil') { toast('Le sanctuaire de l\'éveil est construit' + la + ' : touche-le pour éveiller tes légendaires.', 'or'); ouvre(() => ouvrirEveil()); return; }
+      if (id === 'concasseur') { toast('Le concasseur est construit' + la + ' : touche-le pour broyer tes pièces contre des runes.', 'or'); ouvre(() => ouvrirConcasseur()); return; }
+      if (id === 'tourFilet') { toast('La tour à filets est construite' + la + '. Elle est froide : touche-la pour lui verser du charbon de bois ou de la tourbe. Tu peux la déplacer avec Aménager.', 'or'); ouvre(() => ouvrirFeuTour()); return; } toast('L\'atelier de forgemagie est construit' + la + ' : touche-le pour forger tes pièces avec tes runes.', 'or'); ouvre(() => ouvrirForge()); return; }
     if (id === 'leurre') { /* pose a l'achat, pres de tes Cawottes et de tes Fraises ; puis a chaque niveau, son nouveau modele */
       if (caseLeurre) { caseLeurre.type = 'leurre'; const u = paysanMesh.userData; if (u.cellule === caseLeurre || caseIci(paysanMesh.position.x, paysanMesh.position.z) === caseLeurre) { const v = voisins(caseLeurre).find((c) => PASSABLE[c.type]); if (v) { const q = posCase(v); paysanMesh.position.set(q.x, q.y, q.z); u.cellule = v; } } rendreCase(caseLeurre.id); }
       majLeurre(); rendreCasesBulles(); sauver();
-      toast(n === 0 ? 'La fausse Cawotte est plantée près de tes champs : un Wabbit sur deux ira la ronger au lieu de tes Cawottes et de tes Fraises. Tu peux la déplacer avec Aménager.' : n === 1 ? 'Caramel ! Trois Wabbits sur quatre iront sur la fausse Cawotte, et ils y resteront collés jusqu\'à ce que tu viennes.' : 'Le panier à ressort est armé : tous les Wabbits iront sur la fausse Cawotte, et le panier leur tombera dessus.', 'or');
+      toast(n === 0 ? 'La fausse Cawotte est plantée' + (choisie ? '' : ' près de tes champs') + ' : un Wabbit sur deux ira la ronger au lieu de tes Cawottes et de tes Fraises. Tu peux la déplacer avec Aménager.' : n === 1 ? 'Caramel ! Trois Wabbits sur quatre iront sur la fausse Cawotte, et ils y resteront collés jusqu\'à ce que tu viennes.' : 'Le panier à ressort est armé : tous les Wabbits iront sur la fausse Cawotte, et le panier leur tombera dessus.', 'or');
     }
     if (id === 'geliere') { /* construite : ses 6 cases ; puis a chaque niveau, son nouveau modele */
       if (blocGel) { S_.rot = S_.rot || {}; S_.rot.geliere = blocGel.tourne ? 1 : 0; blocGel.cells.forEach((c) => { c.type = 'geliere'; }); S_.gelees = S_.gelees || [];
         const u = paysanMesh.userData; if (blocGel.cells.includes(u.cellule) || blocGel.cells.includes(caseIci(paysanMesh.position.x, paysanMesh.position.z))) { const v = S_.cases.find((c) => PASSABLE[c.type] && voisins(c).some((x) => blocGel.cells.includes(x))); if (v) { const q = posCase(v); paysanMesh.position.set(q.x, q.y, q.z); u.cellule = v; u.y = q.y; chemin = []; } }
         blocGel.cells.forEach((c) => rendreCase(c.id)); }
       assurerGeliere().then(() => { construireBatiments(); rendreCasesBulles(); }); sauver();
-      if (n === 0) { fermerModale(); toast('La Gelière est construite ! Achète ta première Gelée à l\'HDV, catégorie Gelées.', 'or'); rendreHaut(); ouvrirGeliere(); return; }
+      if (n === 0) { fermerModale(); toast('La Gelière est construite ! Achète ta première Gelée à l\'HDV, catégorie Gelées.', 'or'); rendreHaut(); ouvre(ouvrirGeliere); return; }
     }
     if (id === 'epouvantail') { equiperEpouvantail(); if (n + 1 === 3) toast('L\'épouvantail porte une arbalète : il tire seul sur les Tofus qui picorent, avec les flèches de ta réserve.', 'or'); if (n + 1 === 5) toast('PÉPITO-TRON en ligne. Les Tofus de ta ferme ont été prévenus.', 'or'); }
     if (id === 'nivPuits' && capaciteCiterne()) { S_.citerne = capaciteCiterne(); toast('Citerne d\'arrosage : ' + capaciteCiterne() + ' arrosages, livrée pleine. Elle se remplit au puits.', 'or'); }
     if (NIVBAT[id] || id === 'arbalete') { construireBatiments(); if (id === 'voliere') appliquerVoliere(); if (id === 'enclos') appliquerEnclos(); }
     if (id === 'arbalete') { if (n === 0) { S_.carreaux = capaciteArbalete(); toast('L\'arbalète est montée sur le toit de la grange, armée de ' + S_.carreaux + ' carreaux.', 'or'); } construireArbalete(); rendreArbaleteBulle(); }
     if (id === 'arbalete' && n > 0) toast('Arbalète : ' + degatsArbalete() + ' dégâts, ' + capaciteArbalete() + ' carreaux chargés au plus, un tir toutes les ' + String(cadenceArbalete()).replace('.', ',') + ' s.', 'or');
-    rendreHaut(); rendreBouftous();
+    rendreHaut(); rendreBouftous(); if (choisie) { pouffer(choisie.cells); return; }
     ({ enclos: ouvrirEnclos, voliere: ouvrirVoliere, geliere: ouvrirGeliere, grange: ouvrirGrange, epouvantail: ouvrirEpouvantail, puits: ouvrirPuits, leurre: ouvrirLeurre }[modaleOuverte] || (() => ouvrirHdv(['acheter', 'construire'].includes(ouvrirHdv.dernier) ? ouvrirHdv.dernier : 'ameliorer')))(); /* (on reste sur l'onglet d'ou on a achete) */
+  },
+  poserBat(p) { /* la place d'un batiment qu'on achete : on la touche, il s'y construit et on paie */
+    const D = aBatir; if (!D) { mode = null; majBandeau(); return; }
+    if (S_.sauvage && S_.sauvage.id === p.id) { toast('Un Tofu sauvage est posé là, chasse-le d\'abord.'); return; }
+    const r = placeNeuve(p, D.w, D.h); if (!r) { toast(D.w * D.h > 1 ? 'Pas la place ici : il faut ' + D.w + ' x ' + D.h + ' cases d\'herbe libres, au même niveau.' : 'Il faut une case d\'herbe libre.', 'alerte'); return; }
+    if (D.cout && S_.kamas < D.cout) { toast('Il te manque ' + fmt(D.cout - S_.kamas) + ' kamas.', 'alerte'); mode = null; aBatir = null; majBandeau(); rendreHaut(); return; }
+    const deja = inaccessibles(), avant = avantCases(r.cells); r.cells.forEach((c) => { c.type = D.type; }); if (refuserSiBloque(deja, avant)) return; avant.forEach(([c, t]) => { c.type = t; });
+    mode = null; aBatir = null; majBandeau(); rendreHaut(); D.poser(r);
   },
   construireParcelle(id) {
     const p = S_.cases.find((c) => c.id === id); if (!p || p.type !== 'libre') return;

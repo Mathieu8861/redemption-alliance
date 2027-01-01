@@ -346,6 +346,7 @@ canvas.addEventListener('pointerup', (e) => {
   if (lieu === 'casino') { clicCasino(ray.intersectObjects([casinoBureau ? bureauCasino : casinoDedans ? salleCasino : ileCasino, paysanMesh].filter(Boolean), true)); return; } /* (seulement l'ile ou le hall : la ferme, cachee, etait testee aussi, 08/11/2026) */
   if (lieu === 'cabane') { clicCabane(ray.intersectObjects([cabaneSalle, paysanMesh].filter(Boolean), true)); return; }
   if (lieu === 'dedans') { clicDedans(ray.intersectObjects([dedansSalle, paysanMesh].filter(Boolean), true)); return; }
+  if (mode === 'poserBat' && !combat) { const c = casePose(e); if (c) ACTIONS.toucherCase(c.id); else toast('Touche l\'herbe libre, pas un bâtiment.', 'alerte'); sauver(); return; } /* (la place d'un batiment achete : la case du sol, celle qui s'eclaire, 01/01/2027) */
   const hits = ray.intersectObjects(scene.children, true);
   if (!mode && !combat && window.MARCHANDE && MARCHANDE.touchee(ray, hits)) { MARCHANDE.ouvrir(); return; } /* (la marchande de l'HDV, 29zzzy : la toucher ouvre ses commandes du jour) */
   if (agir && !mode && !combat) S_.clicsDroits = (S_.clicsDroits || 0) + 1; /* l'habitude du clic droit se prend : voir rappelClicDroit */

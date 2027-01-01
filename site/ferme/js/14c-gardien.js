@@ -75,13 +75,14 @@ function caseLibreNiche() { /* une case d'herbe libre, la plus proche de la gran
   for (const c of L.slice(0, 80)) { c.type = 'niche'; const bloque = inaccessibles().some((x) => !deja.includes(x)); c.type = 'libre'; if (!bloque) return c; }
   return null;
 }
-function adopterGardien(type) {
+function adopterGardien(type, place) { /* (place : voir ACTIONS.amelio, 07-actions.js) */
   const G = GARDIENS[type]; if (!G || S_.gardien || niveau(S_.xp) < NIV_GARDIEN) return;
-  const c = caseLibreNiche(); if (!c) { toast('Pas la place : sa maison prend une case d\'herbe libre. Libère-en une avec Aménager, ou achète un terrain.', 'alerte'); return; }
+  let c = caseLibreNiche(); if (!c) { toast('Pas la place : sa maison prend une case d\'herbe libre. Libère-en une avec Aménager, ou achète un terrain.', 'alerte'); return; }
+  if (!place && !combat && lieu === 'ferme') { demanderPlace({ type: 'niche', w: 1, h: 1, cout: 0, poser: (r) => adopterGardien(type, r) }); return; } if (place && place.cells) c = place.cells[0];
   S_.gardien = { type, rassasie: Date.now() + dureeRepasGardien(G), depuis: Date.now() }; /* (il arrive avec un repas dans le ventre) */
   c.type = 'niche'; const u = paysanMesh.userData; if (u.cellule === c || caseIci(paysanMesh.position.x, paysanMesh.position.z) === c) { const v = voisins(c).find((x) => PASSABLE[x.type]); if (v) { const q = posCase(v); paysanMesh.position.set(q.x, q.y, q.z); u.cellule = v; } }
   rendreCase(c.id); sauver(); fermerModale(); son('niveau');
-  toast(G.nom + ' s\'installe dans ' + G.nomMaison + ', près de ta grange. Touche-le pour le caresser, touche sa maison pour le nourrir. Tu peux la déplacer avec Aménager.', 'or');
+  toast(G.nom + ' s\'installe dans ' + G.nomMaison + (place && place.cells ? '' : ', près de ta grange') + '. Touche-le pour le caresser, touche sa maison pour le nourrir. Tu peux la déplacer avec Aménager.', 'or');
   chargerGardien().then(() => { if (gard) pouf(gard.x, gard.y, gard.z, 2.2, '#fff3c4'); });
 }
 
