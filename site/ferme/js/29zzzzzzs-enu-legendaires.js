@@ -185,4 +185,5 @@ Object.keys(LANCE3).forEach((cle) => { const C = E3[cle], S0 = SORTS_LEG[cle], d
 { const f0 = tourelleDocteur; tourelleDocteur = function (pt) { return ici3('docteur') ? foreuse3(pt, null, combat) : f0.apply(this, arguments); };
   { const f1 = effetsDeLaPiece; effetsDeLaPiece = function (k) { const L = f1.apply(this, arguments), o = obj(k); return o && o.leg === 'docteur' && !o.classe && ici3('docteur') ? EFFETS3.docteur(E3.docteur).concat(L.filter((e) => e.fixe)) : L; }; }   /* (29zzzzzh y remettait la fiche de la tourelle) */
   SOURCES_INVOC.add(SRC3); SOURCES_CROCS.add(SRC3); Object.defineProperty(INVOC_LEG.docteur, 'enu', { enumerable: true, configurable: true, get: () => (ici3('docteur') ? SRC3 : undefined) }); }
+window.ATELIER3 = { facettes: facettes3, VS: VS3, ombre: ombre3, lever: lever3, secouer: secouer3, jaillir: L_JAI, sol: solE3, rayon: rayon3, boss: boss3 };   /* (repris par les sorts du Cra, 29zzzzzzt) */
 })();
