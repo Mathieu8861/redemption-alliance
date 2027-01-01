@@ -8,9 +8,9 @@
    Branches sur lancerLegSE (29zzzzj) : annonce aux autres joueurs, rejeu chez eux, cristaux et bilan marchent comme pour ses autres sorts.
    Chacun a son verrou : tous: false = seulement les comptes qui essaient avant les autres (compteAvant) */
 const ENU_LEG3 = {
-  bworker: { tous: false, nom: 'Pioche géante', teinte: '#ffc93a', recharge: 12, portee: 10, zone: 2.2, mult: 2.5, sonne: 0.6 },
+  bworker: { tous: true /* (« Ok », Mathieu, 01/01/2027, 2 h 18) */, nom: 'Pioche géante', teinte: '#ffc93a', recharge: 12, portee: 10, zone: 2.2, mult: 2.5, sonne: 0.6 },
   chafer: { tous: false, nom: 'Fossile géant', teinte: '#f0dfb4', recharge: 12, portee: 12, ligne: true, largeur: 0.8, demi: 0.66, base: 1.5, plus: 0.25, max: 3, leve: 0.4 },
-  docteur: { tous: false, nom: 'Foreuse', teinte: '#ffc93a', recharge: 14, portee: 10, zone: 1.2, duree: 8, periode: 0.5, part: 0.5, vue: 10, vitesse: 7 } }; /* (base, plus, max : fois ses degats, et par case de distance ; demi : la demi-largeur ; leve : secondes en l'air, moitie moins pour un boss) */ /* (mult : fois ses degats ; sonne : secondes a plat, moitie moins pour un boss) */
+  docteur: { tous: true /* (« Tres cool », 2 h 17) */, nom: 'Foreuse', teinte: '#ffc93a', recharge: 14, portee: 10, zone: 1.2, duree: 8, periode: 0.5, part: 0.5, vue: 10, vitesse: 7 } }; /* (base, plus, max : fois ses degats, et par case de distance ; demi : la demi-largeur ; leve : secondes en l'air, moitie moins pour un boss) */ /* (mult : fois ses degats ; sonne : secondes a plat, moitie moins pour un boss) */
 (() => {
 const E3 = ENU_LEG3, permis3 = (k) => E3[k].tous || (typeof compteAvant === 'function' && compteAvant()), ici3 = (k) => permis3(k) && classeDe() === 'enu', porte3 = (k) => { try { return ici3(k) && legPorte(k); } catch (e) { return false; } };
 const solE3 = (x, z) => { const c = caseIci(x, z); return c ? posCase(c).y : solA(x, z); }, rayon3 = (o) => 0.25 * ((o.d && o.d.ombre) || 1), boss3 = (o) => (o.d && o.d.boss ? 0.5 : 1);
