@@ -8,7 +8,7 @@
    Branches sur lancerLegSE (29zzzzj) : annonce aux autres joueurs, rejeu chez eux, cristaux et bilan marchent comme pour ses autres sorts.
    Chacun a son verrou : tous: false = seulement les comptes qui essaient avant les autres (compteAvant) */
 const ENU_LEG3 = {
-  bworker: { tous: true /* (« Ok », Mathieu, 01/01/2027, 2 h 18) */, nom: 'Pioche géante', teinte: '#ffc93a', recharge: 12, portee: 10, zone: 2.2, mult: 2.5, sonne: 0.6 },
+  bworker: { tous: true /* (« Ok », Mathieu, 01/01/2027, 2 h 18) */, nom: 'Pioche géante', teinte: '#ffc93a', recharge: 12, portee: 10, zone: 2.2, mult: 2.2 /* (2,5 avant le 01/01/2027 : elle sonne, donc un peu moins de degats qu'un sort de degats purs, regle de Mathieu) */, sonne: 0.6 },
   chafer: { tous: true /* (« Ok », Mathieu, 2 h 21) */, nom: 'Fossile géant', teinte: '#f0dfb4', recharge: 12, portee: 12, ligne: true, largeur: 0.8, demi: 0.66, base: 1.5, plus: 0.25, max: 3, leve: 0.4 },
   docteur: { tous: true /* (« Tres cool », 2 h 17) */, nom: 'Foreuse', teinte: '#ffc93a', recharge: 14, portee: 10, zone: 1.2, duree: 8, periode: 0.5, part: 0.5, vue: 10, vitesse: 7 } }; /* (base, plus, max : fois ses degats, et par case de distance ; demi : la demi-largeur ; leve : secondes en l'air, moitie moins pour un boss) */ /* (mult : fois ses degats ; sonne : secondes a plat, moitie moins pour un boss) */
 (() => {
